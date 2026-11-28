@@ -26,12 +26,6 @@ built.
   file has changed in git, and reports what the most changed files suggest: a restructuring that would read more
   plainly to a person, or that would need fewer changes as the program grows.
 
-- **The documentation review's suggestions**: after every value is named, the review in
-  `.claude/notes/docs/DOCS_REVIEW.md` is worked through: every shot made to show its own screen, the song wizard's panels
-  added to the screenshot list, the home folder in a shot shown as `~`, the out-of-date facts corrected, and its new
-  screenshots and other suggestions brought to the user. No document mentions a song's seed, which is not offered to a
-  person.
-
 - **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
   never joining constants whose values only happen to agree: the texts above all, the numbers too.
