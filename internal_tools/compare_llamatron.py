@@ -34,6 +34,7 @@ import sys
 TOP = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOP / 'python' / 'src'))
 from llamatron_tools.safe_yaml import load_safely  # noqa: E402
+from llamatron_tools.stored_answers import read_answer, write_answer  # noqa: E402
 
 # The comparer run: the release build's, unless the variable names another, from the top folder, as the commit check
 # names its own build's.
@@ -47,7 +48,8 @@ ANSWERS = FROZEN / 'answers'
 # llamatron's own answers, for the sets changed or made since the freeze, committed in git.
 OWN_ANSWERS = TOP / 'src' / 'compare' / 'answers'
 INDEX = 'index.json'
-ANSWER_SUFFIX = '.json.gz'
+# The Python's frozen answers, each compressed.
+FROZEN_SUFFIX = '.json.gz'
 RECORD_FLAG = '--record-approved-export-change'
 RECORD_OPTION = 'record'
 STORE_TRUE = 'store_true'
@@ -80,7 +82,7 @@ def kept_python(step, path):
     index = json.loads((ANSWERS / step / 'index.json').read_text(encoding='utf-8'))
     if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
         return CHANGED
-    return json.loads(gzip.decompress((ANSWERS / step / (key + '.json.gz')).read_bytes()))
+    return json.loads(gzip.decompress((ANSWERS / step / (key + FROZEN_SUFFIX)).read_bytes()))
 
 
 def own_answer(step, path):
@@ -93,7 +95,7 @@ def own_answer(step, path):
     index = json.loads(index_path.read_text(encoding='utf-8'))
     if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
         return None
-    return json.loads(gzip.decompress((OWN_ANSWERS / step / (key + ANSWER_SUFFIX)).read_bytes()))
+    return read_answer(OWN_ANSWERS / step / key)
 
 
 def record_answers(step, answers):
@@ -105,10 +107,9 @@ def record_answers(step, answers):
     index = json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists() else {}
     for path, answer in answers.items():
         key = key_of(path)
-        written = folder / (key + ANSWER_SUFFIX)
-        written.parent.mkdir(parents=True, exist_ok=True)
-        # A fixed time in the gzip header, so that the same answer is always the same bytes.
-        written.write_bytes(gzip.compress(json.dumps(answer).encode('utf-8'), mtime=0))
+        write_answer(folder / key, answer)
+        # An answer stored before answers were plain text.
+        (folder / (key + FROZEN_SUFFIX)).unlink(missing_ok=True)
         index[key] = hashlib.sha256(path.read_bytes()).hexdigest()
     index_path.write_text(json.dumps(dict(sorted(index.items())), indent=1) + '\n', encoding='utf-8')
 
