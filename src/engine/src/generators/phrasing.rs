@@ -16,6 +16,21 @@ use llamatron_names::words;
 /// How many bars a line lasts where the settings name none, and a deep breath's length, a quarter of a whole note.
 const DEFAULT_LINE_BARS: i128 = 2;
 const DEEP_BREATH_DIVISOR: i128 = 4;
+/// A quick breath, an eighth note; how much louder a line's main note stands, a lot and a little, in velocity; a note
+/// short enough to be halved when choppy, a quarter, and the eighth a longer one gives up; the thirty-second left
+/// before a repeated note when flowing; and the line's loudness, in fifths of its depth, at its first note and its last.
+const QUICK_BREATH_DIVISOR: i128 = 8;
+const DEEP_RISE: i128 = 22;
+const GENTLE_RISE: i128 = 10;
+const SHORT_NOTE_DIVISOR: i128 = 4;
+const CHOPPED_DIVISOR: i128 = 8;
+const REPEATED_GAP_DIVISOR: i128 = 32;
+const FIFTHS: i128 = 5;
+const START_HEIGHT: i128 = -2;
+const END_HEIGHT: i128 = -4;
+/// Halves, of a note, a line and a bar; and two neighbouring notes.
+const HALVES: i128 = 2;
+const PAIR: usize = 2;
 
 const CHOPPY: &str = words::CHOPPY;
 const FLOWING: &str = words::FLOWING;
@@ -41,12 +56,12 @@ impl Phrasing {
         let breath = match written(words::BREATH, words::QUICK).as_str() {
             words::NONE => Rational::ZERO,
             words::DEEP => Rational::new(1, DEEP_BREATH_DIVISOR),
-            _ => Rational::new(1, 8),
+            _ => Rational::new(1, QUICK_BREATH_DIVISOR),
         };
-        let depth = match written(words::RISE_AND_FALL, "a little").as_str() {
+        let depth = match written(words::RISE_AND_FALL, words::A_LITTLE).as_str() {
             words::NONE => 0,
-            "a lot" => 22,
-            _ => 10,
+            words::A_LOT => DEEP_RISE,
+            _ => GENTLE_RISE,
         };
         if line_bars <= 0 {
             return Err(RenderError::Refused("a Phrasing's lines must last a bar or more".to_string()));
@@ -93,20 +108,20 @@ impl Phrasing {
         if self.join == CHOPPY {
             for place in line {
                 let heard = parts[*place].heard;
-                parts[*place].heard = if heard <= Rational::new(1, 4) {
-                    heard / Rational::whole(2)
+                parts[*place].heard = if heard <= Rational::new(1, SHORT_NOTE_DIVISOR) {
+                    heard / Rational::whole(HALVES)
                 } else {
-                    heard - Rational::new(1, 8)
+                    heard - Rational::new(1, CHOPPED_DIVISOR)
                 };
             }
         } else if self.join == FLOWING {
-            for pair in line.windows(2) {
+            for pair in line.windows(PAIR) {
                 let (part, after) = (&parts[pair[0]], &parts[pair[1]]);
                 let reach = after.start - part.start;
                 let heard = if reach <= part.heard {
                     part.heard
                 } else if after.pitch() == part.pitch() {
-                    reach - Rational::new(1, 32)
+                    reach - Rational::new(1, REPEATED_GAP_DIVISOR)
                 } else {
                     reach
                 };
@@ -122,7 +137,7 @@ impl Phrasing {
         let silence = line_end - (last.start + last.heard);
         let wanted = self.breath - silence;
         if silence >= Rational::ZERO && wanted > Rational::ZERO {
-            last.heard = last.heard - wanted.min(last.heard * Rational::new(1, 2));
+            last.heard = last.heard - wanted.min(last.heard * Rational::new(1, HALVES));
         }
     }
 
@@ -145,12 +160,13 @@ impl Phrasing {
         for place in line {
             let start = parts[*place].start;
             let mut height = if start <= main {
-                Rational::new(-2, 5) + (one - Rational::new(-2, 5)) * share(start, first, main)
+                let starting = Rational::new(START_HEIGHT, FIFTHS);
+                starting + (one - starting) * share(start, first, main)
             } else {
-                one + (Rational::new(-4, 5) - one) * share(start, main, last)
+                one + (Rational::new(END_HEIGHT, FIFTHS) - one) * share(start, main, last)
             };
             if (start / self.bar).is_whole() {
-                height = height + Rational::new(1, 5);
+                height = height + Rational::new(1, FIFTHS);
             }
             parts[*place].louder_by(((height - one) * Rational::whole(self.depth)).round() as i64);
         }
@@ -159,9 +175,9 @@ impl Phrasing {
     /// The note a line grows toward: its longest note starting on a bar's start or middle in the line's second half, the
     /// higher and then the later of two as long; or the longest in the second half; or the longest of all.
     fn main_note(&self, parts: &[Part], line: &[usize]) -> usize {
-        let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line + self.line / Rational::whole(2);
+        let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line + self.line / Rational::whole(HALVES);
         let late: Vec<usize> = line.iter().copied().filter(|place| parts[*place].start >= middle).collect();
-        let half_bar = self.bar / Rational::whole(2);
+        let half_bar = self.bar / Rational::whole(HALVES);
         let strong: Vec<usize> = late.iter().copied().filter(|place| (parts[*place].start / half_bar).is_whole()).collect();
         let chosen = if !strong.is_empty() {
             strong
