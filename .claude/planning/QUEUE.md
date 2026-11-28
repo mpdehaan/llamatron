@@ -10,7 +10,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 0. OTHER_IDEAS: The rules reviewed by a Claude Code expert (after the Rust expert's review).
 0. SYNTH_IDEAS: Additive synthesis researched (after the expert reviews).
 0. SYNTH_IDEAS: Tape-style saturation researched (after the expert reviews).
-0. SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis researched.
 0. OTHER_IDEAS: The support folder consolidated (after the expert reviews).
 0. OTHER_IDEAS: The code's churn studied (after the expert reviews are discussed).
 0. DESIGNS: The widget model, its steps 1 to 3 (after every value is named).
@@ -74,4 +73,5 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 32. UX_IDEAS: Drum engines first for a drum instrument.
 33. SYNTH_IDEAS: Asheville's later-version features; Asheville-Poly.
 34. SYNTH_IDEAS: The Mod Matrix names each destination by its block.
-35. Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
+35. SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis discussed.
+36. Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
