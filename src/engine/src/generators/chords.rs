@@ -15,6 +15,10 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::auto_chord::{AutoChord, FROM_SCALE};
 use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::tables::fixed_chord;
+use crate::units::{
+    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
+    TRITONE,
+};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::voice_leading;
@@ -243,19 +247,19 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&Data>) -> Vec<(i64, i
     };
     if let Some(shape) = symbol.and_then(fixed_chord) {
         for half_steps in shape {
-            let within = half_steps.rem_euclid(12);
-            if *half_steps > 12 {
+            let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
+            if *half_steps > HALF_STEPS_PER_OCTAVE {
                 let place = match within {
-                    2 => NINTH_PLACE,
-                    5 => ELEVENTH_PLACE,
+                    MAJOR_SECOND => NINTH_PLACE,
+                    PERFECT_FOURTH => ELEVENTH_PLACE,
                     _ => THIRTEENTH_PLACE,
                 };
                 put(place, within);
-            } else if (2..6).contains(&within) {
+            } else if (MAJOR_SECOND..TRITONE).contains(&within) {
                 put(THIRD_PLACE, within);
-            } else if (6..9).contains(&within) {
+            } else if (TRITONE..MAJOR_SIXTH).contains(&within) {
                 put(FIFTH_PLACE, within);
-            } else if (9..12).contains(&within) {
+            } else if (MAJOR_SIXTH..HALF_STEPS_PER_OCTAVE).contains(&within) {
                 put(SEVENTH_PLACE, within);
             }
         }
@@ -270,7 +274,7 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&Data>) -> Vec<(i64, i
             "11" | "#11" => ELEVENTH_PLACE,
             _ => THIRTEENTH_PLACE,
         };
-        put(place, steps.rem_euclid(12));
+        put(place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE));
     }
     places
 }
@@ -428,7 +432,7 @@ pub(crate) fn settled(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     else {
         return Ok(sound.clone());
     };
-    scale_sound(scale, *number, *scale_notes, octave * 12 + half_steps, *length, None, false)
+    scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
         .map(Sound::Note)
         .map_err(|problem| RenderError::Refused(problem.0))
 }
@@ -436,7 +440,7 @@ pub(crate) fn settled(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
 fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
     let shape = scale.get_type().get_shape();
-    let within = (midi - scale.get_root().get_midi_number()).rem_euclid(12);
+    let within = (midi - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let place = scale_place(shape, within);
     (place as i64, within - shape[place])
 }
@@ -456,10 +460,10 @@ fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
     let Some(lowest) = notes.iter().min_by_key(|note| note.midi).copied() else {
         return notes;
     };
-    let held: Vec<i64> = notes.iter().map(|note| note.midi.rem_euclid(12)).collect();
+    let held: Vec<i64> = notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     let mut result = notes;
     for tension in tensions {
-        if held.contains(&(lowest.midi + tension).rem_euclid(12)) {
+        if held.contains(&(lowest.midi + tension).rem_euclid(HALF_STEPS_PER_OCTAVE)) {
             continue;
         }
         if let Some(added) = lowest.half_step(*tension) {
@@ -473,7 +477,7 @@ fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
 fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
     let shape = scale.map(|scale| scale.get_type().get_shape()).unwrap_or(MAJOR_SHAPE);
     let size = shape.len() as i64;
-    (degree - 1).div_euclid(size) * 12 + shape[(degree - 1).rem_euclid(size) as usize]
+    (degree - 1).div_euclid(size) * HALF_STEPS_PER_OCTAVE + shape[(degree - 1).rem_euclid(size) as usize]
 }
 
 /// A clip's notes moved to the chord sounding on another track as each starts; before the first chord, or with no track to
@@ -523,7 +527,7 @@ fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Scale) -> Note
     let (root, _) = chord;
     let (steps, extra) = place_in(*root, scale);
     let moved = if extra != 0 {
-        note.half_step((root - scale.get_root().get_midi_number()).rem_euclid(12))
+        note.half_step((root - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE))
             .ok_or_else(|| OutOfRange(String::new()))
     } else {
         along_scale(note, steps, Some(scale))
@@ -538,19 +542,19 @@ fn as_the_chord_has_it(note: NoteSound, moved: NoteSound, chord: &HeardChord, sc
     let (root, held) = chord;
     let (above, extra) = place_in(note.midi, scale);
     let kind: &[i64] = match above {
-        2 => &[3, 4],
-        4 => &[6, 7, 8],
-        6 => &[9, 10, 11],
+        THIRD_PLACE => &[MINOR_THIRD, MAJOR_THIRD],
+        FIFTH_PLACE => &[TRITONE, PERFECT_FIFTH, MINOR_SIXTH],
+        SEVENTH_PLACE => &[MAJOR_SIXTH, MINOR_SEVENTH, MAJOR_SEVENTH],
         _ => return Ok(moved),
     };
     if extra != 0 || scale.get_type().get_shape().len() != PLACED_SCALE_SIZE {
         return Ok(moved);
     }
-    let own = (moved.midi - root).rem_euclid(12);
+    let own = (moved.midi - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let has: Vec<i64> = kind
         .iter()
         .copied()
-        .filter(|interval| held.contains(&(root + interval).rem_euclid(12)))
+        .filter(|interval| held.contains(&(root + interval).rem_euclid(HALF_STEPS_PER_OCTAVE)))
         .collect();
     if !kind.contains(&own) || has.contains(&own) || has.len() != 1 {
         return Ok(moved);
@@ -598,8 +602,8 @@ impl VoiceLeading {
     }
 
     fn fits(&self, pitches: &[i64]) -> bool {
-        let lowest = (self.lowest_octave * 12).max(MIN_MIDI_NUMBER);
-        let highest = ((self.highest_octave + 1) * 12 - 1).min(MAX_MIDI_NUMBER);
+        let lowest = (self.lowest_octave * HALF_STEPS_PER_OCTAVE).max(MIN_MIDI_NUMBER);
+        let highest = ((self.highest_octave + 1) * HALF_STEPS_PER_OCTAVE - 1).min(MAX_MIDI_NUMBER);
         pitches.iter().all(|pitch| (lowest..=highest).contains(pitch))
     }
 
@@ -619,7 +623,7 @@ impl VoiceLeading {
         let mut best: Option<((i64, i64), Vec<i64>)> = None;
         for shape in voice_leading::inversions(&pitches) {
             for octaves in -OCTAVES_TRIED..=OCTAVES_TRIED {
-                let tried: Vec<i64> = shape.iter().map(|pitch| pitch + octaves * 12).collect();
+                let tried: Vec<i64> = shape.iter().map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE).collect();
                 if !self.fits(&tried) || floor.is_some_and(|floor| tried.iter().min().is_some_and(|lowest| *lowest <= floor)) {
                     continue;
                 }
