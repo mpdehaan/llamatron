@@ -313,6 +313,9 @@ fn main() -> ExitCode {
     if arguments.first().map(String::as_str) == Some(words::EXPLORE) {
         return explore(arguments.get(1).map(String::as_str));
     }
+    if arguments.first().map(String::as_str) == Some(words::SHOT_CHANGES) {
+        return shot_changes(arguments.get(1).map(String::as_str), arguments.get(OUT_PLACE).map(String::as_str));
+    }
     if arguments.first().map(String::as_str) == Some(words::SCREENSHOTS) {
         return screenshots(arguments.get(1).map(String::as_str));
     }
@@ -1724,6 +1727,77 @@ fn shots() -> Vec<Shot> {
 
 /// Take the documents' screenshots into a folder, docs/screenshots/ unless another is named: each shot's set opened from the
 /// top folder, its keys pressed, and its screen written as an SVG named after the shot.
+/// The SVG suffix of a screenshot, the element that holds a line's text, and the attribute that places it down the screen.
+const SHOT_SUFFIX: &str = ".svg";
+const TEXT_ELEMENT: &str = words::TEXT;
+const LINE_PLACE: &str = words::Y;
+
+/// A screenshot's lines as a person reads them, top to bottom: the texts drawn at each height, joined, their trailing
+/// spaces cut; or none where the file is not a screenshot that reads.
+fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let root = llamatron_exporters::xml::parse(&text).ok()?;
+    let mut found = Vec::new();
+    root.each(&mut found);
+    let mut lines: Vec<(f64, String)> = Vec::new();
+    for element in found.iter().filter(|element| element.tag.ends_with(TEXT_ELEMENT)) {
+        let Some(height) = element.get(LINE_PLACE).and_then(|place| place.parse::<f64>().ok()) else {
+            continue;
+        };
+        let drawn = element.text.clone().unwrap_or_default();
+        match lines.iter_mut().find(|(at, _)| *at == height) {
+            Some((_, line)) => line.push_str(&drawn),
+            None => lines.push((height, drawn)),
+        }
+    }
+    lines.sort_by(|first, second| first.0.total_cmp(&second.0));
+    Some(lines.into_iter().map(|(_, line)| line.replace('\u{a0}', " ").trim_end().to_string()).collect())
+}
+
+/// Print, for every screenshot in the folder after that differs from its copy in the folder before, the lines a person
+/// sees change, each before and after, so that every change can be explained before the shots are committed.
+fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
+    let (Some(before), Some(after)) = (before, after) else {
+        eprintln!("usage: llamatron-compare shot-changes BEFORE AFTER");
+        return ExitCode::from(MISUSED);
+    };
+    let Ok(entries) = std::fs::read_dir(after) else {
+        eprintln!("llamatron-compare: cannot read {after}");
+        return ExitCode::from(1);
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| name.ends_with(SHOT_SUFFIX))
+        .collect();
+    names.sort();
+    for name in names {
+        let (old, new) = (std::path::Path::new(before).join(&name), std::path::Path::new(after).join(&name));
+        if std::fs::read(&old).ok() == std::fs::read(&new).ok() {
+            continue;
+        }
+        // A shot taken for the first time has no lines before.
+        let old_lines = shot_lines(&old).unwrap_or_default();
+        let Some(new_lines) = shot_lines(&new) else {
+            println!("{name}: unreadable");
+            continue;
+        };
+        let longest = old_lines.len().max(new_lines.len());
+        let changed: Vec<usize> = (0..longest).filter(|line| old_lines.get(*line) != new_lines.get(*line)).collect();
+        if changed.is_empty() {
+            println!("{name}: no line a person sees changed; only the drawing's styles or places did");
+            continue;
+        }
+        println!("{name}: {} lines changed", changed.len());
+        for line in changed {
+            let shown = |lines: &[String]| lines.get(line).cloned().unwrap_or_default();
+            println!("  line {} before: {}", line + 1, shown(&old_lines));
+            println!("  line {} after:  {}", line + 1, shown(&new_lines));
+        }
+    }
+    ExitCode::SUCCESS
+}
+
 fn screenshots(folder: Option<&str>) -> ExitCode {
     let folder = std::path::PathBuf::from(folder.unwrap_or("docs/screenshots"));
     llamatron_tracker::realtime::backend::SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);

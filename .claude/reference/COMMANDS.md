@@ -74,7 +74,7 @@ internal_tools/screenshots.sh                    # the documents' screenshots re
                                                  #   src/compare/sets/synths.yml
 internal_tools/build_docs.sh                     # the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   staged by internal_tools/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
-internal_tools/rebuild_docs.sh                   # the screenshots retaken, the changed ones committed, and the website rebuilt
+internal_tools/rebuild_docs.sh                   # the screenshots retaken, each changed one's lines printed before and after, the changed ones committed, and the website rebuilt
 internal_tools/publish_docs.sh                   # output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 internal_tools/push_all.sh [--branch NAME]       # the one way to push: the version raised where the Rust changed, every check, the
                                                  #   documents rebuilt, main pushed, then the website published
@@ -93,6 +93,7 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep
 llamatron-compare keymap                         # what internal_tools/key_map.sh writes
 llamatron-compare screenshots [FOLDER]           # what internal_tools/screenshots.sh writes
+llamatron-compare shot-changes BEFORE AFTER      # each screenshot in AFTER that differs from BEFORE, its lines a person sees printed before and after
 llamatron-compare wav SET OUT.wav                # the current song exported to a WAV file, as Ctrl+X does
 llamatron-compare play SET SECONDS               # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole
 ```
