@@ -19,10 +19,7 @@ use crate::sender::outputs::Output;
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
-pub const NOTE_OFF: u8 = 0x80;
-pub const NOTE_ON: u8 = 0x90;
-pub const CONTROL_CHANGE: u8 = 0xB0;
-pub const PROGRAM_CHANGE: u8 = 0xC0;
+pub use llamatron_names::midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
 pub const ALL_NOTES_OFF: u8 = 123;
 pub const ALL_SOUND_OFF: u8 = 120;
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];

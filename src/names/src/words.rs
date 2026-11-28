@@ -16,6 +16,7 @@ pub const ADVANCED: &str = "advanced";
 pub const AFTER: &str = "after";
 pub const AFTER_CHORD: &str = "after_chord";
 pub const AFTER_EACH_NOTE: &str = "after_each_note";
+pub const AMP: &str = "amp";
 pub const ALL: &str = "all";
 pub const ALPHA: &str = "alpha";
 pub const AMBIENT: &str = "ambient";

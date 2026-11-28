@@ -22,12 +22,7 @@ const SAMPLE_RATE: &str = "synth.sample-rate";
 const GAIN: &str = "synth.gain";
 const THREAD_SAFE: &str = "synth.threadsafe-api";
 const FAILED: c_int = -1;
-const NOTE_OFF: u8 = 0x80;
-const NOTE_ON: u8 = 0x90;
-const CONTROL_CHANGE: u8 = 0xB0;
-const PROGRAM_CHANGE: u8 = 0xC0;
-const CHANNEL_PRESSURE: u8 = 0xD0;
-const PITCH_BEND: u8 = 0xE0;
+use llamatron_names::midi::{CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE};
 const KIND_MASK: u8 = 0xF0;
 const CHANNEL_MASK: u8 = 0x0F;
 

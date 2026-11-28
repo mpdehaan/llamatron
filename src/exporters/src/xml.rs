@@ -5,6 +5,21 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
+use llamatron_names::words;
+
+/// The marks the reader reads by: a character reference's hexadecimal and decimal starts and the hexadecimal's radix;
+/// where a processing instruction starts and ends; a comment's start and end; a declaration's start; and an empty
+/// element's end.
+const HEX_REFERENCE: &str = "#x";
+const DECIMAL_REFERENCE: &str = "#";
+const HEX_RADIX: u32 = 16;
+const INSTRUCTION_START: &str = "<?";
+const INSTRUCTION_END: &str = "?>";
+const COMMENT_START: &str = "<!--";
+const COMMENT_END: &str = "-->";
+const DECLARATION_START: &str = "<!";
+const EMPTY_ELEMENT_END: &str = "/>";
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
     pub tag: String,
@@ -146,13 +161,13 @@ fn unescaped(text: &str) -> String {
         };
         let entity = &rest[start + 1..start + length];
         let character = match entity {
-            file_format::MatrixDestination::AMP => Some('&'),
+            words::AMP => Some('&'),
             words::LT => Some('<'),
             words::GT => Some('>'),
             words::QUOT => Some('"'),
             words::APOS => Some('\''),
-            number if number.starts_with("#x") => u32::from_str_radix(&number[2..], 16).ok().and_then(char::from_u32),
-            number if number.starts_with('#') => number[1..].parse().ok().and_then(char::from_u32),
+            number if number.starts_with(HEX_REFERENCE) => u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX).ok().and_then(char::from_u32),
+            number if number.starts_with(DECIMAL_REFERENCE) => number[DECIMAL_REFERENCE.len()..].parse().ok().and_then(char::from_u32),
             _ => None,
         };
         match character {
@@ -197,11 +212,11 @@ impl Reader {
             let trimmed = self.rest().trim_start();
             let skipped = self.rest().len() - trimmed.len();
             self.place += skipped;
-            let end = if self.rest().starts_with("<?") {
-                self.rest().find("?>").map(|end| end + 2)
-            } else if self.rest().starts_with("<!--") {
-                self.rest().find("-->").map(|end| end + 3)
-            } else if self.rest().starts_with("<!") {
+            let end = if self.rest().starts_with(INSTRUCTION_START) {
+                self.rest().find(INSTRUCTION_END).map(|end| end + INSTRUCTION_END.len())
+            } else if self.rest().starts_with(COMMENT_START) {
+                self.rest().find(COMMENT_END).map(|end| end + COMMENT_END.len())
+            } else if self.rest().starts_with(DECLARATION_START) {
                 self.rest().find('>').map(|end| end + 1)
             } else {
                 return;
@@ -234,8 +249,8 @@ impl Reader {
         loop {
             let trimmed = self.rest().trim_start();
             self.place += self.rest().len() - trimmed.len();
-            if self.rest().starts_with("/>") {
-                self.place += 2;
+            if self.rest().starts_with(EMPTY_ELEMENT_END) {
+                self.place += EMPTY_ELEMENT_END.len();
                 element.tail = Some(self.text_until_tag());
                 return Ok(element);
             }
@@ -263,8 +278,8 @@ impl Reader {
                 element.tail = Some(self.text_until_tag());
                 return Ok(element);
             }
-            if self.rest().starts_with("<!--") {
-                let end = self.rest().find("-->").map(|end| end + 3).unwrap_or(self.rest().len());
+            if self.rest().starts_with(COMMENT_START) {
+                let end = self.rest().find(COMMENT_END).map(|end| end + COMMENT_END.len()).unwrap_or(self.rest().len());
                 self.place += end;
                 let more = self.text_until_tag();
                 match element.children.last_mut() {
@@ -286,9 +301,7 @@ impl Reader {
     }
 }
 
-use llamatron_names::file_format;
 /// An element's text, or a tail, as ElementTree holds it: None where it is empty.
-use llamatron_names::words;
 pub fn tidied(element: &mut Element) {
     element.each_mut(&mut |element| {
         if element.text.as_deref() == Some("") {
