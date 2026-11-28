@@ -98,7 +98,9 @@ built.
      of a key's name; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
      pickers, the sound dialog and the Patterns and Generators pages; one viewport with a centred and a least-scroll
      policy for every scrolled list; a boxes module whose junction function works each box character out from the arms
-     that meet, and one frame for every rectangle; one step grid for the pattern grid, the one-row editors, the Draws
+     that meet, and one frame for every rectangle; every box fitted to the space it is given by the same means rather
+     than each its own way: a box taller than its space keeps its edges drawn and scrolls inside through that one
+     viewport, as the settings pages' tab box does, with a layout check failing any box drawn without its closing edge; one step grid for the pattern grid, the one-row editors, the Draws
      strip and the statement table; a button that changes its name (Listen and Stop listening) sized to its widest
      state and acted on by id; table widths worked out by the drawing from each column's widest possible value, with no
      padding in a field's value; a value from above (`(from scene)`) as one field kind giving its shown value, its

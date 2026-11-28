@@ -252,11 +252,37 @@ pub fn inner_width(width: usize) -> usize {
     width.saturating_sub(SIDES + INSET.len() * SIDES)
 }
 
-/// The box's lines, and the place among them of the line the cursor is on; cursor is ON_TAB_ROW, the place of the field it
-/// is on among the chosen tab's, or None outside the box.
-pub fn box_lines(looks: &Looks, tab_box: &TabBox, chosen: usize, cursor: Option<i64>, width: usize) -> (Vec<Text>, Option<usize>) {
+/// How many of a tab box's rows are shown, where the box is taller than the space it is drawn in, and which comes first:
+/// the box shows that many rows of its tab, scrolled so that the cursor's row is among them, its bottom edge always
+/// drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoxWindow {
+    pub most_rows: usize,
+    pub first_row: usize,
+}
+
+/// The rows inside a tab box, the tallest tab's, so that changing tab never moves what is under the box.
+pub fn box_rows(looks: &Looks, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
-    let height = tab_box.tabs.iter().map(|tab| tab_contents(looks, tab, inner, None).0.len()).max().unwrap_or(0) + SPACE_UNDER;
+    tab_box.tabs.iter().map(|tab| tab_contents(looks, tab, inner, None).0.len()).max().unwrap_or(0) + SPACE_UNDER
+}
+
+/// The lines a tab box draws over and under its rows: the row of tabs and the bottom edge.
+pub const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
+
+/// The box's lines, the place among them of the line the cursor is on, and the first of its rows shown; cursor is
+/// ON_TAB_ROW, the place of the field it is on among the chosen tab's, or None outside the box. A window, where given,
+/// shows only its most rows, scrolled to keep the cursor's row in sight.
+pub fn box_lines(
+    looks: &Looks,
+    tab_box: &TabBox,
+    chosen: usize,
+    cursor: Option<i64>,
+    width: usize,
+    window: Option<BoxWindow>,
+) -> (Vec<Text>, Option<usize>, usize) {
+    let inner = inner_width(width);
+    let height = box_rows(looks, tab_box, width);
     let (mut lines, selected) = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
     if tab_box.tabs[chosen].not_ready {
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
@@ -268,11 +294,26 @@ pub fn box_lines(looks: &Looks, tab_box: &TabBox, chosen: usize, cursor: Option<
     while lines.len() < height {
         lines.push(Text::default());
     }
-    let result = boxed_tabs(&tab_box.tabs, chosen, width, cursor == Some(ON_TAB_ROW), &lines);
+    let (shown, first) = windowed_rows(lines, selected, window);
+    let result = boxed_tabs(&tab_box.tabs, chosen, width, cursor == Some(ON_TAB_ROW), &shown);
     if cursor == Some(ON_TAB_ROW) {
-        return (result, Some(NAME_LINE));
+        return (result, Some(NAME_LINE), first);
     }
-    (result, selected.map(|line| TAB_ROW_LINES + line))
+    (result, selected.map(|line| TAB_ROW_LINES + line - first), first)
+}
+
+/// A box's rows cut to a window, where given and smaller than they are: from the window's first row, moved on as little
+/// as keeps the selected row in sight; and the first row shown.
+fn windowed_rows(lines: Vec<Text>, selected: Option<usize>, window: Option<BoxWindow>) -> (Vec<Text>, usize) {
+    let Some(window) = window.filter(|window| window.most_rows < lines.len()) else {
+        return (lines, 0);
+    };
+    let most = window.most_rows;
+    let mut first = window.first_row.min(lines.len() - most);
+    if let Some(row) = selected {
+        first = first.min(row).max((row + 1).saturating_sub(most));
+    }
+    (lines[first..first + most].to_vec(), first)
 }
 
 /// A row of tabs over a box of a width holding lines, the chosen tab open into the box.
@@ -731,6 +772,54 @@ fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>
 mod tests {
     use super::*;
     use crate::forms::tab_box::TabColumn;
+
+    /// A tab box of many fields, each a toggle named by its number.
+    fn tall_box(fields: usize) -> TabBox {
+        let toggles = (0..fields).map(|place| Field::toggle(place, &format!("Field {place}"), false)).collect();
+        let label = "Many";
+        TabBox {
+            label: label.to_string(),
+            tabs: vec![Tab::new(label, vec![TabColumn::new(None, toggles)])],
+        }
+    }
+
+    /// A tab box cut to fit its page keeps its bottom edge, shows only as many rows as it is given, and scrolls to keep
+    /// the cursor's field in sight, whichever field the cursor is on.
+    #[test]
+    fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
+        let (fields, most_rows, wide) = (20, 5, 80);
+        let tab_box = tall_box(fields);
+        let looks = Looks { cell: 0, open: &|_| false };
+        let mut first_row = 0;
+        for field in 0..fields {
+            let window = BoxWindow { most_rows, first_row };
+            let (lines, selected, first) = box_lines(&looks, &tab_box, 0, Some(field as i64), wide, Some(window));
+            assert_eq!(lines.len(), BOX_FRAME_LINES + most_rows, "field {field}");
+            let bottom = lines.last().expect("a bottom edge").text();
+            assert!(
+                bottom.starts_with(Box::BOTTOM_LEFT) && bottom.ends_with(Box::BOTTOM_RIGHT),
+                "field {field}: {bottom}"
+            );
+            let line = selected.expect("the cursor's line");
+            assert!(lines[line].text().contains(&format!("Field {field}")), "field {field} is in sight");
+            first_row = first;
+        }
+    }
+
+    /// A box with room for all its rows is drawn whole.
+    #[test]
+    fn a_box_with_room_is_drawn_whole() {
+        let (fields, wide) = (4, 80);
+        let tab_box = tall_box(fields);
+        let looks = Looks { cell: 0, open: &|_| false };
+        let whole = box_rows(&looks, &tab_box, wide);
+        let window = BoxWindow {
+            most_rows: whole + 1,
+            first_row: 0,
+        };
+        let (lines, _, first) = box_lines(&looks, &tab_box, 0, None, wide, Some(window));
+        assert_eq!((lines.len(), first), (BOX_FRAME_LINES + whole, 0));
+    }
 
     /// A boxed column dims its box alone: the fields inside are drawn as any field is, never greyed out with the edges.
     #[test]
