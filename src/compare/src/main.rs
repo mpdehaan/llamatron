@@ -24,6 +24,42 @@ const SYNTH_EVERY: usize = 4;
 const EDITED_VELOCITY: i128 = 100;
 const ADDED_STEPS: i128 = 2;
 const FOUR_TIMES: usize = 4;
+/// The made-up routes' other turns: three ports, sixteen channels, a program on every other track and a device's
+/// latency, in seconds, on every fifth.
+const MADE_UP_PORTS: usize = 3;
+const CHANNELS: usize = 16;
+const PROGRAM_EVERY: usize = 2;
+const LATENCY_EVERY: usize = 5;
+const MADE_UP_LATENCY: f64 = 0.01;
+/// What the tool exits with when it is called wrongly.
+const MISUSED: u8 = 2;
+/// Where each argument stands after the command: a step's set first, then an output file or a play's seconds, then the
+/// screens' keys, width and height.
+const OUT_PLACE: usize = 2;
+const SECONDS_PLACE: usize = 2;
+const KEYS_PLACE: usize = 2;
+const WIDTH_PLACE: usize = 3;
+const HEIGHT_PLACE: usize = 4;
+/// How long a play lasts where none is given, in seconds, and how often it ticks, in milliseconds.
+const PLAYED_SECONDS: f64 = 3.0;
+const TICK_MILLISECONDS: u64 = 30;
+/// The smallest screen the tracker draws, where the screens step is given no size.
+const SMALL_WIDTH: usize = 80;
+const SMALL_HEIGHT: usize = 24;
+/// The first character JSON writes as itself, a space.
+const FIRST_PRINTABLE: u32 = 0x20;
+/// The import's choices tried besides its first: the shortest and the longest a longest pattern may be, and step sizes
+/// of a sixteenth and a quarter.
+const SHORTEST_LONGEST_PATTERN: i64 = 8;
+const LONGEST_LONGEST_PATTERN: i64 = 128;
+const SIXTEENTH: i128 = 16;
+const QUARTER: i128 = 4;
+/// The heard chords are tried on every root of the twelve, each with a bass a major third above it.
+const PITCH_CLASSES: i64 = 12;
+const MAJOR_THIRD: i64 = 4;
+/// A pattern's middle step, at half its steps, and the degree the edits set.
+const HALVES: usize = 2;
+const EDITED_DEGREE: i128 = 3;
 const FIVE_TIMES: usize = 5;
 const SIX_TIMES: usize = 6;
 
@@ -246,7 +282,7 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
         }
         _ => {
             let _ = writeln!(err, "no step called ({command})");
-            2
+            MISUSED
         }
     }
 }
@@ -272,7 +308,7 @@ fn serve() -> ExitCode {
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.first().map(String::as_str) == Some(words::KEYMAP) {
-        return keymap(arguments.get(1).map(String::as_str), arguments.get(2).map(String::as_str));
+        return keymap(arguments.get(1).map(String::as_str), arguments.get(OUT_PLACE).map(String::as_str));
     }
     if arguments.first().map(String::as_str) == Some(words::EXPLORE) {
         return explore(arguments.get(1).map(String::as_str));
@@ -285,7 +321,7 @@ fn main() -> ExitCode {
     }
     let (Some(command), Some(path)) = (arguments.first(), arguments.get(1)) else {
         eprintln!("usage: llamatron-compare load SET");
-        return ExitCode::from(2);
+        return ExitCode::from(MISUSED);
     };
     if command == words::SERVE {
         return serve();
@@ -301,14 +337,14 @@ fn main() -> ExitCode {
         words::PLAY => {
             // The current song's first scene played in real time through its instruments for a few seconds, for checking
             // the sender with a loopback audio device (LLAMATRON_AUDIO_DEVICE) that a check records.
-            let seconds: f64 = arguments.get(2).and_then(|text| text.parse().ok()).unwrap_or(3.0);
+            let seconds: f64 = arguments.get(SECONDS_PLACE).and_then(|text| text.parse().ok()).unwrap_or(PLAYED_SECONDS);
             let played = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(|document| {
                 let mut transport = llamatron_tracker::realtime::transport::Transport::default();
                 transport.play_scene(&document, 0)?;
                 let started = std::time::Instant::now();
                 while started.elapsed().as_secs_f64() < seconds {
                     transport.tick(&document);
-                    std::thread::sleep(std::time::Duration::from_millis(30));
+                    std::thread::sleep(std::time::Duration::from_millis(TICK_MILLISECONDS));
                 }
                 transport.close();
                 Ok(())
@@ -323,9 +359,9 @@ fn main() -> ExitCode {
         }
         words::WAV => {
             // The set's current song exported to a WAV file, as Ctrl+X does, for checking the built-in synths and FluidSynth.
-            let Some(out) = arguments.get(2) else {
+            let Some(out) = arguments.get(OUT_PLACE) else {
                 eprintln!("usage: llamatron-compare wav SET OUT.wav");
-                return ExitCode::from(2);
+                return ExitCode::from(MISUSED);
             };
             let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(|document| {
                 let grid = llamatron_engine::realizer::SongRealizer::new(document.get_setlist(), document.song(), Some(RENDER_SEED))
@@ -342,11 +378,11 @@ fn main() -> ExitCode {
             }
         }
         words::SCREENS => {
-            let (Some(keys), Some(width), Some(height)) = (arguments.get(2), arguments.get(3), arguments.get(4)) else {
+            let (Some(keys), Some(width), Some(height)) = (arguments.get(KEYS_PLACE), arguments.get(WIDTH_PLACE), arguments.get(HEIGHT_PLACE)) else {
                 eprintln!("usage: llamatron-compare screens SET KEYS WIDTH HEIGHT");
-                return ExitCode::from(2);
+                return ExitCode::from(MISUSED);
             };
-            match toured(path, keys, width.parse().unwrap_or(80), height.parse().unwrap_or(24)) {
+            match toured(path, keys, width.parse().unwrap_or(SMALL_WIDTH), height.parse().unwrap_or(SMALL_HEIGHT)) {
                 Ok(text) => {
                     println!("{text}");
                     ExitCode::SUCCESS
@@ -359,7 +395,7 @@ fn main() -> ExitCode {
         }
         other => {
             eprintln!("llamatron-compare: a command it does not know: {other}");
-            ExitCode::from(2)
+            ExitCode::from(MISUSED)
         }
     }
 }
@@ -377,13 +413,13 @@ fn made_up_routes(track_names: &[&str]) -> Vec<(String, llamatron_tracker::realt
         .enumerate()
         .map(|(place, name)| {
             let route = llamatron_tracker::realtime::timeline::Route {
-                port: format!("port{}", place % 3),
-                channel: (place % 16) as i64,
-                program: (place % 2 == 1).then_some(place as i64),
+                port: format!("port{}", place % MADE_UP_PORTS),
+                channel: (place % CHANNELS) as i64,
+                program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
                 pan: None,
                 keyswitches: true,
                 sound: (place % SYNTH_EVERY == 0).then(|| words::SYNTH.to_string()),
-                early: if place % 5 == 0 { 0.01 } else { 0.0 },
+                early: if place % LATENCY_EVERY == 0 { MADE_UP_LATENCY } else { 0.0 },
             };
             (name.to_string(), route)
         })
@@ -697,7 +733,7 @@ fn json_written(data: &Data, out: &mut String) {
                     '"' => out.push_str("\\\""),
                     '\\' => out.push_str("\\\\"),
                     '\n' => out.push_str("\\n"),
-                    character if (character as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", character as u32)),
+                    character if (character as u32) < FIRST_PRINTABLE => out.push_str(&format!("\\u{:04x}", character as u32)),
                     character => out.push(character),
                 }
             }
@@ -761,19 +797,19 @@ fn import_choices(import: &llamatron_importers::import::MidiImport, name: &str, 
         ..start.clone()
     });
     changes.push(ImportChoices {
-        longest_pattern: 8,
+        longest_pattern: SHORTEST_LONGEST_PATTERN,
         ..start.clone()
     });
     changes.push(ImportChoices {
-        longest_pattern: 128,
+        longest_pattern: LONGEST_LONGEST_PATTERN,
         ..start.clone()
     });
     changes.push(ImportChoices {
-        step_size: Some(llamatron_math::Rational::new(1, 16)),
+        step_size: Some(llamatron_math::Rational::new(1, SIXTEENTH)),
         ..start.clone()
     });
     changes.push(ImportChoices {
-        step_size: Some(llamatron_math::Rational::new(1, 4)),
+        step_size: Some(llamatron_math::Rational::new(1, QUARTER)),
         ..start.clone()
     });
     let mut tried = Vec::new();
@@ -1219,9 +1255,9 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
         .collect();
     for scale in first_scale.into_iter().map(Some).chain([None]) {
         let mut texts = Vec::new();
-        for root in 0..12 {
+        for root in 0..PITCH_CLASSES {
             for symbol in &symbols {
-                for bass in [None, Some((root + 4) % 12)] {
+                for bass in [None, Some((root + MAJOR_THIRD) % PITCH_CLASSES)] {
                     let (name, numeral) = llamatron_tracker::heard_chords::chord_texts(root, symbol, scale.as_ref(), bass);
                     texts.push(Data::List(vec![Data::text(&name), Data::text(&numeral)]));
                 }
@@ -1235,7 +1271,7 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
             continue;
         };
         let steps = original.get_steps() as usize;
-        let middle = steps / 2;
+        let middle = steps / HALVES;
         type Edit<'a> = (
             &'a str,
             Box<dyn Fn(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue> + 'a>,
@@ -1245,7 +1281,11 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
                 words::SET_VALUE,
                 Box::new(|pattern| {
                     // A drum pattern's degree is a note letter.
-                    let degree = if original.is_drum() { Data::text(DRUM_DEGREE) } else { Data::Whole(3) };
+                    let degree = if original.is_drum() {
+                        Data::text(DRUM_DEGREE)
+                    } else {
+                        Data::Whole(EDITED_DEGREE)
+                    };
                     pattern.set_value(file_format::Row::DEGREE, 0, Some(degree))
                 }),
             ),
@@ -1740,7 +1780,7 @@ const EXPLORE_ROWS: usize = 24;
 fn explore(set: Option<&str>) -> ExitCode {
     let Some(set) = set else {
         eprintln!("usage: llamatron-compare explore SET");
-        return ExitCode::from(2);
+        return ExitCode::from(MISUSED);
     };
     // The places on every set named, separated by commas, are reported together.
     let sets: Vec<&str> = set.split(',').collect();
@@ -1816,7 +1856,7 @@ const ANY_PLACE: &str = words::ANYWHERE;
 fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     let (Some(sets), Some(out)) = (sets, out) else {
         eprintln!("usage: llamatron-compare keymap SET,SET OUT.md");
-        return ExitCode::from(2);
+        return ExitCode::from(MISUSED);
     };
     let folder = std::path::PathBuf::from(EXPLORE_FOLDER);
     let _ = std::fs::create_dir_all(&folder);
