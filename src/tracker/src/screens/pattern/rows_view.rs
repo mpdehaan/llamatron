@@ -1034,7 +1034,10 @@ impl<'a> Rows<'a> {
 
     /// The grid: the rules, the Step row with the sounding step's number lit, the pinned rows and the scrolled rows given, a
     /// rule where a row asks for one.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "its values become one struct with the call-naming work"
+    )]
     pub fn grid_lines(
         &self,
         rows: &[RowName],

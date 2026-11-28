@@ -697,7 +697,10 @@ impl Player {
 
     /// Queue one clip's events from a moment on its track, cutting what the track plays then, and cut where a play
     /// already queued ahead on the track starts.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "its values become one struct with the call-naming work"
+    )]
     fn start_play(
         &mut self,
         sender: &mut dyn Sender,

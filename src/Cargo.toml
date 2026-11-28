@@ -34,9 +34,7 @@ opt-level = 3
 opt-level = 3
 
 # The lints the commit check holds (.claude/rules/STYLE.md and RUST.md); its
-# `-D warnings` makes each `warn` a failure. Thresholds are in clippy.toml. The
-# shape lint that comes next, allow_attributes(_without_reason), is turned on as
-# the code is brought to it.
+# `-D warnings` makes each `warn` a failure. Thresholds are in clippy.toml.
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 trivial_casts = "warn"
@@ -64,6 +62,8 @@ expect_used = "warn"
 too_many_lines = "warn"
 # Nesting shallow enough to follow, five blocks deep at most.
 excessive_nesting = "warn"
+# Every allow of a lint says why.
+allow_attributes_without_reason = "warn"
 # Every unsafe block says why it is sound.
 undocumented_unsafe_blocks = "warn"
 # Every render the same: no loop in a hash map's order.
