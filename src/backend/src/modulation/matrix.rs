@@ -39,7 +39,14 @@ pub enum Source {
 impl Source {
     /// Whether the source swings from -1 to 1, as an LFO does, rather than rising from 0 to 1, as an envelope does.
     pub fn is_bipolar(self) -> bool {
-        matches!(self, Source::Lfo(_) | Source::Snail(..) | Source::Random | Source::Oscillator | Source::Osc(_))
+        matches!(
+            self,
+            Source::Lfo(_)
+                | Source::Snail(..)
+                | Source::Random
+                | Source::Oscillator
+                | Source::Osc(_)
+        )
     }
 }
 
@@ -69,7 +76,12 @@ pub enum Destination {
 /// How many octaves an LFO's rate moves at a route's full amount, up or down.
 const RATE_OCTAVES: f64 = 2.0;
 /// The destinations that move an LFO's rate, by the LFO's place.
-pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = [spec::LFO1_RATE, spec::LFO2_RATE, spec::LFO3_RATE, spec::LFO4_RATE];
+pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = [
+    spec::LFO1_RATE,
+    spec::LFO2_RATE,
+    spec::LFO3_RATE,
+    spec::LFO4_RATE,
+];
 /// The LFO sources, by their places.
 const LFO_SOURCES: [&str; LFO_COUNT] = [spec::LFO1, spec::LFO2, spec::LFO3, spec::LFO4];
 /// The destinations that move a Snail's weightings, Slow's and Slower's, by the Snail's place.
@@ -119,14 +131,20 @@ fn weight_destination(slot: &Value) -> Option<(usize, usize)> {
     WEIGHT_DESTINATIONS
         .iter()
         .enumerate()
-        .find_map(|(place, names)| names.iter().position(|name| *name == destination).map(|circuit| (place, circuit)))
+        .find_map(|(place, names)| {
+            names
+                .iter()
+                .position(|name| *name == destination)
+                .map(|circuit| (place, circuit))
+        })
 }
 
 /// Whether a slot reads only the whole instrument's sources, as its source and its via, so that the bank moves its
 /// destination itself rather than through a note.
 fn reads_only_bank_sources(slot: &Value) -> bool {
     let via = word(slot, spec::VIA, spec::NONE);
-    bank_source(word(slot, spec::SOURCE, spec::NONE)).is_some() && (via == spec::NONE || bank_source(via).is_some())
+    bank_source(word(slot, spec::SOURCE, spec::NONE)).is_some()
+        && (via == spec::NONE || bank_source(via).is_some())
 }
 
 /// The matrix's routes that move a Snail's weighting from the whole instrument's sources; one reading a note's source
@@ -135,7 +153,9 @@ pub fn weight_routes(slots: &[Value]) -> Vec<WeightRoute> {
     let mut routes = Vec::new();
     for slot in slots {
         let amount = number(slot, spec::AMOUNT, 0.0);
-        let Some((place, circuit)) = weight_destination(slot) else { continue };
+        let Some((place, circuit)) = weight_destination(slot) else {
+            continue;
+        };
         if !reads_only_bank_sources(slot) {
             continue;
         }
@@ -188,7 +208,10 @@ pub fn rate_routes(slots: &[Value]) -> Vec<RateRoute> {
     let mut routes = Vec::new();
     for slot in slots {
         let amount = number(slot, spec::AMOUNT, 0.0);
-        let Some(target) = RATE_DESTINATIONS.iter().position(|each| *each == word(slot, spec::DESTINATION, spec::NONE)) else {
+        let Some(target) = RATE_DESTINATIONS
+            .iter()
+            .position(|each| *each == word(slot, spec::DESTINATION, spec::NONE))
+        else {
             continue;
         };
         let Some(source) = lfo_place(word(slot, spec::SOURCE, spec::NONE)) else {
@@ -617,7 +640,9 @@ impl ModMatrix {
         let mut controls: Vec<u8> = Vec::new();
         // A CC source takes the place of its number among the CCs read, added the first time a route reads it.
         let mut named = |name: &str| -> Option<Source> {
-            let Some(number) = control_named(name) else { return source_named(name) };
+            let Some(number) = control_named(name) else {
+                return source_named(name);
+            };
             let place = match controls.iter().position(|each| *each == number) {
                 Some(place) => place,
                 None if controls.len() < MOST_CONTROLS => {
@@ -647,7 +672,8 @@ impl ModMatrix {
             };
             let via = named(word(slot, spec::VIA, spec::NONE));
             // A Unipolar route moves its destination from 0 to the amount: a source of -1 to 1 is halved and lifted.
-            let unipolar = word(slot, spec::POLARITY, spec::BIPOLAR) == spec::UNIPOLAR && source.is_bipolar();
+            let unipolar =
+                word(slot, spec::POLARITY, spec::BIPOLAR) == spec::UNIPOLAR && source.is_bipolar();
             let reach = amount * range;
             let (reach, offset) = if unipolar {
                 (reach / UNIPOLAR_HALVING, reach / UNIPOLAR_HALVING)
@@ -667,12 +693,16 @@ impl ModMatrix {
 
     /// Whether any route moves a Snail's weighting through a note.
     pub fn moves_weights(&self) -> bool {
-        self.routes.iter().any(|route| matches!(route.destination, Destination::Weight(..)))
+        self.routes
+            .iter()
+            .any(|route| matches!(route.destination, Destination::Weight(..)))
     }
 
     /// Whether any route reads a source, so that a voice works out only what is read.
     pub fn uses(&self, source: Source) -> bool {
-        self.routes.iter().any(|route| route.source == source || route.via == Some(source))
+        self.routes
+            .iter()
+            .any(|route| route.source == source || route.via == Some(source))
     }
 
     /// Every Snail output a route reads, by its slot and its place, each once, so that a voice copies only those.
@@ -707,7 +737,9 @@ impl ModMatrix {
                 Destination::Weight(slot, circuit) => moved.weights[slot][circuit] += value,
                 Destination::OscPitch(place) => moved.osc_pitch[place] += value,
                 Destination::OscWidth(place) => moved.osc_width[place] += value,
-                Destination::OscDetune(place) | Destination::OscFine(place) => moved.osc_cents[place] += value,
+                Destination::OscDetune(place) | Destination::OscFine(place) => {
+                    moved.osc_cents[place] += value
+                }
                 Destination::Cutoff => moved.cutoff += value,
                 Destination::Resonance => moved.resonance += value,
                 Destination::Amp => moved.amp += value,
@@ -740,6 +772,11 @@ mod tests {
         assert!(route(spec::UNIPOLAR).moved(&sources).pitch.abs() < tolerance);
         assert!(route(spec::BIPOLAR).moved(&sources).pitch < 0.0);
         sources.lfos[0] = 1.0;
-        assert!((route(spec::UNIPOLAR).moved(&sources).pitch - route(spec::BIPOLAR).moved(&sources).pitch).abs() < tolerance);
+        assert!(
+            (route(spec::UNIPOLAR).moved(&sources).pitch
+                - route(spec::BIPOLAR).moved(&sources).pitch)
+                .abs()
+                < tolerance
+        );
     }
 }

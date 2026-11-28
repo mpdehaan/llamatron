@@ -81,7 +81,10 @@ pub trait Page {
 
     /// What the theme's stripe says the page is doing: its own crumb, in capitals.
     fn caption(&self, app: &App) -> String {
-        self.crumbs(app).last().map(|crumb| crumb.to_uppercase()).unwrap_or_default()
+        self.crumbs(app)
+            .last()
+            .map(|crumb| crumb.to_uppercase())
+            .unwrap_or_default()
     }
 
     fn duration(&self, _app: &App) -> Duration {
@@ -95,7 +98,10 @@ pub trait Page {
 
     /// The keys the footer shows.
     fn shown_keys(&self, app: &App) -> Vec<KeyItem> {
-        self.page_key_table(app).into_iter().filter(|item| item.shown).collect()
+        self.page_key_table(app)
+            .into_iter()
+            .filter(|item| item.shown)
+            .collect()
     }
 
     fn shows_legend(&self) -> bool {
@@ -138,7 +144,13 @@ pub trait Page {
         None
     }
 
-    fn over_screen(&self, _app: &App, screen: Vec<Text>, _width: usize, _height: usize) -> Vec<Text> {
+    fn over_screen(
+        &self,
+        _app: &App,
+        screen: Vec<Text>,
+        _width: usize,
+        _height: usize,
+    ) -> Vec<Text> {
         screen
     }
 
@@ -184,8 +196,14 @@ pub fn clock_exact(seconds: llamatron_math::Rational) -> String {
     named(
         marks::MSG_CLOCK,
         &[
-            (fill::MINUTES, ((total / SECONDS_A_MINUTE as i128) as i64).into()),
-            (fill::SECONDS, ((total % SECONDS_A_MINUTE as i128) as i64).into()),
+            (
+                fill::MINUTES,
+                ((total / SECONDS_A_MINUTE as i128) as i64).into(),
+            ),
+            (
+                fill::SECONDS,
+                ((total % SECONDS_A_MINUTE as i128) as i64).into(),
+            ),
         ],
     )
 }
@@ -211,9 +229,15 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     } else {
         said
     };
-    let style = if app.status.is_refusal() { Style::REFUSAL } else { Style::DIM };
+    let style = if app.status.is_refusal() {
+        Style::REFUSAL
+    } else {
+        Style::DIM
+    };
     let status = Text::styled(&format!(" {}", fit(shown, width.saturating_sub(1))), style);
-    let room = height.saturating_sub(top.len() + rule.len() + bottom.len() + 1).max(1);
+    let room = height
+        .saturating_sub(top.len() + rule.len() + bottom.len() + 1)
+        .max(1);
     let mut lines = page.body(app, width, room);
     lines.truncate(room);
     while lines.len() < room {
@@ -259,27 +283,65 @@ fn time_text(page: &dyn Page, app: &App) -> String {
 /// the theme's stripe with the page's caption, and a blank line under the stripe where the screen has room.
 pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let marks = [save_mark(app).to_string(), time_text(page, app)];
-    let file = app.document.get_file_name().unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
+    let file = app
+        .document
+        .get_file_name()
+        .unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
     let song = app.document.get_current_song_name();
-    let song = if song.is_empty() { marks::MSG_NONE_SHOWN } else { song };
+    let song = if song.is_empty() {
+        marks::MSG_NONE_SHOWN
+    } else {
+        song
+    };
     let names = [
         named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]),
         named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]),
     ];
-    let marks_width = marks.iter().map(|mark| mark.chars().count()).max().unwrap_or(0);
-    let names_width = names.iter().map(|name| name.chars().count()).max().unwrap_or(0);
-    let names_start = (width as i64 - 1 - marks_width as i64 - HEADER_GAP.len() as i64 - names_width as i64).max(1) as usize;
+    let marks_width = marks
+        .iter()
+        .map(|mark| mark.chars().count())
+        .max()
+        .unwrap_or(0);
+    let names_width = names
+        .iter()
+        .map(|name| name.chars().count())
+        .max()
+        .unwrap_or(0);
+    let names_start =
+        (width as i64 - 1 - marks_width as i64 - HEADER_GAP.len() as i64 - names_width as i64)
+            .max(1) as usize;
     let crumbs = page.crumbs(app).join(marks::MSG_CRUMB_SEPARATOR);
-    let first = header_line(width, &crumbs, &names[0], names_start, &marks[0], Some(PROGRAM_NAME));
+    let first = header_line(
+        width,
+        &crumbs,
+        &names[0],
+        names_start,
+        &marks[0],
+        Some(PROGRAM_NAME),
+    );
     let second = header_line(width, "", &names[1], names_start, &marks[1], None);
     let Some(theme) = page.theme() else {
-        return vec![first, second, Text::plain(&BoxCharacters::HEAVY_RULE.repeat(width))];
+        return vec![
+            first,
+            second,
+            Text::plain(&BoxCharacters::HEAVY_RULE.repeat(width)),
+        ];
     };
-    let caption = fit(&page.caption(app), width.saturating_sub(CAPTION_SPACES).max(1));
+    let caption = fit(
+        &page.caption(app),
+        width.saturating_sub(CAPTION_SPACES).max(1),
+    );
     let caption = caption.trim_end();
-    let stripe: String = format!("{:<width$}", format!(" {caption}"), width = width).chars().take(width).collect();
+    let stripe: String = format!("{:<width$}", format!(" {caption}"), width = width)
+        .chars()
+        .take(width)
+        .collect();
     let (red, green, blue) = themes::caption_color(theme);
-    let style = RichStyle::parse(&format!("bold {} on {}", RichStyle::rgb((red, green, blue)), RichStyle::rgb(theme)));
+    let style = RichStyle::parse(&format!(
+        "bold {} on {}",
+        RichStyle::rgb((red, green, blue)),
+        RichStyle::rgb(theme)
+    ));
     let mut lines = vec![first, second, Text::with_style(&stripe, style)];
     if height >= ROOM_FOR_THE_GAP {
         lines.push(Text::default());
@@ -294,7 +356,14 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 
 /// One bold header line: the left text in the left corner, the names from names_start, the mark in the right corner, and the
 /// center text exactly in the middle where the rest leave it room.
-fn header_line(width: usize, left: &str, names: &str, names_start: usize, mark: &str, center: Option<&str>) -> Text {
+fn header_line(
+    width: usize,
+    left: &str,
+    names: &str,
+    names_start: usize,
+    mark: &str,
+    center: Option<&str>,
+) -> Text {
     let mut characters = vec![' '; width];
     let put = |characters: &mut Vec<char>, start: usize, text: &str| {
         for (offset, character) in text.chars().enumerate() {

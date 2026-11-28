@@ -83,14 +83,18 @@ impl PythonRandom {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|since| since.as_nanos())
             .unwrap_or(0);
-        PythonRandom::new(Seed::Whole((nanoseconds ^ (std::process::id() as u128) << PROCESS_ID_SHIFT) as i128))
+        PythonRandom::new(Seed::Whole(
+            (nanoseconds ^ (std::process::id() as u128) << PROCESS_ID_SHIFT) as i128,
+        ))
     }
 
     fn seed_whole(&mut self, value: u32) {
         self.state[0] = value;
         for place in 1..SIZE {
             let previous = self.state[place - 1];
-            self.state[place] = SEED_MULTIPLIER.wrapping_mul(previous ^ (previous >> SEED_SHIFT)).wrapping_add(place as u32);
+            self.state[place] = SEED_MULTIPLIER
+                .wrapping_mul(previous ^ (previous >> SEED_SHIFT))
+                .wrapping_add(place as u32);
         }
         self.place = SIZE;
     }
@@ -100,9 +104,10 @@ impl PythonRandom {
         let (mut i, mut j) = (1usize, 0usize);
         for _ in 0..SIZE.max(key.len()) {
             let previous = self.state[i - 1];
-            self.state[i] = (self.state[i] ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(KEY_MULTIPLIER))
-                .wrapping_add(key[j])
-                .wrapping_add(j as u32);
+            self.state[i] = (self.state[i]
+                ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(KEY_MULTIPLIER))
+            .wrapping_add(key[j])
+            .wrapping_add(j as u32);
             i += 1;
             j += 1;
             if i >= SIZE {
@@ -115,7 +120,9 @@ impl PythonRandom {
         }
         for _ in 0..SIZE - 1 {
             let previous = self.state[i - 1];
-            self.state[i] = (self.state[i] ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(MIX_MULTIPLIER)).wrapping_sub(i as u32);
+            self.state[i] = (self.state[i]
+                ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(MIX_MULTIPLIER))
+            .wrapping_sub(i as u32);
             i += 1;
             if i >= SIZE {
                 self.state[0] = self.state[SIZE - 1];
@@ -245,9 +252,16 @@ impl PythonRandom {
     }
 
     /// The places of k items chosen with replacement, by weight where weights are given, as `choices` picks them.
-    pub fn choices_places(&mut self, length: usize, weights: Option<&[f64]>, k: usize) -> Vec<usize> {
+    pub fn choices_places(
+        &mut self,
+        length: usize,
+        weights: Option<&[f64]>,
+        k: usize,
+    ) -> Vec<usize> {
         match weights {
-            None => (0..k).map(|_| (self.random() * length as f64).floor() as usize).collect(),
+            None => (0..k)
+                .map(|_| (self.random() * length as f64).floor() as usize)
+                .collect(),
             Some(weights) => {
                 let mut cumulative = Vec::with_capacity(weights.len());
                 let mut total = 0.0;
@@ -274,7 +288,8 @@ impl PythonRandom {
         assert!(k <= length, "a sample cannot be larger than its population");
         let mut set_size = SAMPLE_SET_SIZE;
         if k > SMALL_SAMPLE {
-            let exponent = ((SAMPLE_GROWTH * k as f64).ln() / (SAMPLE_BASE as f64).ln()).ceil() as u32;
+            let exponent =
+                ((SAMPLE_GROWTH * k as f64).ln() / (SAMPLE_BASE as f64).ln()).ceil() as u32;
             set_size += SAMPLE_BASE.pow(exponent);
         }
         let mut chosen = Vec::with_capacity(k);

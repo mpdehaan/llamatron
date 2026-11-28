@@ -162,7 +162,10 @@ pub struct Field {
 
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
 pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
-    let place = values.iter().position(|value| value == current).unwrap_or(values.len() / crate::text::HALVES) as i64;
+    let place = values
+        .iter()
+        .position(|value| value == current)
+        .unwrap_or(values.len() / crate::text::HALVES) as i64;
     values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }
 
@@ -204,7 +207,11 @@ impl Field {
         let mut field = Field::plain(
             id,
             label,
-            if on { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF },
+            if on {
+                marks::MSG_TOGGLE_ON
+            } else {
+                marks::MSG_FIELD_TOGGLE_OFF
+            },
             Kind::Toggle { on },
         );
         field.enters = true;
@@ -220,7 +227,15 @@ impl Field {
     }
 
     /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
-    pub fn number(id: usize, label: &str, number: Option<i64>, lowest: Option<i64>, highest: Option<i64>, start: i64, shown: Option<String>) -> Field {
+    pub fn number(
+        id: usize,
+        label: &str,
+        number: Option<i64>,
+        lowest: Option<i64>,
+        highest: Option<i64>,
+        start: i64,
+        shown: Option<String>,
+    ) -> Field {
         let value = shown.unwrap_or_else(|| number.unwrap_or(start).to_string());
         let mut field = Field::plain(
             id,
@@ -239,7 +254,13 @@ impl Field {
     }
 
     /// One of a fixed list of choices, shown as its text where given.
-    pub fn choice(id: usize, label: &str, choices: Vec<String>, current: &str, shown: Option<String>) -> Field {
+    pub fn choice(
+        id: usize,
+        label: &str,
+        choices: Vec<String>,
+        current: &str,
+        shown: Option<String>,
+    ) -> Field {
         let value = shown.unwrap_or_else(|| current.to_string());
         let mut field = Field::plain(
             id,
@@ -260,7 +281,11 @@ impl Field {
 
     /// A line of text; a blank one shows (none), and Bksp blanks it.
     pub fn text(id: usize, label: &str, current: &str, blank: &str) -> Field {
-        let value = if current.is_empty() { marks::MSG_NONE_SHOWN } else { current };
+        let value = if current.is_empty() {
+            marks::MSG_NONE_SHOWN
+        } else {
+            current
+        };
         let mut field = Field::plain(
             id,
             label,
@@ -287,7 +312,13 @@ impl Field {
     }
 
     /// A section's heading; said is what it shows after its name in place of the mark of a value inside.
-    pub fn heading(id: usize, label: &str, is_set: bool, said: Option<String>, starts_open: bool) -> Field {
+    pub fn heading(
+        id: usize,
+        label: &str,
+        is_set: bool,
+        said: Option<String>,
+        starts_open: bool,
+    ) -> Field {
         let mut field = Field::plain(id, label, "", Kind::Heading { starts_open });
         field.drawn = Drawn::Heading;
         field.enters = true;
@@ -305,7 +336,11 @@ impl Field {
 
     /// A row of settings side by side under one label.
     pub fn cells(id: usize, label: &str, cells: Vec<Field>) -> Field {
-        let value = cells.iter().map(|cell| cell.value.clone()).collect::<Vec<_>>().join("  ");
+        let value = cells
+            .iter()
+            .map(|cell| cell.value.clone())
+            .collect::<Vec<_>>()
+            .join("  ");
         let mut field = Field::plain(id, label, &value, Kind::Custom);
         field.drawn = Drawn::Cells;
         field.cells = cells;
@@ -319,11 +354,19 @@ impl Field {
     }
 
     /// A row of a table of settings, each cell as wide as its column, and the table's first row with its caption above.
-    pub fn table_row(mut self, widths: Vec<usize>, caption: Option<(String, Vec<String>)>) -> Field {
+    pub fn table_row(
+        mut self,
+        widths: Vec<usize>,
+        caption: Option<(String, Vec<String>)>,
+    ) -> Field {
         self.stepped_cells = true;
         self.drawn = match caption {
             None => Drawn::TableRow { widths },
-            Some((caption, headings)) => Drawn::CaptionedTableRow { widths, caption, headings },
+            Some((caption, headings)) => Drawn::CaptionedTableRow {
+                widths,
+                caption,
+                headings,
+            },
         };
         self
     }
@@ -364,7 +407,9 @@ impl Field {
         match (edit, &self.kind) {
             (Edit::Number(number), _) => Some(Some(Data::Whole(*number as i128))),
             (Edit::Toggle(on), _) => Some(Some(Data::Bool(*on))),
-            (Edit::Choice(chosen), Kind::Choice { choices, .. }) => Some((choices.first() != Some(chosen)).then(|| Data::text(chosen))),
+            (Edit::Choice(chosen), Kind::Choice { choices, .. }) => {
+                Some((choices.first() != Some(chosen)).then(|| Data::text(chosen)))
+            }
             (Edit::Clear, _) => Some(None),
             _ => None,
         }
@@ -399,7 +444,10 @@ impl Field {
         !self.cells.is_empty()
             || matches!(
                 self.drawn,
-                Drawn::Cells | Drawn::TableRow { .. } | Drawn::CaptionedTableRow { .. } | Drawn::Strip { .. }
+                Drawn::Cells
+                    | Drawn::TableRow { .. }
+                    | Drawn::CaptionedTableRow { .. }
+                    | Drawn::Strip { .. }
             )
     }
 
@@ -432,20 +480,34 @@ impl Field {
     pub fn may_leave_a_gap(&self) -> bool {
         !matches!(
             self.drawn,
-            Drawn::Heading | Drawn::Cells | Drawn::TableRow { .. } | Drawn::CaptionedTableRow { .. } | Drawn::Strip { .. } | Drawn::StatementRow { .. }
+            Drawn::Heading
+                | Drawn::Cells
+                | Drawn::TableRow { .. }
+                | Drawn::CaptionedTableRow { .. }
+                | Drawn::Strip { .. }
+                | Drawn::StatementRow { .. }
         )
     }
 
     /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.
     pub fn drawn_label(&self, open: bool) -> String {
         if self.is_heading() {
-            let mark = if open { marks::MSG_SECTION_OPEN_MARK } else { marks::MSG_SECTION_CLOSED_MARK };
+            let mark = if open {
+                marks::MSG_SECTION_OPEN_MARK
+            } else {
+                marks::MSG_SECTION_CLOSED_MARK
+            };
             return named(
                 labels::MSG_SECTION_LABEL,
-                &[(fill::MARK, mark.into()), (fill::NAME, self.label.as_str().into())],
+                &[
+                    (fill::MARK, mark.into()),
+                    (fill::NAME, self.label.as_str().into()),
+                ],
             );
         }
-        self.shown_label.clone().unwrap_or_else(|| self.label.clone())
+        self.shown_label
+            .clone()
+            .unwrap_or_else(|| self.label.clone())
     }
 
     /// A heading's value: what it says, or the mark of a value set inside.
@@ -466,7 +528,9 @@ impl Field {
                 highest,
                 start,
             } => Edit::Number(within(number.unwrap_or(*start) + offset, *lowest, *highest)),
-            Kind::Choice { choices, current, .. } => Edit::Choice(stepped(choices, current, offset)),
+            Kind::Choice {
+                choices, current, ..
+            } => Edit::Choice(stepped(choices, current, offset)),
             _ => Edit::Adjust(offset),
         }
     }
@@ -493,7 +557,10 @@ impl Field {
                 picked,
             } => {
                 let opens_on = picked.as_deref().unwrap_or(current);
-                let place = choices.iter().position(|choice| choice == opens_on).unwrap_or(0);
+                let place = choices
+                    .iter()
+                    .position(|choice| choice == opens_on)
+                    .unwrap_or(0);
                 Edit::AskChoice {
                     title: self.label.clone(),
                     options: names.clone().unwrap_or_else(|| choices.clone()),

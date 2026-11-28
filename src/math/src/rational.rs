@@ -43,8 +43,14 @@ fn gcd(first: i128, second: i128) -> i128 {
 }
 
 impl Rational {
-    pub const ZERO: Rational = Rational { numerator: 0, denominator: 1 };
-    pub const ONE: Rational = Rational { numerator: 1, denominator: 1 };
+    pub const ZERO: Rational = Rational {
+        numerator: 0,
+        denominator: 1,
+    };
+    pub const ONE: Rational = Rational {
+        numerator: 1,
+        denominator: 1,
+    };
 
     /// A numerator over a denominator, which must not be zero.
     pub fn new(numerator: i128, denominator: i128) -> Rational {
@@ -89,7 +95,10 @@ impl Rational {
         let (mantissa, power) = if exponent == 0 {
             (fraction, SUBNORMAL_POWER)
         } else {
-            (fraction | (1 << FRACTION_BITS), exponent - EXPONENT_BIAS - FRACTION_BITS as i32)
+            (
+                fraction | (1 << FRACTION_BITS),
+                exponent - EXPONENT_BIAS - FRACTION_BITS as i32,
+            )
         };
         let signed = if negative { -mantissa } else { mantissa };
         if power >= 0 {
@@ -102,7 +111,10 @@ impl Rational {
             numerator /= TWO;
             shift -= 1;
         }
-        assert!(shift < LARGEST_SHIFT, "a float this small has no 128-bit rational");
+        assert!(
+            shift < LARGEST_SHIFT,
+            "a float this small has no 128-bit rational"
+        );
         Rational::new(numerator, 1i128 << shift)
     }
 
@@ -178,7 +190,10 @@ impl Rational {
             return Ok(Rational::new(numerator, denominator));
         }
         let (mantissa, exponent) = match trimmed.find(['e', 'E']) {
-            Some(place) => (&trimmed[..place], trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?),
+            Some(place) => (
+                &trimmed[..place],
+                trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?,
+            ),
             None => (trimmed, 0),
         };
         let (sign, digits) = match mantissa.strip_prefix('-') {
@@ -187,7 +202,11 @@ impl Rational {
         };
         let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
         let joined = format!("{whole}{fraction}");
-        if joined.is_empty() || !joined.chars().all(|digit| digit.is_ascii_digit() || digit == '_') {
+        if joined.is_empty()
+            || !joined
+                .chars()
+                .all(|digit| digit.is_ascii_digit() || digit == '_')
+        {
             return Err(refused());
         }
         let numerator: i128 = joined.replace('_', "").parse().map_err(|_| refused())?;
@@ -310,12 +329,22 @@ mod tests {
         // Each text and the numerator and denominator it reads as.
         let read = [("5/16", 5, 16), ("-0.25", -1, 4), ("1e-3", 1, 1000)];
         for (text, numerator, denominator) in read {
-            assert_eq!(Rational::parse(text), Ok(Rational::new(numerator, denominator)));
+            assert_eq!(
+                Rational::parse(text),
+                Ok(Rational::new(numerator, denominator))
+            );
         }
         // A tenth as a double is a little over a tenth, exactly; held under a thousand, it is a tenth again.
-        let (tenth, numerator, denominator, largest, tenths) = (0.1, 3602879701896397, 36028797018963968, 1000, 10);
-        assert_eq!(Rational::from_float(tenth), Rational::new(numerator, denominator));
-        assert_eq!(Rational::from_float(tenth).limit_denominator(largest), Rational::new(1, tenths));
+        let (tenth, numerator, denominator, largest, tenths) =
+            (0.1, 3602879701896397, 36028797018963968, 1000, 10);
+        assert_eq!(
+            Rational::from_float(tenth),
+            Rational::new(numerator, denominator)
+        );
+        assert_eq!(
+            Rational::from_float(tenth).limit_denominator(largest),
+            Rational::new(1, tenths)
+        );
         let (five, sixteenths) = (5, 16);
         assert_eq!(Rational::new(five, sixteenths).to_string(), "5/16");
     }

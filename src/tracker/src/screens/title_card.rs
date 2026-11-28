@@ -89,7 +89,11 @@ fn scaled_letter(letter: char, scale: usize) -> Vec<String> {
         .find(|(found, _)| found.starts_with(letter))
         .map_or(&[][..], |(_, rows)| *rows);
     rows.iter()
-        .map(|row| row.chars().map(|character| character.to_string().repeat(scale)).collect())
+        .map(|row| {
+            row.chars()
+                .map(|character| character.to_string().repeat(scale))
+                .collect()
+        })
         .collect()
 }
 
@@ -97,7 +101,11 @@ fn scaled_letter(letter: char, scale: usize) -> Vec<String> {
 fn words_width(word: &str, scale: usize) -> usize {
     let letters: usize = word
         .chars()
-        .map(|letter| scaled_letter(letter, scale).first().map_or(0, |row| row.chars().count()))
+        .map(|letter| {
+            scaled_letter(letter, scale)
+                .first()
+                .map_or(0, |row| row.chars().count())
+        })
         .sum();
     letters + LETTER_GAP * scale * word.chars().count().saturating_sub(1)
 }
@@ -112,7 +120,8 @@ fn wave_offset(elapsed: f64, place: usize, count: usize) -> i64 {
     } else {
         WAVE_ROWS * (1.0 - eased((elapsed - WAVE_SECONDS) / SETTLE_SECONDS))
     };
-    (height * (TAU * (WAVES_PER_SECOND * elapsed + place as f64 / count as f64)).sin()).round() as i64
+    (height * (TAU * (WAVES_PER_SECOND * elapsed + place as f64 / count as f64)).sin()).round()
+        as i64
 }
 
 /// How bright the scanner is at a column of a title width columns wide at a moment: 0 outside the glow, 1 at its middle.
@@ -211,9 +220,19 @@ pub fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
 }
 
 /// The title's lines, with the start screen's prompt or without.
-fn drawn_title(width: usize, height: usize, elapsed: f64, seconds: Option<f64>, prompt: bool) -> Vec<Text> {
+fn drawn_title(
+    width: usize,
+    height: usize,
+    elapsed: f64,
+    seconds: Option<f64>,
+    prompt: bool,
+) -> Vec<Text> {
     let word = about::MSG_SPLASH_WORD;
-    let scale = if words_width(word, WIDE) <= width { WIDE } else { NARROW };
+    let scale = if words_width(word, WIDE) <= width {
+        WIDE
+    } else {
+        NARROW
+    };
     let letters_width = words_width(word, scale);
     let left = centered_start(width, letters_width);
     let tall = if prompt { PROMPT_ROW } else { ADDRESS_ROW } + 1;
@@ -246,7 +265,8 @@ fn drawn_title(width: usize, height: usize, elapsed: f64, seconds: Option<f64>, 
         for offset in 0..letters_width {
             let level = scanner_level(offset, letters_width, elapsed);
             if level > 0.0 && left + offset < width {
-                cells[scanner_line][left + offset] = Some((block, shaded(SCANNER_BLUE, level * fade)));
+                cells[scanner_line][left + offset] =
+                    Some((block, shaded(SCANNER_BLUE, level * fade)));
             }
         }
     }
@@ -259,8 +279,15 @@ fn drawn_title(width: usize, height: usize, elapsed: f64, seconds: Option<f64>, 
     let prompt_line = top + PROMPT_ROW;
     if prompt && prompt_line < height {
         let level = prompt_level(elapsed);
-        let color: Rgb = std::array::from_fn(|channel| PROMPT_DIM[channel] + (PROMPT_BRIGHT[channel] - PROMPT_DIM[channel]) * level);
-        lines[prompt_line] = centered_text(about::MSG_START_PROMPT, width, color, (level * PROMPT_LETTERS_LEAD).min(1.0) * fade);
+        let color: Rgb = std::array::from_fn(|channel| {
+            PROMPT_DIM[channel] + (PROMPT_BRIGHT[channel] - PROMPT_DIM[channel]) * level
+        });
+        lines[prompt_line] = centered_text(
+            about::MSG_START_PROMPT,
+            width,
+            color,
+            (level * PROMPT_LETTERS_LEAD).min(1.0) * fade,
+        );
     }
     lines
 }
@@ -277,7 +304,9 @@ mod tests {
         let lines = title_lines(width, height, settled, None);
         assert_eq!(lines.len(), height);
         assert!(lines.iter().all(|line| line.cell_len() == width));
-        assert!(lines.iter().any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
+        assert!(lines
+            .iter()
+            .any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
     }
 
     /// The start screen shows the title with its prompt once the scanner is gone, and not before.

@@ -40,7 +40,13 @@ impl ChordSource {
     }
 }
 
-fn place_chord(sound: &Sound, start: Rational, end: Rational, scale: Option<&Scale>, chords: &mut Vec<(Rational, HeardChord)>) -> Rendered<()> {
+fn place_chord(
+    sound: &Sound,
+    start: Rational,
+    end: Rational,
+    scale: Option<&Scale>,
+    chords: &mut Vec<(Rational, HeardChord)>,
+) -> Rendered<()> {
     match sound {
         Sound::Held { sound, .. } => place_chord(sound, start, end, scale, chords),
         Sound::Phrase { parts, .. } => {
@@ -72,14 +78,26 @@ fn chord_of(sound: &Sound, scale: Option<&Scale>) -> Rendered<HeardChord> {
             half_steps,
             ..
         } => {
-            let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-            let note = scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, None, None, false)
-                .map_err(|problem| RenderError::Refused(problem.0))?;
+            let scale = scale
+                .ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
+            let note = scale_sound(
+                scale,
+                *number,
+                *scale_notes,
+                octave * HALF_STEPS_PER_OCTAVE + half_steps,
+                None,
+                None,
+                false,
+            )
+            .map_err(|problem| RenderError::Refused(problem.0))?;
             vec![note.midi]
         }
         _ => Vec::new(),
     };
-    let mut within: Vec<i64> = numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+    let mut within: Vec<i64> = numbers
+        .iter()
+        .map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE))
+        .collect();
     within.sort();
     within.dedup();
     Ok((numbers.first().copied().unwrap_or(0), within))

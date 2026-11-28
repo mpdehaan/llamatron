@@ -58,7 +58,9 @@ const T60: f64 = 6.91;
 const LONGEST_HIT_SECONDS: f64 = 4.0;
 const HAT_PITCHES: [f64; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
 /// The circular membrane's mode frequencies as ratios of its lowest, the zeros of the Bessel functions.
-const MEMBRANE_RATIOS: [f64; 10] = [1.000, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 4.060];
+const MEMBRANE_RATIOS: [f64; 10] = [
+    1.000, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 4.060,
+];
 /// The modes a strike at the center rings, those with no diameter of rest.
 const CENTER_MODES: [f64; 3] = [1.000, 2.296, 3.600];
 
@@ -154,7 +156,10 @@ pub fn render_hit(machine: &str, knobs: &[f64], pitch: f64, velocity: f64, rate:
         hardness: velocity / VELOCITY_TOP,
         rate,
     };
-    let whole: Vec<String> = knobs.iter().map(|knob| format!("{}", *knob as i64)).collect();
+    let whole: Vec<String> = knobs
+        .iter()
+        .map(|knob| format!("{}", *knob as i64))
+        .collect();
     let seed = dsp::crc32(format!("{machine}:{}:{pitch}:{velocity}", whole.join(",")).as_bytes());
     let mut noise = Random::new(seed as u64);
     // A machine no registry holds plays the kick, the machine a new drum starts on.
@@ -165,16 +170,29 @@ pub fn render_hit(machine: &str, knobs: &[f64], pitch: f64, velocity: f64, rate:
 
 /// A hit high-passed against DC, faded where it falls silent, at its peak gain.
 fn finished(mut hit: Vec<f64>, rate: f64) -> Vec<f32> {
-    dsp::filtered(&mut [Biquad::high_pass(DC_BLOCK_HZ, BUTTERWORTH_Q, rate)], &mut hit);
-    let loudest = hit.iter().fold(0.0_f64, |most, sample| most.max(sample.abs())).max(SMALLEST_PEAK);
+    dsp::filtered(
+        &mut [Biquad::high_pass(DC_BLOCK_HZ, BUTTERWORTH_Q, rate)],
+        &mut hit,
+    );
+    let loudest = hit
+        .iter()
+        .fold(0.0_f64, |most, sample| most.max(sample.abs()))
+        .max(SMALLEST_PEAK);
     let floor = DECIBEL_BASE.powf(SILENT_DB / DECIBELS_A_DECADE) * loudest;
-    let end = hit.iter().rposition(|sample| sample.abs() > floor).map(|place| place + 1).unwrap_or(hit.len());
+    let end = hit
+        .iter()
+        .rposition(|sample| sample.abs() > floor)
+        .map(|place| place + 1)
+        .unwrap_or(hit.len());
     hit.truncate(end);
     let fade = ((END_FADE_SECONDS * rate) as usize).min(end);
     for place in 0..fade {
-        hit[end - fade + place] *= 1.0 - place as f64 / (fade.max(FEWEST_SPREAD_SAMPLES) - 1) as f64;
+        hit[end - fade + place] *=
+            1.0 - place as f64 / (fade.max(FEWEST_SPREAD_SAMPLES) - 1) as f64;
     }
-    let peak = hit.iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
+    let peak = hit
+        .iter()
+        .fold(0.0_f64, |most, sample| most.max(sample.abs()));
     let gain = if peak > 0.0 {
         DECIBEL_BASE.powf(PEAK_DB / DECIBELS_A_DECADE) / peak
     } else {
@@ -223,16 +241,32 @@ fn click(body: &mut [f64], rate: f64, level: f64) {
     let width = ((CLICK_SECONDS * rate) as usize).max(1);
     let mut click = vec![0.0; body.len().min(width * CLICK_WIDTHS)];
     for (place, sample) in click.iter_mut().enumerate().take(width) {
-        *sample = level * HALF * (1.0 + (PI * place as f64 / (width.max(FEWEST_SPREAD_SAMPLES) - 1) as f64).cos());
+        *sample = level
+            * HALF
+            * (1.0 + (PI * place as f64 / (width.max(FEWEST_SPREAD_SAMPLES) - 1) as f64).cos());
     }
-    dsp::filtered(&mut [Biquad::high_pass(CLICK_HIGH_PASS_HERTZ, BUTTERWORTH_Q, rate)], &mut click);
+    dsp::filtered(
+        &mut [Biquad::high_pass(
+            CLICK_HIGH_PASS_HERTZ,
+            BUTTERWORTH_Q,
+            rate,
+        )],
+        &mut click,
+    );
     for (sample, added) in body.iter_mut().zip(click) {
         *sample += added;
     }
 }
 
 /// A burst of noise added to a hit: falling over a decay, at a level, band-passed around a center.
-fn noise_burst(body: &mut [f64], noise: &mut Random, rate: f64, level: f64, decay: f64, center: f64) {
+fn noise_burst(
+    body: &mut [f64],
+    noise: &mut Random,
+    rate: f64,
+    level: f64,
+    decay: f64,
+    center: f64,
+) {
     if level <= 0.0 {
         return;
     }
@@ -288,16 +322,33 @@ fn kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         .map(|place| {
             let t = place as f64 / rate;
             let angle = phase.next(f0 * (1.0 + drop * (-t / tau).exp()));
-            (angle.sin() + harmonics / KICK_SECOND_DIVISOR * (SECOND_HARMONIC * angle).sin() + harmonics / KICK_THIRD_DIVISOR * (THIRD_HARMONIC * angle).sin())
+            (angle.sin()
+                + harmonics / KICK_SECOND_DIVISOR * (SECOND_HARMONIC * angle).sin()
+                + harmonics / KICK_THIRD_DIVISOR * (THIRD_HARMONIC * angle).sin())
                 * (-T60 * t / decay).exp()
         })
         .collect();
-    click(&mut body, rate, (strike.color / KICK_CLICK_COLOR).min(1.0) * (HALF + HALF * strike.hardness));
-    let noise_level = ((strike.color - KICK_NOISE_FROM) / KICK_NOISE_SPAN).clamp(0.0, 1.0) * KICK_NOISE_LEVEL;
-    noise_burst(&mut body, noise, rate, noise_level, KICK_NOISE_DECAY, KICK_NOISE_HERTZ);
+    click(
+        &mut body,
+        rate,
+        (strike.color / KICK_CLICK_COLOR).min(1.0) * (HALF + HALF * strike.hardness),
+    );
+    let noise_level =
+        ((strike.color - KICK_NOISE_FROM) / KICK_NOISE_SPAN).clamp(0.0, 1.0) * KICK_NOISE_LEVEL;
+    noise_burst(
+        &mut body,
+        noise,
+        rate,
+        noise_level,
+        KICK_NOISE_DECAY,
+        KICK_NOISE_HERTZ,
+    );
     // At Shape 0 the kick is left unclipped, so that with Color 0 it is the pure decaying sine of the classic sine kick.
     if strike.shape > 0.0 {
-        clip(&mut body, 1.0 + KICK_MOST_DRIVE * strike.shape.powi(SQUARED));
+        clip(
+            &mut body,
+            1.0 + KICK_MOST_DRIVE * strike.shape.powi(SQUARED),
+        );
     }
     body
 }
@@ -324,7 +375,9 @@ const HARD_KICK_DRIVE: f64 = 2.0;
 /// The hard kick: a sine held and swept down hard, a tick at its start, noise and drive.
 fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = HARD_KICK_LOWEST_HERTZ * (HARD_KICK_HIGHEST_HERTZ / HARD_KICK_LOWEST_HERTZ).powf(strike.pitch) * strike.tuning;
+    let f0 = HARD_KICK_LOWEST_HERTZ
+        * (HARD_KICK_HIGHEST_HERTZ / HARD_KICK_LOWEST_HERTZ).powf(strike.pitch)
+        * strike.tuning;
     let decay = HARD_KICK_SHORTEST_DECAY * HARD_KICK_DECAY_SPAN.powf(strike.decay);
     let hold = HARD_KICK_LONGEST_HOLD * strike.shape.powi(SQUARED);
     let sweep = HARD_KICK_MOST_DROP * strike.sweep.powf(HARD_KICK_DROP_CURVE);
@@ -334,7 +387,11 @@ fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut body: Vec<f64> = (0..length(decay + hold, rate))
         .map(|place| {
             let t = place as f64 / rate;
-            let level = if t < hold { 1.0 } else { (-T60 * (t - hold) / decay).exp() };
+            let level = if t < hold {
+                1.0
+            } else {
+                (-T60 * (t - hold) / decay).exp()
+            };
             let mut sample = phase.next(f0 * (1.0 + sweep * (-t / tau).exp())).sin() * level;
             if place < tick {
                 sample += strike.color * (HALF + HALF * strike.hardness);
@@ -343,7 +400,14 @@ fn hard_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     let noise_level = HARD_KICK_NOISE_LEVEL + HARD_KICK_NOISE_COLOR * strike.color;
-    noise_burst(&mut body, noise, rate, noise_level, HARD_KICK_NOISE_DECAY, HARD_KICK_NOISE_HERTZ);
+    noise_burst(
+        &mut body,
+        noise,
+        rate,
+        noise_level,
+        HARD_KICK_NOISE_DECAY,
+        HARD_KICK_NOISE_HERTZ,
+    );
     clip(&mut body, HARD_KICK_DRIVE);
     body
 }
@@ -371,7 +435,9 @@ const SYNTH_KICK_MOST_DRIVE: f64 = 9.0;
 /// The synth kick: a morphing wave whose pitch falls by octaves through a low pass that falls with it.
 fn synth_kick(strike: &Strike) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = SYNTH_KICK_LOWEST_HERTZ * (SYNTH_KICK_HIGHEST_HERTZ / SYNTH_KICK_LOWEST_HERTZ).powf(strike.pitch) * strike.tuning;
+    let f0 = SYNTH_KICK_LOWEST_HERTZ
+        * (SYNTH_KICK_HIGHEST_HERTZ / SYNTH_KICK_LOWEST_HERTZ).powf(strike.pitch)
+        * strike.tuning;
     let decay = SYNTH_KICK_SHORTEST_DECAY * SYNTH_KICK_DECAY_SPAN.powf(strike.decay);
     let octaves = SYNTH_KICK_FALL_OCTAVES * strike.sweep;
     let tau = SYNTH_KICK_QUICKEST_FALL + SYNTH_KICK_FALL_TIME_SPAN * strike.sweep.powi(SQUARED);
@@ -394,10 +460,17 @@ fn synth_kick(strike: &Strike) -> Vec<f64> {
                 ..moved
             };
         }
-        let wave = morphed(angle, frequency, strike.color, rate) * (-T60 * t / decay).exp().powf(curve);
-        body.push(filter.process(wave) * (SYNTH_KICK_FIXED_LEVEL + SYNTH_KICK_VELOCITY_LEVEL * strike.hardness));
+        let wave =
+            morphed(angle, frequency, strike.color, rate) * (-T60 * t / decay).exp().powf(curve);
+        body.push(
+            filter.process(wave)
+                * (SYNTH_KICK_FIXED_LEVEL + SYNTH_KICK_VELOCITY_LEVEL * strike.hardness),
+        );
     }
-    clip(&mut body, 1.0 + SYNTH_KICK_MOST_DRIVE * ((strike.shape - HALF) / HALF).max(0.0));
+    clip(
+        &mut body,
+        1.0 + SYNTH_KICK_MOST_DRIVE * ((strike.shape - HALF) / HALF).max(0.0),
+    );
     body
 }
 
@@ -419,9 +492,14 @@ fn morphed(angle: f64, frequency: f64, color: f64, rate: f64) -> f64 {
         if frequency * number >= MORPHED_TOP_HERTZ.min(rate * HIGHEST_SHARE) {
             break;
         }
-        let sign = if ((number as i64 - 1) / ODD_STEP) % ODD_STEP == 0 { 1.0 } else { -1.0 };
+        let sign = if ((number as i64 - 1) / ODD_STEP) % ODD_STEP == 0 {
+            1.0
+        } else {
+            -1.0
+        };
         let triangle = sign / (number * number);
-        let weight = triangle * (color * TWICE).min(1.0) + (1.0 / number - triangle) * (color * TWICE - 1.0).max(0.0);
+        let weight = triangle * (color * TWICE).min(1.0)
+            + (1.0 / number - triangle) * (color * TWICE - 1.0).max(0.0);
         wave += weight * (number * angle).sin();
     }
     wave
@@ -457,7 +535,10 @@ fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let count = length(decay, rate);
     let mut rattle: Vec<f64> = (0..count).map(|_| noise.normal()).collect();
     let rattle_hertz = SNARE_RATTLE_LOWEST_HERTZ + SNARE_RATTLE_COLOR_HERTZ * strike.color;
-    dsp::filtered(&mut [Biquad::high_pass(rattle_hertz, BUTTERWORTH_Q, rate)], &mut rattle);
+    dsp::filtered(
+        &mut [Biquad::high_pass(rattle_hertz, BUTTERWORTH_Q, rate)],
+        &mut rattle,
+    );
     let (mut first, mut second) = (Phase::new(rate), Phase::new(rate));
     let mut body: Vec<f64> = rattle
         .iter()
@@ -465,9 +546,18 @@ fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         .map(|(place, rattled)| {
             let t = place as f64 / rate;
             let bump = 1.0 + strike.sweep * (-t / SNARE_BUMP_SECONDS).exp();
-            let tones = (triangle(first.next(f1 * bump)) + triangle(second.next(f2 * bump))) * (-T60 * t / (SNARE_TONES_DECAY * decay)).exp();
-            let snap = if t < SNARE_SNAP_SECONDS { SNARE_SNAP_BOOST } else { 1.0 } * (-T60 * t / decay).exp();
-            tones * (1.0 - strike.shape) * SNARE_TONES_LEVEL + rattled * snap * (SNARE_RATTLE_LEVEL + SNARE_RATTLE_VELOCITY * strike.hardness) * strike.shape
+            let tones = (triangle(first.next(f1 * bump)) + triangle(second.next(f2 * bump)))
+                * (-T60 * t / (SNARE_TONES_DECAY * decay)).exp();
+            let snap = if t < SNARE_SNAP_SECONDS {
+                SNARE_SNAP_BOOST
+            } else {
+                1.0
+            } * (-T60 * t / decay).exp();
+            tones * (1.0 - strike.shape) * SNARE_TONES_LEVEL
+                + rattled
+                    * snap
+                    * (SNARE_RATTLE_LEVEL + SNARE_RATTLE_VELOCITY * strike.hardness)
+                    * strike.shape
         })
         .collect();
     clip(&mut body, SNARE_DRIVE);
@@ -503,14 +593,18 @@ const CLAP_BAND_Q: f64 = 2.0;
 /// The clap: a few noise bursts in quick succession, then a tail, through a band pass.
 fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let center = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
+    let center = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning)
+        .min(rate * HIGHEST_SHARE);
     let decay = CLAP_SHORTEST_DECAY * CLAP_DECAY_SPAN.powf(strike.decay);
     let bursts = CLAP_FEWEST_BURSTS + (CLAP_MORE_BURSTS * strike.color).round() as usize;
     let spacing = CLAP_WIDEST_SPACING - CLAP_NARROWING * strike.color;
     let count = length(bursts as f64 * spacing + decay, rate);
-    let starts: Vec<f64> = (0..bursts).map(|burst| burst as f64 * spacing + noise.between(0.0, CLAP_LATENESS)).collect();
+    let starts: Vec<f64> = (0..bursts)
+        .map(|burst| burst as f64 * spacing + noise.between(0.0, CLAP_LATENESS))
+        .collect();
     let last = (bursts - 1) as f64 * spacing;
-    let tail_level = DECIBEL_BASE.powf((CLAP_QUIETEST_TAIL_DB + CLAP_TAIL_SPAN_DB * strike.shape) / DECIBELS_A_DECADE);
+    let tail_level = DECIBEL_BASE
+        .powf((CLAP_QUIETEST_TAIL_DB + CLAP_TAIL_SPAN_DB * strike.shape) / DECIBELS_A_DECADE);
     let quick = CLAP_LONGEST_FALL - CLAP_QUICKENING * strike.hardness;
     let mut body: Vec<f64> = (0..count)
         .map(|place| {
@@ -518,7 +612,9 @@ fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
             let mut shape: f64 = starts
                 .iter()
                 .filter(|start| t >= **start)
-                .map(|start| ((t - start) / CLAP_RISE_SECONDS).min(1.0) * (-(t - start) / quick).exp())
+                .map(|start| {
+                    ((t - start) / CLAP_RISE_SECONDS).min(1.0) * (-(t - start) / quick).exp()
+                })
                 .sum();
             if t >= last {
                 shape += (-T60 * (t - last) / decay).exp() * tail_level;
@@ -527,7 +623,11 @@ fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     dsp::filtered(
-        &mut band_pass_pair(center * (1.0 + CLAP_SWEEP_LIFT * strike.sweep), CLAP_BAND_Q, rate),
+        &mut band_pass_pair(
+            center * (1.0 + CLAP_SWEEP_LIFT * strike.sweep),
+            CLAP_BAND_Q,
+            rate,
+        ),
         &mut body,
     );
     body
@@ -555,19 +655,28 @@ const RIM_MOST_DRIVE: f64 = 11.0;
 /// The rim shot: two short sine tones in a clashing ratio, a click and drive.
 fn rim(strike: &Strike) -> Vec<f64> {
     let rate = strike.rate;
-    let frequency = RIM_LOWEST_HERTZ * (RIM_HIGHEST_HERTZ / RIM_LOWEST_HERTZ).powf(strike.pitch) * strike.tuning;
+    let frequency = RIM_LOWEST_HERTZ
+        * (RIM_HIGHEST_HERTZ / RIM_LOWEST_HERTZ).powf(strike.pitch)
+        * strike.tuning;
     let factor = RIM_SHORTEST_FACTOR * RIM_DECAY_SPAN.powf(strike.decay);
     let (mut low, mut high) = (Phase::new(rate), Phase::new(rate));
     let mut body: Vec<f64> = (0..length(RIM_LENGTH * factor, rate))
         .map(|place| {
             let t = place as f64 / rate;
             let drop = 1.0 - RIM_MOST_DROP * strike.sweep * (1.0 - (-t / RIM_DROP_SECONDS).exp());
-            let lower = low.next(frequency * drop).sin() * (-T60 * t / (RIM_LOWER_DECAY * factor)).exp();
-            let upper = high.next(frequency * RIM_UPPER_RATIO * drop).sin() * (-T60 * t / (RIM_UPPER_DECAY * factor)).exp();
-            lower * (1.0 - strike.color * HALF) + upper * (RIM_UPPER_LEAST + RIM_UPPER_COLOR * strike.color)
+            let lower =
+                low.next(frequency * drop).sin() * (-T60 * t / (RIM_LOWER_DECAY * factor)).exp();
+            let upper = high.next(frequency * RIM_UPPER_RATIO * drop).sin()
+                * (-T60 * t / (RIM_UPPER_DECAY * factor)).exp();
+            lower * (1.0 - strike.color * HALF)
+                + upper * (RIM_UPPER_LEAST + RIM_UPPER_COLOR * strike.color)
         })
         .collect();
-    click(&mut body, rate, RIM_CLICK_LEVEL + RIM_CLICK_VELOCITY * strike.hardness);
+    click(
+        &mut body,
+        rate,
+        RIM_CLICK_LEVEL + RIM_CLICK_VELOCITY * strike.hardness,
+    );
     clip(&mut body, 1.0 + RIM_MOST_DRIVE * strike.shape);
     body
 }
@@ -604,18 +713,27 @@ fn hats(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut source: Vec<f64> = (0..count)
         .map(|place| {
             let t = place as f64 / rate;
-            let metal: f64 = HAT_PITCHES.iter().map(|pitch| (TAU * pitch * scale * t).sin().signum()).sum::<f64>() / HAT_PITCHES.len() as f64;
+            let metal: f64 = HAT_PITCHES
+                .iter()
+                .map(|pitch| (TAU * pitch * scale * t).sin().signum())
+                .sum::<f64>()
+                / HAT_PITCHES.len() as f64;
             metal * strike.color + noise.normal() * HATS_NOISE_LEVEL * (1.0 - strike.color)
         })
         .collect();
-    let center = (HATS_BAND_HERTZ * (1.0 - HATS_SWEEP_LOWERING * strike.sweep)).min(rate * HIGHEST_SHARE);
+    let center =
+        (HATS_BAND_HERTZ * (1.0 - HATS_SWEEP_LOWERING * strike.sweep)).min(rate * HIGHEST_SHARE);
     let band = band_pass_pair(center, HATS_NARROWEST_Q + HATS_Q_SPAN * strike.shape, rate);
     let [first, second] = band;
     dsp::filtered(
         &mut [
             first,
             second,
-            Biquad::high_pass(HATS_HIGH_PASS_HERTZ.min(rate * HATS_HIGH_PASS_SHARE), BUTTERWORTH_Q, rate),
+            Biquad::high_pass(
+                HATS_HIGH_PASS_HERTZ.min(rate * HATS_HIGH_PASS_SHARE),
+                BUTTERWORTH_Q,
+                rate,
+            ),
         ],
         &mut source,
     );
@@ -626,7 +744,10 @@ fn hats(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         } else {
             1.0
         };
-        *sample *= (t / HATS_RISE_SECONDS).min(1.0) * (-T60 * t / decay).exp() * gap * (HATS_FIXED_LEVEL + HATS_VELOCITY_LEVEL * strike.hardness);
+        *sample *= (t / HATS_RISE_SECONDS).min(1.0)
+            * (-T60 * t / decay).exp()
+            * gap
+            * (HATS_FIXED_LEVEL + HATS_VELOCITY_LEVEL * strike.hardness);
     }
     source
 }
@@ -657,24 +778,39 @@ const COWBELL_COLOR_DRIVE: f64 = 2.0;
 /// The cowbell: two squares in a clashing ratio through a band pass, a quick fall over a held floor, and a low pass.
 fn cowbell(strike: &Strike) -> Vec<f64> {
     let rate = strike.rate;
-    let frequency = COWBELL_LOWEST_HERTZ * (COWBELL_HIGHEST_HERTZ / COWBELL_LOWEST_HERTZ).powf(strike.pitch) * strike.tuning;
+    let frequency = COWBELL_LOWEST_HERTZ
+        * (COWBELL_HIGHEST_HERTZ / COWBELL_LOWEST_HERTZ).powf(strike.pitch)
+        * strike.tuning;
     let decay = COWBELL_SHORTEST_DECAY * COWBELL_DECAY_SPAN.powf(strike.decay);
     let (mut low, mut high) = (Phase::new(rate), Phase::new(rate));
     let mut squares: Vec<f64> = (0..length(decay, rate))
         .map(|place| {
-            let bump = 1.0 + COWBELL_BUMP * strike.sweep * (-(place as f64 / rate) / COWBELL_BUMP_SECONDS).exp();
-            low.next(frequency * bump).sin().signum() + high.next(frequency * COWBELL_RATIO * bump).sin().signum()
+            let bump = 1.0
+                + COWBELL_BUMP
+                    * strike.sweep
+                    * (-(place as f64 / rate) / COWBELL_BUMP_SECONDS).exp();
+            low.next(frequency * bump).sin().signum()
+                + high.next(frequency * COWBELL_RATIO * bump).sin().signum()
         })
         .collect();
-    let [first, second] = band_pass_pair((COWBELL_BAND_PITCHES * frequency).min(rate * HIGHEST_SHARE), COWBELL_BAND_Q, rate);
+    let [first, second] = band_pass_pair(
+        (COWBELL_BAND_PITCHES * frequency).min(rate * HIGHEST_SHARE),
+        COWBELL_BAND_Q,
+        rate,
+    );
     dsp::filtered(&mut [first, second], &mut squares);
     let floor = COWBELL_LEAST_FLOOR + COWBELL_FLOOR_SPAN * strike.shape;
     for (place, sample) in squares.iter_mut().enumerate() {
         let t = place as f64 / rate;
-        *sample *= (1.0 - floor) * (-T60 * t / COWBELL_QUICK_DECAY).exp() + floor * (-T60 * t / decay).exp();
+        *sample *= (1.0 - floor) * (-T60 * t / COWBELL_QUICK_DECAY).exp()
+            + floor * (-T60 * t / decay).exp();
     }
-    let low_pass = (COWBELL_LOW_PASS_HERTZ - COWBELL_COLOR_LOWERING * strike.color).max(COWBELL_LOWEST_LOW_PASS);
-    dsp::filtered(&mut [Biquad::low_pass(low_pass, BUTTERWORTH_Q, rate)], &mut squares);
+    let low_pass = (COWBELL_LOW_PASS_HERTZ - COWBELL_COLOR_LOWERING * strike.color)
+        .max(COWBELL_LOWEST_LOW_PASS);
+    dsp::filtered(
+        &mut [Biquad::low_pass(low_pass, BUTTERWORTH_Q, rate)],
+        &mut squares,
+    );
     for sample in squares.iter_mut() {
         *sample *= COWBELL_FIXED_LEVEL + COWBELL_VELOCITY_LEVEL * strike.hardness;
     }
@@ -707,31 +843,47 @@ const TOM_SHELL_LEVEL: f64 = 0.03;
 
 fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = TOM_LOWEST_HERTZ * (TOM_HIGHEST_HERTZ / TOM_LOWEST_HERTZ).powf(strike.pitch) * strike.tuning;
+    let f0 = TOM_LOWEST_HERTZ
+        * (TOM_HIGHEST_HERTZ / TOM_LOWEST_HERTZ).powf(strike.pitch)
+        * strike.tuning;
     let decay = TOM_SHORTEST_DECAY * TOM_DECAY_SPAN.powf(strike.decay);
     let count = length(decay, rate);
-    let width = TOM_SOFTEST_CONTACT - TOM_CONTACT_SHORTENING * (strike.color + TOM_VELOCITY_HARDNESS * strike.hardness).min(1.0);
+    let width = TOM_SOFTEST_CONTACT
+        - TOM_CONTACT_SHORTENING
+            * (strike.color + TOM_VELOCITY_HARDNESS * strike.hardness).min(1.0);
     let mut body = vec![0.0; count];
     for ratio in MEMBRANE_RATIOS {
         let frequency = f0 * ratio;
         if frequency >= rate * HIGHEST_SHARE {
             continue;
         }
-        let center = if CENTER_MODES.contains(&ratio) { 1.0 } else { TOM_OFF_CENTER_LEVEL };
-        let amplitude = (center * (1.0 - strike.shape) + strike.shape) / (1.0 + (frequency * width * TWICE).powi(SQUARED));
+        let center = if CENTER_MODES.contains(&ratio) {
+            1.0
+        } else {
+            TOM_OFF_CENTER_LEVEL
+        };
+        let amplitude = (center * (1.0 - strike.shape) + strike.shape)
+            / (1.0 + (frequency * width * TWICE).powi(SQUARED));
         let mode_decay = decay / (1.0 + TOM_HIGHER_FADE * (ratio - 1.0));
         let mut phase = Phase::new(rate);
         for (place, sample) in body.iter_mut().enumerate() {
             let t = place as f64 / rate;
-            let glide = 1.0 + TOM_GLIDE * strike.sweep * strike.hardness * (-t / TOM_GLIDE_SECONDS).exp();
-            *sample += amplitude * phase.next(frequency * glide).sin() * (-T60 * t / mode_decay).exp();
+            let glide =
+                1.0 + TOM_GLIDE * strike.sweep * strike.hardness * (-t / TOM_GLIDE_SECONDS).exp();
+            *sample +=
+                amplitude * phase.next(frequency * glide).sin() * (-T60 * t / mode_decay).exp();
         }
     }
     let mut shell: Vec<f64> = (0..count).map(|_| noise.normal()).collect();
-    let [first, second] = band_pass_pair((TOM_SHELL_PITCHES * f0).min(rate * HIGHEST_SHARE), TOM_SHELL_Q, rate);
+    let [first, second] = band_pass_pair(
+        (TOM_SHELL_PITCHES * f0).min(rate * HIGHEST_SHARE),
+        TOM_SHELL_Q,
+        rate,
+    );
     dsp::filtered(&mut [first, second], &mut shell);
     for (place, (sample, rattle)) in body.iter_mut().zip(shell).enumerate() {
-        *sample += rattle * (-T60 * (place as f64 / rate) / TOM_SHELL_DECAY).exp() * TOM_SHELL_LEVEL;
+        *sample +=
+            rattle * (-T60 * (place as f64 / rate) / TOM_SHELL_DECAY).exp() * TOM_SHELL_LEVEL;
     }
     body
 }
@@ -767,8 +919,12 @@ fn karplus_drum(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut line: Vec<f64> = (0..period).map(|_| noise.normal()).collect();
     if strike.color < 1.0 {
         let opening = KARPLUS_FIXED_OPENING + KARPLUS_VELOCITY_OPENING * strike.hardness;
-        let cutoff = (KARPLUS_DARKEST_HERTZ + KARPLUS_COLOR_HERTZ * strike.color * opening).min(rate * HIGHEST_SHARE);
-        dsp::filtered(&mut [Biquad::low_pass(cutoff, BUTTERWORTH_Q, rate)], &mut line);
+        let cutoff = (KARPLUS_DARKEST_HERTZ + KARPLUS_COLOR_HERTZ * strike.color * opening)
+            .min(rate * HIGHEST_SHARE);
+        dsp::filtered(
+            &mut [Biquad::low_pass(cutoff, BUTTERWORTH_Q, rate)],
+            &mut line,
+        );
     }
     let loss = DECIBEL_BASE.powf(KARPLUS_LOSS_DECADES * period as f64 / (decay * rate));
     let blend = 1.0 - strike.shape * KARPLUS_MOST_FLIPPING;
@@ -776,7 +932,10 @@ fn karplus_drum(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut out = Vec::with_capacity(total);
     while out.len() < total {
         let since = out.len() as f64 / rate;
-        let length = ((period as f64 / (1.0 + strike.sweep * (-since / KARPLUS_DROP_SECONDS).exp())).round() as usize).max(KARPLUS_SHORTEST_LINE);
+        let length =
+            ((period as f64 / (1.0 + strike.sweep * (-since / KARPLUS_DROP_SECONDS).exp())).round()
+                as usize)
+                .max(KARPLUS_SHORTEST_LINE);
         if length != line.len() {
             line = resampled(&line, length);
         }
@@ -815,12 +974,23 @@ mod tests {
     fn every_machine_renders_a_finite_hit_peaking_at_minus_three_decibels() {
         for machine in REGISTRY.iter().map(|entry| entry.name) {
             let (rate, velocity, shortest_hit) = (48000.0, 100.0, 100);
-            let hit = render_hit(machine, &[MIDDLE_KNOB; SWEEP_KNOB + 1], MIDDLE_C, velocity, rate);
+            let hit = render_hit(
+                machine,
+                &[MIDDLE_KNOB; SWEEP_KNOB + 1],
+                MIDDLE_C,
+                velocity,
+                rate,
+            );
             assert!(hit.len() > shortest_hit, "{machine}");
-            let peak = hit.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
+            let peak = hit
+                .iter()
+                .fold(0.0_f32, |most, sample| most.max(sample.abs()));
             assert!(hit.iter().all(|sample| sample.is_finite()), "{machine}");
             let (minus_three_decibels, tolerance) = (0.7079, 0.01);
-            assert!((peak - minus_three_decibels).abs() < tolerance, "{machine} {peak}");
+            assert!(
+                (peak - minus_three_decibels).abs() < tolerance,
+                "{machine} {peak}"
+            );
         }
     }
 
@@ -830,7 +1000,13 @@ mod tests {
     fn the_kick_at_no_color_shape_or_sweep_is_a_pure_sine() {
         let (rate, long_decay) = (48000.0, 100.0);
         let (middle_knob, middle_c, loudest) = (64.0, 60.0, 127.0);
-        let hit = render_hit(spec::KICK, &[middle_knob, long_decay, 0.0, 0.0, 0.0], middle_c, loudest, rate);
+        let hit = render_hit(
+            spec::KICK,
+            &[middle_knob, long_decay, 0.0, 0.0, 0.0],
+            middle_c,
+            loudest,
+            rate,
+        );
         let fundamental = KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * middle_knob / KNOB_TOP);
         // A Hann window over a stretch of the ring, so that the decay's own spread of frequencies stays out of the reading.
         let (from_seconds, to_seconds) = (0.2, 0.7);
@@ -847,9 +1023,13 @@ mod tests {
         };
         let quietest_db = -60.0;
         for harmonic in [SECOND_HARMONIC, THIRD_HARMONIC] {
-            let below = DECIBELS_A_DECADE * (level(fundamental * harmonic) / level(fundamental)).log10();
+            let below =
+                DECIBELS_A_DECADE * (level(fundamental * harmonic) / level(fundamental)).log10();
             assert!(below < quietest_db, "harmonic {harmonic} at {below} dB");
         }
-        assert!(hit.len() as f64 / rate > 1.0, "a long Decay rings over a second");
+        assert!(
+            hit.len() as f64 / rate > 1.0,
+            "a long Decay rings over a second"
+        );
     }
 }

@@ -20,7 +20,10 @@ use std::collections::BTreeMap;
 
 /// A step's value in a row, None where the row or the step holds nothing.
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {
-    pattern.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
+    pattern
+        .row(row)
+        .and_then(|values| values.get(step))
+        .filter(|value| !value.is_null())
 }
 
 fn truthy(value: Option<&Data>) -> bool {
@@ -33,7 +36,9 @@ pub fn has_sound(pattern: &Pattern, step: usize) -> bool {
 }
 
 pub fn note_steps(pattern: &Pattern) -> Vec<usize> {
-    (0..pattern.get_steps() as usize).filter(|step| has_sound(pattern, *step)).collect()
+    (0..pattern.get_steps() as usize)
+        .filter(|step| has_sound(pattern, *step))
+        .collect()
 }
 
 /// The step after the last tie following a note's step.
@@ -52,7 +57,10 @@ pub fn gate_length(pattern: &Pattern, step: usize) -> Option<Rational> {
     let length = written_length(gate, Rational::whole(MAX_GATE as i128)).ok()?;
     match value(pattern, Row::DOT, step).and_then(Data::as_str) {
         None => Some(length),
-        Some(modifier) => Some(length * llamatron_engine::tables::gate_modifier(modifier).unwrap_or(Rational::whole(1))),
+        Some(modifier) => Some(
+            length
+                * llamatron_engine::tables::gate_modifier(modifier).unwrap_or(Rational::whole(1)),
+        ),
     }
 }
 
@@ -102,17 +110,24 @@ pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Opti
     let gate = gate_length(pattern, step)?;
     let steps = gate / step_size;
     let whole = steps.numerator().div_euclid(steps.denominator());
-    if whole * steps.denominator() == steps.numerator() || whole as usize + 1 != note_span(pattern, step, step_size) {
+    if whole * steps.denominator() == steps.numerator()
+        || whole as usize + 1 != note_span(pattern, step, step_size)
+    {
         return None;
     }
-    Some(Rational::new(steps.numerator() - whole * steps.denominator(), steps.denominator()))
+    Some(Rational::new(
+        steps.numerator() - whole * steps.denominator(),
+        steps.denominator(),
+    ))
 }
 
 /// The scale each clip of the set that plays a pattern plays it in: the clip's own, else its scene's, else its song's.
 pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
     let mut names = Vec::new();
     for song_name in setlist.song_names() {
-        let Some(song) = setlist.get_song(song_name) else { continue };
+        let Some(song) = setlist.get_song(song_name) else {
+            continue;
+        };
         for scene in song.scenes() {
             for (_, clip) in scene.clip_slots() {
                 if !clip.get_pattern_names().iter().any(|pattern| pattern == name)
@@ -123,7 +138,11 @@ pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
                 {
                     continue;
                 }
-                if let Some(scale) = clip.get_scale_name().or_else(|| scene.get_scale_name()).or_else(|| song.get_scale_name()) {
+                if let Some(scale) = clip
+                    .get_scale_name()
+                    .or_else(|| scene.get_scale_name())
+                    .or_else(|| song.get_scale_name())
+                {
                     names.push(scale);
                 }
             }
@@ -207,7 +226,12 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     }
     let (song, track) = &plays[0];
     let track = setlist.get_song(song)?.get_track(track)?;
-    let octave = |setting: &str, default: i64| track.get_written(setting).and_then(Data::as_whole).map_or(default, |whole| whole as i64);
+    let octave = |setting: &str, default: i64| {
+        track
+            .get_written(setting)
+            .and_then(Data::as_whole)
+            .map_or(default, |whole| whole as i64)
+    };
     Some((
         octave(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE),
         octave(TrackSetting::HIGHEST_OCTAVE, MAX_OCTAVE),
@@ -217,7 +241,13 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
 // Changing the notes as the piano roll does (the Python pattern_notes.py's PatternNotes).
 
 /// The rows a split note's new start takes from the note it held.
-const SPLIT_ROWS: [&str; 5] = [Row::DEGREE, Row::ACCIDENTAL, Row::OCTAVE, Row::CHORD, Row::VELOCITY];
+const SPLIT_ROWS: [&str; 5] = [
+    Row::DEGREE,
+    Row::ACCIDENTAL,
+    Row::OCTAVE,
+    Row::CHORD,
+    Row::VELOCITY,
+];
 /// A note's sharp or flat in the order the roll's key steps it.
 const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [
     None,
@@ -230,7 +260,9 @@ type Edited = Result<(), String>;
 
 /// Write one value of a step, as the pattern refuses it.
 fn put(pattern: &mut Pattern, row: &str, step: usize, value: Option<Data>) -> Edited {
-    pattern.set_value(row, step, value).map_err(|problem| problem.message)
+    pattern
+        .set_value(row, step, value)
+        .map_err(|problem| problem.message)
 }
 
 /// How many whole steps fit in a length, at least one, as an entry size is placed in ties.
@@ -244,7 +276,9 @@ fn whole_steps_down(length: Rational, step_size: Rational) -> usize {
 pub fn holding_note(pattern: &Pattern, step: usize) -> Option<usize> {
     let mut step = step as i64;
     while value(pattern, Row::DEGREE, step as usize).is_none() {
-        if !value(pattern, Row::TIE, step as usize).is_some_and(|tie| matches!(tie, Data::Bool(true))) {
+        if !value(pattern, Row::TIE, step as usize)
+            .is_some_and(|tie| matches!(tie, Data::Bool(true)))
+        {
             return None;
         }
         step -= 1;
@@ -271,20 +305,37 @@ pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
 
 /// Put a note on a step and tie the steps it covers after it to it, whatever they held going, a note it lands inside cut
 /// where the new one starts and carrying on past it as a note of its own.
-fn place_note(pattern: &mut Pattern, step: usize, note: (Data, i64, Option<&str>), covered: usize, gate: Option<String>) -> Edited {
+fn place_note(
+    pattern: &mut Pattern,
+    step: usize,
+    note: (Data, i64, Option<&str>),
+    covered: usize,
+    gate: Option<String>,
+) -> Edited {
     let steps = pattern.get_steps() as usize;
     let end = step + covered;
-    if end < steps && value(pattern, Row::TIE, end).is_some_and(|tie| matches!(tie, Data::Bool(true))) {
+    if end < steps
+        && value(pattern, Row::TIE, end).is_some_and(|tie| matches!(tie, Data::Bool(true)))
+    {
         split_note(pattern, end)?;
     }
-    pattern.clear_sound(step).map_err(|problem| problem.message)?;
+    pattern
+        .clear_sound(step)
+        .map_err(|problem| problem.message)?;
     let (degree, octave, accidental) = note;
     put(pattern, Row::DEGREE, step, Some(degree))?;
-    put(pattern, Row::OCTAVE, step, Some(Data::Whole(octave as i128)))?;
+    put(
+        pattern,
+        Row::OCTAVE,
+        step,
+        Some(Data::Whole(octave as i128)),
+    )?;
     put(pattern, Row::GATE, step, gate.map(|gate| Data::text(&gate)))?;
     put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text))?;
     for later in step + 1..(step + covered).min(steps) {
-        pattern.clear_sound(later).map_err(|problem| problem.message)?;
+        pattern
+            .clear_sound(later)
+            .map_err(|problem| problem.message)?;
         put(pattern, Row::TIE, later, Some(Data::Bool(true)))?;
     }
     Ok(())
@@ -292,10 +343,16 @@ fn place_note(pattern: &mut Pattern, step: usize, note: (Data, i64, Option<&str>
 
 /// Shorten the gate of the note reaching over a step so that it ends where the step starts, as a note drawn there cuts it.
 fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> Edited {
-    let Some(start) = covering_notes(pattern, step_size).get(&step).copied().filter(|start| *start != step) else {
+    let Some(start) = covering_notes(pattern, step_size)
+        .get(&step)
+        .copied()
+        .filter(|start| *start != step)
+    else {
         return Ok(());
     };
-    let Some(gate) = gate_length(pattern, start) else { return Ok(()) };
+    let Some(gate) = gate_length(pattern, start) else {
+        return Ok(());
+    };
     if start + whole_steps_up(gate, step_size) <= step {
         return Ok(());
     }
@@ -303,31 +360,55 @@ fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> E
         pattern,
         Row::GATE,
         start,
-        Some(Data::text(&(step_size * Rational::whole((step - start) as i128)).to_string())),
+        Some(Data::text(
+            &(step_size * Rational::whole((step - start) as i128)).to_string(),
+        )),
     )?;
     put(pattern, Row::DOT, start, None)
 }
 
 /// Draw a note of a length on a step: in ties for each whole step it covers, or as a gate where it is shorter than a step,
 /// cutting the note it lands in; on a chord's step the chord's root moves to the note and nothing else of the step changes.
-pub fn draw_note(pattern: &mut Pattern, step: usize, note: (Data, i64, Option<&str>), length: Rational, step_size: Rational) -> Edited {
-    let starts_chord = value(pattern, Row::DEGREE, step).is_some() && value(pattern, Row::CHORD, step).is_some();
+pub fn draw_note(
+    pattern: &mut Pattern,
+    step: usize,
+    note: (Data, i64, Option<&str>),
+    length: Rational,
+    step_size: Rational,
+) -> Edited {
+    let starts_chord =
+        value(pattern, Row::DEGREE, step).is_some() && value(pattern, Row::CHORD, step).is_some();
     if starts_chord {
         let (degree, octave, accidental) = note;
         put(pattern, Row::DEGREE, step, Some(degree))?;
-        put(pattern, Row::OCTAVE, step, Some(Data::Whole(octave as i128)))?;
+        put(
+            pattern,
+            Row::OCTAVE,
+            step,
+            Some(Data::Whole(octave as i128)),
+        )?;
         return put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text));
     }
     cut_gate_before(pattern, step, step_size)?;
     if length < step_size {
         return place_note(pattern, step, note, 1, Some(length.to_string()));
     }
-    place_note(pattern, step, note, whole_steps_down(length, step_size), None)
+    place_note(
+        pattern,
+        step,
+        note,
+        whole_steps_down(length, step_size),
+        None,
+    )
 }
 
 /// Drag the end of the note starting on a step one step later, and say whether there was room: a note shorter than a step
 /// becomes a whole one first, and otherwise a step is tied on unless the pattern ends there or the next note starts.
-pub fn lengthen_note(pattern: &mut Pattern, start: usize, step_size: Rational) -> Result<bool, String> {
+pub fn lengthen_note(
+    pattern: &mut Pattern,
+    start: usize,
+    step_size: Rational,
+) -> Result<bool, String> {
     if gate_length(pattern, start).is_some_and(|gate| gate < step_size) {
         put(pattern, Row::GATE, start, None)?;
         put(pattern, Row::DOT, start, None)?;
@@ -343,13 +424,22 @@ pub fn lengthen_note(pattern: &mut Pattern, start: usize, step_size: Rational) -
 
 /// Take the last tie off the note starting on a step, or a step off its gate where it has no ties, and say whether it could:
 /// a note of one step stays.
-pub fn shorten_note(pattern: &mut Pattern, start: usize, step_size: Rational) -> Result<bool, String> {
+pub fn shorten_note(
+    pattern: &mut Pattern,
+    start: usize,
+    step_size: Rational,
+) -> Result<bool, String> {
     let last = start + note_span(pattern, start, step_size) - 1;
-    if last > start && value(pattern, Row::TIE, last).is_some_and(|tie| matches!(tie, Data::Bool(true))) {
+    if last > start
+        && value(pattern, Row::TIE, last).is_some_and(|tie| matches!(tie, Data::Bool(true)))
+    {
         put(pattern, Row::TIE, last, Some(Data::Bool(false)))?;
         return Ok(true);
     }
-    let Some(written) = value(pattern, Row::GATE, start).and_then(Data::as_str).map(str::to_string) else {
+    let Some(written) = value(pattern, Row::GATE, start)
+        .and_then(Data::as_str)
+        .map(str::to_string)
+    else {
         return Ok(false);
     };
     let Ok(gate) = written_length(&Data::text(&written), Rational::whole(MAX_GATE as i128)) else {
@@ -366,8 +456,13 @@ pub fn shorten_note(pattern: &mut Pattern, start: usize, step_size: Rational) ->
 
 /// Move the note starting on a step on to the next of natural, sharp and flat.
 pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> Edited {
-    let current = value(pattern, Row::ACCIDENTAL, start).and_then(Data::as_str).map(str::to_string);
-    let place = ACCIDENTAL_CYCLE.iter().position(|each| each.map(str::to_string) == current).unwrap_or(0);
+    let current = value(pattern, Row::ACCIDENTAL, start)
+        .and_then(Data::as_str)
+        .map(str::to_string);
+    let place = ACCIDENTAL_CYCLE
+        .iter()
+        .position(|each| each.map(str::to_string) == current)
+        .unwrap_or(0);
     let following = ACCIDENTAL_CYCLE[(place + 1) % ACCIDENTAL_CYCLE.len()];
     put(pattern, Row::ACCIDENTAL, start, following.map(Data::text))
 }
@@ -375,7 +470,10 @@ pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> Edited {
 /// A pattern's name as the pages show it: an instrument's preview pattern by its instrument, `preview (lead)`.
 pub fn shown_pattern_name(name: &str) -> String {
     match instrument_previews::preview_instrument(name) {
-        Some(instrument) => llamatron_strings::named(llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME, &[(fill::INSTRUMENT, instrument.into())]),
+        Some(instrument) => llamatron_strings::named(
+            llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
+            &[(fill::INSTRUMENT, instrument.into())],
+        ),
         None => name.to_string(),
     }
 }

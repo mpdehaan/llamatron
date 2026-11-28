@@ -205,7 +205,8 @@ pub fn compiled(spec: &Value) -> Asheville {
             mix: number(each, spec::MIX, DEFAULT_MIX).clamp(0.0, 1.0),
             on: truth(each, spec::ON, true),
             sub: number(each, spec::SUB, 0.0).clamp(0.0, LOWEST_SUB) as u32,
-            hertz: crate::protocol::values::field(each, spec::HERTZ).and_then(crate::protocol::values::as_number),
+            hertz: crate::protocol::values::field(each, spec::HERTZ)
+                .and_then(crate::protocol::values::as_number),
         },
         None => defaults,
     });
@@ -262,7 +263,8 @@ fn continuous(shape: f64, place: f64, step: f64, width_moved: f64) -> f64 {
         triangle(place, step) * (1.0 - along) + saw(place, step) * along
     } else if shape < TWICE * third {
         let along = (shape - third) / third;
-        saw(place, step) * (1.0 - along) + pulse(place, step, (HALF + width_moved).clamp(NARROWEST, WIDEST)) * along
+        saw(place, step) * (1.0 - along)
+            + pulse(place, step, (HALF + width_moved).clamp(NARROWEST, WIDEST)) * along
     } else {
         let along = (shape - TWICE * third) / third;
         let width = HALF + (NARROW_WIDTH - HALF) * along + width_moved;
@@ -278,7 +280,10 @@ impl Asheville {
             *phase = super::free_phase(random, place);
             // A sub is its oscillator divided down, so that it switches only where its oscillator's cycle begins: it
             // starts where its own slower cycle stands when its oscillator's stands at this phase.
-            let octaves_down = self.oscillators.get(place).map_or(0, |oscillator| oscillator.sub);
+            let octaves_down = self
+                .oscillators
+                .get(place)
+                .map_or(0, |oscillator| oscillator.sub);
             state.sub_phases[place] = *phase / f64::from(1u32 << octaves_down);
         }
         state.noise_state = ((random + 1.0) * NOISE_SEED_SCALE) as u64 + 1;
@@ -293,8 +298,14 @@ impl Asheville {
         for place in 0..OSCILLATOR_COUNT {
             self.spread[place] = TWICE * super::free_phase(seed, place) - 1.0;
             // Each wandering's phase a draw past the spreads', the first's past every spread, the second's past those.
-            let (first, second) = (place + OSCILLATOR_COUNT, place + OSCILLATOR_COUNT + OSCILLATOR_COUNT);
-            self.wander_phases[place] = [super::free_phase(seed, first), super::free_phase(seed, second)];
+            let (first, second) = (
+                place + OSCILLATOR_COUNT,
+                place + OSCILLATOR_COUNT + OSCILLATOR_COUNT,
+            );
+            self.wander_phases[place] = [
+                super::free_phase(seed, first),
+                super::free_phase(seed, second),
+            ];
         }
     }
 
@@ -306,12 +317,15 @@ impl Asheville {
             let rate = DRIFT_RATES[which] * (1.0 + DRIFT_RATE_SPREAD[which] * place as f64);
             (TAU * (rate * clock + self.wander_phases[place][which])).sin()
         };
-        let wandering = MOST_DRIFT_CENTS * (SLOWER_WANDERING * slow(0) + FASTER_WANDERING * slow(1));
+        let wandering =
+            MOST_DRIFT_CENTS * (SLOWER_WANDERING * slow(0) + FASTER_WANDERING * slow(1));
         let spread = MOST_SPREAD_CENTS * self.spread[place];
         let mut cents = self.drift * (wandering + spread + MOST_JITTER_CENTS * jitter);
         match self.character {
             Character::Warm => {}
-            Character::ColdStart => cents += COLD_CENTS * (-began / COLD_SETTLING_SECONDS).exp() * slow(0),
+            Character::ColdStart => {
+                cents += COLD_CENTS * (-began / COLD_SETTLING_SECONDS).exp() * slow(0)
+            }
             Character::Worn => {
                 cents += WORN_CENTS[place];
                 if pitch > WORN_SLIP_FROM {
@@ -326,7 +340,14 @@ impl Asheville {
     /// voice's drift read from when the note began and the voice's own random number, both kept in its state. Each
     /// oscillator's value is kept in the state's sides, from -1 to 1, for the Mod Matrix's Osc 1 to Osc 3 sources.
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, pitch: f64, seconds: f64, moves: Moves, rate: f64) -> f64 {
+    pub fn sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        seconds: f64,
+        moves: Moves,
+        rate: f64,
+    ) -> f64 {
         let began = state.began;
         let clock = began + seconds;
         // The jitter: white noise low-passed near JITTER_HERTZ, scaled so that its spread is one; a uniform draw's
@@ -342,8 +363,16 @@ impl Asheville {
         // Every oscillator runs, sounding or not, so that each can be read by the Mod Matrix.
         for (place, oscillator) in self.oscillators.iter().enumerate() {
             let wandered = self.wander(place, pitch, clock, began, state.jitter[place]);
-            let tune = if self.snap { snapped(oscillator.cents) } else { oscillator.cents };
-            let tuned = pitch + oscillator.range + (tune + wandered) / CENTS + moves.pitch + moves.osc_pitch[place];
+            let tune = if self.snap {
+                snapped(oscillator.cents)
+            } else {
+                oscillator.cents
+            };
+            let tuned = pitch
+                + oscillator.range
+                + (tune + wandered) / CENTS
+                + moves.pitch
+                + moves.osc_pitch[place];
             let frequency = if let Some(hertz) = oscillator.hertz {
                 // At an LFO's Speed it runs at its own rate whatever the note; heard, it keeps to hearing's bottom.
                 if oscillator.on {
@@ -407,31 +436,64 @@ mod tests {
     #[test]
     fn an_oscillator_off_still_runs_for_the_matrix_and_noise_sounds() {
         let four_octaves_down = -48;
-        let oscillator = |on: bool| Value::Map(vec![(spec::ON.into(), on.into()), (spec::RANGE.into(), four_octaves_down.into())]);
+        let oscillator = |on: bool| {
+            Value::Map(vec![
+                (spec::ON.into(), on.into()),
+                (spec::RANGE.into(), four_octaves_down.into()),
+            ])
+        };
         let spec = Value::Map(vec![(
             spec::OSCILLATORS.into(),
-            Value::Array(vec![oscillator(false), oscillator(false), oscillator(false)]),
+            Value::Array(vec![
+                oscillator(false),
+                oscillator(false),
+                oscillator(false),
+            ]),
         )]);
         let asheville = compiled(&spec);
         let mut state = OscillatorState::default();
         let mut sides = Vec::new();
         for place in 0..SECOND {
-            let out = asheville.sample(&mut state, MIDDLE_C, place as f64 / RATE, Moves::default(), RATE);
+            let out = asheville.sample(
+                &mut state,
+                MIDDLE_C,
+                place as f64 / RATE,
+                Moves::default(),
+                RATE,
+            );
             assert_eq!(out, 0.0, "nothing heard");
             sides.push(state.sides[OSC3]);
         }
-        let (lowest, highest) = sides.iter().fold((f64::MAX, f64::MIN), |(low, high), side| (low.min(*side), high.max(*side)));
+        let (lowest, highest) = sides
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(low, high), side| {
+                (low.min(*side), high.max(*side))
+            });
         assert!(highest - lowest > 1.0, "Osc 3 swings for the matrix");
         let noisy = Value::Map(vec![
             (
                 spec::OSCILLATORS.into(),
-                Value::Array(vec![oscillator(false), oscillator(false), oscillator(false)]),
+                Value::Array(vec![
+                    oscillator(false),
+                    oscillator(false),
+                    oscillator(false),
+                ]),
             ),
             (spec::NOISE.into(), 1.0.into()),
         ]);
         let asheville = compiled(&noisy);
         let most = (0..TENTH_SECOND)
-            .map(|place| asheville.sample(&mut state, MIDDLE_C, place as f64 / RATE, Moves::default(), RATE).abs())
+            .map(|place| {
+                asheville
+                    .sample(
+                        &mut state,
+                        MIDDLE_C,
+                        place as f64 / RATE,
+                        Moves::default(),
+                        RATE,
+                    )
+                    .abs()
+            })
             .fold(0.0, f64::max);
         let heard = 0.1;
         assert!(most > heard, "{most}");
@@ -443,13 +505,26 @@ mod tests {
     fn ring_sounds_alone_and_snap_pulls_toward_fifths() {
         let off = || Value::Map(vec![(spec::ON.into(), false.into())]);
         let spec = Value::Map(vec![
-            (spec::OSCILLATORS.into(), Value::Array(vec![off(), off(), off()])),
+            (
+                spec::OSCILLATORS.into(),
+                Value::Array(vec![off(), off(), off()]),
+            ),
             (spec::RING.into(), 1.0.into()),
         ]);
         let asheville = compiled(&spec);
         let mut state = OscillatorState::default();
         let most = (0..TENTH_SECOND)
-            .map(|place| asheville.sample(&mut state, MIDDLE_C, place as f64 / RATE, Moves::default(), RATE).abs())
+            .map(|place| {
+                asheville
+                    .sample(
+                        &mut state,
+                        MIDDLE_C,
+                        place as f64 / RATE,
+                        Moves::default(),
+                        RATE,
+                    )
+                    .abs()
+            })
             .fold(0.0, f64::max);
         let heard = 0.05;
         assert!(most > heard, "{most}");
@@ -465,14 +540,26 @@ mod tests {
     fn an_oscillator_at_an_lfo_speed_ignores_the_note() {
         let swings = |pitch: f64| {
             let lfo_hertz = 2.0;
-            let lfo = Value::Map(vec![(spec::ON.into(), false.into()), (spec::HERTZ.into(), lfo_hertz.into())]);
+            let lfo = Value::Map(vec![
+                (spec::ON.into(), false.into()),
+                (spec::HERTZ.into(), lfo_hertz.into()),
+            ]);
             let off = Value::Map(vec![(spec::ON.into(), false.into())]);
-            let spec = Value::Map(vec![(spec::OSCILLATORS.into(), Value::Array(vec![off.clone(), off, lfo]))]);
+            let spec = Value::Map(vec![(
+                spec::OSCILLATORS.into(),
+                Value::Array(vec![off.clone(), off, lfo]),
+            )]);
             let asheville = compiled(&spec);
             let mut state = OscillatorState::default();
             (0..HALF_SECOND)
                 .map(|place| {
-                    asheville.sample(&mut state, pitch, place as f64 / RATE, Moves::default(), RATE);
+                    asheville.sample(
+                        &mut state,
+                        pitch,
+                        place as f64 / RATE,
+                        Moves::default(),
+                        RATE,
+                    );
                     state.sides[OSC3]
                 })
                 .collect::<Vec<_>>()
@@ -495,7 +582,11 @@ mod tests {
         let (one_octave_sub, two_octave_sub) = (1, 2);
         let spec = Value::Map(vec![(
             spec::OSCILLATORS.into(),
-            Value::Array(vec![oscillator(one_octave_sub), oscillator(two_octave_sub), oscillator(0)]),
+            Value::Array(vec![
+                oscillator(one_octave_sub),
+                oscillator(two_octave_sub),
+                oscillator(0),
+            ]),
         )]);
         let asheville = compiled(&spec);
         let mut state = OscillatorState::default();
@@ -506,7 +597,10 @@ mod tests {
             let octaves_down = asheville.oscillators[place].sub;
             let divided = state.sub_phases[place] * f64::from(1u32 << octaves_down);
             let tolerance = 1e-12;
-            assert!((divided - state.phases[place]).abs() < tolerance, "oscillator {place}");
+            assert!(
+                (divided - state.phases[place]).abs() < tolerance,
+                "oscillator {place}"
+            );
         }
     }
 }

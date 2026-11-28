@@ -68,6 +68,9 @@ impl Showing {
         if self.name_since.elapsed().as_secs_f64() >= NAME_SECONDS {
             return None;
         }
-        Some(Text::styled(&format!("{NAME_PADDING}{}{NAME_PADDING}", self.name), NAME_STYLE))
+        Some(Text::styled(
+            &format!("{NAME_PADDING}{}{NAME_PADDING}", self.name),
+            NAME_STYLE,
+        ))
     }
 }

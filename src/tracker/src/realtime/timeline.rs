@@ -134,7 +134,14 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
                 track: column.name.clone(),
                 play: 0,
             };
-            events.extend(clip_timeline(clip, route, &tag, starts[place], scene_seconds, &clock)?);
+            events.extend(clip_timeline(
+                clip,
+                route,
+                &tag,
+                starts[place],
+                scene_seconds,
+                &clock,
+            )?);
         }
         scene_seconds += clock.seconds_at_exact(row_length(row)?);
     }
@@ -144,7 +151,14 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
 
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
-pub fn clip_timeline(clip: &Clip, route: &Route, tag: &ClipTag, scene_start: Rational, scene_seconds: f64, clock: &RowClock) -> Rendered<Vec<Playing>> {
+pub fn clip_timeline(
+    clip: &Clip,
+    route: &Route,
+    tag: &ClipTag,
+    scene_start: Rational,
+    scene_seconds: f64,
+    clock: &RowClock,
+) -> Rendered<Vec<Playing>> {
     let sent_from = scene_seconds - route.early;
     let at = |time: Rational, kind: i64, number: i64, value: i64| Playing {
         whole: scene_start + time,
@@ -166,10 +180,19 @@ pub fn clip_timeline(clip: &Clip, route: &Route, tag: &ClipTag, scene_start: Rat
     }
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     if route.sound.is_some() {
-        events.push(at(Rational::ZERO, CONTROL_CHANGE, SCENE_STARTED, NO_VELOCITY));
+        events.push(at(
+            Rational::ZERO,
+            CONTROL_CHANGE,
+            SCENE_STARTED,
+            NO_VELOCITY,
+        ));
         // The tempo the clip starts at and each change of it while the clip plays, for LFOs that follow the tempo.
         for (start, tempo) in clock.tempos() {
-            let start = if *start < Rational::ZERO { Rational::ZERO } else { *start };
+            let start = if *start < Rational::ZERO {
+                Rational::ZERO
+            } else {
+                *start
+            };
             if start > Rational::ZERO && start >= clip_length {
                 continue;
             }

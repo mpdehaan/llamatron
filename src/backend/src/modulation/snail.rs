@@ -192,12 +192,18 @@ fn read(parts: &Parts, state: &State) -> Read {
 // Plain arithmetic only, never a fused multiply-add, so that the path is the same bits on every computer.
 #[inline]
 fn slopes(parts: &Parts, state: &State, resistance: f64, bias: f64) -> State {
-    let Read { x, z, at_x, at_y, .. } = read(parts, state);
+    let Read {
+        x, z, at_x, at_y, ..
+    } = read(parts, state);
     let w = state[1];
     let rail = if z < 0.0 { HIGH_RAIL } else { LOW_RAIL } + bias;
     let into_x = (z - at_x) / parts.rzi + (rail - at_x) / parts.rq + (w - at_x) / resistance;
     let into_w = (x - w) / parts.rxw + (at_x - w) / resistance - (w - at_y) / parts.rwy;
-    [-into_x / parts.cx, into_w / parts.cw, -(w - at_y) / (parts.rwy * parts.cy)]
+    [
+        -into_x / parts.cx,
+        into_w / parts.cw,
+        -(w - at_y) / (parts.rwy * parts.cy),
+    ]
 }
 
 /// One circuit of a Snail: its parts, its state, where it started, the outputs of its last two steps, how far its clock
@@ -254,7 +260,11 @@ impl Circuit {
         let weighting = weighting.clamp(-1.0, 1.0);
         let parts = self.parts;
         let resistance = parts.fixed + parts.knob * (weighting + 1.0) / WEIGHTING_SPAN;
-        let bias = if parts.knob > 0.0 { MOST_BIAS * weighting } else { 0.0 };
+        let bias = if parts.knob > 0.0 {
+            MOST_BIAS * weighting
+        } else {
+            0.0
+        };
         let h = parts.step;
         let at = |state: &State, slope: &State, share: f64| -> State {
             [
@@ -264,11 +274,25 @@ impl Circuit {
             ]
         };
         let k1 = slopes(parts, &self.state, resistance, bias);
-        let k2 = slopes(parts, &at(&self.state, &k1, h / RK4_HALVING), resistance, bias);
-        let k3 = slopes(parts, &at(&self.state, &k2, h / RK4_HALVING), resistance, bias);
+        let k2 = slopes(
+            parts,
+            &at(&self.state, &k1, h / RK4_HALVING),
+            resistance,
+            bias,
+        );
+        let k3 = slopes(
+            parts,
+            &at(&self.state, &k2, h / RK4_HALVING),
+            resistance,
+            bias,
+        );
         let k4 = slopes(parts, &at(&self.state, &k3, h), resistance, bias);
         for place in 0..STATE_VARIABLES {
-            self.state[place] += h / RK4_WEIGHTS * (k1[place] + RK4_MIDDLE_WEIGHT * k2[place] + RK4_MIDDLE_WEIGHT * k3[place] + k4[place]);
+            self.state[place] += h / RK4_WEIGHTS
+                * (k1[place]
+                    + RK4_MIDDLE_WEIGHT * k2[place]
+                    + RK4_MIDDLE_WEIGHT * k3[place]
+                    + k4[place]);
         }
         let escaped = self.state.iter().any(|value| !value.is_finite())
             || self.state[NODE].abs() > MOST_NODE
@@ -309,29 +333,55 @@ pub struct Snail {
 impl Snail {
     /// A Snail seeded by its instrument and its slot, its weightings set, each lane's trip lasting the seconds given, or
     /// as built where none is given.
-    pub fn seeded(seed: u64, weightings: [f64; WEIGHTED_COUNT], trips: [Option<f64>; CIRCUIT_COUNT]) -> Snail {
+    pub fn seeded(
+        seed: u64,
+        weightings: [f64; WEIGHTED_COUNT],
+        trips: [Option<f64>; CIRCUIT_COUNT],
+    ) -> Snail {
         let circuits = CIRCUITS
             .iter()
             .enumerate()
             .map(|(place, parts)| {
                 let trip = trips[place].unwrap_or(parts.trip);
-                Circuit::seeded(parts, seed.wrapping_mul(CIRCUIT_COUNT as u64).wrapping_add(place as u64), trip)
+                Circuit::seeded(
+                    parts,
+                    seed.wrapping_mul(CIRCUIT_COUNT as u64)
+                        .wrapping_add(place as u64),
+                    trip,
+                )
             })
             .collect();
-        Snail { circuits, weightings, trips }
+        Snail {
+            circuits,
+            weightings,
+            trips,
+        }
     }
 
     /// Move every circuit on by a sample of some seconds, each weighted circuit at its weighting moved by what the Mod
     /// Matrix adds, and write its nine outputs.
     #[inline]
-    pub fn advance(&mut self, seconds: f64, moved: [f64; WEIGHTED_COUNT], outputs: &mut [f64; OUTPUT_COUNT]) {
+    pub fn advance(
+        &mut self,
+        seconds: f64,
+        moved: [f64; WEIGHTED_COUNT],
+        outputs: &mut [f64; OUTPUT_COUNT],
+    ) {
         for (place, circuit) in self.circuits.iter_mut().enumerate() {
             // A lane nothing reads is never stepped, costing nothing.
             if !circuit.heard.iter().any(|heard| *heard) {
                 continue;
             }
-            let weighting = if place < WEIGHTED_COUNT { self.weightings[place] + moved[place] } else { 0.0 };
-            circuit.advance(seconds, weighting, &mut outputs[place * OUTPUTS_A_CIRCUIT..(place + 1) * OUTPUTS_A_CIRCUIT]);
+            let weighting = if place < WEIGHTED_COUNT {
+                self.weightings[place] + moved[place]
+            } else {
+                0.0
+            };
+            circuit.advance(
+                seconds,
+                weighting,
+                &mut outputs[place * OUTPUTS_A_CIRCUIT..(place + 1) * OUTPUTS_A_CIRCUIT],
+            );
         }
     }
 
@@ -348,7 +398,8 @@ impl Snail {
     /// read is never stepped and an output nobody reads is never worked out.
     pub fn hear_only(&mut self, read: &[usize]) {
         for (place, circuit) in self.circuits.iter_mut().enumerate() {
-            circuit.heard = std::array::from_fn(|output| read.contains(&(place * OUTPUTS_A_CIRCUIT + output)));
+            circuit.heard =
+                std::array::from_fn(|output| read.contains(&(place * OUTPUTS_A_CIRCUIT + output)));
         }
     }
 }
@@ -377,7 +428,11 @@ mod tests {
     fn share_and_cycle(on_upper: &[bool]) -> (f64, f64) {
         let upper = on_upper.iter().filter(|upper| **upper).count() as f64 / on_upper.len() as f64;
         let pair = 2;
-        let switches = on_upper.windows(pair).filter(|pair| pair[0] != pair[1]).count().max(1) as f64;
+        let switches = on_upper
+            .windows(pair)
+            .filter(|pair| pair[0] != pair[1])
+            .count()
+            .max(1) as f64;
         // A cycle is two switches, one to each side.
         let switches_a_cycle = 2.0;
         let cycle = switches_a_cycle * on_upper.len() as f64 * READ_EVERY / switches;
@@ -391,12 +446,21 @@ mod tests {
         let (seconds, seed) = (4000.0, 7);
         let (center, cycle) = share_and_cycle(&lobes(0, seed, 0.0, seconds));
         let (shortest_cycle, longest_cycle) = (15.0, 30.0);
-        assert!((shortest_cycle..longest_cycle).contains(&cycle), "cycle {cycle}");
+        assert!(
+            (shortest_cycle..longest_cycle).contains(&cycle),
+            "cycle {cycle}"
+        );
         let (low, _) = share_and_cycle(&lobes(0, seed, -1.0, seconds));
         let (high, _) = share_and_cycle(&lobes(0, seed, 1.0, seconds));
         let (leaned, ten_minutes) = (0.05, 600.0);
-        assert!(low < center - leaned && high > center + leaned, "{low} {center} {high}");
-        assert_ne!(lobes(0, seed, 0.0, ten_minutes), lobes(0, seed + 1, 0.0, ten_minutes));
+        assert!(
+            low < center - leaned && high > center + leaned,
+            "{low} {center} {high}"
+        );
+        assert_ne!(
+            lobes(0, seed, 0.0, ten_minutes),
+            lobes(0, seed + 1, 0.0, ten_minutes)
+        );
     }
 
     /// Slower and Slowest stay chaotic and bounded at their own slower cycles, held by the op-amps' rails.
@@ -407,7 +471,10 @@ mod tests {
         let (slower_heard, shortest_slower, longest_slower) = (6000.0, 80.0, 180.0);
         let (slowest_heard, shortest_slowest) = (30000.0, 900.0);
         let (_, slower) = share_and_cycle(&lobes(slower_place, seed, 0.0, slower_heard));
-        assert!((shortest_slower..longest_slower).contains(&slower), "slower {slower}");
+        assert!(
+            (shortest_slower..longest_slower).contains(&slower),
+            "slower {slower}"
+        );
         let (_, slowest) = share_and_cycle(&lobes(slowest_place, seed, 0.0, slowest_heard));
         assert!(slowest > shortest_slowest, "slowest {slowest}");
     }
@@ -452,7 +519,10 @@ mod tests {
             last = outputs[0];
         }
         let (nine, tenths) = (9, 10);
-        assert!(moved_samples > heard * nine / tenths, "Slow X moved on {moved_samples} of {heard} samples");
+        assert!(
+            moved_samples > heard * nine / tenths,
+            "Slow X moved on {moved_samples} of {heard} samples"
+        );
     }
 
     /// A Snail hearing one output works it out exactly as one hearing all, and leaves the lanes nothing reads unstepped.
@@ -472,13 +542,21 @@ mod tests {
         one.hear_only(&[slow_x]);
         let alone = run(&mut one);
         assert_eq!(alone[slow_x], everything[slow_x]);
-        assert!(alone.iter().skip(1).all(|output| *output == 0.0), "only Slow X is worked out");
         assert!(
-            one.circuits[1..].iter().all(|circuit| circuit.state == circuit.start),
+            alone.iter().skip(1).all(|output| *output == 0.0),
+            "only Slow X is worked out"
+        );
+        assert!(
+            one.circuits[1..]
+                .iter()
+                .all(|circuit| circuit.state == circuit.start),
             "the unread lanes never step"
         );
         let reseeded = one.reseeded(seed);
-        assert!(reseeded.circuits[1].heard.iter().all(|heard| !heard), "a reseeded Snail hears what it heard");
+        assert!(
+            reseeded.circuits[1].heard.iter().all(|heard| !heard),
+            "a reseeded Snail hears what it heard"
+        );
     }
 
     /// A lane's speed sets how long its trips take: Slow at its fast 7 seconds switches sides about three times as
@@ -501,6 +579,9 @@ mod tests {
         let (_, quick) = share_and_cycle(&path(fast));
         let ratio = built / quick;
         let (least, most) = (2.0, 4.5);
-        assert!((least..most).contains(&ratio), "built {built} quick {quick}");
+        assert!(
+            (least..most).contains(&ratio),
+            "built {built} quick {quick}"
+        );
     }
 }

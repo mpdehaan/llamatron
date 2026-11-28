@@ -94,7 +94,10 @@ impl Data {
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
     pub fn set(&mut self, key: &str, value: Data) {
         if let Data::Map(pairs) = self {
-            match pairs.iter_mut().find(|(found, _)| matches!(found, Data::Text(text) if text == key)) {
+            match pairs
+                .iter_mut()
+                .find(|(found, _)| matches!(found, Data::Text(text) if text == key))
+            {
                 Some(pair) => pair.1 = value,
                 None => pairs.push((Data::text(key), value)),
             }
@@ -104,7 +107,9 @@ impl Data {
     /// Take a mapping's value away under a text key.
     pub fn remove(&mut self, key: &str) -> Option<Data> {
         let Data::Map(pairs) = self else { return None };
-        let place = pairs.iter().position(|(found, _)| matches!(found, Data::Text(text) if text == key))?;
+        let place = pairs
+            .iter()
+            .position(|(found, _)| matches!(found, Data::Text(text) if text == key))?;
         Some(pairs.remove(place).1)
     }
 }
@@ -125,10 +130,19 @@ impl Data {
             Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
             Data::Whole(whole) => whole.to_string(),
             Data::Float(float) if float.is_nan() => words::NAN.into(),
-            Data::Float(float) if float.is_infinite() => if *float > 0.0 { words::INF } else { "-inf" }.into(),
+            Data::Float(float) if float.is_infinite() => {
+                if *float > 0.0 { words::INF } else { "-inf" }.into()
+            }
             Data::Float(float) => python_float_text(*float),
             Data::Text(text) => llamatron_strings::fill::python_repr(text),
-            Data::List(items) => format!("[{}]", items.iter().map(Data::python_repr).collect::<Vec<_>>().join(", ")),
+            Data::List(items) => format!(
+                "[{}]",
+                items
+                    .iter()
+                    .map(Data::python_repr)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             Data::Map(pairs) => format!(
                 "{{{}}}",
                 pairs
@@ -178,7 +192,12 @@ fn yaml_of(data: &Data) -> yaml_rust2::Yaml {
         Data::Float(float) => Yaml::Real(yaml_float(*float)),
         Data::Text(text) => Yaml::String(text.clone()),
         Data::List(items) => Yaml::Array(items.iter().map(yaml_of).collect()),
-        Data::Map(pairs) => Yaml::Hash(pairs.iter().map(|(key, value)| (yaml_of(key), yaml_of(value))).collect()),
+        Data::Map(pairs) => Yaml::Hash(
+            pairs
+                .iter()
+                .map(|(key, value)| (yaml_of(key), yaml_of(value)))
+                .collect(),
+        ),
     }
 }
 
@@ -187,11 +206,15 @@ pub fn load(text: &str) -> Result<Data, NotYaml> {
     let mut parser = Parser::new_from_str(text);
     let mut builder = Builder::default();
     loop {
-        let (event, mark) = parser.next_token().map_err(|problem| NotYaml(problem.to_string()))?;
+        let (event, mark) = parser
+            .next_token()
+            .map_err(|problem| NotYaml(problem.to_string()))?;
         match event {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
-            other => builder.take(other).map_err(|problem| NotYaml(format!("{problem} at line {}", mark.line())))?,
+            other => builder
+                .take(other)
+                .map_err(|problem| NotYaml(format!("{problem} at line {}", mark.line())))?,
         }
     }
     Ok(builder.finished.unwrap_or(Data::Null))
@@ -208,7 +231,9 @@ struct Builder {
 impl Builder {
     fn take(&mut self, event: Event) -> Result<(), String> {
         match event {
-            Event::SequenceStart(anchor, _) => self.open.push((Data::List(Vec::new()), anchor, None)),
+            Event::SequenceStart(anchor, _) => {
+                self.open.push((Data::List(Vec::new()), anchor, None))
+            }
             Event::MappingStart(anchor, _) => self.open.push((Data::Map(Vec::new()), anchor, None)),
             Event::SequenceEnd | Event::MappingEnd => {
                 let (done, anchor, _) = self.open.pop().ok_or("an end with nothing open")?;
@@ -282,8 +307,24 @@ pub fn resolved(text: &str) -> Data {
 
 fn flag_of(text: &str) -> Option<bool> {
     match text {
-        words::YES | "Yes" | "YES" | words::TRUE | "True" | "TRUE" | words::YAML_ON | "On" | "ON" => Some(true),
-        words::NO | "No" | "NO" | words::FALSE | "False" | "FALSE" | words::YAML_OFF | "Off" | "OFF" => Some(false),
+        words::YES
+        | "Yes"
+        | "YES"
+        | words::TRUE
+        | "True"
+        | "TRUE"
+        | words::YAML_ON
+        | "On"
+        | "ON" => Some(true),
+        words::NO
+        | "No"
+        | "NO"
+        | words::FALSE
+        | "False"
+        | "FALSE"
+        | words::YAML_OFF
+        | "Off"
+        | "OFF" => Some(false),
         _ => None,
     }
 }
@@ -311,10 +352,12 @@ fn whole_of(text: &str) -> Option<i128> {
             .map(|value| sign * value);
     }
     if let Some(hexadecimal) = body.strip_prefix("0x") {
-        return all(hexadecimal, |digit| digit.is_ascii_hexdigit() || digit == '_')
-            .then(|| digits(hexadecimal, HEXADECIMAL))
-            .flatten()
-            .map(|value| sign * value);
+        return all(hexadecimal, |digit| {
+            digit.is_ascii_hexdigit() || digit == '_'
+        })
+        .then(|| digits(hexadecimal, HEXADECIMAL))
+        .flatten()
+        .map(|value| sign * value);
     }
     if body == "0" {
         return Some(0);
@@ -339,7 +382,9 @@ fn whole_of(text: &str) -> Option<i128> {
 fn base_sixty(body: &str) -> Option<i128> {
     let mut parts = body.split(':');
     let first = parts.next()?;
-    if !first.starts_with(|digit: char| ('1'..='9').contains(&digit)) || !all(first, |digit| digit.is_ascii_digit() || digit == '_') {
+    if !first.starts_with(|digit: char| ('1'..='9').contains(&digit))
+        || !all(first, |digit| digit.is_ascii_digit() || digit == '_')
+    {
         return None;
     }
     let mut value: i128 = first.replace('_', "").parse().ok()?;
@@ -372,29 +417,48 @@ fn float_of(text: &str) -> Option<f64> {
     };
     if let Some(exponent) = exponent {
         let (_, power) = sign_of(exponent);
-        if !matches!(exponent.as_bytes().first(), Some(b'+' | b'-')) || !all(power, |digit| digit.is_ascii_digit()) {
+        if !matches!(exponent.as_bytes().first(), Some(b'+' | b'-'))
+            || !all(power, |digit| digit.is_ascii_digit())
+        {
             return None;
         }
     }
     if mantissa.contains(':') {
         let (whole, fraction) = mantissa.split_once('.')?;
-        if exponent.is_some() || !all(fraction, |digit| digit.is_ascii_digit() || digit == '_') && !fraction.is_empty() {
+        if exponent.is_some()
+            || !all(fraction, |digit| digit.is_ascii_digit() || digit == '_')
+                && !fraction.is_empty()
+        {
             return None;
         }
-        let value = base_sixty(whole)? as f64 + format!("0.{}", fraction.replace('_', "")).parse::<f64>().ok()?;
+        let value = base_sixty(whole)? as f64
+            + format!("0.{}", fraction.replace('_', ""))
+                .parse::<f64>()
+                .ok()?;
         return Some(sign as f64 * value);
     }
     let (whole, fraction) = mantissa.split_once('.')?;
     let whole_ok = whole.is_empty() && !fraction.is_empty()
-        || all(whole, |digit| digit.is_ascii_digit() || digit == '_') && whole.starts_with(|digit: char| digit.is_ascii_digit());
-    if !whole_ok || !fraction.chars().all(|digit| digit.is_ascii_digit() || digit == '_') {
+        || all(whole, |digit| digit.is_ascii_digit() || digit == '_')
+            && whole.starts_with(|digit: char| digit.is_ascii_digit());
+    if !whole_ok
+        || !fraction
+            .chars()
+            .all(|digit| digit.is_ascii_digit() || digit == '_')
+    {
         return None;
     }
     // A float that starts with its point takes no sign in PyYAML's pattern, so -.5 is text.
-    if whole.is_empty() && (!fraction.starts_with(|digit: char| digit.is_ascii_digit()) || body.len() != text.len()) {
+    if whole.is_empty()
+        && (!fraction.starts_with(|digit: char| digit.is_ascii_digit()) || body.len() != text.len())
+    {
         return None;
     }
-    let cleaned = format!("{}{}", if sign < 0 { "-" } else { "" }, body.replace('_', ""));
+    let cleaned = format!(
+        "{}{}",
+        if sign < 0 { "-" } else { "" },
+        body.replace('_', "")
+    );
     cleaned.parse().ok()
 }
 
@@ -453,13 +517,18 @@ mod tests {
         // word, and a mapping whose c is YAML 1.1's on.
         let (first_key, second_key, inner_key, quoted, word) = ("b", "a", "c", "2", "x");
         let data = load(ORDER_AND_QUOTING).unwrap();
-        let Data::Map(pairs) = &data else { panic!("a mapping") };
+        let Data::Map(pairs) = &data else {
+            panic!("a mapping")
+        };
         assert_eq!(pairs[0].0, Data::text(first_key));
         assert_eq!(
             data.get(first_key).unwrap(),
             &Data::List(vec![Data::Whole(1), Data::text(quoted), Data::text(word)])
         );
-        assert_eq!(data.get(second_key).unwrap().get(inner_key), Some(&Data::Bool(true)));
+        assert_eq!(
+            data.get(second_key).unwrap().get(inner_key),
+            Some(&Data::Bool(true))
+        );
     }
 
     #[test]

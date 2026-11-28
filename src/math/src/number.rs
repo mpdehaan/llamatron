@@ -60,8 +60,12 @@ impl Number {
     /// Floor division, //, as Python divides each kind.
     pub fn floor_div(self, other: Number) -> Number {
         match (self, other) {
-            (Number::Whole(first), Number::Whole(second)) => Number::Whole(floor_divided(first, second)),
-            (Number::Float(_), _) | (_, Number::Float(_)) => Number::Float((self.to_float() / other.to_float()).floor()),
+            (Number::Whole(first), Number::Whole(second)) => {
+                Number::Whole(floor_divided(first, second))
+            }
+            (Number::Float(_), _) | (_, Number::Float(_)) => {
+                Number::Float((self.to_float() / other.to_float()).floor())
+            }
             _ => Number::Whole((self.to_rational() / other.to_rational()).floor()),
         }
     }
@@ -105,10 +109,18 @@ impl Number {
         Number::Exact(rational)
     }
 
-    fn mixed(self, other: Number, whole: fn(i128, i128) -> i128, exact: fn(Rational, Rational) -> Rational, float: fn(f64, f64) -> f64) -> Number {
+    fn mixed(
+        self,
+        other: Number,
+        whole: fn(i128, i128) -> i128,
+        exact: fn(Rational, Rational) -> Rational,
+        float: fn(f64, f64) -> f64,
+    ) -> Number {
         match (self, other) {
             (Number::Whole(first), Number::Whole(second)) => Number::Whole(whole(first, second)),
-            (Number::Float(_), _) | (_, Number::Float(_)) => Number::Float(float(self.to_float(), other.to_float())),
+            (Number::Float(_), _) | (_, Number::Float(_)) => {
+                Number::Float(float(self.to_float(), other.to_float()))
+            }
             _ => Number::exact(exact(self.to_rational(), other.to_rational())),
         }
     }
@@ -179,8 +191,12 @@ impl Div for Number {
     /// True division: two whole numbers give a float, as in Python.
     fn div(self, other: Number) -> Number {
         match (self, other) {
-            (Number::Whole(first), Number::Whole(second)) => Number::Float(true_divided(first, second)),
-            (Number::Float(_), _) | (_, Number::Float(_)) => Number::Float(self.to_float() / other.to_float()),
+            (Number::Whole(first), Number::Whole(second)) => {
+                Number::Float(true_divided(first, second))
+            }
+            (Number::Float(_), _) | (_, Number::Float(_)) => {
+                Number::Float(self.to_float() / other.to_float())
+            }
             _ => Number::exact(self.to_rational() / other.to_rational()),
         }
     }
@@ -289,14 +305,23 @@ mod tests {
         let whole_three = Number::Whole(three);
         let quarter = Number::Exact(Rational::new(1, quarter_note));
         let exact_three_quarters = Rational::new(three, quarter_note);
-        assert!(matches!(whole_three / Number::Whole(two), Number::Float(value) if value == three_halves));
-        assert!(matches!(whole_three * quarter, Number::Exact(value) if value == exact_three_quarters));
-        assert!(matches!(quarter + Number::Float(half), Number::Float(value) if value == three_quarters));
+        assert!(
+            matches!(whole_three / Number::Whole(two), Number::Float(value) if value == three_halves)
+        );
+        assert!(
+            matches!(whole_three * quarter, Number::Exact(value) if value == exact_three_quarters)
+        );
+        assert!(
+            matches!(quarter + Number::Float(half), Number::Float(value) if value == three_quarters)
+        );
         assert_eq!(Number::Float(quarter_float), quarter);
         // Each case's dividend, divisor and floor, which Python takes toward minus infinity.
         let floors = [(-7, 2, -4), (-32, -3, 10), (7, -2, -4)];
         let (dividend, divisor, floor) = floors[0];
-        assert_eq!((Number::Whole(dividend)).floor_div(Number::Whole(divisor)), Number::Whole(floor));
+        assert_eq!(
+            (Number::Whole(dividend)).floor_div(Number::Whole(divisor)),
+            Number::Whole(floor)
+        );
         for (dividend, divisor, floor) in floors {
             assert_eq!(floor_divided(dividend, divisor), floor);
         }

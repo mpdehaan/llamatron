@@ -51,15 +51,29 @@ pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
 
 /// Whether a note of the clip sounds at a moment counted from the scene's start.
 pub fn is_sounding(events: &[Playing], elapsed: f64) -> bool {
-    heard_notes(events).iter().any(|note| note.on <= elapsed && note.off > elapsed)
+    heard_notes(events)
+        .iter()
+        .any(|note| note.on <= elapsed && note.off > elapsed)
 }
 
 /// The notes heard between two moments counted from the scene's start: those that started after since and by until, and
 /// those still sounding at until; only notes that have started are heard.
-pub fn heard(events: &[Playing], since: f64, until: f64) -> (Vec<HeardClipNote>, Vec<HeardClipNote>) {
+pub fn heard(
+    events: &[Playing],
+    since: f64,
+    until: f64,
+) -> (Vec<HeardClipNote>, Vec<HeardClipNote>) {
     let notes = heard_notes(events);
-    let started = notes.iter().filter(|note| note.on > since && note.on <= until).copied().collect();
-    let held = notes.iter().filter(|note| note.on <= since && note.off > until).copied().collect();
+    let started = notes
+        .iter()
+        .filter(|note| note.on > since && note.on <= until)
+        .copied()
+        .collect();
+    let held = notes
+        .iter()
+        .filter(|note| note.on <= since && note.off > until)
+        .copied()
+        .collect();
     (started, held)
 }
 

@@ -33,7 +33,9 @@ const HALF: f64 = 0.5;
 /// resonance, a polynomial of the sixth degree whose leading coefficient is one, the rest from the top down; and the
 /// gain it is divided by to give the output's makeup.
 const STAGE_GAIN_FIT: [f64; 4] = [0.00045522346, 6.1922189, 12.358354, 4.4156345];
-const LOOP_GAIN_FIT: [f64; 6] = [7198.6997, 5837.7917, 476.47308, 614.95611, 213.87126, 16.998792];
+const LOOP_GAIN_FIT: [f64; 6] = [
+    7198.6997, 5837.7917, 476.47308, 614.95611, 213.87126, 16.998792,
+];
 const LOOP_GAIN_DIVISOR: f64 = 17.0;
 /// The high-pass inside the filter's feedback loop, the filter's lowest and highest cutoff, and its resonance skew.
 const FEEDBACK_HIGHPASS_HZ: f64 = 150.0;
@@ -63,7 +65,8 @@ const SCALE_HIGH_CONSTANT: f64 = 0.864344900642434;
 /// The envelope's scale, in octaves at full, and its offset, by the cutoff in hertz and the Env amount from 0 to 1, as
 /// Open303 measured them: the cutoff's place between the lowest and highest nominal cutoffs blends two lines.
 pub fn envelope_mapping(cutoff: f64, amount: f64) -> (f64, f64) {
-    let place = ((cutoff / LOWEST_NOMINAL_HZ).ln() / (HIGHEST_NOMINAL_HZ / LOWEST_NOMINAL_HZ).ln()).clamp(0.0, 1.0);
+    let place = ((cutoff / LOWEST_NOMINAL_HZ).ln() / (HIGHEST_NOMINAL_HZ / LOWEST_NOMINAL_HZ).ln())
+        .clamp(0.0, 1.0);
     let amount = amount.clamp(0.0, 1.0);
     let low = SCALE_LOW_FACTOR * amount + SCALE_LOW_CONSTANT;
     let high = SCALE_HIGH_FACTOR * amount + SCALE_HIGH_CONSTANT;
@@ -134,8 +137,12 @@ impl AcidFilterState {
     /// oversampled rate.
     pub fn prepare(&mut self, cutoff: f64, resonance: f64, rate: f64) {
         let fast = rate * OVERSAMPLING as f64;
-        let cutoff = cutoff.clamp(LOWEST_CUTOFF_HZ, HIGHEST_CUTOFF_HZ.min(HIGHEST_SHARE * fast));
-        let skewed = (1.0 - (-RESONANCE_SKEW * resonance.clamp(0.0, 1.0)).exp()) / (1.0 - (-RESONANCE_SKEW).exp());
+        let cutoff = cutoff.clamp(
+            LOWEST_CUTOFF_HZ,
+            HIGHEST_CUTOFF_HZ.min(HIGHEST_SHARE * fast),
+        );
+        let skewed = (1.0 - (-RESONANCE_SKEW * resonance.clamp(0.0, 1.0)).exp())
+            / (1.0 - (-RESONANCE_SKEW).exp());
         let wc = TAU * cutoff / fast;
         let fx = wc * std::f64::consts::FRAC_1_SQRT_2 / TAU;
         // Open303's fits, in its own order: the stages' gain, and the loop's gain at full resonance as a polynomial.

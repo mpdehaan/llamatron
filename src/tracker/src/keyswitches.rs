@@ -48,17 +48,30 @@ pub fn slot_of_row(row: &str) -> Option<usize> {
 pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     let Some(name) = instrument else { return empty };
-    let Some(llamatron_model::objects::setlist::Item::Instrument(held)) = app.document.get_setlist().get_item(Section::INSTRUMENTS, name) else {
+    let Some(llamatron_model::objects::setlist::Item::Instrument(held)) = app
+        .document
+        .get_setlist()
+        .get_item(Section::INSTRUMENTS, name)
+    else {
         return empty;
     };
-    let Some(slots) = held.get_written(file_format::InstrumentSetting::KEYSWITCHES).and_then(Data::as_list) else {
+    let Some(slots) = held
+        .get_written(file_format::InstrumentSetting::KEYSWITCHES)
+        .and_then(Data::as_list)
+    else {
         return empty;
     };
     let mut keyswitches: Vec<Keyswitch> = slots
         .iter()
         .map(|slot| Keyswitch {
-            name: slot.get(file_format::FileLayout::NAME).and_then(Data::as_str).map(str::to_string),
-            note: slot.get(file_format::KeyswitchSetting::NOTE).and_then(Data::as_whole).map(|note| note as i64),
+            name: slot
+                .get(file_format::FileLayout::NAME)
+                .and_then(Data::as_str)
+                .map(str::to_string),
+            note: slot
+                .get(file_format::KeyswitchSetting::NOTE)
+                .and_then(Data::as_whole)
+                .map(|note| note as i64),
         })
         .collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
@@ -67,23 +80,45 @@ pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
 
 /// What a slot is called: its name where the instrument gives it one, and its number otherwise.
 pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
-    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.name.clone()) {
+    match keyswitches
+        .get(slot)
+        .and_then(|keyswitch| keyswitch.name.clone())
+    {
         Some(name) => name,
-        None => named(marks::MSG_KEYSWITCH_SLOT_NAMED, &[(fill::SLOT, slot.into())]),
+        None => named(
+            marks::MSG_KEYSWITCH_SLOT_NAMED,
+            &[(fill::SLOT, slot.into())],
+        ),
     }
 }
 
 /// A keyswitch's MIDI note as the tracker writes it: its name in the set's octave labels and its number, such as C0 (24).
 pub fn note_text(app: &App, note: i64) -> String {
-    let octave = shown_octave(app.document.get_setlist(), note.div_euclid(HALF_STEPS_PER_OCTAVE));
-    let name = format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]);
-    named(marks::MSG_KEYSWITCH_NOTE, &[(fill::NAME, name.as_str().into()), (fill::NUMBER, note.into())])
+    let octave = shown_octave(
+        app.document.get_setlist(),
+        note.div_euclid(HALF_STEPS_PER_OCTAVE),
+    );
+    let name = format!(
+        "{}{octave}",
+        SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]
+    );
+    named(
+        marks::MSG_KEYSWITCH_NOTE,
+        &[
+            (fill::NAME, name.as_str().into()),
+            (fill::NUMBER, note.into()),
+        ],
+    )
 }
 
 /// The instrument whose keyswitches a pattern's steps are named by, and what the keyswitch dialog says over its slots:
 /// the instrument's name, or why none is named. The instrument is known when a clip opened the editor, whose track plays
 /// it, or when every track that plays the pattern has the one instrument; otherwise the slots go by their numbers alone.
-pub fn keyswitch_instrument(app: &App, pattern: &str, opened_track: Option<&str>) -> (Option<String>, String) {
+pub fn keyswitch_instrument(
+    app: &App,
+    pattern: &str,
+    opened_track: Option<&str>,
+) -> (Option<String>, String) {
     let song = app.document.song();
     let names: Vec<Option<String>> = match opened_track.and_then(|track| song.get_track(track)) {
         Some(track) => vec![track.get_instrument_name()],
@@ -107,7 +142,10 @@ pub fn keyswitch_instrument(app: &App, pattern: &str, opened_track: Option<&str>
         return (Some(known[0].clone()), known[0].clone());
     }
     if names.len() > 1 {
-        return (None, messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string());
+        return (
+            None,
+            messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string(),
+        );
     }
     (None, messages::MSG_KEYSWITCH_NO_INSTRUMENT.to_string())
 }
@@ -143,5 +181,11 @@ pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<u
     used.extend(mapped);
     used.sort_unstable();
     used.dedup();
-    (used, named(messages::MSG_KEYSWITCH_SECTION_HINT, &[(fill::INSTRUMENT, said.as_str().into())]))
+    (
+        used,
+        named(
+            messages::MSG_KEYSWITCH_SECTION_HINT,
+            &[(fill::INSTRUMENT, said.as_str().into())],
+        ),
+    )
 }

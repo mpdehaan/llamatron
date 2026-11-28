@@ -26,7 +26,13 @@ const AUGMENTED: &str = file_format::Quality::AUGMENTED;
 const DIMINISHED: &str = file_format::Quality::DIMINISHED;
 const POWER: &str = words::POWER;
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
-const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [(MAJOR, [4, 7]), (MINOR, [3, 7]), (AUGMENTED, [4, 8]), (DIMINISHED, [3, 6]), (POWER, [7, 12])];
+const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
+    (MAJOR, [4, 7]),
+    (MINOR, [3, 7]),
+    (AUGMENTED, [4, 8]),
+    (DIMINISHED, [3, 6]),
+    (POWER, [7, 12]),
+];
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
 pub struct AutoChord {
@@ -43,7 +49,10 @@ impl AutoChord {
             .iter()
             .map(|sound| self.chorded(sound, scale))
             .collect::<Rendered<Vec<Sound>>>()?;
-        Ok(Clip { sounds, ..clip.clone() })
+        Ok(Clip {
+            sounds,
+            ..clip.clone()
+        })
     }
 
     /// A sound with each single note in it made a chord: a held sound's and each part of a phrase's too.
@@ -55,9 +64,14 @@ impl AutoChord {
             },
             Sound::Phrase { length, parts } => Sound::Phrase {
                 length: *length,
-                parts: parts.iter().map(|part| self.chorded(part, scale)).collect::<Rendered<_>>()?,
+                parts: parts
+                    .iter()
+                    .map(|part| self.chorded(part, scale))
+                    .collect::<Rendered<_>>()?,
             },
-            Sound::Degree { .. } if scale.is_some() => self.chorded(&super::chords::settled(sound, scale)?, scale)?,
+            Sound::Degree { .. } if scale.is_some() => {
+                self.chorded(&super::chords::settled(sound, scale)?, scale)?
+            }
             Sound::Chord { notes, .. } if notes.len() == 1 => self.built(&notes[0], scale),
             Sound::Note(note) => self.built(note, scale),
             other => other.clone(),
@@ -66,7 +80,10 @@ impl AutoChord {
 
     /// A single note's chord, or the note itself where From scale finds it outside the scale, or there is no scale.
     fn built(&self, note: &NoteSound, scale: Option<&Scale>) -> Sound {
-        let fixed = FIXED_CHORDS.iter().find(|(name, _)| *name == self.chord).map(|(_, above)| above.to_vec());
+        let fixed = FIXED_CHORDS
+            .iter()
+            .find(|(name, _)| *name == self.chord)
+            .map(|(_, above)| above.to_vec());
         let above = match fixed {
             Some(above) => above,
             None => match scale.and_then(|scale| triad_above(note, scale)) {
@@ -91,7 +108,12 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
         steps.sort();
         steps.dedup();
     }
-    Sound::chord(steps.iter().filter_map(|half_steps| note.half_step(*half_steps)).collect())
+    Sound::chord(
+        steps
+            .iter()
+            .filter_map(|half_steps| note.half_step(*half_steps))
+            .collect(),
+    )
 }
 
 #[cfg(test)]
@@ -126,20 +148,33 @@ mod tests {
     /// chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
-        let root = llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, false).expect("C");
-        let c_major = Scale::new(root, ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR));
+        let root = llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, false)
+            .expect("C");
+        let c_major = Scale::new(
+            root,
+            ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR),
+        );
         let from_scale = AutoChord {
             chord: FROM_SCALE.to_string(),
             on_top: false,
         };
         let c = c4();
-        assert_eq!(midis(&from_scale.built(&c, Some(&c_major))), [c.midi, c.midi + MAJOR_THIRD, c.midi + FIFTH]);
+        assert_eq!(
+            midis(&from_scale.built(&c, Some(&c_major))),
+            [c.midi, c.midi + MAJOR_THIRD, c.midi + FIFTH]
+        );
         let on_top = AutoChord {
             chord: MAJOR.to_string(),
             on_top: true,
         };
-        assert_eq!(midis(&on_top.built(&c, None)), [c.midi - ROOT_UNDER_TOP, c.midi - THIRD_UNDER_TOP, c.midi]);
+        assert_eq!(
+            midis(&on_top.built(&c, None)),
+            [c.midi - ROOT_UNDER_TOP, c.midi - THIRD_UNDER_TOP, c.midi]
+        );
         let sharp = c.half_step(1).expect("C sharp");
-        assert_eq!(midis(&from_scale.built(&sharp, Some(&c_major))), [sharp.midi]);
+        assert_eq!(
+            midis(&from_scale.built(&sharp, Some(&c_major))),
+            [sharp.midi]
+        );
     }
 }

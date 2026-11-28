@@ -12,12 +12,18 @@ use crate::forms::nodes::{Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::screens::field_page::{Form, Node};
-use crate::settings::{bool_of, choice_of, hidden_visualizers, mode_name, named_in, octave_labels, shown_octave, text_of, whole_of};
+use crate::settings::{
+    bool_of, choice_of, hidden_visualizers, mode_name, named_in, octave_labels, shown_octave,
+    text_of, whole_of,
+};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES, VISUALIZER_NAMES};
+use llamatron_model::schema::generated::file_format::{
+    SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES,
+    VISUALIZER_NAMES,
+};
 use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::fill;
 #[cfg(test)]
@@ -55,7 +61,11 @@ impl FilePage {
         let mut fields = self.settings_fields(app);
         let defaults = self.notes_and_octaves_fields(app);
         // Octave labels say how the set's notes show, so they stand with the set's other ways of showing.
-        fields.extend(defaults.into_iter().filter(|field| field.id == OCTAVE_LABELS));
+        fields.extend(
+            defaults
+                .into_iter()
+                .filter(|field| field.id == OCTAVE_LABELS),
+        );
         fields.extend(self.visualizer_fields(app));
         fields
     }
@@ -63,18 +73,28 @@ impl FilePage {
     /// The File tab's Defaults column: what a new clip, note or step takes unless it sets its own.
     fn defaults_fields(&self, app: &App) -> Vec<Field> {
         let mut fields: Vec<Field> = self.settings_fields_of(app, &[FOLLOW]);
-        fields.extend(self.notes_and_octaves_fields(app).into_iter().filter(|field| field.id != OCTAVE_LABELS));
+        fields.extend(
+            self.notes_and_octaves_fields(app)
+                .into_iter()
+                .filter(|field| field.id != OCTAVE_LABELS),
+        );
         fields
     }
 
     /// The set's own settings of some ids.
     fn settings_fields_of(&self, app: &App, ids: &[usize]) -> Vec<Field> {
-        self.all_settings_fields(app).into_iter().filter(|field| ids.contains(&field.id)).collect()
+        self.all_settings_fields(app)
+            .into_iter()
+            .filter(|field| ids.contains(&field.id))
+            .collect()
     }
 
     /// The settings of what the set is, without the follow action, which is a default.
     fn settings_fields(&self, app: &App) -> Vec<Field> {
-        self.all_settings_fields(app).into_iter().filter(|field| field.id != FOLLOW).collect()
+        self.all_settings_fields(app)
+            .into_iter()
+            .filter(|field| field.id != FOLLOW)
+            .collect()
     }
 
     /// The Global tab's fields: the config file's settings.
@@ -83,27 +103,45 @@ impl FilePage {
         // FluidSynth is offered only where it is installed.
         let offered: Vec<TrackInstrumentDefault> = TrackInstrumentDefault::ALL
             .into_iter()
-            .filter(|choice| *choice != TrackInstrumentDefault::FluidSynth || app.fluidsynth_installed)
+            .filter(|choice| {
+                *choice != TrackInstrumentDefault::FluidSynth || app.fluidsynth_installed
+            })
             .collect();
-        let words: Vec<String> = offered.iter().map(|choice| choice.word().to_string()).collect();
-        let current = app.preferences.track_instrument_default(app.fluidsynth_installed).word();
+        let words: Vec<String> = offered
+            .iter()
+            .map(|choice| choice.word().to_string())
+            .collect();
+        let current = app
+            .preferences
+            .track_instrument_default(app.fluidsynth_installed)
+            .word();
         let mut field = Field::choice(
             TRACK_INSTRUMENT_DEFAULT,
             labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
             words.clone(),
             current,
-            Some(named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, current)),
+            Some(named_in(
+                labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES,
+                current,
+            )),
         );
         set_names(
             &mut field,
-            words.iter().map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word)).collect(),
+            words
+                .iter()
+                .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))
+                .collect(),
         );
         vec![field]
     }
 
     fn all_settings_fields(&self, app: &App) -> Vec<Field> {
         let setlist = app.document.get_setlist();
-        let follow = choice_of(setlist, SetlistSetting::DEFAULT_FOLLOW_ACTION, defaults::DEFAULT_FOLLOW_ACTION);
+        let follow = choice_of(
+            setlist,
+            SetlistSetting::DEFAULT_FOLLOW_ACTION,
+            defaults::DEFAULT_FOLLOW_ACTION,
+        );
         let mut follow_field = Field::choice(
             FOLLOW,
             labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
@@ -121,23 +159,59 @@ impl FilePage {
         let notes = text_of(setlist, SetlistSetting::NOTES);
         let first = notes.split('\n').next().unwrap_or("").trim().to_string();
         vec![
-            Field::text(TITLE, labels::MSG_TITLE_LABEL, &text_of(setlist, SetlistSetting::TITLE), ""),
-            Field::text(AUTHOR, labels::MSG_AUTHOR_LABEL, &text_of(setlist, SetlistSetting::AUTHOR), ""),
-            Field::text(DESCRIPTION, labels::MSG_DESCRIPTION_LABEL, &text_of(setlist, SetlistSetting::DESCRIPTION), ""),
-            Field::custom(NOTES, labels::MSG_NOTES_LABEL, if first.is_empty() { marks::MSG_NONE_SHOWN } else { &first }).with_enter(legends::What::EDIT),
+            Field::text(
+                TITLE,
+                labels::MSG_TITLE_LABEL,
+                &text_of(setlist, SetlistSetting::TITLE),
+                "",
+            ),
+            Field::text(
+                AUTHOR,
+                labels::MSG_AUTHOR_LABEL,
+                &text_of(setlist, SetlistSetting::AUTHOR),
+                "",
+            ),
+            Field::text(
+                DESCRIPTION,
+                labels::MSG_DESCRIPTION_LABEL,
+                &text_of(setlist, SetlistSetting::DESCRIPTION),
+                "",
+            ),
+            Field::custom(
+                NOTES,
+                labels::MSG_NOTES_LABEL,
+                if first.is_empty() {
+                    marks::MSG_NONE_SHOWN
+                } else {
+                    &first
+                },
+            )
+            .with_enter(legends::What::EDIT),
             follow_field,
             Field::toggle(
                 PROTECTED,
                 labels::MSG_PROTECTED_LABEL,
-                bool_of(setlist, SetlistSetting::PROTECTED, defaults::DEFAULT_PROTECTED),
+                bool_of(
+                    setlist,
+                    SetlistSetting::PROTECTED,
+                    defaults::DEFAULT_PROTECTED,
+                ),
             ),
         ]
     }
 
     fn notes_and_octaves_fields(&self, app: &App) -> Vec<Field> {
         let setlist = app.document.get_setlist();
-        let drum = whole_of(setlist, SetlistSetting::DEFAULT_DRUM_OCTAVE, defaults::DEFAULT_DRUM_OCTAVE);
-        let octave = whole_of(setlist, SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE);
+        let drum = whole_of(
+            setlist,
+            SetlistSetting::DEFAULT_DRUM_OCTAVE,
+            defaults::DEFAULT_DRUM_OCTAVE,
+        );
+        let octave = whole_of(
+            setlist,
+            SetlistSetting::DEFAULT_OCTAVE,
+            defaults::DEFAULT_OCTAVE,
+        );
         let labels_now = octave_labels(setlist);
         let mut octave_labels_field = Field::choice(
             OCTAVE_LABELS,
@@ -153,12 +227,32 @@ impl FilePage {
                 .map(|choice| named_in(labels::MSG_OCTAVE_LABEL_NAMES, choice))
                 .collect(),
         );
-        let step_size = choice_of(setlist, SetlistSetting::STEP_SIZE, defaults::DEFAULT_STEP_SIZE);
+        let step_size = choice_of(
+            setlist,
+            SetlistSetting::STEP_SIZE,
+            defaults::DEFAULT_STEP_SIZE,
+        );
         vec![
-            Field::custom(DRUM_OCTAVE, labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL, &shown_octave(setlist, drum).to_string()).with_adjust(),
-            Field::custom(OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL, &shown_octave(setlist, octave).to_string()).with_adjust(),
+            Field::custom(
+                DRUM_OCTAVE,
+                labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
+                &shown_octave(setlist, drum).to_string(),
+            )
+            .with_adjust(),
+            Field::custom(
+                OCTAVE,
+                labels::MSG_DEFAULT_OCTAVE_LABEL,
+                &shown_octave(setlist, octave).to_string(),
+            )
+            .with_adjust(),
             octave_labels_field,
-            Field::choice(STEP_SIZE, labels::MSG_STEP_SIZE_LABEL, strings(STEP_SIZE_CHOICES), &step_size, None),
+            Field::choice(
+                STEP_SIZE,
+                labels::MSG_STEP_SIZE_LABEL,
+                strings(STEP_SIZE_CHOICES),
+                &step_size,
+                None,
+            ),
         ]
     }
 
@@ -194,16 +288,32 @@ impl FilePage {
         };
         vec![
             visualizer,
-            Field::custom(HIDDEN, labels::MSG_HIDE_VISUALIZERS_LABEL, &hidden_shown).with_enter(legends::What::CHOOSE),
+            Field::custom(HIDDEN, labels::MSG_HIDE_VISUALIZERS_LABEL, &hidden_shown)
+                .with_enter(legends::What::CHOOSE),
         ]
     }
 
     fn buttons(&self) -> Vec<Field> {
         vec![
             Field::button(NEW, labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT),
-            Field::button(OPEN, labels::PageName::OPEN, Keys::OPEN_SET.name, Keys::OPEN_SET.what),
-            Field::button(SAVE, labels::PageName::SAVE, Keys::SAVE.name, Keys::SAVE.what),
-            Field::button(SAVE_AS, labels::MSG_SAVE_AS_BUTTON, "", legends::MSG_SAVE_AS_WHAT),
+            Field::button(
+                OPEN,
+                labels::PageName::OPEN,
+                Keys::OPEN_SET.name,
+                Keys::OPEN_SET.what,
+            ),
+            Field::button(
+                SAVE,
+                labels::PageName::SAVE,
+                Keys::SAVE.name,
+                Keys::SAVE.what,
+            ),
+            Field::button(
+                SAVE_AS,
+                labels::MSG_SAVE_AS_BUTTON,
+                "",
+                legends::MSG_SAVE_AS_WHAT,
+            ),
         ]
     }
 }
@@ -245,16 +355,26 @@ impl Form for FilePage {
                 labels::MSG_FILE_TAB,
                 vec![
                     TabColumn::new(Some(labels::MSG_GENERAL_HEADING), self.general_fields(app)),
-                    TabColumn::new(Some(labels::MSG_DEFAULTS_HEADING), self.defaults_fields(app)),
+                    TabColumn::new(
+                        Some(labels::MSG_DEFAULTS_HEADING),
+                        self.defaults_fields(app),
+                    ),
                 ],
             ),
-            Tab::new(labels::MSG_GLOBAL_TAB, vec![TabColumn::new(None, self.global_fields(app))]),
+            Tab::new(
+                labels::MSG_GLOBAL_TAB,
+                vec![TabColumn::new(None, self.global_fields(app))],
+            ),
         ];
         let mut nodes = vec![Node::TabBox(TabBox {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs,
         })];
-        nodes.extend(self.buttons().into_iter().map(|field| Node::Field(Box::new(field))));
+        nodes.extend(
+            self.buttons()
+                .into_iter()
+                .map(|field| Node::Field(Box::new(field))),
+        );
         nodes
     }
 
@@ -262,7 +382,9 @@ impl Form for FilePage {
         let document = &app.document;
         let path = document
             .get_path()
-            .map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| path.to_string_lossy().to_string());
+            .map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
+                path.to_string_lossy().to_string()
+            });
         let exports = match document.get_path() {
             None => marks::MSG_EXPORTS_AFTER_SAVING.to_string(),
             Some(path) => {
@@ -271,22 +393,52 @@ impl Form for FilePage {
                     .map(|parent| parent.to_string_lossy().to_string())
                     .filter(|parent| !parent.is_empty())
                     .unwrap_or_else(|| ".".to_string());
-                let stem = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
+                let stem = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().to_string())
+                    .unwrap_or_default();
                 let prefix = format!("{directory}/{stem}_{}", document.get_current_song_name());
-                named(marks::MSG_EXPORTS_BESIDE, &[(fill::PREFIX, prefix.as_str().into())])
+                named(
+                    marks::MSG_EXPORTS_BESIDE,
+                    &[(fill::PREFIX, prefix.as_str().into())],
+                )
             }
         };
-        let config = crate::preferences::Preferences::config_path().map_or(String::new(), |path| path.to_string_lossy().to_string());
+        let config = crate::preferences::Preferences::config_path()
+            .map_or(String::new(), |path| path.to_string_lossy().to_string());
         vec![
-            Text::styled(&named(messages::MSG_FILE_NOTE, &[(fill::PATH, path.as_str().into())]), Style::DIM),
-            Text::styled(&named(messages::MSG_EXPORTS_NOTE, &[(fill::WHERE, exports.as_str().into())]), Style::DIM),
-            Text::styled(&named(messages::MSG_CONFIG_NOTE, &[(fill::PATH, config.as_str().into())]), Style::DIM),
+            Text::styled(
+                &named(
+                    messages::MSG_FILE_NOTE,
+                    &[(fill::PATH, path.as_str().into())],
+                ),
+                Style::DIM,
+            ),
+            Text::styled(
+                &named(
+                    messages::MSG_EXPORTS_NOTE,
+                    &[(fill::WHERE, exports.as_str().into())],
+                ),
+                Style::DIM,
+            ),
+            Text::styled(
+                &named(
+                    messages::MSG_CONFIG_NOTE,
+                    &[(fill::PATH, config.as_str().into())],
+                ),
+                Style::DIM,
+            ),
         ]
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
         let setlist = app.document.get_setlist();
-        let whole = |name: &str, default: i64| setlist.get_written(name).and_then(Data::as_whole).map_or(default, |whole| whole as i64);
+        let whole = |name: &str, default: i64| {
+            setlist
+                .get_written(name)
+                .and_then(Data::as_whole)
+                .map_or(default, |whole| whole as i64)
+        };
         let octave = |current: i64, offset: i64| (current + offset).clamp(MIN_OCTAVE, MAX_OCTAVE);
         let written: Option<(&str, Option<Data>)> = match (id, &edit) {
             (TITLE | AUTHOR | DESCRIPTION, Edit::Text(text)) => {
@@ -298,26 +450,48 @@ impl Form for FilePage {
                 let text = text.trim();
                 Some((setting, (!text.is_empty()).then(|| Data::text(text))))
             }
-            (FOLLOW, Edit::Choice(chosen)) => Some((SetlistSetting::DEFAULT_FOLLOW_ACTION, Some(Data::text(chosen)))),
-            (PROTECTED, Edit::Toggle(on)) => Some((SetlistSetting::PROTECTED, Some(Data::Bool(*on)))),
+            (FOLLOW, Edit::Choice(chosen)) => Some((
+                SetlistSetting::DEFAULT_FOLLOW_ACTION,
+                Some(Data::text(chosen)),
+            )),
+            (PROTECTED, Edit::Toggle(on)) => {
+                Some((SetlistSetting::PROTECTED, Some(Data::Bool(*on))))
+            }
             (DRUM_OCTAVE, Edit::Adjust(offset)) => {
-                let current = whole(SetlistSetting::DEFAULT_DRUM_OCTAVE, defaults::DEFAULT_DRUM_OCTAVE);
-                Some((SetlistSetting::DEFAULT_DRUM_OCTAVE, Some(Data::Whole(octave(current, *offset) as i128))))
+                let current = whole(
+                    SetlistSetting::DEFAULT_DRUM_OCTAVE,
+                    defaults::DEFAULT_DRUM_OCTAVE,
+                );
+                Some((
+                    SetlistSetting::DEFAULT_DRUM_OCTAVE,
+                    Some(Data::Whole(octave(current, *offset) as i128)),
+                ))
             }
             (OCTAVE, Edit::Adjust(offset)) => {
                 let current = whole(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE);
-                Some((SetlistSetting::DEFAULT_OCTAVE, Some(Data::Whole(octave(current, *offset) as i128))))
+                Some((
+                    SetlistSetting::DEFAULT_OCTAVE,
+                    Some(Data::Whole(octave(current, *offset) as i128)),
+                ))
             }
-            (OCTAVE_LABELS, Edit::Choice(chosen)) => Some((SetlistSetting::OCTAVE_LABELS, Some(Data::text(chosen)))),
-            (STEP_SIZE, Edit::Choice(chosen)) => Some((SetlistSetting::STEP_SIZE, Some(Data::text(chosen)))),
+            (OCTAVE_LABELS, Edit::Choice(chosen)) => {
+                Some((SetlistSetting::OCTAVE_LABELS, Some(Data::text(chosen))))
+            }
+            (STEP_SIZE, Edit::Choice(chosen)) => {
+                Some((SetlistSetting::STEP_SIZE, Some(Data::text(chosen))))
+            }
             (VISUALIZER, Edit::Choice(chosen)) => {
                 let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
-                Some((SetlistSetting::VISUALIZER, llamatron_model::objects::song::sensible_visualizer(value)))
+                Some((
+                    SetlistSetting::VISUALIZER,
+                    llamatron_model::objects::song::sensible_visualizer(value),
+                ))
             }
             _ => None,
         };
         if let Some((setting, value)) = written {
-            app.document.change_set(|setlist| setlist.set_written(setting, value));
+            app.document
+                .change_set(|setlist| setlist.set_written(setting, value));
             return;
         }
         if id == NEW && edit == Edit::Enter {
@@ -326,14 +500,26 @@ impl Form for FilePage {
         }
         if id == HIDDEN && edit == Edit::Enter {
             // The modes left out of the visualizer key, picked in a list where each can be on or off.
-            let names: Vec<String> = VISUALIZER_NAMES.iter().map(|name| mode_name(name)).collect();
+            let names: Vec<String> = VISUALIZER_NAMES
+                .iter()
+                .map(|name| mode_name(name))
+                .collect();
             let picked = hidden_visualizers(app.document.get_setlist());
-            let then: crate::screens::dialogs::PickedThen = Box::new(|app: &mut App, picked: Vec<String>| {
-                let value = (!picked.is_empty()).then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
-                app.document
-                    .change_set(|setlist| setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value));
-            });
-            let dialog = crate::screens::dialogs::PickManyDialog::new(labels::MSG_HIDE_VISUALIZERS_LABEL, strings(VISUALIZER_NAMES), names, picked, then);
+            let then: crate::screens::dialogs::PickedThen =
+                Box::new(|app: &mut App, picked: Vec<String>| {
+                    let value = (!picked.is_empty())
+                        .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
+                    app.document.change_set(|setlist| {
+                        setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value)
+                    });
+                });
+            let dialog = crate::screens::dialogs::PickManyDialog::new(
+                labels::MSG_HIDE_VISUALIZERS_LABEL,
+                strings(VISUALIZER_NAMES),
+                names,
+                picked,
+                then,
+            );
             app.show_page(Box::new(dialog));
             return;
         }
@@ -375,8 +561,18 @@ mod tests {
     use crate::preferences::TrackInstrumentDefault;
 
     fn new_set() -> App {
-        let unconfigured = crate::track_instrument::new_track_instrument(TrackInstrumentDefault::FluidSynth, false, false, None);
-        let drums = crate::track_instrument::new_track_instrument(TrackInstrumentDefault::FluidSynth, true, false, None);
+        let unconfigured = crate::track_instrument::new_track_instrument(
+            TrackInstrumentDefault::FluidSynth,
+            false,
+            false,
+            None,
+        );
+        let drums = crate::track_instrument::new_track_instrument(
+            TrackInstrumentDefault::FluidSynth,
+            true,
+            false,
+            None,
+        );
         App::new(crate::document::Document::new_set(unconfigured, drums).expect("a new set"))
     }
 
@@ -391,10 +587,14 @@ mod tests {
         };
         assert_eq!(
             choices_of(&app),
-            [TrackInstrumentDefault::BuiltIn.word(), TrackInstrumentDefault::ExternalMidi.word()]
+            [
+                TrackInstrumentDefault::BuiltIn.word(),
+                TrackInstrumentDefault::ExternalMidi.word()
+            ]
         );
         assert_eq!(
-            app.preferences.track_instrument_default(app.fluidsynth_installed),
+            app.preferences
+                .track_instrument_default(app.fluidsynth_installed),
             TrackInstrumentDefault::BuiltIn
         );
         app.fluidsynth_installed = true;
@@ -405,7 +605,10 @@ mod tests {
             TRACK_INSTRUMENT_DEFAULT,
             Edit::Choice(TrackInstrumentDefault::ExternalMidi.word().to_string()),
         );
-        assert_eq!(app.preferences.track_instrument_default(true), TrackInstrumentDefault::ExternalMidi);
+        assert_eq!(
+            app.preferences.track_instrument_default(true),
+            TrackInstrumentDefault::ExternalMidi
+        );
     }
 
     /// The New button asks first where the set has unsaved changes, and on YES starts a new set in its place.
@@ -413,20 +616,31 @@ mod tests {
     fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
         use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
         use crate::keys::first_key;
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/clip_of_two_patterns.yml");
-        let mut document = crate::document::Document::open(&path).expect("the scenario's set opens");
-        document.change_set(|setlist| setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED))));
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/clip_of_two_patterns.yml");
+        let mut document =
+            crate::document::Document::open(&path).expect("the scenario's set opens");
+        document.change_set(|setlist| {
+            setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)))
+        });
         let mut tracker = crate::app::Tracker::new(document);
-        tracker.app.show_page(Box::new(crate::screens::field_page::FieldPage::new(FilePage)));
+        tracker
+            .app
+            .show_page(Box::new(crate::screens::field_page::FieldPage::new(
+                FilePage,
+            )));
         tracker.settle();
         let most_presses = 40;
         for _ in 0..most_presses {
             let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
-            let on_new = screen
-                .iter()
-                .map(|line| line.text())
-                .any(|line| line.contains(crate::drawing::SELECTED_MARK.trim()) && line.contains(labels::MSG_NEW_SET_BUTTON));
-            let boxed_new = tracker.top().place_kind(&tracker.app).contains(labels::MSG_NEW_SET_BUTTON);
+            let on_new = screen.iter().map(|line| line.text()).any(|line| {
+                line.contains(crate::drawing::SELECTED_MARK.trim())
+                    && line.contains(labels::MSG_NEW_SET_BUTTON)
+            });
+            let boxed_new = tracker
+                .top()
+                .place_kind(&tracker.app)
+                .contains(labels::MSG_NEW_SET_BUTTON);
             if on_new || boxed_new {
                 break;
             }
@@ -439,12 +653,21 @@ mod tests {
             .map(|line| line.text())
             .collect();
         assert!(
-            screen.iter().any(|line| line.contains(llamatron_strings::messages::MSG_UNSAVED_TITLE)),
+            screen
+                .iter()
+                .any(|line| line.contains(llamatron_strings::messages::MSG_UNSAVED_TITLE)),
             "{screen:#?}"
         );
-        assert_eq!(tracker.app.document.get_path(), Some(path.as_path()), "nothing changes before the answer");
+        assert_eq!(
+            tracker.app.document.get_path(),
+            Some(path.as_path()),
+            "nothing changes before the answer"
+        );
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.get_path(), None);
-        assert_eq!(tracker.app.status.text(), llamatron_strings::messages::MSG_STARTED_NEW);
+        assert_eq!(
+            tracker.app.status.text(),
+            llamatron_strings::messages::MSG_STARTED_NEW
+        );
     }
 }

@@ -15,7 +15,9 @@ use crate::themes::{self, Color};
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES};
+use llamatron_model::schema::generated::file_format::{
+    GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
+};
 use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_model::schema::generated::settings::{Described, Plain};
@@ -93,7 +95,11 @@ fn plain_data(value: &Plain) -> Data {
 
 /// The setting an edit of a view writes and the value it writes there, None leaving it out of the file where the value is
 /// the one the generator takes unwritten; or None where the edit writes nothing of the view's own.
-pub fn view_write(view: &SettingView, edit: &Edit, mode: Option<&str>) -> Option<(&'static str, Option<Data>)> {
+pub fn view_write(
+    view: &SettingView,
+    edit: &Edit,
+    mode: Option<&str>,
+) -> Option<(&'static str, Option<Data>)> {
     if let SettingView::When { view, .. } = view {
         return view_write(view, edit, mode);
     }
@@ -101,34 +107,95 @@ pub fn view_write(view: &SettingView, edit: &Edit, mode: Option<&str>) -> Option
         return setting_name(view).map(|setting| (setting, None));
     }
     let written = match (view, edit) {
-        (SettingView::Choice { setting, choices, default, .. }, Edit::Choice(chosen)) => {
+        (
+            SettingView::Choice {
+                setting,
+                choices,
+                default,
+                ..
+            },
+            Edit::Choice(chosen),
+        ) => {
             let value = choices
                 .iter()
                 .find(|choice| plain_text(choice) == *chosen)
                 .map_or_else(|| Data::text(chosen), plain_data);
             (*setting, (value != plain_data(default)).then_some(value))
         }
-        (SettingView::InheritedChoice { setting, inherited_choice, .. }, Edit::Choice(chosen)) => {
-            (*setting, (chosen != inherited_choice).then(|| Data::text(chosen)))
-        }
-        (SettingView::Track { setting, .. }, Edit::Choice(chosen)) => (*setting, (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen))),
-        (SettingView::Number { setting, default, .. }, Edit::Number(number)) => {
+        (
+            SettingView::InheritedChoice {
+                setting,
+                inherited_choice,
+                ..
+            },
+            Edit::Choice(chosen),
+        ) => (
+            *setting,
+            (chosen != inherited_choice).then(|| Data::text(chosen)),
+        ),
+        (SettingView::Track { setting, .. }, Edit::Choice(chosen)) => (
+            *setting,
+            (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen)),
+        ),
+        (
+            SettingView::Number {
+                setting, default, ..
+            },
+            Edit::Number(number),
+        ) => {
             let unwritten = match default {
                 Some(default) => plain_data(default) == Data::Whole(*number as i128),
                 None => *number == 0,
             };
-            (*setting, (!unwritten).then_some(Data::Whole(*number as i128)))
+            (
+                *setting,
+                (!unwritten).then_some(Data::Whole(*number as i128)),
+            )
         }
-        (SettingView::Gauge { setting, default, .. }, Edit::Number(number)) => (*setting, (number != default).then_some(Data::Whole(*number as i128))),
-        (SettingView::Octave { setting, default, .. }, Edit::Number(number)) => (*setting, (number != default).then_some(Data::Whole(*number as i128))),
-        (SettingView::Toggle { setting, default, by_mode, .. }, Edit::Toggle(on)) => {
+        (
+            SettingView::Gauge {
+                setting, default, ..
+            },
+            Edit::Number(number),
+        ) => (
+            *setting,
+            (number != default).then_some(Data::Whole(*number as i128)),
+        ),
+        (
+            SettingView::Octave {
+                setting, default, ..
+            },
+            Edit::Number(number),
+        ) => (
+            *setting,
+            (number != default).then_some(Data::Whole(*number as i128)),
+        ),
+        (
+            SettingView::Toggle {
+                setting,
+                default,
+                by_mode,
+                ..
+            },
+            Edit::Toggle(on),
+        ) => {
             let in_mode = by_mode
-                .and_then(|by_mode| by_mode.iter().find(|(chosen, _)| Some(plain_text(chosen).as_str()) == mode))
+                .and_then(|by_mode| {
+                    by_mode
+                        .iter()
+                        .find(|(chosen, _)| Some(plain_text(chosen).as_str()) == mode)
+                })
                 .map_or(*default, |(_, on)| *on);
             (*setting, (*on != in_mode).then_some(Data::Bool(*on)))
         }
-        (SettingView::Time { setting, first, .. }, Edit::Choice(chosen)) => (*setting, (Some(chosen.as_str()) != *first).then(|| Data::text(chosen))),
-        (SettingView::Restart, Edit::Choice(chosen)) => (GENERATOR_RESTART, (chosen != RESTARTS[0]).then(|| Data::text(chosen))),
+        (SettingView::Time { setting, first, .. }, Edit::Choice(chosen)) => (
+            *setting,
+            (Some(chosen.as_str()) != *first).then(|| Data::text(chosen)),
+        ),
+        (SettingView::Restart, Edit::Choice(chosen)) => (
+            GENERATOR_RESTART,
+            (chosen != RESTARTS[0]).then(|| Data::text(chosen)),
+        ),
         _ => return None,
     };
     Some(written)
@@ -137,8 +204,14 @@ pub fn view_write(view: &SettingView, edit: &Edit, mode: Option<&str>) -> Option
 /// The lowest and highest number a generator's setting may hold, as its table of settings describes it.
 fn setting_limits(kind: &str, setting: &str) -> (i64, i64) {
     let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
-    match table.iter().find(|found| found.name == setting).map(|found| found.described) {
-        Some(Described::WholeNumber { lowest, highest, .. }) => (lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
+    match table
+        .iter()
+        .find(|found| found.name == setting)
+        .map(|found| found.described)
+    {
+        Some(Described::WholeNumber {
+            lowest, highest, ..
+        }) => (lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)),
         _ => (i64::MIN, i64::MAX),
     }
 }
@@ -168,8 +241,14 @@ fn drift_choices(app: &App, setting: &str) -> Vec<String> {
 /// The lowest and highest octave a generator's setting may hold, as its table of settings describes it.
 fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
     let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
-    match table.iter().find(|found| found.name == setting).map(|found| found.described) {
-        Some(Described::WholeNumber { lowest, highest, .. }) => (lowest.unwrap_or(MIN_OCTAVE), highest.unwrap_or(MAX_OCTAVE)),
+    match table
+        .iter()
+        .find(|found| found.name == setting)
+        .map(|found| found.described)
+    {
+        Some(Described::WholeNumber {
+            lowest, highest, ..
+        }) => (lowest.unwrap_or(MIN_OCTAVE), highest.unwrap_or(MAX_OCTAVE)),
         _ => (MIN_OCTAVE, MAX_OCTAVE),
     }
 }
@@ -279,7 +358,12 @@ impl<'a> Made<'a> {
         }
         let mut columns = Vec::new();
         for column in view.columns {
-            if !column.modes.is_empty() && !column.modes.iter().any(|each| Some(plain_text(each)) == mode) {
+            if !column.modes.is_empty()
+                && !column
+                    .modes
+                    .iter()
+                    .any(|each| Some(plain_text(each)) == mode)
+            {
                 continue;
             }
             let mut own = Vec::new();
@@ -310,15 +394,26 @@ impl<'a> Made<'a> {
     }
 
     fn chosen(&self, setting: &SettingView) -> String {
-        let SettingView::Choice { setting, default, .. } = setting else {
+        let SettingView::Choice {
+            setting, default, ..
+        } = setting
+        else {
             return String::new();
         };
-        self.written(setting).map_or_else(|| plain_text(default), data_text)
+        self.written(setting)
+            .map_or_else(|| plain_text(default), data_text)
     }
 
     fn limits_of(&self, setting: &str) -> (Option<i64>, Option<i64>) {
-        match self.table.iter().find(|found| found.name == setting).map(|found| found.described) {
-            Some(Described::WholeNumber { lowest, highest, .. }) => (lowest, highest),
+        match self
+            .table
+            .iter()
+            .find(|found| found.name == setting)
+            .map(|found| found.described)
+        {
+            Some(Described::WholeNumber {
+                lowest, highest, ..
+            }) => (lowest, highest),
             _ => (None, None),
         }
     }
@@ -329,7 +424,10 @@ impl<'a> Made<'a> {
         let instrument = self
             .written(file_format::TrackSetting::INSTRUMENT)
             .map_or("rhythm guitarist".to_string(), data_text);
-        *MUSICIAN_KINDS.iter().find(|(name, ..)| *name == instrument).unwrap_or(&MUSICIAN_KINDS[0])
+        *MUSICIAN_KINDS
+            .iter()
+            .find(|(name, ..)| *name == instrument)
+            .unwrap_or(&MUSICIAN_KINDS[0])
     }
 
     /// One of the musician's settings, or what the musician does with it left out.
@@ -375,8 +473,12 @@ impl<'a> Made<'a> {
             for version in [file_format::DriftVersion::A, file_format::Accidental::FLAT] {
                 let setting = format!("{version}_{value}");
                 let cell_id = self.id();
-                let cell = if value == file_format::SongSetting::SCALE || value == file_format::ScaleSetting::ROOT {
-                    let current = self.written(&setting).map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
+                let cell = if value == file_format::SongSetting::SCALE
+                    || value == file_format::ScaleSetting::ROOT
+                {
+                    let current = self
+                        .written(&setting)
+                        .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
                     Field::custom(cell_id, &label, &current)
                         .with_adjust()
                         .with_enter(legends::What::CHOOSE)
@@ -399,13 +501,24 @@ impl<'a> Made<'a> {
     }
 
     /// A musician's table of the song's kinds of section: whether it plays in each, and how much of it.
-    fn section_table(&mut self, caption: &str, plays: (&str, &str), played: (&str, &str), choices: &[Plain]) -> Vec<Field> {
+    fn section_table(
+        &mut self,
+        caption: &str,
+        plays: (&str, &str),
+        played: (&str, &str),
+        choices: &[Plain],
+    ) -> Vec<Field> {
         use llamatron_model::schema::generated::file_format::{SceneSetting, SECTION_KINDS};
         let song = self.app.document.song();
         let used: Vec<String> = song
             .scenes()
             .iter()
-            .filter_map(|scene| scene.get_written(SceneSetting::SECTION).and_then(Data::as_str).map(str::to_string))
+            .filter_map(|scene| {
+                scene
+                    .get_written(SceneSetting::SECTION)
+                    .and_then(Data::as_str)
+                    .map(str::to_string)
+            })
             .collect();
         let by_section = self.written(words::BY_SECTION);
         let own = |kind: &str, name: &str| {
@@ -417,7 +530,11 @@ impl<'a> Made<'a> {
         };
         let kinds: Vec<&str> = SECTION_KINDS
             .iter()
-            .filter(|kind| used.iter().any(|each| each == *kind) || own(kind, plays.0).is_some() || own(kind, played.0).is_some())
+            .filter(|kind| {
+                used.iter().any(|each| each == *kind)
+                    || own(kind, plays.0).is_some()
+                    || own(kind, played.0).is_some()
+            })
             .copied()
             .collect();
         let plays_width = [
@@ -442,13 +559,27 @@ impl<'a> Made<'a> {
             let mut cells = vec![Field::toggle(toggle_id, plays.1, on)];
             let played_id = self.id();
             if on {
-                let current = own(kind, played.0).map_or(words::WHOLE.to_string(), |value| data_text(&value));
-                cells.push(Field::custom(played_id, played.1, &current).with_adjust().with_enter(legends::What::CHOOSE));
+                let current =
+                    own(kind, played.0).map_or(words::WHOLE.to_string(), |value| data_text(&value));
+                cells.push(
+                    Field::custom(played_id, played.1, &current)
+                        .with_adjust()
+                        .with_enter(legends::What::CHOOSE),
+                );
             } else {
-                cells.push(Field::custom(played_id, played.1, marks::MSG_SITS_OUT_SHOWN));
+                cells.push(Field::custom(
+                    played_id,
+                    played.1,
+                    marks::MSG_SITS_OUT_SHOWN,
+                ));
             }
             let row_id = self.id();
-            let caption = (place == 0).then(|| (caption.to_string(), vec![plays.1.to_string(), played.1.to_string()]));
+            let caption = (place == 0).then(|| {
+                (
+                    caption.to_string(),
+                    vec![plays.1.to_string(), played.1.to_string()],
+                )
+            });
             rows.push(Field::cells(row_id, kind, cells).table_row(widths.clone(), caption));
         }
         rows
@@ -461,23 +592,54 @@ impl<'a> Made<'a> {
             .iter()
             .find(|(name, ..)| *name == DEFAULT_BAR)
             .expect("the default bar is ready-made");
-        let texts = |value: Option<&Data>| value.and_then(Data::as_list).map(|items| items.iter().map(data_text).collect::<Vec<_>>());
-        let bar = texts(self.written(file_format::GuitarifySetting::BAR)).unwrap_or_else(|| default_strokes.iter().map(|stroke| stroke.to_string()).collect());
-        let accents: Vec<bool> = if self.written(file_format::GuitarifySetting::BAR).is_none() && self.written(file_format::GuitarifySetting::ACCENTS).is_none()
+        let texts = |value: Option<&Data>| {
+            value
+                .and_then(Data::as_list)
+                .map(|items| items.iter().map(data_text).collect::<Vec<_>>())
+        };
+        let bar = texts(self.written(file_format::GuitarifySetting::BAR)).unwrap_or_else(|| {
+            default_strokes
+                .iter()
+                .map(|stroke| stroke.to_string())
+                .collect()
+        });
+        let accents: Vec<bool> = if self.written(file_format::GuitarifySetting::BAR).is_none()
+            && self
+                .written(file_format::GuitarifySetting::ACCENTS)
+                .is_none()
         {
             default_accents.to_vec()
         } else {
             let written: Vec<bool> = self
                 .written(file_format::GuitarifySetting::ACCENTS)
                 .and_then(Data::as_list)
-                .map_or(Vec::new(), |items| items.iter().map(|item| matches!(item, Data::Bool(true))).collect());
-            (0..bar.len()).map(|place| written.get(place).copied().unwrap_or(false)).collect()
+                .map_or(Vec::new(), |items| {
+                    items
+                        .iter()
+                        .map(|item| matches!(item, Data::Bool(true)))
+                        .collect()
+                });
+            (0..bar.len())
+                .map(|place| written.get(place).copied().unwrap_or(false))
+                .collect()
         };
-        let cell = self.written(file_format::GuitarifySetting::CELL).map_or(default_cell.to_string(), data_text);
-        let ready = READY_BARS.iter().find(|(_, ready_cell, strokes, ready_accents)| {
-            *ready_cell == cell && strokes.iter().map(|stroke| stroke.to_string()).collect::<Vec<_>>() == bar && ready_accents.to_vec() == accents
+        let cell = self
+            .written(file_format::GuitarifySetting::CELL)
+            .map_or(default_cell.to_string(), data_text);
+        let ready = READY_BARS
+            .iter()
+            .find(|(_, ready_cell, strokes, ready_accents)| {
+                *ready_cell == cell
+                    && strokes
+                        .iter()
+                        .map(|stroke| stroke.to_string())
+                        .collect::<Vec<_>>()
+                        == bar
+                    && ready_accents.to_vec() == accents
+            });
+        let name = ready.map_or(labels::MSG_OWN_BAR.to_string(), |(name, ..)| {
+            named_in(labels::MSG_READY_BAR_NAMES, name)
         });
-        let name = ready.map_or(labels::MSG_OWN_BAR.to_string(), |(name, ..)| named_in(labels::MSG_READY_BAR_NAMES, name));
         named(
             marks::MSG_GUITAR_BAR_SHOWN,
             &[
@@ -497,21 +659,42 @@ impl<'a> Made<'a> {
         };
         let name = named_in(labels::MSG_SHAPE_NAMES, shape);
         let setting = |part: &str| format!("{shape}_{part}");
-        let label = |part: &str| named(&named_in(labels::MSG_SHAPE_FIELD_LABELS, part), &[(fill::SHAPE, name.as_str().into())]);
+        let label = |part: &str| {
+            named(
+                &named_in(labels::MSG_SHAPE_FIELD_LABELS, part),
+                &[(fill::SHAPE, name.as_str().into())],
+            )
+        };
         let part_label = |part: &str| named_in(labels::MSG_SHAPE_PART_LABELS, part);
-        let is_set = SHAPE_PARTS.iter().any(|part| self.written(&setting(part)).is_some());
+        let is_set = SHAPE_PARTS
+            .iter()
+            .any(|part| self.written(&setting(part)).is_some());
         let mut fields = vec![Field::heading(id, &name, is_set, None, false)];
         for part in [file_format::RampPart::START, file_format::RampPart::END] {
-            let written = self.written(&setting(part)).and_then(Data::as_whole).map(|whole| whole as i64);
+            let written = self
+                .written(&setting(part))
+                .and_then(Data::as_whole)
+                .map(|whole| whole as i64);
             let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
-                named(marks::MSG_SHAPE_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
+                named(
+                    marks::MSG_SHAPE_PERCENT_SHOWN,
+                    &[(fill::PERCENT, percent.into())],
+                )
             });
             let field_id = self.id();
             fields.push(
-                Field::number(field_id, &label(part), written, Some(lowest), Some(highest), UNCHANGED_PERCENT, Some(shown))
-                    .with_clear(legends::What::CLEAR)
-                    .with_shown_label(&part_label(part))
-                    .writing(&setting(part)),
+                Field::number(
+                    field_id,
+                    &label(part),
+                    written,
+                    Some(lowest),
+                    Some(highest),
+                    UNCHANGED_PERCENT,
+                    Some(shown),
+                )
+                .with_clear(legends::What::CLEAR)
+                .with_shown_label(&part_label(part))
+                .writing(&setting(part)),
             );
         }
         let over_id = self.id();
@@ -545,7 +728,11 @@ impl<'a> Made<'a> {
 
     /// A length of time chosen from the plain lengths, the first choice standing for none of its own.
     fn time_field(&mut self, id: usize, label: &str, setting: &str, first: &str) -> Field {
-        let mut times: Vec<String> = TIME_CHOICES.iter().filter(|time| **time != first).map(|time| time.to_string()).collect();
+        let mut times: Vec<String> = TIME_CHOICES
+            .iter()
+            .filter(|time| **time != first)
+            .map(|time| time.to_string())
+            .collect();
         let current = self.written(setting).map_or(first.to_string(), data_text);
         if current != first && !times.contains(&current) {
             times.push(current.clone());
@@ -554,7 +741,8 @@ impl<'a> Made<'a> {
         choices.extend(times);
         let name = |choice: &str| named_in(labels::MSG_TIME_NAMES, choice);
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
-        let mut field = Field::choice(id, label, choices, &current, Some(name(&current))).with_clear(&name(first));
+        let mut field = Field::choice(id, label, choices, &current, Some(name(&current)))
+            .with_clear(&name(first));
         if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
             *held = Some(names);
         }
@@ -578,7 +766,9 @@ impl<'a> Made<'a> {
                 default,
                 names,
             } => {
-                let current = self.written(setting).map_or_else(|| plain_text(default), data_text);
+                let current = self
+                    .written(setting)
+                    .map_or_else(|| plain_text(default), data_text);
                 let choices: Vec<String> = choices.iter().map(plain_text).collect();
                 let shown = names.map(|names| {
                     names
@@ -587,7 +777,9 @@ impl<'a> Made<'a> {
                         .map_or(current.clone(), |(_, name)| name.to_string())
                 });
                 let mut field = Field::choice(id, label, choices.clone(), &current, shown);
-                if let (Some(names), crate::forms::nodes::Kind::Choice { names: held, .. }) = (names, &mut field.kind) {
+                if let (Some(names), crate::forms::nodes::Kind::Choice { names: held, .. }) =
+                    (names, &mut field.kind)
+                {
                     *held = Some(
                         choices
                             .iter()
@@ -609,9 +801,15 @@ impl<'a> Made<'a> {
                 shown,
                 zero_shown,
             } => {
-                let number = self.written(setting).and_then(Data::as_whole).map(|whole| whole as i64);
+                let number = self
+                    .written(setting)
+                    .and_then(Data::as_whole)
+                    .map(|whole| whole as i64);
                 let (lowest, highest) = self.limits_of(setting);
-                let default = default.as_ref().map(plain_text).and_then(|text| text.parse::<i64>().ok());
+                let default = default
+                    .as_ref()
+                    .map(plain_text)
+                    .and_then(|text| text.parse::<i64>().ok());
                 let number_shown = |number: i64| {
                     if number == 0 && zero_shown.is_some() {
                         return zero_shown.map(str::to_string);
@@ -619,14 +817,21 @@ impl<'a> Made<'a> {
                     shown.map(|template| named(template, &[(fill::NUMBER, number.into())]))
                 };
                 let (value, start, text) = match (number, default) {
-                    (None, None) => (None, lowest.unwrap_or(0), Some(marks::MSG_NONE_SHOWN.to_string())),
+                    (None, None) => (
+                        None,
+                        lowest.unwrap_or(0),
+                        Some(marks::MSG_NONE_SHOWN.to_string()),
+                    ),
                     (None, Some(default)) => (Some(default), default, number_shown(default)),
                     (Some(number), _) => (Some(number), lowest.unwrap_or(0), number_shown(number)),
                 };
                 let cleared = default.map_or(marks::MSG_NONE_SHOWN.to_string(), |default| {
                     number_shown(default).unwrap_or_else(|| default.to_string())
                 });
-                vec![Field::number(id, label, value, lowest, highest, start, text).with_clear(&cleared)]
+                vec![
+                    Field::number(id, label, value, lowest, highest, start, text)
+                        .with_clear(&cleared),
+                ]
             }
             SettingView::Toggle {
                 setting,
@@ -636,50 +841,100 @@ impl<'a> Made<'a> {
             } => {
                 let mode = self.view.mode.map(|mode| self.chosen(mode));
                 let toggle_default = by_mode
-                    .and_then(|by_mode| by_mode.iter().find(|(found, _)| Some(plain_text(found)) == mode).map(|(_, on)| *on))
+                    .and_then(|by_mode| {
+                        by_mode
+                            .iter()
+                            .find(|(found, _)| Some(plain_text(found)) == mode)
+                            .map(|(_, on)| *on)
+                    })
                     .unwrap_or(*default);
-                let on = self.written(setting).map_or(toggle_default, |value| matches!(value, Data::Bool(true)));
+                let on = self
+                    .written(setting)
+                    .map_or(toggle_default, |value| matches!(value, Data::Bool(true)));
                 vec![Field::toggle(id, label, on)]
             }
-            SettingView::Octave { setting, label, default } => {
-                let octave = self.written(setting).and_then(Data::as_whole).map_or(*default, |whole| whole as i64);
+            SettingView::Octave {
+                setting,
+                label,
+                default,
+            } => {
+                let octave = self
+                    .written(setting)
+                    .and_then(Data::as_whole)
+                    .map_or(*default, |whole| whole as i64);
                 let setlist = self.app.document.get_setlist();
-                vec![Field::custom(id, label, &shown_octave(setlist, octave).to_string())
-                    .with_adjust()
-                    .with_enter(legends::What::EDIT)
-                    .with_clear(&shown_octave(setlist, *default).to_string())]
+                vec![
+                    Field::custom(id, label, &shown_octave(setlist, octave).to_string())
+                        .with_adjust()
+                        .with_enter(legends::What::EDIT)
+                        .with_clear(&shown_octave(setlist, *default).to_string()),
+                ]
             }
             SettingView::Track { setting, label } => {
-                let named_track = self.written(setting).map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
-                let mut tracks: Vec<String> = self.app.document.song().get_track_names().into_iter().map(str::to_string).collect();
+                let named_track = self
+                    .written(setting)
+                    .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
+                let mut tracks: Vec<String> = self
+                    .app
+                    .document
+                    .song()
+                    .get_track_names()
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect();
                 if named_track != marks::MSG_NONE_SHOWN && !tracks.contains(&named_track) {
                     tracks.push(named_track.clone());
                 }
                 let mut choices = vec![marks::MSG_NONE_SHOWN.to_string()];
                 choices.extend(crate::settings::sorted_names(&tracks));
-                vec![Field::choice(id, label, choices, &named_track, None).with_clear(marks::MSG_NONE_SHOWN)]
+                vec![Field::choice(id, label, choices, &named_track, None)
+                    .with_clear(marks::MSG_NONE_SHOWN)]
             }
             SettingView::Offsets { setting, label } => {
-                let shown = self
-                    .written(setting)
-                    .and_then(Data::as_list)
-                    .map_or(marks::MSG_NONE_SHOWN.to_string(), |offsets| {
+                let shown = self.written(setting).and_then(Data::as_list).map_or(
+                    marks::MSG_NONE_SHOWN.to_string(),
+                    |offsets| {
                         offsets
                             .iter()
-                            .map(|offset| offset.as_whole().map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |whole| whole.to_string()))
+                            .map(|offset| {
+                                offset
+                                    .as_whole()
+                                    .map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |whole| {
+                                        whole.to_string()
+                                    })
+                            })
                             .collect::<Vec<_>>()
                             .join(" ")
-                    });
+                    },
+                );
                 vec![Field::custom(id, label, &shown)
                     .with_enter(legends::What::EDIT)
                     .with_clear(marks::MSG_NONE_SHOWN)]
             }
-            SettingView::Time { setting, label, first } => vec![self.time_field(id, label, setting, first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN))],
-            SettingView::Steps { label, .. } => vec![Field::custom(id, label, marks::MSG_CONFIGURE_STEPS).with_enter(legends::What::EDIT)],
+            SettingView::Time {
+                setting,
+                label,
+                first,
+            } => vec![self.time_field(
+                id,
+                label,
+                setting,
+                first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN),
+            )],
+            SettingView::Steps { label, .. } => {
+                vec![Field::custom(id, label, marks::MSG_CONFIGURE_STEPS)
+                    .with_enter(legends::What::EDIT)]
+            }
             SettingView::Restart => {
-                let current = self.written(GENERATOR_RESTART).map_or(RESTARTS[0].to_string(), data_text);
-                let choices: Vec<String> = RESTARTS.iter().map(|choice| choice.to_string()).collect();
-                let names: Vec<String> = RESTARTS.iter().map(|choice| named_in(labels::MSG_RESTART_NAMES, choice)).collect();
+                let current = self
+                    .written(GENERATOR_RESTART)
+                    .map_or(RESTARTS[0].to_string(), data_text);
+                let choices: Vec<String> =
+                    RESTARTS.iter().map(|choice| choice.to_string()).collect();
+                let names: Vec<String> = RESTARTS
+                    .iter()
+                    .map(|choice| named_in(labels::MSG_RESTART_NAMES, choice))
+                    .collect();
                 let mut field = Field::choice(
                     id,
                     labels::MSG_RESTART_LABEL,
@@ -699,17 +954,32 @@ impl<'a> Made<'a> {
                 highest,
                 default,
             } => {
-                let number = self.written(setting).and_then(Data::as_whole).map_or(*default, |whole| whole as i64);
+                let number = self
+                    .written(setting)
+                    .and_then(Data::as_whole)
+                    .map_or(*default, |whole| whole as i64);
                 let drawn = format!(
                     "{}{}",
-                    marks::MSG_WIZARD_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
+                    marks::MSG_WIZARD_GAUGE_FULL
+                        .repeat((number - (lowest + 1) + 1).max(0) as usize),
                     marks::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
                 );
                 let shown = named(
                     marks::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
-                    &[(fill::GAUGE, drawn.as_str().into()), (fill::PLACE, number.into())],
+                    &[
+                        (fill::GAUGE, drawn.as_str().into()),
+                        (fill::PLACE, number.into()),
+                    ],
                 );
-                vec![Field::number(id, label, Some(number), Some(*lowest), Some(*highest), *lowest, Some(shown))]
+                vec![Field::number(
+                    id,
+                    label,
+                    Some(number),
+                    Some(*lowest),
+                    Some(*highest),
+                    *lowest,
+                    Some(shown),
+                )]
             }
             SettingView::When { view, when } => {
                 if !self.holds(when) {
@@ -721,23 +991,45 @@ impl<'a> Made<'a> {
                 let song = self.app.document.song();
                 let shape = song
                     .get_scale_name()
-                    .map(|scale| crate::patterns::scale_half_steps(self.app.document.get_setlist(), &scale))
+                    .map(|scale| {
+                        crate::patterns::scale_half_steps(self.app.document.get_setlist(), &scale)
+                    })
                     .filter(|shape| !shape.is_empty())
                     .unwrap_or_else(|| MAJOR_SHAPE.to_vec());
-                let chords: Vec<i64> = self
-                    .written(words::CHORDS)
-                    .and_then(Data::as_list)
-                    .map_or(vec![1], |chords| chords.iter().filter_map(Data::as_whole).map(|whole| whole as i64).collect());
+                let chords: Vec<i64> =
+                    self.written(words::CHORDS)
+                        .and_then(Data::as_list)
+                        .map_or(vec![1], |chords| {
+                            chords
+                                .iter()
+                                .filter_map(Data::as_whole)
+                                .map(|whole| whole as i64)
+                                .collect()
+                        });
                 let accidentals: Vec<Option<String>> = self
                     .written(words::ACCIDENTALS)
                     .and_then(Data::as_list)
-                    .map_or(Vec::new(), |items| items.iter().map(|item| item.as_str().map(str::to_string)).collect());
+                    .map_or(Vec::new(), |items| {
+                        items
+                            .iter()
+                            .map(|item| item.as_str().map(str::to_string))
+                            .collect()
+                    });
                 let numerals: Vec<String> = chords
                     .iter()
                     .enumerate()
-                    .map(|(place, degree)| roman_numeral(&shape, *degree, accidentals.get(place).cloned().flatten().as_deref()))
+                    .map(|(place, degree)| {
+                        roman_numeral(
+                            &shape,
+                            *degree,
+                            accidentals.get(place).cloned().flatten().as_deref(),
+                        )
+                    })
                     .collect();
-                vec![Field::custom(id, label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR)).with_enter(legends::What::EDIT)]
+                vec![
+                    Field::custom(id, label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR))
+                        .with_enter(legends::What::EDIT),
+                ]
             }
             SettingView::Shape { shape } => self.shape_fields(id, shape),
             SettingView::DriftValues => self.drift_rows(),
@@ -749,7 +1041,12 @@ impl<'a> Made<'a> {
                 played_label,
                 played_choices,
                 defaults: _,
-            } => self.section_table(caption, (plays, plays_label), (played, played_label), played_choices),
+            } => self.section_table(
+                caption,
+                (plays, plays_label),
+                (played, played_label),
+                played_choices,
+            ),
             SettingView::InheritedChoice {
                 setting,
                 label,
@@ -760,19 +1057,25 @@ impl<'a> Made<'a> {
             } => {
                 let value = self.musician_own(setting);
                 let (current, shown) = if self.written(setting).is_none() {
-                    (inherited_choice.to_string(), named(inherited_shown, &[(fill::VALUE, value.as_str().into())]))
+                    (
+                        inherited_choice.to_string(),
+                        named(inherited_shown, &[(fill::VALUE, value.as_str().into())]),
+                    )
                 } else {
                     (value.clone(), value)
                 };
                 let mut offered = vec![inherited_choice.to_string()];
                 offered.extend(choices.iter().map(plain_text));
-                vec![Field::choice(id, label, offered, &current, Some(shown)).with_clear(inherited_what)]
+                vec![Field::choice(id, label, offered, &current, Some(shown))
+                    .with_clear(inherited_what)]
             }
-            SettingView::GuitarBar { label } => vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)],
+            SettingView::GuitarBar { label } => {
+                vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)]
+            }
             SettingView::Section { heading, settings } => {
-                let is_set = settings
-                    .iter()
-                    .any(|inside| setting_name(inside).is_some_and(|name| self.written(name).is_some()));
+                let is_set = settings.iter().any(|inside| {
+                    setting_name(inside).is_some_and(|name| self.written(name).is_some())
+                });
                 let mut fields = vec![Field::heading(id, heading, is_set, None, false)];
                 for inside in settings.iter() {
                     fields.extend(self.fields_of(inside));
@@ -797,27 +1100,39 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
         (degree - 1).rem_euclid(length)
     };
     let root = shape[place as usize];
-    let third = (shape[((place + THIRD_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let fifth = (shape[((place + FIFTH_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let third =
+        (shape[((place + THIRD_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let fifth =
+        (shape[((place + FIFTH_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let quality = match (third, fifth) {
         (MINOR_THIRD, PERFECT_FIFTH) => file_format::Quality::MINOR,
         (MINOR_THIRD, DIMINISHED_FIFTH) => file_format::Quality::DIMINISHED,
         (MAJOR_THIRD, AUGMENTED_FIFTH) => file_format::Quality::AUGMENTED,
         _ => file_format::Quality::MAJOR,
     };
-    let mut numeral = ROMAN_NUMERALS[(degree - 1).rem_euclid(ROMAN_NUMERALS.len() as i64) as usize].to_string();
+    let mut numeral =
+        ROMAN_NUMERALS[(degree - 1).rem_euclid(ROMAN_NUMERALS.len() as i64) as usize].to_string();
     if quality == file_format::Quality::MINOR || quality == file_format::Quality::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
     let sign = accidental
-        .map_or(String::new(), |accidental| named_in(marks::MSG_ACCIDENTAL_MARKS, accidental))
+        .map_or(String::new(), |accidental| {
+            named_in(marks::MSG_ACCIDENTAL_MARKS, accidental)
+        })
         .replace(accidental.unwrap_or("\u{0}"), "");
-    let sign = if accidental.is_some_and(|accidental| marks::MSG_ACCIDENTAL_MARKS.iter().any(|(found, _)| *found == accidental)) {
+    let sign = if accidental.is_some_and(|accidental| {
+        marks::MSG_ACCIDENTAL_MARKS
+            .iter()
+            .any(|(found, _)| *found == accidental)
+    }) {
         sign
     } else {
         String::new()
     };
-    format!("{sign}{numeral}{}", named_in(marks::MSG_QUALITY_MARKS, quality))
+    format!(
+        "{sign}{numeral}{}",
+        named_in(marks::MSG_QUALITY_MARKS, quality)
+    )
 }
 
 /// The setting a view shows, where it shows one.
@@ -840,12 +1155,20 @@ fn setting_name(view: &SettingView) -> Option<&'static str> {
 impl PluginEditor {
     /// The setting the field of an id writes by name, where it is a cell that says so.
     fn cell_writes(&self, app: &App, id: usize) -> Option<String> {
-        self.made(app).0.iter().find_map(|field| field.find(id)).and_then(|field| field.writes.clone())
+        self.made(app)
+            .0
+            .iter()
+            .find_map(|field| field.find(id))
+            .and_then(|field| field.writes.clone())
     }
 
     /// The generator's mode, as its mode view chooses it, where its kind has one.
     fn mode(&self, app: &App) -> Option<String> {
-        let Some(Item::Generator(settings)) = app.document.get_setlist().get_item(self.section(), &self.name) else {
+        let Some(Item::Generator(settings)) = app
+            .document
+            .get_setlist()
+            .get_item(self.section(), &self.name)
+        else {
             return None;
         };
         let made = Made::of(app, self.kind, settings.written_data(), false);
@@ -864,8 +1187,15 @@ impl PluginEditor {
 
     /// An end of a range of octaves as the generator holds it, its default where the file leaves it out.
     fn octave_of(&self, app: &App, setting: &str, default: i64) -> i64 {
-        match app.document.get_setlist().get_item(self.section(), &self.name) {
-            Some(Item::Generator(settings)) => settings.get_written(setting).and_then(Data::as_whole).map_or(default, |whole| whole as i64),
+        match app
+            .document
+            .get_setlist()
+            .get_item(self.section(), &self.name)
+        {
+            Some(Item::Generator(settings)) => settings
+                .get_written(setting)
+                .and_then(Data::as_whole)
+                .map_or(default, |whole| whole as i64),
             _ => default,
         }
     }
@@ -874,10 +1204,17 @@ impl PluginEditor {
     fn octave_range(&self, app: &App, setting: &str) -> (i64, i64) {
         let (lowest, highest) = octave_limits(self.kind, setting);
         let other_end = |other: &str| {
-            self.made(app).1.into_iter().find_map(|(_, view)| match view {
-                SettingView::Octave { setting: found, default, .. } if *found == other => Some(self.octave_of(app, other, *default)),
-                _ => None,
-            })
+            self.made(app)
+                .1
+                .into_iter()
+                .find_map(|(_, view)| match view {
+                    SettingView::Octave {
+                        setting: found,
+                        default,
+                        ..
+                    } if *found == other => Some(self.octave_of(app, other, *default)),
+                    _ => None,
+                })
         };
         match setting {
             LOWEST_OCTAVE => (lowest, other_end(HIGHEST_OCTAVE).unwrap_or(highest)),
@@ -887,7 +1224,10 @@ impl PluginEditor {
     }
 
     fn section(&self) -> &'static str {
-        PLUGINS.iter().find(|plugin| plugin.name == self.kind).map_or("", |plugin| plugin.section)
+        PLUGINS
+            .iter()
+            .find(|plugin| plugin.name == self.kind)
+            .map_or("", |plugin| plugin.section)
     }
 }
 
@@ -898,7 +1238,10 @@ impl Form for PluginEditor {
             .into_iter()
             .find(|(kind, ..)| *kind == self.kind)
             .map_or("", |(_, _, label)| label);
-        let prompt = named(messages::MSG_RENAME_GENERATOR_PROMPT, &[(fill::LABEL, label.into())]);
+        let prompt = named(
+            messages::MSG_RENAME_GENERATOR_PROMPT,
+            &[(fill::LABEL, label.into())],
+        );
         crate::screens::rename::ask_rename(app, self.section(), &self.name, &prompt);
         Some(())
     }
@@ -923,14 +1266,22 @@ impl Form for PluginEditor {
         &Keys::CLASS
     }
 
-    fn slot_keys(&self) -> Option<(&'static crate::keybindings::Binding, &'static crate::keybindings::Binding)> {
+    fn slot_keys(
+        &self,
+    ) -> Option<(
+        &'static crate::keybindings::Binding,
+        &'static crate::keybindings::Binding,
+    )> {
         Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
+            named(
+                labels::MSG_ITEM_CRUMB,
+                &[(fill::NAME, self.name.as_str().into())],
+            ),
         ]
     }
 
@@ -938,7 +1289,10 @@ impl Form for PluginEditor {
         Some(named(
             labels::MSG_EDITING_CAPTION,
             &[
-                (fill::WHAT, caption_word(self.kind).to_uppercase().as_str().into()),
+                (
+                    fill::WHAT,
+                    caption_word(self.kind).to_uppercase().as_str().into(),
+                ),
                 (fill::NAME, self.name.as_str().into()),
             ],
         ))
@@ -949,7 +1303,11 @@ impl Form for PluginEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        self.made(app).0.into_iter().map(|field| Node::Field(Box::new(field))).collect()
+        self.made(app)
+            .0
+            .into_iter()
+            .map(|field| Node::Field(Box::new(field)))
+            .collect()
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
@@ -957,15 +1315,25 @@ impl Form for PluginEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let view = self.made(app).1.into_iter().find(|(found, _)| *found == id).map(|(_, view)| view);
+        let view = self
+            .made(app)
+            .1
+            .into_iter()
+            .find(|(found, _)| *found == id)
+            .map(|(_, view)| view);
         match (view, edit) {
             (Some(SettingView::Offsets { setting, .. }), Edit::Enter) => {
                 let (section, name) = (self.section(), self.name.clone());
                 let has_offsets = matches!(app.document.get_setlist().get_item(section, &name), Some(Item::Generator(settings)) if settings.get_written(setting).is_some_and(|value| !value.is_null()));
                 if !has_offsets {
                     app.document.change_set(|setlist| {
-                        if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
-                            settings.set_written(setting, Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])));
+                        if let Some(Item::Generator(settings)) =
+                            setlist.get_item_mut(section, &name)
+                        {
+                            settings.set_written(
+                                setting,
+                                Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])),
+                            );
                         }
                     });
                 }
@@ -973,7 +1341,15 @@ impl Form for PluginEditor {
                     crate::screens::generators::offsets_editor::OffsetsEditor { name },
                 )));
             }
-            (Some(SettingView::Steps { setting, row_name, note, .. }), Edit::Enter) => {
+            (
+                Some(SettingView::Steps {
+                    setting,
+                    row_name,
+                    note,
+                    ..
+                }),
+                Edit::Enter,
+            ) => {
                 let editor = crate::screens::generators::step_row_editor::StepRowEditor {
                     kind: self.kind,
                     section: self.section(),
@@ -982,11 +1358,17 @@ impl Form for PluginEditor {
                     row_name,
                     note,
                 };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(editor)));
+                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
+                    editor,
+                )));
             }
             (Some(SettingView::GuitarBar { .. }), Edit::Enter) => {
-                let editor = crate::screens::generators::guitar_bar_editor::GuitarBarEditor { name: self.name.clone() };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(editor)));
+                let editor = crate::screens::generators::guitar_bar_editor::GuitarBarEditor {
+                    name: self.name.clone(),
+                };
+                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
+                    editor,
+                )));
             }
             (Some(SettingView::Progression { .. }), Edit::Enter) => {
                 let editor = crate::screens::generators::chords_editor::ChordsEditor {
@@ -994,9 +1376,18 @@ impl Form for PluginEditor {
                     name: self.name.clone(),
                     edited_row: 0,
                 };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(editor)));
+                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
+                    editor,
+                )));
             }
-            (Some(SettingView::Octave { setting, label, default }), Edit::Enter) => {
+            (
+                Some(SettingView::Octave {
+                    setting,
+                    label,
+                    default,
+                }),
+                Edit::Enter,
+            ) => {
                 // The octave is typed as the set's octave labels show it, within the ends the other end of the range leaves.
                 let (lowest, highest) = self.octave_range(app, setting);
                 let current = self.octave_of(app, setting, *default);
@@ -1008,15 +1399,35 @@ impl Form for PluginEditor {
                     highest: Some(shown_octave(setlist, highest)),
                 });
             }
-            (Some(SettingView::Octave { setting, default, .. }), Edit::Number(shown)) => {
+            (
+                Some(SettingView::Octave {
+                    setting, default, ..
+                }),
+                Edit::Number(shown),
+            ) => {
                 let stored = shown - shown_octave(app.document.get_setlist(), 0);
-                self.write(app, setting, (stored != *default).then_some(Data::Whole(stored as i128)));
+                self.write(
+                    app,
+                    setting,
+                    (stored != *default).then_some(Data::Whole(stored as i128)),
+                );
             }
-            (Some(SettingView::Octave { setting, default, .. }), Edit::Adjust(offset)) => {
+            (
+                Some(SettingView::Octave {
+                    setting, default, ..
+                }),
+                Edit::Adjust(offset),
+            ) => {
                 let written = self.octave_of(app, setting, *default);
                 let (lowest, highest) = self.octave_range(app, setting);
-                let moved = (written + offset).clamp(MIN_OCTAVE, MAX_OCTAVE).clamp(lowest, highest);
-                self.write(app, setting, (moved != *default).then_some(Data::Whole(moved as i128)));
+                let moved = (written + offset)
+                    .clamp(MIN_OCTAVE, MAX_OCTAVE)
+                    .clamp(lowest, highest);
+                self.write(
+                    app,
+                    setting,
+                    (moved != *default).then_some(Data::Whole(moved as i128)),
+                );
             }
             (Some(view), edit) => {
                 let mode = self.mode(app);
@@ -1026,7 +1437,11 @@ impl Form for PluginEditor {
             }
             (None, edit) if self.cell_writes(app, id).is_some() => {
                 let setting = self.cell_writes(app, id).unwrap_or_default();
-                let written = match app.document.get_setlist().get_item(self.section(), &self.name) {
+                let written = match app
+                    .document
+                    .get_setlist()
+                    .get_item(self.section(), &self.name)
+                {
                     Some(Item::Generator(settings)) => settings.get_written(&setting).cloned(),
                     _ => None,
                 };
@@ -1041,12 +1456,19 @@ impl Form for PluginEditor {
                             .find_map(|field| field.find(id))
                             .map(|field| field.label.clone())
                             .unwrap_or_default();
-                        let current = written.as_ref().and_then(Data::as_str).unwrap_or_default().to_string();
+                        let current = written
+                            .as_ref()
+                            .and_then(Data::as_str)
+                            .unwrap_or_default()
+                            .to_string();
                         let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
                         options.extend(choices.iter().cloned());
                         let mut answers = vec![String::new()];
                         answers.extend(choices);
-                        let place = answers.iter().position(|answer| *answer == current).unwrap_or(0);
+                        let place = answers
+                            .iter()
+                            .position(|answer| *answer == current)
+                            .unwrap_or(0);
                         app.asking = Some(Edit::AskChoice {
                             title: label,
                             options,
@@ -1054,7 +1476,11 @@ impl Form for PluginEditor {
                             choices: answers,
                         });
                     }
-                    Edit::Choice(chosen) => self.write(app, &setting, (!chosen.is_empty()).then_some(Data::Text(chosen))),
+                    Edit::Choice(chosen) => self.write(
+                        app,
+                        &setting,
+                        (!chosen.is_empty()).then_some(Data::Text(chosen)),
+                    ),
                     Edit::Enter => {
                         let (lowest, highest) = setting_limits(self.kind, &setting);
                         let label = self
@@ -1064,8 +1490,15 @@ impl Form for PluginEditor {
                             .find_map(|field| field.find(id))
                             .map(|field| field.label.clone())
                             .unwrap_or_default();
-                        let number = written.as_ref().and_then(Data::as_whole).map_or(0, |whole| whole as i64);
-                        let words = [(fill::ROW, label.as_str().into()), (fill::LOW, lowest.into()), (fill::HIGH, highest.into())];
+                        let number = written
+                            .as_ref()
+                            .and_then(Data::as_whole)
+                            .map_or(0, |whole| whole as i64);
+                        let words = [
+                            (fill::ROW, label.as_str().into()),
+                            (fill::LOW, lowest.into()),
+                            (fill::HIGH, highest.into()),
+                        ];
                         app.asking = Some(Edit::AskNumber {
                             title: named(messages::MSG_NUMBER_PROMPT, &words),
                             value: number,
@@ -1073,30 +1506,54 @@ impl Form for PluginEditor {
                             highest: Some(highest),
                         });
                     }
-                    Edit::Number(number) => self.write(app, &setting, (number != 0).then_some(Data::Whole(number as i128))),
-                    Edit::Adjust(offset) if setting.ends_with("_scale") || setting.ends_with("_root") => {
+                    Edit::Number(number) => self.write(
+                        app,
+                        &setting,
+                        (number != 0).then_some(Data::Whole(number as i128)),
+                    ),
+                    Edit::Adjust(offset)
+                        if setting.ends_with("_scale") || setting.ends_with("_root") =>
+                    {
                         let mut choices = vec![None];
                         choices.extend(drift_choices(app, &setting).into_iter().map(Some));
                         let current = written.as_ref().and_then(Data::as_str).map(str::to_string);
-                        let place = choices.iter().position(|choice| *choice == current).unwrap_or(0) as i64;
-                        let chosen = choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone();
+                        let place = choices
+                            .iter()
+                            .position(|choice| *choice == current)
+                            .unwrap_or(0) as i64;
+                        let chosen = choices
+                            [(place + offset).clamp(0, choices.len() as i64 - 1) as usize]
+                            .clone();
                         self.write(app, &setting, chosen.map(Data::Text));
                     }
                     Edit::Adjust(offset) => {
                         let (lowest, highest) = setting_limits(self.kind, &setting);
-                        let number = written.as_ref().and_then(Data::as_whole).map_or(0, |whole| whole as i64);
+                        let number = written
+                            .as_ref()
+                            .and_then(Data::as_whole)
+                            .map_or(0, |whole| whole as i64);
                         let moved = (number + offset).clamp(lowest, highest);
-                        self.write(app, &setting, (moved != 0).then_some(Data::Whole(moved as i128)));
+                        self.write(
+                            app,
+                            &setting,
+                            (moved != 0).then_some(Data::Whole(moved as i128)),
+                        );
                     }
                     edit => {
-                        let field = self.made(app).0.iter().find_map(|field| field.find(id).cloned());
+                        let field = self
+                            .made(app)
+                            .0
+                            .iter()
+                            .find_map(|field| field.find(id).cloned());
                         if let Some(value) = field.and_then(|field| field.written(&edit)) {
                             self.write(app, &setting, value);
                         }
                     }
                 }
             }
-            (None, Edit::Toggle(on)) if id == ENABLED => self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false))),
+            (None, Edit::Toggle(on)) if id == ENABLED => {
+                self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)))
+            }
             _ => {}
         }
     }
@@ -1105,7 +1562,11 @@ impl Form for PluginEditor {
 impl PluginEditor {
     /// The page's fields, each with the view it shows by its id.
     fn made(&self, app: &App) -> (Vec<Field>, Vec<(usize, &'static SettingView)>) {
-        let Some(Item::Generator(settings)) = app.document.get_setlist().get_item(self.section(), &self.name) else {
+        let Some(Item::Generator(settings)) = app
+            .document
+            .get_setlist()
+            .get_item(self.section(), &self.name)
+        else {
             return (Vec::new(), Vec::new());
         };
         let data = settings.written_data();
@@ -1117,7 +1578,12 @@ impl PluginEditor {
             fields.extend(made.fields_of(mode_view));
         }
         for column in view.columns {
-            if !column.modes.is_empty() && !column.modes.iter().any(|each| Some(plain_text(each)) == mode) {
+            if !column.modes.is_empty()
+                && !column
+                    .modes
+                    .iter()
+                    .any(|each| Some(plain_text(each)) == mode)
+            {
                 continue;
             }
             for setting in column.settings {

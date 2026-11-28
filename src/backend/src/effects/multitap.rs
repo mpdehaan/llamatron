@@ -166,7 +166,9 @@ impl MultiTap {
             mask: length - 1,
             write: 0,
             taps,
-            feedback_from: (number(spec, spec::FEEDBACK_FROM, TAP_COUNT as f64) as usize).clamp(1, TAP_COUNT) - 1,
+            feedback_from: (number(spec, spec::FEEDBACK_FROM, TAP_COUNT as f64) as usize)
+                .clamp(1, TAP_COUNT)
+                - 1,
             feedback: number(spec, spec::FEEDBACK, 0.0).clamp(0.0, MOST_FEEDBACK),
             tone: OnePole::new(number(spec, spec::TONE, DEFAULT_TONE_HERTZ), rate),
             low_cut: OnePole::new(number(spec, spec::LOW_CUT, DEFAULT_LOW_CUT_HERTZ), rate),
@@ -192,7 +194,11 @@ impl MultiTap {
     /// The Analog mode's device: every tap's time a share of the longest, as taps along one chain on one clock are, a
     /// tap switched off silent, and the device's own settings.
     fn bucket_brigade(&self, spec: &Value) -> BucketBrigade {
-        let longest = self.taps.iter().map(|tap| tap.target).fold(SHORTEST_DELAY, f64::max);
+        let longest = self
+            .taps
+            .iter()
+            .map(|tap| tap.target)
+            .fold(SHORTEST_DELAY, f64::max);
         let design = Design {
             shares: self.taps.map(|tap| tap.target / longest),
             levels: self.taps.map(|tap| if tap.on { tap.level } else { 0.0 }),
@@ -252,7 +258,12 @@ impl MultiTap {
         let whole = behind.floor();
         let t = behind - whole;
         let whole = whole as usize;
-        let (newer, x0, x1, older) = (self.at(whole - 1), self.at(whole), self.at(whole + 1), self.at(whole + HERMITE_FAR));
+        let (newer, x0, x1, older) = (
+            self.at(whole - 1),
+            self.at(whole),
+            self.at(whole + 1),
+            self.at(whole + HERMITE_FAR),
+        );
         let c1 = HERMITE_HALF * (x1 - newer);
         let c2 = newer - HERMITE_NEAR_WEIGHT * x0 + HERMITE_FAR_WEIGHT * x1 - HERMITE_HALF * older;
         let c3 = HERMITE_HALF * (older - newer) + HERMITE_CUBE_WEIGHT * (x0 - x1);
@@ -328,7 +339,8 @@ impl MultiTap {
         } else {
             0.0
         };
-        let samples = longest * (1.0 + repeats.min(MOST_TAIL_REPEATS)) + self.rate * TAIL_MARGIN_SECONDS;
+        let samples =
+            longest * (1.0 + repeats.min(MOST_TAIL_REPEATS)) + self.rate * TAIL_MARGIN_SECONDS;
         samples.min(self.line.len() as f64 * MOST_TAIL_REPEATS) as usize
     }
 
@@ -372,7 +384,12 @@ mod tests {
     const RATE: f64 = 48_000.0;
 
     /// MultiTap of four synced taps at their levels and switches, with feedback from a tap, its Low Cut at the bottom.
-    fn multitap(feedback: f64, change: &str, on: [bool; TAP_COUNT], feedback_from: i64) -> MultiTap {
+    fn multitap(
+        feedback: f64,
+        change: &str,
+        on: [bool; TAP_COUNT],
+        feedback_from: i64,
+    ) -> MultiTap {
         let (levels, quarters) = (TAP_LEVELS, TAP_QUARTERS);
         let taps = (0..TAP_COUNT)
             .map(|place| {
@@ -429,7 +446,9 @@ mod tests {
         }
         let mut second_off = multitap(0.0, spec::FADE, [true, false, true, true], last_tap);
         let heard = echoes(&mut second_off, LISTENED_SECONDS);
-        assert!(heard.iter().all(|(place, _)| *place != beat(1.0, FIRST_TEMPO)));
+        assert!(heard
+            .iter()
+            .all(|(place, _)| *place != beat(1.0, FIRST_TEMPO)));
     }
 
     /// The loudest sample of a millisecond's burst's echoes around a place, a burst rather than a click so that the
@@ -437,8 +456,12 @@ mod tests {
     fn heard_around(delay: &mut MultiTap, place: usize) -> f64 {
         let milliseconds_a_second = 1000.0;
         let burst = (RATE / milliseconds_a_second) as usize;
-        let out: Vec<f64> = (0..place + burst + burst).map(|at| delay.process(if at < burst { 1.0 } else { 0.0 })).collect();
-        out[place..].iter().fold(0.0, |most, sample| most.max(sample.abs()))
+        let out: Vec<f64> = (0..place + burst + burst)
+            .map(|at| delay.process(if at < burst { 1.0 } else { 0.0 }))
+            .collect();
+        out[place..]
+            .iter()
+            .fold(0.0, |most, sample| most.max(sample.abs()))
     }
 
     /// Feedback repeats from the tap chosen: from the dotted quarter, the quarter tap comes again a dotted quarter later,
@@ -447,13 +470,22 @@ mod tests {
     fn feedback_comes_from_the_tap_chosen() {
         let feedback = 0.5;
         let (quarter_place, dotted_place) = (1, 2);
-        let again = beat(TAP_QUARTERS[dotted_place], FIRST_TEMPO) + beat(TAP_QUARTERS[quarter_place], FIRST_TEMPO);
+        let again = beat(TAP_QUARTERS[dotted_place], FIRST_TEMPO)
+            + beat(TAP_QUARTERS[quarter_place], FIRST_TEMPO);
         let dotted_quarter_tap = 3;
         let mut delay = multitap(feedback, spec::FADE, [true; TAP_COUNT], dotted_quarter_tap);
         let repeat = heard_around(&mut delay, again);
         let near = 0.03;
-        assert!((repeat - TAP_LEVELS[quarter_place] * feedback).abs() < near, "{repeat}");
-        let mut silent_source = multitap(feedback, spec::FADE, [true, true, false, true], dotted_quarter_tap);
+        assert!(
+            (repeat - TAP_LEVELS[quarter_place] * feedback).abs() < near,
+            "{repeat}"
+        );
+        let mut silent_source = multitap(
+            feedback,
+            spec::FADE,
+            [true, true, false, true],
+            dotted_quarter_tap,
+        );
         assert!(heard_around(&mut silent_source, again) < HEARD);
     }
 

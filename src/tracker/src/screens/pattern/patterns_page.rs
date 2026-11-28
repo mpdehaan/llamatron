@@ -95,7 +95,10 @@ pub struct PatternsPage {
 
 fn group_of(item: &Item) -> Option<String> {
     match item {
-        Item::Pattern(pattern) => pattern.get_written(PatternSetting::GROUP).and_then(Data::as_str).map(str::to_string),
+        Item::Pattern(pattern) => pattern
+            .get_written(PatternSetting::GROUP)
+            .and_then(Data::as_str)
+            .map(str::to_string),
         _ => None,
     }
 }
@@ -147,7 +150,11 @@ impl PatternsPage {
     }
 
     fn tabs(&self, app: &App) -> Vec<PatternTab> {
-        let mut tabs: Vec<PatternTab> = self.groups(app).into_iter().map(PatternTab::Group).collect();
+        let mut tabs: Vec<PatternTab> = self
+            .groups(app)
+            .into_iter()
+            .map(PatternTab::Group)
+            .collect();
         if !self.patterns_in(app, None).is_empty() {
             tabs.push(PatternTab::Ungrouped);
         }
@@ -175,16 +182,29 @@ impl PatternsPage {
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<(Listed, Vec<String>)> {
         let setlist = app.document.get_setlist();
         let song = app.document.song();
-        let tempo = llamatron_model::schema::checking::number(&song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let tempo = llamatron_model::schema::checking::number(&song.get_tempo())
+            .unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
-            let Some(pattern) = setlist.get_pattern(&name) else { continue };
-            let kind = if pattern.is_drum() { labels::MSG_DRUM_KIND } else { labels::MSG_NOTES_KIND };
+            let Some(pattern) = setlist.get_pattern(&name) else {
+                continue;
+            };
+            let kind = if pattern.is_drum() {
+                labels::MSG_DRUM_KIND
+            } else {
+                labels::MSG_NOTES_KIND
+            };
             let seconds = seconds_at(setlist.get_pattern_length(pattern), tempo);
             let uses = uses_of(setlist, Section::PATTERNS, &name).len();
             rows.push((
                 Listed::Pattern(name.clone()),
-                vec![name, kind.to_string(), pattern.get_steps().to_string(), clock_exact(seconds), uses.to_string()],
+                vec![
+                    name,
+                    kind.to_string(),
+                    pattern.get_steps().to_string(),
+                    clock_exact(seconds),
+                    uses.to_string(),
+                ],
             ));
         }
         rows
@@ -211,27 +231,43 @@ impl PatternsPage {
                 .collect();
         }
         match self.chosen(app) {
-            PatternTab::New => vec![(Listed::NewGroup, Self::one_cell(labels::MSG_NEW_GROUP_BUTTON))],
+            PatternTab::New => vec![(
+                Listed::NewGroup,
+                Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
+            )],
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push((Listed::NewPattern(group), Self::one_cell(marks::MSG_NEW_ROW)));
+                rows.push((
+                    Listed::NewPattern(group),
+                    Self::one_cell(marks::MSG_NEW_ROW),
+                ));
                 rows
             }
         }
     }
 
     fn first_pattern_place(&self, app: &App) -> usize {
-        self.rows(app).iter().position(|(listed, _)| matches!(listed, Listed::Pattern(_))).unwrap_or(0)
+        self.rows(app)
+            .iter()
+            .position(|(listed, _)| matches!(listed, Listed::Pattern(_)))
+            .unwrap_or(0)
     }
 
     fn place(&self, app: &App) -> usize {
         if let Some(name) = self.going_to.borrow_mut().take() {
-            if let Some(found) = self.rows(app).iter().position(|(listed, _)| *listed == Listed::Pattern(name.clone())) {
+            if let Some(found) = self
+                .rows(app)
+                .iter()
+                .position(|(listed, _)| *listed == Listed::Pattern(name.clone()))
+            {
                 self.cursor.set(found);
             }
         }
-        let place = self.cursor.get().min(self.rows(app).len().saturating_sub(1));
+        let place = self
+            .cursor
+            .get()
+            .min(self.rows(app).len().saturating_sub(1));
         self.cursor.set(place);
         place
     }
@@ -260,9 +296,14 @@ impl PatternsPage {
 
     fn step_tab(&self, app: &mut App, direction: i64) {
         let tabs = self.tabs(app);
-        let here = tabs.iter().position(|tab| *tab == self.chosen(app)).unwrap_or(0);
+        let here = tabs
+            .iter()
+            .position(|tab| *tab == self.chosen(app))
+            .unwrap_or(0);
         let place = (here as i64 + direction).clamp(0, tabs.len() as i64 - 1) as usize;
-        app.session.chosen_tabs.insert("PatternsPage".to_string(), Self::tab_label(&tabs[place]));
+        app.session
+            .chosen_tabs
+            .insert("PatternsPage".to_string(), Self::tab_label(&tabs[place]));
         self.cursor.set(self.first_pattern_place(app));
     }
 
@@ -282,14 +323,27 @@ impl PatternsPage {
 
     fn pattern_keys(&self, app: &App, name: &str) -> Vec<KeyItem> {
         let mut keys = vec![self.bind(&Keys::EDIT), self.bind(&Keys::GROUP)];
-        let grouped = app.document.get_setlist().get_item(Section::PATTERNS, name).and_then(group_of).is_some();
+        let grouped = app
+            .document
+            .get_setlist()
+            .get_item(Section::PATTERNS, name)
+            .and_then(group_of)
+            .is_some();
         if grouped {
             keys.push(self.bind(&Keys::ADD));
         }
-        keys.extend([&Keys::RENAME, &Keys::COPY, &Keys::DELETE].into_iter().map(|binding| self.bind(binding)));
+        keys.extend(
+            [&Keys::RENAME, &Keys::COPY, &Keys::DELETE]
+                .into_iter()
+                .map(|binding| self.bind(binding)),
+        );
         match crate::screens::listening::pattern_listen_key(app, name) {
-            Some(crate::screens::listening::ListenKey::Listen) => keys.push(self.bind(&Keys::LISTEN)),
-            Some(crate::screens::listening::ListenKey::Stop) => keys.push(self.bind(&Keys::STOP_LISTENING)),
+            Some(crate::screens::listening::ListenKey::Listen) => {
+                keys.push(self.bind(&Keys::LISTEN))
+            }
+            Some(crate::screens::listening::ListenKey::Stop) => {
+                keys.push(self.bind(&Keys::STOP_LISTENING))
+            }
             None => {}
         }
         keys
@@ -315,7 +369,10 @@ impl PatternsPage {
             }
             return;
         }
-        if key == llamatron_names::keys::UP && !self.searching && matches.first() == Some(&self.cursor.get()) {
+        if key == llamatron_names::keys::UP
+            && !self.searching
+            && matches.first() == Some(&self.cursor.get())
+        {
             self.on_tabs = true;
             return;
         }
@@ -323,12 +380,20 @@ impl PatternsPage {
         match matches.iter().position(|each| *each == place) {
             None => self.cursor.set(matches.first().copied().unwrap_or(0)),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP { -1 } else { 1 };
-                self.cursor.set(matches[(at as i64 + step).clamp(0, matches.len() as i64 - 1) as usize]);
+                let step: i64 = if key == llamatron_names::keys::UP {
+                    -1
+                } else {
+                    1
+                };
+                self.cursor
+                    .set(matches[(at as i64 + step).clamp(0, matches.len() as i64 - 1) as usize]);
             }
         }
         if self.searching {
-            app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, self.typed.as_str().into())]));
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, self.typed.as_str().into())],
+            ));
         }
     }
 }
@@ -359,7 +424,11 @@ impl Page for PatternsPage {
         if !renames.made_here {
             return;
         }
-        if let Some((_, _, new)) = renames.named.iter().find(|(section, _, _)| section == Section::PATTERNS) {
+        if let Some((_, _, new)) = renames
+            .named
+            .iter()
+            .find(|(section, _, _)| section == Section::PATTERNS)
+        {
             *self.going_to.borrow_mut() = Some(new.clone());
         }
     }
@@ -373,7 +442,10 @@ impl Page for PatternsPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT).wanting_key()];
+        let mut keys = vec![
+            self.bind(&Keys::BACK),
+            self.bind(&Keys::SELECT).wanting_key(),
+        ];
         if self.on_tabs {
             keys.extend(self.tab_row_keys(app));
             keys.push(self.bind(&Keys::TAB_PAGES));
@@ -428,11 +500,18 @@ impl Page for PatternsPage {
             self.place_before_search = self.cursor.get();
             self.searching = true;
             self.typed.clear();
-            if let Some(place) = self.rows(app).iter().position(|(listed, _)| *listed == before) {
+            if let Some(place) = self
+                .rows(app)
+                .iter()
+                .position(|(listed, _)| *listed == before)
+            {
                 self.cursor.set(place);
             }
             self.place(app);
-            app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, "".into())]));
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, "".into())],
+            ));
         } else if item.is(&Keys::SEARCH_CANCEL) {
             self.searching = false;
             self.cursor.set(self.place_before_search);
@@ -470,19 +549,39 @@ impl Page for PatternsPage {
         let inner = inner_width(width);
         let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
         let sizes = column_sizes(&COLUMNS, Some(MAX_NAME_LENGTH as usize), inner);
-        let headings: Vec<String> = COLUMNS.iter().map(|column| column.heading.to_string()).collect();
-        let mut rows = vec![row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false), Text::default()];
+        let headings: Vec<String> = COLUMNS
+            .iter()
+            .map(|column| column.heading.to_string())
+            .collect();
+        let mut rows = vec![
+            row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false),
+            Text::default(),
+        ];
         let listed = self.rows(app);
         let matches = self.matches(app);
         let cursor = self.place(app);
         if !matches.is_empty() {
-            let at = matches.iter().position(|place| *place == cursor).unwrap_or(0);
+            let at = matches
+                .iter()
+                .position(|place| *place == cursor)
+                .unwrap_or(0);
             let button = themes::text_style(themes::PATTERNS);
-            for index in shown_around(matches.len(), at, room.saturating_sub(HEADING_LINES).max(1)) {
+            for index in shown_around(matches.len(), at, room.saturating_sub(HEADING_LINES).max(1))
+            {
                 let place = matches[index];
                 let (what, cells) = &listed[place];
-                let style = if matches!(what, Listed::Pattern(_)) { Style::PLAIN } else { button.as_str() };
-                rows.push(row_line(&COLUMNS, cells, &sizes, style, !self.on_tabs && place == cursor));
+                let style = if matches!(what, Listed::Pattern(_)) {
+                    Style::PLAIN
+                } else {
+                    button.as_str()
+                };
+                rows.push(row_line(
+                    &COLUMNS,
+                    cells,
+                    &sizes,
+                    style,
+                    !self.on_tabs && place == cursor,
+                ));
             }
         }
         let mut lines = vec![Text::default(); INSIDE_ABOVE];
@@ -490,7 +589,10 @@ impl Page for PatternsPage {
         lines.extend(vec![Text::default(); INSIDE_BELOW]);
         let tabs = self.tabs(app);
         let chosen = self.chosen(app);
-        let shown: Vec<Tab> = tabs.iter().map(|tab| Tab::new(&Self::tab_label(tab), Vec::new())).collect();
+        let shown: Vec<Tab> = tabs
+            .iter()
+            .map(|tab| Tab::new(&Self::tab_label(tab), Vec::new()))
+            .collect();
         let place = tabs.iter().position(|tab| *tab == chosen).unwrap_or(0);
         boxed_tabs(&shown, place, width, self.on_tabs, &lines)
     }

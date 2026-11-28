@@ -64,7 +64,12 @@ pub struct TourKey {
 
 /// Press each stop's keys and record the screen after them, then follow the Python's stack of pages where pages not ported
 /// yet made the two part, so that the pages after them compare.
-pub fn tour(tracker: &mut Tracker, width: usize, height: usize, stops: &[TourStop]) -> Result<Vec<Stop>, String> {
+pub fn tour(
+    tracker: &mut Tracker,
+    width: usize,
+    height: usize,
+    stops: &[TourStop],
+) -> Result<Vec<Stop>, String> {
     // The tests that made the tour count FluidSynth as installed.
     tracker.app.fluidsynth_installed = true;
     // A tour never makes a sound or opens a MIDI port, whatever its keys launch.
@@ -98,7 +103,11 @@ pub fn tour(tracker: &mut Tracker, width: usize, height: usize, stops: &[TourSto
         }
         // The screen is drawn first, since drawing a page may find a part of it not ported yet, which names it.
         let screen = composed(tracker, width, height);
-        if std::env::var("TOUR_STOP").ok().and_then(|stop| stop.parse::<usize>().ok()) == Some(recorded.len()) {
+        if std::env::var("TOUR_STOP")
+            .ok()
+            .and_then(|stop| stop.parse::<usize>().ok())
+            == Some(recorded.len())
+        {
             eprintln!(
                 "stop {}: dirty {}, differs from clean in {:?}",
                 recorded.len(),
@@ -156,8 +165,14 @@ const MOST_PLACES: usize = 100_000;
 /// pressed, and the place after it recorded; each place is rebuilt from the set afresh by pressing the keys that reach it, so
 /// that no place sees what another did. The places a step deeper are reached side by side, a thread for each core, each
 /// with a copy of the set of its own. A key that panics is recorded, not followed.
-pub fn explore(set: &std::path::Path, folder: &std::path::Path, width: usize, height: usize) -> Result<Vec<Explored>, String> {
-    let text = std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
+pub fn explore(
+    set: &std::path::Path,
+    folder: &std::path::Path,
+    width: usize,
+    height: usize,
+) -> Result<Vec<Explored>, String> {
+    let text =
+        std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
     crate::realtime::backend::SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
     let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
@@ -174,7 +189,9 @@ pub fn explore(set: &std::path::Path, folder: &std::path::Path, width: usize, he
                     let copy = folder.join(format!("walker_{place}")).join(&name);
                     let text = &text;
                     scope.spawn(move || {
-                        let _ = std::fs::create_dir_all(copy.parent().unwrap_or(std::path::Path::new(".")));
+                        let _ = std::fs::create_dir_all(
+                            copy.parent().unwrap_or(std::path::Path::new(".")),
+                        );
                         paths
                             .iter()
                             .map(|path| (path.clone(), reach(text, &copy, path, width, height)))
@@ -182,7 +199,10 @@ pub fn explore(set: &std::path::Path, folder: &std::path::Path, width: usize, he
                     })
                 })
                 .collect();
-            workers.into_iter().flat_map(|worker| worker.join().unwrap_or_default()).collect()
+            workers
+                .into_iter()
+                .flat_map(|worker| worker.join().unwrap_or_default())
+                .collect()
         });
         let mut next = Vec::new();
         for (path, place) in reached {
@@ -194,7 +214,11 @@ pub fn explore(set: &std::path::Path, folder: &std::path::Path, width: usize, he
                     offered,
                     shown,
                 } => {
-                    let shown = if seen.contains(&kind) { Vec::new() } else { shown };
+                    let shown = if seen.contains(&kind) {
+                        Vec::new()
+                    } else {
+                        shown
+                    };
                     explored.push(Explored {
                         keys: path.clone(),
                         page,
@@ -242,37 +266,52 @@ enum Reached {
 }
 
 /// Rebuild a place: the set written afresh to its copy, opened, and the keys pressed from the main screen.
-fn reach(text: &str, copy: &std::path::Path, path: &[String], width: usize, height: usize) -> Reached {
-    let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<Reached, String> {
-        std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
-        let document = crate::document::Document::open(copy)?;
-        let mut tracker = crate::app::Tracker::new(document);
-        tracker.app.fluidsynth_installed = true;
-        // The terminal draws after every key, and a page may settle its cursor as it draws, so the walk draws too.
-        for key in path {
-            tracker.press(key);
-            composed(&tracker, width, height);
-        }
-        let screen = composed(&tracker, width, height);
-        let offered = if tracker.app.quitting { Vec::new() } else { keys_to_press(&tracker) };
-        // A kind of place is its top page or dialog and what the cursor is on there: each has its keys tried once, wherever
-        // it was opened from.
-        let kind = vec![tracker.top().name().to_string(), tracker.top().place_kind(&tracker.app)];
-        let mut shown: Vec<(String, String)> = Vec::new();
-        for item in tracker.offered_keys() {
-            let key = (item.label.clone(), item.what.clone());
-            if !shown.contains(&key) {
-                shown.push(key);
+fn reach(
+    text: &str,
+    copy: &std::path::Path,
+    path: &[String],
+    width: usize,
+    height: usize,
+) -> Reached {
+    let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+        || -> Result<Reached, String> {
+            std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
+            let document = crate::document::Document::open(copy)?;
+            let mut tracker = crate::app::Tracker::new(document);
+            tracker.app.fluidsynth_installed = true;
+            // The terminal draws after every key, and a page may settle its cursor as it draws, so the walk draws too.
+            for key in path {
+                tracker.press(key);
+                composed(&tracker, width, height);
             }
-        }
-        Ok(Reached::Place {
-            page: tracker.top().name().to_string(),
-            screen,
-            kind,
-            offered,
-            shown,
-        })
-    }));
+            let screen = composed(&tracker, width, height);
+            let offered = if tracker.app.quitting {
+                Vec::new()
+            } else {
+                keys_to_press(&tracker)
+            };
+            // A kind of place is its top page or dialog and what the cursor is on there: each has its keys tried once, wherever
+            // it was opened from.
+            let kind = vec![
+                tracker.top().name().to_string(),
+                tracker.top().place_kind(&tracker.app),
+            ];
+            let mut shown: Vec<(String, String)> = Vec::new();
+            for item in tracker.offered_keys() {
+                let key = (item.label.clone(), item.what.clone());
+                if !shown.contains(&key) {
+                    shown.push(key);
+                }
+            }
+            Ok(Reached::Place {
+                page: tracker.top().name().to_string(),
+                screen,
+                kind,
+                offered,
+                shown,
+            })
+        },
+    ));
     match reached {
         Ok(Ok(place)) => place,
         Ok(Err(problem)) => Reached::Refused(problem),

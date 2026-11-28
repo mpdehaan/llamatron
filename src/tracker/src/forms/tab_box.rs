@@ -39,7 +39,9 @@ pub struct Beside {
 impl TabColumn {
     /// The fields beside its own that the cursor stops on, in order, after its own fields.
     pub fn fields_beside(&self) -> impl Iterator<Item = &Field> {
-        self.beside.iter().filter_map(|beside| beside.field.as_ref())
+        self.beside
+            .iter()
+            .filter_map(|beside| beside.field.as_ref())
     }
 
     /// How many fields the cursor stops on in it, its own and those beside.
@@ -97,7 +99,12 @@ impl Tab {
     }
 
     pub fn field_count(&self) -> usize {
-        self.top.len() + self.columns.iter().map(TabColumn::field_count).sum::<usize>()
+        self.top.len()
+            + self
+                .columns
+                .iter()
+                .map(TabColumn::field_count)
+                .sum::<usize>()
     }
 
     pub fn is_dim(&self) -> bool {
@@ -109,8 +116,18 @@ impl Tab {
         match self.on {
             None => self.label.clone(),
             Some(on) => {
-                let mark = if on { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF };
-                named(marks::MSG_TAB_WITH_MARK, &[(fill::NAME, self.label.as_str().into()), (fill::MARK, mark.into())])
+                let mark = if on {
+                    marks::MSG_TOGGLE_ON
+                } else {
+                    marks::MSG_FIELD_TOGGLE_OFF
+                };
+                named(
+                    marks::MSG_TAB_WITH_MARK,
+                    &[
+                        (fill::NAME, self.label.as_str().into()),
+                        (fill::MARK, mark.into()),
+                    ],
+                )
             }
         }
     }
@@ -125,7 +142,10 @@ pub struct TabBox {
 impl TabBox {
     /// The place of the tab of a name, or the first's where none has it.
     pub fn tab_named(&self, name: Option<&str>) -> usize {
-        self.tabs.iter().position(|tab| Some(tab.label.as_str()) == name).unwrap_or(0)
+        self.tabs
+            .iter()
+            .position(|tab| Some(tab.label.as_str()) == name)
+            .unwrap_or(0)
     }
 }
 
@@ -163,7 +183,11 @@ fn bands_in(spots: &[Spot]) -> Vec<i64> {
 }
 
 fn column_near(spots: &[Spot], band: i64, column: i64) -> i64 {
-    let mut columns: Vec<i64> = spots.iter().filter(|spot| spot.band == band).map(|spot| spot.column).collect();
+    let mut columns: Vec<i64> = spots
+        .iter()
+        .filter(|spot| spot.band == band)
+        .map(|spot| spot.column)
+        .collect();
     columns.sort();
     columns.dedup();
     if columns.contains(&column) {
@@ -176,7 +200,10 @@ fn column_near(spots: &[Spot], band: i64, column: i64) -> i64 {
 /// Where Down leads from the field at a place.
 pub fn spot_below(spots: &[Spot], here: usize) -> i64 {
     let spot = spots[here];
-    if let Some(later) = column_places(spots, spot.band, spot.column).into_iter().find(|place| *place > here) {
+    if let Some(later) = column_places(spots, spot.band, spot.column)
+        .into_iter()
+        .find(|place| *place > here)
+    {
         return later as i64;
     }
     let Some(band) = bands_in(spots).into_iter().find(|band| *band > spot.band) else {
@@ -188,7 +215,10 @@ pub fn spot_below(spots: &[Spot], here: usize) -> i64 {
 /// Where Up leads from the field at a place.
 pub fn spot_above(spots: &[Spot], here: usize) -> i64 {
     let spot = spots[here];
-    if let Some(earlier) = column_places(spots, spot.band, spot.column).into_iter().rfind(|place| *place < here) {
+    if let Some(earlier) = column_places(spots, spot.band, spot.column)
+        .into_iter()
+        .rfind(|place| *place < here)
+    {
         return earlier as i64;
     }
     let Some(band) = bands_in(spots).into_iter().rfind(|band| *band < spot.band) else {
@@ -231,11 +261,15 @@ pub fn spot_like(spots: &[Spot], spot: Spot) -> usize {
 
 pub fn has_columns_beside(spots: &[Spot], here: usize) -> bool {
     let spot = spots[here];
-    spots.iter().any(|other| other.band == spot.band && other.column != spot.column)
+    spots
+        .iter()
+        .any(|other| other.band == spot.band && other.column != spot.column)
 }
 
 /// Where Up from under the box leads: the last field of the first column of the last band.
 pub fn spot_from_below(spots: &[Spot]) -> usize {
     let band = *bands_in(spots).last().expect("a tab with fields");
-    *column_places(spots, band, 0).last().expect("a band's first column")
+    *column_places(spots, band, 0)
+        .last()
+        .expect("a band's first column")
 }

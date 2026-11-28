@@ -61,7 +61,10 @@ fn gradient_color(height: f64) -> Color {
     let share = place - lower as f64;
     let mut color = [0; 3];
     for channel in 0..CHANNELS {
-        let (low, high) = (GRADIENT[lower][channel] as f64, GRADIENT[lower + 1][channel] as f64);
+        let (low, high) = (
+            GRADIENT[lower][channel] as f64,
+            GRADIENT[lower + 1][channel] as f64,
+        );
         color[channel] = (low + (high - low) * share) as i32;
     }
     color
@@ -99,7 +102,8 @@ impl Spectrum {
 
     /// The band a pitch falls in, low pitches at the left.
     fn band_of(&self, pitch: i64) -> usize {
-        let share = (pitch.clamp(LOWEST_PITCH, HIGHEST_PITCH) - LOWEST_PITCH) as f64 / (HIGHEST_PITCH - LOWEST_PITCH) as f64;
+        let share = (pitch.clamp(LOWEST_PITCH, HIGHEST_PITCH) - LOWEST_PITCH) as f64
+            / (HIGHEST_PITCH - LOWEST_PITCH) as f64;
         ((share * self.levels.len() as f64) as usize).min(self.levels.len() - 1)
     }
 
@@ -108,10 +112,17 @@ impl Spectrum {
     fn hear(&mut self, heard: &Hearing) {
         for note in &heard.notes {
             let loudness = note.velocity as f64 / FULL_VELOCITY;
-            let lift = if note.started { LIFT_AT_FULL_VELOCITY } else { HELD_SHARE } * loudness;
+            let lift = if note.started {
+                LIFT_AT_FULL_VELOCITY
+            } else {
+                HELD_SHARE
+            } * loudness;
             let band = self.band_of(note.pitch) as i64;
             for away in -SPREAD_BANDS..=SPREAD_BANDS {
-                let Some(target) = usize::try_from(band + away).ok().and_then(|place| self.targets.get_mut(place)) else {
+                let Some(target) = usize::try_from(band + away)
+                    .ok()
+                    .and_then(|place| self.targets.get_mut(place))
+                else {
                     continue;
                 };
                 *target = target.max(lift * SPREAD_SHARE.powi(away.abs() as i32));
@@ -136,7 +147,8 @@ impl Spectrum {
                 self.cap_ages[band] += seconds;
             }
             if self.cap_ages[band] > CAP_HANG_SECONDS {
-                self.caps[band] = (self.caps[band] - CAP_FALL_PER_SECOND * seconds).max(self.levels[band]);
+                self.caps[band] =
+                    (self.caps[band] - CAP_FALL_PER_SECOND * seconds).max(self.levels[band]);
             }
         }
     }

@@ -9,7 +9,9 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_model::schema::generated::settings::{Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK};
+use llamatron_model::schema::generated::settings::{
+    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
+};
 use llamatron_names::file_format;
 use llamatron_names::spec;
 use llamatron_names::words;
@@ -54,7 +56,12 @@ enum Place {
 }
 
 fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())
+    Data::Map(
+        pairs
+            .into_iter()
+            .map(|(key, value)| (Data::text(key), value))
+            .collect(),
+    )
 }
 
 /// A value a setting of its kind takes, or None for a kind a small set cannot fill without the thing it names.
@@ -62,9 +69,16 @@ fn sample(setting: &Setting) -> Option<Data> {
     match setting.described {
         Described::Flag { .. } => Some(Data::Bool(true)),
         // The top of a range is written at its highest, so that it stays above the range's bottom left at its default.
-        Described::WholeNumber { highest: Some(highest), .. } if setting.name.starts_with(TOP_OF_A_RANGE) => Some(Data::Whole(highest as i128)),
-        Described::WholeNumber { lowest, highest, .. } => {
-            let value = lowest.unwrap_or(1).max(highest.map_or(1, |most| most.min(1)));
+        Described::WholeNumber {
+            highest: Some(highest),
+            ..
+        } if setting.name.starts_with(TOP_OF_A_RANGE) => Some(Data::Whole(highest as i128)),
+        Described::WholeNumber {
+            lowest, highest, ..
+        } => {
+            let value = lowest
+                .unwrap_or(1)
+                .max(highest.map_or(1, |most| most.min(1)));
             Some(Data::Whole(value as i128))
         }
         Described::Choice { choices, .. } => choices.iter().find_map(|choice| match choice {
@@ -87,7 +101,10 @@ fn set_with(place: Place, name: &'static str, value: Data) -> Data {
     };
     let mut clip = vec![
         (file_format::FileLayout::TRACK, Data::text(TRACK_NAME)),
-        (file_format::ClipSlotSetting::PATTERN, Data::text(PATTERN_NAME)),
+        (
+            file_format::ClipSlotSetting::PATTERN,
+            Data::text(PATTERN_NAME),
+        ),
     ];
     let mut generators = Vec::new();
     if let Place::Generator(kind) = place {
@@ -100,7 +117,10 @@ fn set_with(place: Place, name: &'static str, value: Data) -> Data {
         ));
         clip.push((
             file_format::FileLayout::GENERATORS,
-            Data::List(vec![map(vec![(file_format::FileLayout::NAME, Data::text(GENERATOR_NAME))])]),
+            Data::List(vec![map(vec![(
+                file_format::FileLayout::NAME,
+                Data::text(GENERATOR_NAME),
+            )])]),
         ));
     }
     let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
@@ -110,7 +130,10 @@ fn set_with(place: Place, name: &'static str, value: Data) -> Data {
             Data::List(vec![map(vec![
                 (file_format::FileLayout::NAME, Data::text(SCALE)),
                 (file_format::ScaleSetting::ROOT, Data::text("C")),
-                (file_format::ScaleSetting::TYPE, Data::text(file_format::Quality::MAJOR)),
+                (
+                    file_format::ScaleSetting::TYPE,
+                    Data::text(file_format::Quality::MAJOR),
+                ),
             ])]),
         ),
         (
@@ -144,7 +167,10 @@ fn set_with(place: Place, name: &'static str, value: Data) -> Data {
                 Data::List(vec![with(
                     vec![
                         (file_format::FileLayout::NAME, Data::text(TRACK_NAME)),
-                        (file_format::TrackSetting::INSTRUMENT, Data::text(INSTRUMENT_NAME)),
+                        (
+                            file_format::TrackSetting::INSTRUMENT,
+                            Data::text(INSTRUMENT_NAME),
+                        ),
                     ],
                     matches!(place, Place::Track),
                 )]),
@@ -154,7 +180,10 @@ fn set_with(place: Place, name: &'static str, value: Data) -> Data {
                 Data::List(vec![with(
                     vec![
                         (file_format::FileLayout::NAME, Data::text(SCENE_NAME)),
-                        (file_format::FileLayout::CLIPS, Data::List(vec![with(clip, matches!(place, Place::Clip))])),
+                        (
+                            file_format::FileLayout::CLIPS,
+                            Data::List(vec![with(clip, matches!(place, Place::Clip))]),
+                        ),
                     ],
                     matches!(place, Place::Scene),
                 )]),
@@ -190,7 +219,9 @@ fn every_setting_plays() {
     let mut refused = Vec::new();
     for (place, table) in tables() {
         for setting in table {
-            let Some(value) = sample(setting) else { continue };
+            let Some(value) = sample(setting) else {
+                continue;
+            };
             let place_name = format!("{place:?}");
             if REFUSED_BY_THE_SMALL_SET.contains(&(place_name.as_str(), setting.name)) {
                 continue;
@@ -199,15 +230,24 @@ fn every_setting_plays() {
             let setlist = match Setlist::read_data(data) {
                 Ok(setlist) => setlist,
                 Err(problem) => {
-                    refused.push(format!("{place:?} {}: the set does not read: {}", setting.name, problem.message));
+                    refused.push(format!(
+                        "{place:?} {}: the set does not read: {}",
+                        setting.name, problem.message
+                    ));
                     continue;
                 }
             };
-            let Some(song) = setlist.get_song(SONG_NAME) else { continue };
+            let Some(song) = setlist.get_song(SONG_NAME) else {
+                continue;
+            };
             if let Err(problem) = SongRealizer::new(&setlist, song, Some(SEED)).render() {
                 refused.push(format!("{place:?} {}: {problem:?}", setting.name));
             }
         }
     }
-    assert!(refused.is_empty(), "settings that do not play:\n{}", refused.join("\n"));
+    assert!(
+        refused.is_empty(),
+        "settings that do not play:\n{}",
+        refused.join("\n")
+    );
 }

@@ -39,8 +39,18 @@ const FORMAT_FIRST: [&str; 9] = [
     words::TODO,
     words::UNIMPLEMENTED,
 ];
-const FORMAT_SECOND: [&str; 4] = [words::ASSERT, words::DEBUG_ASSERT, words::WRITE, words::WRITELN];
-const FORMAT_THIRD: [&str; 4] = [words::ASSERT_EQ, words::ASSERT_NE, words::DEBUG_ASSERT_EQ, words::DEBUG_ASSERT_NE];
+const FORMAT_SECOND: [&str; 4] = [
+    words::ASSERT,
+    words::DEBUG_ASSERT,
+    words::WRITE,
+    words::WRITELN,
+];
+const FORMAT_THIRD: [&str; 4] = [
+    words::ASSERT_EQ,
+    words::ASSERT_NE,
+    words::DEBUG_ASSERT_EQ,
+    words::DEBUG_ASSERT_NE,
+];
 /// Where a format stands among a macro's arguments: first, second or third.
 const FIRST_PLACE: usize = 0;
 const SECOND_PLACE: usize = 1;
@@ -73,7 +83,13 @@ const DEFINING_PLACES: [&str; 8] = [
 /// git does not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
 const GIT: &str = words::GIT;
 const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
-const UNTRACKED_ARGUMENTS: [&str; 5] = ["ls-files", "--others", "--exclude-standard", "--", RUST_FOLDER];
+const UNTRACKED_ARGUMENTS: [&str; 5] = [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "--",
+    RUST_FOLDER,
+];
 const ADDED_FILE: &str = "+++ b/";
 const OTHER_FILE: &str = "+++ ";
 const HUNK: &str = "@@";
@@ -110,11 +126,13 @@ fn quote_list(tokens: &proc_macro2::TokenStream) -> proc_macro2::TokenStream {
 /// Whether a text is a name used as a value: lowercase words of letters and digits joined by underscores.
 fn is_name(text: &str) -> bool {
     let mut characters = text.chars();
-    let starts_with_letter = characters.next().is_some_and(|first| first.is_ascii_lowercase());
+    let starts_with_letter = characters
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase());
     let joined_words = text.split(WORD_JOINER).all(|word| !word.is_empty());
-    let lowercase = text
-        .chars()
-        .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == WORD_JOINER);
+    let lowercase = text.chars().all(|character| {
+        character.is_ascii_lowercase() || character.is_ascii_digit() || character == WORD_JOINER
+    });
     starts_with_letter && joined_words && lowercase
 }
 
@@ -187,7 +205,12 @@ impl Finder {
     /// Read a macro's tokens as the expressions they hold, passing over its format text; a macro whose tokens are no
     /// list of expressions, such as one of statements, is read for nothing.
     fn read_macro(&mut self, called: &Macro) {
-        let name = called.path.segments.last().map(|segment| segment.ident.to_string()).unwrap_or_default();
+        let name = called
+            .path
+            .segments
+            .last()
+            .map(|segment| segment.ident.to_string())
+            .unwrap_or_default();
         let format_place = if FORMAT_FIRST.contains(&name.as_str()) {
             Some(FIRST_PLACE)
         } else if FORMAT_SECOND.contains(&name.as_str()) {
@@ -216,11 +239,19 @@ impl Finder {
             }
             return;
         }
-        let Ok(arguments) = called.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) else {
+        let Ok(arguments) = called.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
+        else {
             return;
         };
         for (place, argument) in arguments.iter().enumerate() {
-            let is_format = Some(place) == format_place && matches!(argument, Expr::Lit(ExprLit { lit: Lit::Str(_), .. }));
+            let is_format = Some(place) == format_place
+                && matches!(
+                    argument,
+                    Expr::Lit(ExprLit {
+                        lit: Lit::Str(_),
+                        ..
+                    })
+                );
             if !is_format {
                 self.visit_expr(argument);
             }
@@ -273,7 +304,8 @@ impl<'tree> Visit<'tree> for Finder {
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.
 fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree = syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
+    let tree =
+        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
     let mut finder = Finder {
         found: Vec::new(),
         defining: false,
@@ -288,7 +320,9 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
 
 /// Whether a file is one the check reads: Rust, not built output, and no place where names are defined.
 fn is_read(path: &str) -> bool {
-    path.ends_with(RUST_SUFFIX) && !path.contains(BUILT) && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
+    path.ends_with(RUST_SUFFIX)
+        && !path.contains(BUILT)
+        && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
 }
 
 /// What a git command prints.
@@ -311,7 +345,9 @@ fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
         } else if line.starts_with(OTHER_FILE) {
             path = None;
         } else if line.starts_with(HUNK) {
-            let start = line.split(' ').find_map(|part| part.strip_prefix(HUNK_START));
+            let start = line
+                .split(' ')
+                .find_map(|part| part.strip_prefix(HUNK_START));
             number = start
                 .and_then(|start| start.split(',').next())
                 .and_then(|first| first.parse().ok())
@@ -335,7 +371,9 @@ fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
 
 /// Every Rust file under the folder read.
 fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
-    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
         let is_built = path.file_name().is_some_and(|name| name == BUILT_FOLDER);
@@ -352,7 +390,10 @@ fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let everything = arguments.iter().any(|argument| argument == EVERYTHING);
-    let named: Vec<&String> = arguments.iter().filter(|argument| *argument != EVERYTHING).collect();
+    let named: Vec<&String> = arguments
+        .iter()
+        .filter(|argument| *argument != EVERYTHING)
+        .collect();
     let chosen: BTreeMap<String, Option<BTreeSet<usize>>> = if everything {
         let mut files = Vec::new();
         every_file(std::path::Path::new(RUST_FOLDER), &mut files);

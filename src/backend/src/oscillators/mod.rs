@@ -23,7 +23,9 @@ pub mod tables;
 use crate::dsp::blep;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::SEMITONES_AN_OCTAVE;
-use crate::dsp::{OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
+use crate::dsp::{
+    OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
+};
 use crate::oscillators::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::protocol::values::{as_number, list, number, numbers, truth, word};
 use crate::registry::{self, Entry};
@@ -273,7 +275,8 @@ impl OscillatorPart {
             state.coupling = OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate);
         }
         if let OscillatorPart::Pocket { .. } = self {
-            state.period = ((PERIODS - CHIP_CLOCK / frequency_of(pitch)).round() as i64).clamp(0, LONGEST_PERIOD);
+            state.period = ((PERIODS - CHIP_CLOCK / frequency_of(pitch)).round() as i64)
+                .clamp(0, LONGEST_PERIOD);
         }
     }
 
@@ -305,7 +308,10 @@ impl OscillatorPart {
             _ => 0.0,
         };
         let frequency = match self {
-            OscillatorPart::Pocket { .. } => CHIP_CLOCK / (PERIODS - state.period as f64) * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE),
+            OscillatorPart::Pocket { .. } => {
+                CHIP_CLOCK / (PERIODS - state.period as f64)
+                    * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
+            }
             _ => frequency_of(pitch + reach + highest_step),
         };
         state.band = tables::band_of(frequency);
@@ -314,13 +320,30 @@ impl OscillatorPart {
     /// One sample of the note at a pitch, seconds into it, moved as given; true in the second place where the chip has
     /// gone silent (the handheld's sweep past its register's top).
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, pitch: f64, seconds: f64, moves: Moves, rate: f64) -> (f64, bool) {
+    pub fn sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        seconds: f64,
+        moves: Moves,
+        rate: f64,
+    ) -> (f64, bool) {
         match self {
-            OscillatorPart::Basic { partials } => (basic::basic_sample(partials, state, pitch, moves, rate), false),
-            OscillatorPart::Sid { .. } => (self.sid_sample(state, pitch, seconds, moves, rate), false),
+            OscillatorPart::Basic { partials } => (
+                basic::basic_sample(partials, state, pitch, moves, rate),
+                false,
+            ),
+            OscillatorPart::Sid { .. } => {
+                (self.sid_sample(state, pitch, seconds, moves, rate), false)
+            }
             OscillatorPart::Pocket { .. } => self.pocket_sample(state, seconds, moves, rate),
-            OscillatorPart::Acid { tables, tuning, .. } => (acid::acid_sample(tables, state, pitch + tuning + moves.pitch, rate), false),
-            OscillatorPart::Asheville(asheville) => (asheville.sample(state, pitch, seconds, moves, rate), false),
+            OscillatorPart::Acid { tables, tuning, .. } => (
+                acid::acid_sample(tables, state, pitch + tuning + moves.pitch, rate),
+                false,
+            ),
+            OscillatorPart::Asheville(asheville) => {
+                (asheville.sample(state, pitch, seconds, moves, rate), false)
+            }
             OscillatorPart::Silent => (0.0, false),
         }
     }
@@ -342,7 +365,10 @@ mod tests {
         assert_eq!(frequency_of(far_above), frequency_of(HIGHEST_PITCH));
         assert_eq!(frequency_of(far_below), frequency_of(LOWEST_PITCH));
         let (top_of_hearing, bottom_of_hearing) = (20_000.0, 8.0);
-        assert!(frequency_of(HIGHEST_PITCH) < top_of_hearing && frequency_of(LOWEST_PITCH) > bottom_of_hearing);
+        assert!(
+            frequency_of(HIGHEST_PITCH) < top_of_hearing
+                && frequency_of(LOWEST_PITCH) > bottom_of_hearing
+        );
     }
 
     /// A note bent up by its modulation reads the table of the highest pitch it reaches, cut lower, so that analog-style
@@ -369,7 +395,10 @@ mod tests {
             .map(|_| sid::sid_synced(SidWave::Saw, &mut state, slave, master, width, RATE))
             .collect();
         let pair = 2;
-        let most_leap = values.windows(pair).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f64::max);
+        let most_leap = values
+            .windows(pair)
+            .map(|pair| (pair[1] - pair[0]).abs())
+            .fold(0.0, f64::max);
         let (naive_leap, smoothed, bound) = (2.0, 0.95, 1.5);
         assert!(most_leap < naive_leap * smoothed, "{most_leap}");
         assert!(values.iter().all(|value| value.abs() < bound));
@@ -377,34 +406,63 @@ mod tests {
 
     /// A note of an oscillator part from its spec, a second of it at a pitch.
     fn played(pairs: Vec<(&str, Value)>, pitch: f64) -> Vec<f64> {
-        let spec = Value::Map(pairs.into_iter().map(|(key, value)| (Value::from(key), value)).collect());
+        let spec = Value::Map(
+            pairs
+                .into_iter()
+                .map(|(key, value)| (Value::from(key), value))
+                .collect(),
+        );
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
         part.begin(&mut state, pitch);
         part.choose_band(&mut state, pitch, 0.0);
         (0..SECOND)
-            .map(|place| part.sample(&mut state, pitch, place as f64 / RATE, Moves::default(), RATE).0)
+            .map(|place| {
+                part.sample(
+                    &mut state,
+                    pitch,
+                    place as f64 / RATE,
+                    Moves::default(),
+                    RATE,
+                )
+                .0
+            })
             .collect()
     }
 
     /// How many times a second a wave crosses zero upward, which for a plain wave is its pitch's frequency.
     fn crossings(samples: &[f64]) -> usize {
         let pair = 2;
-        samples.windows(pair).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
+        samples
+            .windows(pair)
+            .filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0)
+            .count()
     }
 
     /// Each of Basic's waveforms plays at its note's frequency and within full scale.
     #[test]
     fn every_basic_waveform_plays_at_its_pitch() {
         let (pitch, hertz) = (57.0, 220.0);
-        for waveform in [spec::SINE, spec::SAW, spec::SQUARE, spec::TRIANGLE, spec::PULSE] {
+        for waveform in [
+            spec::SINE,
+            spec::SAW,
+            spec::SQUARE,
+            spec::TRIANGLE,
+            spec::PULSE,
+        ] {
             let oscillator = Value::Array(vec![waveform.into(), 0.into(), 1.0.into()]);
             let samples = played(
-                vec![(spec::TYPE, spec::BASIC.into()), (spec::OSCILLATORS, Value::Array(vec![oscillator]))],
+                vec![
+                    (spec::TYPE, spec::BASIC.into()),
+                    (spec::OSCILLATORS, Value::Array(vec![oscillator])),
+                ],
                 pitch,
             );
             let bound = 1.1;
-            assert!(samples.iter().all(|sample| sample.abs() <= bound), "{waveform}");
+            assert!(
+                samples.iter().all(|sample| sample.abs() <= bound),
+                "{waveform}"
+            );
             assert!(
                 (crossings(&samples) as f64 - hertz).abs() <= CROSSINGS_STRAY,
                 "{waveform} {}",
@@ -419,14 +477,37 @@ mod tests {
     fn the_pockets_channels_play_their_notes() {
         let (pitch, hertz) = (57.0, 220.0);
         for voice in [spec::PULSE, spec::WAVE] {
-            let samples = played(vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, voice.into())], pitch);
+            let samples = played(
+                vec![
+                    (spec::TYPE, spec::POCKET.into()),
+                    (spec::CHIP_VOICE, voice.into()),
+                ],
+                pitch,
+            );
             let (bound, rounded_stray) = (1.1, 3.0);
-            assert!(samples.iter().all(|sample| sample.abs() <= bound), "{voice}");
-            assert!((crossings(&samples) as f64 - hertz).abs() <= rounded_stray, "{voice} {}", crossings(&samples));
+            assert!(
+                samples.iter().all(|sample| sample.abs() <= bound),
+                "{voice}"
+            );
+            assert!(
+                (crossings(&samples) as f64 - hertz).abs() <= rounded_stray,
+                "{voice} {}",
+                crossings(&samples)
+            );
         }
-        let noise = played(vec![(spec::TYPE, spec::POCKET.into()), (spec::CHIP_VOICE, spec::NOISE.into())], pitch);
+        let noise = played(
+            vec![
+                (spec::TYPE, spec::POCKET.into()),
+                (spec::CHIP_VOICE, spec::NOISE.into()),
+            ],
+            pitch,
+        );
         let far_more = 2;
-        assert!(crossings(&noise) > far_more * hertz as usize, "{}", crossings(&noise));
+        assert!(
+            crossings(&noise) > far_more * hertz as usize,
+            "{}",
+            crossings(&noise)
+        );
     }
 
     /// Oh3's saw and square play at the note's frequency, the saw through its coupling high-pass, within bounds.
@@ -434,10 +515,20 @@ mod tests {
     fn oh3s_waves_play_at_their_pitch() {
         let (pitch, hertz) = (45.0, 110.0);
         for wave in [spec::SAW, spec::SQUARE] {
-            let samples = played(vec![(spec::TYPE, spec::ACID.into()), (spec::ACID_WAVE, wave.into())], pitch);
+            let samples = played(
+                vec![
+                    (spec::TYPE, spec::ACID.into()),
+                    (spec::ACID_WAVE, wave.into()),
+                ],
+                pitch,
+            );
             let bound = 1.5;
             assert!(samples.iter().all(|sample| sample.abs() <= bound), "{wave}");
-            assert!((crossings(&samples) as f64 - hertz).abs() <= CROSSINGS_STRAY, "{wave} {}", crossings(&samples));
+            assert!(
+                (crossings(&samples) as f64 - hertz).abs() <= CROSSINGS_STRAY,
+                "{wave} {}",
+                crossings(&samples)
+            );
         }
     }
 
@@ -454,11 +545,19 @@ mod tests {
             (spec::INTERVAL, Value::from(a_fifth)),
         ];
         let out: Vec<f64> = played(pairs, pitch);
-        let mut bins: Vec<rustfft::num_complex::Complex<f64>> = out.iter().map(|sample| rustfft::num_complex::Complex::new(*sample, 0.0)).collect();
-        rustfft::FftPlanner::new().plan_fft_forward(SECOND).process(&mut bins);
+        let mut bins: Vec<rustfft::num_complex::Complex<f64>> = out
+            .iter()
+            .map(|sample| rustfft::num_complex::Complex::new(*sample, 0.0))
+            .collect();
+        rustfft::FftPlanner::new()
+            .plan_fft_forward(SECOND)
+            .process(&mut bins);
         let (strong_share, half, lowest_read, highest_read, near) = (0.05, 2.0, 20, 2000, 2);
         let strong = strong_share * SECOND as f64 / half;
         let lowest = (lowest_read..highest_read).find(|bin| bins[*bin].norm() > strong);
-        assert!(lowest.is_some_and(|bin| bin.abs_diff(hertz) <= near), "lowest strong partial {lowest:?} Hz");
+        assert!(
+            lowest.is_some_and(|bin| bin.abs_diff(hertz) <= near),
+            "lowest strong partial {lowest:?} Hz"
+        );
     }
 }

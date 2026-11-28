@@ -17,26 +17,44 @@ const CENTS_AN_OCTAVE: f64 = 1200.0;
 pub fn compiled(spec: &Value) -> OscillatorPart {
     let mut partials = Vec::new();
     for entry in list(spec, spec::OSCILLATORS) {
-        let Some(fields) = entry.as_array() else { continue };
-        let Some(waveform) = fields.first().and_then(Value::as_str).and_then(Waveform::named) else {
+        let Some(fields) = entry.as_array() else {
+            continue;
+        };
+        let Some(waveform) = fields
+            .first()
+            .and_then(Value::as_str)
+            .and_then(Waveform::named)
+        else {
             continue;
         };
         let cents = fields.get(1).and_then(as_number).unwrap_or(0.0);
         let level = fields.get(LEVEL_PLACE).and_then(as_number).unwrap_or(1.0);
-        partials.push(Partial { waveform, cents, level });
+        partials.push(Partial {
+            waveform,
+            cents,
+            level,
+        });
     }
     OscillatorPart::Basic { partials }
 }
 
-pub(super) fn basic_sample(partials: &[Partial], state: &mut OscillatorState, pitch: f64, moves: Moves, rate: f64) -> f64 {
+pub(super) fn basic_sample(
+    partials: &[Partial],
+    state: &mut OscillatorState,
+    pitch: f64,
+    moves: Moves,
+    rate: f64,
+) -> f64 {
     let mut out = 0.0;
     let wanted = pitch + moves.pitch;
     if state.speeds_for != wanted || state.speeds[0] == 0.0 {
         for (place, partial) in partials.iter().enumerate().take(MOST_OSCILLATORS) {
-            let octaves = (wanted - MIDDLE_A) / SEMITONES_AN_OCTAVE + partial.cents / CENTS_AN_OCTAVE;
+            let octaves =
+                (wanted - MIDDLE_A) / SEMITONES_AN_OCTAVE + partial.cents / CENTS_AN_OCTAVE;
             // In cycles a sample, held under half the rate and within hearing (frequency_of's bounds).
             let lowest = frequency_of(LOWEST_PITCH);
-            let frequency = (A_FREQUENCY * OCTAVE.powf(octaves)).clamp(lowest, frequency_of(HIGHEST_PITCH));
+            let frequency =
+                (A_FREQUENCY * OCTAVE.powf(octaves)).clamp(lowest, frequency_of(HIGHEST_PITCH));
             state.speeds[place] = (frequency / rate).min(MOST_STEP);
         }
         state.speeds_for = wanted;

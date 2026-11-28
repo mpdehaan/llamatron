@@ -22,14 +22,20 @@ impl SongFileError {
         let place = match &problem.within {
             Some(within) => llamatron_strings::named(
                 llamatron_strings::errors::ERR_WHERE_IN_ROW,
-                &[(words::WHERE, place.into()), (words::ROW, within.as_str().into())],
+                &[
+                    (words::WHERE, place.into()),
+                    (words::ROW, within.as_str().into()),
+                ],
             ),
             None => place.to_string(),
         };
         SongFileError {
             message: llamatron_strings::named(
                 llamatron_strings::errors::ERR_AT,
-                &[(words::WHERE, place.into()), (words::PROBLEM, problem.message.into())],
+                &[
+                    (words::WHERE, place.into()),
+                    (words::PROBLEM, problem.message.into()),
+                ],
             ),
         }
     }
@@ -57,7 +63,12 @@ impl Holder {
 
     /// Settings read from a file's data: every name the table has, checked, the rest passed over without a word, as a file
     /// from another version may hold them; leaving_out names the settings the class checks or reads itself.
-    pub fn read(table: &'static [Setting], data: &Data, context: Option<&dyn Context>, leaving_out: &[&str]) -> Result<Holder, InvalidValue> {
+    pub fn read(
+        table: &'static [Setting],
+        data: &Data,
+        context: Option<&dyn Context>,
+        leaving_out: &[&str],
+    ) -> Result<Holder, InvalidValue> {
         let mut holder = Holder::empty(table);
         for (key, value) in data.as_map().unwrap_or(&[]) {
             let Some(name) = key.as_str() else { continue };
@@ -90,7 +101,11 @@ impl Holder {
         self.table
             .iter()
             .zip(&self.values)
-            .filter_map(|(setting, value)| value.as_ref().map(|value| (Data::text(setting.name), value.clone())))
+            .filter_map(|(setting, value)| {
+                value
+                    .as_ref()
+                    .map(|value| (Data::text(setting.name), value.clone()))
+            })
             .collect()
     }
 
@@ -103,7 +118,13 @@ impl Holder {
 /// A file's data with every name not allowed taken out, as the Python's pass_over_unknown does.
 pub fn passed_over(data: &Data, allowed: &dyn Fn(&str) -> bool) -> Data {
     match data {
-        Data::Map(pairs) => Data::Map(pairs.iter().filter(|(key, _)| key.as_str().is_some_and(allowed)).cloned().collect()),
+        Data::Map(pairs) => Data::Map(
+            pairs
+                .iter()
+                .filter(|(key, _)| key.as_str().is_some_and(allowed))
+                .cloned()
+                .collect(),
+        ),
         other => other.clone(),
     }
 }

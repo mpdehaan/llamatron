@@ -97,7 +97,10 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         (&Keys::DRAWS, themes::DRAWS),
         (&Keys::FILE, themes::SET_FILE),
     ];
-    found.iter().find(|(cell, _)| std::ptr::eq(*cell, binding)).map(|(_, theme)| *theme)
+    found
+        .iter()
+        .find(|(cell, _)| std::ptr::eq(*cell, binding))
+        .map(|(_, theme)| *theme)
 }
 
 fn same(first: &'static Binding, second: &'static Binding) -> bool {
@@ -168,7 +171,10 @@ impl MainPage {
     }
 
     fn cursor_keys(&self) -> Vec<KeyItem> {
-        vec![KeyItem::of(&Keys::CLASS, &Keys::SELECT).wanting_key(), KeyItem::of(&Keys::CLASS, &Keys::OPEN)]
+        vec![
+            KeyItem::of(&Keys::CLASS, &Keys::SELECT).wanting_key(),
+            KeyItem::of(&Keys::CLASS, &Keys::OPEN),
+        ]
     }
 
     fn row_and_column(&self) -> (usize, usize) {
@@ -180,7 +186,9 @@ impl MainPage {
     }
 
     fn in_bar(&self) -> bool {
-        rows()[FILE_BAR_ROWS_FROM..].iter().any(|row| row.iter().any(|cell| same(cell, self.chosen)))
+        rows()[FILE_BAR_ROWS_FROM..]
+            .iter()
+            .any(|row| row.iter().any(|cell| same(cell, self.chosen)))
     }
 
     fn move_cursor(&mut self, key: &str) {
@@ -203,7 +211,9 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::ARRANGE) {
-            app.show_page(std::boxed::Box::new(crate::screens::arrange::arrange_page::ArrangePage::new()));
+            app.show_page(std::boxed::Box::new(
+                crate::screens::arrange::arrange_page::ArrangePage::new(),
+            ));
             return;
         }
         if same(binding, &Keys::PATTERNS) {
@@ -220,7 +230,9 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::DRAWS) {
-            let page = crate::screens::field_page::FieldPage::new(crate::screens::set::draws_page::DrawsPage);
+            let page = crate::screens::field_page::FieldPage::new(
+                crate::screens::set::draws_page::DrawsPage,
+            );
             app.show_page(std::boxed::Box::new(page));
             return;
         }
@@ -264,7 +276,13 @@ impl MainPage {
     fn count(&self, app: &App, binding: &'static Binding) -> Option<String> {
         let setlist = app.document.get_setlist();
         if same(binding, &Keys::GENERATORS) {
-            return Some(GENERATOR_SECTIONS.iter().map(|section| setlist.items(section).len()).sum::<usize>().to_string());
+            return Some(
+                GENERATOR_SECTIONS
+                    .iter()
+                    .map(|section| setlist.items(section).len())
+                    .sum::<usize>()
+                    .to_string(),
+            );
         }
         let section = [
             (&Keys::SONGS, Section::SONGS),
@@ -302,7 +320,14 @@ impl MainPage {
         }
     }
 
-    fn draw_box(&self, canvases: &mut [Canvas], left: usize, width: usize, selected: bool, style: &RichStyle) {
+    fn draw_box(
+        &self,
+        canvases: &mut [Canvas],
+        left: usize,
+        width: usize,
+        selected: bool,
+        style: &RichStyle,
+    ) {
         let (top_left, rule, top_right, bottom_left, bottom_right, bar) = if selected {
             (
                 Box::DOUBLE_TOP_LEFT,
@@ -313,20 +338,43 @@ impl MainPage {
                 Box::DOUBLE_BAR,
             )
         } else {
-            (Box::TOP_LEFT, Box::RULE, Box::TOP_RIGHT, Box::BOTTOM_LEFT, Box::BOTTOM_RIGHT, Box::BAR)
+            (
+                Box::TOP_LEFT,
+                Box::RULE,
+                Box::TOP_RIGHT,
+                Box::BOTTOM_LEFT,
+                Box::BOTTOM_RIGHT,
+                Box::BAR,
+            )
         };
         let inner = width - BORDERS;
         let left = left as i64;
         let last = canvases.len() - 1;
-        canvases[0].write_style(left, &format!("{top_left}{}{top_right}", rule.repeat(inner)), style);
-        canvases[last].write_style(left, &format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)), style);
+        canvases[0].write_style(
+            left,
+            &format!("{top_left}{}{top_right}", rule.repeat(inner)),
+            style,
+        );
+        canvases[last].write_style(
+            left,
+            &format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)),
+            style,
+        );
         for canvas in &mut canvases[1..last] {
             canvas.write_style(left, bar, style);
             canvas.write_style(left + width as i64 - 1, bar, style);
         }
     }
 
-    fn draw_cell(&self, app: &App, canvases: &mut [Canvas], left: usize, binding: &'static Binding, selected: bool, width: usize) {
+    fn draw_cell(
+        &self,
+        app: &App,
+        canvases: &mut [Canvas],
+        left: usize,
+        binding: &'static Binding,
+        selected: bool,
+        width: usize,
+    ) {
         let (edge, name_style) = if selected {
             (RichStyle::parse(Style::SELECTED_EDGE), Style::BOLD)
         } else {
@@ -340,22 +388,42 @@ impl MainPage {
         let start = (left + 1 + EDGE_GAP.len()) as i64;
         let label_length = label.chars().count() as i64;
         middle.write(start, &label, Style::KEY);
-        middle.write(start + label_length, &format!("{NAME_GAP}{name}"), name_style);
+        middle.write(
+            start + label_length,
+            &format!("{NAME_GAP}{name}"),
+            name_style,
+        );
         if let Some(count) = self.count(app, binding) {
-            let name_end = start + label_length + NAME_GAP.len() as i64 + name.chars().count() as i64;
+            let name_end =
+                start + label_length + NAME_GAP.len() as i64 + name.chars().count() as i64;
             let length = count.chars().count() as i64;
-            let column = (right - 1 - length).max((name_end + NAME_GAP.len() as i64).min(right - length));
+            let column =
+                (right - 1 - length).max((name_end + NAME_GAP.len() as i64).min(right - length));
             middle.write(column, &count, Style::PLAIN);
         }
     }
 
-    fn draw_bar(&self, canvases: &mut [Canvas], rows: &[[&'static Binding; GRID_COLUMNS]], lefts: &[usize; GRID_COLUMNS], width: usize) {
+    fn draw_bar(
+        &self,
+        canvases: &mut [Canvas],
+        rows: &[[&'static Binding; GRID_COLUMNS]],
+        lefts: &[usize; GRID_COLUMNS],
+        width: usize,
+    ) {
         let in_bar = self.in_bar();
-        let edge = RichStyle::parse(if in_bar { Style::SELECTED_EDGE } else { Style::DIM });
+        let edge = RichStyle::parse(if in_bar {
+            Style::SELECTED_EDGE
+        } else {
+            Style::DIM
+        });
         self.draw_box(canvases, 0, width, in_bar, &edge);
         for (column, column_left) in lefts.iter().enumerate() {
             let labels: Vec<String> = rows.iter().map(|row| padded(row[column].name)).collect();
-            let key_room = labels.iter().map(|label| label.chars().count()).max().unwrap_or(0) as i64;
+            let key_room = labels
+                .iter()
+                .map(|label| label.chars().count())
+                .max()
+                .unwrap_or(0) as i64;
             let start = (column_left + 1 + EDGE_GAP.len()) as i64;
             for (line, (row, label)) in rows.iter().zip(&labels).enumerate() {
                 let binding = row[column];
@@ -383,8 +451,16 @@ impl Page for MainPage {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys: Vec<KeyItem> = Keys::PAGES.iter().map(|binding| KeyItem::of(&Keys::CLASS, binding)).collect();
-        for binding in [&Keys::OPEN_SET_HERE, &Keys::EXPORT_HERE, &Keys::IMPORT_HERE, &Keys::QUIT] {
+        let mut keys: Vec<KeyItem> = Keys::PAGES
+            .iter()
+            .map(|binding| KeyItem::of(&Keys::CLASS, binding))
+            .collect();
+        for binding in [
+            &Keys::OPEN_SET_HERE,
+            &Keys::EXPORT_HERE,
+            &Keys::IMPORT_HERE,
+            &Keys::QUIT,
+        ] {
             keys.push(KeyItem::of(&Keys::CLASS, binding));
         }
         keys.extend(self.cursor_keys());
@@ -414,8 +490,17 @@ impl Page for MainPage {
         let widths = self.column_widths();
         let lefts = self.column_lefts(&widths);
         let total = lefts[LAST_COLUMN] + widths[LAST_COLUMN];
-        let mut grid: Vec<Canvas> = (0..(1 + BUTTON_ROWS) * CELL_LINES).map(|_| Canvas::new(total)).collect();
-        self.draw_cell(app, &mut grid[..CELL_LINES], 0, &Keys::ARRANGE, same(self.chosen, &Keys::ARRANGE), total);
+        let mut grid: Vec<Canvas> = (0..(1 + BUTTON_ROWS) * CELL_LINES)
+            .map(|_| Canvas::new(total))
+            .collect();
+        self.draw_cell(
+            app,
+            &mut grid[..CELL_LINES],
+            0,
+            &Keys::ARRANGE,
+            same(self.chosen, &Keys::ARRANGE),
+            total,
+        );
         for (number, row) in rows[1..1 + BUTTON_ROWS].iter().enumerate() {
             let number = number + 1;
             let lines = &mut grid[number * CELL_LINES..(number + 1) * CELL_LINES];
@@ -428,11 +513,20 @@ impl Page for MainPage {
                     last += 1;
                 }
                 let width = lefts[last] + widths[last] - lefts[column];
-                self.draw_cell(app, lines, lefts[column], binding, same(binding, self.chosen), width);
+                self.draw_cell(
+                    app,
+                    lines,
+                    lefts[column],
+                    binding,
+                    same(binding, self.chosen),
+                    width,
+                );
                 column = last + 1;
             }
         }
-        let mut bar: Vec<Canvas> = (0..BAR_ROWS + BORDERS).map(|_| Canvas::new(total)).collect();
+        let mut bar: Vec<Canvas> = (0..BAR_ROWS + BORDERS)
+            .map(|_| Canvas::new(total))
+            .collect();
         self.draw_bar(&mut bar, &rows[1 + BUTTON_ROWS..], &lefts, total);
         let mut lines = vec![Text::default()];
         lines.extend(grid.iter().map(Canvas::text));
@@ -458,7 +552,9 @@ impl Page for MainPage {
             return Duration::Clock(playing);
         }
         let document = &app.document;
-        Duration::Seconds(SongRealizer::new(document.get_setlist(), document.song(), None).song_seconds())
+        Duration::Seconds(
+            SongRealizer::new(document.get_setlist(), document.song(), None).song_seconds(),
+        )
     }
 }
 
@@ -471,8 +567,17 @@ mod tests {
     /// a large one, so that no cell is drawn twice and none is missing.
     #[test]
     fn the_main_screen_names_each_page_once() {
-        let synth = |drum: bool| crate::track_instrument::new_track_instrument(TrackInstrumentDefault::BuiltIn, drum, false, None);
-        let tracker = crate::app::Tracker::new(crate::document::Document::new_set(synth(false), synth(true)).expect("a new set"));
+        let synth = |drum: bool| {
+            crate::track_instrument::new_track_instrument(
+                TrackInstrumentDefault::BuiltIn,
+                drum,
+                false,
+                None,
+            )
+        };
+        let tracker = crate::app::Tracker::new(
+            crate::document::Document::new_set(synth(false), synth(true)).expect("a new set"),
+        );
         let pages = [
             labels::PageName::ARRANGE,
             labels::PageName::SONGS,
@@ -487,10 +592,17 @@ mod tests {
             (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT),
             (crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT),
         ] {
-            let screen: String = tracker.screen(width, height).iter().map(|line| line.text() + "\n").collect();
+            let screen: String = tracker
+                .screen(width, height)
+                .iter()
+                .map(|line| line.text() + "\n")
+                .collect();
             for page in pages {
                 let cell = format!(" {page} ");
-                let count = screen.lines().map(|line| line.matches(&cell).count()).sum::<usize>();
+                let count = screen
+                    .lines()
+                    .map(|line| line.matches(&cell).count())
+                    .sum::<usize>();
                 assert_eq!(count, 1, "{page} at {width}x{height}:\n{screen}");
             }
         }

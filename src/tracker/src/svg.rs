@@ -162,7 +162,12 @@ impl PieceStyle {
 }
 
 /// The SVG of a screen of a width, its window titled, its ids prefixed with unique_id.
-pub fn screen_svg(lines: &[Vec<(String, String)>], width: usize, title: &str, unique_id: &str) -> String {
+pub fn screen_svg(
+    lines: &[Vec<(String, String)>],
+    width: usize,
+    title: &str,
+    unique_id: &str,
+) -> String {
     let char_width = CHAR_HEIGHT as f64 * FONT_ASPECT_RATIO;
     let line_height = CHAR_HEIGHT as f64 * LINE_HEIGHT_RATIO;
     let mut backgrounds = String::new();
@@ -225,7 +230,8 @@ pub fn screen_svg(lines: &[Vec<(String, String)>], width: usize, title: &str, un
         .map(|(place, css)| format!(".{unique_id}-r{} {{ {css} }}", place + 1))
         .collect();
     let terminal_width = (width as f64 * char_width + (PADDING_SIDE * SIDES) as f64).ceil() as i64;
-    let terminal_height = (last_line + 1) as f64 * line_height + (PADDING_TOP + PADDING_BOTTOM) as f64;
+    let terminal_height =
+        (last_line + 1) as f64 * line_height + (PADDING_TOP + PADDING_BOTTOM) as f64;
     let chrome = format!(
         "<rect fill=\"{}\" stroke=\"rgba(255,255,255,0.35)\" stroke-width=\"1\" x=\"{MARGIN}\" y=\"{MARGIN}\" width=\"{terminal_width}\" height=\"{}\" rx=\"8\"/><text class=\"{unique_id}-title\" fill=\"{}\" text-anchor=\"middle\" x=\"{}\" y=\"{}\">{}</text>\n            <g transform=\"translate(26,22)\">\n            <circle cx=\"0\" cy=\"0\" r=\"7\" fill=\"#ff5f57\"/>\n            <circle cx=\"22\" cy=\"0\" r=\"7\" fill=\"#febc2e\"/>\n            <circle cx=\"44\" cy=\"0\" r=\"7\" fill=\"#28c840\"/>\n            </g>\n        ",
         hex(BACKGROUND),
@@ -310,19 +316,30 @@ fn color_named(word: &str) -> Color {
         return Color::Default;
     }
     if let Some(hex) = word.strip_prefix('#') {
-        let part = |at: usize| u8::from_str_radix(hex.get(at..at + HEX_DIGITS).unwrap_or("00"), HEX_RADIX).unwrap_or(0);
+        let part = |at: usize| {
+            u8::from_str_radix(hex.get(at..at + HEX_DIGITS).unwrap_or("00"), HEX_RADIX).unwrap_or(0)
+        };
         let [red, green, blue] = HEX_PLACES;
         return Color::Exact((part(red), part(green), part(blue)));
     }
-    if let Some(inner) = word.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {
-        let parts: Vec<u8> = inner.split(',').map(|part| part.trim().parse().unwrap_or(0)).collect();
+    if let Some(inner) = word
+        .strip_prefix("rgb(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        let parts: Vec<u8> = inner
+            .split(',')
+            .map(|part| part.trim().parse().unwrap_or(0))
+            .collect();
         return Color::Exact((
             parts.first().copied().unwrap_or(0),
             parts.get(1).copied().unwrap_or(0),
             parts.get(BLUE_PLACE).copied().unwrap_or(0),
         ));
     }
-    if let Some(number) = word.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
+    if let Some(number) = word
+        .strip_prefix("color(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
         let number: usize = number.parse().unwrap_or(0);
         return Color::Exact(NUMBERED[number.min(NUMBERED.len() - 1)]);
     }
@@ -343,7 +360,11 @@ fn exact_or(color: Color, terminal: Rgb) -> Rgb {
 /// One color blended part of the way toward another, each channel cut to a whole number as Rich cuts it.
 fn blended(from: Rgb, to: Rgb, part: f64) -> Rgb {
     let channel = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * part) as u8;
-    (channel(from.0, to.0), channel(from.1, to.1), channel(from.2, to.2))
+    (
+        channel(from.0, to.0),
+        channel(from.1, to.1),
+        channel(from.2, to.2),
+    )
 }
 
 /// A color as `#rrggbb`.
@@ -384,10 +405,16 @@ fn general(number: f64) -> String {
     if written.contains('e') || !written.contains('.') {
         return written;
     }
-    written.trim_end_matches('0').trim_end_matches('.').to_string()
+    written
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_string()
 }
 
 /// A line's pieces as the terminal holds them: empty pieces left out, since a terminal draws nothing of them.
 fn joined(line: &[(String, String)]) -> Vec<(String, String)> {
-    line.iter().filter(|(text, _)| !text.is_empty()).cloned().collect()
+    line.iter()
+        .filter(|(text, _)| !text.is_empty())
+        .cloned()
+        .collect()
 }

@@ -19,8 +19,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::checking::plain_data;
 use llamatron_model::schema::generated::file_format::{
-    RegisterUse, Row, Section, TrackSetting, CC_ROWS, CHORD_SYMBOLS, DIVIDING_OPERATORS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-    GATE_LENGTH_CHOICES, OPERATORS, RESULT_COMPARISONS, STATEMENT_ROWS, VALUE_NAMES,
+    RegisterUse, Row, Section, TrackSetting, CC_ROWS, CHORD_SYMBOLS, DIVIDING_OPERATORS,
+    DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, GATE_LENGTH_CHOICES,
+    OPERATORS, RESULT_COMPARISONS, STATEMENT_ROWS, VALUE_NAMES,
 };
 use llamatron_model::schema::generated::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
@@ -44,7 +45,18 @@ pub const RESTART_WHEN: &str = words::RESTART_WHEN;
 pub const MUTE_WHEN: &str = words::MUTE_WHEN;
 /// The sections open when the tracker starts.
 pub const OPEN_AT_START: [&str; 2] = [BASICS, TIMING];
-const SECTIONS: [&str; 10] = [BASICS, CHORD, TIMING, KEYSWITCH, ADVANCED, CC, DRAW_APPLY, STOP_WHEN, RESTART_WHEN, MUTE_WHEN];
+const SECTIONS: [&str; 10] = [
+    BASICS,
+    CHORD,
+    TIMING,
+    KEYSWITCH,
+    ADVANCED,
+    CC,
+    DRAW_APPLY,
+    STOP_WHEN,
+    RESTART_WHEN,
+    MUTE_WHEN,
+];
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;
 const LINES_AROUND_GRID: usize = 6;
@@ -92,7 +104,10 @@ fn described(row: &str) -> &'static RowDescription {
     } else {
         row
     };
-    ROW_DESCRIPTIONS.iter().find(|found| found.name == row).expect("every row is described")
+    ROW_DESCRIPTIONS
+        .iter()
+        .find(|found| found.name == row)
+        .expect("every row is described")
 }
 
 fn plain_text(value: &Plain) -> String {
@@ -109,7 +124,10 @@ fn data_text(value: &Data) -> String {
         Data::Text(text) => text.clone(),
         Data::Whole(whole) => whole.to_string(),
         Data::Bool(flag) => if *flag { "True" } else { "False" }.to_string(),
-        Data::List(items) => format!("[{}]", items.iter().map(data_text).collect::<Vec<_>>().join(", ")),
+        Data::List(items) => format!(
+            "[{}]",
+            items.iter().map(data_text).collect::<Vec<_>>().join(", ")
+        ),
         _ => String::new(),
     }
 }
@@ -143,7 +161,12 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
         ],
         TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
         KEYSWITCH => vec![Row::KEYSWITCH],
-        ADVANCED => vec![Row::PROBABILITY, Row::RATCHET, Row::RATCHET_OFFSET, Row::GRAB],
+        ADVANCED => vec![
+            Row::PROBABILITY,
+            Row::RATCHET,
+            Row::RATCHET_OFFSET,
+            Row::GRAB,
+        ],
         CC => {
             let mut rows = CC_ROWS.to_vec();
             rows.push(Row::SLIDE);
@@ -162,7 +185,9 @@ impl<'a> Rows<'a> {
     }
 
     fn scale_size(&self) -> Option<usize> {
-        self.scale.as_ref().map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
+        self.scale
+            .as_ref()
+            .map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
     }
 
     /// A section's rows, leaving out those a drum pattern has no use for.
@@ -171,7 +196,11 @@ impl<'a> Rows<'a> {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
             }
-            return self.keyswitch_slots.iter().map(|slot| crate::keyswitches::SLOT_ROWS[*slot]).collect();
+            return self
+                .keyswitch_slots
+                .iter()
+                .map(|slot| crate::keyswitches::SLOT_ROWS[*slot])
+                .collect();
         }
         let mut names = section_rows_of(section);
         if section == DRAW_APPLY {
@@ -191,9 +220,12 @@ impl<'a> Rows<'a> {
             names = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS]
                 .iter()
                 .flat_map(|by_draw| {
-                    filled
-                        .iter()
-                        .filter_map(|draw| by_draw.iter().find(|(name, _)| name == draw).map(|(_, row)| *row))
+                    filled.iter().filter_map(|draw| {
+                        by_draw
+                            .iter()
+                            .find(|(name, _)| name == draw)
+                            .map(|(_, row)| *row)
+                    })
                 })
                 .collect();
         }
@@ -204,7 +236,11 @@ impl<'a> Rows<'a> {
     }
 
     pub fn shown_sections(&self) -> Vec<&'static str> {
-        SECTIONS.iter().filter(|section| !self.section_rows(section).is_empty()).copied().collect()
+        SECTIONS
+            .iter()
+            .filter(|section| !self.section_rows(section).is_empty())
+            .copied()
+            .collect()
     }
 
     fn is_open(&self, section: &str) -> bool {
@@ -236,7 +272,10 @@ impl<'a> Rows<'a> {
     pub fn section_of(&self, row: &RowName) -> Option<&'static str> {
         match row {
             RowName::Section(section) => Some(section),
-            RowName::Row(name) => SECTIONS.iter().find(|section| section_rows_of(section).contains(name)).copied(),
+            RowName::Row(name) => SECTIONS
+                .iter()
+                .find(|section| section_rows_of(section).contains(name))
+                .copied(),
         }
     }
 
@@ -257,7 +296,9 @@ impl<'a> Rows<'a> {
     fn shown_degree(&self, step: usize) -> Option<i64> {
         let degree = value(self.pattern, Row::DEGREE, step)?.as_whole()? as i64;
         match self.scale_size() {
-            Some(size) if self.has_gauge() => Some((degree - MIN_DEGREE).rem_euclid(size as i64) + MIN_DEGREE),
+            Some(size) if self.has_gauge() => {
+                Some((degree - MIN_DEGREE).rem_euclid(size as i64) + MIN_DEGREE)
+            }
             _ => Some(degree),
         }
     }
@@ -273,7 +314,8 @@ impl<'a> Rows<'a> {
     }
 
     fn degree_limit(&self) -> usize {
-        self.scale_size().unwrap_or_else(|| patterns::degree_limit(self.setlist, self.song, &self.name))
+        self.scale_size()
+            .unwrap_or_else(|| patterns::degree_limit(self.setlist, self.song, &self.name))
     }
 
     // A row's lines.
@@ -290,7 +332,10 @@ impl<'a> Rows<'a> {
                     labels::MSG_SECTION_LABEL,
                     &[
                         (fill::MARK, mark.into()),
-                        (fill::NAME, named_in(labels::MSG_SECTION_NAMES, section).as_str().into()),
+                        (
+                            fill::NAME,
+                            named_in(labels::MSG_SECTION_NAMES, section).as_str().into(),
+                        ),
                     ],
                 )]
             }
@@ -304,16 +349,27 @@ impl<'a> Rows<'a> {
                     return vec![label];
                 }
                 let names: Vec<String> = match &self.scale {
-                    None => (MIN_DEGREE..=self.full_rows() as i64).map(|degree| degree.to_string()).collect(),
+                    None => (MIN_DEGREE..=self.full_rows() as i64)
+                        .map(|degree| degree.to_string())
+                        .collect(),
                     Some(scale) => {
                         let root = patterns::scale_root(self.setlist, scale);
-                        crate::screens::set::scale_page::scale_notes(&root, &scale_kind(self.setlist, scale))
-                            .split(' ')
-                            .map(str::to_string)
-                            .collect()
+                        crate::screens::set::scale_page::scale_notes(
+                            &root,
+                            &scale_kind(self.setlist, scale),
+                        )
+                        .split(' ')
+                        .map(str::to_string)
+                        .collect()
                     }
                 };
-                let mut lines: Vec<String> = names.into_iter().take(self.rows_shown()).collect::<Vec<_>>().into_iter().rev().collect();
+                let mut lines: Vec<String> = names
+                    .into_iter()
+                    .take(self.rows_shown())
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
                 lines.push(label);
                 lines
             }
@@ -330,7 +386,9 @@ impl<'a> Rows<'a> {
         let label = named_in(labels::MSG_ROW_LABELS, name);
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
         let mut plays: Vec<(String, String)> = Vec::new();
-        for (song, _, _, track) in crate::uses::clip_slots_naming(self.setlist, Section::PATTERNS, &self.name) {
+        for (song, _, _, track) in
+            crate::uses::clip_slots_naming(self.setlist, Section::PATTERNS, &self.name)
+        {
             if !plays.contains(&(song.clone(), track.clone())) {
                 plays.push((song, track));
             }
@@ -363,7 +421,10 @@ impl<'a> Rows<'a> {
         };
         named(
             labels::MSG_CC_ROW_LABEL,
-            &[(fill::LABEL, label.as_str().into()), (fill::NUMBER, number.as_str().into())],
+            &[
+                (fill::LABEL, label.as_str().into()),
+                (fill::NUMBER, number.as_str().into()),
+            ],
         )
     }
 
@@ -378,7 +439,9 @@ impl<'a> Rows<'a> {
     pub fn rule_after(&self, row: &RowName) -> bool {
         match row {
             RowName::Section(_) => true,
-            RowName::Row(name) => *name == Row::OCTAVE || (*name == Row::DEGREE && self.has_gauge()),
+            RowName::Row(name) => {
+                *name == Row::OCTAVE || (*name == Row::DEGREE && self.has_gauge())
+            }
         }
     }
 
@@ -390,20 +453,27 @@ impl<'a> Rows<'a> {
     fn slot_is_on(&self, slot: usize, step: usize) -> bool {
         value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
-            .is_some_and(|slots| slots.iter().any(|each| each.as_whole() == Some(slot as i128)))
+            .is_some_and(|slots| {
+                slots
+                    .iter()
+                    .any(|each| each.as_whole() == Some(slot as i128))
+            })
     }
 
     /// Turn a keyswitch slot on a step on or off, the step's slots kept in order and none left out of the file.
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
         let mut slots: Vec<i128> = value(self.pattern, Row::KEYSWITCH, step)
             .and_then(Data::as_list)
-            .map_or(Vec::new(), |held| held.iter().filter_map(Data::as_whole).collect());
+            .map_or(Vec::new(), |held| {
+                held.iter().filter_map(Data::as_whole).collect()
+            });
         slots.retain(|each| *each != slot as i128);
         if on {
             slots.push(slot as i128);
         }
         slots.sort_unstable();
-        let written = (!slots.is_empty()).then(|| Data::List(slots.into_iter().map(Data::Whole).collect()));
+        let written =
+            (!slots.is_empty()).then(|| Data::List(slots.into_iter().map(Data::Whole).collect()));
         RowEdit::write(Row::KEYSWITCH, written)
     }
 
@@ -426,26 +496,34 @@ impl<'a> Rows<'a> {
     }
 
     fn statement_place(name: &str) -> Option<(&'static str, usize)> {
-        STATEMENT_ROWS
-            .iter()
-            .find_map(|(kind, rows)| rows.iter().position(|row| *row == name).map(|place| (*kind, place)))
+        STATEMENT_ROWS.iter().find_map(|(kind, rows)| {
+            rows.iter()
+                .position(|row| *row == name)
+                .map(|place| (*kind, place))
+        })
     }
 
     /// A step's statement of a kind: its parts, None for a part left out, or None where it names no register.
     fn statement(&self, kind: &str, step: usize) -> Option<Vec<Option<&'a Data>>> {
         let rows = STATEMENT_ROWS.iter().find(|(found, _)| *found == kind)?.1;
-        let parts: Vec<Option<&Data>> = rows.iter().map(|row| value(self.pattern, row, step)).collect();
+        let parts: Vec<Option<&Data>> = rows
+            .iter()
+            .map(|row| value(self.pattern, row, step))
+            .collect();
         parts[0]?;
         Some(parts)
     }
 
     pub fn blocked(&self, row: &RowName, step: usize) -> bool {
-        let RowName::Row(name) = row else { return false };
+        let RowName::Row(name) = row else {
+            return false;
+        };
         if *name == Row::TIE {
             return self.is_note(step);
         }
         if *name == Row::TENSION || *name == Row::INVERSION || *name == Row::CHORD_SCALE {
-            let chorded = *name == Row::CHORD_SCALE || value(self.pattern, Row::CHORD, step).is_some();
+            let chorded =
+                *name == Row::CHORD_SCALE || value(self.pattern, Row::CHORD, step).is_some();
             return !self.is_note(step) || !chorded;
         }
         if let Some((kind, place)) = Self::statement_place(name) {
@@ -455,13 +533,17 @@ impl<'a> Rows<'a> {
             if place == 0 {
                 return false;
             }
-            return self.statement(kind, step).is_none_or(|parts| parts[place].is_none());
+            return self
+                .statement(kind, step)
+                .is_none_or(|parts| parts[place].is_none());
         }
         !(self.is_note(step) || self.on_rests(name))
     }
 
     pub fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
-        let RowName::Row(name) = row else { return vec![String::new()] };
+        let RowName::Row(name) = row else {
+            return vec![String::new()];
+        };
         if *name == Row::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
             let mut lines: Vec<String> = (1..=self.rows_shown())
@@ -491,7 +573,12 @@ impl<'a> Rows<'a> {
                 return String::new();
             }
             let on = self.slot_is_on(slot, step);
-            return if on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string();
+            return if on {
+                marks::MSG_TOGGLE_ON
+            } else {
+                marks::MSG_TOGGLE_OFF
+            }
+            .to_string();
         }
         let held = value(self.pattern, name, step);
         let note = self.is_note(step);
@@ -500,7 +587,9 @@ impl<'a> Rows<'a> {
                 if !self.has_gauge() {
                     return held.map(data_text).unwrap_or_default();
                 }
-                let Some(degree) = self.shown_degree(step) else { return String::new() };
+                let Some(degree) = self.shown_degree(step) else {
+                    return String::new();
+                };
                 let over = if degree > self.rows_shown() as i64 {
                     marks::MSG_OVER_THE_TOP_MARK
                 } else {
@@ -512,16 +601,30 @@ impl<'a> Rows<'a> {
                 if !note {
                     return String::new();
                 }
-                let octave = held.and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
+                let octave = held
+                    .and_then(Data::as_whole)
+                    .map_or(self.default_octave, |whole| whole as i64);
                 shown_octave(self.setlist, octave + self.octave_shift(step)).to_string()
             }
-            _ if name == Row::ACCIDENTAL || name == Row::GATE || name == Row::DOT || name == Row::INVERSION => {
+            _ if name == Row::ACCIDENTAL
+                || name == Row::GATE
+                || name == Row::DOT
+                || name == Row::INVERSION =>
+            {
                 if !note {
                     return String::new();
                 }
                 held.map(data_text).unwrap_or_default()
             }
-            _ if [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE].contains(&name)
+            _ if [
+                Row::ACCENT,
+                Row::GLIDE,
+                Row::TIE,
+                Row::GRAB,
+                Row::SLIDE,
+                Row::BASS_OCTAVE,
+            ]
+            .contains(&name)
                 || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) =>
             {
                 if !note && !self.on_rests(name) {
@@ -535,12 +638,22 @@ impl<'a> Rows<'a> {
                 .to_string()
             }
             // A step adds the draw (1), subtracts it (-1) or neither (0); an older file's true reads as adding.
-            _ if DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name) => match held {
-                Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => marks::MSG_REGISTER_ADDS.to_string(),
-                Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
-                Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => marks::MSG_REGISTER_SUBTRACTS.to_string(),
-                _ => marks::MSG_TOGGLE_OFF.to_string(),
-            },
+            _ if DRAW_NOTE_ROWS
+                .iter()
+                .chain(DRAW_VELOCITY_ROWS)
+                .any(|(_, row)| *row == name) =>
+            {
+                match held {
+                    Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
+                        marks::MSG_REGISTER_ADDS.to_string()
+                    }
+                    Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
+                    Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => {
+                        marks::MSG_REGISTER_SUBTRACTS.to_string()
+                    }
+                    _ => marks::MSG_TOGGLE_OFF.to_string(),
+                }
+            }
             _ if Self::statement_place(name).is_some() => {
                 let (kind, place) = Self::statement_place(name).expect("a statement's row");
                 match self.statement(kind, step) {
@@ -558,18 +671,29 @@ impl<'a> Rows<'a> {
                         return texts.join(separator);
                     }
                 }
-                named(marks::MSG_TENSIONS_COUNTED, &[(fill::COUNT, texts.len().into())])
+                named(
+                    marks::MSG_TENSIONS_COUNTED,
+                    &[(fill::COUNT, texts.len().into())],
+                )
             }
-            _ if name == Row::CHORD_SCALE => held.map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
-                title_words(&data_text(kind)).chars().take(CELL_TEXT_WIDTH).collect()
-            }),
+            _ if name == Row::CHORD_SCALE => {
+                held.map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
+                    title_words(&data_text(kind))
+                        .chars()
+                        .take(CELL_TEXT_WIDTH)
+                        .collect()
+                })
+            }
             _ => {
                 if !note && !self.on_rests(name) {
                     return String::new();
                 }
                 let description = described(name);
                 match held {
-                    None if description.lowest.is_some() && !description.quiet => description.default.as_ref().map_or("0".to_string(), plain_text),
+                    None if description.lowest.is_some() && !description.quiet => description
+                        .default
+                        .as_ref()
+                        .map_or("0".to_string(), plain_text),
                     None => marks::MSG_UNSET_MARK.to_string(),
                     Some(held) if name == Row::DOUBLE => {
                         let text = data_text(held);
@@ -589,25 +713,37 @@ impl<'a> Rows<'a> {
 
     pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
         use bindings::*;
-        let of = |class: &'static bindings::KeyClass, binding: &'static bindings::Binding| KeyItem::of(class, binding);
+        let of = |class: &'static bindings::KeyClass, binding: &'static bindings::Binding| {
+            KeyItem::of(class, binding)
+        };
         let RowName::Row(name) = row else {
-            let RowName::Section(section) = row else { unreachable!() };
+            let RowName::Section(section) = row else {
+                unreachable!()
+            };
             return vec![of(
                 &SectionRow::CLASS,
-                if self.is_open(section) { &SectionRow::CLOSE } else { &SectionRow::OPEN },
+                if self.is_open(section) {
+                    &SectionRow::CLOSE
+                } else {
+                    &SectionRow::OPEN
+                },
             )];
         };
         if self.blocked(row, step) {
             return Vec::new();
         }
-        let adjust = |class: &'static KeyClass| vec![of(class, &PatternRow::LESS), of(class, &PatternRow::MORE)];
+        let adjust = |class: &'static KeyClass| {
+            vec![of(class, &PatternRow::LESS), of(class, &PatternRow::MORE)]
+        };
         let cycle = |class: &'static KeyClass| {
             let mut keys = vec![of(class, &CycleRow::NEXT)];
             keys.extend(adjust(class));
             keys.push(of(class, &CycleRow::CLEAR));
             keys
         };
-        let toggle = |class: &'static KeyClass| vec![of(class, &ToggleRow::TOGGLE), of(class, &ToggleRow::CLEAR)];
+        let toggle = |class: &'static KeyClass| {
+            vec![of(class, &ToggleRow::TOGGLE), of(class, &ToggleRow::CLEAR)]
+        };
         let number = |class: &'static KeyClass| {
             let mut keys = vec![of(class, &NumberRow::TYPE).wanting_key()];
             keys.extend(adjust(class));
@@ -633,8 +769,16 @@ impl<'a> Rows<'a> {
                     } else {
                         DIGIT_KEYS[..limit].to_vec()
                     };
-                    let label = named(legends::MSG_DIGITS_RANGE_LABEL, &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())]);
-                    keys.push(of(&DegreeRow::CLASS, &DegreeRow::DEGREE).wanting_key().with_keys(digits).named(&label));
+                    let label = named(
+                        legends::MSG_DIGITS_RANGE_LABEL,
+                        &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
+                    );
+                    keys.push(
+                        of(&DegreeRow::CLASS, &DegreeRow::DEGREE)
+                            .wanting_key()
+                            .with_keys(digits)
+                            .named(&label),
+                    );
                     keys.extend(adjust(&DegreeRow::CLASS));
                     keys.push(of(&DegreeRow::CLASS, &DegreeRow::TOGGLE_NOTE));
                 }
@@ -647,9 +791,14 @@ impl<'a> Rows<'a> {
                 let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
                 let label = named(
                     legends::MSG_DIGITS_RANGE_LABEL,
-                    &[(fill::LOW, "0".into()), (fill::HIGH, shown_octave(self.setlist, highest).into())],
+                    &[
+                        (fill::LOW, "0".into()),
+                        (fill::HIGH, shown_octave(self.setlist, highest).into()),
+                    ],
                 );
-                let mut keys = vec![of(&OctaveRow::CLASS, &OctaveRow::TYPE).wanting_key().named(&label)];
+                let mut keys = vec![of(&OctaveRow::CLASS, &OctaveRow::TYPE)
+                    .wanting_key()
+                    .named(&label)];
                 keys.extend(adjust(&OctaveRow::CLASS));
                 keys.push(of(&OctaveRow::CLASS, &OctaveRow::DEFAULT));
                 keys
@@ -658,8 +807,16 @@ impl<'a> Rows<'a> {
             _ if *name == Row::DOT => cycle(&DotRow::CLASS),
             _ if *name == Row::INVERSION => cycle(&InversionRow::CLASS),
             _ if [Row::DOUBLE, Row::OMIT, Row::BASS].contains(name) => cycle(&CycleRow::CLASS),
-            _ if DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| row == name) => cycle(&RegisterRow::CLASS),
-            _ if crate::keyswitches::slot_of_row(name).is_some() => toggle(&KeyswitchSlotRow::CLASS),
+            _ if DRAW_NOTE_ROWS
+                .iter()
+                .chain(DRAW_VELOCITY_ROWS)
+                .any(|(_, row)| row == name) =>
+            {
+                cycle(&RegisterRow::CLASS)
+            }
+            _ if crate::keyswitches::slot_of_row(name).is_some() => {
+                toggle(&KeyswitchSlotRow::CLASS)
+            }
             _ if *name == Row::ACCENT => toggle(&AccentRow::CLASS),
             _ if *name == Row::GLIDE => toggle(&GlideRow::CLASS),
             _ if *name == Row::TIE => toggle(&TieRow::CLASS),
@@ -678,7 +835,10 @@ impl<'a> Rows<'a> {
             }
             _ if CC_ROWS.contains(name) => number(&CcRow::CLASS),
             _ if Self::statement_place(name).is_some() => {
-                let mut keys = vec![of(&StatementRow::CLASS, &StatementRow::CHOOSE), of(&StatementRow::CLASS, &StatementRow::NEXT)];
+                let mut keys = vec![
+                    of(&StatementRow::CLASS, &StatementRow::CHOOSE),
+                    of(&StatementRow::CLASS, &StatementRow::NEXT),
+                ];
                 keys.extend(adjust(&StatementRow::CLASS));
                 keys.push(of(&StatementRow::CLASS, &StatementRow::CLEAR));
                 keys
@@ -708,7 +868,9 @@ impl<'a> Rows<'a> {
     fn rows_height(&self, rows: &[RowName]) -> usize {
         self.row_blocks(rows)
             .iter()
-            .map(|(row, before)| self.height(row) + usize::from(*before) + usize::from(self.rule_after(row)))
+            .map(|(row, before)| {
+                self.height(row) + usize::from(*before) + usize::from(self.rule_after(row))
+            })
             .sum()
     }
 
@@ -721,7 +883,11 @@ impl<'a> Rows<'a> {
     /// The lines the grid always has besides the gauge's rows and the scrolled rows.
     fn fixed_lines(&self) -> usize {
         let pinned = self.rows_height(&[RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)]);
-        let gauge = if self.has_gauge() { self.rows_shown() } else { 0 };
+        let gauge = if self.has_gauge() {
+            self.rows_shown()
+        } else {
+            0
+        };
         LINES_AROUND_GRID + pinned - gauge
     }
 
@@ -735,15 +901,29 @@ impl<'a> Rows<'a> {
             .max()
             .unwrap_or(1);
         self.gauge_rows = self.full_rows();
-        let room = screen_height as i64 - header_lines as i64 - STATUS_AND_RULE as i64 - legend_lines as i64 - self.fixed_lines() as i64 - tallest as i64;
+        let room = screen_height as i64
+            - header_lines as i64
+            - STATUS_AND_RULE as i64
+            - legend_lines as i64
+            - self.fixed_lines() as i64
+            - tallest as i64;
         self.gauge_rows = room.clamp(0, self.full_rows() as i64) as usize;
     }
 
     /// The scrolled rows that fit under the pinned ones, the window moved so that the cursor's row is on it.
-    pub fn scrolled_shown(&self, height: usize, cursor: usize, first_row: &std::cell::Cell<usize>) -> Vec<RowName> {
+    pub fn scrolled_shown(
+        &self,
+        height: usize,
+        cursor: usize,
+        first_row: &std::cell::Cell<usize>,
+    ) -> Vec<RowName> {
         let reachable = self.reachable();
         let rows = &reachable[PINNED_ROWS..];
-        let gauge = if self.has_gauge() { self.rows_shown() } else { 0 };
+        let gauge = if self.has_gauge() {
+            self.rows_shown()
+        } else {
+            0
+        };
         let room = (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize;
         let place = cursor.checked_sub(PINNED_ROWS);
         let mut first = first_row.get();
@@ -781,7 +961,14 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_lines(&self, row: &RowName, on_row: bool, step: usize, window: (usize, usize, &[usize]), label_width: usize) -> Vec<Text> {
+    fn row_lines(
+        &self,
+        row: &RowName,
+        on_row: bool,
+        step: usize,
+        window: (usize, usize, &[usize]),
+        label_width: usize,
+    ) -> Vec<Text> {
         let (first, last, beats) = window;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
@@ -813,18 +1000,28 @@ impl<'a> Rows<'a> {
                 labels,
                 label_kinds: kinds,
                 heading: false,
-                cells: (first..last).map(|each| self.cell_lines(row, each)).collect(),
+                cells: (first..last)
+                    .map(|each| self.cell_lines(row, each))
+                    .collect(),
                 first,
                 last,
                 beats: beats.to_vec(),
                 selected: on_row.then_some((step, cursor_line)),
-                blocked: (first..last).filter(|each| self.blocked(row, *each)).collect(),
+                blocked: (first..last)
+                    .filter(|each| self.blocked(row, *each))
+                    .collect(),
             }
         };
         grid::row_lines(&node, label_width)
     }
 
-    fn rule(&self, kind: RuleKind, window: (usize, usize, &[usize]), joints: bool, label_width: usize) -> Text {
+    fn rule(
+        &self,
+        kind: RuleKind,
+        window: (usize, usize, &[usize]),
+        joints: bool,
+        label_width: usize,
+    ) -> Text {
         let (first, last, beats) = window;
         grid::rule_line(
             &Rule {
@@ -839,7 +1036,13 @@ impl<'a> Rows<'a> {
         )
     }
 
-    fn rule_between(&self, above: Option<&RowName>, below: &RowName, window: (usize, usize, &[usize]), label_width: usize) -> Text {
+    fn rule_between(
+        &self,
+        above: Option<&RowName>,
+        below: &RowName,
+        window: (usize, usize, &[usize]),
+        label_width: usize,
+    ) -> Text {
         let heading_above = above.is_some_and(|row| self.marks_label(row));
         let heading_below = self.marks_label(below);
         match (heading_above, heading_below) {
@@ -872,11 +1075,21 @@ impl<'a> Rows<'a> {
         let blocks = self.row_blocks(&all);
         for (number, (row, rule_before)) in blocks.iter().enumerate() {
             if *rule_before {
-                lines.push(self.rule_between(number.checked_sub(1).map(|before| &blocks[before].0), row, window, label_width));
+                lines.push(self.rule_between(
+                    number.checked_sub(1).map(|before| &blocks[before].0),
+                    row,
+                    window,
+                    label_width,
+                ));
             }
             lines.extend(self.row_lines(row, row == cursor, step, window, label_width));
             if self.rule_after(row) && number + 1 < blocks.len() {
-                lines.push(self.rule_between(Some(row), &blocks[number + 1].0, window, label_width));
+                lines.push(self.rule_between(
+                    Some(row),
+                    &blocks[number + 1].0,
+                    window,
+                    label_width,
+                ));
             }
         }
         let joints = !blocks.last().is_some_and(|(row, _)| self.marks_label(row));
@@ -970,7 +1183,11 @@ impl<'a> Rows<'a> {
         if item.is(&CycleRow::NEXT) || item.is(&ChordRow::NEXT) || item.is(&StatementRow::NEXT) {
             return self.nudge(row, step, 1);
         }
-        if item.is(&CycleRow::CLEAR) || item.is(&ChordRow::CLEAR) || item.is(&NumberRow::DEFAULT) || item.is(&OctaveRow::DEFAULT) || item.is(&GateRow::ONE_STEP)
+        if item.is(&CycleRow::CLEAR)
+            || item.is(&ChordRow::CLEAR)
+            || item.is(&NumberRow::DEFAULT)
+            || item.is(&OctaveRow::DEFAULT)
+            || item.is(&GateRow::ONE_STEP)
         {
             return RowEdit::write(row, None);
         }
@@ -996,10 +1213,16 @@ impl<'a> Rows<'a> {
                     ..RowEdit::default()
                 };
             }
-            return self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::Whole(MIN_DEGREE as i128))));
+            return self.with_note(
+                step,
+                RowEdit::write(Row::DEGREE, Some(Data::Whole(MIN_DEGREE as i128))),
+            );
         }
         if item.is(&DegreeRow::NOTE) {
-            return self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::text(&key.to_uppercase()))));
+            return self.with_note(
+                step,
+                RowEdit::write(Row::DEGREE, Some(Data::text(&key.to_uppercase()))),
+            );
         }
         if item.is(&DegreeRow::DEGREE) {
             let typed_edit = typed_number(typed, key, MIN_DEGREE, self.degree_limit() as i64);
@@ -1009,15 +1232,26 @@ impl<'a> Rows<'a> {
                     ..RowEdit::default()
                 };
             };
-            let mut edit = self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))));
+            let mut edit = self.with_note(
+                step,
+                RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))),
+            );
             edit.typed = Some(typed_edit.typed);
             edit.continues = typed_edit.continues;
             return edit;
         }
         if item.is(&OctaveRow::TYPE) {
             let described = described(Row::OCTAVE);
-            let (lowest, highest) = (described.lowest.unwrap_or(0), described.highest.unwrap_or(HIGHEST_OCTAVE));
-            let typed_edit = typed_number(typed, key, shown_octave(self.setlist, lowest), shown_octave(self.setlist, highest));
+            let (lowest, highest) = (
+                described.lowest.unwrap_or(0),
+                described.highest.unwrap_or(HIGHEST_OCTAVE),
+            );
+            let typed_edit = typed_number(
+                typed,
+                key,
+                shown_octave(self.setlist, lowest),
+                shown_octave(self.setlist, highest),
+            );
             let Some(number) = typed_edit.number else {
                 return RowEdit {
                     typed: Some(String::new()),
@@ -1061,9 +1295,16 @@ impl<'a> Rows<'a> {
             let label = named_in(labels::MSG_ROW_LABELS, row);
             let title = named(
                 llamatron_strings::messages::MSG_NUMBER_PROMPT,
-                &[(fill::ROW, label.as_str().into()), (fill::LOW, lowest.into()), (fill::HIGH, highest.into())],
+                &[
+                    (fill::ROW, label.as_str().into()),
+                    (fill::LOW, lowest.into()),
+                    (fill::HIGH, highest.into()),
+                ],
             );
-            let now = value_here.as_ref().and_then(Data::as_whole).map_or(number_default(row), |whole| whole as i64);
+            let now = value_here
+                .as_ref()
+                .and_then(Data::as_whole)
+                .map_or(number_default(row), |whole| whole as i64);
             let asking = RowAsking::Number {
                 row: row.to_string(),
                 title,
@@ -1077,8 +1318,16 @@ impl<'a> Rows<'a> {
             };
         }
         if item.is(&GateRow::TYPE) {
-            let most = described(row).most.map_or(Rational::whole(MOST_GATE), |most| Rational::whole(most as i128));
-            let shown = value_here.as_ref().and_then(Data::as_str).unwrap_or_default().to_string();
+            let most = described(row)
+                .most
+                .map_or(Rational::whole(MOST_GATE), |most| {
+                    Rational::whole(most as i128)
+                });
+            let shown = value_here
+                .as_ref()
+                .and_then(Data::as_str)
+                .unwrap_or_default()
+                .to_string();
             let asking = RowAsking::Length {
                 row: row.to_string(),
                 title: llamatron_strings::messages::MSG_GATE_PROMPT.to_string(),
@@ -1096,10 +1345,14 @@ impl<'a> Rows<'a> {
     /// A new note made with what every note has: an octave, and no tie, since a tie only holds the note before it.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
         if value(self.pattern, Row::TIE, step).is_some_and(|tie| matches!(tie, Data::Bool(true))) {
-            edit.writes.push((Row::TIE.to_string(), Some(Data::Bool(false))));
+            edit.writes
+                .push((Row::TIE.to_string(), Some(Data::Bool(false))));
         }
         if value(self.pattern, Row::OCTAVE, step).is_none() {
-            edit.writes.push((Row::OCTAVE.to_string(), Some(Data::Whole(self.default_octave as i128))));
+            edit.writes.push((
+                Row::OCTAVE.to_string(),
+                Some(Data::Whole(self.default_octave as i128)),
+            ));
         }
         edit
     }
@@ -1107,7 +1360,8 @@ impl<'a> Rows<'a> {
     /// Turn a row's value on or off: a grab on an empty step gives it a note first, and a keyswitch slot's row adds or takes
     /// its slot from the step's keyswitches.
     fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on = value(self.pattern, row, step).is_some_and(|value| matches!(value, Data::Bool(true)));
+        let on =
+            value(self.pattern, row, step).is_some_and(|value| matches!(value, Data::Bool(true)));
         let mut edit = RowEdit::default();
         if row == Row::GRAB && !on && !self.is_note(step) {
             let note = if self.is_drum() {
@@ -1129,12 +1383,21 @@ impl<'a> Rows<'a> {
         }
         if row == Row::OCTAVE {
             let described = described(Row::OCTAVE);
-            let now = held.as_ref().and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
-            let moved = (now + offset).clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(HIGHEST_OCTAVE));
+            let now = held
+                .as_ref()
+                .and_then(Data::as_whole)
+                .map_or(self.default_octave, |whole| whole as i64);
+            let moved = (now + offset).clamp(
+                described.lowest.unwrap_or(0),
+                described.highest.unwrap_or(HIGHEST_OCTAVE),
+            );
             return RowEdit::write(row, Some(Data::Whole(moved as i128)));
         }
         if row == Row::GATE {
-            return RowEdit::write(row, Some(Data::text(&self.next_gate(held.as_ref(), offset))));
+            return RowEdit::write(
+                row,
+                Some(Data::text(&self.next_gate(held.as_ref(), offset))),
+            );
         }
         if Self::statement_place(row).is_some() {
             return self.nudge_statement(row, step, offset);
@@ -1142,7 +1405,10 @@ impl<'a> Rows<'a> {
         if row == Row::CHORD || row == Row::TENSION || row == Row::CHORD_SCALE {
             let options = chord_options(row);
             let shown = held.as_ref().map(data_text);
-            let place = options.iter().position(|option| option.as_ref().map(data_text) == shown).unwrap_or(0) as i64;
+            let place = options
+                .iter()
+                .position(|option| option.as_ref().map(data_text) == shown)
+                .unwrap_or(0) as i64;
             let moved = (place + offset).clamp(0, options.len() as i64 - 1) as usize;
             return RowEdit::write(row, options[moved].clone());
         }
@@ -1153,23 +1419,37 @@ impl<'a> Rows<'a> {
             choices.extend(described.choices.iter().copied());
             let blank = plain_data(&described.blank);
             let now = held.clone().unwrap_or(blank);
-            let place = choices.iter().position(|choice| plain_data(choice) == now).unwrap_or(0) as i64;
+            let place = choices
+                .iter()
+                .position(|choice| plain_data(choice) == now)
+                .unwrap_or(0) as i64;
             let moved = (place + offset).rem_euclid(choices.len() as i64) as usize;
             let chosen = plain_data(&choices[moved]);
             return RowEdit::write(row, (!chosen.is_null()).then_some(chosen));
         }
         let (lowest, highest) = number_range(row);
-        let now = held.as_ref().and_then(Data::as_whole).map_or(number_default(row), |whole| whole as i64);
-        RowEdit::write(row, Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)))
+        let now = held
+            .as_ref()
+            .and_then(Data::as_whole)
+            .map_or(number_default(row), |whole| whole as i64);
+        RowEdit::write(
+            row,
+            Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)),
+        )
     }
 
     /// Move the degree a step along the scale, stopping at the top or bottom of a known scale and saying so, a degree past the
     /// scale written back within it with its octave moved to match.
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let Some(size) = self.scale_size() else {
-            let now = value(self.pattern, Row::DEGREE, step).and_then(Data::as_whole).map_or(0, |whole| whole as i64);
+            let now = value(self.pattern, Row::DEGREE, step)
+                .and_then(Data::as_whole)
+                .map_or(0, |whole| whole as i64);
             let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
-            return self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::Whole(moved as i128))));
+            return self.with_note(
+                step,
+                RowEdit::write(Row::DEGREE, Some(Data::Whole(moved as i128))),
+            );
         };
         let size = size as i64;
         let mut edit = RowEdit::default();
@@ -1179,10 +1459,16 @@ impl<'a> Rows<'a> {
                 let degree = current + offset;
                 let scale = self.scale.clone().unwrap_or_default();
                 if degree > size {
-                    edit.refusal = Some(named(llamatron_strings::errors::ERR_TOP_OF_SCALE, &[(fill::SCALE, scale.as_str().into())]));
+                    edit.refusal = Some(named(
+                        llamatron_strings::errors::ERR_TOP_OF_SCALE,
+                        &[(fill::SCALE, scale.as_str().into())],
+                    ));
                     size
                 } else if degree < MIN_DEGREE {
-                    edit.refusal = Some(named(llamatron_strings::errors::ERR_BOTTOM_OF_SCALE, &[(fill::SCALE, scale.as_str().into())]));
+                    edit.refusal = Some(named(
+                        llamatron_strings::errors::ERR_BOTTOM_OF_SCALE,
+                        &[(fill::SCALE, scale.as_str().into())],
+                    ));
                     MIN_DEGREE
                 } else {
                     degree
@@ -1194,12 +1480,18 @@ impl<'a> Rows<'a> {
             let now = value(self.pattern, Row::OCTAVE, step)
                 .and_then(Data::as_whole)
                 .map_or(self.default_octave, |whole| whole as i64);
-            edit.writes.push((Row::OCTAVE.to_string(), Some(Data::Whole((now + shift) as i128))));
+            edit.writes.push((
+                Row::OCTAVE.to_string(),
+                Some(Data::Whole((now + shift) as i128)),
+            ));
         }
-        edit.writes.push((Row::DEGREE.to_string(), Some(Data::Whole(degree as i128))));
+        edit.writes
+            .push((Row::DEGREE.to_string(), Some(Data::Whole(degree as i128))));
         let mut filled = self.with_note(step, RowEdit::default());
         // The octave just written stands, where filling in would give a blank one the default.
-        filled.writes.retain(|(row, _)| !(row == Row::OCTAVE && shift != 0));
+        filled
+            .writes
+            .retain(|(row, _)| !(row == Row::OCTAVE && shift != 0));
         edit.writes.extend(filled.writes);
         edit
     }
@@ -1209,16 +1501,34 @@ impl<'a> Rows<'a> {
         let step = self
             .pattern
             .get_written(file_format::SetlistSetting::STEP_SIZE)
-            .or_else(|| self.setlist.get_written(file_format::SetlistSetting::STEP_SIZE))
+            .or_else(|| {
+                self.setlist
+                    .get_written(file_format::SetlistSetting::STEP_SIZE)
+            })
             .and_then(Data::as_str)
             .and_then(|text| Rational::parse(text).ok())
             .unwrap_or_else(|| Rational::new(1, DEFAULT_STEP_DIVISOR));
-        let now = held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
-        let lengths: Vec<Rational> = GATE_LENGTH_CHOICES.iter().filter_map(|length| Rational::parse(length).ok()).collect();
+        let now = held
+            .and_then(Data::as_str)
+            .and_then(|text| Rational::parse(text).ok())
+            .unwrap_or(step);
+        let lengths: Vec<Rational> = GATE_LENGTH_CHOICES
+            .iter()
+            .filter_map(|length| Rational::parse(length).ok())
+            .collect();
         let chosen = if offset > 0 {
-            lengths.iter().find(|length| **length > now).copied().unwrap_or(lengths[lengths.len() - 1])
+            lengths
+                .iter()
+                .find(|length| **length > now)
+                .copied()
+                .unwrap_or(lengths[lengths.len() - 1])
         } else {
-            lengths.iter().rev().find(|length| **length < now).copied().unwrap_or(lengths[0])
+            lengths
+                .iter()
+                .rev()
+                .find(|length| **length < now)
+                .copied()
+                .unwrap_or(lengths[0])
         };
         chosen.to_string()
     }
@@ -1230,15 +1540,28 @@ impl<'a> Rows<'a> {
         };
         let statement = self.whole_statement(kind, step);
         let part = STATEMENT_PART_NAMES[place];
-        let current = statement.as_ref().and_then(|statement| statement.get(part)).cloned();
+        let current = statement
+            .as_ref()
+            .and_then(|statement| statement.get(part))
+            .cloned();
         let choices: Option<Vec<Option<Data>>> = match part {
             file_format::StatementPart::REGISTER => {
                 let mut choices = vec![None];
                 choices.extend(DRAW_NAMES.iter().map(|name| Some(Data::text(name))));
                 Some(choices)
             }
-            file_format::StatementPart::OPERATOR => Some(OPERATORS.iter().map(|each| Some(Data::text(each))).collect()),
-            file_format::StatementPart::COMPARISON => Some(RESULT_COMPARISONS.iter().map(|each| Some(Data::text(each))).collect()),
+            file_format::StatementPart::OPERATOR => Some(
+                OPERATORS
+                    .iter()
+                    .map(|each| Some(Data::text(each)))
+                    .collect(),
+            ),
+            file_format::StatementPart::COMPARISON => Some(
+                RESULT_COMPARISONS
+                    .iter()
+                    .map(|each| Some(Data::text(each)))
+                    .collect(),
+            ),
             _ => None,
         };
         if let Some(choices) = choices {
@@ -1283,19 +1606,30 @@ impl<'a> Rows<'a> {
         let part = STATEMENT_PART_NAMES[place];
         let stored = match (part, statement, chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,
-            (file_format::StatementPart::REGISTER, None, Some(register)) => {
-                Some(crate::forms::statements::new_statement(register.as_str().unwrap_or_default()))
-            }
+            (file_format::StatementPart::REGISTER, None, Some(register)) => Some(
+                crate::forms::statements::new_statement(register.as_str().unwrap_or_default()),
+            ),
             (_, None, _) => return RowEdit::default(),
             (file_format::StatementPart::OPERATOR, Some(statement), Some(operator)) => {
-                Some(crate::forms::statements::with_operator(&statement, operator.as_str().unwrap_or_default()))
+                Some(crate::forms::statements::with_operator(
+                    &statement,
+                    operator.as_str().unwrap_or_default(),
+                ))
             }
             (_, Some(statement), None) => Some(statement),
             (part, Some(statement), Some(value)) => {
-                let operator = statement.get(file_format::StatementPart::OPERATOR).and_then(Data::as_str).unwrap_or_default();
-                if part == file_format::StatementPart::VALUE && DIVIDING_OPERATORS.contains(&operator) && value == Data::Whole(0) {
+                let operator = statement
+                    .get(file_format::StatementPart::OPERATOR)
+                    .and_then(Data::as_str)
+                    .unwrap_or_default();
+                if part == file_format::StatementPart::VALUE
+                    && DIVIDING_OPERATORS.contains(&operator)
+                    && value == Data::Whole(0)
+                {
                     return RowEdit {
-                        refusal: Some(llamatron_strings::errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string()),
+                        refusal: Some(
+                            llamatron_strings::errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string(),
+                        ),
                         ..RowEdit::default()
                     };
                 }
@@ -1323,7 +1657,10 @@ const DRUM_GRAB_NOTE: &str = "C";
 /// A row's lowest and highest number, as its description says.
 fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
-    (described.lowest.unwrap_or(0), described.highest.unwrap_or(MIDI_TOP))
+    (
+        described.lowest.unwrap_or(0),
+        described.highest.unwrap_or(MIDI_TOP),
+    )
 }
 
 /// The number a blank step of a row plays as, where a nudge starts.
@@ -1338,15 +1675,26 @@ fn number_default(row: &str) -> i64 {
 fn chord_options(row: &str) -> Vec<Option<Data>> {
     let mut options = vec![None];
     if row == Row::CHORD {
-        options.extend(
-            CHORD_SYMBOLS
-                .iter()
-                .map(|symbol| Some(symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole))),
-        );
+        options.extend(CHORD_SYMBOLS.iter().map(|symbol| {
+            Some(
+                symbol
+                    .parse::<i128>()
+                    .map_or_else(|_| Data::text(symbol), Data::Whole),
+            )
+        }));
     } else if row == Row::TENSION {
-        options.extend(described(row).choices.iter().map(|tension| Some(Data::List(vec![plain_data(tension)]))));
+        options.extend(
+            described(row)
+                .choices
+                .iter()
+                .map(|tension| Some(Data::List(vec![plain_data(tension)]))),
+        );
     } else {
-        options.extend(crate::generated::tables::SCALE_TYPES_IN_ORDER.iter().map(|kind| Some(Data::text(kind))));
+        options.extend(
+            crate::generated::tables::SCALE_TYPES_IN_ORDER
+                .iter()
+                .map(|kind| Some(Data::text(kind))),
+        );
     }
     options
 }
@@ -1387,7 +1735,8 @@ mod draw_use_tests {
     /// older file's true.
     #[test]
     fn a_use_draws_row_shows_what_each_step_does() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/draw_uses.yml");
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/draw_uses.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let song = setlist.get_song(spec::SONG).expect("the song");
@@ -1409,7 +1758,9 @@ mod draw_use_tests {
         };
         let row = DRAW_NOTE_ROWS[0].1;
         let steps_shown = 4;
-        let shown: Vec<String> = (0..steps_shown).map(|step| rows.cell_text(row, step)).collect();
+        let shown: Vec<String> = (0..steps_shown)
+            .map(|step| rows.cell_text(row, step))
+            .collect();
         let expected = [
             marks::MSG_REGISTER_ADDS,
             marks::MSG_REGISTER_SUBTRACTS,

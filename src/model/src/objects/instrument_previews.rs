@@ -39,7 +39,8 @@ pub fn preview_key(instrument: &str) -> String {
 
 /// The instrument whose preview a key reaches, or None for a pattern's name.
 pub fn preview_instrument(key: &str) -> Option<&str> {
-    key.strip_prefix(PREVIEW_MARK).filter(|_| key != PREVIEW_SCALE_KEY)
+    key.strip_prefix(PREVIEW_MARK)
+        .filter(|_| key != PREVIEW_SCALE_KEY)
 }
 
 /// Whether a pattern's name is a preview's key rather than a pattern of the set's.
@@ -69,18 +70,30 @@ pub fn starting_preview(drum: bool) -> Data {
         // No octave written, so each C plays in the set's default drum octave, the very C the built-in drums play at their
         // own pitch on.
         let degrees = (0..PREVIEW_STEPS)
-            .map(|step| if step % QUARTER_STEPS == 0 { Data::text(PREVIEW_ROOT) } else { Data::Null })
+            .map(|step| {
+                if step % QUARTER_STEPS == 0 {
+                    Data::text(PREVIEW_ROOT)
+                } else {
+                    Data::Null
+                }
+            })
             .collect();
         data.set(PatternSetting::DRUM, Data::Bool(true));
         data.set(Row::DEGREE, Data::List(degrees));
         return data;
     }
-    let degrees = MAJOR_STEPS.iter().map(|step| Data::Whole((step - 1) % STEPS_IN_AN_OCTAVE + 1)).collect();
+    let degrees = MAJOR_STEPS
+        .iter()
+        .map(|step| Data::Whole((step - 1) % STEPS_IN_AN_OCTAVE + 1))
+        .collect();
     let octaves = MAJOR_STEPS
         .iter()
         .map(|step| Data::Whole(PREVIEW_OCTAVE + (step - 1) / STEPS_IN_AN_OCTAVE))
         .collect();
-    data.set(PatternSetting::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
+    data.set(
+        PatternSetting::SCALE_LENGTH,
+        Data::Whole(STEPS_IN_AN_OCTAVE),
+    );
     data.set(Row::DEGREE, Data::List(degrees));
     data.set(Row::OCTAVE, Data::List(octaves));
     data

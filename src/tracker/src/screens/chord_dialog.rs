@@ -105,7 +105,9 @@ pub struct ChordDialog {
 
 /// The scale list's row a scale type is found under: the first category holding it, or the row that borrows none.
 fn row_of_kind(kind: Option<&str>) -> usize {
-    let Some(kind) = kind else { return NOT_BORROWED_ROW };
+    let Some(kind) = kind else {
+        return NOT_BORROWED_ROW;
+    };
     SCALE_CATEGORIES
         .iter()
         .position(|(_, kinds)| kinds.contains(&kind))
@@ -136,9 +138,23 @@ impl ChordDialog {
         let current = offer.current.clone();
         let place_of = |found: Option<usize>| found.unwrap_or(0);
         let places = [
-            place_of(offer.qualities.iter().position(|quality| *quality == current.quality)),
-            place_of(offer.inversions.iter().position(|inversion| *inversion == current.inversion)),
-            place_of(doublings.iter().position(|doubling| *doubling == current.doubling)),
+            place_of(
+                offer
+                    .qualities
+                    .iter()
+                    .position(|quality| *quality == current.quality),
+            ),
+            place_of(
+                offer
+                    .inversions
+                    .iter()
+                    .position(|inversion| *inversion == current.inversion),
+            ),
+            place_of(
+                doublings
+                    .iter()
+                    .position(|doubling| *doubling == current.doubling),
+            ),
             0,
             row_of_kind(current.kind.as_deref()),
         ];
@@ -199,7 +215,11 @@ impl ChordDialog {
 
     /// The keys that work with the cursor in one of the lists.
     fn list_keys(&self, part: usize) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::MOVE).wanting_key(), Self::bind(&Keys::NEXT_LIST)];
+        let mut keys = vec![
+            Self::bind(&Keys::CANCEL),
+            Self::bind(&Keys::MOVE).wanting_key(),
+            Self::bind(&Keys::NEXT_LIST),
+        ];
         if part == SCALE_LIST {
             keys.push(Self::bind(&Keys::OPEN));
             return keys;
@@ -234,16 +254,33 @@ impl ChordDialog {
             return messages::MSG_SCALE_NOT_BORROWED.to_string();
         }
         let (name, kinds) = SCALE_CATEGORIES[row - 1];
-        if let Some(kind) = self.kind.as_deref().filter(|kind| kinds.contains(kind) && row == row_of_kind(Some(kind))) {
+        if let Some(kind) = self
+            .kind
+            .as_deref()
+            .filter(|kind| kinds.contains(kind) && row == row_of_kind(Some(kind)))
+        {
             let chosen = kind_words(kind);
-            let bare = named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, "".into()), (fill::CHOSEN, chosen.as_str().into())]);
-            let room = LIST_WIDTHS[SCALE_LIST].saturating_sub(cursor_mark(false).chars().count() + bare.chars().count());
+            let bare = named(
+                marks::MSG_FLYOUT_CHOSEN,
+                &[
+                    (fill::NAME, "".into()),
+                    (fill::CHOSEN, chosen.as_str().into()),
+                ],
+            );
+            let room = LIST_WIDTHS[SCALE_LIST]
+                .saturating_sub(cursor_mark(false).chars().count() + bare.chars().count());
             if room < SHORTEST_CATEGORY_NAME {
-                return named(marks::MSG_FLYOUT_CHOSEN_ALONE, &[(fill::CHOSEN, chosen.as_str().into())]);
+                return named(
+                    marks::MSG_FLYOUT_CHOSEN_ALONE,
+                    &[(fill::CHOSEN, chosen.as_str().into())],
+                );
             }
             return named(
                 marks::MSG_FLYOUT_CHOSEN,
-                &[(fill::NAME, fit(name, room).trim_end().into()), (fill::CHOSEN, chosen.as_str().into())],
+                &[
+                    (fill::NAME, fit(name, room).trim_end().into()),
+                    (fill::CHOSEN, chosen.as_str().into()),
+                ],
             );
         }
         named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
@@ -252,13 +289,19 @@ impl ChordDialog {
     fn row_text(&self, part: usize, place: usize) -> String {
         match part {
             QUALITY_LIST => self.offer.quality_names[place].clone(),
-            INVERSION_LIST => self.offer.inversions[place].map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| inversion.to_string()),
-            DOUBLE_LIST => self.doublings[place].as_deref().map_or(marks::MSG_NONE_SHOWN.to_string(), |doubling| {
-                labels::MSG_DOUBLINGS
-                    .iter()
-                    .find(|(each, _)| *each == doubling)
-                    .map_or(doubling.to_string(), |(_, said)| said.to_string())
-            }),
+            INVERSION_LIST => self.offer.inversions[place]
+                .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| {
+                    inversion.to_string()
+                }),
+            DOUBLE_LIST => self.doublings[place].as_deref().map_or(
+                marks::MSG_NONE_SHOWN.to_string(),
+                |doubling| {
+                    labels::MSG_DOUBLINGS
+                        .iter()
+                        .find(|(each, _)| *each == doubling)
+                        .map_or(doubling.to_string(), |(_, said)| said.to_string())
+                },
+            ),
             TENSION_LIST => {
                 let tension = TENSIONS[place].0;
                 let mark = if self.picked.iter().any(|each| each == tension) {
@@ -276,10 +319,19 @@ impl ChordDialog {
     /// and blank ones under them so that the lists line up.
     fn list_lines(&self, part: usize) -> Vec<Text> {
         let (count, cursor, width) = (self.count(part), self.places[part], LIST_WIDTHS[part]);
-        let start = cursor.saturating_sub(SHOWN / crate::text::HALVES).min(count.saturating_sub(SHOWN));
+        let start = cursor
+            .saturating_sub(SHOWN / crate::text::HALVES)
+            .min(count.saturating_sub(SHOWN));
         let mut lines: Vec<Text> = (start..(start + SHOWN).min(count))
             .map(|place| {
-                let text = fit(&format!("{}{}", cursor_mark(place == cursor), self.row_text(part, place)), width);
+                let text = fit(
+                    &format!(
+                        "{}{}",
+                        cursor_mark(place == cursor),
+                        self.row_text(part, place)
+                    ),
+                    width,
+                );
                 let bold = place == cursor && part == self.part;
                 Text::styled(&text, if bold { Style::BOLD } else { Style::PLAIN })
             })
@@ -301,8 +353,21 @@ impl ChordDialog {
                 TENSION_LIST => labels::Column::TENSIONS,
                 _ => labels::Column::BORROW_SCALE,
             };
-            let text = fit(&format!("{}{heading}", " ".repeat(cursor_mark(false).chars().count())), LIST_WIDTHS[*part]);
-            line.append(&text, if *part == self.part { Style::BOLD } else { Style::DIM });
+            let text = fit(
+                &format!(
+                    "{}{heading}",
+                    " ".repeat(cursor_mark(false).chars().count())
+                ),
+                LIST_WIDTHS[*part],
+            );
+            line.append(
+                &text,
+                if *part == self.part {
+                    Style::BOLD
+                } else {
+                    Style::DIM
+                },
+            );
             if place < self.parts.len() - 1 {
                 line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
             }
@@ -322,7 +387,12 @@ impl ChordDialog {
 
     /// The keys of the cursor's list, in as many lines as the list with the most keys takes.
     fn legend_lines(&self, width: usize) -> Vec<Text> {
-        let most = self.parts.iter().map(|part| legend(&self.list_keys(*part), width).len()).max().unwrap_or(0);
+        let most = self
+            .parts
+            .iter()
+            .map(|part| legend(&self.list_keys(*part), width).len())
+            .max()
+            .unwrap_or(0);
         filled(legend(&self.list_keys(self.part), width), most)
     }
 
@@ -330,7 +400,11 @@ impl ChordDialog {
     fn wanted_width(&self) -> usize {
         self.parts
             .iter()
-            .map(|part| legend(&self.list_keys(*part), WIDEST).first().map_or(0, Text::cell_len))
+            .map(|part| {
+                legend(&self.list_keys(*part), WIDEST)
+                    .first()
+                    .map_or(0, Text::cell_len)
+            })
             .max()
             .unwrap_or(0)
             + DIALOG_MARGIN
@@ -338,7 +412,14 @@ impl ChordDialog {
 
     /// Whether the console is tall enough for the dialog with the keyboard under its sentences.
     fn has_room_for_keyboard(&self, app: &App, width: usize) -> bool {
-        let without = TITLE_LINES + 1 + SHOWN + 1 + SENTENCE_LINES + 1 + self.legend_lines(width).len() + DIALOG_BORDERS;
+        let without = TITLE_LINES
+            + 1
+            + SHOWN
+            + 1
+            + SENTENCE_LINES
+            + 1
+            + self.legend_lines(width).len()
+            + DIALOG_BORDERS;
         app.screen_height.get() >= without + KEYBOARD_GAP + KEYBOARD_LINES
     }
 
@@ -346,10 +427,14 @@ impl ChordDialog {
     /// keyboard one blank line under the last sentence, the lines left over under it so that the dialog keeps its height.
     fn sentences_and_keyboard(&self, app: &App, width: usize) -> Vec<Text> {
         let keyboard = match &self.offer.keyboard {
-            Some(keyboard) if self.has_room_for_keyboard(app, width) => keyboard(app, &self.choice()),
+            Some(keyboard) if self.has_room_for_keyboard(app, width) => {
+                keyboard(app, &self.choice())
+            }
             _ => None,
         };
-        let Some(keyboard) = keyboard else { return self.sentence_lines(app, width) };
+        let Some(keyboard) = keyboard else {
+            return self.sentence_lines(app, width);
+        };
         let said: Vec<Text> = (self.offer.said)(app, &self.choice())
             .iter()
             .take(SENTENCE_LINES)
@@ -364,7 +449,11 @@ impl ChordDialog {
     }
 
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let columns: Vec<Vec<Text>> = self.parts.iter().map(|part| self.list_lines(*part)).collect();
+        let columns: Vec<Vec<Text>> = self
+            .parts
+            .iter()
+            .map(|part| self.list_lines(*part))
+            .collect();
         let mut lines = vec![self.heading_line()];
         for row in 0..SHOWN {
             let mut line = Text::default();
@@ -387,7 +476,10 @@ impl ChordDialog {
         let row = self.flyout?;
         let (name, kinds) = SCALE_CATEGORIES[row - 1];
         let mut lines = vec![
-            Text::styled(&named(marks::MSG_FLYOUT_TITLE, &[(fill::NAME, name.into())]), Style::BOLD),
+            Text::styled(
+                &named(marks::MSG_FLYOUT_TITLE, &[(fill::NAME, name.into())]),
+                Style::BOLD,
+            ),
             Text::default(),
         ];
         for (place, kind) in kinds.iter().enumerate() {
@@ -436,9 +528,13 @@ impl Page for ChordDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(row) = self.flyout {
-            if item.is(&Keys::CLOSE_FLYOUT) || (item.is(&Keys::MOVE) && key == llamatron_names::keys::LEFT) {
+            if item.is(&Keys::CLOSE_FLYOUT)
+                || (item.is(&Keys::MOVE) && key == llamatron_names::keys::LEFT)
+            {
                 self.flyout = None;
-            } else if item.is(&Keys::MOVE) && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN) {
+            } else if item.is(&Keys::MOVE)
+                && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN)
+            {
                 let last = Self::kinds_of_row(row).len() - 1;
                 self.flyout_place = if key == llamatron_names::keys::UP {
                     self.flyout_place.saturating_sub(1)
@@ -465,15 +561,30 @@ impl Page for ChordDialog {
             return;
         }
         if item.is(&Keys::MOVE) {
-            let place = self.parts.iter().position(|part| *part == self.part).unwrap_or(0);
+            let place = self
+                .parts
+                .iter()
+                .position(|part| *part == self.part)
+                .unwrap_or(0);
             match key {
                 llamatron_names::keys::LEFT => self.part = self.parts[place.saturating_sub(1)],
-                llamatron_names::keys::RIGHT => self.part = self.parts[(place + 1).min(self.parts.len() - 1)],
-                llamatron_names::keys::UP => self.places[self.part] = self.places[self.part].saturating_sub(1),
-                _ => self.places[self.part] = (self.places[self.part] + 1).min(self.count(self.part) - 1),
+                llamatron_names::keys::RIGHT => {
+                    self.part = self.parts[(place + 1).min(self.parts.len() - 1)]
+                }
+                llamatron_names::keys::UP => {
+                    self.places[self.part] = self.places[self.part].saturating_sub(1)
+                }
+                _ => {
+                    self.places[self.part] =
+                        (self.places[self.part] + 1).min(self.count(self.part) - 1)
+                }
             }
         } else if item.is(&Keys::NEXT_LIST) {
-            let place = self.parts.iter().position(|part| *part == self.part).unwrap_or(0);
+            let place = self
+                .parts
+                .iter()
+                .position(|part| *part == self.part)
+                .unwrap_or(0);
             self.part = self.parts[(place + 1) % self.parts.len()];
         } else if item.is(&Keys::FLIP) {
             let tension = TENSIONS[self.places[TENSION_LIST]].0.to_string();
@@ -491,7 +602,11 @@ impl Page for ChordDialog {
             } else {
                 let kinds = Self::kinds_of_row(row);
                 self.flyout = Some(row);
-                self.flyout_place = self.kind.as_deref().and_then(|kind| kinds.iter().position(|each| *each == kind)).unwrap_or(0);
+                self.flyout_place = self
+                    .kind
+                    .as_deref()
+                    .and_then(|kind| kinds.iter().position(|each| *each == kind))
+                    .unwrap_or(0);
             }
         } else if item.is(&Keys::CHOOSE) {
             app.go_back();

@@ -20,7 +20,12 @@ pub const OBJECT_SCENE_TRACKS: &str = file_format::Section::TRACKS;
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
 pub const GENERATORS_WITHOUT_PLUGIN: &str = "generators without a plugin";
 
-const LISTED_SECTIONS: &[&str] = &[Section::SCALES, Section::PATTERNS, Section::GROOVES, Section::INSTRUMENTS];
+const LISTED_SECTIONS: &[&str] = &[
+    Section::SCALES,
+    Section::PATTERNS,
+    Section::GROOVES,
+    Section::INSTRUMENTS,
+];
 
 /// A refusal of the layout, with the section it was found in.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,11 +35,17 @@ pub struct LayoutError {
 }
 
 fn plugin_of_section(section: &str) -> Option<&'static str> {
-    PLUGINS.iter().find(|plugin| plugin.section == section).map(|plugin| plugin.name)
+    PLUGINS
+        .iter()
+        .find(|plugin| plugin.section == section)
+        .map(|plugin| plugin.name)
 }
 
 fn section_of_plugin(name: &str) -> Option<&'static str> {
-    PLUGINS.iter().find(|plugin| plugin.name == name).map(|plugin| plugin.section)
+    PLUGINS
+        .iter()
+        .find(|plugin| plugin.name == name)
+        .map(|plugin| plugin.section)
 }
 
 fn map(pairs: Vec<(Data, Data)>) -> Data {
@@ -99,7 +110,10 @@ pub fn as_file_layout(data: &Data) -> Data {
         } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
         } else if name == Section::SONGS {
-            written.push((key.clone(), named_items(value, FileLayout::NAME, song_in_file)));
+            written.push((
+                key.clone(),
+                named_items(value, FileLayout::NAME, song_in_file),
+            ));
         } else {
             written.push((key.clone(), value.clone()));
         }
@@ -116,7 +130,10 @@ fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
         .unwrap_or(&[])
         .iter()
         .map(|(name, settings)| {
-            let mut pairs = vec![(Data::text(FileLayout::NAME), name.clone()), (Data::text(FileLayout::KIND), Data::text(kind))];
+            let mut pairs = vec![
+                (Data::text(FileLayout::NAME), name.clone()),
+                (Data::text(FileLayout::KIND), Data::text(kind)),
+            ];
             pairs.extend(settings.as_map().unwrap_or(&[]).iter().cloned());
             map(pairs)
         })
@@ -125,7 +142,10 @@ fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
 
 fn chain_item(name: &Data, chain: &Data) -> Data {
     let steps = match chain {
-        Data::Map(_) => chain.get(OBJECT_CHAIN_STEPS).cloned().unwrap_or(Data::List(Vec::new())),
+        Data::Map(_) => chain
+            .get(OBJECT_CHAIN_STEPS)
+            .cloned()
+            .unwrap_or(Data::List(Vec::new())),
         other => other.clone(),
     };
     // Each step is {kind: name}, and the file names the generator alone.
@@ -133,15 +153,26 @@ fn chain_item(name: &Data, chain: &Data) -> Data {
         .as_list()
         .unwrap_or(&[])
         .iter()
-        .filter_map(|step| step.as_map().and_then(|pairs| pairs.first()).map(|(_, name)| name.clone()))
+        .filter_map(|step| {
+            step.as_map()
+                .and_then(|pairs| pairs.first())
+                .map(|(_, name)| name.clone())
+        })
         .collect();
     let mut pairs = vec![
         (Data::text(FileLayout::NAME), name.clone()),
         (Data::text(FileLayout::KIND), Data::text(FileLayout::CHAIN)),
-        (Data::text(FileLayout::GENERATORS), name_references(&Data::List(names))),
+        (
+            Data::text(FileLayout::GENERATORS),
+            name_references(&Data::List(names)),
+        ),
     ];
     if let Data::Map(own) = chain {
-        pairs.extend(own.iter().filter(|(key, _)| key.as_str() != Some(OBJECT_CHAIN_STEPS)).cloned());
+        pairs.extend(
+            own.iter()
+                .filter(|(key, _)| key.as_str() != Some(OBJECT_CHAIN_STEPS))
+                .cloned(),
+        );
     }
     map(pairs)
 }
@@ -162,11 +193,27 @@ fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
 
 fn song_in_file(song: &Data) -> Data {
     let mut written = song.clone();
-    if let Some(tracks) = song.get(Section::TRACKS).filter(|tracks| matches!(tracks, Data::Map(_))) {
-        written.set(Section::TRACKS, named_items(tracks, FileLayout::NAME, references_in_file));
+    if let Some(tracks) = song
+        .get(Section::TRACKS)
+        .filter(|tracks| matches!(tracks, Data::Map(_)))
+    {
+        written.set(
+            Section::TRACKS,
+            named_items(tracks, FileLayout::NAME, references_in_file),
+        );
     }
     if let Some(scenes) = song.get(Section::SCENES) {
-        written.set(Section::SCENES, Data::List(scenes.as_list().unwrap_or(&[]).iter().map(scene_in_file).collect()));
+        written.set(
+            Section::SCENES,
+            Data::List(
+                scenes
+                    .as_list()
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(scene_in_file)
+                    .collect(),
+            ),
+        );
     }
     written
 }
@@ -184,12 +231,21 @@ fn scene_in_file(scene: &Data) -> Data {
 
 fn references_in_file(settings: &Data) -> Data {
     match settings.get(OBJECT_CHAINS) {
-        Some(chains) => with_key_replaced(settings, OBJECT_CHAINS, FileLayout::GENERATORS, name_references(chains)),
+        Some(chains) => with_key_replaced(
+            settings,
+            OBJECT_CHAINS,
+            FileLayout::GENERATORS,
+            name_references(chains),
+        ),
         None => settings.clone(),
     }
 }
 
-fn refusal(section: &str, template: &str, fields: &[(&str, llamatron_strings::Value)]) -> LayoutError {
+fn refusal(
+    section: &str,
+    template: &str,
+    fields: &[(&str, llamatron_strings::Value)],
+) -> LayoutError {
     LayoutError {
         section: section.to_string(),
         problem: InvalidValue::new(named(template, fields)),
@@ -198,7 +254,9 @@ fn refusal(section: &str, template: &str, fields: &[(&str, llamatron_strings::Va
 
 /// A set file's data, in the layout written now, as the objects read it.
 pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
-    let Some(pairs) = data.as_map() else { return Ok(data.clone()) };
+    let Some(pairs) = data.as_map() else {
+        return Ok(data.clone());
+    };
     let mut read: Vec<(Data, Data)> = Vec::new();
     for (key, value) in pairs {
         let name = key.as_str().unwrap_or("");
@@ -223,7 +281,10 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
 }
 
 fn set_in(pairs: &mut Vec<(Data, Data)>, key: String, value: Data) {
-    match pairs.iter_mut().find(|(found, _)| found.as_str() == Some(key.as_str())) {
+    match pairs
+        .iter_mut()
+        .find(|(found, _)| found.as_str() == Some(key.as_str()))
+    {
         Some(pair) => pair.1 = value,
         None => pairs.push((Data::Text(key), value)),
     }
@@ -253,7 +314,11 @@ pub fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, LayoutError
             ));
         };
         if by_name.iter().any(|(found, _)| *found == name) {
-            return Err(refusal(section, errors::ERR_NAMED_TWICE, &[(file_format::FileLayout::NAME, (&name).into())]));
+            return Err(refusal(
+                section,
+                errors::ERR_NAMED_TWICE,
+                &[(file_format::FileLayout::NAME, (&name).into())],
+            ));
         }
         let own: Vec<(Data, Data)> = item
             .as_map()
@@ -273,10 +338,19 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
     let pairs = by_name.as_map().unwrap_or(&[]);
     let mut kinds: Vec<(Data, Data)> = Vec::new();
     for (name, settings) in pairs {
-        let kind = settings.get(FileLayout::KIND).cloned().unwrap_or(Data::Null);
-        let known = kind.as_str().is_some_and(|kind| kind == FileLayout::CHAIN || section_of_plugin(kind).is_some());
+        let kind = settings
+            .get(FileLayout::KIND)
+            .cloned()
+            .unwrap_or(Data::Null);
+        let known = kind
+            .as_str()
+            .is_some_and(|kind| kind == FileLayout::CHAIN || section_of_plugin(kind).is_some());
         if !known && kind.as_str().is_none() {
-            let choices: Vec<&str> = PLUGINS.iter().map(|plugin| plugin.name).chain([FileLayout::CHAIN]).collect();
+            let choices: Vec<&str> = PLUGINS
+                .iter()
+                .map(|plugin| plugin.name)
+                .chain([FileLayout::CHAIN])
+                .collect();
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_NO_SUCH_KIND,
@@ -290,7 +364,10 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
         kinds.push((name.clone(), kind));
     }
     let mut read: Vec<(String, Data)> = Vec::new();
-    let mut add = |section: &str, name: Data, value: Data| match read.iter_mut().find(|(found, _)| found == section) {
+    let mut add = |section: &str, name: Data, value: Data| match read
+        .iter_mut()
+        .find(|(found, _)| found == section)
+    {
         Some((_, Data::Map(items))) => items.push((name, value)),
         _ => read.push((section.to_string(), map(vec![(name, value)]))),
     };
@@ -304,7 +381,11 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .collect();
         let kind = kind.as_str().unwrap_or("");
         if kind == FileLayout::CHAIN {
-            add(Section::CHAINS, name.clone(), chain_of_file(name, &map(own), &kinds)?);
+            add(
+                Section::CHAINS,
+                name.clone(),
+                chain_of_file(name, &map(own), &kinds)?,
+            );
         } else if let Some(section) = section_of_plugin(kind) {
             add(section, name.clone(), map(own));
         } else {
@@ -315,8 +396,15 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
     Ok(read)
 }
 
-fn chain_of_file(name: &Data, settings: &Data, kinds: &[(Data, Data)]) -> Result<Data, LayoutError> {
-    let references = settings.get(FileLayout::GENERATORS).cloned().unwrap_or(Data::List(Vec::new()));
+fn chain_of_file(
+    name: &Data,
+    settings: &Data,
+    kinds: &[(Data, Data)],
+) -> Result<Data, LayoutError> {
+    let references = settings
+        .get(FileLayout::GENERATORS)
+        .cloned()
+        .unwrap_or(Data::List(Vec::new()));
     let mut steps = Vec::new();
     for step in names_of(&references)? {
         let Some((_, kind)) = kinds.iter().find(|(found, _)| *found == step) else {
@@ -330,7 +418,10 @@ fn chain_of_file(name: &Data, settings: &Data, kinds: &[(Data, Data)]) -> Result
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_CHAIN_IN_CHAIN,
-                &[(file_format::FileLayout::NAME, name.into()), (words::STEP, (&step).into())],
+                &[
+                    (file_format::FileLayout::NAME, name.into()),
+                    (words::STEP, (&step).into()),
+                ],
             ));
         }
         steps.push(map(vec![(kind.clone(), step)]));
@@ -359,11 +450,15 @@ fn names_of(references: &Data) -> Result<Vec<Data>, LayoutError> {
             &[(file_format::StatementPart::VALUE, references.into())],
         )
     };
-    let Some(listed) = references.as_list() else { return Err(refused()) };
+    let Some(listed) = references.as_list() else {
+        return Err(refused());
+    };
     let mut names = Vec::new();
     for reference in listed {
         match reference.as_map() {
-            Some([(key, name)]) if key.as_str() == Some(FileLayout::NAME) => names.push(name.clone()),
+            Some([(key, name)]) if key.as_str() == Some(FileLayout::NAME) => {
+                names.push(name.clone())
+            }
             _ => return Err(refused()),
         }
     }
@@ -398,21 +493,36 @@ fn scene_of_file(scene: &Data) -> Result<Data, LayoutError> {
         return Ok(scene.clone());
     }
     let read = references_of_file(scene)?;
-    let Some(clips) = read.get(FileLayout::CLIPS) else { return Ok(read) };
+    let Some(clips) = read.get(FileLayout::CLIPS) else {
+        return Ok(read);
+    };
     let keyed_clips = keyed(clips, FileLayout::CLIPS, FileLayout::TRACK)?;
     let mut each = Vec::new();
     for (track, clip) in keyed_clips.as_map().unwrap_or(&[]) {
         each.push((track.clone(), references_of_file(clip)?));
     }
-    Ok(with_key_replaced(&read, FileLayout::CLIPS, OBJECT_SCENE_TRACKS, map(each)))
+    Ok(with_key_replaced(
+        &read,
+        FileLayout::CLIPS,
+        OBJECT_SCENE_TRACKS,
+        map(each),
+    ))
 }
 
 fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
-    let Some(references) = settings.get(FileLayout::GENERATORS).filter(|_| matches!(settings, Data::Map(_))) else {
+    let Some(references) = settings
+        .get(FileLayout::GENERATORS)
+        .filter(|_| matches!(settings, Data::Map(_)))
+    else {
         return Ok(settings.clone());
     };
     let names = names_of(references)?;
-    Ok(with_key_replaced(settings, FileLayout::GENERATORS, OBJECT_CHAINS, Data::List(names)))
+    Ok(with_key_replaced(
+        settings,
+        FileLayout::GENERATORS,
+        OBJECT_CHAINS,
+        Data::List(names),
+    ))
 }
 
 /// The name of the setting a clip, scene and track keep their chains under.

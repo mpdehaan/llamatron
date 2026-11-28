@@ -20,16 +20,27 @@ pub struct Conversion {
 /// A version's three numbers, or None for text that is not one.
 pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
     let parts: Vec<&str> = text.split('.').collect();
-    let [first, second, build] = parts.as_slice() else { return None };
-    if !parts.iter().all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit())) {
+    let [first, second, build] = parts.as_slice() else {
+        return None;
+    };
+    if !parts
+        .iter()
+        .all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit()))
+    {
         return None;
     }
-    Some((first.parse().ok()?, second.parse().ok()?, build.parse().ok()?))
+    Some((
+        first.parse().ok()?,
+        second.parse().ok()?,
+        build.parse().ok()?,
+    ))
 }
 
 /// The version a file was saved by, if it says.
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
-    data.get(VERSION).and_then(Data::as_str).and_then(version_numbers)
+    data.get(VERSION)
+        .and_then(Data::as_str)
+        .and_then(version_numbers)
 }
 
 /// One breaking change of the layout: the version that first wrote the new layout, and the change itself.
@@ -52,7 +63,8 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
         if !matches!(data, Data::Map(_)) {
             continue;
         }
-        let due = saved_version(&data).is_some_and(|saved| version_numbers(since).is_some_and(|since| saved < since));
+        let due = saved_version(&data)
+            .is_some_and(|saved| version_numbers(since).is_some_and(|since| saved < since));
         if due {
             conversion.moved = true;
             data = change(data);
@@ -65,7 +77,10 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
 fn live_octaves(data: Data) -> Data {
     const OFFSET: i128 = 2;
     let mut moved = data;
-    for name in [SetlistSetting::DEFAULT_OCTAVE, SetlistSetting::DEFAULT_DRUM_OCTAVE] {
+    for name in [
+        SetlistSetting::DEFAULT_OCTAVE,
+        SetlistSetting::DEFAULT_DRUM_OCTAVE,
+    ] {
         if let Some(Data::Whole(octave)) = moved.get(name).cloned() {
             moved.set(name, Data::Whole(octave + OFFSET));
         }

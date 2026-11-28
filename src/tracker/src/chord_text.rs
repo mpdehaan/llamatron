@@ -5,7 +5,9 @@
 //! such as Am, its long name, such as A Minor, and its notes spelled in its scale, such as A C E.
 
 use llamatron_engine::tables::FIXED_CHORDS;
-use llamatron_model::schema::generated::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
+use llamatron_model::schema::generated::file_format::{
+    ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS,
+};
 use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
@@ -23,7 +25,8 @@ const PLACED_SCALE_SIZE: usize = 7;
 const FLAT: &str = file_format::Accidental::FLAT;
 /// How many letters a note above the root stands past it, by its half steps within the octave, and past the octave.
 const LETTER_STEPS_WITHIN_THE_OCTAVE: [usize; 12] = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
-const LETTER_STEPS_PAST_THE_OCTAVE: [(i64, usize); 7] = [(1, 1), (2, 1), (3, 1), (5, 3), (6, 3), (8, 5), (9, 5)];
+const LETTER_STEPS_PAST_THE_OCTAVE: [(i64, usize); 7] =
+    [(1, 1), (2, 1), (3, 1), (5, 3), (6, 3), (8, 5), (9, 5)];
 
 /// A scale a chord is spelled in: its root's name, its kind's name in a file and its shape in half steps.
 #[derive(Clone, Debug)]
@@ -75,7 +78,9 @@ pub fn python_title(text: &str) -> String {
 /// The scale with another kind on the same root, as a chord borrows it, or the scale itself where the kind is none.
 pub fn borrowed(scale: Option<&ChordScale>, kind: Option<&str>) -> Option<ChordScale> {
     match (scale, kind) {
-        (Some(scale), Some(kind)) => ChordScale::new(&scale.root, kind).or_else(|| Some(scale.clone())),
+        (Some(scale), Some(kind)) => {
+            ChordScale::new(&scale.root, kind).or_else(|| Some(scale.clone()))
+        }
         (scale, _) => scale.cloned(),
     }
 }
@@ -86,7 +91,10 @@ pub fn scale_shown(scale: &ChordScale) -> String {
         marks::MSG_SCALE_NAMED,
         &[
             (fill::ROOT, scale.root.as_str().into()),
-            (fill::KIND, python_title(&scale.kind.replace('_', " ")).as_str().into()),
+            (
+                fill::KIND,
+                python_title(&scale.kind.replace('_', " ")).as_str().into(),
+            ),
         ],
     )
 }
@@ -94,7 +102,11 @@ pub fn scale_shown(scale: &ChordScale) -> String {
 /// A degree as a sentence names it, its accidental's mark in front.
 pub fn degree_shown(degree: i64, accidental: Option<&str>) -> String {
     let mark = accidental
-        .and_then(|accidental| marks::MSG_ACCIDENTAL_MARKS.iter().find(|(found, _)| *found == accidental))
+        .and_then(|accidental| {
+            marks::MSG_ACCIDENTAL_MARKS
+                .iter()
+                .find(|(found, _)| *found == accidental)
+        })
         .map_or("", |(_, mark)| mark);
     format!("{mark}{degree}")
 }
@@ -111,7 +123,10 @@ fn semitones(name: &str) -> i64 {
 fn letter_steps(half_steps: i64) -> usize {
     let within = half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE);
     if half_steps > HALF_STEPS_PER_OCTAVE {
-        if let Some((_, steps)) = LETTER_STEPS_PAST_THE_OCTAVE.iter().find(|(found, _)| *found == within) {
+        if let Some((_, steps)) = LETTER_STEPS_PAST_THE_OCTAVE
+            .iter()
+            .find(|(found, _)| *found == within)
+        {
             return *steps;
         }
     }
@@ -123,24 +138,39 @@ fn letter_at(place: usize) -> char {
 }
 
 fn letter_place(name: &str) -> usize {
-    name.chars().next().and_then(|first| LETTERS.find(first)).unwrap_or(0)
+    name.chars()
+        .next()
+        .and_then(|first| LETTERS.find(first))
+        .unwrap_or(0)
 }
 
 fn signs_between(pitch: i64, letter: char) -> i64 {
-    (pitch - semitones(&letter.to_string()) + HALF_OCTAVE).rem_euclid(HALF_STEPS_PER_OCTAVE) - HALF_OCTAVE
+    (pitch - semitones(&letter.to_string()) + HALF_OCTAVE).rem_euclid(HALF_STEPS_PER_OCTAVE)
+        - HALF_OCTAVE
 }
 
 fn with_signs(letter: char, signs: i64) -> String {
     if signs > 0 {
-        format!("{letter}{}", marks::MSG_SHARP_SPELLED.repeat(signs as usize))
+        format!(
+            "{letter}{}",
+            marks::MSG_SHARP_SPELLED.repeat(signs as usize)
+        )
     } else {
-        format!("{letter}{}", marks::MSG_FLAT_SPELLED.repeat((-signs) as usize))
+        format!(
+            "{letter}{}",
+            marks::MSG_FLAT_SPELLED.repeat((-signs) as usize)
+        )
     }
 }
 
 fn pitch_name(pitch: i64, flat: bool) -> String {
     let place = pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize;
-    if flat { FLAT_NAMES[place] } else { SHARP_NAMES[place] }.to_string()
+    if flat {
+        FLAT_NAMES[place]
+    } else {
+        SHARP_NAMES[place]
+    }
+    .to_string()
 }
 
 fn spelled_note(root: &str, half_steps: i64) -> String {
@@ -181,7 +211,10 @@ fn scale_chord_half_steps(scale: Option<&ChordScale>, degree: i64, places: &[i64
     places
         .iter()
         .map(|above| {
-            let (octaves, place) = ((start + above).div_euclid(length), (start + above).rem_euclid(length));
+            let (octaves, place) = (
+                (start + above).div_euclid(length),
+                (start + above).rem_euclid(length),
+            );
             octaves * HALF_STEPS_PER_OCTAVE + shape[place as usize] - shape[start as usize]
         })
         .collect()
@@ -193,7 +226,12 @@ fn fixed(symbol: Option<&str>) -> Option<&'static [i64]> {
         .map(|(_, half_steps)| *half_steps)
 }
 
-fn own_half_steps(scale: Option<&ChordScale>, degree: i64, symbol: Option<&str>, own_degree: Option<i64>) -> Vec<i64> {
+fn own_half_steps(
+    scale: Option<&ChordScale>,
+    degree: i64,
+    symbol: Option<&str>,
+    own_degree: Option<i64>,
+) -> Vec<i64> {
     if let Some(half_steps) = fixed(symbol) {
         return half_steps.to_vec();
     }
@@ -201,12 +239,20 @@ fn own_half_steps(scale: Option<&ChordScale>, degree: i64, symbol: Option<&str>,
     let places: Vec<i64> = SCALE_CHORDS
         .iter()
         .find(|(found, _)| *found == wanted)
-        .map_or(Vec::new(), |(_, places)| places.iter().copied().filter(|place| *place != 0).collect());
+        .map_or(Vec::new(), |(_, places)| {
+            places.iter().copied().filter(|place| *place != 0).collect()
+        });
     scale_chord_half_steps(scale, own_degree.unwrap_or(degree), &places)
 }
 
 /// The half steps a chord's notes stand above its root, its tensions after.
-pub fn chord_half_steps(scale: Option<&ChordScale>, degree: i64, symbol: Option<&str>, tensions: &[String], own_degree: Option<i64>) -> Vec<i64> {
+pub fn chord_half_steps(
+    scale: Option<&ChordScale>,
+    degree: i64,
+    symbol: Option<&str>,
+    tensions: &[String],
+    own_degree: Option<i64>,
+) -> Vec<i64> {
     let mut half_steps = own_half_steps(scale, degree, symbol, own_degree);
     for tension in tensions {
         if let Some((_, added)) = TENSIONS.iter().find(|(found, _)| found == tension) {
@@ -248,7 +294,9 @@ pub fn spelled_chord(
     }
     let added: Vec<&str> = TENSIONS
         .iter()
-        .filter(|(tension, half_steps)| tensions.iter().any(|found| found == tension) && !own.contains(half_steps))
+        .filter(|(tension, half_steps)| {
+            tensions.iter().any(|found| found == tension) && !own.contains(half_steps)
+        })
         .map(|(tension, _)| *tension)
         .collect();
     let shown_tensions = if added.is_empty() {
@@ -256,7 +304,10 @@ pub fn spelled_chord(
     } else {
         named(
             marks::MSG_CHORD_TENSIONS_SHOWN,
-            &[(fill::TENSIONS, added.join(marks::MSG_TENSION_SEPARATOR).as_str().into())],
+            &[(
+                fill::TENSIONS,
+                added.join(marks::MSG_TENSION_SEPARATOR).as_str().into(),
+            )],
         )
     };
     let (suffix, mut long_name) = match symbol_named {
@@ -265,7 +316,10 @@ pub fn spelled_chord(
                 .iter()
                 .find(|(found, _)| *found == symbol)
                 .map_or("", |(_, suffix)| suffix);
-            (suffix.to_string(), format!("{root} {}", first_chord_name(symbol)))
+            (
+                suffix.to_string(),
+                format!("{root} {}", first_chord_name(symbol)),
+            )
         }
         None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.clone()),
     };
@@ -327,7 +381,8 @@ impl ChordInWords {
             return vec![messages::MSG_CHORD_NO_SCALE_KNOWN.to_string()];
         };
         let degree = degree_shown(self.degree, self.accidental.as_deref());
-        let drawn_from = borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
+        let drawn_from =
+            borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
         let doubled: Vec<String> = self
             .doubling
             .iter()
@@ -336,7 +391,10 @@ impl ChordInWords {
                     .iter()
                     .find(|(each, _)| each == doubling)
                     .map_or("", |(_, said)| *said);
-                named(messages::MSG_DOUBLED_SENTENCE, &[(fill::DOUBLED, said.into())])
+                named(
+                    messages::MSG_DOUBLED_SENTENCE,
+                    &[(fill::DOUBLED, said.into())],
+                )
             })
             .collect();
         let shown = scale_shown(&drawn_from);
@@ -370,7 +428,10 @@ impl ChordInWords {
                 ],
             ));
         }
-        lines.push(named(messages::MSG_CHORD_NOTES, &[(fill::NOTES, self.notes().as_str().into())]));
+        lines.push(named(
+            messages::MSG_CHORD_NOTES,
+            &[(fill::NOTES, self.notes().as_str().into())],
+        ));
         lines.extend(doubled);
         lines
     }
@@ -404,23 +465,36 @@ impl ChordInWords {
         if self.is_one_note() {
             return self.name();
         }
-        self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
+        self.spelled(self.kind.as_deref())
+            .notes
+            .join(marks::MSG_NOTES_SEPARATOR)
     }
 
     /// What the status line says of the chord at rest, where, or nothing for one note or a scale that isn't known.
     pub fn resting(&self, place: &str) -> String {
-        let Some(scale) = &self.scale else { return String::new() };
+        let Some(scale) = &self.scale else {
+            return String::new();
+        };
         if self.is_one_note() {
             return String::new();
         }
-        let drawn_from = borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
+        let drawn_from =
+            borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
         let mut text = named(
             messages::MSG_CHORD_RESTING,
             &[
                 (fill::WHERE, place.into()),
                 (fill::SCALE, scale_shown(&drawn_from).as_str().into()),
-                (fill::DEGREE, degree_shown(self.degree, self.accidental.as_deref()).as_str().into()),
-                (fill::NAME, self.spelled(self.kind.as_deref()).long_name.as_str().into()),
+                (
+                    fill::DEGREE,
+                    degree_shown(self.degree, self.accidental.as_deref())
+                        .as_str()
+                        .into(),
+                ),
+                (
+                    fill::NAME,
+                    self.spelled(self.kind.as_deref()).long_name.as_str().into(),
+                ),
                 (fill::NOTES, self.notes().as_str().into()),
             ],
         );

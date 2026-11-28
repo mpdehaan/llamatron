@@ -164,7 +164,9 @@ pub mod Page {
         name: "Ctrl+Z",
         what: "UNDO",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[&BACK];
     pub static IN_LEGEND: &[&Binding] = &[&BACK];
     pub static CLASS: KeyClass = KeyClass {
@@ -277,7 +279,9 @@ pub mod MainPage {
         name: "W",
         what: "Wizard",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &FILE,
         &SONGS,
@@ -402,9 +406,11 @@ pub mod ListPage {
     };
     pub static SEARCH_TYPE: Binding = Binding {
         keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2",
-            "3", "4", "5", "6", "7", "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", ":", ";", "<", "=", ">", "?", "@",
-            "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~", "space",
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
+            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
+            "space",
         ]),
         name: "A-Z 0-9",
         what: "search",
@@ -421,7 +427,9 @@ pub mod ListPage {
         what: "sort",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -461,7 +469,13 @@ pub mod ListPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ListPage",
         in_help: IN_HELP,
@@ -499,7 +513,9 @@ pub mod NamedListPage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -539,7 +555,13 @@ pub mod NamedListPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "NamedListPage",
         in_help: IN_HELP,
@@ -587,7 +609,9 @@ pub mod SongsPage {
     pub use super::ListPage::SORT;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -629,7 +653,13 @@ pub mod SongsPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "SongsPage",
         in_help: IN_HELP,
@@ -723,7 +753,9 @@ pub mod PatternsPage {
         name: "Bksp",
         what: "ungroup",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SEARCH_CANCEL,
@@ -773,7 +805,13 @@ pub mod PatternsPage {
         &INTO_TAB,
         &TAB_PAGES,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternsPage",
         in_help: IN_HELP,
@@ -811,7 +849,9 @@ pub mod ScalesPage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -851,7 +891,13 @@ pub mod ScalesPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ScalesPage",
         in_help: IN_HELP,
@@ -889,7 +935,9 @@ pub mod GeneratorsPage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SEARCH_CANCEL,
@@ -921,7 +969,13 @@ pub mod GeneratorsPage {
         &COPY,
         &DELETE,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GeneratorsPage",
         in_help: IN_HELP,
@@ -964,7 +1018,9 @@ pub mod OpenPage {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SEARCH_CANCEL,
@@ -986,7 +1042,13 @@ pub mod OpenPage {
         &SEARCH_KEEP,
         &OPEN,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "OpenPage",
         in_help: IN_HELP,
@@ -1024,7 +1086,9 @@ pub mod InstrumentsPage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -1064,7 +1128,13 @@ pub mod InstrumentsPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "InstrumentsPage",
         in_help: IN_HELP,
@@ -1107,7 +1177,9 @@ pub mod GroovesPage {
         name: "ENTER",
         what: "view",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -1149,7 +1221,13 @@ pub mod GroovesPage {
         &MOVE,
         &SORT,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GroovesPage",
         in_help: IN_HELP,
@@ -1201,7 +1279,9 @@ pub mod ChainEditor {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -1239,7 +1319,13 @@ pub mod ChainEditor {
         &MOVE,
         &RENAME,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ChainEditor",
         in_help: IN_HELP,
@@ -1282,7 +1368,9 @@ pub mod GeneratorListPage {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -1314,7 +1402,13 @@ pub mod GeneratorListPage {
         &REMOVE,
         &MOVE,
     ];
-    pub static SEARCHING: &[&Binding] = &[&SEARCH_CANCEL, &SEARCH_TYPE, &SEARCH_ERASE, &SEARCH_COMPLETE, &SEARCH_KEEP];
+    pub static SEARCHING: &[&Binding] = &[
+        &SEARCH_CANCEL,
+        &SEARCH_TYPE,
+        &SEARCH_ERASE,
+        &SEARCH_COMPLETE,
+        &SEARCH_KEEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GeneratorListPage",
         in_help: IN_HELP,
@@ -1422,7 +1516,9 @@ pub mod FieldPage {
         what: "to tabs",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -1595,7 +1691,9 @@ pub mod WizardPage {
         name: "↑",
         what: "to list",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &CLOSE,
         &TO_TREE,
@@ -1704,7 +1802,9 @@ pub mod FilePage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -1775,7 +1875,9 @@ pub mod SongPage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -1846,7 +1948,9 @@ pub mod ScalePage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -1932,7 +2036,9 @@ pub mod DrawsPage {
         what: "type",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -1996,7 +2102,9 @@ pub mod ScenePage {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -2105,7 +2213,9 @@ pub mod ClipPage {
     pub use super::FieldPage::TOGGLE;
     pub use super::FieldPage::TO_TABS;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &DROP,
@@ -2190,7 +2300,9 @@ pub mod TrackEditor {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -2276,7 +2388,9 @@ pub mod InstrumentEditor {
     pub use super::FieldPage::TOGGLE;
     pub use super::FieldPage::TO_TABS;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -2365,7 +2479,9 @@ pub mod PluginEditor {
     pub use super::FieldPage::TOGGLE;
     pub use super::FieldPage::TO_TABS;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &SELECT,
@@ -2473,7 +2589,9 @@ pub mod NotesPage {
         what: "back to the text",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &CANCEL,
@@ -2522,7 +2640,9 @@ pub mod StepEditor {
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
     use super::*;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[&BACK];
     pub static IN_LEGEND: &[&Binding] = &[&BACK];
     pub static CLASS: KeyClass = KeyClass {
@@ -2565,7 +2685,9 @@ pub mod OneRowEditor {
         what: "type",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE];
     pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE];
     pub static CLASS: KeyClass = KeyClass {
@@ -2612,9 +2734,31 @@ pub mod OffsetsEditor {
     };
     pub use super::OneRowEditor::TYPE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
-    pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE, &SILENT, &PLAY, &INSERT_STEP, &REMOVE_STEP];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE, &SILENT, &PLAY, &INSERT_STEP, &REMOVE_STEP];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
+    pub static IN_HELP: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &TYPE,
+        &SILENT,
+        &PLAY,
+        &INSERT_STEP,
+        &REMOVE_STEP,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &TYPE,
+        &SILENT,
+        &PLAY,
+        &INSERT_STEP,
+        &REMOVE_STEP,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "OffsetsEditor",
         in_help: IN_HELP,
@@ -2690,7 +2834,9 @@ pub mod ChordsEditor {
         what: "type",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &MOVE,
@@ -2759,7 +2905,9 @@ pub mod StepRowEditor {
         what: "toggle",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &TOGGLE, &INSERT_STEP, &REMOVE_STEP];
     pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &TOGGLE, &INSERT_STEP, &REMOVE_STEP];
     pub static CLASS: KeyClass = KeyClass {
@@ -2822,9 +2970,31 @@ pub mod GuitarBarEditor {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
-    pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &ACCENT, &INSERT_CELL, &REMOVE_CELL, &CELL_LENGTH, &READY_BARS];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &ACCENT, &INSERT_CELL, &REMOVE_CELL, &CELL_LENGTH, &READY_BARS];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
+    pub static IN_HELP: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &ACCENT,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &CELL_LENGTH,
+        &READY_BARS,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &ACCENT,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &CELL_LENGTH,
+        &READY_BARS,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GuitarBarEditor",
         in_help: IN_HELP,
@@ -2869,9 +3039,31 @@ pub mod GrooveEditor {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
-    pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE, &INSERT_CELL, &REMOVE_CELL, &CELL_LENGTH, &RENAME];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &LESS, &MORE, &TYPE, &INSERT_CELL, &REMOVE_CELL, &CELL_LENGTH, &RENAME];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
+    pub static IN_HELP: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &TYPE,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &CELL_LENGTH,
+        &RENAME,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &BACK,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &TYPE,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &CELL_LENGTH,
+        &RENAME,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GrooveEditor",
         in_help: IN_HELP,
@@ -2985,12 +3177,18 @@ pub mod ArrangePage {
         what: "move",
     };
     pub static INSET_SCROLL: Binding = Binding {
-        keys: Keys::Steps { back: &["["], forward: &["]"] },
+        keys: Keys::Steps {
+            back: &["["],
+            forward: &["]"],
+        },
         name: "[/]",
         what: "scroll tracks",
     };
     pub static INSET_ZOOM: Binding = Binding {
-        keys: Keys::Steps { back: &["-"], forward: &["="] },
+        keys: Keys::Steps {
+            back: &["-"],
+            forward: &["="],
+        },
         name: "-/=",
         what: "zoom",
     };
@@ -3105,7 +3303,10 @@ pub mod ArrangePage {
     };
     pub use super::Page::SILENCE;
     pub static STEP_VISUALIZER: Binding = Binding {
-        keys: Keys::Steps { back: &["["], forward: &["]"] },
+        keys: Keys::Steps {
+            back: &["["],
+            forward: &["]"],
+        },
         name: "[/]",
         what: "mode",
     };
@@ -3145,7 +3346,9 @@ pub mod ArrangePage {
         name: "Z",
         what: "visualizer",
     };
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[
         &BACK,
         &TO_CLIPS,
@@ -3312,9 +3515,30 @@ pub mod PatternEditor {
         what: "to piano roll",
     };
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
-    pub static IN_HELP: &[&Binding] = &[&BACK, &TO_ROLL, &TO_EDITOR, &RESIZE, &MUNGE, &RECONFIGURE, &LISTEN, &STOP_LISTENING, &RENAME];
-    pub static IN_LEGEND: &[&Binding] = &[&BACK, &TO_ROLL, &TO_EDITOR, &RESIZE, &MUNGE, &RECONFIGURE, &LISTEN, &STOP_LISTENING];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
+    pub static IN_HELP: &[&Binding] = &[
+        &BACK,
+        &TO_ROLL,
+        &TO_EDITOR,
+        &RESIZE,
+        &MUNGE,
+        &RECONFIGURE,
+        &LISTEN,
+        &STOP_LISTENING,
+        &RENAME,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &BACK,
+        &TO_ROLL,
+        &TO_EDITOR,
+        &RESIZE,
+        &MUNGE,
+        &RECONFIGURE,
+        &LISTEN,
+        &STOP_LISTENING,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PatternEditor",
         in_help: IN_HELP,
@@ -3445,7 +3669,17 @@ pub mod PianoRoll {
         &GRAB,
         &ENTRY_SIZE,
     ];
-    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &PLACE, &CHORD, &KEYSWITCH, &SHORTER, &LONGER, &ACCIDENTAL, &ERASE, &ENTRY_SIZE];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &MOVE,
+        &PLACE,
+        &CHORD,
+        &KEYSWITCH,
+        &SHORTER,
+        &LONGER,
+        &ACCIDENTAL,
+        &ERASE,
+        &ENTRY_SIZE,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "PianoRoll",
         in_help: IN_HELP,
@@ -4145,8 +4379,26 @@ pub mod ImportDialog {
         name: "Space/ENTER",
         what: "toggle",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &RENAME, &PRESS];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &RENAME, &PRESS];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &RENAME,
+        &PRESS,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &RENAME,
+        &PRESS,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ImportDialog",
         in_help: IN_HELP,
@@ -4193,8 +4445,26 @@ pub mod NewPatternDialog {
         name: "Space/ENTER",
         what: "toggle",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &OK, &PRESS];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &OK, &PRESS];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &OK,
+        &PRESS,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &OK,
+        &PRESS,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "NewPatternDialog",
         in_help: IN_HELP,
@@ -4241,8 +4511,26 @@ pub mod NewRiffDialog {
         name: "ENTER",
         what: "write riff",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &WRITE, &PRESS];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &WRITE, &PRESS];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &WRITE,
+        &PRESS,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &SELECT,
+        &CHOOSE_BUTTON,
+        &LESS,
+        &MORE,
+        &TOGGLE,
+        &WRITE,
+        &PRESS,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "NewRiffDialog",
         in_help: IN_HELP,
@@ -4304,9 +4592,11 @@ pub mod ChoiceDialog {
     };
     pub static SEARCH: Binding = Binding {
         keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2",
-            "3", "4", "5", "6", "7", "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", ":", ";", "<", "=", ">", "?", "@",
-            "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~", "space",
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
+            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
+            "space",
         ]),
         name: "A-Z 0-9",
         what: "search",
@@ -4363,7 +4653,9 @@ pub mod PdfExportPage {
     pub use super::Page::SAVE;
     pub use super::Page::SILENCE;
     pub use super::Page::UNDO;
-    pub static EVERYWHERE: &[&Binding] = &[&SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW];
+    pub static EVERYWHERE: &[&Binding] = &[
+        &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
+    ];
     pub static IN_HELP: &[&Binding] = &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART];
     pub static IN_LEGEND: &[&Binding] = &[&BACK, &MOVE, &CHOOSE, &LESS, &MORE, &PICK, &NEXT_PART];
     pub static CLASS: KeyClass = KeyClass {
@@ -4392,8 +4684,26 @@ pub mod ExportDialog {
     };
     pub use super::ChoiceDialog::MOVE;
     pub use super::ChoiceDialog::SEARCH;
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &CHOOSE, &EXPORT, &SEARCH, &ERASE, &COMPLETE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &CHOOSE, &EXPORT, &SEARCH, &ERASE, &COMPLETE];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &CLOSE_FLYOUT,
+        &MOVE,
+        &CHOOSE,
+        &EXPORT,
+        &SEARCH,
+        &ERASE,
+        &COMPLETE,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &CLOSE_FLYOUT,
+        &MOVE,
+        &CHOOSE,
+        &EXPORT,
+        &SEARCH,
+        &ERASE,
+        &COMPLETE,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ExportDialog",
         in_help: IN_HELP,
@@ -4430,15 +4740,38 @@ pub mod GroupedChoiceDialog {
     pub use super::ChoiceDialog::SEARCH;
     pub static START_SEARCH: Binding = Binding {
         keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2",
-            "3", "4", "5", "6", "7", "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", ":", ";", "<", "=", ">", "?", "@",
-            "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
+            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
         ]),
         name: "A-Z 0-9",
         what: "search",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &OPEN, &CLOSE, &CHOOSE, &HEADING, &START_SEARCH, &SEARCH, &ERASE, &COMPLETE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &OPEN, &CLOSE, &CHOOSE, &HEADING, &START_SEARCH, &SEARCH, &ERASE, &COMPLETE];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &MOVE,
+        &OPEN,
+        &CLOSE,
+        &CHOOSE,
+        &HEADING,
+        &START_SEARCH,
+        &SEARCH,
+        &ERASE,
+        &COMPLETE,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &MOVE,
+        &OPEN,
+        &CLOSE,
+        &CHOOSE,
+        &HEADING,
+        &START_SEARCH,
+        &SEARCH,
+        &ERASE,
+        &COMPLETE,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "GroupedChoiceDialog",
         in_help: IN_HELP,
@@ -4522,15 +4855,20 @@ pub mod SoundDialog {
     };
     pub static TYPE: Binding = Binding {
         keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2",
-            "3", "4", "5", "6", "7", "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", ":", ";", "<", "=", ">", "?", "@",
-            "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~", "space",
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
+            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
+            "space",
         ]),
         name: "A-Z 0-9",
         what: "search",
     };
     pub static TYPE_NOTE: Binding = Binding {
-        keys: Keys::Many(&["a", "b", "c", "d", "e", "f", "g", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "#"]),
+        keys: Keys::Many(&[
+            "a", "b", "c", "d", "e", "f", "g", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+            "#",
+        ]),
         name: "A-G",
         what: "type a note",
     };
@@ -4747,8 +5085,26 @@ pub mod RowDialog {
         name: "Bksp",
         what: "usual row",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &LESS, &MORE, &INSERT_CELL, &REMOVE_CELL, &USUAL, &DONE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &LESS, &MORE, &INSERT_CELL, &REMOVE_CELL, &USUAL, &DONE];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &USUAL,
+        &DONE,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &MOVE,
+        &LESS,
+        &MORE,
+        &INSERT_CELL,
+        &REMOVE_CELL,
+        &USUAL,
+        &DONE,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "RowDialog",
         in_help: IN_HELP,
@@ -4811,8 +5167,24 @@ pub mod ChordDialog {
         name: "Space/ENTER",
         what: "open",
     };
-    pub static IN_HELP: &[&Binding] = &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &NEXT_LIST, &FLIP, &OPEN, &CHOOSE];
-    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &NEXT_LIST, &FLIP, &OPEN, &CHOOSE];
+    pub static IN_HELP: &[&Binding] = &[
+        &CANCEL,
+        &CLOSE_FLYOUT,
+        &MOVE,
+        &NEXT_LIST,
+        &FLIP,
+        &OPEN,
+        &CHOOSE,
+    ];
+    pub static IN_LEGEND: &[&Binding] = &[
+        &CANCEL,
+        &CLOSE_FLYOUT,
+        &MOVE,
+        &NEXT_LIST,
+        &FLIP,
+        &OPEN,
+        &CHOOSE,
+    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "ChordDialog",
         in_help: IN_HELP,

@@ -89,7 +89,9 @@ impl FrameClock {
     /// The seconds since the frame before this one, none for the first and never more than LONGEST_FRAME_SECONDS, taking
     /// now as the last frame's moment: a frame that comes late moves the picture on as one long frame would and no further.
     pub fn seconds_since_last_frame(&mut self, now: f64) -> f64 {
-        let seconds = self.last.map_or(0.0, |last| (now - last).clamp(0.0, LONGEST_FRAME_SECONDS));
+        let seconds = self
+            .last
+            .map_or(0.0, |last| (now - last).clamp(0.0, LONGEST_FRAME_SECONDS));
         self.last = Some(now);
         seconds
     }
@@ -112,7 +114,13 @@ pub trait Mode {
 }
 
 /// The modes built so far, by their names in a set file.
-const BUILT: [&str; 5] = [lava_lamp::OPTION, piano_roll::OPTION, spectrum::OPTION, plasma::OPTION, cycle::OPTION];
+const BUILT: [&str; 5] = [
+    lava_lamp::OPTION,
+    piano_roll::OPTION,
+    spectrum::OPTION,
+    plasma::OPTION,
+    cycle::OPTION,
+];
 
 /// The modes built so far, by their names in a set file, in the order the visualizer key steps through them, the mode of
 /// modes last.
@@ -183,7 +191,10 @@ mod tests {
                 lines = mode.frame(width, height, frame as f64 * frame_seconds, &two_notes());
             }
             assert_eq!(lines.len(), height, "{option}");
-            assert!(lines.iter().all(|line| line.cell_len() == width), "{option}");
+            assert!(
+                lines.iter().all(|line| line.cell_len() == width),
+                "{option}"
+            );
         }
     }
 
@@ -193,16 +204,26 @@ mod tests {
     /// On Arrange, Z shows the first mode, Z again the next, and ESC brings the clips back.
     #[test]
     fn the_visualizer_key_steps_through_the_modes_and_esc_brings_the_clips_back() {
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(REAL_TIME_SET).expect("the scenario's set is valid");
+        let setlist = llamatron_model::objects::setlist::Setlist::read_text(REAL_TIME_SET)
+            .expect("the scenario's set is valid");
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.press(first_key(&MainKeys::ARRANGE));
         let shown = ported_modes();
-        let shows_visualizer = |tracker: &Tracker| tracker.top().keys(&tracker.app).iter().any(|key| key.is(&ArrangeKeys::TO_CLIPS));
+        let shows_visualizer = |tracker: &Tracker| {
+            tracker
+                .top()
+                .keys(&tracker.app)
+                .iter()
+                .any(|key| key.is(&ArrangeKeys::TO_CLIPS))
+        };
         tracker.press(first_key(&ArrangeKeys::VISUALIZER));
         assert!(shows_visualizer(&tracker), "the first mode shows");
         let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
         let first = crate::settings::mode_name(shown[0]);
-        assert!(screen.iter().any(|line| line.text().contains(&first)), "its name shows");
+        assert!(
+            screen.iter().any(|line| line.text().contains(&first)),
+            "its name shows"
+        );
         tracker.press(first_key(&ArrangeKeys::TO_CLIPS));
         assert!(!shows_visualizer(&tracker), "the clips are back");
     }

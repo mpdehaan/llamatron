@@ -12,7 +12,8 @@ use crate::objects::song::{ClipSlot, Scene, Song, Track};
 use crate::schema::checking::{time_signature, written_length};
 use crate::schema::generated::defaults;
 use crate::schema::generated::file_format::{
-    ClipSlotSetting, InstrumentKind, InstrumentSetting, PatternSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+    ClipSlotSetting, InstrumentKind, InstrumentSetting, PatternSetting, SceneSetting, Section,
+    SetlistSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use crate::schema::generated::limits::{MAX_PAN, MAX_STEP_SIZE, MIN_STEPS};
 use crate::values::note::Note;
@@ -45,7 +46,10 @@ fn truthy(value: Option<&Data>) -> bool {
 
 impl Setlist {
     pub fn song_names(&self) -> Vec<&str> {
-        self.items(Section::SONGS).iter().map(|(name, _)| name.as_str()).collect()
+        self.items(Section::SONGS)
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 
     pub fn get_song(&self, name: &str) -> Option<&Song> {
@@ -89,12 +93,15 @@ impl Setlist {
             .get_written(SetlistSetting::STEP_SIZE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
-        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128)).unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
+        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
+            .unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn get_pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern.get_step_size().unwrap_or_else(|| self.get_step_size())
+        pattern
+            .get_step_size()
+            .unwrap_or_else(|| self.get_step_size())
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
@@ -107,21 +114,32 @@ impl Setlist {
     }
 
     pub fn get_default_drum_octave(&self) -> i64 {
-        whole(self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)).unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
+        whole(self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE))
+            .unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
     }
 }
 
 impl NamedScale {
     pub fn get_scale_type(&self) -> Option<ScaleType> {
-        ScaleType::named(&self.get_kind().python_str().trim().to_uppercase().replace(' ', "_"))
+        ScaleType::named(
+            &self
+                .get_kind()
+                .python_str()
+                .trim()
+                .to_uppercase()
+                .replace(' ', "_"),
+        )
     }
 
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
         let root = Note::new(&self.get_root().python_str(), octave, None, None, false)?;
-        let kind = self
-            .get_scale_type()
-            .ok_or_else(|| ValueError(format!("no scale type called {}", self.get_kind().python_str())))?;
+        let kind = self.get_scale_type().ok_or_else(|| {
+            ValueError(format!(
+                "no scale type called {}",
+                self.get_kind().python_str()
+            ))
+        })?;
         Ok(Scale::new(root, kind))
     }
 }
@@ -165,7 +183,9 @@ impl Song {
             .get_written(SongSetting::TIME_SIGNATURE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
-        time_signature(&written).unwrap_or_else(|_| TimeSignature::new(COMMON_TIME, COMMON_TIME).expect("4/4 is a time signature"))
+        time_signature(&written).unwrap_or_else(|_| {
+            TimeSignature::new(COMMON_TIME, COMMON_TIME).expect("4/4 is a time signature")
+        })
     }
 
     pub fn get_scale_name(&self) -> Option<String> {
@@ -173,11 +193,17 @@ impl Song {
     }
 
     pub fn get_track(&self, name: &str) -> Option<&Track> {
-        self.tracks().iter().find(|(found, _)| found == name).map(|(_, track)| track)
+        self.tracks()
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, track)| track)
     }
 
     pub fn get_track_names(&self) -> Vec<&str> {
-        self.tracks().iter().map(|(name, _)| name.as_str()).collect()
+        self.tracks()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 }
 
@@ -195,11 +221,17 @@ impl Scene {
     }
 
     pub fn get_clip_slot(&self, track: &str) -> Option<&ClipSlot> {
-        self.clip_slots().iter().find(|(found, _)| found == track).map(|(_, clip)| clip)
+        self.clip_slots()
+            .iter()
+            .find(|(found, _)| found == track)
+            .map(|(_, clip)| clip)
     }
 
     pub fn get_track_names(&self) -> Vec<&str> {
-        self.clip_slots().iter().map(|(name, _)| name.as_str()).collect()
+        self.clip_slots()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 
     pub fn every_clip_loops(&self) -> bool {
@@ -218,12 +250,17 @@ impl ClipSlot {
     }
 
     pub fn get_pattern_name(&self) -> String {
-        self.get_pattern_names().into_iter().next().unwrap_or_default()
+        self.get_pattern_names()
+            .into_iter()
+            .next()
+            .unwrap_or_default()
     }
 
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
     pub fn get_display_name(&self) -> String {
-        if let Some(name) = text(self.get_written(ClipSlotSetting::NAME)).filter(|name| !name.is_empty()) {
+        if let Some(name) =
+            text(self.get_written(ClipSlotSetting::NAME)).filter(|name| !name.is_empty())
+        {
             return name;
         }
         let names = self.get_pattern_names();
@@ -287,7 +324,8 @@ impl Instrument {
     }
 
     pub fn get_accent(&self) -> i64 {
-        whole(self.get_written(InstrumentSetting::ACCENT)).unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT)
+        whole(self.get_written(InstrumentSetting::ACCENT))
+            .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT)
     }
 
     /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
@@ -303,20 +341,29 @@ impl Instrument {
 
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
-        let Some(slots) = self.get_written(InstrumentSetting::KEYSWITCHES).and_then(Data::as_list) else {
+        let Some(slots) = self
+            .get_written(InstrumentSetting::KEYSWITCHES)
+            .and_then(Data::as_list)
+        else {
             return Vec::new();
         };
-        slots.iter().map(|slot| whole(slot.get(KEYSWITCH_NOTE))).collect()
+        slots
+            .iter()
+            .map(|slot| whole(slot.get(KEYSWITCH_NOTE)))
+            .collect()
     }
 
     /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
     pub fn keyswitch_lead(&self) -> i64 {
-        whole(self.get_written(InstrumentSetting::KEYSWITCH_LEAD)).unwrap_or(defaults::DEFAULT_KEYSWITCH_LEAD)
+        whole(self.get_written(InstrumentSetting::KEYSWITCH_LEAD))
+            .unwrap_or(defaults::DEFAULT_KEYSWITCH_LEAD)
     }
 
     /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
     pub fn get_kind(&self) -> &str {
-        self.get_written(InstrumentSetting::KIND).and_then(Data::as_str).unwrap_or(InstrumentKind::MIDI)
+        self.get_written(InstrumentSetting::KIND)
+            .and_then(Data::as_str)
+            .unwrap_or(InstrumentKind::MIDI)
     }
 
     /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
@@ -325,12 +372,15 @@ impl Instrument {
         if self.get_kind() != InstrumentKind::MIDI {
             return None;
         }
-        self.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str)
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
     }
 
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
-        self.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str) == Some(FLUIDSYNTH_DEVICE)
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+            == Some(FLUIDSYNTH_DEVICE)
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
@@ -359,10 +409,16 @@ impl Song {
     /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
     /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
     pub fn plays_in_real_time(&self, setlist: &Setlist) -> bool {
-        self.get_track_names().iter().filter_map(|name| self.get_track(name)).any(|track| {
-            self.instrument_of(track, setlist)
-                .is_some_and(|instrument| instrument.get_kind() == InstrumentKind::BUILT_IN || instrument.played_device().is_some())
-        })
+        self.get_track_names()
+            .iter()
+            .filter_map(|name| self.get_track(name))
+            .any(|track| {
+                self.instrument_of(track, setlist)
+                    .is_some_and(|instrument| {
+                        instrument.get_kind() == InstrumentKind::BUILT_IN
+                            || instrument.played_device().is_some()
+                    })
+            })
     }
 
     /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
@@ -397,7 +453,10 @@ mod tests {
     fn piano(pan: Option<i64>) -> Instrument {
         let (name, device) = ("piano", "FluidSynth");
         let mut pairs = vec![
-            (Data::text(crate::schema::generated::file_format::FileLayout::NAME), Data::text(name)),
+            (
+                Data::text(crate::schema::generated::file_format::FileLayout::NAME),
+                Data::text(name),
+            ),
             (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
         ];
         if let Some(pan) = pan {

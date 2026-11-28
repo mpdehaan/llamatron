@@ -50,7 +50,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (spec::GLIDE, Preset::Whole(0)),
             (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ASHEVILLE))])),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ASHEVILLE))]),
+            ),
             (
                 spec::ENV1,
                 Preset::Map(&[
@@ -75,7 +78,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(300)),
                 ]),
             ),
-            (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+            (
+                spec::ENV3,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
             (
                 spec::FILTER,
                 Preset::Map(&[
@@ -88,7 +94,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::DRIVE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::TRANSISTOR))])),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::TRANSISTOR))]),
+            ),
             (spec::EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
@@ -100,8 +109,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
             (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::BASIC))])),
-            (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ADSR))])),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::BASIC))]),
+            ),
+            (
+                spec::ENV1,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ADSR))]),
+            ),
             (
                 spec::ENV2,
                 Preset::Map(&[
@@ -123,8 +138,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))])),
-            (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
+            (
+                spec::FILTER,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))]),
+            ),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
+            ),
             (spec::EFFECTS, Preset::List(&[])),
             (
                 spec::MATRIX,
@@ -143,9 +164,18 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID))])),
-            (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID_ADSR))])),
+            (
+                spec::FILTER_SHARING,
+                Preset::Text(file_format::FilterSharing::SHARED),
+            ),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID))]),
+            ),
+            (
+                spec::ENV1,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::SID_ADSR))]),
+            ),
             (
                 spec::ENV2,
                 Preset::Map(&[
@@ -170,8 +200,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-            (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
+            (
+                spec::FILTER,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
+            ),
             (spec::EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
@@ -182,9 +218,18 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::POCKET))])),
-            (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CHIP_STEPS))])),
+            (
+                spec::FILTER_SHARING,
+                Preset::Text(file_format::FilterSharing::SHARED),
+            ),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::POCKET))]),
+            ),
+            (
+                spec::ENV1,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CHIP_STEPS))]),
+            ),
             (
                 spec::ENV2,
                 Preset::Map(&[
@@ -209,8 +254,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-            (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
+            (
+                spec::FILTER,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
+            ),
             (spec::EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
@@ -224,9 +275,15 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::FILTER_SHARING, Preset::Text(spec::PER_NOTE)),
             (
                 spec::OSCILLATORS,
-                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ACID)), (spec::ACID_WAVE, Preset::Text(spec::SAW))]),
+                Preset::Map(&[
+                    (spec::TYPE, Preset::Text(spec::ACID)),
+                    (spec::ACID_WAVE, Preset::Text(spec::SAW)),
+                ]),
             ),
-            (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::ACID_GATE))])),
+            (
+                spec::ENV1,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::ACID_GATE))]),
+            ),
             (
                 spec::ENV2,
                 Preset::Map(&[
@@ -279,8 +336,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (spec::VOICES, Preset::Whole(1)),
             (file_format::SoundSetting::LEGATO, Preset::Flag(false)),
             (spec::GLIDE, Preset::Whole(0)),
-            (spec::FILTER_SHARING, Preset::Text(file_format::FilterSharing::SHARED)),
-            (spec::OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::DRUM))])),
+            (
+                spec::FILTER_SHARING,
+                Preset::Text(file_format::FilterSharing::SHARED),
+            ),
+            (
+                spec::OSCILLATORS,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::DRUM))]),
+            ),
             (
                 spec::ENV1,
                 Preset::Map(&[
@@ -317,8 +380,14 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
                     (spec::RELEASE, Preset::Whole(10)),
                 ]),
             ),
-            (spec::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-            (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
+            (
+                spec::FILTER,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))]),
+            ),
+            (
+                spec::AMP,
+                Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))]),
+            ),
             (spec::EFFECTS, Preset::List(&[])),
             (spec::MATRIX, Preset::List(&[])),
         ]),
@@ -328,7 +397,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
 pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
     (
         spec::CLEAN,
-        Preset::Map(&[(spec::RESPONSE, Preset::Whole(0)), (spec::AMP_CHARACTER, Preset::Whole(0))]),
+        Preset::Map(&[
+            (spec::RESPONSE, Preset::Whole(0)),
+            (spec::AMP_CHARACTER, Preset::Whole(0)),
+        ]),
     ),
     (
         spec::TRANSISTOR,
@@ -340,7 +412,10 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
     ),
     (
         spec::OTA_VCA,
-        Preset::Map(&[(spec::RESPONSE, Preset::Whole(60)), (spec::DRIVE, Preset::Whole(10))]),
+        Preset::Map(&[
+            (spec::RESPONSE, Preset::Whole(60)),
+            (spec::DRIVE, Preset::Whole(10)),
+        ]),
     ),
     (
         spec::ASHEVILLE,
@@ -387,7 +462,10 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
     ),
     (
         spec::BASIC,
-        Preset::Map(&[(spec::OSCILLATORS, Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]))]),
+        Preset::Map(&[(
+            spec::OSCILLATORS,
+            Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]),
+        )]),
     ),
     (
         spec::SID,
@@ -410,7 +488,10 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
             (spec::WAVE_SHAPE, Preset::Text(spec::TRIANGLE)),
             (spec::NOISE, Preset::Text(spec::LONG)),
             (spec::SWEEP_PACE, Preset::Whole(0)),
-            (spec::SWEEP_DIRECTION, Preset::Text(file_format::ChipDirection::DOWN)),
+            (
+                spec::SWEEP_DIRECTION,
+                Preset::Text(file_format::ChipDirection::DOWN),
+            ),
             (spec::SWEEP_STEP, Preset::Whole(3)),
             (spec::DETUNE, Preset::Whole(0)),
             (spec::FINE, Preset::Whole(0)),
@@ -431,7 +512,13 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
             (spec::MACHINE, Preset::Text(spec::KICK)),
             (
                 spec::KNOBS,
-                Preset::List(&[Preset::Whole(64), Preset::Whole(64), Preset::Whole(64), Preset::Whole(64), Preset::Whole(64)]),
+                Preset::List(&[
+                    Preset::Whole(64),
+                    Preset::Whole(64),
+                    Preset::Whole(64),
+                    Preset::Whole(64),
+                    Preset::Whole(64),
+                ]),
             ),
             (spec::CHOKE, Preset::Whole(0)),
             (spec::OVERLAP, Preset::Flag(false)),
@@ -502,7 +589,10 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
         Preset::Map(&[
             (spec::START_LEVEL, Preset::Whole(15)),
             (spec::LEVEL_PACE, Preset::Whole(0)),
-            (spec::LEVEL_DIRECTION, Preset::Text(file_format::ChipDirection::DOWN)),
+            (
+                spec::LEVEL_DIRECTION,
+                Preset::Text(file_format::ChipDirection::DOWN),
+            ),
         ]),
     ),
     (spec::NONE, Preset::Map(&[])),
@@ -661,7 +751,8 @@ pub static EFFECT_DEFAULTS: Preset = Preset::Map(&[
     (spec::MIX, Preset::Whole(100)),
 ]);
 /// The settings an effect starts on that differ from every effect's: MultiTap's echoes mixed in under the sound.
-pub static EFFECT_OWN_DEFAULTS: &[(&str, &str, Preset)] = &[(spec::MULTITAP, spec::MIX, Preset::Whole(35))];
+pub static EFFECT_OWN_DEFAULTS: &[(&str, &str, Preset)] =
+    &[(spec::MULTITAP, spec::MIX, Preset::Whole(35))];
 pub static SLOT_DEFAULTS: Preset = Preset::Map(&[
     (spec::SOURCE, Preset::Text(spec::NONE)),
     (spec::VIA, Preset::Text(spec::NONE)),
@@ -678,7 +769,13 @@ pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
 pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
     (
         file_format::InstrumentRole::NORMAL,
-        &[spec::BASIC, spec::ASHEVILLE, spec::SID, spec::POCKET, spec::OH3],
+        &[
+            spec::BASIC,
+            spec::ASHEVILLE,
+            spec::SID,
+            spec::POCKET,
+            spec::OH3,
+        ],
     ),
     (spec::PERCUSSION, &[spec::DRUM]),
 ];
@@ -712,7 +809,10 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
             spec::FINE,
         ],
     ),
-    (spec::ACID, &[spec::ACID_WAVE, spec::TUNING, spec::DETUNE, spec::FINE]),
+    (
+        spec::ACID,
+        &[spec::ACID_WAVE, spec::TUNING, spec::DETUNE, spec::FINE],
+    ),
     (
         spec::ASHEVILLE,
         &[
@@ -770,11 +870,24 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
         ],
     ),
     (spec::AR, &[spec::ATTACK, spec::ATTACK_CURVE, spec::RELEASE]),
-    (spec::ASR, &[spec::ATTACK, spec::ATTACK_CURVE, spec::RELEASE]),
-    (spec::SID_ADSR, &[spec::ATTACK, spec::DECAY, spec::SUSTAIN, spec::RELEASE]),
+    (
+        spec::ASR,
+        &[spec::ATTACK, spec::ATTACK_CURVE, spec::RELEASE],
+    ),
+    (
+        spec::SID_ADSR,
+        &[spec::ATTACK, spec::DECAY, spec::SUSTAIN, spec::RELEASE],
+    ),
     (
         spec::VACTROL,
-        &[spec::TRIGGER, spec::TRIGGER_TIME, spec::RESPONSE, spec::MEMORY, spec::AGE, spec::STABILITY],
+        &[
+            spec::TRIGGER,
+            spec::TRIGGER_TIME,
+            spec::RESPONSE,
+            spec::MEMORY,
+            spec::AGE,
+            spec::STABILITY,
+        ],
     ),
     (
         spec::ACID_GATE,
@@ -788,7 +901,10 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
             spec::SOFT_ATTACK,
         ],
     ),
-    (spec::CHIP_STEPS, &[spec::START_LEVEL, spec::LEVEL_PACE, spec::LEVEL_DIRECTION]),
+    (
+        spec::CHIP_STEPS,
+        &[spec::START_LEVEL, spec::LEVEL_PACE, spec::LEVEL_DIRECTION],
+    ),
     (spec::NONE, &[]),
     (
         spec::LADDER,
@@ -804,11 +920,25 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
     ),
     (
         spec::MULTIMODE,
-        &[spec::CUTOFF, spec::RESONANCE, spec::MODE, spec::ENV_AMOUNT, spec::KEY_TRACK, spec::DRIVE],
+        &[
+            spec::CUTOFF,
+            spec::RESONANCE,
+            spec::MODE,
+            spec::ENV_AMOUNT,
+            spec::KEY_TRACK,
+            spec::DRIVE,
+        ],
     ),
     (
         spec::SALLEN_KEY,
-        &[spec::CUTOFF, spec::RESONANCE, spec::MODE, spec::ENV_AMOUNT, spec::KEY_TRACK, spec::DRIVE],
+        &[
+            spec::CUTOFF,
+            spec::RESONANCE,
+            spec::MODE,
+            spec::ENV_AMOUNT,
+            spec::KEY_TRACK,
+            spec::DRIVE,
+        ],
     ),
     (
         spec::DIODE,
@@ -822,7 +952,16 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
             spec::DRIVE,
         ],
     ),
-    (spec::OTA, &[spec::CUTOFF, spec::RESONANCE, spec::ENV_AMOUNT, spec::KEY_TRACK, spec::DRIVE]),
+    (
+        spec::OTA,
+        &[
+            spec::CUTOFF,
+            spec::RESONANCE,
+            spec::ENV_AMOUNT,
+            spec::KEY_TRACK,
+            spec::DRIVE,
+        ],
+    ),
     (
         spec::LOW_PASS_GATE,
         &[
@@ -963,8 +1102,22 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::OSC1_WAVE,
         SettingKind::Choice {
-            choices: &[spec::TRIANGLE, spec::SHARK, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
-            names: &["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"],
+            choices: &[
+                spec::TRIANGLE,
+                spec::SHARK,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            names: &[
+                "Triangle",
+                "Shark tooth",
+                "Saw",
+                "Square",
+                "Wide pulse",
+                "Narrow pulse",
+            ],
         },
     ),
     (
@@ -1035,8 +1188,22 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::OSC2_WAVE,
         SettingKind::Choice {
-            choices: &[spec::TRIANGLE, spec::SHARK, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
-            names: &["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"],
+            choices: &[
+                spec::TRIANGLE,
+                spec::SHARK,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            names: &[
+                "Triangle",
+                "Shark tooth",
+                "Saw",
+                "Square",
+                "Wide pulse",
+                "Narrow pulse",
+            ],
         },
     ),
     (
@@ -1083,8 +1250,22 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::OSC3_WAVE,
         SettingKind::Choice {
-            choices: &[spec::TRIANGLE, spec::REVERSE_SAW, spec::SAW, spec::SQUARE, spec::WIDE, spec::NARROW],
-            names: &["Triangle", "Reverse saw", "Saw", "Square", "Wide pulse", "Narrow pulse"],
+            choices: &[
+                spec::TRIANGLE,
+                spec::REVERSE_SAW,
+                spec::SAW,
+                spec::SQUARE,
+                spec::WIDE,
+                spec::NARROW,
+            ],
+            names: &[
+                "Triangle",
+                "Reverse saw",
+                "Saw",
+                "Square",
+                "Wide pulse",
+                "Narrow pulse",
+            ],
         },
     ),
     (
@@ -1239,7 +1420,13 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::WAVE_SHAPE,
         SettingKind::Choice {
-            choices: &[spec::TRIANGLE, spec::SAW, spec::SQUARE, spec::SINE, spec::ORGAN],
+            choices: &[
+                spec::TRIANGLE,
+                spec::SAW,
+                spec::SQUARE,
+                spec::SINE,
+                spec::ORGAN,
+            ],
             names: &["Triangle", "Saw", "Square", "Sine", "Organ"],
         },
     ),
@@ -1262,7 +1449,10 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::SWEEP_DIRECTION,
         SettingKind::Choice {
-            choices: &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
+            choices: &[
+                file_format::ChipDirection::DOWN,
+                file_format::ChipDirection::UP,
+            ],
             names: &["Down", "Up"],
         },
     ),
@@ -1496,7 +1686,10 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     (
         spec::LEVEL_DIRECTION,
         SettingKind::Choice {
-            choices: &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP],
+            choices: &[
+                file_format::ChipDirection::DOWN,
+                file_format::ChipDirection::UP,
+            ],
             names: &["Down", "Up"],
         },
     ),
@@ -1599,7 +1792,13 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
         spec::LOW_PASS_GATE,
         spec::TRIGGER,
         SettingKind::Choice {
-            choices: &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3],
+            choices: &[
+                spec::TRIGGER,
+                spec::GATE,
+                spec::ENV1,
+                spec::ENV2,
+                spec::ENV3,
+            ],
             names: &["Trigger", "Gate", "Env 1", "Env 2", "Env 3"],
         },
     ),
@@ -1619,9 +1818,30 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
             names: &["Trigger", "Gate", "Env 1"],
         },
     ),
-    (spec::SID_ADSR, spec::ATTACK, SettingKind::SidTime { highest: 15, times: 1 }),
-    (spec::SID_ADSR, spec::DECAY, SettingKind::SidTime { highest: 15, times: 3 }),
-    (spec::SID_ADSR, spec::RELEASE, SettingKind::SidTime { highest: 15, times: 3 }),
+    (
+        spec::SID_ADSR,
+        spec::ATTACK,
+        SettingKind::SidTime {
+            highest: 15,
+            times: 1,
+        },
+    ),
+    (
+        spec::SID_ADSR,
+        spec::DECAY,
+        SettingKind::SidTime {
+            highest: 15,
+            times: 3,
+        },
+    ),
+    (
+        spec::SID_ADSR,
+        spec::RELEASE,
+        SettingKind::SidTime {
+            highest: 15,
+            times: 3,
+        },
+    ),
     (
         spec::SID_ADSR,
         spec::SUSTAIN,
@@ -1648,12 +1868,24 @@ use llamatron_names::words;
 pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
     (
         spec::OSCILLATORS,
-        &[spec::BASIC, spec::ASHEVILLE, spec::SID, spec::POCKET, spec::ACID, spec::DRUM],
+        &[
+            spec::BASIC,
+            spec::ASHEVILLE,
+            spec::SID,
+            spec::POCKET,
+            spec::ACID,
+            spec::DRUM,
+        ],
         &["Basic", "Asheville", "SID", "Pocket", "Oh3", "MechaDrum"],
     ),
     (
         spec::AMP,
-        &[spec::CLEAN, spec::TRANSISTOR, spec::OTA_VCA, words::LOW_PASS_GATE_AMP],
+        &[
+            spec::CLEAN,
+            spec::TRANSISTOR,
+            spec::OTA_VCA,
+            words::LOW_PASS_GATE_AMP,
+        ],
         &["Clean", "Transistor", "OTA", "Low-pass gate"],
     ),
     (
@@ -1667,7 +1899,15 @@ pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
             spec::OTA,
             spec::LOW_PASS_GATE,
         ],
-        &["(none)", "Ladder", "Multimode", "Sallen-Key", "Diode", "OTA", "Low-pass gate"],
+        &[
+            "(none)",
+            "Ladder",
+            "Multimode",
+            "Sallen-Key",
+            "Diode",
+            "OTA",
+            "Low-pass gate",
+        ],
     ),
     (
         spec::ENV1,
@@ -1680,7 +1920,15 @@ pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
             spec::ACID_GATE,
             spec::CHIP_STEPS,
         ],
-        &["ADSR", "AR", "ASR", "SID ADSR", "Vactrol", "Acid gate", "Chip steps"],
+        &[
+            "ADSR",
+            "AR",
+            "ASR",
+            "SID ADSR",
+            "Vactrol",
+            "Acid gate",
+            "Chip steps",
+        ],
     ),
     (
         spec::ENV2,
@@ -1694,7 +1942,16 @@ pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
             spec::ACID_GATE,
             spec::CHIP_STEPS,
         ],
-        &["Off", "ADSR", "AR", "ASR", "SID ADSR", "Vactrol", "Acid gate", "Chip steps"],
+        &[
+            "Off",
+            "ADSR",
+            "AR",
+            "ASR",
+            "SID ADSR",
+            "Vactrol",
+            "Acid gate",
+            "Chip steps",
+        ],
     ),
     (
         spec::ENV3,
@@ -1708,7 +1965,18 @@ pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
             spec::ACID_GATE,
             spec::CHIP_STEPS,
         ],
-        &["Off", "ADSR", "AR", "ASR", "SID ADSR", "Vactrol", "Acid gate", "Chip steps"],
+        &[
+            "Off",
+            "ADSR",
+            "AR",
+            "ASR",
+            "SID ADSR",
+            "Vactrol",
+            "Acid gate",
+            "Chip steps",
+        ],
     ),
 ];
-pub static SID_ATTACK_MS: &[i64] = &[2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
+pub static SID_ATTACK_MS: &[i64] = &[
+    2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000,
+];
