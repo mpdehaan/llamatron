@@ -10,6 +10,7 @@ use crate::document::Document;
 use crate::keybindings::Page as PageKeys;
 use crate::keys::KeyItem;
 use crate::page::{page_lines, Page};
+use crate::page_stack::PageStack;
 use crate::screens::main_page::MainPage;
 use crate::text::Text;
 
@@ -234,7 +235,7 @@ impl App {
 /// The tracker: the app and its stack of pages.
 pub struct Tracker {
     pub app: App,
-    pages: Vec<Box<dyn Page>>,
+    pages: PageStack,
     /// How many pages were open when a listening page's preview started, the page that started it the last of them, so
     /// that leaving that page stops the preview.
     listening_from: Option<usize>,
@@ -245,7 +246,7 @@ impl Tracker {
     pub fn new(document: Document) -> Tracker {
         Tracker {
             app: App::new(document),
-            pages: vec![Box::new(MainPage::new())],
+            pages: PageStack::new(Box::new(MainPage::new())),
             listening_from: None,
         }
     }
@@ -265,14 +266,11 @@ impl Tracker {
     }
 
     pub fn depth(&self) -> usize {
-        self.pages.len()
+        self.pages.count()
     }
 
     pub fn top(&self) -> &dyn Page {
-        self.pages
-            .last()
-            .expect("the main screen is never closed")
-            .as_ref()
+        self.pages.top()
     }
 
     /// The keys that work on every page, before the page's own.
@@ -300,7 +298,7 @@ impl Tracker {
 
     /// Press a key, as a person does: into the page on top, then stopping a listening page's preview once its page is left.
     pub fn press(&mut self, key: &str) {
-        let depth = self.pages.len();
+        let depth = self.pages.count();
         let was_listening = crate::screens::listening::is_previewing(&self.app);
         self.press_into_top(key);
         self.follow_listening(depth, was_listening);
@@ -316,7 +314,7 @@ impl Tracker {
             self.listening_from = Some(depth);
         } else if self
             .listening_from
-            .is_some_and(|from| self.pages.len() < from)
+            .is_some_and(|from| self.pages.count() < from)
         {
             crate::screens::listening::stop_every_preview(&mut self.app);
             self.listening_from = None;
@@ -325,10 +323,7 @@ impl Tracker {
 
     /// Press a key into the page on top: an everywhere key first, then the page's own.
     fn press_into_top(&mut self, key: &str) {
-        let page = self
-            .pages
-            .last_mut()
-            .expect("the main screen is never closed");
+        let page = self.pages.top_mut();
         if page.takes_text() {
             if let Some(character) = typed_character(key) {
                 // A key a page takes clears the status line; a dialog's keys leave it, as the Python's modal screens do.
@@ -397,21 +392,15 @@ impl Tracker {
         let requests = std::mem::take(&mut self.app.requests);
         for request in requests {
             match request {
-                Request::Open(page) => self.pages.push(page),
-                Request::Back => {
-                    if self.pages.len() > 1 {
-                        self.pages.pop();
-                    }
-                }
+                Request::Open(page) => self.pages.open(page),
+                Request::Back => self.pages.close_top(),
                 Request::Answer(answer) => {
-                    let answered = self.pages.len().saturating_sub(1);
-                    if let Some(page) = self.pages.last_mut() {
-                        page.answered(&mut self.app, answer);
-                    }
+                    let answered = self.pages.count() - 1;
+                    self.pages.top_mut().answered(&mut self.app, answer);
                     let more = std::mem::take(&mut self.app.requests);
                     for request in more {
                         match request {
-                            Request::Open(page) => self.pages.push(page),
+                            Request::Open(page) => self.pages.open(page),
                             Request::Renamed(renames) => self.follow_renames(&renames),
                             Request::CursorTo(row) => {
                                 if let Some(page) = self.pages.get_mut(answered) {
@@ -423,11 +412,7 @@ impl Tracker {
                     }
                 }
                 Request::Renamed(renames) => self.follow_renames(&renames),
-                Request::CursorTo(row) => {
-                    if let Some(page) = self.pages.last_mut() {
-                        page.go_to_row(&self.app, &row);
-                    }
-                }
+                Request::CursorTo(row) => self.pages.top_mut().go_to_row(&self.app, &row),
             }
         }
     }
@@ -463,13 +448,16 @@ impl Tracker {
         // A page whose thing the step renamed goes on showing it under its other name; a page whose thing the step took away
         // can't be shown, so the tracker goes back to the page it was opened from, and says so.
         self.follow_renames(&renames);
-        if let Some(gone) = self
+        let gone = self
             .pages
             .iter()
-            .position(|page| !page.still_exists(&self.app))
-        {
-            let crumbs = self.pages[gone]
-                .crumbs(&self.app)
+            .position(|page| !page.still_exists(&self.app));
+        if let Some(gone) = gone {
+            let crumbs = self
+                .pages
+                .get(gone)
+                .map(|page| page.crumbs(&self.app))
+                .unwrap_or_default()
                 .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
             status = named(
                 messages::MSG_BACK_FROM,
@@ -478,7 +466,7 @@ impl Tracker {
                     (fill::PAGE, crumbs.as_str().into()),
                 ],
             );
-            self.pages.truncate(gone.max(1));
+            self.pages.close_from(gone);
         }
         self.app.say(&status);
     }
@@ -487,19 +475,22 @@ impl Tracker {
     /// ported yet made the two part: the pages both hold are kept, and each the other has past them stands as not ported.
     pub fn follow(&mut self, names: &[String]) {
         let mut kept = 0;
-        while kept < self.pages.len()
+        while kept < self.pages.count()
             && kept < names.len()
-            && self.pages[kept].stack_name() == names[kept]
+            && self
+                .pages
+                .get(kept)
+                .is_some_and(|page| page.stack_name() == names[kept])
         {
             kept += 1;
         }
-        if kept == self.pages.len() && kept == names.len() {
+        if kept == self.pages.count() && kept == names.len() {
             return;
         }
-        self.pages.truncate(kept.max(1));
-        for name in &names[self.pages.len()..] {
+        self.pages.close_from(kept);
+        for name in &names[self.pages.count()..] {
             self.pages
-                .push(Box::new(crate::screens::not_ported::NotPorted {
+                .open(Box::new(crate::screens::not_ported::NotPorted {
                     name: name.clone(),
                 }));
         }
@@ -508,17 +499,13 @@ impl Tracker {
     /// The screen as shown at a size.
     pub fn screen(&self, width: usize, height: usize) -> Vec<Text> {
         self.app.screen_height.set(height);
-        let under = self
-            .pages
-            .iter()
-            .rposition(|page| !page.is_dialog())
-            .unwrap_or(0);
-        let mut lines = page_lines(self.pages[under].as_ref(), &self.app, width, height);
+        let (under, page) = self.pages.under_dialogs();
+        let mut lines = page_lines(page, &self.app, width, height);
         while lines.len() < height {
             lines.push(Text::default());
         }
-        lines = self.pages[under].over_screen(&self.app, lines, width, height);
-        if under + 1 < self.pages.len() {
+        lines = page.over_screen(&self.app, lines, width, height);
+        if under + 1 < self.pages.count() {
             // Under a dialog the page's lines reach across the screen in the plain style, as a modal screen lays them.
             for line in lines.iter_mut() {
                 let short = width.saturating_sub(line.cell_len());
@@ -528,7 +515,7 @@ impl Tracker {
                 *line = padded;
             }
         }
-        for dialog in &self.pages[under + 1..] {
+        for dialog in self.pages.iter().skip(under + 1) {
             crate::screens::dialogs::laid_over(
                 &mut lines,
                 &dialog.dialog_lines(&self.app, width),

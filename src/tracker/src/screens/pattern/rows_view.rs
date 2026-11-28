@@ -96,6 +96,11 @@ pub struct Rows<'a> {
     pub keyswitch_hint: String,
 }
 
+/// A row's description from the schema's table of rows, which describes every row the rows view shows.
+#[expect(
+    clippy::expect_used,
+    reason = "the rows view's sections hold only rows the schema describes, every one reached by the key tour's sweep"
+)]
 fn described(row: &str) -> &'static RowDescription {
     // A keyswitch slot's row reads and writes the one Keyswitch row, and is described by it.
     let row = if crate::keyswitches::slot_of_row(row).is_some() {
