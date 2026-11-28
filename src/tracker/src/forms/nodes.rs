@@ -383,6 +383,15 @@ impl Field {
         self
     }
 
+    /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field
+    /// that is no choice is left as it is.
+    pub fn with_names(mut self, names: Vec<String>) -> Field {
+        if let Kind::Choice { names: held, .. } = &mut self.kind {
+            *held = Some(names);
+        }
+        self
+    }
+
     pub fn with_adjust(mut self) -> Field {
         self.adjusts = true;
         self

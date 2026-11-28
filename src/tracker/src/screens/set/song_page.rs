@@ -18,7 +18,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
-use crate::forms::nodes::{Edit, Field, Kind};
+use crate::forms::nodes::{Edit, Field};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::page::Duration;
 use crate::screens::field_page::{Form, Node};
@@ -40,13 +40,6 @@ const VISUALIZER: usize = 11;
 const EXPORT: usize = 12;
 
 pub struct SongPage;
-
-fn with_names(mut field: Field, names: Vec<String>) -> Field {
-    if let Kind::Choice { names: held, .. } = &mut field.kind {
-        *held = Some(names);
-    }
-    field
-}
 
 /// A field for the song's genre, subgenre or variant: one of the choices, or (none).
 fn style_field(id: usize, label: &str, choices: &[&str], current: Option<String>) -> Field {
@@ -149,19 +142,17 @@ impl Form for SongPage {
             .iter()
             .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
             .collect();
-        let response_field = with_names(
-            Field::choice(
-                LIVE_RESPONSE,
-                labels::MSG_LIVE_RESPONSIVENESS_LABEL,
-                LIVE_RESPONSIVENESSES
-                    .iter()
-                    .map(|each| each.to_string())
-                    .collect(),
-                &response,
-                Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
-            ),
-            response_names,
-        );
+        let response_field = Field::choice(
+            LIVE_RESPONSE,
+            labels::MSG_LIVE_RESPONSIVENESS_LABEL,
+            LIVE_RESPONSIVENESSES
+                .iter()
+                .map(|each| each.to_string())
+                .collect(),
+            &response,
+            Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
+        )
+        .with_names(response_names);
         let preview = song_text(song, SongSetting::PREVIEW_INSTRUMENT)
             .unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
         let visualizer = song_text(song, SongSetting::VISUALIZER);
@@ -171,16 +162,14 @@ impl Form for SongPage {
         let mut names = vec![first.to_string()];
         names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
         let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
-        let visualizer_field = with_names(
-            Field::choice(
-                VISUALIZER,
-                labels::MSG_VISUALIZER_LABEL,
-                choices,
-                visualizer.as_deref().unwrap_or(first),
-                Some(shown),
-            ),
-            names,
-        );
+        let visualizer_field = Field::choice(
+            VISUALIZER,
+            labels::MSG_VISUALIZER_LABEL,
+            choices,
+            visualizer.as_deref().unwrap_or(first),
+            Some(shown),
+        )
+        .with_names(names);
         let fields = vec![
             Field::name(NAME, app.document.get_current_song_name()),
             tempo_field,
