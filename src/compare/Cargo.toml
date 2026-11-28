@@ -21,6 +21,7 @@ llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
 llamatron-tracker = { path = "../tracker" }
+llamatron-backend = { path = "../backend" }
 
 [lints]
 workspace = true

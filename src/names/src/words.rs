@@ -220,6 +220,8 @@ pub const G: &str = "g";
 pub const GENTLE: &str = "gentle";
 pub const GHOST: &str = "ghost";
 pub const GIT: &str = "git";
+/// The comparer's command that times the built-in synths against the audio thread's budget.
+pub const HEADROOM: &str = "headroom";
 pub const GIVES_WAY: &str = "gives_way";
 pub const GLIDE_AMOUNT: &str = "glide_amount";
 pub const GLIDE_STEP: &str = "glide_step";
