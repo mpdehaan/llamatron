@@ -130,7 +130,7 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `scenario`, `spec`, `wav`, `wire`, `words` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `scenario`, `spec`, `wav`, `wire`, `words` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `effects`, `engine`, `envelopes`, `filters`, `fluid`, `instrument`, `modulation`, `oscillators`, `protocol`, `registry`, `sender` |
 | checks | `src/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files. |  |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `number`, `python_random`, `rational` |

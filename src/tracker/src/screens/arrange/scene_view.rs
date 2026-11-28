@@ -28,6 +28,9 @@ use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CH
 use crate::style::Style;
 use crate::text::Text;
 
+/// What a cell shows where more tracks share it than one digit counts.
+const MANY_TRACKS_MARK: char = '+';
+
 /// Each column of the roll is a sixteenth, drawn as many cells wide as the zoom, from FEWEST_CELLS to MOST_CELLS.
 const COLUMNS_PER_WHOLE: i128 = 16;
 const START_CELLS: usize = 3;
@@ -829,7 +832,8 @@ impl SceneView {
                         color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);
                     return (OVERLAP_CHARACTER, Some(style));
                 }
-                let count = char::from_digit(tracks.len() as u32, DECIMAL).unwrap_or('+');
+                let count =
+                    char::from_digit(tracks.len() as u32, DECIMAL).unwrap_or(MANY_TRACKS_MARK);
                 return (
                     count,
                     Some(color_style(COUNT_COLOR, Some(background)).and(&bold)),

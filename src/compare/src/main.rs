@@ -13,7 +13,13 @@ use std::fmt::Write;
 use std::process::ExitCode;
 
 use llamatron_model::file::data::{json_text, load, Data};
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, keys, spec, words};
+
+/// The separator between the parts of a tour key, which no key or name holds.
+const UNIT_SEPARATOR: char = '\x1f';
+/// The blank a screenshot draws for a space, which the screens compare as a space.
+const NO_BREAK_SPACE: char = '\u{a0}';
 
 /// The made-up routes give every fourth track a built-in sound; an edited step's velocity; the steps the pattern
 /// edits add; and how many times the tour presses a key in a row.
@@ -345,7 +351,7 @@ fn serve() -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
-        let Some((command, path)) = line.split_once('\t') else {
+        let Some((command, path)) = line.split_once(characters::TAB) else {
             continue;
         };
         let (mut out, mut err) = (String::new(), String::new());
@@ -564,7 +570,10 @@ fn players(
         texts.push(format!("live {name}"));
         texts.extend(live_edit_lines(setlist, name)?);
     }
-    Ok(texts.join("\n").trim_end_matches('\n').to_string())
+    Ok(texts
+        .join("\n")
+        .trim_end_matches(characters::NEWLINE)
+        .to_string())
 }
 
 /// What a player hands its sender for a song played from the top and edited while it plays, each edit's score rendered
@@ -695,7 +704,10 @@ fn timelines(
             ));
         }
     }
-    Ok(texts.join("\n").trim_end_matches('\n').to_string())
+    Ok(texts
+        .join("\n")
+        .trim_end_matches(characters::NEWLINE)
+        .to_string())
 }
 
 /// A rendered clip's lines: its length, then each note's start, end, pitch and velocity, then each CC message.
@@ -827,32 +839,32 @@ fn json_written(data: &Data, out: &mut String) {
         Data::Whole(value) => out.push_str(&value.to_string()),
         Data::Float(value) => out.push_str(&llamatron_math::number::python_float_text(*value)),
         Data::Text(text) => {
-            out.push('"');
+            out.push(characters::QUOTE);
             for character in text.chars() {
                 match character {
-                    '"' => out.push_str("\\\""),
-                    '\\' => out.push_str("\\\\"),
-                    '\n' => out.push_str("\\n"),
+                    characters::QUOTE => out.push_str("\\\""),
+                    characters::BACKSLASH => out.push_str("\\\\"),
+                    characters::NEWLINE => out.push_str("\\n"),
                     character if (character as u32) < FIRST_PRINTABLE => {
                         out.push_str(&format!("\\u{:04x}", character as u32));
                     }
                     character => out.push(character),
                 }
             }
-            out.push('"');
+            out.push(characters::QUOTE);
         }
         Data::List(items) => {
-            out.push('[');
+            out.push(characters::OPENING_BRACKET);
             for (place, item) in items.iter().enumerate() {
                 if place > 0 {
                     out.push_str(", ");
                 }
                 json_written(item, out);
             }
-            out.push(']');
+            out.push(characters::CLOSING_BRACKET);
         }
         Data::Map(pairs) => {
-            out.push('{');
+            out.push(characters::OPENING_BRACE);
             for (place, (key, value)) in pairs.iter().enumerate() {
                 if place > 0 {
                     out.push_str(", ");
@@ -861,7 +873,7 @@ fn json_written(data: &Data, out: &mut String) {
                 out.push_str(": ");
                 json_written(value, out);
             }
-            out.push('}');
+            out.push(characters::CLOSING_BRACE);
         }
     }
 }
@@ -1060,11 +1072,11 @@ fn folder_of(path: &str) -> std::path::PathBuf {
 /// A stop of the key tour, read from its line: the pages open, the set it opens on, whether that is unsaved, its song,
 /// the kinds of page open, and the keys pressed there.
 fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::TourStop {
-    let mut parts = line.split('\t');
+    let mut parts = line.split(characters::TAB);
     let stack = parts
         .next()
         .unwrap_or("")
-        .split(',')
+        .split(characters::LIST_SEPARATOR)
         .filter(|name| !name.is_empty())
         .map(str::to_string)
         .collect();
@@ -1077,7 +1089,7 @@ fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::TourStop {
     let open_types = parts
         .next()
         .unwrap_or("")
-        .split(',')
+        .split(characters::LIST_SEPARATOR)
         .filter(|kind| !kind.is_empty())
         .map(str::to_string)
         .collect();
@@ -1098,12 +1110,12 @@ fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::TourStop {
 /// A key of a tour stop, read from its field: the key, the pages it leaves open, and the set it leaves, where it
 /// changes it.
 fn tour_key(key: &str, path: &str) -> llamatron_tracker::tour::TourKey {
-    let mut parts = key.split('\x1f');
+    let mut parts = key.split(UNIT_SEPARATOR);
     let name = parts.next().unwrap_or("").to_string();
     let stack = parts
         .next()
         .unwrap_or("")
-        .split(',')
+        .split(characters::LIST_SEPARATOR)
         .filter(|page| !page.is_empty())
         .map(str::to_string)
         .collect();
@@ -1146,34 +1158,34 @@ fn toured(path: &str, keys: &str, width: usize, height: usize) -> Result<String,
     let recorded = llamatron_tracker::tour::tour(&mut tracker, width, height, &stops)?;
     for (number, stop) in recorded.into_iter().enumerate() {
         if number > 0 {
-            out.push(',');
+            out.push(characters::LIST_SEPARATOR);
         }
         out.push_str("{\"page\":");
         json_written(&Data::Text(stop.page), &mut out);
         out.push_str(",\"screen\":[");
         for (line_number, line) in stop.screen.iter().enumerate() {
             if line_number > 0 {
-                out.push(',');
+                out.push(characters::LIST_SEPARATOR);
             }
-            out.push('[');
+            out.push(characters::OPENING_BRACKET);
             for (piece_number, (text, style)) in line.iter().enumerate() {
                 if piece_number > 0 {
-                    out.push(',');
+                    out.push(characters::LIST_SEPARATOR);
                 }
-                out.push('[');
+                out.push(characters::OPENING_BRACKET);
                 let shown = folders.iter().fold(text.clone(), |shown, folder| {
                     shown.replace(folder.as_str(), "FOLDER")
                 });
                 json_written(&Data::Text(shown), &mut out);
-                out.push(',');
+                out.push(characters::LIST_SEPARATOR);
                 json_written(&Data::Text(style.clone()), &mut out);
-                out.push(']');
+                out.push(characters::CLOSING_BRACKET);
             }
-            out.push(']');
+            out.push(characters::CLOSING_BRACKET);
         }
         out.push_str("]}");
     }
-    out.push(']');
+    out.push(characters::CLOSING_BRACKET);
     Ok(out)
 }
 
@@ -2125,7 +2137,7 @@ fn shots() -> Vec<Shot> {
             keys(&[words::G, "/"]),
             name.chars()
                 .map(|c| {
-                    if c == ' ' {
+                    if c == characters::SPACE {
                         keys::SPACE.to_string()
                     } else {
                         c.to_string()
@@ -2150,7 +2162,7 @@ fn shots() -> Vec<Shot> {
             instrument
                 .chars()
                 .map(|c| {
-                    if c == ' ' {
+                    if c == characters::SPACE {
                         keys::SPACE.to_string()
                     } else {
                         c.to_string()
@@ -2461,7 +2473,7 @@ fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
     Some(
         lines
             .into_iter()
-            .map(|(_, line)| line.replace('\u{a0}', " ").trim_end().to_string())
+            .map(|(_, line)| line.replace(NO_BREAK_SPACE, " ").trim_end().to_string())
             .collect(),
     )
 }
@@ -2585,7 +2597,7 @@ fn explore(set: Option<&str>) -> ExitCode {
         return ExitCode::from(MISUSED);
     };
     // The places on every set named, separated by commas, are reported together.
-    let sets: Vec<&str> = set.split(',').collect();
+    let sets: Vec<&str> = set.split(characters::LIST_SEPARATOR).collect();
     // The walk's copies of the set go where every working file of the project's tools goes.
     let folder = std::path::PathBuf::from(EXPLORE_FOLDER);
     if let Err(problem) = std::fs::create_dir_all(&folder) {
@@ -2683,7 +2695,7 @@ fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     // Each page's kinds of place in the order the walk first reached them, each with the keys it offered there.
     let mut pages: std::collections::BTreeMap<String, Vec<PlaceKeys>> =
         std::collections::BTreeMap::new();
-    for set in sets.split(',') {
+    for set in sets.split(characters::LIST_SEPARATOR) {
         let explored = match llamatron_tracker::tour::explore(
             std::path::Path::new(set),
             &folder,

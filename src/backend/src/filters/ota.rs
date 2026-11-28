@@ -6,6 +6,7 @@
 
 use super::{FilterPart, FilterState};
 use crate::dsp::saturation::{soft_limit, soft_limit_share, SOFT_LIMIT_END};
+
 /// The OTA filter's stages, four poles.
 const STAGES: usize = 4;
 
@@ -32,8 +33,8 @@ impl FilterPart {
     #[inline]
     pub(super) fn ota_stages(&self, state: &mut FilterState, input: f64) -> f64 {
         let g = state.g;
-        let mut shares = [0.0; 4];
-        let mut rests = [0.0; 4];
+        let mut shares = [0.0; STAGES];
+        let mut rests = [0.0; STAGES];
         for (place, last) in state.outputs.iter().enumerate() {
             let squash = soft_squash(*last);
             let stage_g = g * squash;

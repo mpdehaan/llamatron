@@ -9,9 +9,28 @@
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
 use llamatron_math::number::python_float_text;
+use llamatron_names::characters;
 use llamatron_names::words;
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
+
+/// The lowest digit, and the highest of a binary number.
+const LOWEST_DIGIT: char = '0';
+const HIGHEST_BINARY_DIGIT: char = '1';
+/// The zero an octal number starts with in YAML 1.1.
+const OCTAL_PREFIX: char = '0';
+/// The highest digit of an octal number.
+const HIGHEST_OCTAL_DIGIT: char = '7';
+/// The colon between a base-60 number's parts, such as 1:30, which YAML 1.1 reads.
+const SEXAGESIMAL_SEPARATOR: char = ':';
+/// The lowest digit a decimal number other than zero starts with.
+const LOWEST_LEADING_DIGIT: char = '1';
+/// The highest digit.
+const HIGHEST_DIGIT: char = '9';
+/// A backspace, written escaped in a quoted text.
+const BACKSPACE: char = '\u{8}';
+/// A form feed, written escaped in a quoted text.
+const FORM_FEED: char = '\u{c}';
 
 /// The bases of PyYAML's whole numbers, and base sixty's, whose parts after the first are at most two digits.
 const BINARY: u32 = 2;
@@ -344,16 +363,23 @@ fn all(text: &str, allowed: impl Fn(char) -> bool) -> bool {
 /// A whole number by PyYAML's int resolver: binary, octal after a leading 0, decimal, hexadecimal, or base 60 (`1:30`).
 fn whole_of(text: &str) -> Option<i128> {
     let (sign, body) = sign_of(text);
-    let digits = |part: &str, base: u32| i128::from_str_radix(&part.replace('_', ""), base).ok();
+    let digits = |part: &str, base: u32| {
+        i128::from_str_radix(&part.replace(characters::DIGIT_GROUPING, ""), base).ok()
+    };
     if let Some(binary) = body.strip_prefix("0b") {
-        return all(binary, |digit| matches!(digit, '0' | '1' | '_'))
-            .then(|| digits(binary, BINARY))
-            .flatten()
-            .map(|value| sign * value);
+        return all(binary, |digit| {
+            matches!(
+                digit,
+                LOWEST_DIGIT | HIGHEST_BINARY_DIGIT | characters::DIGIT_GROUPING
+            )
+        })
+        .then(|| digits(binary, BINARY))
+        .flatten()
+        .map(|value| sign * value);
     }
     if let Some(hexadecimal) = body.strip_prefix("0x") {
         return all(hexadecimal, |digit| {
-            digit.is_ascii_hexdigit() || digit == '_'
+            digit.is_ascii_hexdigit() || digit == characters::DIGIT_GROUPING
         })
         .then(|| digits(hexadecimal, HEXADECIMAL))
         .flatten()
@@ -362,32 +388,42 @@ fn whole_of(text: &str) -> Option<i128> {
     if body == "0" {
         return Some(0);
     }
-    if let Some(octal) = body.strip_prefix('0') {
-        return all(octal, |digit| matches!(digit, '0'..='7' | '_'))
-            .then(|| digits(octal, OCTAL))
-            .flatten()
-            .map(|value| sign * value);
+    if let Some(octal) = body.strip_prefix(OCTAL_PREFIX) {
+        return all(octal, |digit| {
+            matches!(
+                digit,
+                LOWEST_DIGIT..=HIGHEST_OCTAL_DIGIT | characters::DIGIT_GROUPING
+            )
+        })
+        .then(|| digits(octal, OCTAL))
+        .flatten()
+        .map(|value| sign * value);
     }
-    if body.contains(':') {
+    if body.contains(SEXAGESIMAL_SEPARATOR) {
         return base_sixty(body).map(|value| sign * value);
     }
     let first = body.chars().next()?;
-    (('1'..='9').contains(&first) && all(body, |digit| digit.is_ascii_digit() || digit == '_'))
-        .then(|| digits(body, DECIMAL))
-        .flatten()
-        .map(|value| sign * value)
+    ((LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&first)
+        && all(body, |digit| {
+            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
+        }))
+    .then(|| digits(body, DECIMAL))
+    .flatten()
+    .map(|value| sign * value)
 }
 
 /// `[1-9][0-9_]*(:[0-5]?[0-9])+`, each part after the first below sixty.
 fn base_sixty(body: &str) -> Option<i128> {
-    let mut parts = body.split(':');
+    let mut parts = body.split(SEXAGESIMAL_SEPARATOR);
     let first = parts.next()?;
-    if !first.starts_with(|digit: char| ('1'..='9').contains(&digit))
-        || !all(first, |digit| digit.is_ascii_digit() || digit == '_')
+    if !first.starts_with(|digit: char| (LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&digit))
+        || !all(first, |digit| {
+            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
+        })
     {
         return None;
     }
-    let mut value: i128 = first.replace('_', "").parse().ok()?;
+    let mut value: i128 = first.replace(characters::DIGIT_GROUPING, "").parse().ok()?;
     for part in parts {
         if part.is_empty()
             || part.len() > SIXTY_DIGITS
@@ -411,10 +447,11 @@ fn float_of(text: &str) -> Option<f64> {
     if matches!(text, ".nan" | ".NaN" | ".NAN") {
         return Some(f64::NAN);
     }
-    let (mantissa, exponent) = match body.find(['e', 'E']) {
-        Some(place) => (&body[..place], Some(&body[place + 1..])),
-        None => (body, None),
-    };
+    let (mantissa, exponent) =
+        match body.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL]) {
+            Some(place) => (&body[..place], Some(&body[place + 1..])),
+            None => (body, None),
+        };
     if let Some(exponent) = exponent {
         let (_, power) = sign_of(exponent);
         if !matches!(exponent.as_bytes().first(), Some(b'+' | b'-'))
@@ -423,28 +460,30 @@ fn float_of(text: &str) -> Option<f64> {
             return None;
         }
     }
-    if mantissa.contains(':') {
-        let (whole, fraction) = mantissa.split_once('.')?;
+    if mantissa.contains(SEXAGESIMAL_SEPARATOR) {
+        let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
         if exponent.is_some()
-            || !all(fraction, |digit| digit.is_ascii_digit() || digit == '_')
-                && !fraction.is_empty()
+            || !all(fraction, |digit| {
+                digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
+            }) && !fraction.is_empty()
         {
             return None;
         }
         let value = base_sixty(whole)? as f64
-            + format!("0.{}", fraction.replace('_', ""))
+            + format!("0.{}", fraction.replace(characters::DIGIT_GROUPING, ""))
                 .parse::<f64>()
                 .ok()?;
         return Some(sign as f64 * value);
     }
-    let (whole, fraction) = mantissa.split_once('.')?;
+    let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
     let whole_ok = whole.is_empty() && !fraction.is_empty()
-        || all(whole, |digit| digit.is_ascii_digit() || digit == '_')
-            && whole.starts_with(|digit: char| digit.is_ascii_digit());
+        || all(whole, |digit| {
+            digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
+        }) && whole.starts_with(|digit: char| digit.is_ascii_digit());
     if !whole_ok
         || !fraction
             .chars()
-            .all(|digit| digit.is_ascii_digit() || digit == '_')
+            .all(|digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
     {
         return None;
     }
@@ -457,7 +496,7 @@ fn float_of(text: &str) -> Option<f64> {
     let cleaned = format!(
         "{}{}",
         if sign < 0 { "-" } else { "" },
-        body.replace('_', "")
+        body.replace(characters::DIGIT_GROUPING, "")
     );
     cleaned.parse().ok()
 }
@@ -465,16 +504,16 @@ fn float_of(text: &str) -> Option<f64> {
 /// A text as Python's json.dumps writes it: in double quotes, every character beyond ASCII as \u escapes.
 pub fn json_text(text: &str) -> String {
     let mut written = String::with_capacity(text.len() + QUOTES);
-    written.push('"');
+    written.push(characters::QUOTE);
     for character in text.chars() {
         match character {
-            '"' => written.push_str("\\\""),
-            '\\' => written.push_str("\\\\"),
-            '\n' => written.push_str("\\n"),
-            '\r' => written.push_str("\\r"),
-            '\t' => written.push_str("\\t"),
-            '\u{8}' => written.push_str("\\b"),
-            '\u{c}' => written.push_str("\\f"),
+            characters::QUOTE => written.push_str("\\\""),
+            characters::BACKSLASH => written.push_str("\\\\"),
+            characters::NEWLINE => written.push_str("\\n"),
+            characters::CARRIAGE_RETURN => written.push_str("\\r"),
+            characters::TAB => written.push_str("\\t"),
+            BACKSPACE => written.push_str("\\b"),
+            FORM_FEED => written.push_str("\\f"),
             _ if (character as u32) < FIRST_PRINTABLE || (character as u32) > LAST_PRINTABLE => {
                 let mut units = [0u16; MOST_UTF16_UNITS];
                 for unit in character.encode_utf16(&mut units) {
@@ -484,7 +523,7 @@ pub fn json_text(text: &str) -> String {
             _ => written.push(character),
         }
     }
-    written.push('"');
+    written.push(characters::QUOTE);
     written
 }
 
@@ -498,8 +537,8 @@ pub fn yaml_float(value: f64) -> String {
         return if value > 0.0 { ".inf" } else { "-.inf" }.to_string();
     }
     let text = python_float_text(value).to_lowercase();
-    if !text.contains('.') && text.contains('e') {
-        return text.replacen('e', ".0e", 1);
+    if !text.contains(characters::DECIMAL_POINT) && text.contains(characters::EXPONENT_MARK) {
+        return text.replacen(characters::EXPONENT_MARK, ".0e", 1);
     }
     text
 }

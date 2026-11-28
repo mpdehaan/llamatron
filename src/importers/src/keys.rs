@@ -10,10 +10,14 @@ use llamatron_math::Rational;
 use llamatron_model::values::generated::note::{
     FLAT_NAMES, MAX_OCTAVE, MIN_OCTAVE, ROOT_NAMES, SHARP_NAMES,
 };
+use llamatron_names::characters;
 use llamatron_names::file_format;
 
 use crate::python_sum;
 use crate::reading::PartNote;
+
+/// The m after a minor key's root, such as Am.
+const MINOR_MARK: char = 'm';
 
 /// The notes of an octave, as a count and as the pitch classes a pitch falls into.
 const NOTES_AN_OCTAVE: usize = 12;
@@ -79,13 +83,13 @@ impl MusicalKey {
 
 /// The key a key signature names, such as Bb or F#m.
 pub fn key_of_signature(text: &str) -> MusicalKey {
-    let minor = text.ends_with('m');
+    let minor = text.ends_with(MINOR_MARK);
     let mut root = if minor {
         text[..text.len() - 1].to_string()
     } else {
         text.to_string()
     };
-    let flats = root.ends_with('b') || FLAT_KEYS.contains(&text);
+    let flats = root.ends_with(characters::FLAT_MARK) || FLAT_KEYS.contains(&text);
     if !ROOT_NAMES.contains(&root.as_str()) {
         root = SHARP_NAMES[(pitch_class_of(&root[..1]) - 1).rem_euclid(PITCH_CLASSES) as usize]
             .to_string();
@@ -172,7 +176,7 @@ pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
             file_format::Quality::MAJOR
         }
         .to_string(),
-        flats: root.ends_with('b'),
+        flats: root.ends_with(characters::FLAT_MARK),
     }
 }
 

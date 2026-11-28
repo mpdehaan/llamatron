@@ -19,6 +19,9 @@ use std::io::{self, Read, Write};
 use llamatron_names::wire;
 use rmpv::Value;
 
+/// The bytes of a message's length, before the message.
+const LENGTH_BYTES: usize = 4;
+
 pub const READY: &str = wire::READY;
 pub const FAILED: &str = wire::FAILED;
 pub const LOAD: &str = wire::LOAD;
@@ -38,7 +41,7 @@ const LONGEST_MESSAGE: usize = 64 << 20;
 
 /// Read one message, or None at the end of the stream.
 pub fn read_message(input: &mut impl Read) -> io::Result<Option<Value>> {
-    let mut length = [0u8; 4];
+    let mut length = [0u8; LENGTH_BYTES];
     if let Err(problem) = input.read_exact(&mut length) {
         if problem.kind() == io::ErrorKind::UnexpectedEof {
             return Ok(None);

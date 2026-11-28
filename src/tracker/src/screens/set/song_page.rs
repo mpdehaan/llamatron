@@ -15,6 +15,7 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::genres::{GENRES, SUBGENRES, VARIANTS};
 use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
@@ -194,7 +195,10 @@ impl Form for SongPage {
 /// The song's Tempo, in beats a minute.
 fn tempo_field(song: &Song) -> Field {
     let tempo = number_text(&song.get_tempo());
-    let tempo_number = tempo.split('.').next().and_then(|whole| whole.parse().ok());
+    let tempo_number = tempo
+        .split(characters::DECIMAL_POINT)
+        .next()
+        .and_then(|whole| whole.parse().ok());
     Field::number(
         TEMPO,
         labels::MSG_TEMPO_LABEL,

@@ -4,6 +4,7 @@
 //! The tracker (the Python interface/tracker/app.py): the set being edited, the status line every page shares, what the
 //! session remembers, and the stack of pages, the top one taking the keys.
 
+use llamatron_names::characters;
 use llamatron_names::fill;
 
 use crate::document::Document;
@@ -538,7 +539,7 @@ impl Tracker {
 /// The character a key types, where it types one: a printable letter, mark or space.
 fn typed_character(key: &str) -> Option<char> {
     if key == llamatron_names::keys::SPACE {
-        return Some(' ');
+        return Some(characters::SPACE);
     }
     let mut characters = key.chars();
     match (characters.next(), characters.next()) {

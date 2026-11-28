@@ -12,6 +12,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::generated::file_format::Section;
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::texts::labels;
 
@@ -258,15 +259,19 @@ pub fn tempo_of(microseconds: i64) -> Data {
 
 /// A word a name is made from, as the program makes one: lowercase, underscores for spaces.
 fn suggested_word(text: &str) -> String {
-    text.trim().to_lowercase().replace(' ', "_")
+    text.trim().to_lowercase().replace(characters::SPACE, "_")
 }
 
 fn instrument_name(voice: &Voice) -> String {
     match voice.sound {
         None => spec::DRUMS.to_string(),
-        Some(sound) => {
-            suggested_word(&labels::MSG_GM_SOUNDS[(sound - 1) as usize].replace(['(', ')'], ""))
-        }
+        Some(sound) => suggested_word(&labels::MSG_GM_SOUNDS[(sound - 1) as usize].replace(
+            [
+                characters::OPENING_PARENTHESIS,
+                characters::CLOSING_PARENTHESIS,
+            ],
+            "",
+        )),
     }
 }
 
@@ -275,12 +280,12 @@ pub fn default_scale_name(key: &MusicalKey) -> String {
     format!(
         "{}_{}",
         key.root,
-        suggested_word(&key.kind.replace('_', " "))
+        suggested_word(&key.kind.replace(characters::WORD_JOINER, " "))
     )
 }
 
 fn title(text: &str) -> String {
-    text.split(' ')
+    text.split(characters::SPACE)
         .map(|word| {
             let mut characters = word.chars();
             match characters.next() {
@@ -295,7 +300,11 @@ fn title(text: &str) -> String {
 }
 
 fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
-    let legacy = format!("{} {}", key.root, title(&key.kind.replace('_', " ")));
+    let legacy = format!(
+        "{} {}",
+        key.root,
+        title(&key.kind.replace(characters::WORD_JOINER, " "))
+    );
     name.to_lowercase() == default_scale_name(key).to_lowercase()
         || name.to_lowercase() == legacy.to_lowercase()
 }

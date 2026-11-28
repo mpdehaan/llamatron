@@ -8,6 +8,7 @@ use std::cell::Cell;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::SetlistSetting;
+use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages};
@@ -51,8 +52,11 @@ fn stored_text(app: &App) -> String {
 
 fn stored_lines(app: &App) -> Vec<String> {
     let text = stored_text(app);
-    let mut lines: Vec<String> = text.split('\n').map(str::to_string).collect();
-    if text.ends_with('\n') {
+    let mut lines: Vec<String> = text
+        .split(characters::NEWLINE)
+        .map(str::to_string)
+        .collect();
+    if text.ends_with(characters::NEWLINE) {
         lines.pop();
     }
     if lines.is_empty() {

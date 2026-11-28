@@ -11,8 +11,12 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
+
+/// The letter a note's name falls back to where none is found.
+const FALLBACK_LETTER: char = 'C';
 
 const HALF_STEPS_PER_OCTAVE: i64 = 12;
 const HALF_OCTAVE: i64 = 6;
@@ -92,7 +96,9 @@ pub fn scale_shown(scale: &ChordScale) -> String {
             (fill::ROOT, scale.root.as_str().into()),
             (
                 fill::KIND,
-                python_title(&scale.kind.replace('_', " ")).as_str().into(),
+                python_title(&scale.kind.replace(characters::WORD_JOINER, " "))
+                    .as_str()
+                    .into(),
             ),
         ],
     )
@@ -133,7 +139,10 @@ fn letter_steps(half_steps: i64) -> usize {
 }
 
 fn letter_at(place: usize) -> char {
-    LETTERS.chars().nth(place % LETTERS.len()).unwrap_or('C')
+    LETTERS
+        .chars()
+        .nth(place % LETTERS.len())
+        .unwrap_or(FALLBACK_LETTER)
 }
 
 fn letter_place(name: &str) -> usize {
@@ -268,7 +277,7 @@ fn first_chord_name(symbol: &str) -> String {
         .iter()
         .find(|(found, _)| *found == symbol)
         .map_or("", |(_, names)| names);
-    python_title(names.split(',').next().unwrap_or(""))
+    python_title(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
 }
 
 /// A chord on a degree of a scale, spelled: its root's name, its symbol's or the scale's own chord, and its tensions.

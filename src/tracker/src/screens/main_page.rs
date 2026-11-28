@@ -7,6 +7,7 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::generated::file_format::Section;
+use llamatron_names::characters;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
@@ -302,7 +303,7 @@ impl MainPage {
     }
 
     fn column_lefts(&self, widths: &[usize; GRID_COLUMNS]) -> [usize; GRID_COLUMNS] {
-        let mut lefts = [0; 3];
+        let mut lefts = [0; GRID_COLUMNS];
         let mut left = 0;
         for (place, width) in widths.iter().enumerate() {
             lefts[place] = left;
@@ -430,7 +431,7 @@ impl MainPage {
                 let mut text = format!("{NAME_GAP}{}", cell_name(binding));
                 let mut style = Style::PLAIN;
                 if same(binding, self.chosen) {
-                    text.push(' ');
+                    text.push(characters::SPACE);
                     style = Style::REVERSE;
                 }
                 canvas.write(start + key_room, &text, style);

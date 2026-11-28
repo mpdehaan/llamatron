@@ -19,6 +19,9 @@ use crate::page::Page;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog};
 use crate::settings::sorted_names;
 
+/// The colon between a scene and a column in a cursor row cursor_row writes.
+const CURSOR_ROW_SEPARATOR: char = ':';
+
 /// How many steps a new pattern has where a bar of the song is not whole steps.
 const NEW_PATTERN_STEPS: i64 = 16;
 /// Where the picker of a clip's pattern offers a new blank pattern.
@@ -82,7 +85,7 @@ impl ArrangePage {
 
     /// Put the cursor where a dialog's answer said, as cursor_row wrote it.
     pub(super) fn put_cursor_at(&self, row: &str) {
-        let Some((scene, column)) = row.split_once(':') else {
+        let Some((scene, column)) = row.split_once(CURSOR_ROW_SEPARATOR) else {
             return;
         };
         if let (Ok(scene), Ok(column)) = (scene.parse(), column.parse()) {

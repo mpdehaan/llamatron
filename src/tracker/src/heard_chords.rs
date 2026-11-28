@@ -16,6 +16,7 @@ use llamatron_math::Rational;
 use llamatron_model::schema::generated::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_model::values::note::semitones_above_c;
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
 
@@ -242,7 +243,7 @@ fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
     };
     letter_spelled(scale).unwrap_or_else(|| {
         crate::screens::set::scale_page::scale_notes(&scale.root, &scale.kind)
-            .split(' ')
+            .split(characters::SPACE)
             .map(str::to_string)
             .collect()
     })

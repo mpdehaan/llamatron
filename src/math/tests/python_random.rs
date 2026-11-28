@@ -5,9 +5,17 @@
 //! internal_tools/python_random_cases.py from CPython itself.
 
 use llamatron_math::{PythonRandom, Seed};
+use llamatron_names::characters;
 use llamatron_names::{file_format, scenario};
 
 /// Where a call's step stands among its arguments.
+/// What marks a text as a float already: a point, an exponent, or the n and i of nan and inf.
+const FLOAT_MARKS: [char; 4] = [
+    characters::DECIMAL_POINT,
+    characters::EXPONENT_MARK,
+    'n',
+    'i',
+];
 const STEP_PLACE: usize = 2;
 
 const CASES: &str = include_str!("data/python_random_cases.txt");
@@ -27,7 +35,7 @@ fn joined<T: ToString>(items: impl IntoIterator<Item = T>) -> String {
 /// A float as Python's repr writes it: the shortest text that reads back exactly, with a point.
 fn python_float(value: f64) -> String {
     let text = format!("{value:?}");
-    if text.contains(['.', 'e', 'n', 'i']) {
+    if text.contains(FLOAT_MARKS) {
         text
     } else {
         format!("{text}.0")
@@ -71,12 +79,12 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
 fn every_call_draws_what_cpython_drew() {
     let mut checked = 0;
     for line in CASES.lines() {
-        let fields: Vec<&str> = line.split('\t').collect();
+        let fields: Vec<&str> = line.split(characters::TAB).collect();
         let [kind, seed, call, arguments, expected] = fields[..] else {
             panic!("a case of the wrong shape: {line}")
         };
         let arguments: Vec<f64> = arguments
-            .split(',')
+            .split(characters::LIST_SEPARATOR)
             .filter(|part| !part.is_empty())
             .map(|part| part.parse().expect("a number"))
             .collect();

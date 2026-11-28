@@ -8,7 +8,31 @@
 
 use std::fmt::Write;
 
+use llamatron_names::characters;
 use llamatron_names::words;
+
+/// The brace that opens a template's field, doubled where it stands for itself.
+const FIELD_OPENING: char = '{';
+/// The brace that closes a template's field, doubled where it stands for itself.
+const FIELD_CLOSING: char = '}';
+/// The colon between a field's name and its format.
+const SPEC_SEPARATOR: char = ':';
+/// The mark before a field's conversion, such as !r.
+const CONVERSION_MARK: char = '!';
+/// The format's alignments: left, right, centered, and padded after the sign.
+const ALIGN_LEFT: char = '<';
+const ALIGN_RIGHT: char = '>';
+const ALIGN_CENTER: char = '^';
+const ALIGN_AFTER_SIGN: char = '=';
+/// The format's sign choices: always a sign, a sign on negatives alone, and a space for a positive sign.
+const SIGN_ALWAYS: char = '+';
+const SIGN_NEGATIVE: char = '-';
+const SIGN_SPACE: char = ' ';
+const ZERO_PADDING: char = '0';
+/// The point before a format's count of decimal places.
+const PRECISION_MARK: char = '.';
+/// The format type of a number with a fixed count of decimal places.
+const FIXED_POINT: char = 'f';
 
 /// A repr's two quotes; the first printable character, a space, and the delete character, which a repr writes as
 /// escapes; and the room a filled template is given beyond its own length.
@@ -95,21 +119,21 @@ pub use llamatron_math::number::python_float_text as python_float;
 
 /// A text as Python's repr writes it: in single quotes, or double where it holds a single quote and no double.
 pub fn python_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
+    let quote = if text.contains(characters::APOSTROPHE) && !text.contains(characters::QUOTE) {
+        characters::QUOTE
     } else {
-        '\''
+        characters::APOSTROPHE
     };
     let mut written = String::with_capacity(text.len() + QUOTES);
     written.push(quote);
     for character in text.chars() {
         match character {
-            '\\' => written.push_str("\\\\"),
-            '\n' => written.push_str("\\n"),
-            '\r' => written.push_str("\\r"),
-            '\t' => written.push_str("\\t"),
+            characters::BACKSLASH => written.push_str("\\\\"),
+            characters::NEWLINE => written.push_str("\\n"),
+            characters::CARRIAGE_RETURN => written.push_str("\\r"),
+            characters::TAB => written.push_str("\\t"),
             _ if character == quote => {
-                written.push('\\');
+                written.push(characters::BACKSLASH);
                 written.push(character);
             }
             _ if (character as u32) < FIRST_PRINTABLE || character as u32 == DELETE => {
@@ -130,15 +154,15 @@ pub fn fill(template: &str, named: &[(&str, Value)], positional: &[Value]) -> St
     let mut next_positional = 0;
     while let Some(character) = characters.next() {
         match character {
-            '{' if characters.peek() == Some(&'{') => {
+            FIELD_OPENING if characters.peek() == Some(&FIELD_OPENING) => {
                 characters.next();
-                out.push('{');
+                out.push(FIELD_OPENING);
             }
-            '}' if characters.peek() == Some(&'}') => {
+            FIELD_CLOSING if characters.peek() == Some(&FIELD_CLOSING) => {
                 characters.next();
-                out.push('}');
+                out.push(FIELD_CLOSING);
             }
-            '{' => {
+            FIELD_OPENING => {
                 let field = read_field(&mut characters);
                 out.push_str(&filled_field(
                     &field,
@@ -164,9 +188,9 @@ fn read_field(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Stri
     let mut depth = 0;
     for character in characters.by_ref() {
         match character {
-            '{' => depth += 1,
-            '}' if depth == 0 => break,
-            '}' => depth -= 1,
+            FIELD_OPENING => depth += 1,
+            FIELD_CLOSING if depth == 0 => break,
+            FIELD_CLOSING => depth -= 1,
             _ => {}
         }
         field.push(character);
@@ -200,8 +224,8 @@ fn filled_field(
     positional: &[Value],
     next_positional: &mut usize,
 ) -> String {
-    let (head, spec) = field.split_once(':').unwrap_or((field, ""));
-    let (name, conversion) = head.split_once('!').unwrap_or((head, ""));
+    let (head, spec) = field.split_once(SPEC_SEPARATOR).unwrap_or((field, ""));
+    let (name, conversion) = head.split_once(CONVERSION_MARK).unwrap_or((head, ""));
     let Some(value) = lookup(name, named, positional, next_positional) else {
         return format!("{{{field}}}");
     };
@@ -222,7 +246,12 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     }
     let characters: Vec<char> = spec.chars().collect();
     let mut place = 0;
-    let is_align = |character: char| matches!(character, '<' | '>' | '^' | '=');
+    let is_align = |character: char| {
+        matches!(
+            character,
+            ALIGN_LEFT | ALIGN_RIGHT | ALIGN_CENTER | ALIGN_AFTER_SIGN
+        )
+    };
     let (mut fill_character, mut align) = (' ', None);
     if characters.len() >= FILL_AND_ALIGN && is_align(characters[1]) {
         fill_character = characters[0];
@@ -233,13 +262,15 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
         place = 1;
     }
     let mut sign = None;
-    if place < characters.len() && matches!(characters[place], '+' | '-' | ' ') {
+    if place < characters.len()
+        && matches!(characters[place], SIGN_ALWAYS | SIGN_NEGATIVE | SIGN_SPACE)
+    {
         sign = Some(characters[place]);
         place += 1;
     }
-    if place < characters.len() && characters[place] == '0' && align.is_none() {
-        fill_character = '0';
-        align = Some('=');
+    if place < characters.len() && characters[place] == ZERO_PADDING && align.is_none() {
+        fill_character = ZERO_PADDING;
+        align = Some(ALIGN_AFTER_SIGN);
         place += 1;
     }
     let digits: String = characters[place..]
@@ -249,7 +280,7 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     place += digits.len();
     let width: usize = digits.parse().unwrap_or(0);
     let mut precision = None;
-    if place < characters.len() && characters[place] == '.' {
+    if place < characters.len() && characters[place] == PRECISION_MARK {
         let places: String = characters[place + 1..]
             .iter()
             .take_while(|character| character.is_ascii_digit())
@@ -260,7 +291,7 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     let kind = characters.get(place).copied();
     let body = match (value, kind, precision) {
         (Value::Float(float), _, Some(places)) => format!("{:.*}", places, float.abs()),
-        (Value::Whole(whole), Some('f'), Some(places)) => {
+        (Value::Whole(whole), Some(FIXED_POINT), Some(places)) => {
             format!("{:.*}", places, (*whole as f64).abs())
         }
         (Value::Whole(whole), _, _) => whole.unsigned_abs().to_string(),
@@ -275,12 +306,12 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
     };
     let sign_text = match (negative, sign) {
         (true, _) => "-",
-        (false, Some('+')) => "+",
-        (false, Some(' ')) => " ",
+        (false, Some(SIGN_ALWAYS)) => "+",
+        (false, Some(SIGN_SPACE)) => " ",
         _ => "",
     };
     let numeric = !matches!(value, Value::Text(_));
-    let align = align.unwrap_or(if numeric { '>' } else { '<' });
+    let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
     padded(sign_text, &body, width, fill_character, align)
 }
 
@@ -292,13 +323,13 @@ fn padded(sign: &str, body: &str, width: usize, fill_character: char, align: cha
     let room = width - length;
     let padding = |count: usize| fill_character.to_string().repeat(count);
     match align {
-        '<' => format!("{sign}{body}{}", padding(room)),
-        '^' => format!(
+        ALIGN_LEFT => format!("{sign}{body}{}", padding(room)),
+        ALIGN_CENTER => format!(
             "{}{sign}{body}{}",
             padding(room / HALVES),
             padding(room - room / HALVES)
         ),
-        '=' => format!("{sign}{}{body}", padding(room)),
+        ALIGN_AFTER_SIGN => format!("{sign}{}{body}", padding(room)),
         _ => format!("{}{sign}{body}", padding(room)),
     }
 }

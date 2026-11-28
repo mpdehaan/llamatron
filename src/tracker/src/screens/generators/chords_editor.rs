@@ -13,6 +13,7 @@ use llamatron_model::schema::generated::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION,
     MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -896,7 +897,7 @@ fn shown_numerals(written: &str) -> String {
 /// A chord's scale as its cell shows it: the kind's words in title case, cut to the cell, or nothing for none.
 fn scale_shown(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
-        python_title(&kind.replace('_', " "))
+        python_title(&kind.replace(characters::WORD_JOINER, " "))
             .chars()
             .take(CELL_ROOM)
             .collect()

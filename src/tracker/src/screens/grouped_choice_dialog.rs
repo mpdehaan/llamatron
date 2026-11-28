@@ -4,6 +4,7 @@
 //! The Grouped Choice dialog (the Python dialogs/grouped_choice_dialog.py): a picker whose choices lie under headings that
 //! open and close, and that still searches every choice as you type.
 
+use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
@@ -237,7 +238,7 @@ impl Page for GroupedChoiceDialog {
         } else if item.is(&Keys::HEADING) {
             self.jump(item.step_of(key).unwrap_or(1));
         } else if item.is(&Keys::START_SEARCH) {
-            self.type_text(app, key.chars().next().unwrap_or(' '));
+            self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
         }
     }
 

@@ -25,6 +25,7 @@ use llamatron_model::schema::generated::limits::{
 use llamatron_model::schema::generated::midi::{
     MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY,
 };
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
@@ -61,7 +62,7 @@ fn offered_by_slots(name: &str, snails: &Snails) -> bool {
     let Some(rest) = name.strip_prefix(SLOT_PREFIX) else {
         return true;
     };
-    let (number, after) = rest.split_at(rest.find('_').unwrap_or(rest.len()));
+    let (number, after) = rest.split_at(rest.find(characters::WORD_JOINER).unwrap_or(rest.len()));
     let Some(holds_snail) = number
         .parse::<usize>()
         .ok()
@@ -195,7 +196,7 @@ fn offered_by_oscillators(name: &str, asheville: bool) -> bool {
     let own = name
         .strip_prefix(OWN_OSCILLATOR_PREFIX)
         .is_some_and(|rest| {
-            rest.split('_')
+            rest.split(characters::WORD_JOINER)
                 .next()
                 .is_some_and(|number| number.parse::<usize>().is_ok())
         });
@@ -1622,7 +1623,8 @@ impl InstrumentEditor {
                 .map(|name| {
                     let column_label = named_in(
                         labels::MSG_ASHEVILLE_COLUMN_LABELS,
-                        name.rsplit_once('_').map_or(*name, |(_, own)| own),
+                        name.rsplit_once(characters::WORD_JOINER)
+                            .map_or(*name, |(_, own)| own),
                     );
                     let field = if name.ends_with(RATE_SUFFIX) {
                         Self::oscillator_rate_field(sound, &speed, name, ids)

@@ -11,6 +11,8 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
+use llamatron_names::characters;
+
 /// A double's layout, by IEEE 754: its sign's place, its fraction's bits and its exponent's mask and bias; and the power
 /// of two a subnormal's fraction stands over.
 const SIGN_PLACE: u32 = 63;
@@ -181,7 +183,7 @@ impl Rational {
     pub fn parse(text: &str) -> Result<Rational, NotANumber> {
         let trimmed = text.trim();
         let refused = || NotANumber(text.to_string());
-        if let Some((top, bottom)) = trimmed.split_once('/') {
+        if let Some((top, bottom)) = trimmed.split_once(characters::FRACTION_SLASH) {
             let numerator: i128 = top.trim().parse().map_err(|_| refused())?;
             let denominator: i128 = bottom.trim().parse().map_err(|_| refused())?;
             if denominator == 0 {
@@ -189,27 +191,38 @@ impl Rational {
             }
             return Ok(Rational::new(numerator, denominator));
         }
-        let (mantissa, exponent) = match trimmed.find(['e', 'E']) {
-            Some(place) => (
-                &trimmed[..place],
-                trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?,
-            ),
-            None => (trimmed, 0),
-        };
-        let (sign, digits) = match mantissa.strip_prefix('-') {
+        let (mantissa, exponent) =
+            match trimmed.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL]) {
+                Some(place) => (
+                    &trimmed[..place],
+                    trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?,
+                ),
+                None => (trimmed, 0),
+            };
+        let (sign, digits) = match mantissa.strip_prefix(characters::MINUS_SIGN) {
             Some(rest) => (-1, rest),
-            None => (1, mantissa.strip_prefix('+').unwrap_or(mantissa)),
+            None => (
+                1,
+                mantissa
+                    .strip_prefix(characters::PLUS_SIGN)
+                    .unwrap_or(mantissa),
+            ),
         };
-        let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+        let (whole, fraction) = digits
+            .split_once(characters::DECIMAL_POINT)
+            .unwrap_or((digits, ""));
         let joined = format!("{whole}{fraction}");
         if joined.is_empty()
             || !joined
                 .chars()
-                .all(|digit| digit.is_ascii_digit() || digit == '_')
+                .all(|digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
         {
             return Err(refused());
         }
-        let numerator: i128 = joined.replace('_', "").parse().map_err(|_| refused())?;
+        let numerator: i128 = joined
+            .replace(characters::DIGIT_GROUPING, "")
+            .parse()
+            .map_err(|_| refused())?;
         let power = exponent - fraction.len() as i32;
         let value = if power >= 0 {
             Rational::whole(numerator * DECIMAL.pow(power as u32))
