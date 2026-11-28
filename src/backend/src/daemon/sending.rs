@@ -202,7 +202,7 @@ fn load_fluid(opened: &Value, player: &mut Player, rate: f64) -> Result<(), Fail
 }
 
 /// Serve as the sender until told to close or the input ends.
-pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
+pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     let first = match input.next_message() {
         Ok(Some(first)) if kind_of(&first) == OPEN => first,
         _ => {
@@ -216,7 +216,7 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         Err(Failed(problem, detail)) => {
             log::error!("the sender could not open: {detail}");
             tell(
-                &answer,
+                answer,
                 &message(protocol::FAILED, vec![problem.into(), detail.into()]),
             );
             return 1;
@@ -228,7 +228,7 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         opened.delay * crate::dsp::MILLISECONDS_A_SECOND
     );
     tell(
-        &answer,
+        answer,
         &message(
             protocol::READY,
             vec![opened.rate.into(), opened.delay.into()],
@@ -246,7 +246,7 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         .as_ref()
         .map(|player| start_reporter(player, answer.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
-    let thread = std::thread::spawn(move || sender::run(engine, inbox, delay));
+    let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
     loop {
         let received = match input.next_message() {
@@ -277,7 +277,7 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
     }
     drop(player);
     if let Some(closed) = closed {
-        tell(&answer, &closed_message(&closed, &ports, statistics));
+        tell(answer, &closed_message(&closed, &ports, statistics));
     }
     log::info!("the sender closed");
     0

@@ -196,7 +196,7 @@ impl BackendSender {
                 let mut inbox = inbox;
                 // A panic in the sender ends its thread here, never the tracker: the tracker learns it from the closed flag.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    llamatron_backend::daemon::sending::serve(output, &mut inbox)
+                    llamatron_backend::daemon::sending::serve(&output, &mut inbox)
                 }));
                 ended.store(true, Ordering::SeqCst);
             })

@@ -67,7 +67,7 @@ pub fn as_items(mapping: &Data, key: &str) -> Data {
 }
 
 /// Settings with one key put in place of another, in its place, holding a value.
-fn with_key_replaced(settings: &Data, old: &str, new: &str, value: Data) -> Data {
+fn with_key_replaced(settings: &Data, old: &str, new: &str, value: &Data) -> Data {
     let pairs = settings
         .as_map()
         .unwrap_or(&[])
@@ -222,7 +222,7 @@ fn scene_in_file(scene: &Data) -> Data {
     match written.get(OBJECT_SCENE_TRACKS) {
         Some(tracks) => {
             let clips = named_items(tracks, FileLayout::TRACK, references_in_file);
-            with_key_replaced(&written, OBJECT_SCENE_TRACKS, FileLayout::CLIPS, clips)
+            with_key_replaced(&written, OBJECT_SCENE_TRACKS, FileLayout::CLIPS, &clips)
         }
         None => written,
     }
@@ -234,7 +234,7 @@ fn references_in_file(settings: &Data) -> Data {
             settings,
             OBJECT_CHAINS,
             FileLayout::GENERATORS,
-            name_references(chains),
+            &name_references(chains),
         ),
         None => settings.clone(),
     }
@@ -504,7 +504,7 @@ fn scene_of_file(scene: &Data) -> Result<Data, LayoutError> {
         &read,
         FileLayout::CLIPS,
         OBJECT_SCENE_TRACKS,
-        map(each),
+        &map(each),
     ))
 }
 
@@ -520,7 +520,7 @@ fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
         settings,
         FileLayout::GENERATORS,
         OBJECT_CHAINS,
-        Data::List(names),
+        &Data::List(names),
     ))
 }
 

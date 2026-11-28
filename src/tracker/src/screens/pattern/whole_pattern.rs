@@ -671,7 +671,7 @@ pub fn munge(app: &mut App, place: &Place) {
         .iter()
         .flat_map(|(_, choices)| choices.iter().copied())
         .collect();
-    let shown = groups
+    let shown: Vec<(String, Vec<String>)> = groups
         .iter()
         .map(|(heading, choices)| {
             (
@@ -692,7 +692,7 @@ pub fn munge(app: &mut App, place: &Place) {
     let opened = app.session.open_munge_groups.clone();
     app.show_page(Box::new(GroupedChoiceDialog::new(
         messages::MSG_MUNGE_TITLE,
-        shown,
+        &shown,
         opened,
         then,
     )));

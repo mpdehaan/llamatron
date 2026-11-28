@@ -2961,8 +2961,8 @@ mod tests {
     }
 
     /// The instrument data describes.
-    fn instrument_of(data: Data) -> Instrument {
-        Instrument::from_data(&data).expect("the scenario's instrument is valid")
+    fn instrument_of(data: &Data) -> Instrument {
+        Instrument::from_data(data).expect("the scenario's instrument is valid")
     }
 
     /// A built-in instrument on a ladder filter at a cutoff in hertz.
@@ -2971,7 +2971,7 @@ mod tests {
             (spec::TYPE, Data::text(spec::LADDER)),
             (spec::CUTOFF, Data::Whole(cutoff.into())),
         ]);
-        instrument_of(built_in_fish(sound_of(
+        instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
             &[(spec::FILTER, filter)],
         )))
@@ -3032,7 +3032,7 @@ mod tests {
     #[test]
     fn the_filter_sharing_shows_only_with_more_than_one_voice() {
         let shows = |voices: i64| {
-            let instrument = instrument_of(built_in_fish(sound_of(
+            let instrument = instrument_of(&built_in_fish(sound_of(
                 spec::BASIC,
                 &[(spec::VOICES, Data::Whole(voices.into()))],
             )));
@@ -3057,7 +3057,7 @@ mod tests {
         let fields_of = |more: &[(&str, Data)]| {
             let mut effect = vec![(spec::EFFECT, Data::text(spec::MULTITAP))];
             effect.extend(more.iter().cloned());
-            let instrument = instrument_of(built_in_fish(sound_of(
+            let instrument = instrument_of(&built_in_fish(sound_of(
                 spec::BASIC,
                 &[(spec::EFFECTS, Data::List(vec![map(&effect)]))],
             )));
@@ -3439,7 +3439,7 @@ mod tests {
     #[test]
     fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         let fields_of = |lfo: &[(&str, Data)]| {
-            let instrument = instrument_of(built_in_fish(sound_of(
+            let instrument = instrument_of(&built_in_fish(sound_of(
                 spec::BASIC,
                 &[(spec::LFOS, Data::List(vec![map(lfo)]))],
             )));

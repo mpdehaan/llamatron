@@ -64,7 +64,7 @@ pub struct GrooveEditor {
 
 impl GrooveEditor {
     /// Store the groove's cells, keeping its cell length.
-    fn store_cells(&self, app: &mut App, cells: Vec<Option<i64>>) {
+    fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
             let Some(Item::Groove(groove)) = setlist.get_item_mut(Section::GROOVES, &name) else {
@@ -180,7 +180,7 @@ impl OneRow for GrooveEditor {
                     .unwrap_or(0)
                     .clamp(-MAX_GROOVE_AMOUNT, MAX_GROOVE_AMOUNT),
             );
-            self.store_cells(app, cells);
+            self.store_cells(app, &cells);
         }
     }
 
@@ -191,7 +191,7 @@ impl OneRow for GrooveEditor {
             return;
         }
         cells.insert(step.min(cells.len()), Some(0));
-        self.store_cells(app, cells);
+        self.store_cells(app, &cells);
     }
 
     fn remove_step_here(&mut self, app: &mut App, step: usize) {
@@ -200,7 +200,7 @@ impl OneRow for GrooveEditor {
             return;
         }
         cells.remove(step);
-        self.store_cells(app, cells);
+        self.store_cells(app, &cells);
     }
 
     /// S steps the cell length through the choices, going round at the end, and N renames the groove.

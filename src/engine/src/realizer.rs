@@ -129,6 +129,7 @@ fn rounded(value: f64, places: usize) -> f64 {
 }
 
 /// A scene's tempo ramp one way, its ends tempos or None where blank and its bars, or None where it changes nothing.
+#[derive(Clone, Copy)]
 struct TempoRamp {
     start: Option<f64>,
     end: Option<f64>,

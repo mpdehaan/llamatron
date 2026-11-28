@@ -549,12 +549,11 @@ impl Song {
     /// Write the song's genre, subgenre and variant together, each kept only where it fits the ones before it.
     pub fn set_style(
         &mut self,
-        genre: Option<Data>,
-        subgenre: Option<Data>,
-        variant: Option<Data>,
+        genre: Option<&Data>,
+        subgenre: Option<&Data>,
+        variant: Option<&Data>,
     ) {
-        let (genre, subgenre, variant) =
-            sensible_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
+        let (genre, subgenre, variant) = sensible_style(genre, subgenre, variant);
         self.settings.put(SongSetting::GENRE, genre.map(Data::text));
         self.settings
             .put(SongSetting::SUBGENRE, subgenre.map(Data::text));

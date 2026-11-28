@@ -46,6 +46,7 @@ const SAMPLE_BASE: usize = 4;
 const TWICE: f64 = 2.0;
 
 /// A seed as Python takes one.
+#[derive(Clone, Copy)]
 pub enum Seed<'a> {
     Whole(i128),
     Text(&'a str),

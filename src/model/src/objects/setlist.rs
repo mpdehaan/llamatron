@@ -170,12 +170,8 @@ fn plugin_of_section(section: &str) -> Option<&'static str> {
 }
 
 /// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.
-fn sensible_hidden_visualizers(value: Option<Data>) -> Option<Data> {
-    let names = value
-        .as_ref()
-        .and_then(Data::as_list)
-        .unwrap_or(&[])
-        .to_vec();
+fn sensible_hidden_visualizers(value: Option<&Data>) -> Option<Data> {
+    let names = value.and_then(Data::as_list).unwrap_or(&[]).to_vec();
     let kept: Vec<Data> = VISUALIZER_NAMES
         .iter()
         .map(|name| Data::text(name))
@@ -185,12 +181,8 @@ fn sensible_hidden_visualizers(value: Option<Data>) -> Option<Data> {
 }
 
 /// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
-fn sensible_generator_order(value: Option<Data>) -> Option<Data> {
-    let entries = value
-        .as_ref()
-        .and_then(Data::as_list)
-        .unwrap_or(&[])
-        .to_vec();
+fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
+    let entries = value.and_then(Data::as_list).unwrap_or(&[]).to_vec();
     let kept: Vec<Data> = entries
         .into_iter()
         .filter(|entry| match entry.as_map() {
@@ -276,11 +268,11 @@ impl Setlist {
         );
         settings.put(
             SetlistSetting::HIDDEN_VISUALIZERS,
-            sensible_hidden_visualizers(settings.get(SetlistSetting::HIDDEN_VISUALIZERS).cloned()),
+            sensible_hidden_visualizers(settings.get(SetlistSetting::HIDDEN_VISUALIZERS)),
         );
         settings.put(
             SetlistSetting::GENERATOR_ORDER,
-            sensible_generator_order(settings.get(SetlistSetting::GENERATOR_ORDER).cloned()),
+            sensible_generator_order(settings.get(SetlistSetting::GENERATOR_ORDER)),
         );
         let mut setlist = Setlist {
             settings,

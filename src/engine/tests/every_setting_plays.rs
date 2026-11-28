@@ -90,7 +90,7 @@ fn sample(setting: &Setting) -> Option<Data> {
 }
 
 /// The small set as its file lays it out, with one setting written at a place.
-fn set_with(place: Place, name: &'static str, value: Data) -> Data {
+fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
     let with = |mut pairs: Vec<(&str, Data)>, here: bool| {
         if here {
             pairs.push((name, value.clone()));
@@ -224,7 +224,7 @@ fn every_setting_plays() {
             if REFUSED_BY_THE_SMALL_SET.contains(&(place_name.as_str(), setting.name)) {
                 continue;
             }
-            let data = set_with(place, setting.name, value);
+            let data = set_with(place, setting.name, &value);
             let setlist = match Setlist::read_data(data) {
                 Ok(setlist) => setlist,
                 Err(problem) => {

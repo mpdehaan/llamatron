@@ -86,7 +86,7 @@ pub fn events_of(records: &[u8]) -> Vec<Sent> {
 
 /// The sender's thread: send each event when its time comes, taking the reader's commands as they arrive, until told to
 /// close or the reader goes, when every sounding note is stopped first, so that nothing is left stuck on a synthesizer.
-pub fn run(mut engine: SenderEngine, commands: Receiver<SenderCommand>, delay: f64) {
+pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: f64) {
     let mut started = None;
     loop {
         let due = engine.next_action();
