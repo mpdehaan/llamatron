@@ -50,6 +50,8 @@ them, the screenshots or the website.
 - Music first, reference second: what a player does that the feature stands for, when a musician reaches for it, what is heard
   with and without it, in words a school band student follows, with a small example; the settings table after. The same holds
   when Claude explains a feature to the user.
+- American spelling everywhere, in every document, the user's own included, and in the code and its comments: color,
+  center, behavior (the user's rule); a British spelling is corrected wherever it is found.
 - Prose flows in full sentences, without chatbot phrases ("Let's dive in."). Say a thing once and link the rest.
 - The markdown wraps its prose and list items at 78 characters, so that it reads easily in a terminal (the user's ask), as
   `.claude/notes/music_theory/` does; tables, headings, code blocks, HTML comments and the parts a tool generates keep their own lines.

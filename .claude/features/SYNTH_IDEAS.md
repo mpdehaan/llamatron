@@ -47,9 +47,9 @@ The professor's research is in `.claude/notes/synthesis/`.
 - **Additive synthesis researched**: the professor researches additive synthesis and brings ideas for oscillators, and
   additions to the existing designs that would make them more special, such as wave types for the Spectral oscillator,
   with a survey of the kinds of synthesis the ideas have not explored much.
-- **Waveguide, scanned, formant and granular synthesis researched**: the professor researches each, granular synthesis
-  for effects especially, and how to imitate without samples a tape-replay keyboard of the 1960s whose every key
-  starts its own length of tape.
+- **Waveguide, scanned, formant and granular synthesis discussed**: the professor's research, in
+  `.claude/notes/synthesis/SYNTHESIS_KINDS_RESEARCH.md`, talked over with the user: its suggested oscillator blocks and
+  effects, its order of building, and the decisions it leaves to the user.
 - **Modulators drawn**, later, at a calm rate: each module draws what it is doing in its box (the snails' traces, a
   chaotic system's path), worked out on the screen's side only while its box is on screen, and only if
   cheap.
