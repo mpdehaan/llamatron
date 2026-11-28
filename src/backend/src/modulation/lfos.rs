@@ -356,7 +356,6 @@ impl LfoBank {
     /// Work out the chunk ahead where LFOs move each other's rates: a sample at a time, every LFO together, each rate
     /// moved by octaves from what its sources gave the sample before, so that the order of the LFOs never matters.
     // Each sample is written into every LFO's own buffer at once, so the sample's index is the plain way to reach them.
-    #[allow(clippy::needless_range_loop)]
     fn advance_moving_rates(&mut self, frames: usize) {
         let LfoBank {
             lfos,

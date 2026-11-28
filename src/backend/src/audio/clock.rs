@@ -10,8 +10,10 @@ static SCALE: OnceLock<f64> = OnceLock::new();
 
 /// Seconds on the shared monotonic clock.
 #[cfg(target_os = "macos")]
-// libc marks the mach calls deprecated in favour of another crate; they are the very calls Python's perf_counter makes.
-#[allow(deprecated)]
+#[expect(
+    deprecated,
+    reason = "libc marks the mach clock's calls deprecated in favor of another crate; they are the calls the system's own monotonic clock is read by"
+)]
 pub fn now() -> f64 {
     let scale = *SCALE.get_or_init(|| {
         let mut info = libc::mach_timebase_info { numer: 0, denom: 0 };

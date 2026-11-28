@@ -60,7 +60,6 @@ pub const MOST_VOICES: usize = 512;
 pub const MOST_EVENTS: usize = 1 << 16;
 
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
-#[allow(dead_code)]
 pub enum Trash {
     Hit(Hit),
     Patch(Box<Patch>),

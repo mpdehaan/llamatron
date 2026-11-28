@@ -4,8 +4,6 @@
 //! The set file's names: its sections, each object's settings, and the values a setting takes, each a constant every
 //! crate reads from here.
 
-#![allow(dead_code)]
-#![allow(clippy::type_complexity)]
 
 pub struct Section;
 
