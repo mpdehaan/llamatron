@@ -41,7 +41,8 @@
 
 "macros" or "show macros" lists these, each with what it does; a new shorthand is added here.
 
-- **push**: retake screenshots if needed, then `internal_tools/push_all.sh`.
+- **push**: `internal_tools/rebuild_docs.sh`, every changed screenshot's lines read and explained (`.claude/rules/DOCS.md`),
+  then `internal_tools/push_all.sh`.
 - **questions**: ask every open question again in full, rephrased.
 - **ask again**: work what the user just said into the open questions and ask them again in full.
 - **discuss and wait**: discuss what the user said, with every related question, concern and idea, as one batch; build nothing
