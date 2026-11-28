@@ -23,6 +23,9 @@ use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages, named};
 use std::cell::Cell;
 
+/// The lines over the list, its headings and the blank line under them.
+const HEADING_LINES: usize = 2;
+
 /// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;
 const COLUMNS: [ListColumn; 3] = [
@@ -425,7 +428,7 @@ impl Page for GeneratorsPage {
             return lines;
         }
         let at = matches.iter().position(|each| *each == place).unwrap_or(0);
-        for index in shown_around(matches.len(), at, height.saturating_sub(2).max(1)) {
+        for index in shown_around(matches.len(), at, height.saturating_sub(HEADING_LINES).max(1)) {
             let row = matches[index];
             let (_, cells) = &rows[row];
             lines.push(row_line(&COLUMNS, cells, &sizes, Style::PLAIN, row == place));

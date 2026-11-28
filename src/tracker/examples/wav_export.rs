@@ -6,14 +6,19 @@
 
 use std::process::ExitCode;
 
+/// Where the set, the WAV file and the song stand among the arguments, after the program's own name.
+const SET_PLACE: usize = 1;
+const OUT_PLACE: usize = 2;
+const SONG_PLACE: usize = 3;
+
 /// Write the WAV file of a song of the set, saying why where it cannot.
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().collect();
-    let (Some(set), Some(out)) = (arguments.get(1), arguments.get(2)) else {
+    let (Some(set), Some(out)) = (arguments.get(SET_PLACE), arguments.get(OUT_PLACE)) else {
         eprintln!("usage: wav_export SET OUT.wav");
         return ExitCode::FAILURE;
     };
-    let song = arguments.get(3).cloned();
+    let song = arguments.get(SONG_PLACE).cloned();
     let exported = llamatron_tracker::document::Document::open(std::path::Path::new(set))
         .map(|mut document| {
             if let Some(song) = &song {

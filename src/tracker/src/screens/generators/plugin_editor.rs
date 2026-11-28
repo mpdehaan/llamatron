@@ -12,6 +12,7 @@ use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES};
@@ -23,6 +24,14 @@ use llamatron_names::fill;
 use llamatron_names::spec;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
+
+/// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
+/// and a scale's third and fifth, two and four steps above a degree.
+const LEAST_SHAPE_PERCENT: i64 = 10;
+const MOST_SHAPE_PERCENT: i64 = 200;
+const UNCHANGED_PERCENT: i64 = 100;
+const THIRD_STEPS: i64 = 2;
+const FIFTH_STEPS: i64 = 4;
 
 /// The highest a shape's start or end may be, in percent, for Density and for Swell.
 const MOST_DENSITY_PERCENT: i64 = 100;
@@ -484,7 +493,7 @@ impl<'a> Made<'a> {
         let (lowest, highest) = match shape {
             file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),
             file_format::Shape::SWELL => (0, MOST_SWELL_PERCENT),
-            _ => (10, 200),
+            _ => (LEAST_SHAPE_PERCENT, MOST_SHAPE_PERCENT),
         };
         let name = named_in(labels::MSG_SHAPE_NAMES, shape);
         let setting = |part: &str| format!("{shape}_{part}");
@@ -499,7 +508,7 @@ impl<'a> Made<'a> {
             });
             let field_id = self.id();
             fields.push(
-                Field::number(field_id, &label(part), written, Some(lowest), Some(highest), 100, Some(shown))
+                Field::number(field_id, &label(part), written, Some(lowest), Some(highest), UNCHANGED_PERCENT, Some(shown))
                     .with_clear(legends::What::CLEAR)
                     .with_shown_label(&part_label(part))
                     .writing(&setting(part)),
@@ -788,16 +797,16 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
         (degree - 1).rem_euclid(length)
     };
     let root = shape[place as usize];
-    let third = (shape[((place + 2) % length) as usize] - root).rem_euclid(12);
-    let fifth = (shape[((place + 4) % length) as usize] - root).rem_euclid(12);
+    let third = (shape[((place + THIRD_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let fifth = (shape[((place + FIFTH_STEPS) % length) as usize] - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let quality = match (third, fifth) {
-        (MINOR_THIRD, PERFECT_FIFTH) => file_format::NamedProgression::MINOR,
+        (MINOR_THIRD, PERFECT_FIFTH) => file_format::Quality::MINOR,
         (MINOR_THIRD, DIMINISHED_FIFTH) => file_format::Quality::DIMINISHED,
         (MAJOR_THIRD, AUGMENTED_FIFTH) => file_format::Quality::AUGMENTED,
         _ => file_format::Quality::MAJOR,
     };
-    let mut numeral = ROMAN_NUMERALS[(degree - 1).rem_euclid(7) as usize].to_string();
-    if quality == file_format::NamedProgression::MINOR || quality == file_format::Quality::DIMINISHED {
+    let mut numeral = ROMAN_NUMERALS[(degree - 1).rem_euclid(ROMAN_NUMERALS.len() as i64) as usize].to_string();
+    if quality == file_format::Quality::MINOR || quality == file_format::Quality::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
     let sign = accidental

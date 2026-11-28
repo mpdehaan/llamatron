@@ -21,6 +21,11 @@ use llamatron_strings::{messages, named};
 use std::io::{self, Write};
 use std::path::Path;
 
+/// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
+const HEX_DIGITS: usize = 2;
+const HEX_RADIX: u32 = 16;
+const HEX_PLACES: [usize; 3] = [0, 2, 4];
+
 /// How long the loop waits for a key before planning real-time playback ahead and drawing again.
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);
 /// The Arrange page's name, which a launch opens.
@@ -310,11 +315,12 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
 /// A color as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
 fn color_of(name: &str) -> Option<Color> {
     if let Some(hex) = name.strip_prefix('#') {
-        let part = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
+        let part = |at: usize| u8::from_str_radix(hex.get(at..at + HEX_DIGITS)?, HEX_RADIX).ok();
+        let [red, green, blue] = HEX_PLACES;
         return Some(Color::Rgb {
-            r: part(0)?,
-            g: part(2)?,
-            b: part(4)?,
+            r: part(red)?,
+            g: part(green)?,
+            b: part(blue)?,
         });
     }
     if let Some(parts) = name.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {

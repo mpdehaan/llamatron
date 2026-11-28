@@ -24,6 +24,9 @@ use llamatron_model::schema::generated::file_format::{ClipSlotSetting, FollowAct
 #[cfg(test)]
 use llamatron_names::spec;
 
+/// A whole note's seconds at the tempo a song plays at until it says, 120 quarter notes a minute.
+const WHOLE_NOTE_SECONDS_AT_FIRST_TEMPO: f64 = 2.0;
+
 /// How close to a pass's start a moment may be and still count as that start, against rounding in the seconds.
 const PASS_TOLERANCE: f64 = 1e-9;
 const FIRST_ROW: usize = 0;
@@ -325,7 +328,7 @@ impl Score {
     /// How long a whole note lasts at a moment of a scene, in seconds.
     pub fn seconds_per_whole(&self, scene: usize, elapsed: f64) -> f64 {
         if self.rows[scene].is_empty() {
-            return 2.0;
+            return WHOLE_NOTE_SECONDS_AT_FIRST_TEMPO;
         }
         let (_, row) = self.row_at(scene, elapsed);
         row.clock.seconds_per_whole_at(elapsed - row.start)
