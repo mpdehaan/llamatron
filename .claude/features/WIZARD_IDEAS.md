@@ -7,7 +7,9 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
 ## The Port and the Page
 
 - **The wizard in Rust** (WIZARD_DESIGNS.md, "Finishing the song wizard in Rust"): the one freezing run of the Python wizard,
-  the music_theory and wizard crates held to the sweep, the page, the musical checks, then S48 to S53.
+  the music_theory and wizard crates held to the sweep, the page, the musical checks, then S48 to S53. Not held to how
+  the Python does it: each part designed from the music theory notes, where they win over the Python
+  (SONG_WIZARD.md, "The Rust port is not bound to the Python's way").
 - **Electronic genres on the built-in synths**: in the Rust wizard, for the electronic genres alone, the band's
   instruments are made on the built-in synths by default, each part given a well-chosen engine of the existing ones
   (a new behaviour of the port, not the Python's); FluidSynth's General MIDI sounds only where FluidSynth is installed
