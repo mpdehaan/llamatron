@@ -16,62 +16,57 @@ const EMPTY_LIST: &str = "[]";
 const EMPTY_MAP: &str = "{}";
 const NULL: &str = "~";
 const DRUM_LINE: &str = "drum: true";
+/// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
+const ITEM_DEPTH: usize = 2;
+const CLIP_DEPTH: usize = 3;
 
-fn settings_order() -> [&'static str; 15] {
-    [
-        SetlistSetting::VERSION,
-        SetlistSetting::TITLE,
-        SetlistSetting::AUTHOR,
-        SetlistSetting::DESCRIPTION,
-        SetlistSetting::STEP_SIZE,
-        SetlistSetting::DEFAULT_OCTAVE,
-        SetlistSetting::DEFAULT_DRUM_OCTAVE,
-        SetlistSetting::OCTAVE_LABELS,
-        SetlistSetting::DEFAULT_FOLLOW_ACTION,
-        SetlistSetting::REAL_TIME,
-        SetlistSetting::VISUALIZER,
-        SetlistSetting::HIDDEN_VISUALIZERS,
-        SetlistSetting::GENERATOR_ORDER,
-        SetlistSetting::PROTECTED,
-        OPEN_GENERATOR_TYPES,
-    ]
-}
+const SETTINGS_ORDER: &[&str] = &[
+    SetlistSetting::VERSION,
+    SetlistSetting::TITLE,
+    SetlistSetting::AUTHOR,
+    SetlistSetting::DESCRIPTION,
+    SetlistSetting::STEP_SIZE,
+    SetlistSetting::DEFAULT_OCTAVE,
+    SetlistSetting::DEFAULT_DRUM_OCTAVE,
+    SetlistSetting::OCTAVE_LABELS,
+    SetlistSetting::DEFAULT_FOLLOW_ACTION,
+    SetlistSetting::REAL_TIME,
+    SetlistSetting::VISUALIZER,
+    SetlistSetting::HIDDEN_VISUALIZERS,
+    SetlistSetting::GENERATOR_ORDER,
+    SetlistSetting::PROTECTED,
+    OPEN_GENERATOR_TYPES,
+];
 
-fn before_notes() -> [&'static str; 4] {
-    [
-        SetlistSetting::VERSION,
-        SetlistSetting::TITLE,
-        SetlistSetting::AUTHOR,
-        SetlistSetting::DESCRIPTION,
-    ]
-}
+const BEFORE_NOTES: &[&str] = &[
+    SetlistSetting::VERSION,
+    SetlistSetting::TITLE,
+    SetlistSetting::AUTHOR,
+    SetlistSetting::DESCRIPTION,
+];
 
-fn song_settings() -> [&'static str; 12] {
-    [
-        SongSetting::TEMPO,
-        SongSetting::TIME_SIGNATURE,
-        SongSetting::ENTRY_SIZE,
-        SongSetting::SCALE,
-        SongSetting::GROOVE,
-        SongSetting::GENRE,
-        SongSetting::SUBGENRE,
-        SongSetting::VARIANT,
-        SongSetting::LIVE_RESPONSIVENESS,
-        SongSetting::VISUALIZER,
-        SongSetting::PREVIEW_INSTRUMENT,
-        SongSetting::WIZARD,
-    ]
-}
+const SONG_SETTINGS: &[&str] = &[
+    SongSetting::TEMPO,
+    SongSetting::TIME_SIGNATURE,
+    SongSetting::ENTRY_SIZE,
+    SongSetting::SCALE,
+    SongSetting::GROOVE,
+    SongSetting::GENRE,
+    SongSetting::SUBGENRE,
+    SongSetting::VARIANT,
+    SongSetting::LIVE_RESPONSIVENESS,
+    SongSetting::VISUALIZER,
+    SongSetting::PREVIEW_INSTRUMENT,
+    SongSetting::WIZARD,
+];
 
-fn pattern_settings() -> [&'static str; 5] {
-    [
-        PatternSetting::GROUP,
-        PatternSetting::STEP_SIZE,
-        PatternSetting::TIME_SIGNATURE,
-        PatternSetting::ENTRY_SIZE,
-        PatternSetting::DIRECTION,
-    ]
-}
+const PATTERN_SETTINGS: &[&str] = &[
+    PatternSetting::GROUP,
+    PatternSetting::STEP_SIZE,
+    PatternSetting::TIME_SIGNATURE,
+    PatternSetting::ENTRY_SIZE,
+    PatternSetting::DIRECTION,
+];
 
 /// Whether a value is what Python takes as true: anything but nothing, false, zero, and empty text, lists and mappings.
 fn truthy(value: Option<&Data>) -> bool {
@@ -172,7 +167,7 @@ fn patterns(listed: &[Data]) -> Vec<String> {
     for pattern in listed {
         let name = pattern.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
         lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
-        lines.extend(indented(pattern_lines(pattern), 2));
+        lines.extend(indented(pattern_lines(pattern), ITEM_DEPTH));
     }
     lines
 }
@@ -185,7 +180,7 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
     if truthy(pattern.get(PatternSetting::DRUM)) {
         lines.push(DRUM_LINE.into());
     }
-    for key in pattern_settings() {
+    for key in PATTERN_SETTINGS {
         if truthy(pattern.get(key)) {
             lines.push(setting(key, &text(pattern.get(key).unwrap_or(&Data::Null))));
         }
@@ -230,7 +225,11 @@ fn scene_lines(scene: &Data) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for (key, value) in pairs {
         // The first setting starts the list item, and the rest line up under it.
-        let prefix = if lines.is_empty() { format!("{INDENT}{LIST_ITEM}") } else { INDENT.repeat(2) };
+        let prefix = if lines.is_empty() {
+            format!("{INDENT}{LIST_ITEM}")
+        } else {
+            INDENT.repeat(ITEM_DEPTH)
+        };
         let key_text = python_str(key);
         let clips = matches!(key, Data::Text(written) if written == FileLayout::CLIPS);
         if !clips {
@@ -240,7 +239,7 @@ fn scene_lines(scene: &Data) -> Vec<String> {
         } else {
             lines.push(format!("{prefix}{}", heading(&key_text)));
             for clip in value.as_list().unwrap_or(&[]) {
-                lines.push(format!("{}{LIST_ITEM}{}", INDENT.repeat(3), braces(clip)));
+                lines.push(format!("{}{LIST_ITEM}{}", INDENT.repeat(CLIP_DEPTH), braces(clip)));
             }
         }
     }
@@ -253,9 +252,9 @@ fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
 
 /// The set's settings, with the notes as a block straight after the title, author and description.
 fn settings_lines(setlist: &Data) -> Vec<String> {
-    let mut settings = setting_lines(setlist, &settings_order());
+    let mut settings = setting_lines(setlist, SETTINGS_ORDER);
     if let Some(Data::Text(written)) = setlist.get(SetlistSetting::NOTES).filter(|value| truthy(Some(value))) {
-        let place = setting_lines(setlist, &before_notes()).len();
+        let place = setting_lines(setlist, BEFORE_NOTES).len();
         let block = notes(written);
         settings.splice(place..place, block);
     }
@@ -265,7 +264,7 @@ fn settings_lines(setlist: &Data) -> Vec<String> {
 /// One song's lines in groups: its settings, registers, tracks and scenes, leaving out what it doesn't have.
 fn song_groups(song: &Data) -> Vec<Vec<String>> {
     let mut groups = Vec::new();
-    let settings = setting_lines(song, &song_settings());
+    let settings = setting_lines(song, SONG_SETTINGS);
     if !settings.is_empty() {
         groups.push(settings);
     }
@@ -292,7 +291,7 @@ fn songs(listed: &[Data]) -> Vec<String> {
             if place > 0 {
                 lines.push(String::new());
             }
-            lines.extend(indented(group, 2));
+            lines.extend(indented(group, ITEM_DEPTH));
         }
     }
     lines

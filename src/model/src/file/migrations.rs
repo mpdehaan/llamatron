@@ -20,10 +20,11 @@ pub struct Conversion {
 /// A version's three numbers, or None for text that is not one.
 pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
     let parts: Vec<&str> = text.split('.').collect();
-    if parts.len() != 3 || !parts.iter().all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit())) {
+    let [first, second, build] = parts.as_slice() else { return None };
+    if !parts.iter().all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit())) {
         return None;
     }
-    Some((parts[0].parse().ok()?, parts[1].parse().ok()?, parts[2].parse().ok()?))
+    Some((first.parse().ok()?, second.parse().ok()?, build.parse().ok()?))
 }
 
 /// The version a file was saved by, if it says.

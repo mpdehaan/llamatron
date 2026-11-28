@@ -278,13 +278,15 @@ mod tests {
 
     #[test]
     fn a_note_keeps_its_spelling_and_steps_in_its_own_accidentals() {
-        let d_flat = Note::new("Db", 4, None, None, false).unwrap();
-        assert_eq!(d_flat.get_midi_number(), 49);
-        assert_eq!(d_flat.half_step(2).unwrap().get_name(), "Eb");
-        assert_eq!(Note::new("C#", 4, None, None, false).unwrap(), d_flat);
-        let b_sharp = Note::new("B#", 3, None, None, false).unwrap();
-        assert_eq!(b_sharp.get_midi_number(), 48);
-        assert!(Note::new("H", 4, None, None, false).is_err());
+        let (middle_octave, lower_octave, whole_step) = (4, 3, 2);
+        let (d_flat_number, b_sharp_number) = (49, 48);
+        let d_flat = Note::new("Db", middle_octave, None, None, false).unwrap();
+        assert_eq!(d_flat.get_midi_number(), d_flat_number);
+        assert_eq!(d_flat.half_step(whole_step).unwrap().get_name(), "Eb");
+        assert_eq!(Note::new("C#", middle_octave, None, None, false).unwrap(), d_flat);
+        let b_sharp = Note::new("B#", lower_octave, None, None, false).unwrap();
+        assert_eq!(b_sharp.get_midi_number(), b_sharp_number);
+        assert!(Note::new("H", middle_octave, None, None, false).is_err());
         assert!(Rest::new(Number::Whole(0)).is_err());
     }
 }
