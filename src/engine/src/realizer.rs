@@ -21,7 +21,7 @@ use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::sound::Sound;
 use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
-use crate::units::{DEFAULT_TEMPO, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
+use crate::units::{milliseconds_as_whole_notes, DEFAULT_TEMPO, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
 use llamatron_math::Rational;
 use llamatron_math::{PythonRandom, Seed};
 use llamatron_model::file::data::Data;
@@ -118,16 +118,6 @@ pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
     own_tempo(scene, song)
         .or_else(|| exact(&song.get_tempo()))
         .unwrap_or(Rational::whole(DEFAULT_TEMPO))
-}
-
-/// The milliseconds a whole note lasts at one beat a minute, four beats of sixty thousand; a tempo is read to a thousandth
-/// of a beat a minute.
-const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;
-const TEMPO_DENOMINATOR: i128 = 1000;
-
-/// A time in milliseconds as a share of a whole note at a tempo, a whole note lasting four beats.
-fn milliseconds_as_whole_notes(milliseconds: i64, tempo: Rational) -> Rational {
-    Rational::whole(milliseconds as i128) * tempo.limit_denominator(TEMPO_DENOMINATOR) / Rational::whole(MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE)
 }
 
 /// A number rounded to some decimal places, as Python's round(number, places) rounds a float.
