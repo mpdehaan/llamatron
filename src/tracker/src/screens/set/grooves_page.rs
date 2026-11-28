@@ -11,7 +11,7 @@ use crate::keys::KeyItem;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
 use crate::screens::one_row_editor::OneRowEditor;
 use crate::screens::set::groove_editor::{groove_of, GrooveEditor};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
@@ -89,7 +89,7 @@ impl Listing for GroovesPage {
         vec![labels::Crumb::GROOVES.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GROOVES)
     }
 

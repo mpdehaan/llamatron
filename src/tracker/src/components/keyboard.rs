@@ -110,8 +110,8 @@ fn black_after(pitch_class: i64) -> Option<i64> {
     BLACK_KEY_AFTER.iter().find(|(white, _)| *white == pitch_class).map(|(_, black)| *black)
 }
 
-/// Text centred as Python's str.center centres it.
-fn centred(text: &str, width: usize) -> String {
+/// Text centered as Python's str.center centers it.
+fn centered(text: &str, width: usize) -> String {
     crate::drawing::fit_aligned(text, width, crate::drawing::Align::Center)
 }
 
@@ -182,7 +182,7 @@ impl Keyboard {
             let mut name = if *pitch_class == root {
                 named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, note_name.into())])
             } else {
-                centred(note_name, KEY_WIDTH)
+                centered(note_name, KEY_WIDTH)
             };
             if black_after(*pitch_class) == Some(root) || (place > 0 && black_after(keys[place - 1].0) == Some(root)) {
                 name = String::new();

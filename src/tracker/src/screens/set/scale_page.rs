@@ -12,7 +12,7 @@ use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
@@ -129,7 +129,7 @@ impl Form for ScalePage {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SCALES)
     }
 

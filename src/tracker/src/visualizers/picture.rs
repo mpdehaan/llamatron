@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Big pixels: a picture of colours, each pixel drawn two terminal columns wide and one row tall so that it comes out
-//! square, as spaces on a background of its colour, and the modes that paint them. A background fills the whole cell,
+//! Big pixels: a picture of colors, each pixel drawn two terminal columns wide and one row tall so that it comes out
+//! square, as spaces on a background of its color, and the modes that paint them. A background fills the whole cell,
 //! where a full block leaves the thin gap many fonts put between lines, which shows the terminal's own background as
 //! stripes on a light terminal.
 //!
-//! Runs of one colour along a line are one piece of text, since a frame draws thousands of pixels many times a second.
+//! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
 use super::{FrameClock, Hearing, Mode};
 use crate::text::Text;
@@ -15,30 +15,33 @@ use crate::text::Text;
 pub const PIXEL_COLUMNS: usize = 2;
 pub const PIXEL_ROWS: usize = 1;
 const SPACE: &str = " ";
+/// A color's channels, red, green and blue, and the brightest a channel shows.
+pub const CHANNELS: usize = 3;
+pub const CHANNEL_TOP: i32 = 255;
 
-/// A colour as red, green and blue, each from 0 to 255 once limited; whole numbers, so that the modes' arithmetic on
+/// A color as red, green and blue, each from 0 to 255 once limited; whole numbers, so that the modes' arithmetic on
 /// fields of them stays exact and fast.
-pub type Colour = [i32; 3];
+pub type Color = [i32; CHANNELS];
 
-/// A picture of rows by columns of colours, row by row.
+/// A picture of rows by columns of colors, row by row.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picture {
     pub rows: usize,
     pub columns: usize,
-    pub cells: Vec<Colour>,
+    pub cells: Vec<Color>,
 }
 
 impl Picture {
-    /// A picture of one colour throughout.
-    pub fn filled(rows: usize, columns: usize, colour: Colour) -> Picture {
+    /// A picture of one color throughout.
+    pub fn filled(rows: usize, columns: usize, color: Color) -> Picture {
         Picture {
             rows,
             columns,
-            cells: vec![colour; rows * columns],
+            cells: vec![color; rows * columns],
         }
     }
 
-    pub fn get(&self, row: usize, column: usize) -> Colour {
+    pub fn get(&self, row: usize, column: usize) -> Color {
         self.cells[row * self.columns + column]
     }
 
@@ -65,8 +68,8 @@ impl Picture {
         Picture { rows, columns, cells }
     }
 
-    /// The picture with every channel rounded down to a step of a power of two, so that runs of one colour are longer and
-    /// the pixels read as a few clean colours.
+    /// The picture with every channel rounded down to a step of a power of two, so that runs of one color are longer and
+    /// the pixels read as a few clean colors.
     pub fn stepped(mut self, shift: u32) -> Picture {
         for cell in &mut self.cells {
             *cell = cell.map(|channel| (channel >> shift) << shift);
@@ -80,15 +83,15 @@ pub fn pixel_size(width: usize, height: usize) -> (usize, usize) {
     (width / PIXEL_COLUMNS, height / PIXEL_ROWS)
 }
 
-/// The style that draws a colour, on the terminal's own background.
-pub fn colour_style(colour: Colour) -> String {
-    let [red, green, blue] = colour.map(|channel| channel.clamp(0, 255));
+/// The style that draws a color, on the terminal's own background.
+pub fn color_style(color: Color) -> String {
+    let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
     format!("rgb({red},{green},{blue})")
 }
 
-/// The style that fills a cell with a colour, as its background.
-pub fn filled_style(colour: Colour) -> String {
-    let [red, green, blue] = colour.map(|channel| channel.clamp(0, 255));
+/// The style that fills a cell with a color, as its background.
+pub fn filled_style(color: Color) -> String {
+    let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
     format!("on rgb({red},{green},{blue})")
 }
 
@@ -97,16 +100,16 @@ pub fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> 
     let mut lines = Vec::new();
     for row in 0..picture.rows.min(height / PIXEL_ROWS) {
         let mut line = Text::default();
-        let mut run: Option<(Colour, usize)> = None;
+        let mut run: Option<(Color, usize)> = None;
         for column in 0..picture.columns {
-            let colour = picture.get(row, column);
+            let color = picture.get(row, column);
             match &mut run {
-                Some((held, length)) if *held == colour => *length += 1,
+                Some((held, length)) if *held == color => *length += 1,
                 _ => {
                     if let Some((held, length)) = run {
                         line.append(&SPACE.repeat(length * PIXEL_COLUMNS), &filled_style(held));
                     }
-                    run = Some((colour, 1));
+                    run = Some((color, 1));
                 }
             }
         }
@@ -177,12 +180,12 @@ impl<P: Painter> Mode for Painted<P> {
 mod tests {
     use super::*;
 
-    /// A run of one colour is one piece of text, two columns a pixel, filled with its colour, and the line is padded out to
+    /// A run of one color is one piece of text, two columns a pixel, filled with its color, and the line is padded out to
     /// its width.
     #[test]
     fn a_picture_draws_as_runs_of_filled_cells() {
-        let red: Colour = [200, 0, 0];
-        let blue: Colour = [0, 0, 200];
+        let red: Color = [200, 0, 0];
+        let blue: Color = [0, 0, 200];
         let mut picture = Picture::filled(1, 3, red);
         picture.cells[2] = blue;
         let width = 7;

@@ -1,26 +1,29 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Plasma, after the demo scene's: smooth fields of sine waves drifting in colour, coloured by the tracks that play.
+//! Plasma, after the demo scene's: smooth fields of sine waves drifting in color, colored by the tracks that play.
 //!
 //! The classic plasma adds four sine waves over the area, one across, one down, one on the diagonal and one in rings about
-//! a point that wanders, each moving with time, and turns the sum into a colour through a palette. Here the palette is made
-//! from the colours of the tracks playing, blended round the hue wheel, so the plasma takes the song's colours; time runs
+//! a point that wanders, each moving with time, and turns the sum into a color through a palette. Here the palette is made
+//! from the colors of the tracks playing, blended round the hue wheel, so the plasma takes the song's colors; time runs
 //! faster for a faster song and swells a little as the tracks play; each note starting nudges the waves' frequencies, and
 //! the brightness rises gently with the playing. It is worked out at SUPERSAMPLE times the big pixels each way, averaged
-//! down and held under the limiter. In silence it glows dimly in the colours of the tracks heard last.
+//! down and held under the limiter. In silence it glows dimly in the colors of the tracks heard last.
 
-use super::colour::{note_colour, Energy, Limiter, TRACK_COLOURS};
-use super::picture::{Colour, Painter, Picture};
+use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
+use super::picture::CHANNELS;
+use super::picture::{Color, Painter, Picture};
 use super::{Hearing, FULL_VELOCITY};
 use llamatron_names::words;
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
+/// The fewest colors a palette blends between.
+const FEWEST_COLORS: usize = 2;
 
 pub const OPTION: &str = words::PLASMA;
 
 const SUPERSAMPLE: usize = 2;
-const COLOUR_STEP_SHIFT: u32 = 3;
+const COLOR_STEP_SHIFT: u32 = 3;
 /// The waves: how many fit across the area for each, and how fast each moves, in radians a second at 120 a minute.
 const ACROSS_WAVES: f64 = 1.6;
 const DOWN_WAVES: f64 = 1.2;
@@ -52,8 +55,8 @@ const WHOLE: f64 = 255.0;
 const WAVE_COUNT: f64 = 4.0;
 /// The edges are brighter than the middle, by this share at the corners, so that it doesn't look like the lava lamp.
 const EDGE_BOOST: f64 = 0.6;
-/// The colours it glows in before any track plays.
-const QUIET_COLOURS: [Colour; 3] = [TRACK_COLOURS[1], TRACK_COLOURS[4], TRACK_COLOURS[5]];
+/// The colors it glows in before any track plays.
+const QUIET_COLORS: [Color; 3] = [TRACK_COLORS[1], TRACK_COLORS[4], TRACK_COLORS[5]];
 /// The limiter: bright, and still never flashing.
 const MEAN_LEVEL: f64 = 130.0;
 const CEILING: i32 = 235;
@@ -64,9 +67,9 @@ const HALF: f64 = 0.5;
 /// The sextants of the hue wheel.
 const SEXTANTS: f64 = 6.0;
 
-/// A colour's hue, from 0 to 1 round the wheel.
-fn hue_of(colour: Colour) -> f64 {
-    let [red, green, blue] = colour.map(|channel| channel as f64 / WHOLE);
+/// A color's hue, from 0 to 1 round the wheel.
+fn hue_of(color: Color) -> f64 {
+    let [red, green, blue] = color.map(|channel| channel as f64 / WHOLE);
     let (most, least) = (red.max(green).max(blue), red.min(green).min(blue));
     let range = most - least;
     if range == 0.0 {
@@ -82,8 +85,8 @@ fn hue_of(colour: Colour) -> f64 {
     sextant / SEXTANTS
 }
 
-/// The colour of a hue at full saturation and brightness, as floats from 0 to 255.
-fn colour_of_hue(hue: f64) -> [f64; 3] {
+/// The color of a hue at full saturation and brightness, as floats from 0 to 255.
+fn color_of_hue(hue: f64) -> [f64; CHANNELS] {
     let place = hue.rem_euclid(1.0) * SEXTANTS;
     let sextant = place.floor() as i64;
     let rising = place - sextant as f64;
@@ -99,10 +102,10 @@ fn colour_of_hue(hue: f64) -> [f64; 3] {
     [red * WHOLE, green * WHOLE, blue * WHOLE]
 }
 
-/// A palette of PALETTE_SIZE colours going round the hues of the colours given and back to the first, each at full
+/// A palette of PALETTE_SIZE colors going round the hues of the colors given and back to the first, each at full
 /// saturation and brightness, so that it stays vivid rather than passing through pastels.
-fn palette_of(colours: &[Colour]) -> Vec<[f64; 3]> {
-    let mut hues: Vec<f64> = colours.iter().map(|colour| hue_of(*colour)).collect();
+fn palette_of(colors: &[Color]) -> Vec<[f64; CHANNELS]> {
+    let mut hues: Vec<f64> = colors.iter().map(|color| hue_of(*color)).collect();
     hues.push(hues[0] + 1.0);
     for place in 1..hues.len() {
         while hues[place] < hues[place - 1] {
@@ -111,15 +114,15 @@ fn palette_of(colours: &[Colour]) -> Vec<[f64; 3]> {
     }
     (0..PALETTE_SIZE)
         .map(|entry| {
-            let place = entry as f64 * colours.len() as f64 / PALETTE_SIZE as f64;
+            let place = entry as f64 * colors.len() as f64 / PALETTE_SIZE as f64;
             let lower = place.floor() as usize;
             let share = place - lower as f64;
-            colour_of_hue(hues[lower] * (1.0 - share) + hues[lower + 1] * share)
+            color_of_hue(hues[lower] * (1.0 - share) + hues[lower + 1] * share)
         })
         .collect()
 }
 
-/// Sine waves drifting in the playing tracks' colours.
+/// Sine waves drifting in the playing tracks' colors.
 pub struct Plasma {
     rows: usize,
     columns: usize,
@@ -127,7 +130,7 @@ pub struct Plasma {
     time: f64,
     nudge: f64,
     energy: Energy,
-    colours: BTreeMap<usize, Colour>,
+    colors: BTreeMap<usize, Color>,
     palette: Vec<[f64; 3]>,
     limiter: Limiter,
 }
@@ -141,20 +144,20 @@ impl Plasma {
             time: 0.0,
             nudge: 0.0,
             energy: Energy::new(ENERGY_PER_NOTE, ENERGY_RISE_PER_SECOND, ENERGY_KEPT_PER_SECOND),
-            colours: BTreeMap::new(),
-            palette: palette_of(&QUIET_COLOURS),
+            colors: BTreeMap::new(),
+            palette: palette_of(&QUIET_COLORS),
             limiter: Limiter::new(MEAN_LEVEL, CEILING, MEAN_RISE_PER_SECOND, MEAN_FALL_PER_SECOND, MOST_GAIN),
         }
     }
 
-    /// Let each note heard colour the palette with its track's colour, and each that starts nudge the waves and raise the
+    /// Let each note heard color the palette with its track's color, and each that starts nudge the waves and raise the
     /// energy.
     fn hear(&mut self, heard: &Hearing) {
         let mut changed = false;
         for note in &heard.notes {
-            let colour = note_colour(note.track, note.pitch, note.drum);
-            if self.colours.get(&note.track) != Some(&colour) {
-                self.colours.insert(note.track, colour);
+            let color = note_color(note.track, note.pitch, note.drum);
+            if self.colors.get(&note.track) != Some(&color) {
+                self.colors.insert(note.track, color);
                 changed = true;
             }
             if note.started {
@@ -164,11 +167,11 @@ impl Plasma {
             }
         }
         if changed {
-            let mut colours: Vec<Colour> = self.colours.values().copied().collect();
-            if colours.len() < 2 {
-                colours.push(QUIET_COLOURS[0]);
+            let mut colors: Vec<Color> = self.colors.values().copied().collect();
+            if colors.len() < FEWEST_COLORS {
+                colors.push(QUIET_COLORS[0]);
             }
-            self.palette = palette_of(&colours);
+            self.palette = palette_of(&colors);
         }
     }
 }
@@ -226,6 +229,6 @@ impl Painter for Plasma {
             columns: self.columns,
             cells,
         };
-        self.limiter.limited(picture.derezzed(SUPERSAMPLE), seconds).stepped(COLOUR_STEP_SHIFT)
+        self.limiter.limited(picture.derezzed(SUPERSAMPLE), seconds).stepped(COLOR_STEP_SHIFT)
     }
 }

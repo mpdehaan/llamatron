@@ -17,7 +17,7 @@ use crate::screens::arrange::details::{detailed_clip_text, details_layout, CellP
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_view::SceneView;
 use crate::text::Text;
-use crate::themes::Colour;
+use crate::themes::Color;
 use crate::visualizers::{self, showing::Showing};
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
@@ -1019,7 +1019,7 @@ impl ArrangePage {
     fn draw_details(&self, app: &App, lines: &mut [Vec<Piece>], details: &[DetailLine], column: usize, here: bool, room: Option<usize>) {
         let picked = if here { self.picked_line(app) } else { None };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
-            let style = detail.colour().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
+            let style = detail.color().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
             line.push(Piece::Detail {
                 column,
                 text: detail.text.clone(),
@@ -1604,7 +1604,7 @@ impl Page for ArrangePage {
         inset.drawn_over(app, screen, width, height, &title, &closing)
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         None
     }
 

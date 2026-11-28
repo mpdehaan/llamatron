@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Small pieces of signal processing every part shares: a biquad section and its designs (Butterworth low and high
-//! passes, a band pass by centre and Q), and a seeded random source, so that a drum hit renders the same every time.
+//! passes, a band pass by center and Q), and a seeded random source, so that a drum hit renders the same every time.
 
 pub mod blep;
 pub mod one_pole;
@@ -105,9 +105,9 @@ impl Biquad {
         )
     }
 
-    /// A band pass of unit gain at its centre, its width the centre over its Q.
-    pub fn band_pass(centre: f64, quality: f64, rate: f64) -> Biquad {
-        let (cosine, alpha) = angle(centre, quality, rate);
+    /// A band pass of unit gain at its center, its width the center over its Q.
+    pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
+        let (cosine, alpha) = angle(center, quality, rate);
         Biquad::normalized([alpha, 0.0, -alpha], [1.0 + alpha, -TWICE * cosine, 1.0 - alpha])
     }
 
@@ -183,10 +183,10 @@ pub fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
 /// The sections of a pair.
 const PAIR: usize = 2;
 
-/// A band pass as the drum recipes ask for it: two sections of a centre and Q, steeper than one, as a fourth-order band
+/// A band pass as the drum recipes ask for it: two sections of a center and Q, steeper than one, as a fourth-order band
 /// pass is.
-pub fn band_pass_pair(centre: f64, quality: f64, rate: f64) -> [Biquad; PAIR] {
-    let section = Biquad::band_pass(centre, quality * std::f64::consts::SQRT_2, rate);
+pub fn band_pass_pair(center: f64, quality: f64, rate: f64) -> [Biquad; PAIR] {
+    let section = Biquad::band_pass(center, quality * std::f64::consts::SQRT_2, rate);
     [section, section]
 }
 

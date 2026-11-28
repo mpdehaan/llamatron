@@ -10,7 +10,7 @@ use crate::forms::nodes::{Drawn, Edit, Field};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_model::schema::generated::limits::{MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE};
@@ -145,7 +145,7 @@ impl Form for DrawsPage {
         vec![labels::Crumb::DRAWS.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::DRAWS)
     }
 

@@ -12,7 +12,7 @@ use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
@@ -110,7 +110,7 @@ impl OneRow for GrooveEditor {
         )
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GROOVES)
     }
 

@@ -11,7 +11,7 @@ use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::{KeyItem, STEP_BACK, STEP_FORWARD};
 use crate::page::{Duration, Page};
 use crate::text::Text;
-use crate::themes::Colour;
+use crate::themes::Color;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 use std::cell::Cell;
@@ -106,7 +106,7 @@ pub trait OneRow {
     fn class(&self) -> &'static KeyClass;
     fn crumbs(&self, app: &App) -> Vec<String>;
     fn caption(&self, app: &App) -> String;
-    fn theme(&self) -> Option<Colour>;
+    fn theme(&self) -> Option<Color>;
     /// How wide a cell is drawn, the largest number either side of zero, and how long the row can be.
     fn cell_width(&self) -> usize;
     fn most(&self) -> i64;
@@ -355,7 +355,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         self.row.caption(app)
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         self.row.theme()
     }
 

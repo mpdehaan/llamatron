@@ -18,7 +18,7 @@ use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, built_in_on, t
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
@@ -623,7 +623,7 @@ impl Form for ClipPage {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::FROM_ARRANGE)
     }
 

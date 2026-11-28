@@ -9,7 +9,7 @@ use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
@@ -87,7 +87,7 @@ impl OneRow for StepRowEditor {
         )
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 

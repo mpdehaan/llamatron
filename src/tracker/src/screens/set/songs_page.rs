@@ -13,7 +13,7 @@ use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
 use crate::screens::set::song_page::SongPage;
 use crate::settings::number_text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks};
@@ -66,7 +66,7 @@ impl Listing for SongsPage {
         vec![labels::Crumb::SONGS.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SONGS)
     }
 

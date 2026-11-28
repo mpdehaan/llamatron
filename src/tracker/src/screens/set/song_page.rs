@@ -11,7 +11,7 @@ use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::page::Duration;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{Section, SongSetting, LIVE_RESPONSIVENESSES, VISUALIZER_NAMES};
 use llamatron_model::schema::generated::genres::{GENRES, SUBGENRES, VARIANTS};
@@ -77,7 +77,7 @@ impl Form for SongPage {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SONGS)
     }
 

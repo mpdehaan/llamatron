@@ -15,7 +15,7 @@ const QUOTES: usize = 2;
 const FIRST_PRINTABLE: u32 = 0x20;
 const DELETE: u32 = 0x7F;
 const ROOM_FOR_VALUES: usize = 16;
-/// A format spec's fill character and alignment, two characters; and the halves a centred value's padding falls into.
+/// A format spec's fill character and alignment, two characters; and the halves a centered value's padding falls into.
 const FILL_AND_ALIGN: usize = 2;
 const HALVES: usize = 2;
 

@@ -14,7 +14,7 @@ use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{bool_of, choice_of, hidden_visualizers, mode_name, named_in, octave_labels, shown_octave, text_of, whole_of};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES, VISUALIZER_NAMES};
@@ -235,7 +235,7 @@ impl Form for FilePage {
         vec![labels::Crumb::FILE.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SET_FILE)
     }
 

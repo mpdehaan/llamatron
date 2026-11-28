@@ -18,7 +18,7 @@ use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
 use crate::style::Style as RichStyle;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_names::file_format;
@@ -79,8 +79,8 @@ fn cell_name(binding: &'static Binding) -> &'static str {
         .unwrap_or(binding.what)
 }
 
-fn cell_theme(binding: &'static Binding) -> Option<Colour> {
-    let found: [(&'static Binding, Colour); 9] = [
+fn cell_theme(binding: &'static Binding) -> Option<Color> {
+    let found = [
         (&Keys::SONGS, themes::SONGS),
         (&Keys::WIZARD, themes::WIZARD),
         (&Keys::PATTERNS, themes::PATTERNS),
@@ -439,7 +439,7 @@ impl Page for MainPage {
         vec![labels::Crumb::MAIN_SCREEN.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::MAIN_SCREEN)
     }
 

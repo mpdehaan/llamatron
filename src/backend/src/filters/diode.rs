@@ -73,9 +73,9 @@ pub fn envelope_mapping(cutoff: f64, amount: f64) -> (f64, f64) {
 }
 
 /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `BiquadFilter` in BANDREJECT mode.
-/// A band-reject biquad by its centre and its width in octaves, as Open303 designs its notch.
-fn band_reject(centre: f64, octaves: f64, rate: f64) -> Biquad {
-    let w = TAU * centre / rate;
+/// A band-reject biquad by its center and its width in octaves, as Open303 designs its notch.
+fn band_reject(center: f64, octaves: f64, rate: f64) -> Biquad {
+    let w = TAU * center / rate;
     let (sine, cosine) = w.sin_cos();
     let alpha = sine * (HALF * OCTAVE.ln() * octaves * w / sine).sinh();
     let scale = 1.0 / (1.0 + alpha);

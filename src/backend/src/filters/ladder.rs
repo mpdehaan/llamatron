@@ -68,10 +68,10 @@ const CAPACITOR_TOLERANCE: f64 = 0.015;
 const LEAST_OFFSET: f64 = 0.02;
 const MOST_OFFSET: f64 = 0.06;
 /// The thermal voltage's slow wander: how far it strays as a share, how quickly, and the cutoff the exponential
-/// converter is centred on, from which a stray moves a higher cutoff more.
+/// converter is centered on, from which a stray moves a higher cutoff more.
 const DRIFT_DEPTH: f64 = 0.001;
 const DRIFT_HERTZ: f64 = 0.05;
-const CONVERTER_CENTRE_HERTZ: f64 = 500.0;
+const CONVERTER_CENTER_HERTZ: f64 = 500.0;
 /// The lowest cutoff the converter reaches.
 const LOWEST_CUTOFF: f64 = 20.0;
 
@@ -201,7 +201,7 @@ impl LadderState {
         // sqrt(pull / 2), and a uniform draw's spread is 1/sqrt(3).
         let scale = DRIFT_DEPTH * UNIFORM_VARIANCE_DIVISOR.sqrt() / (pull / TWICE).sqrt();
         self.drift += pull * (scale * draw(&mut self.noise) - self.drift);
-        let octaves_moved = self.drift * (cutoff.max(LOWEST_CUTOFF) / CONVERTER_CENTRE_HERTZ).log2();
+        let octaves_moved = self.drift * (cutoff.max(LOWEST_CUTOFF) / CONVERTER_CENTER_HERTZ).log2();
         let cutoff = (cutoff * OCTAVE.powf(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
         let fast = settings.fast() * rate;
         for (gain, capacitor) in self.gains.iter_mut().zip(settings.unit.capacitors) {

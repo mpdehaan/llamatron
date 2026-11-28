@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The title on black: LLAMATRON in block letters, a scanner sweeping under it, and the address, all in blue and centred,
+//! The title on black: LLAMATRON in block letters, a scanner sweeping under it, and the address, all in blue and centered,
 //! after the start page of a classic video game. A recording opens and closes on it.
 //!
 //! The letters come in riding sine waves and settle into the word; then a wide glow, the scanner, sweeps right and back
@@ -15,7 +15,7 @@ use std::f64::consts::{PI, TAU};
 
 type Rgb = [f64; 3];
 
-/// The colours, on black: the word, the address and the scanner's brightest.
+/// The colors, on black: the word, the address and the scanner's brightest.
 const TITLE_BLUE: Rgb = [60.0, 120.0, 255.0];
 const ADDRESS_BLUE: Rgb = [80.0, 120.0, 210.0];
 const SCANNER_BLUE: Rgb = [110.0, 165.0, 255.0];
@@ -46,7 +46,7 @@ const ADDRESS_ROW: usize = SCANNER_ROW + 2;
 const PROMPT_ROW: usize = ADDRESS_ROW + 6;
 /// The prompt fades in once the scanner is gone, then pulses once every PULSE_SECONDS between its dimmest and its
 /// brightest blue; at its dimmest it keeps PULSE_FLOOR of its level, and its letters reach full a little before its
-/// colour does.
+/// color does.
 const PROMPT_FADE_SECONDS: f64 = 0.5;
 const PULSE_SECONDS: f64 = 1.6;
 const PULSE_FLOOR: f64 = 0.4;
@@ -145,10 +145,10 @@ fn fade_level(elapsed: f64, seconds: Option<f64>) -> f64 {
     seconds.map_or(1.0, |seconds| eased((seconds - elapsed) / FADE_OUT_SECONDS))
 }
 
-/// The style of a colour turned down to a level from 0 to 1, on black, its level kept to LEVEL_STEPS.
-fn shaded(colour: Rgb, level: f64) -> String {
+/// The style of a color turned down to a level from 0 to 1, on black, its level kept to LEVEL_STEPS.
+fn shaded(color: Rgb, level: f64) -> String {
     let step = (level.clamp(0.0, 1.0) * LEVEL_STEPS).round() / LEVEL_STEPS;
-    let [red, green, blue] = colour.map(|channel| (channel * step).round() as i64);
+    let [red, green, blue] = color.map(|channel| (channel * step).round() as i64);
     format!("rgb({red},{green},{blue}) {ON_BLACK}")
 }
 
@@ -179,12 +179,12 @@ fn drawn_line(cells: &[Cell]) -> Text {
     line
 }
 
-/// A line with text centred in a colour at a level, black where there is no text.
-fn centred_text(text: &str, width: usize, colour: Rgb, level: f64) -> Text {
+/// A line with text centered in a color at a level, black where there is no text.
+fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     let mut cells: Vec<Cell> = vec![None; width];
     if level > 0.0 {
         let left = width.saturating_sub(text.chars().count()) / 2;
-        let style = shaded(colour, level);
+        let style = shaded(color, level);
         for (offset, character) in text.chars().enumerate().take(width.saturating_sub(left)) {
             cells[left + offset] = Some((character, style.clone()));
         }
@@ -248,13 +248,13 @@ fn drawn_title(width: usize, height: usize, elapsed: f64, seconds: Option<f64>, 
     let address_line = top + ADDRESS_ROW;
     if address_line < height {
         let level = eased((elapsed - settled_at()) / ADDRESS_FADE_SECONDS) * fade;
-        lines[address_line] = centred_text(about::MSG_SPLASH_ADDRESS, width, ADDRESS_BLUE, level);
+        lines[address_line] = centered_text(about::MSG_SPLASH_ADDRESS, width, ADDRESS_BLUE, level);
     }
     let prompt_line = top + PROMPT_ROW;
     if prompt && prompt_line < height {
         let level = prompt_level(elapsed);
-        let colour: Rgb = std::array::from_fn(|channel| PROMPT_DIM[channel] + (PROMPT_BRIGHT[channel] - PROMPT_DIM[channel]) * level);
-        lines[prompt_line] = centred_text(about::MSG_START_PROMPT, width, colour, (level * PROMPT_LETTERS_LEAD).min(1.0) * fade);
+        let color: Rgb = std::array::from_fn(|channel| PROMPT_DIM[channel] + (PROMPT_BRIGHT[channel] - PROMPT_DIM[channel]) * level);
+        lines[prompt_line] = centered_text(about::MSG_START_PROMPT, width, color, (level * PROMPT_LETTERS_LEAD).min(1.0) * fade);
     }
     lines
 }

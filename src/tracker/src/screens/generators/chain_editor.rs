@@ -13,7 +13,7 @@ use crate::screens::generators::generators_page::label_of;
 use crate::screens::generators::generators_page::{editor_of, listed_kinds, new_generator, GeneratorChosen};
 use crate::screens::list_page::{ListColumn, Listing, Row};
 use crate::settings::named_in;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::schema::generated::file_format::CHAIN_KIND;
@@ -166,7 +166,7 @@ impl Listing for ChainEditor {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 

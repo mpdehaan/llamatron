@@ -9,7 +9,7 @@ use crate::drawing::fit;
 use crate::screens::arrange::arrange_tabs::chain_names;
 use crate::screens::arrange::grid::Kind;
 use crate::settings::named_in;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
@@ -48,8 +48,8 @@ pub struct DetailLine {
 }
 
 impl DetailLine {
-    /// The colour a line naming a thing is drawn in, its kind's pages' colour, or None.
-    pub fn colour(&self) -> Option<Colour> {
+    /// The color a line naming a thing is drawn in, its kind's pages' color, or None.
+    pub fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
         if kind == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == kind || plugin.name == kind) {
             return Some(themes::GENERATORS);
