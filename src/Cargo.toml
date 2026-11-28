@@ -15,6 +15,15 @@ codegen-units = 1
 panic = "unwind"
 debug = 1
 
+# The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
+# and reusing earlier work, so that a small change builds in seconds. Every export it makes is held byte for byte to the
+# committed answers, as the release's are; build.sh and the push build and test the release itself.
+[profile.commit-check]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
 # The synths and the spectrum they are measured by are compiled optimized even in the quick build the tests use, since
 # their tests play hundreds of notes and unoptimized audio code runs about ten times slower; the rest stays quick to
 # compile.

@@ -15,6 +15,8 @@ use llamatron_tracker::document::Document;
 /// whose sets stand in folders of their own, every one read.
 const SET_FOLDERS: [&str; 2] = ["tests/data", "../compare/sets"];
 const DEMO_FOLDER: &str = "../../examples";
+/// What the test reports of a thread whose set panicked as it played.
+const PANICKED: &str = "a set panicked as it opened or played";
 /// A set file's extension.
 const SET_EXTENSION: &str = words::YML;
 
@@ -64,21 +66,43 @@ fn sets_within(folder: &Path, sets: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every set, every demo among them, opens and plays its songs into clips: a demo that cannot is a critical bug.
+/// Why a set does not open or play its songs into clips, or None where it does.
+fn problem_of(path: &Path) -> Option<String> {
+    match Document::open_corrected(path) {
+        Ok(opened) => opened
+            .document
+            .rendered()
+            .err()
+            .map(|problem| format!("{} does not play: {problem}", path.display())),
+        Err(problem) => Some(format!("{} does not open: {problem}", path.display())),
+    }
+}
+
+/// Every set, every demo among them, opens and plays its songs into clips: a demo that cannot is a critical bug. The
+/// sets are shared among threads, one a core, since each plays on its own and they are many.
 #[test]
 fn every_set_opens_and_plays() {
     let sets = every_set();
     assert!(!sets.is_empty(), "the sets are found");
-    let mut failing = Vec::new();
-    for path in sets {
-        match Document::open_corrected(&path) {
-            Ok(opened) => {
-                if let Err(problem) = opened.document.rendered() {
-                    failing.push(format!("{} does not play: {problem}", path.display()));
-                }
-            }
-            Err(problem) => failing.push(format!("{} does not open: {problem}", path.display())),
-        }
-    }
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let share = sets.len().div_ceil(threads);
+    let mut failing: Vec<String> = std::thread::scope(|scope| {
+        let workers: Vec<_> = sets
+            .chunks(share)
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .filter_map(|path| problem_of(path))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap_or_else(|_| vec![PANICKED.to_string()]))
+            .collect()
+    });
+    failing.sort();
     assert!(failing.is_empty(), "{failing:#?}");
 }

@@ -12,9 +12,12 @@ cargo test --manifest-path src/Cargo.toml --workspace          # the Rust's own 
 src/target/release/llamatron-compare explore SET               # a walk of the program on a set
 ```
 
-`check_before_commit.sh` runs rustfmt and clippy, every test, the release
-build, the comparisons the changed crates can affect, and the crash sweep where
-the tracker changed. It takes from a few seconds to about a minute, and its
+`check_before_commit.sh` runs rustfmt and clippy, every test and a build of
+its own side by side, then the comparisons the changed crates can affect and
+the crash sweep where the tracker changed, side by side on that build. Its
+build is as optimized as the release but quick to rebuild; `build.sh` always
+makes the full release, and the push tests it. It takes from a few seconds to
+about half a minute, and its
 exit code says whether everything passed. `internal_tools/push_all.sh` runs
 every check, whatever changed, before any push.
 

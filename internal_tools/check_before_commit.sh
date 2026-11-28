@@ -14,27 +14,56 @@ cd "$(git rev-parse --show-toplevel)"
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|examples/|py_legacy/frozen_test_data/|internal_tools/compare_llamatron\.py$)' || true)
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
-    # release build the comparisons run (.claude/rules/RUST.md).
+    # commit check's own build, which the comparisons run (.claude/rules/RUST.md). The steps that take time run side by
+    # side, each into a file of its own, which is shown whole where its step fails.
     echo 'check before commit: checking the Rust with cargo'
     PATH="$HOME/.cargo/bin:$PATH"
+    # The commit check's build, as optimized as the release but quick to rebuild; build.sh and the push build the
+    # release itself (src/Cargo.toml, the commit-check profile).
+    built=src/target/commit-check
+    # Each step's output, kept for reading after a failure until the next check.
+    results=/tmp/claude/llamatron/check_steps
+    rm -rf "$results"
+    mkdir -p "$results"
+    # Run a step beside the others, its output and its exit code kept under its name.
+    beside() {
+        name=$1
+        shift
+        ( "$@" > "$results/$name" 2>&1 && code=0 || code=$?; echo "$code" > "$results/$name.code" ) &
+    }
+    # Wait for the steps running beside each other, and stop the check where any failed, showing each failure's output.
+    settle() {
+        wait
+        failed=0
+        for name in "$@"; do
+            if [ "$(cat "$results/$name.code")" != 0 ]; then
+                echo "check before commit: $name failed"
+                cat "$results/$name"
+                failed=1
+            fi
+        done
+        [ "$failed" = 0 ] || exit 1
+    }
     # Every value with a meaning is named: no line of the program types a number or a name in place, read from each
     # file's syntax tree (.claude/rules/STYLE.md).
-    cargo build --manifest-path src/Cargo.toml --release --quiet -p llamatron-checks
-    src/target/release/check-named-values --everything
+    cargo build --manifest-path src/Cargo.toml --profile commit-check --quiet -p llamatron-checks
+    "$built/check-named-values" --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
-    src/target/release/check-import-groups
+    "$built/check-import-groups"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's licence, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
         echo 'check before commit: the check needs its tools: run sh internal_tools/install_check_tools.sh' >&2
         exit 1
     fi
-    cargo fmt --manifest-path src/Cargo.toml --all --check
-    cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
-    cargo machete src
-    cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
-    cargo test --manifest-path src/Cargo.toml --workspace --quiet
-    cargo build --manifest-path src/Cargo.toml --workspace --release --quiet
+    # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
+    beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
+    beside licences cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
+    beside unused_dependencies cargo machete src
+    beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
+    beside tests cargo test --manifest-path src/Cargo.toml --workspace --quiet
+    beside build cargo build --manifest-path src/Cargo.toml --workspace --profile commit-check --quiet
+    settle rustfmt licences unused_dependencies clippy tests build
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the frozen answers or the comparison itself; the push runs every step whatever changed.
     steps=''
@@ -49,33 +78,33 @@ if [ -n "$changed" ]; then
             src/tracker/*) add edits timeline player screens ;;
         esac
     done
-    # llamatron held to the Python program's frozen answers, the steps side by side; a difference shows what differs and
-    # stops the check.
-    results=$(mktemp -d)
+    # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
+    # side by side; a difference shows what differs and stops the check.
+    LLAMATRON_COMPARER="$built/llamatron-compare"
+    export LLAMATRON_COMPARER
     for step in $steps; do
-        ( .venv/bin/python internal_tools/compare_llamatron.py "$step" > "$results/$step" 2>&1; echo $? > "$results/$step.code" ) &
+        beside "$step" .venv/bin/python internal_tools/compare_llamatron.py "$step"
     done
-    wait
-    failed=0
-    for step in $steps; do
-        if [ "$(cat "$results/$step.code")" != 0 ]; then
-            cat "$results/$step"
-            failed=1
-        fi
-        echo "$step: $(grep 'sets differ\|stops differ' "$results/$step" | tr '\n' ' ')"
-    done
-    rm -rf "$results"
-    [ "$failed" = 0 ] || exit 1
-    # The crash sweep: every key every page offers, at each kind of place, on sets that between them hold every kind of
-    # page, where the tracker changed; a key that panics fails the check, with the keys that reach it.
+    # The crash sweep, beside the comparisons: every key every page offers, at each kind of place, on sets that between
+    # them hold every kind of page, where the tracker changed; a key that panics fails the check, with the keys that
+    # reach it.
+    sweep=/tmp/claude/llamatron/crash_sweep.txt
+    crash_sweep() {
+        swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
+        "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic' "$sweep"; return 1; }
+        echo "crash sweep: $(head -1 "$sweep")"
+    }
+    swept_steps=''
     case " $steps " in
         *" screens "*)
-            swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
-            mkdir -p /tmp/claude/llamatron
-            sweep=/tmp/claude/llamatron/crash_sweep.txt
-            src/target/release/llamatron-compare explore "$swept" > "$sweep" || { grep '^panic' "$sweep"; exit 1; }
-            echo "crash sweep: $(head -1 "$sweep")" ;;
+            beside crash_sweep crash_sweep
+            swept_steps=crash_sweep ;;
     esac
+    settle $steps $swept_steps
+    for step in $steps; do
+        echo "$step: $(grep 'sets differ\|stops differ' "$results/$step" | tr '\n' ' ')"
+    done
+    [ -z "$swept_steps" ] || cat "$results/crash_sweep"
 fi
 # The Python tools and tests name their values too, until they are replaced.
 .venv/bin/python internal_tools/check_named_values.py
