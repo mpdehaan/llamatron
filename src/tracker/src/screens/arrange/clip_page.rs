@@ -30,7 +30,7 @@ use crate::keys::KeyItem;
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration};
 use crate::screens::arrange::arrange_tabs::{
-    self, built_in_kinds, built_in_on, tab_label_of, whole,
+    self, built_in_kinds, built_in_on, tab_label_of, whole, BUILT_IN_IDS,
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -54,8 +54,6 @@ const LISTEN: usize = 10;
 /// The pattern rows' ids, a row a pattern, then the + row's.
 const FIRST_PATTERN: usize = 20;
 const ADD_ROW: usize = 99;
-/// How many ids each built-in tab's fields have to themselves, past the shared tabs' own.
-const BUILT_IN_IDS: usize = 1000;
 /// The morph style a clip takes where it names none.
 const FIRST_MORPH_STYLE: &str = words::LEFT;
 
@@ -410,25 +408,14 @@ impl ClipPage {
 
     /// Store an edit of one of the clip's built-in generators' fields; false where the field writes nothing so.
     fn write_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let (Some(kind), Some(clip)) = (
-            built_in_kinds().get(id / BUILT_IN_IDS - 1).copied(),
-            self.clip_slot(app),
-        ) else {
+        let Some(clip) = self.clip_slot(app) else {
             return false;
         };
         let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
-        let Some((setting, value)) = arrange_tabs::built_in_edit(
-            app,
-            built_ins,
-            kind,
-            BUILT_IN_IDS * (id / BUILT_IN_IDS),
-            id,
-            edit,
-        ) else {
+        let Some(value) = arrange_tabs::built_ins_after(app, built_ins, id, edit) else {
             return false;
         };
-        let built_ins = arrange_tabs::with_built_in(built_ins, kind, setting, value);
-        self.write(app, ClipSlotSetting::BUILT_IN, built_ins);
+        self.write(app, ClipSlotSetting::BUILT_IN, value);
         true
     }
 
@@ -606,9 +593,7 @@ impl ClipPage {
             &order,
             Some(named_in(labels::MSG_PATTERN_ORDER_NAMES, &order)),
         );
-        if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut order_field.kind {
-            *held = Some(order_names);
-        }
+        order_field = order_field.with_names(order_names);
         let repeat = clip.get_repeat();
         let mut order_fields = vec![
             order_field,
@@ -686,14 +671,12 @@ impl ClipPage {
             &action,
             Some(shown),
         );
-        if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut action_field.kind {
-            *held = Some(
-                FOLLOW_ACTION_CHOICES
-                    .iter()
-                    .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
-                    .collect(),
-            );
-        }
+        action_field = action_field.with_names(
+            FOLLOW_ACTION_CHOICES
+                .iter()
+                .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
+                .collect(),
+        );
         order_fields.push(action_field);
         let scale = match clip.get_scale_name() {
             Some(own) => own,
