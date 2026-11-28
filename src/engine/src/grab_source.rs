@@ -79,10 +79,12 @@ fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
             ..
         } => {
             let scale = scale.ok_or_else(|| {
-                RenderError::Refused(named(
-                    errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
-                    &[(fill::NUMBER, (number).to_string().into())],
-                ))
+                llamatron_strings::out_of_line(|| {
+                    RenderError::Refused(named(
+                        errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
+                        &[(fill::NUMBER, (number).to_string().into())],
+                    ))
+                })
             })?;
             scale_sound(
                 scale,

@@ -22,26 +22,61 @@ pub const MIDI_CLIP_FILE_START: &str = "{name}_clip_s_";
 /// A Live set's track with no name, by its number, and the path of a clip's loop setting.
 pub const LIVE_UNNAMED_TRACK: &str = "{number}-MIDI";
 pub const LIVE_LOOP_SETTING: &str = "Loop/{setting}";
-/// A scene's tempo ramp's and a clip's velocity ramp's settings, by the way they run and the part; the velocity ramp's
-/// length.
-pub const TEMPO_RAMP_SETTING: &str = "tempo_{way}_{part}";
-pub const VELOCITY_RAMP_SETTING: &str = "velocity_{way}_{part}";
-pub const VELOCITY_RAMP_OVER: &str = "velocity_{way}_over";
 /// A shape's start and end settings, by the shape.
 pub const SHAPE_START_SETTING: &str = "{shape}_start";
 pub const SHAPE_END_SETTING: &str = "{shape}_end";
-/// A timing generator's settings, by its part: the steps, one step, and the amount.
-pub const TIMING_PART_STEPS: &str = "{part}_steps";
-pub const TIMING_PART_STEP: &str = "{part}_step";
-pub const TIMING_PART_AMOUNT: &str = "{part}_amount";
 /// A numbered oscillator's and a numbered delay tap's settings in a sound.
 pub const OSCILLATOR_SETTING: &str = "osc{number}_{name}";
 pub const TAP_SETTING: &str = "tap{number}_{name}";
-/// The seeds a drift draws from, by the song's seed and the drifting thing, and a pattern's step order.
-pub const DRIFT_SEED: &str = "{seed}/drift/{name}";
-pub const STEP_ORDER_SEED: &str = "steps/{pattern}";
 /// A key pressed with Ctrl, by the letter.
 pub const CONTROL_KEY: &str = "ctrl+{key}";
 /// The folders the tour's walkers and a WAV export work in.
 pub const TOUR_WALKER_FOLDER: &str = "walker_{number}";
 pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
+
+/// The pieces of the names the render makes often, joined without a template so that making one costs no parsing.
+const PART_JOINER: &str = "_";
+const TEMPO_RAMP_START: &str = "tempo_";
+const VELOCITY_RAMP_START: &str = "velocity_";
+const VELOCITY_RAMP_OVER_END: &str = "_over";
+const TIMING_STEPS_END: &str = "_steps";
+const TIMING_STEP_END: &str = "_step";
+const TIMING_AMOUNT_END: &str = "_amount";
+const DRIFT_SEED_MIDDLE: &str = "/drift/";
+const STEP_ORDER_SEED_START: &str = "steps/";
+
+/// A scene's tempo ramp's setting, by the way it runs and the part, such as tempo_in_start.
+pub fn tempo_ramp_setting(way: &str, part: &str) -> String {
+    [TEMPO_RAMP_START, way, PART_JOINER, part].concat()
+}
+
+/// A clip's velocity ramp's setting, by the way it runs and the part, such as velocity_in_start.
+pub fn velocity_ramp_setting(way: &str, part: &str) -> String {
+    [VELOCITY_RAMP_START, way, PART_JOINER, part].concat()
+}
+
+/// A clip's velocity ramp's length, by the way it runs, such as velocity_in_over.
+pub fn velocity_ramp_over(way: &str) -> String {
+    [VELOCITY_RAMP_START, way, VELOCITY_RAMP_OVER_END].concat()
+}
+
+/// A timing generator's steps, one step and amount, by its part, such as swing_steps.
+pub fn timing_part_steps(part: &str) -> String {
+    [part, TIMING_STEPS_END].concat()
+}
+pub fn timing_part_step(part: &str) -> String {
+    [part, TIMING_STEP_END].concat()
+}
+pub fn timing_part_amount(part: &str) -> String {
+    [part, TIMING_AMOUNT_END].concat()
+}
+
+/// The seed a drift draws from, by the song's seed and the drifting thing.
+pub fn drift_seed(seed: &str, name: &str) -> String {
+    [seed, DRIFT_SEED_MIDDLE, name].concat()
+}
+
+/// The seed a pattern's step order draws from, by the pattern.
+pub fn step_order_seed(pattern: &str) -> String {
+    [STEP_ORDER_SEED_START, pattern].concat()
+}

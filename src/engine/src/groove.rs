@@ -89,10 +89,12 @@ impl Groove {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
         let Some(Item::Groove(written)) = setlist.get_item(Section::GROOVES, name) else {
-            return Err(RenderError::Refused(named(
-                errors::ERR_NO_SUCH_GROOVE,
-                &[(fill::NAME, (name).to_string().into())],
-            )));
+            return Err(llamatron_strings::out_of_line(|| {
+                RenderError::Refused(named(
+                    errors::ERR_NO_SUCH_GROOVE,
+                    &[(fill::NAME, (name).to_string().into())],
+                ))
+            }));
         };
         Groove::written(written)
     }

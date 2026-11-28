@@ -79,10 +79,12 @@ impl Sound {
         glide: bool,
     ) -> Result<NoteSound, OutOfRange> {
         let semitones = semitones_above_c(name).ok_or_else(|| {
-            OutOfRange(named(
-                errors::ERR_NO_SUCH_NOTE_NAME,
-                &[(fill::NAME, (name).to_string().into())],
-            ))
+            llamatron_strings::out_of_line(|| {
+                OutOfRange(named(
+                    errors::ERR_NO_SUCH_NOTE_NAME,
+                    &[(fill::NAME, (name).to_string().into())],
+                ))
+            })
         })?;
         let midi = octave * HALF_STEPS_PER_OCTAVE + semitones;
         if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
@@ -108,13 +110,15 @@ impl Sound {
         let mut notes = vec![root];
         for above in half_steps {
             notes.push(root.half_step(*above).ok_or_else(|| {
-                OutOfRange(named(
-                    errors::ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE,
-                    &[
-                        (fill::ABOVE, (above).to_string().into()),
-                        (fill::ROOT, (root.midi).to_string().into()),
-                    ],
-                ))
+                llamatron_strings::out_of_line(|| {
+                    OutOfRange(named(
+                        errors::ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE,
+                        &[
+                            (fill::ABOVE, (above).to_string().into()),
+                            (fill::ROOT, (root.midi).to_string().into()),
+                        ],
+                    ))
+                })
             })?);
         }
         Ok(Sound::chord(notes))
@@ -267,10 +271,12 @@ pub fn scale_sound(
         + steps[index as usize]
         + half_steps;
     if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
-        return Err(OutOfRange(named(
-            errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
-            &[(fill::DEGREE, (degree).to_string().into())],
-        )));
+        return Err(llamatron_strings::out_of_line(|| {
+            OutOfRange(named(
+                errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
+                &[(fill::DEGREE, (degree).to_string().into())],
+            ))
+        }));
     }
     let names = if root.get_name().ends_with(FLAT_SIGN) {
         FLAT_NAMES
@@ -320,10 +326,12 @@ pub fn along_scale(
     }
     let moved = |half_steps: i64| {
         note.half_step(half_steps).ok_or_else(|| {
-            OutOfRange(named(
-                errors::ERR_MOVED_NOTE_LEAVES_MIDI_RANGE,
-                &[(fill::STEPS, (half_steps).to_string().into())],
-            ))
+            llamatron_strings::out_of_line(|| {
+                OutOfRange(named(
+                    errors::ERR_MOVED_NOTE_LEAVES_MIDI_RANGE,
+                    &[(fill::STEPS, (half_steps).to_string().into())],
+                ))
+            })
         })
     };
     let Some(scale) = scale else {

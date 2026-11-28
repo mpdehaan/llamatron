@@ -274,10 +274,12 @@ fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         return Ok(position.clone());
     };
     let scale = scale.ok_or_else(|| {
-        RenderError::Refused(named(
-            errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
-            &[(fill::NUMBER, (number).to_string().into())],
-        ))
+        llamatron_strings::out_of_line(|| {
+            RenderError::Refused(named(
+                errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
+                &[(fill::NUMBER, (number).to_string().into())],
+            ))
+        })
     })?;
     let note = scale_sound(
         scale,
