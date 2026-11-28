@@ -34,6 +34,11 @@ internal_tools/check_before_commit.sh                              # before comm
   a run, apart from code mid-change; a document naming paths runs `python/tests/test_doc_paths.py` first.
 - Before and after a change that should leave the music alone, every export is compared byte for byte, the version line aside.
 
+- A demo in `examples/`, in any folder, that does not open, play or export is a critical bug (the user's rule): it is
+  raised with the user at once, ahead of the work in hand, and fixed before anything else, never carried as a note to
+  a later recap. Every demo is opened and played by `src/tracker/tests/every_set_plays.rs`, and every demo's exports
+  are held byte for byte by the comparisons.
+
 ## What a change must come with
 
 - Tests hold what the program must keep doing for a person, never the history of how it got there: what a page
