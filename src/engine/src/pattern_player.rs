@@ -498,7 +498,10 @@ impl<'a> PatternPlayer<'a> {
     /// One pass through a pattern, its steps in the pattern's direction unless direction overrides it.
     /// start is where the pass starts in the clip, where a grab step looks; grabs says whether the pass's grab steps grab,
     /// which only the clip's own patterns do.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
+    )]
     #[expect(
         clippy::too_many_lines,
         reason = "the render's loop over a pass's steps, whose state stays in locals from step to step for speed"
@@ -678,7 +681,10 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
+    )]
     fn step(
         &self,
         values: &StepValues,
@@ -764,7 +770,10 @@ impl<'a> PatternPlayer<'a> {
 
     /// A grabbed note, moved along the clip's scale, or by half steps for drums, with the step's chord built on it; a note
     /// moved outside the MIDI range stays where it was grabbed, and a chord's note that would is left out.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
+    )]
     fn grabbed_sound(
         &self,
         number: i64,
@@ -825,7 +834,10 @@ impl<'a> PatternPlayer<'a> {
 
     /// A step's note or chord, moved by scale degrees or, for drums, half steps; a note moved outside the MIDI range goes
     /// to the nearest octave that fits.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
+    )]
     fn sound(
         &self,
         values: &StepValues,
@@ -1017,7 +1029,10 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// A step's note or chord of the scale; the outer error refuses the set, the inner is a note that does not fit.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
+    )]
     fn degree_sound(
         &self,
         values: &StepValues,
