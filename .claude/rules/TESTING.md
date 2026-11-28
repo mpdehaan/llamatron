@@ -11,8 +11,10 @@ cargo test --manifest-path src/Cargo.toml --workspace             # every crate'
 internal_tools/check_before_commit.sh                              # before committing code; check its real exit code
 ```
 
-- The commit check runs rustfmt, clippy with every warning an error, the tests, the release build, and the comparisons the
-  changed crates can affect, side by side. Read its real exit code; never pipe it through `tail`. There is no git hook, and none
+- The commit check runs rustfmt, clippy with every warning an error, the tests and a build of its own side by side, then
+  the comparisons the changed crates can affect and the crash sweep, side by side, on that build. Its build, the
+  commit-check profile, is as optimized as the release but quick to rebuild, every export held byte for byte as the
+  release's are; `build.sh` always makes the full release, and the push tests it. Read its real exit code; never pipe it through `tail`. There is no git hook, and none
   MUST be added.
 - A commit is made only after the check's exit code has been read as 0, in a step of its own, never chained after the
   check in one command.
