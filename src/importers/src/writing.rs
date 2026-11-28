@@ -10,6 +10,7 @@ use crate::cutting::{Cut, CutPattern, CutScene};
 use crate::keys::MusicalKey;
 use crate::steps::{ControlSteps, Step, StepDegree};
 use crate::voices::Voice;
+use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
@@ -17,28 +18,31 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_names::file_format;
 use llamatron_names::fill;
+use llamatron_names::midi;
 use llamatron_names::spec;
 use llamatron_strings::texts::labels;
 
 const NOTE_ROWS: [&str; 11] = [
-    "degree",
-    "accidental",
-    "octave",
-    "chord",
-    "tension",
-    "inversion",
-    "double",
-    "omit",
-    "bass",
-    "gate",
-    "velocity",
+    file_format::Row::DEGREE,
+    file_format::Row::ACCIDENTAL,
+    file_format::Row::OCTAVE,
+    file_format::Row::CHORD,
+    file_format::Row::TENSION,
+    file_format::Row::INVERSION,
+    file_format::Row::DOUBLE,
+    file_format::Row::OMIT,
+    file_format::Row::BASS,
+    file_format::Row::GATE,
+    file_format::Row::VELOCITY,
 ];
-const SWITCH_ROWS: [&str; 3] = ["tie", "glide", "bass_octave"];
-const CC_ROWS: [&str; 4] = ["cc1", "cc2", "cc3", "cc4"];
+const SWITCH_ROWS: [&str; 3] = [file_format::Row::TIE, file_format::Row::GLIDE, file_format::Row::BASS_OCTAVE];
+const CC_ROWS: [&str; 4] = [file_format::Row::CC1, file_format::Row::CC2, file_format::Row::CC3, file_format::Row::CC4];
 const DEFAULT_VELOCITY: i64 = 127;
 const MIN_TEMPO_PERCENT: i128 = 10;
 const MAX_TEMPO_PERCENT: i128 = 400;
 const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;
+/// A tempo's percent of the song's, whole at a hundred.
+const PERCENT: i128 = 100;
 const FLUIDSYNTH_DEVICE: &str = "*FluidSynth";
 
 /// Things a song needs, each with its name.
@@ -179,12 +183,10 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
 }
 
 fn tempo_percent_of(microseconds: i64, song_microseconds: i64) -> Data {
-    let percent = Rational::new(song_microseconds as i128 * 100, microseconds as i128);
+    let percent = Rational::new(song_microseconds as i128 * PERCENT, microseconds as i128);
     fraction_text(percent.max(Rational::whole(MIN_TEMPO_PERCENT)).min(Rational::whole(MAX_TEMPO_PERCENT)))
 }
 
-/// A tempo in microseconds a quarter note as a song's tempo: a whole number of beats a minute where one gives the very same
-/// microseconds, else exact.
 /// A pattern's data without its group.
 fn without_group(data: &Data) -> Data {
     match data {
@@ -199,10 +201,12 @@ fn without_group(data: &Data) -> Data {
     }
 }
 
+/// A tempo in microseconds a quarter note as a song's tempo: a whole number of beats a minute where one gives the very same
+/// microseconds, else exact.
 pub fn tempo_of(microseconds: i64) -> Data {
     let exact = Rational::new(MICROSECONDS_PER_MINUTE, microseconds as i128);
     let whole = exact.round();
-    if whole != 0 && (60.0 * 1e6 / whole as f64 * 4.0 / 4.0).round_ties_even() as i64 == microseconds {
+    if whole != 0 && microseconds_a_quarter(whole as f64) == microseconds {
         return Data::Whole(whole);
     }
     fraction_text(exact)
@@ -443,8 +447,8 @@ impl SongWriter<'_> {
 
     fn song_microseconds(&self) -> i64 {
         let tempos: Vec<i64> = self.cut.scenes.iter().map(|scene| scene.tempo).collect();
-        let lowest = *tempos.iter().min().unwrap_or(&500_000);
-        tempos[0].min(lowest * MAX_TEMPO_PERCENT as i64 / 100)
+        let lowest = *tempos.iter().min().unwrap_or(&midi::DEFAULT_TEMPO);
+        tempos[0].min(lowest * MAX_TEMPO_PERCENT as i64 / PERCENT as i64)
     }
 
     fn scene_data(&self, scene: &CutScene, song_scale: &str, pattern_names: &[(CutPattern, String)], scale_name: &str, track_names: &[String]) -> Data {
@@ -456,7 +460,7 @@ impl SongWriter<'_> {
             data.push((file_format::SongSetting::SCALE, text(scale_name)));
         }
         let percent = tempo_percent_of(scene.tempo, self.song_microseconds());
-        if percent != Data::Whole(100) {
+        if percent != Data::Whole(PERCENT) {
             data.push((file_format::SongSetting::TEMPO, percent));
         }
         let mut clips: Vec<(Data, Data)> = Vec::new();

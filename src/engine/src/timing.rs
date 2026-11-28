@@ -17,6 +17,16 @@ use llamatron_names::words;
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;
+/// A minute's seconds, a second's microseconds and the quarter note's unit, by which a tempo in quarter notes a minute
+/// becomes a MIDI file's microseconds a quarter note.
+const SECONDS_A_MINUTE: f64 = 60.0;
+const QUARTER_UNIT: f64 = 4.0;
+
+/// A tempo in quarter notes a minute as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo
+/// works it out, in its order, so that every export and import rounds alike.
+pub fn microseconds_a_quarter(tempo: f64) -> i64 {
+    (SECONDS_A_MINUTE * llamatron_names::midi::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT / QUARTER_UNIT).round_ties_even() as i64
+}
 
 /// How far a gliding note runs on into the next.
 fn glide_overlap() -> Rational {
