@@ -20,7 +20,6 @@ These come before every other rule, whatever the task, mode or tool permits.
   - `~/.claude/`, on any computer: read anything there, such as this project's session transcripts and saved tool
     results, to recover what a summary dropped or an agent's report too large to arrive (the user's allowance); never
     written but through the memory and the tools that own it.
-  - `~/.llamatron/`, where the native backend, `llamatron-backend`, keeps its rotating logs: read only, to debug it (the user's allowance).
   - FluidSynth's program, `/opt/homebrew/bin/fluidsynth` or `/usr/local/bin/fluidsynth`, and its SoundFont,
     `~/soundfonts/GeneralUser-GS.sf2`: run and read, for the WAV export and its checks (the user's allowance).
 - Status of work and lists of planned work MUST NOT go into source control: what is done, partly done or next, a queue, a plan's

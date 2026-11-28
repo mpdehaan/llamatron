@@ -365,16 +365,12 @@ the takes). The song's draws and drifts are the song's and take no part. Tested 
 
 ## The Synthesis Process (built-in synths, the MVP in progress)
 
-- **The native daemon** (261 A, 269 A, 270 B): `llamatron-backend`, in `src/backend/` (`docs/BACKEND.md`), plays the
-  built-in synths when it is built; `realtime/synth_process/daemon.py`'s `SynthDaemon` starts and watches it behind the Python
-  Synthesis Process's calls, which the sender (`sender_process/process.py`, `started_synthesis`) makes; `LLAMATRON_PYTHON_SYNTH=1`
-  keeps the Python engine while it is kept (266 A). The Rust engine is held to behavior and to the hardware each part stands
-  for, not to the Python engine's samples (the user's direction): its filters are zero-delay-feedback models solved a sample
-  at a time, its coefficients worked out every 4 samples. Its load reaches the screen through `synth_process/load.py`'s
-  `SharedLoad`, a block of shared memory the tracker's `PlaybackProcess` makes and hands down through the render process to
-  the sender, whose reader of the daemon writes each report there; `Page.playing_clock()` shows it after the clock. The WAV
-  export renders the built-in tracks offline through the same daemon (`exporters/built_in_wave.py`, `llamatron-backend render`),
-  handed `render_offline` through `ExportResources.built_in`, since exporters sit below `realtime`.
+- **The backend**: `src/backend/` (`docs/BACKEND.md`), a library llamatron links in and runs on threads of its own:
+  the sender while a song or a preview plays (`daemon/sending.rs`), which sends every event through the MIDI ports,
+  the built-in synths and FluidSynth, and the renderer for the WAV export's built-in tracks (`daemon::render`), which
+  plays them offline through the same engine and safety guard. The engine is held to behavior and to the hardware each
+  part stands for, not to the retired Python engine's samples (the user's direction): its filters are
+  zero-delay-feedback models solved a sample at a time, their coefficients worked out every 4 samples.
 
 - **Every engine and drum its own settings** (the user's rule): every built-in engine and drum has its own settings, those
   the players of the instruments it follows reach for, named mostly as they name them, learned as exactly as can be done

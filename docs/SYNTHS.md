@@ -113,8 +113,7 @@ on threads of their own, so that a page being drawn never makes a note late;
 through cpal, a Rust library for audio output: CoreAudio on macOS, ALSA on
 Linux and WASAPI on Windows. llamatron is built and played mostly on macOS, so
 a problem with sound on Linux or Windows is most likely in the sound card's
-driver or cpal's support for it; the backend writes what it found at start-up,
-and any problem, to rotating log files in `~/.llamatron/`.
+driver or cpal's support for it.
 
 The audio callback, which the sound card calls for each chunk, only plays:
 everything an instrument needs is made when the instrument is compiled, on

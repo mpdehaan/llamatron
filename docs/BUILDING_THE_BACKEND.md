@@ -52,12 +52,6 @@ and takes a few minutes; running the script again rebuilds only what changed,
 in seconds. The `src/target/` folder holds everything the build makes and is
 never committed.
 
-## Logs
-
-llamatron's sound engine writes what it did when it started and stopped, and
-any problem it met, to small files in `~/.llamatron/`, keeping the newest few.
-They never hold the music. If the sound stops or will not start, the newest
-file there says why.
 
 ## Problems
 
