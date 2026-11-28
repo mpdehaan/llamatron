@@ -336,6 +336,8 @@ pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {
         StepCheck::Degree if !drum => value
             .as_whole()
             .map(|degree| Data::Whole(degree.max(MIN_DEGREE as i128))),
+        // An on or off step left empty is off.
+        StepCheck::Toggle => value.is_null().then_some(Data::Bool(false)),
         StepCheck::Gate => {
             let longest = Rational::whole(MAX_GATE as i128);
             positive_length(value)
