@@ -160,15 +160,21 @@ impl PieceStyle {
     }
 }
 
-/// The SVG of a screen of a width, its window titled, its ids prefixed with unique_id.
-pub fn screen_svg(
+/// What the screen's lines draw: each piece's background as a rectangle and its text, the style classes they use in the
+/// order first used, and the place of the last line.
+struct DrawnLines {
+    backgrounds: String,
+    matrix: String,
+    classes: Vec<String>,
+    last_line: usize,
+}
+
+/// Draw the screen's lines, a character a cell, each piece in the style class its style makes.
+fn drawn_lines(
     lines: &[Vec<(String, String)>],
-    width: usize,
-    title: &str,
     unique_id: &str,
-) -> String {
-    let char_width = CHAR_HEIGHT as f64 * FONT_ASPECT_RATIO;
-    let line_height = CHAR_HEIGHT as f64 * LINE_HEIGHT_RATIO;
+    (char_width, line_height): (f64, f64),
+) -> DrawnLines {
     let mut backgrounds = String::new();
     let mut matrix = String::new();
     let mut classes: Vec<String> = Vec::new();
@@ -212,6 +218,30 @@ pub fn screen_svg(
             x += cells;
         }
     }
+    DrawnLines {
+        backgrounds,
+        matrix,
+        classes,
+        last_line,
+    }
+}
+
+/// The SVG of a screen of a width, its window titled, its ids prefixed with unique_id.
+pub fn screen_svg(
+    lines: &[Vec<(String, String)>],
+    width: usize,
+    title: &str,
+    unique_id: &str,
+) -> String {
+    let char_width = CHAR_HEIGHT as f64 * FONT_ASPECT_RATIO;
+    let line_height = CHAR_HEIGHT as f64 * LINE_HEIGHT_RATIO;
+    let drawn = drawn_lines(lines, unique_id, (char_width, line_height));
+    let (backgrounds, matrix, classes, last_line) = (
+        drawn.backgrounds,
+        drawn.matrix,
+        drawn.classes,
+        drawn.last_line,
+    );
     // Rich gives every line but the last a clip of its own.
     let clips: Vec<String> = (0..last_line)
         .map(|line| {

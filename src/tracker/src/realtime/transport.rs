@@ -836,45 +836,10 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
             .map_or(0.0, |latency| latency as f64 / MILLISECONDS);
         let device = device_of(held).unwrap_or_default();
         if device != FLUIDSYNTH_DEVICE {
-            let channel = held
-                .get_written(InstrumentSetting::CHANNEL)
-                .and_then(Data::as_whole)
-                .map_or(1, |channel| channel as i64)
-                - CHANNEL_OFFSET;
-            routes.push((
-                track.clone(),
-                Route {
-                    port: device,
-                    channel,
-                    program: None,
-                    pan: None,
-                    keyswitches: true,
-                    sound: None,
-                    early,
-                },
-            ));
+            routes.push((track.clone(), device_route(held, device, early)));
         } else if let Some((_, channel)) = channels.iter().find(|(name, _)| name == track) {
-            let sound = held
-                .get_written(InstrumentSetting::GM_SOUND)
-                .and_then(Data::as_whole)
-                .map(|sound| sound as i64);
-            let program = if is_drum(track) {
-                None
-            } else {
-                sound.map(|sound| sound - MIN_GM_SOUND)
-            };
-            routes.push((
-                track.clone(),
-                Route {
-                    port: fluidsynth_port(),
-                    channel: *channel,
-                    program,
-                    pan: held.pan_control(),
-                    keyswitches: false,
-                    sound: None,
-                    early,
-                },
-            ));
+            let route = fluidsynth_route(held, *channel, is_drum(track), early);
+            routes.push((track.clone(), route));
         }
     }
     let mut numbers: Vec<String> = Vec::new();
@@ -889,6 +854,47 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
         routes.push((track, built_in_route(&name, number)));
     }
     routes
+}
+
+/// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
+fn device_route(held: &Instrument, device: String, early: f64) -> Route {
+    let channel = held
+        .get_written(InstrumentSetting::CHANNEL)
+        .and_then(Data::as_whole)
+        .map_or(1, |channel| channel as i64)
+        - CHANNEL_OFFSET;
+    Route {
+        port: device,
+        channel,
+        program: None,
+        pan: None,
+        keyswitches: true,
+        sound: None,
+        early,
+    }
+}
+
+/// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless it is
+/// a drum track, and its pan.
+fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
+    let sound = held
+        .get_written(InstrumentSetting::GM_SOUND)
+        .and_then(Data::as_whole)
+        .map(|sound| sound as i64);
+    let program = if drum {
+        None
+    } else {
+        sound.map(|sound| sound - MIN_GM_SOUND)
+    };
+    Route {
+        port: fluidsynth_port(),
+        channel,
+        program,
+        pan: held.pan_control(),
+        keyswitches: false,
+        sound: None,
+        early,
+    }
 }
 
 /// The route a built-in instrument plays through, the number-th the play uses: a channel of a built-in port, carrying the
