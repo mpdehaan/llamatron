@@ -8,9 +8,6 @@
 //! picker asks which of the set's instruments to play through, for this listening alone. With the set's Real Time switch
 //! off, the clip plays through General MIDI in FluidSynth instead.
 
-use crate::app::App;
-use crate::realtime::preview::{PatternPreview, Previewing};
-use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{Section, TrackSetting};
 use llamatron_names::fill;
@@ -19,6 +16,10 @@ use llamatron_names::spec;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_strings::{errors, messages, named};
+
+use crate::app::App;
+use crate::realtime::preview::{PatternPreview, Previewing};
+use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 
 /// What a pattern's Listen key does now: listen, or stop the pattern playing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -8,9 +8,7 @@
 #![allow(clippy::large_enum_variant)]
 
 use llamatron_model::schema::generated::settings::Plain;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, spec, words};
 
 /// What one setting shows on a generator's page.
 #[derive(Debug)]

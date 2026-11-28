@@ -12,8 +12,7 @@ use llamatron_exporters::midi::song_file;
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::scenario;
-use llamatron_names::spec;
+use llamatron_names::{scenario, spec};
 use llamatron_tracker::realtime::timeline::{song_timeline, Route};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.

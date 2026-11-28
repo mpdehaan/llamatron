@@ -13,6 +13,9 @@
 //! in place of each that cannot be used, and says what it changed, for the tracker's dialog or the command line to show
 //! before anything opens. Nothing here changes a file.
 
+use llamatron_names::{fill, words};
+use llamatron_strings::{errors, messages, named, names};
+
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::named::plugin_table;
@@ -24,9 +27,6 @@ use crate::schema::generated::settings::{
     Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
     SONG, TRACK,
 };
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{errors, messages, named, names};
 
 /// One value of a file that cannot be used, and what is used in its place: where it is, what a message calls it, what was
 /// found, what is used, None for the setting's default, and for a pattern's row, how many of its steps change.

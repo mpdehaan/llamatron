@@ -17,14 +17,15 @@
 //! LOOKAHEAD_SECONDS into plays, handing the sender every play's events due within the window ahead. The player reads
 //! nothing but the score and a clock giving the sender's seconds, so it is driven on a stepped clock in the comparison.
 
+use llamatron_engine::registers::DrawPlaces;
+use llamatron_math::Rational;
+use llamatron_model::schema::generated::file_format::{FollowAction, LiveResponsiveness};
+
 use crate::realtime::clip_notes;
 use crate::realtime::score::Score;
 use crate::realtime::timeline::{
     ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
 };
-use llamatron_engine::registers::DrawPlaces;
-use llamatron_math::Rational;
-use llamatron_model::schema::generated::file_format::{FollowAction, LiveResponsiveness};
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
 pub const LOOKAHEAD_SECONDS: f64 = 0.5;

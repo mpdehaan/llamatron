@@ -9,14 +9,11 @@
 //! `llamatron-compare migrate SET` moves the data to today's layout, into the objects' layout and back, and writes it;
 //! `llamatron-compare save SET` reads the set into objects and saves it, as the Python program saves a set.
 
-use llamatron_model::file::data::{json_text, load, Data};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::keys;
-use llamatron_names::spec;
-use llamatron_names::words;
 use std::fmt::Write;
 use std::process::ExitCode;
+
+use llamatron_model::file::data::{json_text, load, Data};
+use llamatron_names::{file_format, fill, keys, spec, words};
 
 /// The made-up routes give every fourth track a built-in sound; an edited step's velocity; the steps the pattern
 /// edits add; and how many times the tour presses a key in a row.

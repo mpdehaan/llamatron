@@ -128,7 +128,6 @@ impl SallenKeyState {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND, RATE};
 
     /// A quiet sine, below where the loop's saturation bends it.

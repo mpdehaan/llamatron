@@ -14,10 +14,11 @@
 //! two Butterworth sections rather than Open303's elliptic filter, and the oscillator runs at the sample rate, its tables
 //! already band-limited.
 
+use std::f64::consts::TAU;
+
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HIGHEST_SHARE, OCTAVE};
-use std::f64::consts::TAU;
 
 /// How many times the sample rate the filter runs at.
 pub const OVERSAMPLING: usize = 4;

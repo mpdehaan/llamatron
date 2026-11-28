@@ -24,6 +24,11 @@ pub mod multimode;
 pub mod ota;
 pub mod sallen_key;
 
+use std::f64::consts::PI;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE};
@@ -34,9 +39,6 @@ use crate::filters::ladder::{LadderSettings, LadderState};
 use crate::filters::sallen_key::SallenKeyState;
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Entry};
-use llamatron_names::spec;
-use rmpv::Value;
-use std::f64::consts::PI;
 
 /// The cutoff a filter takes where its spec names none, in hertz.
 const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;

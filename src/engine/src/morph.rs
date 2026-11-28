@@ -6,11 +6,12 @@
 //! covers, its edges moved to the nearest start of a position so that no note is cut; the CC values are the target's inside
 //! and the clip's outside, each side's lanes carried across the edges.
 
+use llamatron_math::Rational;
+use llamatron_names::words;
+
 use crate::clip::{Clip, Control};
 use crate::error::{RenderError, Rendered};
 use crate::sound::Sound;
-use llamatron_math::Rational;
-use llamatron_names::words;
 
 pub const LEFT: &str = words::LEFT;
 pub const RIGHT: &str = words::RIGHT;

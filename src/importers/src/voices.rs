@@ -6,11 +6,13 @@
 //! its treble and its bass; notes together in a chord's shape one chord; and whatever still overlaps into voices by rank at
 //! each moment, so that a melody keeps to its voice as long as it can.
 
-use crate::chord_naming::{chord_named, Hearing};
-use crate::reading::{HeardControl, MidiPart, PartNote};
+use std::collections::HashMap;
+
 use llamatron_math::Rational;
 use llamatron_strings::texts::importing;
-use std::collections::HashMap;
+
+use crate::chord_naming::{chord_named, Hearing};
+use crate::reading::{HeardControl, MidiPart, PartNote};
 
 const MIDDLE_C: i64 = 60;
 const HAND_REACH: i64 = 16;

@@ -11,14 +11,16 @@
 
 pub mod safety;
 
-use crate::drums::Hit;
-use crate::fluid::Fluid;
-use crate::instrument::patch::{Patch, Voice};
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
 #[cfg(test)]
 use llamatron_names::spec;
 use safety::OutputGuard;
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+
+use crate::drums::Hit;
+use crate::fluid::Fluid;
+use crate::instrument::patch::{Patch, Voice};
 
 /// The channels FluidSynth renders into, left and right, interleaved; and a velocity's top, by which a note's velocity
 /// becomes a share.
@@ -644,9 +646,10 @@ impl Engine {
 
 #[cfg(test)]
 mod tests {
+    use rmpv::Value;
+
     use super::*;
     use crate::dsp::testing::{RATE, TENTH_SECOND};
-    use rmpv::Value;
 
     /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
     /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine

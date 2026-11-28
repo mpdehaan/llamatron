@@ -5,6 +5,15 @@
 //! screens/generators/generator_list_page.py and pages/generator_list.py), in the order they run, each its kind before its
 //! name.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::name_order;
+use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, SceneSetting, Section, TrackSetting,
+};
+use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_strings::{errors, labels, messages};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
@@ -14,14 +23,6 @@ use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::list_page::{ListColumn, Listing, Row};
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, SceneSetting, Section, TrackSetting,
-};
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_strings::{errors, labels, messages};
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,

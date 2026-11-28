@@ -5,6 +5,21 @@
 //! what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
 //! how long it plays.
 
+use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
+use llamatron_math::rational::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::Scene;
+use llamatron_model::schema::generated::file_format::{
+    SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
+};
+use llamatron_model::schema::generated::limits::{
+    MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
+};
+#[cfg(test)]
+use llamatron_names::words;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, legends, marks, messages, named, names};
+
 use crate::app::App;
 use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field};
@@ -19,21 +34,6 @@ use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
-use llamatron_math::rational::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Scene;
-use llamatron_model::schema::generated::file_format::{
-    SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
-};
-use llamatron_model::schema::generated::limits::{
-    MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
-};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::words;
-use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 const NAME: usize = 0;
 const SECTION: usize = 1;
@@ -533,12 +533,13 @@ impl Form for ScenePage {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
     use crate::screens::field_page::FieldPage;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// A song of one track and two scenes, intro and verse.
     const TWO_SCENE_SET: &str = include_str!("../../../tests/data/two_scene_set.yml");

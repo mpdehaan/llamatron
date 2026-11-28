@@ -5,10 +5,11 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
+use llamatron_names::keys;
+
 use crate::app::Tracker;
 use crate::keys::pressed_key;
 use crate::style::Style;
-use llamatron_names::keys;
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
 pub struct Stop {

@@ -6,22 +6,21 @@
 //! the tracks on built-in instruments, read back in seconds and rendered by the backend's renderer here, mixed into one 16-bit file,
 //! then normalized, its loudest moment 1 dB below full scale, as the demos' WAV files are.
 
-use crate::document::Document;
-use crate::instrument_sound::Sound;
-use crate::sound_spec::synth_spec;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{
     InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::wav;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, wav, words};
 use llamatron_strings::{errors, named};
-use std::path::{Path, PathBuf};
-use std::process::Command;
+
+use crate::document::Document;
+use crate::instrument_sound::Sound;
+use crate::sound_spec::synth_spec;
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =

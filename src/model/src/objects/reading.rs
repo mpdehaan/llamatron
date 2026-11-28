@@ -4,6 +4,9 @@
 //! What playing a set reads of its objects: each setting as the program uses it, its default filled in where the file leaves
 //! it out, and each length read from its text (the getters of the Python model/objects/).
 
+use llamatron_math::Rational;
+use llamatron_names::{file_format, words};
+
 use crate::file::data::Data;
 use crate::objects::named::NamedScale;
 use crate::objects::pattern::Pattern;
@@ -20,9 +23,6 @@ use crate::values::note::Note;
 use crate::values::scale::{Scale, ScaleType};
 use crate::values::time_signature::TimeSignature;
 use crate::ValueError;
-use llamatron_math::Rational;
-use llamatron_names::file_format;
-use llamatron_names::words;
 
 fn whole(value: Option<&Data>) -> Option<i64> {
     value.and_then(Data::as_whole).map(|value| value as i64)

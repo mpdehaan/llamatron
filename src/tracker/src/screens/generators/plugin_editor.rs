@@ -4,14 +4,6 @@
 //! A generator's page (the Python screens/shared/plugin_editor.py, pages/generator.py and pages/view_fields.py): its name,
 //! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
 
-use crate::app::App;
-use crate::forms::nodes::{Edit, Field};
-use crate::generated::generator_views::{GeneratorView, SettingView, VIEWS};
-use crate::keybindings::{KeyClass, PluginEditor as Keys};
-use crate::screens::field_page::{Form, Node};
-use crate::settings::{named_in, shown_octave};
-use crate::text::Text;
-use crate::themes::{self, Color};
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
@@ -21,11 +13,17 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_model::schema::generated::settings::{Described, Plain};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
+
+use crate::app::App;
+use crate::forms::nodes::{Edit, Field};
+use crate::generated::generator_views::{GeneratorView, SettingView, VIEWS};
+use crate::keybindings::{KeyClass, PluginEditor as Keys};
+use crate::screens::field_page::{Form, Node};
+use crate::settings::{named_in, shown_octave};
+use crate::text::Text;
+use crate::themes::{self, Color};
 
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
 /// and a scale's third and fifth, two and four steps above a degree.

@@ -5,6 +5,11 @@
 //! double-lined box around what the cursor is on. Arrange is a bar across the top; under it three rows of three, in the order
 //! a song is made; then a blank line and one bar with the file's six actions in two rows on the grid's own columns.
 
+use llamatron_engine::realizer::SongRealizer;
+use llamatron_model::schema::generated::file_format::Section;
+use llamatron_names::words;
+use llamatron_strings::{labels, messages};
+
 use crate::app::App;
 use crate::drawing::{padded, BoxCharacters as Box, Canvas, Style};
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
@@ -19,10 +24,6 @@ use crate::screens::set::songs_page::SongsPage;
 use crate::style::Style as RichStyle;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_names::words;
-use llamatron_strings::{labels, messages};
 
 /// The main screen's grid of cells, three columns of six rows, its last column, and the row its file bar starts on.
 const GRID_COLUMNS: usize = 3;

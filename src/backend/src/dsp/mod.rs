@@ -259,7 +259,6 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND};
 
     #[test]

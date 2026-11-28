@@ -5,10 +5,11 @@
 //! rest, a degree, or a held sound, which starts here and lasts its own length while the next place starts after its
 //! length; a held sound is a note, a chord, a degree or a phrase of places played one after another.
 
+use llamatron_math::Number;
+
 use crate::values::chord::Chord;
 use crate::values::note::{checked_length, Degree, Note, Rest};
 use crate::ValueError;
-use llamatron_math::Number;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Position {

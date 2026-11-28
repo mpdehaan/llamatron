@@ -5,7 +5,6 @@
 //! renaming, copying, deleting, moving and sorting take the section the thing is in, the current song's tracks among them,
 //! each worked on the set's data through the model's edits; and adding a song, a scale or a groove.
 
-use crate::document::Document;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
@@ -14,10 +13,10 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::generated::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named, names};
+
+use crate::document::Document;
 
 /// The cells of a new groove: one bar of sixteenths.
 const NEW_GROOVE_CELLS: usize = 16;

@@ -6,6 +6,26 @@
 //! as bars, under a header of the pattern's settings and over a line describing the cursor's step. The rows view is not
 //! ported yet, and the page says so while it shows.
 
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet};
+
+use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::same_name;
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::generated::file_format::{PatternSetting, Row, Section};
+use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
+use llamatron_model::values::generated::note::ROOT_NAMES;
+use llamatron_model::values::note::Note;
+#[cfg(test)]
+use llamatron_names::spec;
+#[cfg(test)]
+use llamatron_names::words;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, marks, messages, named, names};
+
 use crate::app::App;
 use crate::drawing::{fit, Style, SPACE};
 use crate::forms::pattern_grid::{
@@ -25,25 +45,6 @@ use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
-use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::same_name;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::file_format::{PatternSetting, Row, Section};
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::values::generated::note::ROOT_NAMES;
-use llamatron_model::values::note::Note;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::spec;
-#[cfg(test)]
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named, names};
-use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet};
 
 /// The notes of a scale where none is known; the gap after a label; the longest gate, in whole notes; halves, of a
 /// window and of a column; and two neighbouring pitches.
@@ -2112,9 +2113,10 @@ impl PatternEditor {
     /// Open the Chord dialog on a step, a single note among the qualities, and store what it answers on the step's Chord,
     /// Tension, Inversion, Scale and Double rows; the editor underneath shows the chord as the choice moves.
     fn pick_chord(&self, app: &mut App, step: usize, opens_on: usize) {
-        use crate::screens::chord_dialog::{ChordChoice, ChordDialog, ChordOffer};
         use llamatron_model::schema::generated::file_format::{CHORD_SYMBOLS, DOUBLINGS};
         use llamatron_model::schema::generated::limits::INVERSIONS;
+
+        use crate::screens::chord_dialog::{ChordChoice, ChordDialog, ChordOffer};
         let Some(pattern) = app.document.get_setlist().get_pattern(&self.name) else {
             return;
         };

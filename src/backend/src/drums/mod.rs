@@ -13,12 +13,16 @@
 //! seeded by what it is, so that a replay and a WAV export match to the sample. Every hit ends alike: a DC-blocking high
 //! pass, a fade where it falls silent, and a gain so that its loudest moment peaks at -3 dB.
 
-use crate::dsp::{self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q};
-use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::registry::{self, Entry};
-use llamatron_names::spec;
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
+
+use llamatron_names::spec;
+
+use crate::dsp::{
+    self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE,
+    SEMITONES_AN_OCTAVE,
+};
+use crate::registry::{self, Entry};
 
 const MIDDLE_C: f64 = 60.0;
 /// The knob's middle, where a knob a spec leaves out stands; each knob's place among the five; and a velocity's top.

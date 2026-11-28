@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chip steps: the handheld chip's volume envelope, sixteen levels stepped at its pace, up or down.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// The level, of the chip's sixteen, chip steps start at where the spec names none.
 const DEFAULT_START_LEVEL: f64 = 15.0;

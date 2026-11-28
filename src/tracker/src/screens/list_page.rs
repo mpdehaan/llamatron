@@ -5,6 +5,12 @@
 //! bottom where the page adds, and / searching the rows by their names; a page of a section's named things adds the keys
 //! that open, rename, copy, delete, move and sort the selected one.
 
+use std::cell::Cell;
+
+use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_names::{fill, words};
+use llamatron_strings::{marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
@@ -12,11 +18,6 @@ use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
 use crate::text::Text;
 use crate::themes::Color;
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{marks, messages, named};
-use std::cell::Cell;
 
 /// The cursor's mark and the gaps around a list's columns; the narrowest a name's column becomes; and the lines over the
 /// list, its headings and the blank line under them.

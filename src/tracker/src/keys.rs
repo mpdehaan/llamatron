@@ -5,9 +5,10 @@
 //! and what they do there. The page names its action by the binding itself, matched as the very static it is, since two
 //! bindings may hold the same keys and words.
 
-use crate::keybindings::{Binding, KeyClass, Keys};
 use llamatron_names::keys;
 use llamatron_strings::legends;
+
+use crate::keybindings::{Binding, KeyClass, Keys};
 
 pub const STEP_BACK: i64 = -1;
 pub const STEP_FORWARD: i64 = 1;

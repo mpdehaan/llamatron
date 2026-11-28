@@ -10,13 +10,13 @@
 //! while every pitch heard fits them, and otherwise ease slowly toward the notes that sound. Drum tracks have lanes of
 //! their own at the bottom, where each hit is a short mark. The background is black.
 
+use llamatron_model::schema::generated::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_names::{fill, words};
+use llamatron_strings::texts::visualizers;
+
 use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, Hearing, Mode, REFERENCE_SECONDS_PER_BEAT};
 use crate::text::Text;
-use llamatron_model::schema::generated::file_format::LIVE_OCTAVE_OFFSET;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::texts::visualizers;
 
 pub const OPTION: &str = words::PIANO_ROLL;
 

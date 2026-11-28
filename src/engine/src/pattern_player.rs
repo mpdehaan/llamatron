@@ -9,17 +9,9 @@
 //! gate. Ties at the very start of a pass are left for whoever joins the passes, who lengthens the note the pass before
 //! ended with.
 
-use crate::clip::Control;
-use crate::drift::{DriftPlay, StepEffects};
-use crate::error::{RenderError, Rendered};
-use crate::grab_source::GrabSource;
-use crate::keyswitch::SwitchedSlots;
-use crate::order::{DrawnWhenAsked, StepOrder};
-use crate::registers::{holds, Registers};
-use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
-use crate::statements::Statement;
-use crate::tables::{doubled_notes, fixed_chord, gate_modifier};
-use crate::units::{DRAW_COUNT, HALF_STEPS_PER_OCTAVE, STATEMENT_KINDS};
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
@@ -33,16 +25,22 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::values::generated::note::SHARP_NAMES;
-use llamatron_model::values::generated::note::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::values::scale::Scale;
-use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_model::values::generated::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
+use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named};
-use std::cell::RefCell;
-use std::rc::Rc;
+
+use crate::clip::Control;
+use crate::drift::{DriftPlay, StepEffects};
+use crate::error::{RenderError, Rendered};
+use crate::grab_source::GrabSource;
+use crate::keyswitch::SwitchedSlots;
+use crate::order::{DrawnWhenAsked, StepOrder};
+use crate::registers::{holds, Registers};
+use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
+use crate::statements::Statement;
+use crate::tables::{doubled_notes, fixed_chord, gate_modifier};
+use crate::units::{DRAW_COUNT, HALF_STEPS_PER_OCTAVE, STATEMENT_KINDS};
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;

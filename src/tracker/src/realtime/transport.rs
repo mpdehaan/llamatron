@@ -6,13 +6,6 @@
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
-use crate::document::Document;
-use crate::realtime::backend::{
-    output_port_names, BackendSender, OpenedPort, BUILT_IN, FLUIDSYNTH, MIDI,
-};
-use crate::realtime::player::Player;
-use crate::realtime::score::Score;
-use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 use llamatron_math::python_random::PythonRandom;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -21,9 +14,16 @@ use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
+
+use crate::document::Document;
+use crate::realtime::backend::{
+    output_port_names, BackendSender, OpenedPort, BUILT_IN, FLUIDSYNTH, MIDI,
+};
+use crate::realtime::player::Player;
+use crate::realtime::score::Score;
+use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;

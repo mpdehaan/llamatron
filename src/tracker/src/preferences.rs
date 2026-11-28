@@ -6,10 +6,10 @@
 //! every setting's default, and the file is written, through the model's YAML serializer, only when a setting is changed; a tracker made for a test keeps its
 //! settings in memory alone and writes nothing.
 
-use llamatron_model::file::data::{dump, load, Data};
-use llamatron_names::file_format;
-use llamatron_names::words;
 use std::path::{Path, PathBuf};
+
+use llamatron_model::file::data::{dump, load, Data};
+use llamatron_names::{file_format, words};
 
 /// The config file's folder in the home folder, the backend's logs beside it, and the file's name.
 const CONFIG_FOLDER: &str = ".llamatron";

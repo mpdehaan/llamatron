@@ -18,15 +18,16 @@
 //!
 //! The amounts are named constants here, grouped by what they shape, to tune by eye.
 
-use super::color::{note_color, Limiter};
-use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
-use super::picture::CHANNELS;
-use super::picture::{Color, Painter, Picture};
-use super::warp::rotozoomed;
-use super::{Hearing, FULL_VELOCITY};
-use llamatron_names::words;
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
+
+use llamatron_names::words;
+
+use super::color::{note_color, Limiter};
+use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
+use super::picture::{Color, Painter, Picture, CHANNELS};
+use super::warp::rotozoomed;
+use super::{Hearing, FULL_VELOCITY};
 
 pub const OPTION: &str = words::LAVA_LAMP;
 

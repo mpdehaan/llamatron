@@ -5,7 +5,8 @@
 //! its values step by step, its notes as the steps they cover through ties or a gate, the scales it plays under and the
 //! octaves the one track that plays it reaches.
 
-use crate::uses::clip_slots_naming;
+use std::collections::BTreeMap;
+
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::instrument_previews;
@@ -16,7 +17,8 @@ use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::generated::file_format::{Row, Section, TrackSetting};
 use llamatron_model::schema::generated::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::fill;
-use std::collections::BTreeMap;
+
+use crate::uses::clip_slots_naming;
 
 /// A step's value in a row, None where the row or the step holds nothing.
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {

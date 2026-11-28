@@ -5,16 +5,15 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use crate::generated::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
-use crate::instrument_sound::Sound;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::generated::file_format::MatrixSetting;
 use llamatron_model::schema::generated::limits::LFO_COUNT;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, spec, words};
 use llamatron_strings::marks;
+
+use crate::generated::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
+use crate::instrument_sound::Sound;
 
 const MILLISECONDS: f64 = 1000.0;
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;

@@ -13,14 +13,15 @@ pub mod bucket_brigade;
 pub mod drive;
 pub mod multitap;
 
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::effects::bax::Bax;
 use crate::effects::bitcrush::Bitcrush;
 use crate::effects::drive::{Curve, Drive};
 use crate::effects::multitap::MultiTap;
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Entry};
-use llamatron_names::spec;
-use rmpv::Value;
 
 /// What an effect is, as its entry builds it.
 pub enum Kind {

@@ -17,15 +17,15 @@
 //! Plaits (plaits/dsp/oscillator/variable_shape_oscillator.h), both by Emilie Gillet, MIT; the implementation here is our
 //! own.
 
-use crate::dsp::blep::{pulse, saw, triangle};
-use crate::dsp::GOLDEN_GAMMA;
-use crate::oscillators::{frequency_of, Moves, OscillatorState};
-use crate::protocol::values::{list, number, truth, word};
-use llamatron_names::spec;
-use rmpv::Value;
 use std::f64::consts::TAU;
 
-use crate::dsp::{signed_draw, NOISE_SEED_SCALE};
+use llamatron_names::spec;
+use rmpv::Value;
+
+use crate::dsp::blep::{pulse, saw, triangle};
+use crate::dsp::{signed_draw, GOLDEN_GAMMA, NOISE_SEED_SCALE};
+use crate::oscillators::{frequency_of, Moves, OscillatorState};
+use crate::protocol::values::{list, number, truth, word};
 
 /// What an oscillator takes where its spec names none: its shape and its level in the mix, each a share; and the
 /// lowest of its subs, two octaves under it.

@@ -5,6 +5,19 @@
 //! Settings, with its routing and its notes, its MIDI CC lanes, a tab for each generator built into it, and its other
 //! generators.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::Track;
+use llamatron_model::schema::generated::defaults::DEFAULT_TRACK_ACCENT;
+use llamatron_model::schema::generated::file_format::{
+    SceneSetting, Section, SongSetting, TrackSetting, CC_ROWS,
+};
+use llamatron_model::schema::generated::limits::{
+    MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
+};
+use llamatron_model::schema::generated::midi::{
+    MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY,
+};
+
 use crate::app::App;
 use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field};
@@ -15,19 +28,6 @@ use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Track;
-use llamatron_model::schema::generated::defaults::DEFAULT_TRACK_ACCENT;
-use llamatron_model::schema::generated::file_format::CC_ROWS;
-use llamatron_model::schema::generated::file_format::{
-    SceneSetting, Section, SongSetting, TrackSetting,
-};
-use llamatron_model::schema::generated::limits::{
-    MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
-};
-use llamatron_model::schema::generated::midi::{
-    MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY,
-};
 
 /// A track's velocity percent that leaves its notes as they are; the most its accent adds; where the CC lanes' fields'
 /// ids start among the page's own; and the most clips a remark lists.
@@ -35,10 +35,9 @@ const UNCHANGED_PERCENT: i64 = 100;
 const MOST_TRACK_ACCENT: i64 = 127;
 const CC_FIELDS_FROM: usize = 100;
 const MOST_CLIPS_LISTED: usize = 3;
-use llamatron_names::file_format;
-use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::words;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 const NAME: usize = 0;
@@ -646,12 +645,13 @@ fn instruments_of_role(app: &App, role: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
     use crate::screens::field_page::FieldPage;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// A song of two tracks, bass and lead, and one scene.
     const TWO_TRACK_SET: &str = include_str!("../../../tests/data/two_track_set.yml");

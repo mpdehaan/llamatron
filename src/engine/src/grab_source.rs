@@ -5,12 +5,13 @@
 //! engine/realizer/grab_source.py): the note each position of a finished clip starts, a chord's its root, its first note as
 //! built, by when it starts on the grid.
 
+use llamatron_math::Rational;
+use llamatron_model::values::scale::Scale;
+
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, Sound};
 use crate::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_math::Rational;
-use llamatron_model::values::scale::Scale;
 
 pub struct GrabSource {
     onsets: Vec<(Rational, i64)>,

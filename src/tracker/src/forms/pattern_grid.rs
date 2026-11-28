@@ -5,10 +5,11 @@
 //! where a step starts a beat and the cursor's cell boxed in double rules, the line of step numbers, the rows view's rows and
 //! the piano roll's rows, each a label column and a cell per step.
 
-use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style, SPACE};
-use crate::text::Text;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
+
+use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style, SPACE};
+use crate::text::Text;
 
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;

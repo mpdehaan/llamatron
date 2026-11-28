@@ -4,11 +4,12 @@
 //! Chords and the chord types llamatron names (the Python model/values/chord.py): a chord is notes sounded together, equal to
 //! another of the same pitches and lengths in any order; a chord type is a shape, its notes above the root in half steps.
 
+use llamatron_math::Number;
+use llamatron_strings::errors;
+
 use crate::fundamentals::generated::enums::CHORD_TYPES;
 use crate::values::note::Note;
 use crate::ValueError;
-use llamatron_math::Number;
-use llamatron_strings::errors;
 
 /// A chord type by the name of the member it is, an alias such as a second name for one shape read as that member.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -10,13 +10,15 @@
 //! and Glide slews the read time so that the echoes bend in pitch, as tape does. The crossfade's timing follows Surge's
 //! sst-effects Delay.h (the Surge Synth Team, GPL-3.0-or-later); the implementation here is our own.
 
+use std::f64::consts::PI;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::dsp::{flushed, HIGHEST_SHARE};
 use crate::effects::bucket_brigade::{BucketBrigade, Design};
 use crate::engine::{FIRST_TEMPO, SECONDS_A_MINUTE};
 use crate::protocol::values::{as_number, field, list, number, truth, word};
-use llamatron_names::spec;
-use rmpv::Value;
-use std::f64::consts::PI;
 
 /// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's
 /// darkness, noise, drive, wow and flutter, each a share.
@@ -368,8 +370,9 @@ fn start_fade(tap: &mut Tap, target: f64, rate: f64) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::f64::consts::TAU;
+
+    use super::*;
 
     /// The four taps' levels and lengths in quarter notes, a falling figure on the eighth, quarter, dotted quarter and
     /// half; the loop's tone and low cut held open; how loud a sample is to count as an echo; and how long the tests

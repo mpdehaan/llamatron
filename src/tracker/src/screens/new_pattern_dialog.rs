@@ -7,6 +7,11 @@
 //! toggle Space or ENTER flips it, and a drum pattern has no scale length, so that row then shows the blocked cell's mark;
 //! on the buttons Left and Right choose and ENTER presses. ESC cancels.
 
+use llamatron_model::schema::generated::limits::{
+    MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
+};
+use llamatron_strings::{labels, marks, messages};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
@@ -14,10 +19,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
 use crate::text::Text;
-use llamatron_model::schema::generated::limits::{
-    MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
-};
-use llamatron_strings::{labels, marks, messages};
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;

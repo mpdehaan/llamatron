@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acid gate: the acid bass's envelopes, its accent swelling the amp and sweeping the filter through a capacitor.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// What an Acid gate takes where its spec names none: the accent's share and the velocity from which a note is
 /// accented, the accent's sweep share and its decay in seconds, the amp's decay and the soft attack, in seconds.

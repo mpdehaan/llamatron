@@ -9,9 +9,9 @@
 //! the clock runs for the same time, and the darker and grainier the echoes. The sound is compressed going in and
 //! expanded coming out, so that the hiss inside breathes with it, and each stage it enters saturates softly.
 
-use crate::dsp::{flushed, Random};
-use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use std::f64::consts::TAU;
+
+use crate::dsp::{flushed, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
 
 /// The most and fewest stages, at Darkness 0% and 100%; and the most clock ticks a host sample may hold at the stages
 /// chosen, so that a short delay never costs more than this.
@@ -572,7 +572,6 @@ fn filters(count: usize, longest: f64, rate: f64) -> (Filter, Filter) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND};
 
     /// The taps' shares of the longest time, a quarter apart, the first alone heard; the level of the tones tried; the

@@ -5,9 +5,10 @@
 //! frame.py): pieces of text laid on a line's canvas at their columns, the dividers and rules of the grid, the play marks,
 //! the bars as long as a scene or a clip plays, and the double-lined frame around what the cursor is on.
 
+use llamatron_strings::marks;
+
 use crate::drawing::{BoxCharacters as Box, Canvas, Style};
 use crate::text::Text;
-use llamatron_strings::marks;
 
 /// How a piece of text is drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

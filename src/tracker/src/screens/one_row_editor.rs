@@ -5,6 +5,11 @@
 //! renderer): a row of numbers either side of zero, one to a step, edited under a cursor that Left and Right move, [ and ]
 //! and Up and Down changing the cursor's number, digits typing one, a row wider than the screen scrolling sideways.
 
+use std::cell::Cell;
+
+use llamatron_names::fill;
+use llamatron_strings::{marks, named};
+
 use crate::app::App;
 use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
@@ -12,9 +17,6 @@ use crate::keys::{KeyItem, STEP_BACK, STEP_FORWARD};
 use crate::page::{Duration, Page};
 use crate::text::Text;
 use crate::themes::Color;
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-use std::cell::Cell;
 
 /// How wide the grid's label column is, and the room kept beside the grid.
 const LABEL_WIDTH: usize = 8;

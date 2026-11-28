@@ -6,13 +6,14 @@
 //! sounds against the Krumhansl-Kessler profiles; and each note written as a degree of the key, a note outside it a degree
 //! with a sharp or a flat, flats where the key's signature has them.
 
-use crate::python_sum;
-use crate::reading::PartNote;
 use llamatron_math::Rational;
 use llamatron_model::values::generated::note::{
     FLAT_NAMES, MAX_OCTAVE, MIN_OCTAVE, ROOT_NAMES, SHARP_NAMES,
 };
 use llamatron_names::file_format;
+
+use crate::python_sum;
+use crate::reading::PartNote;
 
 /// The notes of an octave, as a count and as the pitch classes a pitch falls into.
 const NOTES_AN_OCTAVE: usize = 12;

@@ -5,16 +5,18 @@
 //! among the rests, changing their pitches and loudness, and shuffling the steps. Each is one edit of the whole pattern, as
 //! the pattern editor's Munge dialog offers; the munges that only reorder, copy or blank steps are on Pattern itself.
 
+use std::collections::BTreeMap;
+
+use llamatron_math::python_random::PythonRandom;
+use llamatron_names::file_format;
+use llamatron_strings::{errors, named};
+
 use super::{blank, Pattern, REST_ROWS};
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
 use crate::schema::generated::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
 use crate::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_math::python_random::PythonRandom;
-use llamatron_names::file_format;
-use llamatron_strings::{errors, named};
-use std::collections::BTreeMap;
 
 /// The rows the munges read and write by name.
 const DEGREE: &str = file_format::Row::DEGREE;

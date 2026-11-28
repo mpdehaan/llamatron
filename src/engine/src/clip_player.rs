@@ -4,6 +4,19 @@
 //! Playing a track's clip in a scene (the Python engine/realizer/clip_slot_player.py): its patterns, laid end to end, passed
 //! through repeat times, or for a looping clip as many times as fill its scene, cut where the scene ends.
 
+use std::collections::HashMap;
+
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::ClipSlot;
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, GuitarifySetting, Restart, SceneSetting, TrackSetting, GENERATOR_RESTART,
+};
+use llamatron_model::schema::generated::limits::MAX_CLIP_REPEAT;
+use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format::CC_ROWS;
+use llamatron_names::{file_format, spec, words};
+
 use crate::clip::{Clip, Control};
 use crate::error::Rendered;
 use crate::generators::arp::Arp;
@@ -25,20 +38,6 @@ use crate::shapes::{
 };
 use crate::sound::Sound;
 use crate::units::DEFAULT_TEMPO;
-use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::ClipSlot;
-use llamatron_model::schema::generated::file_format::GENERATOR_RESTART;
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, GuitarifySetting, Restart, SceneSetting, TrackSetting,
-};
-use llamatron_model::schema::generated::limits::MAX_CLIP_REPEAT;
-use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::file_format::CC_ROWS;
-use llamatron_names::spec;
-use llamatron_names::words;
-use std::collections::HashMap;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
 const DIRECTION_SEED: &str = "{seed}/{scene}/{track}/direction";

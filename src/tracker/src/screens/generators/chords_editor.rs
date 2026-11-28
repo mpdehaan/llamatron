@@ -5,14 +5,6 @@
 //! numeral and its name in the song's scale, and under them the rows that change it: its sharp or flat, its quality, its
 //! tensions, the scale it borrows and its inversion. Up and Down choose the row the keys edit.
 
-use crate::app::App;
-use crate::chord_text::{borrowed, chord_half_steps, python_title, ChordInWords, ChordScale};
-use crate::generated::tables::SCALE_TYPES_IN_ORDER;
-use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
-use crate::themes::{self, Color};
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
@@ -21,10 +13,17 @@ use llamatron_model::schema::generated::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION,
     MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
+
+use crate::app::App;
+use crate::chord_text::{borrowed, chord_half_steps, python_title, ChordInWords, ChordScale};
+use crate::generated::tables::SCALE_TYPES_IN_ORDER;
+use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
+use crate::keys::KeyItem;
+use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
+use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::themes::{self, Color};
 
 /// The halves a gauge's line is drawn in, a half bar and a whole one.
 const HALF_BARS: i64 = 2;

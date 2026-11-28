@@ -4,11 +4,10 @@
 //! The handheld chip's oscillator: its pulse of four duties, its wave channel, its noise from a shift register, and
 //! its frequency sweep.
 
-use super::*;
 use llamatron_names::spec;
 
-use crate::dsp::OCTAVE;
-use crate::dsp::SEMITONES_AN_OCTAVE;
+use super::*;
+use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 
 /// What the chip's voice takes where its spec names none: its pulse's duty, and its sweep's step.
 const DEFAULT_DUTY: f64 = 0.25;

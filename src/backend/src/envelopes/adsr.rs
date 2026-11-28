@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
 const TIMER_TARGET_SHARE: f64 = 0.5;
