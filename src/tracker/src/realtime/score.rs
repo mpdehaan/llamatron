@@ -11,12 +11,12 @@
 use std::collections::HashMap;
 
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{Grid, SongRealizer};
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::schema::generated::defaults::{
     DEFAULT_FOLLOW_ACTION, DEFAULT_LAUNCH_TOGETHER,
 };
@@ -66,7 +66,6 @@ pub struct Score {
 }
 
 impl Score {
-    /// A song rendered and read into the score; a track with no route has no events, since it has nothing to play through.
     /// Where every draw stood a number of seconds into a scene: the slot each last took its value from, none before the
     /// scene's first draw.
     pub fn draw_places_at(&self, scene: usize, seconds: f64) -> Option<DrawPlaces> {
@@ -75,6 +74,7 @@ impl Score {
         found.checked_sub(1).map(|place| moments[place].1)
     }
 
+    /// A song rendered and read into the score; a track with no route has no events, since it has nothing to play through.
     pub fn new(
         setlist: &Setlist,
         song: &Song,
@@ -89,7 +89,7 @@ impl Score {
             .map(str::to_string)
             .collect();
         let mut score = Score {
-            tracks: tracks.clone(),
+            tracks,
             scene_seconds: Vec::new(),
             scene_starts: Vec::new(),
             rows: Vec::new(),
@@ -121,96 +121,117 @@ impl Score {
             score.scene_starts.push(song_start);
             score.rows.push(Vec::new());
             score.draw_lights.push(Vec::new());
-            for track in &tracks {
-                let key = (index, track.clone());
-                score.events.insert(key.clone(), Vec::new());
-                let clip_slot = scene.get_clip_slot(track);
-                score.loops.insert(
-                    key.clone(),
-                    clip_slot.is_some() && realizer.loops_through(index, track),
-                );
-                let Some(clip_slot) = clip_slot else {
-                    // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
-                    // the export has it start.
-                    score
-                        .follow_actions
-                        .insert(key.clone(), FollowAction::WITH_SCENE.to_string());
-                    score.repeats.insert(key, None);
-                    continue;
-                };
-                let action = clip_slot
-                    .get_written(ClipSlotSetting::FOLLOW_ACTION)
-                    .and_then(Data::as_str)
-                    .map_or(default_action.clone(), str::to_string);
-                score.follow_actions.insert(key.clone(), action);
-                score
-                    .repeats
-                    .insert(key, (!clip_slot.loops()).then(|| clip_slot.get_repeat()));
-            }
-            let mut scene_start = 0.0;
-            for place in realizer.rows_of_scene(index) {
-                let row = &grid.rows[place];
-                let clock = clock_of(&grid, row);
-                let row_seconds = clock.seconds_at_exact(row_length(row)?);
-                let row_place = score.rows[index].len();
-                for (time, places) in realizer.draw_moments(place)? {
-                    score.draw_lights[index]
-                        .push((scene_start + clock.seconds_at_exact(time), places));
-                }
-                score.rows[index].push(ScoreRow {
-                    start: scene_start,
-                    seconds: row_seconds,
-                    clock: clock.clone(),
-                });
-                for column in &grid.columns {
-                    let Some((_, clip)) = row.clips.iter().find(|(name, _)| *name == column.name)
-                    else {
-                        continue;
-                    };
-                    score.clip_seconds.insert(
-                        (index, row_place, column.name.clone()),
-                        clock.seconds_at_exact(clip.total_length()?),
-                    );
-                    let Some((_, route)) = routes.iter().find(|(name, _)| *name == column.name)
-                    else {
-                        continue;
-                    };
-                    if column.mute {
-                        continue;
-                    }
-                    let tag = ClipTag {
-                        scene: index,
-                        track: column.name.clone(),
-                        play: 0,
-                    };
-                    // Each row's events are put in time order within the row, and the rows follow one another, so that a
-                    // clip's events are in time order across every repeat of its scene.
-                    let mut events =
-                        clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
-                    events.sort_by_key(|event| {
-                        (
-                            event.whole,
-                            if event.kind == NOTE_OFF
-                                || event.kind == crate::realtime::timeline::PROGRAM_CHANGE
-                            {
-                                0
-                            } else {
-                                1
-                            },
-                        )
-                    });
-                    score
-                        .events
-                        .entry((index, column.name.clone()))
-                        .or_default()
-                        .extend(events);
-                }
-                scene_start += row_seconds;
-            }
+            score.read_clip_slots(index, scene, &realizer, &default_action);
+            let scene_start = score.read_rows(index, &grid, &realizer)?;
             score.scene_seconds.push(scene_start);
             song_start += scene_start;
         }
         Ok(score)
+    }
+
+    /// Read how each track's clip slot in a scene plays: whether it loops, its follow action, from the set's default
+    /// where it has none, and how many times it repeats; an empty slot is done when its scene is done and counts as With
+    /// Scene, so the track below starts as the export has it start.
+    fn read_clip_slots(
+        &mut self,
+        index: usize,
+        scene: &Scene,
+        realizer: &SongRealizer<'_>,
+        default_action: &str,
+    ) {
+        for track in &self.tracks.clone() {
+            let key = (index, track.clone());
+            self.events.insert(key.clone(), Vec::new());
+            let clip_slot = scene.get_clip_slot(track);
+            self.loops.insert(
+                key.clone(),
+                clip_slot.is_some() && realizer.loops_through(index, track),
+            );
+            let Some(clip_slot) = clip_slot else {
+                // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
+                // the export has it start.
+                self.follow_actions
+                    .insert(key.clone(), FollowAction::WITH_SCENE.to_string());
+                self.repeats.insert(key, None);
+                continue;
+            };
+            let action = clip_slot
+                .get_written(ClipSlotSetting::FOLLOW_ACTION)
+                .and_then(Data::as_str)
+                .map_or(default_action.to_string(), str::to_string);
+            self.follow_actions.insert(key.clone(), action);
+            self.repeats
+                .insert(key, (!clip_slot.loops()).then(|| clip_slot.get_repeat()));
+        }
+    }
+
+    /// Read a scene's rows: each row's start and clock, each clip's length, the moments a draw drew, and the events of
+    /// every routed, unmuted track; the scene's length in seconds, or why it could not be played.
+    fn read_rows(
+        &mut self,
+        index: usize,
+        grid: &Grid,
+        realizer: &SongRealizer<'_>,
+    ) -> Rendered<f64> {
+        let mut scene_start = 0.0;
+        for place in realizer.rows_of_scene(index) {
+            let row = &grid.rows[place];
+            let clock = clock_of(grid, row);
+            let row_seconds = clock.seconds_at_exact(row_length(row)?);
+            let row_place = self.rows[index].len();
+            for (time, places) in realizer.draw_moments(place)? {
+                self.draw_lights[index].push((scene_start + clock.seconds_at_exact(time), places));
+            }
+            self.rows[index].push(ScoreRow {
+                start: scene_start,
+                seconds: row_seconds,
+                clock: clock.clone(),
+            });
+            for column in &grid.columns {
+                let Some((_, clip)) = row.clips.iter().find(|(name, _)| *name == column.name)
+                else {
+                    continue;
+                };
+                self.clip_seconds.insert(
+                    (index, row_place, column.name.clone()),
+                    clock.seconds_at_exact(clip.total_length()?),
+                );
+                let Some((_, route)) = self.routes.iter().find(|(name, _)| *name == column.name)
+                else {
+                    continue;
+                };
+                if column.mute {
+                    continue;
+                }
+                let tag = ClipTag {
+                    scene: index,
+                    track: column.name.clone(),
+                    play: 0,
+                };
+                // Each row's events are put in time order within the row, and the rows follow one another, so that a
+                // clip's events are in time order across every repeat of its scene.
+                let mut events =
+                    clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
+                events.sort_by_key(|event| {
+                    (
+                        event.whole,
+                        if event.kind == NOTE_OFF
+                            || event.kind == crate::realtime::timeline::PROGRAM_CHANGE
+                        {
+                            0
+                        } else {
+                            1
+                        },
+                    )
+                });
+                self.events
+                    .entry((index, column.name.clone()))
+                    .or_default()
+                    .extend(events);
+            }
+            scene_start += row_seconds;
+        }
+        Ok(scene_start)
     }
 
     /// The routes the score was made for.
