@@ -26,6 +26,9 @@ reference of any kind.
 - `MODULATORS_RESEARCH.md`: chaotic systems and their safe integration, slow jerk circuits, the function generator,
   the random looping shift register, the bouncing ball, Kuramoto coupled oscillators, smooth random sources and
   followers, and the modulation matrix.
+- `SYNTHESIS_KINDS_RESEARCH.md`: waveguide synthesis (plucked, bowed and blown), scanned synthesis, formant synthesis
+  and the voice, granular synthesis and its effects, and a tape-replay keyboard imitated without samples, each ending
+  with suggested oscillator blocks and effects.
 - `BITCRUSHING.md`: digital degradation: sample-rate reduction (whole-sample and fractional holds, band-limited
   steps, reconstruction, jitter, rates that follow the note), quantisers and number formats, bits muted, forced,
   inverted and rearranged, the converter as one table, dither, mu-law and A-law, gain-ranging converters and ladder
