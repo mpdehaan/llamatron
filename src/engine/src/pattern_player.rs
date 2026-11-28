@@ -499,6 +499,10 @@ impl<'a> PatternPlayer<'a> {
     /// start is where the pass starts in the clip, where a grab step looks; grabs says whether the pass's grab steps grab,
     /// which only the clip's own patterns do.
     #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the render's loop over a pass's steps, whose state stays in locals from step to step for speed"
+    )]
     pub fn play_pass(
         &self,
         pattern_name: &str,
