@@ -17,10 +17,10 @@ if [ -n "$changed" ]; then
     # release build the comparisons run (.claude/rules/RUST.md).
     echo 'check before commit: checking the Rust with cargo'
     PATH="$HOME/.cargo/bin:$PATH"
-    # Every value with a meaning is named: no line the change adds types a number or a name in place, read from each
+    # Every value with a meaning is named: no line of the program types a number or a name in place, read from each
     # file's syntax tree (.claude/rules/STYLE.md).
     cargo build --manifest-path src/Cargo.toml --release --quiet -p llamatron-checks
-    src/target/release/check-named-values
+    src/target/release/check-named-values --everything
     cargo fmt --manifest-path src/Cargo.toml --all --check
     cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
     cargo test --manifest-path src/Cargo.toml --workspace --quiet
