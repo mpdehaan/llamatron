@@ -411,7 +411,7 @@ In the order of their priority, the highest first.
   setting names, `PB` say, whose 0 to 127 are sent as pitch bend with 64 as no bend, about 3 cents a level over a bend of
   two semitones; the Live set already has a pitch bend target on every MIDI track (`exporters/ableton_project.py`).
   Once built, the electronic genres use it as a riser and a bass slide.
-- **The program built by GitHub Actions**: llamatron and llamatron-backend built for each supported platform on each release
+- **The program built by GitHub Actions**: llamatron built for each supported platform on each release
   and attached to it; setup.sh downloads the right ones and checks their checksums, so that no one needs Rust installed.
 - **Draws as decks: the professor's review of draws and ideas for them**: The professor's review, kept whole, set aside by
   the user to discuss later. Nothing is decided; the questions at the end (54 to 58) are open. What works: few parts give
