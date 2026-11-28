@@ -594,20 +594,7 @@ impl<'a> Rows<'a> {
         let held = value(self.pattern, name, step);
         let note = self.is_note(step);
         match name {
-            _ if name == Row::DEGREE => {
-                if !self.has_gauge() {
-                    return held.map(data_text).unwrap_or_default();
-                }
-                let Some(degree) = self.shown_degree(step) else {
-                    return String::new();
-                };
-                let over = if degree > self.rows_shown() as i64 {
-                    marks::MSG_OVER_THE_TOP_MARK
-                } else {
-                    ""
-                };
-                format!("{degree}{over}")
-            }
+            _ if name == Row::DEGREE => self.degree_text(held, step),
             _ if name == Row::OCTAVE => {
                 if !note {
                     return String::new();
@@ -654,32 +641,9 @@ impl<'a> Rows<'a> {
                 .chain(DRAW_VELOCITY_ROWS)
                 .any(|(_, row)| *row == name) =>
             {
-                match held {
-                    Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
-                        marks::MSG_REGISTER_ADDS.to_string()
-                    }
-                    Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
-                    Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => {
-                        marks::MSG_REGISTER_SUBTRACTS.to_string()
-                    }
-                    _ => marks::MSG_TOGGLE_OFF.to_string(),
-                }
+                draw_use_text(held)
             }
-            _ if name == Row::TENSION => {
-                let Some(Data::List(tensions)) = held else {
-                    return marks::MSG_UNSET_MARK.to_string();
-                };
-                let texts: Vec<String> = tensions.iter().map(data_text).collect();
-                for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
-                    if texts.join(separator).chars().count() <= CELL_TEXT_WIDTH {
-                        return texts.join(separator);
-                    }
-                }
-                named(
-                    marks::MSG_TENSIONS_COUNTED,
-                    &[(fill::COUNT, texts.len().into())],
-                )
-            }
+            _ if name == Row::TENSION => tension_text(held),
             _ if name == Row::CHORD_SCALE => {
                 held.map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
                     title_words(&data_text(kind))
@@ -692,25 +656,26 @@ impl<'a> Rows<'a> {
                 if !note && !self.on_rests(name) {
                     return String::new();
                 }
-                let description = described(name);
-                match held {
-                    None if description.lowest.is_some() && !description.quiet => description
-                        .default
-                        .as_ref()
-                        .map_or("0".to_string(), plain_text),
-                    None => marks::MSG_UNSET_MARK.to_string(),
-                    Some(held) if name == Row::DOUBLE => {
-                        let text = data_text(held);
-                        marks::MSG_CELL_MARKS
-                            .iter()
-                            .find(|(row, _)| *row == name)
-                            .and_then(|(_, marks)| marks.iter().find(|(found, _)| *found == text))
-                            .map_or(text.clone(), |(_, mark)| mark.to_string())
-                    }
-                    Some(held) => data_text(held),
-                }
+                value_text(name, held)
             }
         }
+    }
+
+    /// The Degree cell: the degree as written, or with the gauge shown, the degree the gauge draws, marked where it
+    /// stands over the rows shown.
+    fn degree_text(&self, held: Option<&Data>, step: usize) -> String {
+        if !self.has_gauge() {
+            return held.map(data_text).unwrap_or_default();
+        }
+        let Some(degree) = self.shown_degree(step) else {
+            return String::new();
+        };
+        let over = if degree > self.rows_shown() as i64 {
+            marks::MSG_OVER_THE_TOP_MARK
+        } else {
+            ""
+        };
+        format!("{degree}{over}")
     }
 
     // The keys of the cursor's row.
@@ -760,51 +725,8 @@ impl<'a> Rows<'a> {
             keys
         };
         let keys = match *name {
-            _ if *name == Row::DEGREE => {
-                let mut keys = Vec::new();
-                if self.is_drum() {
-                    keys.push(of(&DegreeRow::CLASS, &DegreeRow::NOTE).wanting_key());
-                } else {
-                    let limit = self.degree_limit();
-                    let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
-                        crate::keys::keys_of(&DegreeRow::DEGREE.keys)
-                    } else {
-                        DIGIT_KEYS[..limit].to_vec()
-                    };
-                    let label = named(
-                        legends::MSG_DIGITS_RANGE_LABEL,
-                        &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
-                    );
-                    keys.push(
-                        of(&DegreeRow::CLASS, &DegreeRow::DEGREE)
-                            .wanting_key()
-                            .with_keys(digits)
-                            .named(&label),
-                    );
-                    keys.extend(adjust(&DegreeRow::CLASS));
-                    keys.push(of(&DegreeRow::CLASS, &DegreeRow::TOGGLE_NOTE));
-                }
-                if self.is_note(step) {
-                    keys.push(of(&DegreeRow::CLASS, &DegreeRow::CLEAR));
-                }
-                keys
-            }
-            _ if *name == Row::OCTAVE => {
-                let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
-                let label = named(
-                    legends::MSG_DIGITS_RANGE_LABEL,
-                    &[
-                        (fill::LOW, "0".into()),
-                        (fill::HIGH, shown_octave(self.setlist, highest).into()),
-                    ],
-                );
-                let mut keys = vec![of(&OctaveRow::CLASS, &OctaveRow::TYPE)
-                    .wanting_key()
-                    .named(&label)];
-                keys.extend(adjust(&OctaveRow::CLASS));
-                keys.push(of(&OctaveRow::CLASS, &OctaveRow::DEFAULT));
-                keys
-            }
+            _ if *name == Row::DEGREE => self.degree_keys(step),
+            _ if *name == Row::OCTAVE => self.octave_keys(),
             _ if *name == Row::ACCIDENTAL => cycle(&AccidentalRow::CLASS),
             _ if *name == Row::DOT => cycle(&DotRow::CLASS),
             _ if *name == Row::INVERSION => cycle(&InversionRow::CLASS),
@@ -852,6 +774,61 @@ impl<'a> Rows<'a> {
             Some(owner) => crate::keys::in_order(owner, keys),
             None => keys,
         }
+    }
+
+    /// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with [ and ] and a note
+    /// switched on, and Bksp where a note is written.
+    fn degree_keys(&self, step: usize) -> Vec<KeyItem> {
+        use bindings::*;
+        let of = |binding: &'static Binding| KeyItem::of(&DegreeRow::CLASS, binding);
+        let mut keys = Vec::new();
+        if self.is_drum() {
+            keys.push(of(&DegreeRow::NOTE).wanting_key());
+        } else {
+            let limit = self.degree_limit();
+            let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
+                crate::keys::keys_of(&DegreeRow::DEGREE.keys)
+            } else {
+                DIGIT_KEYS[..limit].to_vec()
+            };
+            let label = named(
+                legends::MSG_DIGITS_RANGE_LABEL,
+                &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
+            );
+            keys.push(
+                of(&DegreeRow::DEGREE)
+                    .wanting_key()
+                    .with_keys(digits)
+                    .named(&label),
+            );
+            keys.push(of(&PatternRow::LESS));
+            keys.push(of(&PatternRow::MORE));
+            keys.push(of(&DegreeRow::TOGGLE_NOTE));
+        }
+        if self.is_note(step) {
+            keys.push(of(&DegreeRow::CLEAR));
+        }
+        keys
+    }
+
+    /// The Octave row's keys: its digits, as the set's octave labels show them, [ and ], and its default.
+    fn octave_keys(&self) -> Vec<KeyItem> {
+        use bindings::*;
+        let of = |binding: &'static Binding| KeyItem::of(&OctaveRow::CLASS, binding);
+        let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
+        let label = named(
+            legends::MSG_DIGITS_RANGE_LABEL,
+            &[
+                (fill::LOW, "0".into()),
+                (fill::HIGH, shown_octave(self.setlist, highest).into()),
+            ],
+        );
+        vec![
+            of(&OctaveRow::TYPE).wanting_key().named(&label),
+            of(&PatternRow::LESS),
+            of(&PatternRow::MORE),
+            of(&OctaveRow::DEFAULT),
+        ]
     }
 
     // The drawing.
@@ -1169,13 +1146,7 @@ impl<'a> Rows<'a> {
     pub fn edit(&self, row: &str, step: usize, item: &KeyItem, key: &str, typed: &str) -> RowEdit {
         use bindings::*;
         if let Some(slot) = crate::keyswitches::slot_of_row(row) {
-            if item.is(&ToggleRow::TOGGLE) {
-                return self.set_slot(slot, step, !self.slot_is_on(slot, step));
-            }
-            if item.is(&ToggleRow::CLEAR) {
-                return self.set_slot(slot, step, false);
-            }
-            return RowEdit::default();
+            return self.slot_edit(slot, step, item);
         }
         let value_here = value(self.pattern, row, step).cloned();
         if item.is(&PatternRow::LESS) || item.is(&PatternRow::MORE) {
@@ -1227,20 +1198,13 @@ impl<'a> Rows<'a> {
             );
         }
         if item.is(&DegreeRow::DEGREE) {
-            let typed_edit = typed_number(typed, key, MIN_DEGREE, self.degree_limit() as i64);
-            let Some(number) = typed_edit.number else {
-                return RowEdit {
-                    typed: Some(String::new()),
-                    ..RowEdit::default()
-                };
-            };
-            let mut edit = self.with_note(
-                step,
-                RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))),
-            );
-            edit.typed = Some(typed_edit.text);
-            edit.continues = typed_edit.continues;
-            return edit;
+            let digits = typed_number(typed, key, MIN_DEGREE, self.degree_limit() as i64);
+            return typed_into(digits, |number| {
+                self.with_note(
+                    step,
+                    RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))),
+                )
+            });
         }
         if item.is(&OctaveRow::TYPE) {
             let described = described(Row::OCTAVE);
@@ -1248,38 +1212,42 @@ impl<'a> Rows<'a> {
                 described.lowest.unwrap_or(0),
                 described.highest.unwrap_or(HIGHEST_OCTAVE),
             );
-            let typed_edit = typed_number(
+            let digits = typed_number(
                 typed,
                 key,
                 shown_octave(self.setlist, lowest),
                 shown_octave(self.setlist, highest),
             );
-            let Some(number) = typed_edit.number else {
-                return RowEdit {
-                    typed: Some(String::new()),
-                    ..RowEdit::default()
-                };
-            };
-            let stored = number - shown_octave(self.setlist, 0);
-            let mut edit = RowEdit::write(Row::OCTAVE, Some(Data::Whole(stored as i128)));
-            edit.typed = Some(typed_edit.text);
-            edit.continues = typed_edit.continues;
-            return edit;
+            return typed_into(digits, |number| {
+                let stored = number - shown_octave(self.setlist, 0);
+                RowEdit::write(Row::OCTAVE, Some(Data::Whole(stored as i128)))
+            });
         }
         if item.is(&NumberRow::TYPE) {
             let (lowest, highest) = number_range(row);
-            let typed_edit = typed_number(typed, key, lowest, highest);
-            let Some(number) = typed_edit.number else {
-                return RowEdit {
-                    typed: Some(String::new()),
-                    ..RowEdit::default()
-                };
-            };
-            let mut edit = RowEdit::write(row, Some(Data::Whole(number as i128)));
-            edit.typed = Some(typed_edit.text);
-            edit.continues = typed_edit.continues;
-            return edit;
+            let digits = typed_number(typed, key, lowest, highest);
+            return typed_into(digits, |number| {
+                RowEdit::write(row, Some(Data::Whole(number as i128)))
+            });
         }
+        if let Some(asking) = self.asking_for(row, item, value_here.as_ref()) {
+            return RowEdit {
+                asking: Some(asking),
+                ..RowEdit::default()
+            };
+        }
+        RowEdit::default()
+    }
+
+    /// What a key on a row asks before it writes: the chord picker, opened on the list the row is part of, a number
+    /// within the row's bounds, or a gate's length; None for any other key.
+    fn asking_for(
+        &self,
+        row: &str,
+        item: &KeyItem,
+        value_here: Option<&Data>,
+    ) -> Option<RowAsking> {
+        use bindings::*;
         if item.is(&ChordRow::CHOOSE) {
             use crate::screens::chord_dialog::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
             let opens_on = match row {
@@ -1287,10 +1255,7 @@ impl<'a> Rows<'a> {
                 _ if row == Row::CHORD_SCALE => SCALE_LIST,
                 _ => QUALITY_LIST,
             };
-            return RowEdit {
-                asking: Some(RowAsking::Chord { opens_on }),
-                ..RowEdit::default()
-            };
+            return Some(RowAsking::Chord { opens_on });
         }
         if item.is(&NumberRow::ASK) {
             let (lowest, highest) = number_range(row);
@@ -1304,7 +1269,6 @@ impl<'a> Rows<'a> {
                 ],
             );
             let now = value_here
-                .as_ref()
                 .and_then(Data::as_whole)
                 .map_or(number_default(row), |whole| whole as i64);
             let asking = RowAsking::Number {
@@ -1314,10 +1278,7 @@ impl<'a> Rows<'a> {
                 lowest,
                 highest,
             };
-            return RowEdit {
-                asking: Some(asking),
-                ..RowEdit::default()
-            };
+            return Some(asking);
         }
         if item.is(&GateRow::TYPE) {
             let most = described(row)
@@ -1326,7 +1287,6 @@ impl<'a> Rows<'a> {
                     Rational::whole(most as i128)
                 });
             let shown = value_here
-                .as_ref()
                 .and_then(Data::as_str)
                 .unwrap_or_default()
                 .to_string();
@@ -1336,10 +1296,19 @@ impl<'a> Rows<'a> {
                 value: shown,
                 most,
             };
-            return RowEdit {
-                asking: Some(asking),
-                ..RowEdit::default()
-            };
+            return Some(asking);
+        }
+        None
+    }
+
+    /// What a key does on a keyswitch slot's row: Space or ENTER switches the slot at the step, Bksp switches it off.
+    fn slot_edit(&self, slot: usize, step: usize, item: &KeyItem) -> RowEdit {
+        use bindings::*;
+        if item.is(&ToggleRow::TOGGLE) {
+            return self.set_slot(slot, step, !self.slot_is_on(slot, step));
+        }
+        if item.is(&ToggleRow::CLEAR) {
+            return self.set_slot(slot, step, false);
         }
         RowEdit::default()
     }
@@ -1699,6 +1668,74 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
         );
     }
     options
+}
+
+/// A draw's use at a step: it adds the draw (1), subtracts it (-1) or neither (0); an older file's true reads as adding.
+fn draw_use_text(held: Option<&Data>) -> String {
+    match held {
+        Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
+            marks::MSG_REGISTER_ADDS.to_string()
+        }
+        Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
+        Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => {
+            marks::MSG_REGISTER_SUBTRACTS.to_string()
+        }
+        _ => marks::MSG_TOGGLE_OFF.to_string(),
+    }
+}
+
+/// A chord's tensions in a cell: joined, closer where they would not fit, or counted where even then they would not.
+fn tension_text(held: Option<&Data>) -> String {
+    let Some(Data::List(tensions)) = held else {
+        return marks::MSG_UNSET_MARK.to_string();
+    };
+    let texts: Vec<String> = tensions.iter().map(data_text).collect();
+    for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
+        if texts.join(separator).chars().count() <= CELL_TEXT_WIDTH {
+            return texts.join(separator);
+        }
+    }
+    named(
+        marks::MSG_TENSIONS_COUNTED,
+        &[(fill::COUNT, texts.len().into())],
+    )
+}
+
+/// A value's cell on any other row: the row's default where it has bounds and is not quiet, a mark for none, a
+/// Double's own mark, or the value as written.
+fn value_text(name: &str, held: Option<&Data>) -> String {
+    let description = described(name);
+    match held {
+        None if description.lowest.is_some() && !description.quiet => description
+            .default
+            .as_ref()
+            .map_or("0".to_string(), plain_text),
+        None => marks::MSG_UNSET_MARK.to_string(),
+        Some(held) if name == Row::DOUBLE => {
+            let text = data_text(held);
+            marks::MSG_CELL_MARKS
+                .iter()
+                .find(|(row, _)| *row == name)
+                .and_then(|(_, marks)| marks.iter().find(|(found, _)| *found == text))
+                .map_or(text.clone(), |(_, mark)| mark.to_string())
+        }
+        Some(held) => data_text(held),
+    }
+}
+
+/// What digits typed into a cell write: the edit the number they make writes, keeping the digits so far, or the cell
+/// emptied where they make no number.
+fn typed_into(digits: Typed, write: impl FnOnce(i64) -> RowEdit) -> RowEdit {
+    let Some(number) = digits.number else {
+        return RowEdit {
+            typed: Some(String::new()),
+            ..RowEdit::default()
+        };
+    };
+    let mut edit = write(number);
+    edit.typed = Some(digits.text);
+    edit.continues = digits.continues;
+    edit
 }
 
 /// A digit typed into a cell: the number it makes with the digits typed before, or the digit alone where that would be out
