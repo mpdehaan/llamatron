@@ -1162,16 +1162,15 @@ impl InstrumentEditor {
 
     /// Every field of how an instrument is sent to a device or FluidSynth, which the Engine tab shows those of its
     /// engine from: its Device, Channel, General MIDI sound, Pan, keyswitch lead and latency.
-    fn sending_fields(
-        &self,
+    /// An instrument's Channel: typed within MIDI's channels, or through FluidSynth, where every track gets a channel of
+    /// its own, shown as the drums' 10 for a percussion instrument and chosen for any other.
+    fn channel_field(
         instrument: &Instrument,
+        through_fluidsynth: bool,
         percussion: bool,
         ids: &mut Ids,
-    ) -> Vec<Field> {
-        let device = instrument
-            .get_written(InstrumentSetting::DEVICE)
-            .and_then(Data::as_str);
-        let channel = if device == Some(FLUIDSYNTH_DEVICE) {
+    ) -> Field {
+        if through_fluidsynth {
             // Every track through FluidSynth gets a channel of its own, a percussion instrument's tracks the drums' 10.
             let shown = if percussion {
                 marks::MSG_DRUM_CHANNEL_SHOWN
@@ -1200,21 +1199,29 @@ impl InstrumentEditor {
                     (fill::HIGHEST, MAX_CHANNEL.into()),
                 ],
             ))
-        };
+        }
+    }
+
+    fn sending_fields(
+        &self,
+        instrument: &Instrument,
+        percussion: bool,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        let device = instrument
+            .get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str);
+        let channel = Self::channel_field(
+            instrument,
+            device == Some(FLUIDSYNTH_DEVICE),
+            percussion,
+            ids,
+        );
         let sound = instrument
             .get_written(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_whole)
             .map(|whole| whole as i64);
-        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), |sound| {
-            let name = labels::MSG_GM_SOUNDS
-                .get((sound - MIN_GM_SOUND) as usize)
-                .copied()
-                .unwrap_or("");
-            named(
-                labels::MSG_GM_SOUND_SHOWN,
-                &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
-            )
-        });
+        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_shown);
         let lead = instrument
             .get_written(InstrumentSetting::KEYSWITCH_LEAD)
             .and_then(Data::as_whole)
@@ -1367,21 +1374,7 @@ impl InstrumentEditor {
         let shown_label = named_in(labels::MSG_PART_SETTING_NAMES, name);
         let label = part_label(part, &shown_label);
         if name == ARPEGGIO {
-            let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
-                steps.iter().map(|step| whole(step).to_string()).collect()
-            });
-            let shown = if steps.is_empty() {
-                marks::MSG_ARPEGGIO_NONE_SHOWN.to_string()
-            } else {
-                steps.join(marks::MSG_ARPEGGIO_SEPARATOR)
-            };
-            return Field::custom(
-                ids.at(Write::Part(part, ARPEGGIO)),
-                labels::MSG_ARPEGGIO_LABEL,
-                &shown,
-            )
-            .with_enter(legends::What::EDIT)
-            .with_clear(marks::MSG_ARPEGGIO_NONE_SHOWN);
+            return arpeggio_field(ids.at(Write::Part(part, ARPEGGIO)), &value);
         }
         let how = TYPE_SETTING_KINDS
             .iter()
@@ -1450,54 +1443,22 @@ impl InstrumentEditor {
                 highest,
                 what,
             } => {
-                let number = whole(&value);
-                match what {
-                    spec::MILLISECONDS => gauge(
-                        id,
-                        &label,
-                        number,
-                        (lowest, highest),
-                        GM_CELLS,
-                        marks::MSG_MILLISECONDS_SHOWN,
-                        (true, 1),
-                    ),
-                    spec::TENTHS => gauge(
-                        id,
-                        &label,
-                        number,
-                        (lowest, highest),
-                        GM_CELLS,
-                        marks::MSG_TENTH_MILLISECONDS_SHOWN,
-                        (true, TENTHS),
-                    ),
-                    spec::TENTH_CENTS => gauge(
-                        id,
-                        &label,
-                        number,
-                        (lowest, highest),
-                        GM_CELLS,
-                        marks::MSG_TENTH_CENTS_SHOWN,
-                        (false, TENTHS),
-                    ),
-                    spec::HERTZ => gauge(
-                        id,
-                        &label,
-                        number,
-                        (lowest, highest),
-                        GM_CELLS,
-                        marks::MSG_HERTZ_SHOWN,
-                        (true, 1),
-                    ),
-                    _ => gauge(
-                        id,
-                        &label,
-                        number,
-                        (lowest, highest),
-                        GM_CELLS,
-                        marks::MSG_SOUND_PERCENT_SHOWN,
-                        (false, 1),
-                    ),
-                }
+                let (shown, scale) = match what {
+                    spec::MILLISECONDS => (marks::MSG_MILLISECONDS_SHOWN, (true, 1)),
+                    spec::TENTHS => (marks::MSG_TENTH_MILLISECONDS_SHOWN, (true, TENTHS)),
+                    spec::TENTH_CENTS => (marks::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
+                    spec::HERTZ => (marks::MSG_HERTZ_SHOWN, (true, 1)),
+                    _ => (marks::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
+                };
+                gauge(
+                    id,
+                    &label,
+                    whole(&value),
+                    (lowest, highest),
+                    GM_CELLS,
+                    shown,
+                    scale,
+                )
             }
         };
         field.with_shown_label(&shown_label)
@@ -2195,79 +2156,7 @@ impl InstrumentEditor {
             );
         }
         for (tap, names) in TAP_SETTINGS.iter().enumerate() {
-            let tapped = |label: &str| {
-                named(
-                    label,
-                    &[(fill::NUMBER, number.into()), (fill::TAP, (tap + 1).into())],
-                )
-            };
-            let (on, division, ms, level) = *names;
-            let switch = Field::toggle(
-                ids.at(Write::Item(spec::EFFECTS, number, on)),
-                &tapped(labels::MSG_EFFECT_TAP_ON_LABEL),
-                flag_or_on(&effect(on)),
-            );
-            let time = if synced {
-                let divisions: Vec<&str> = DELAY_DIVISIONS.iter().map(|(name, _)| *name).collect();
-                chosen(
-                    ids.at(Write::Item(spec::EFFECTS, number, division)),
-                    &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
-                    &divisions,
-                    &names_in(labels::MSG_DELAY_DIVISION_NAMES, &divisions),
-                    &text(&effect(division)),
-                )
-            } else {
-                let milliseconds = whole(&effect(ms));
-                let shown = named(
-                    marks::MSG_MILLISECONDS_SHOWN,
-                    &[(fill::NUMBER, milliseconds.into())],
-                );
-                Field::number(
-                    ids.at_gauge(Write::Item(spec::EFFECTS, number, ms), TIME_STRIDES),
-                    &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
-                    Some(milliseconds),
-                    Some(1),
-                    Some(MAX_TAP_MS),
-                    1,
-                    Some(shown),
-                )
-            };
-            let percent = whole(&effect(level));
-            let bar = gauge_bar(percent as f64 / MAX_PERCENT as f64, TAP_LEVEL_CELLS);
-            let value = named(
-                marks::MSG_SOUND_PERCENT_SHOWN,
-                &[(fill::NUMBER, percent.into())],
-            );
-            let shown = named(
-                marks::MSG_NARROW_GAUGE,
-                &[
-                    (fill::GAUGE, bar.as_str().into()),
-                    (fill::VALUE, value.as_str().into()),
-                ],
-            );
-            let loudness = Field::number(
-                ids.at(Write::Item(spec::EFFECTS, number, level)),
-                &tapped(labels::MSG_EFFECT_TAP_LEVEL_LABEL),
-                Some(percent),
-                Some(0),
-                Some(MAX_PERCENT),
-                0,
-                Some(shown),
-            );
-            let time = time.padded_to(if synced { DIVISION_WIDTH } else { TAP_MS_WIDTH });
-            let row_label = named(
-                labels::MSG_TAP_SHOWN_LABEL,
-                &[(fill::TAP, (tap + 1).into())],
-            );
-            fields.push(
-                Field::cells(
-                    ids.next(),
-                    &tapped(labels::MSG_EFFECT_TAP_LABEL),
-                    vec![switch, time, loudness],
-                )
-                .stepped()
-                .with_shown_label(&row_label),
-            );
+            fields.push(Self::tap_row(sound, number, (tap, *names), synced, ids));
         }
         fields.push(
             chosen(
@@ -2291,52 +2180,223 @@ impl InstrumentEditor {
             )
             .with_shown_label(&shown_label(labels::MSG_EFFECT_FEEDBACK_LABEL)),
         );
-        fields.push(
-            gauge(
-                ids.at_gauge(
-                    Write::Item(spec::EFFECTS, number, spec::TONE),
-                    HERTZ_STRIDES,
-                ),
-                &numbered(labels::MSG_EFFECT_TONE_LABEL),
-                whole(&effect(spec::TONE)),
+        let filters = [
+            (
+                spec::TONE,
+                labels::MSG_EFFECT_TONE_LABEL,
                 (MIN_TAP_TONE, MAX_TAP_TONE),
-                BLOCK_CELLS,
-                marks::MSG_HERTZ_SHOWN,
-                (true, 1),
+            ),
+            (
+                spec::LOW_CUT,
+                labels::MSG_EFFECT_LOW_CUT_LABEL,
+                (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
+            ),
+        ];
+        // The echoes' tone and low cut are frequencies, stepped coarser as they rise.
+        for (name, label, bounds) in filters {
+            fields.push(
+                gauge(
+                    ids.at_gauge(Write::Item(spec::EFFECTS, number, name), HERTZ_STRIDES),
+                    &numbered(label),
+                    whole(&effect(name)),
+                    bounds,
+                    BLOCK_CELLS,
+                    marks::MSG_HERTZ_SHOWN,
+                    (true, 1),
+                )
+                .with_shown_label(&shown_label(label)),
+            );
+        }
+        if analog {
+            fields.extend(Self::analog_fields(sound, number, ids));
+        }
+        fields
+    }
+
+    /// The analog echo's own settings, each a percent gauge.
+    fn analog_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
+        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
+        ANALOG_SETTINGS
+            .iter()
+            .map(|(name, label)| {
+                gauge(
+                    ids.at(Write::Item(spec::EFFECTS, number, name)),
+                    &named(label, &[(fill::NUMBER, number.into())]),
+                    whole(&sound.effect_setting(number, name)),
+                    (0, MAX_PERCENT),
+                    BLOCK_CELLS,
+                    marks::MSG_SOUND_PERCENT_SHOWN,
+                    (false, 1),
+                )
+                .with_shown_label(&shown_label(label))
+            })
+            .collect()
+    }
+
+    /// A multi-tap echo's row for one tap: its switch, its time, as a division of the beat where the echo is synced or
+    /// milliseconds where not, and its level.
+    fn tap_row(
+        sound: &Sound,
+        number: usize,
+        (tap, names): (
+            usize,
+            (&'static str, &'static str, &'static str, &'static str),
+        ),
+        synced: bool,
+        ids: &mut Ids,
+    ) -> Field {
+        let effect = |name: &str| sound.effect_setting(number, name);
+        let tapped = |label: &str| {
+            named(
+                label,
+                &[(fill::NUMBER, number.into()), (fill::TAP, (tap + 1).into())],
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_TONE_LABEL)),
+        };
+        let (on, division, ms, level) = names;
+        let switch = Field::toggle(
+            ids.at(Write::Item(spec::EFFECTS, number, on)),
+            &tapped(labels::MSG_EFFECT_TAP_ON_LABEL),
+            flag_or_on(&effect(on)),
+        );
+        let time = if synced {
+            let divisions: Vec<&str> = DELAY_DIVISIONS.iter().map(|(name, _)| *name).collect();
+            chosen(
+                ids.at(Write::Item(spec::EFFECTS, number, division)),
+                &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
+                &divisions,
+                &names_in(labels::MSG_DELAY_DIVISION_NAMES, &divisions),
+                &text(&effect(division)),
+            )
+        } else {
+            let milliseconds = whole(&effect(ms));
+            let shown = named(
+                marks::MSG_MILLISECONDS_SHOWN,
+                &[(fill::NUMBER, milliseconds.into())],
+            );
+            Field::number(
+                ids.at_gauge(Write::Item(spec::EFFECTS, number, ms), TIME_STRIDES),
+                &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
+                Some(milliseconds),
+                Some(1),
+                Some(MAX_TAP_MS),
+                1,
+                Some(shown),
+            )
+        };
+        let percent = whole(&effect(level));
+        let bar = gauge_bar(percent as f64 / MAX_PERCENT as f64, TAP_LEVEL_CELLS);
+        let value = named(
+            marks::MSG_SOUND_PERCENT_SHOWN,
+            &[(fill::NUMBER, percent.into())],
+        );
+        let shown = named(
+            marks::MSG_NARROW_GAUGE,
+            &[
+                (fill::GAUGE, bar.as_str().into()),
+                (fill::VALUE, value.as_str().into()),
+            ],
+        );
+        let loudness = Field::number(
+            ids.at(Write::Item(spec::EFFECTS, number, level)),
+            &tapped(labels::MSG_EFFECT_TAP_LEVEL_LABEL),
+            Some(percent),
+            Some(0),
+            Some(MAX_PERCENT),
+            0,
+            Some(shown),
+        );
+        let time = time.padded_to(if synced { DIVISION_WIDTH } else { TAP_MS_WIDTH });
+        let row_label = named(
+            labels::MSG_TAP_SHOWN_LABEL,
+            &[(fill::TAP, (tap + 1).into())],
+        );
+        Field::cells(
+            ids.next(),
+            &tapped(labels::MSG_EFFECT_TAP_LABEL),
+            vec![switch, time, loudness],
+        )
+        .stepped()
+        .with_shown_label(&row_label)
+    }
+
+    /// The bitcrusher's fields: its bits, its dither and its rate, chosen among its rates.
+    fn bitcrush_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
+        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
+        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
+        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
+        let mut fields = Vec::new();
+        let bits = whole(&effect(number, spec::BITS));
+        fields.push(
+            Field::number(
+                ids.at(Write::Item(spec::EFFECTS, number, spec::BITS)),
+                &numbered(labels::MSG_EFFECT_BITS_LABEL),
+                Some(bits),
+                Some(MIN_BITS),
+                Some(MAX_BITS),
+                MIN_BITS,
+                None,
+            )
+            .with_shown_label(&shown_label(labels::MSG_EFFECT_BITS_LABEL)),
+        );
+        fields.push(
+            Field::toggle(
+                ids.at(Write::Item(spec::EFFECTS, number, spec::DITHER)),
+                &numbered(labels::MSG_EFFECT_DITHER_LABEL),
+                flag(&effect(number, spec::DITHER)),
+            )
+            .with_shown_label(&shown_label(labels::MSG_EFFECT_DITHER_LABEL)),
+        );
+        let rate = whole(&effect(number, spec::RATE));
+        let rates: Vec<String> = CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
+        let rate_names: Vec<String> = CRUSH_RATES.iter().map(|rate| rate_shown(*rate)).collect();
+        let rate_choices: Vec<&str> = rates.iter().map(String::as_str).collect();
+        fields.push(
+            chosen(
+                ids.at(Write::Item(spec::EFFECTS, number, spec::RATE)),
+                &numbered(labels::MSG_EFFECT_RATE_LABEL),
+                &rate_choices,
+                &rate_names,
+                &rate.to_string(),
+            )
+            .with_shown_label(&shown_label(labels::MSG_EFFECT_RATE_LABEL)),
+        );
+        fields
+    }
+
+    /// A saturator's fields: its curve, the first where the one written is not one of them, and its amount.
+    fn saturation_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
+        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
+        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
+        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
+        let mut fields = Vec::new();
+        let curve = text(&effect(number, spec::CURVE));
+        let curve = if CURVES.contains(&curve.as_str()) {
+            curve
+        } else {
+            CURVES[0].to_string()
+        };
+        fields.push(
+            chosen(
+                ids.at(Write::Item(spec::EFFECTS, number, spec::CURVE)),
+                &numbered(labels::MSG_EFFECT_CURVE_LABEL),
+                CURVES,
+                &names_in(labels::MSG_CURVE_NAMES, CURVES),
+                &curve,
+            )
+            .with_shown_label(&shown_label(labels::MSG_EFFECT_CURVE_LABEL)),
         );
         fields.push(
             gauge(
-                ids.at_gauge(
-                    Write::Item(spec::EFFECTS, number, spec::LOW_CUT),
-                    HERTZ_STRIDES,
-                ),
-                &numbered(labels::MSG_EFFECT_LOW_CUT_LABEL),
-                whole(&effect(spec::LOW_CUT)),
-                (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
+                ids.at(Write::Item(spec::EFFECTS, number, spec::AMOUNT)),
+                &numbered(labels::MSG_EFFECT_AMOUNT_LABEL),
+                whole(&effect(number, spec::AMOUNT)),
+                (0, MAX_PERCENT),
                 BLOCK_CELLS,
-                marks::MSG_HERTZ_SHOWN,
-                (true, 1),
+                marks::MSG_SOUND_PERCENT_SHOWN,
+                (false, 1),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_LOW_CUT_LABEL)),
+            .with_shown_label(&shown_label(labels::MSG_EFFECT_AMOUNT_LABEL)),
         );
-        if analog {
-            for (name, label) in ANALOG_SETTINGS {
-                fields.push(
-                    gauge(
-                        ids.at(Write::Item(spec::EFFECTS, number, name)),
-                        &numbered(label),
-                        whole(&effect(name)),
-                        (0, MAX_PERCENT),
-                        BLOCK_CELLS,
-                        marks::MSG_SOUND_PERCENT_SHOWN,
-                        (false, 1),
-                    )
-                    .with_shown_label(&shown_label(label)),
-                );
-            }
-        }
         fields
     }
 
@@ -2372,72 +2432,9 @@ impl InstrumentEditor {
                         );
                     }
                 } else if chosen_effect == BITCRUSH {
-                    let bits = whole(&effect(number, spec::BITS));
-                    fields.push(
-                        Field::number(
-                            ids.at(Write::Item(spec::EFFECTS, number, spec::BITS)),
-                            &numbered(labels::MSG_EFFECT_BITS_LABEL),
-                            Some(bits),
-                            Some(MIN_BITS),
-                            Some(MAX_BITS),
-                            MIN_BITS,
-                            None,
-                        )
-                        .with_shown_label(&shown_label(labels::MSG_EFFECT_BITS_LABEL)),
-                    );
-                    fields.push(
-                        Field::toggle(
-                            ids.at(Write::Item(spec::EFFECTS, number, spec::DITHER)),
-                            &numbered(labels::MSG_EFFECT_DITHER_LABEL),
-                            flag(&effect(number, spec::DITHER)),
-                        )
-                        .with_shown_label(&shown_label(labels::MSG_EFFECT_DITHER_LABEL)),
-                    );
-                    let rate = whole(&effect(number, spec::RATE));
-                    let rates: Vec<String> =
-                        CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
-                    let rate_names: Vec<String> =
-                        CRUSH_RATES.iter().map(|rate| rate_shown(*rate)).collect();
-                    let rate_choices: Vec<&str> = rates.iter().map(String::as_str).collect();
-                    fields.push(
-                        chosen(
-                            ids.at(Write::Item(spec::EFFECTS, number, spec::RATE)),
-                            &numbered(labels::MSG_EFFECT_RATE_LABEL),
-                            &rate_choices,
-                            &rate_names,
-                            &rate.to_string(),
-                        )
-                        .with_shown_label(&shown_label(labels::MSG_EFFECT_RATE_LABEL)),
-                    );
+                    fields.extend(Self::bitcrush_fields(sound, number, ids));
                 } else {
-                    let curve = text(&effect(number, spec::CURVE));
-                    let curve = if CURVES.contains(&curve.as_str()) {
-                        curve
-                    } else {
-                        CURVES[0].to_string()
-                    };
-                    fields.push(
-                        chosen(
-                            ids.at(Write::Item(spec::EFFECTS, number, spec::CURVE)),
-                            &numbered(labels::MSG_EFFECT_CURVE_LABEL),
-                            CURVES,
-                            &names_in(labels::MSG_CURVE_NAMES, CURVES),
-                            &curve,
-                        )
-                        .with_shown_label(&shown_label(labels::MSG_EFFECT_CURVE_LABEL)),
-                    );
-                    fields.push(
-                        gauge(
-                            ids.at(Write::Item(spec::EFFECTS, number, spec::AMOUNT)),
-                            &numbered(labels::MSG_EFFECT_AMOUNT_LABEL),
-                            whole(&effect(number, spec::AMOUNT)),
-                            (0, MAX_PERCENT),
-                            BLOCK_CELLS,
-                            marks::MSG_SOUND_PERCENT_SHOWN,
-                            (false, 1),
-                        )
-                        .with_shown_label(&shown_label(labels::MSG_EFFECT_AMOUNT_LABEL)),
-                    );
+                    fields.extend(Self::saturation_fields(sound, number, ids));
                 }
                 fields.push(
                     gauge(
@@ -2811,6 +2808,33 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
             (family.to_string(), sounds)
         })
         .collect()
+}
+
+/// A General MIDI sound as its field shows it: its number and its name.
+fn gm_sound_shown(sound: i64) -> String {
+    let name = labels::MSG_GM_SOUNDS
+        .get((sound - MIN_GM_SOUND) as usize)
+        .copied()
+        .unwrap_or("");
+    named(
+        labels::MSG_GM_SOUND_SHOWN,
+        &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
+    )
+}
+
+/// A part's Arpeggio: its steps in a row, or none, edited in their own editor.
+fn arpeggio_field(id: usize, value: &Data) -> Field {
+    let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
+        steps.iter().map(|step| whole(step).to_string()).collect()
+    });
+    let shown = if steps.is_empty() {
+        marks::MSG_ARPEGGIO_NONE_SHOWN.to_string()
+    } else {
+        steps.join(marks::MSG_ARPEGGIO_SEPARATOR)
+    };
+    Field::custom(id, labels::MSG_ARPEGGIO_LABEL, &shown)
+        .with_enter(legends::What::EDIT)
+        .with_clear(marks::MSG_ARPEGGIO_NONE_SHOWN)
 }
 
 /// The field at an id, wherever it stands, in a tab box or not.
