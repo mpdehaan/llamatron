@@ -10,6 +10,8 @@ use crate::objects::naming::name_order;
 use crate::schema::generated::file_format::TrackSetting;
 use crate::schema::generated::plugins::PLUGINS;
 use llamatron_names::file_format;
+use llamatron_names::spec;
+use llamatron_names::words;
 
 /// The sections whose items a list of generators names: every plugin's, and the chains.
 const CHAINS: &str = file_format::Section::CHAINS;
@@ -21,23 +23,34 @@ const PATTERNS: &str = file_format::Section::PATTERNS;
 const GENERATOR_ORDER: &str = file_format::SetlistSetting::GENERATOR_ORDER;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 
-/// Each kind of object's settings that name an item of a section, as the Python's REFERENCES give them; the settings that
-/// list generators are the generators' own, below.
-const SONG_REFERENCES: [(&str, &str); 3] = [("scales", "scale"), ("grooves", "groove"), ("instruments", "preview_instrument")];
-const TRACK_REFERENCES: [(&str, &str); 2] = [("grooves", "groove"), ("instruments", "instrument")];
-const SCENE_REFERENCES: [(&str, &str); 2] = [("scales", "scale"), ("grooves", "groove")];
-const CLIP_REFERENCES: [(&str, &str); 5] = [
-    (PATTERNS, "pattern"),
-    (PATTERNS, "patterns"),
-    (PATTERNS, "morph_to"),
-    (TRACKS, "grab_track"),
-    ("scales", "scale"),
+/// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
+/// the generators' own, below.
+const SONG_REFERENCES: [(&str, &str); 3] = [
+    (SCALES, file_format::SongSetting::SCALE),
+    (GROOVES, file_format::SongSetting::GROOVE),
+    (INSTRUMENTS, file_format::SongSetting::PREVIEW_INSTRUMENT),
 ];
+const TRACK_REFERENCES: [(&str, &str); 2] = [
+    (GROOVES, file_format::TrackSetting::GROOVE),
+    (INSTRUMENTS, file_format::TrackSetting::INSTRUMENT),
+];
+const SCENE_REFERENCES: [(&str, &str); 2] = [(SCALES, file_format::SceneSetting::SCALE), (GROOVES, file_format::SceneSetting::GROOVE)];
+const CLIP_REFERENCES: [(&str, &str); 5] = [
+    (PATTERNS, file_format::ClipSlotSetting::PATTERN),
+    (PATTERNS, file_format::ClipSlotSetting::PATTERNS),
+    (PATTERNS, file_format::ClipSlotSetting::MORPH_TO),
+    (TRACKS, file_format::ClipSlotSetting::GRAB_TRACK),
+    (SCALES, file_format::ClipSlotSetting::SCALE),
+];
+/// The sections a reference names besides the tracks and the patterns.
+const SCALES: &str = file_format::Section::SCALES;
+const GROOVES: &str = file_format::Section::GROOVES;
+const INSTRUMENTS: &str = file_format::Section::INSTRUMENTS;
 /// The settings of the generators that name a track, by the generator's kind.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
-    ("chords", &["chords_from"]),
-    ("hocket", &["source"]),
-    ("musician", &["chords_from", "tune_from"]),
+    (words::CHORDS, &[words::CHORDS_FROM]),
+    (words::HOCKET, &[spec::SOURCE]),
+    (words::MUSICIAN, &[words::CHORDS_FROM, words::TUNE_FROM]),
 ];
 
 /// Whether a section's items are generators or chains, which lists of generators name.

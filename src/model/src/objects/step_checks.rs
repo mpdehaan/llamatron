@@ -25,7 +25,7 @@ use llamatron_names::words;
 use llamatron_strings::{errors, named};
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
-const STATEMENT_VALUE_PARTS: [&str; 2] = ["value", "against"];
+const STATEMENT_VALUE_PARTS: [&str; 2] = [file_format::StatementPart::VALUE, file_format::StatementPart::AGAINST];
 /// What a draw's row adds of the draw: the draw, its negative, or nothing.
 const DRAW_USES: [i128; 3] = [1, -1, 0];
 
