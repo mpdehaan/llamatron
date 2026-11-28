@@ -4,6 +4,7 @@
 //! Every control the Instrument page shows for a built-in synth changes the sound: each part's type is played, a note
 //! held and released, and played again with each of its settings moved across its range, the two compared sample for
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
+#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_backend::instrument::patch::{Patch, Voice};
 use llamatron_model::file::data::{load, Data};

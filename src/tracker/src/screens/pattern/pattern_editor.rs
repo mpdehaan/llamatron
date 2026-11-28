@@ -116,6 +116,10 @@ impl<'a> Roll<'a> {
     fn of(app: &'a App, name: &str) -> Roll<'a> {
         let setlist = app.document.get_setlist();
         let song = app.document.song();
+        #[expect(
+            clippy::expect_used,
+            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
+        )]
         let pattern = setlist
             .get_pattern(name)
             .expect("the editor's pattern is in the set");
@@ -492,6 +496,10 @@ impl PatternEditor {
     fn rows<'a>(&self, app: &'a App) -> Rows<'a> {
         let setlist = app.document.get_setlist();
         let song = app.document.song();
+        #[expect(
+            clippy::expect_used,
+            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
+        )]
         let pattern = setlist
             .get_pattern(&self.name)
             .expect("the editor's pattern is in the set");
@@ -1941,6 +1949,10 @@ impl PatternEditor {
     fn whole_pattern_place(&self, app: &App) -> super::whole_pattern::Place {
         let step = self.keep_step(app);
         let setlist = app.document.get_setlist();
+        #[expect(
+            clippy::expect_used,
+            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
+        )]
         let pattern = setlist
             .get_pattern(&self.name)
             .expect("the editor's pattern is in the set");

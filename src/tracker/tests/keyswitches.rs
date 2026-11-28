@@ -5,6 +5,7 @@
 //! Map for as long as the step's note is written, held on by a tie, early by the instrument's Keyswitch lead but never
 //! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
 //! time to a MIDI port, and left out of the General MIDI file.
+#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use llamatron_engine::realizer::{Grid, SongRealizer};
 use llamatron_engine::timing::keyswitch_events;
