@@ -1156,199 +1156,248 @@ const RENAMED: &str = "-renamed";
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
-    use llamatron_model::objects::edits::*;
-    use llamatron_model::objects::naming::copy_name;
     let data = setlist.to_data();
     let generator_sections: Vec<&str> = llamatron_model::schema::generated::plugins::PLUGINS
         .iter()
         .map(|plugin| plugin.section)
         .chain([file_format::Section::CHAINS])
         .collect();
-    let names_in = |section: &str| -> Vec<String> {
-        data.get(section)
-            .and_then(Data::as_map)
-            .map_or(Vec::new(), |pairs| {
-                pairs
-                    .iter()
-                    .filter_map(|(name, _)| name.as_str().map(str::to_string))
-                    .collect()
-            })
-    };
     let every_generator: Vec<String> = generator_sections
         .iter()
-        .flat_map(|section| names_in(section))
+        .flat_map(|section| names_in(&data, section))
         .collect();
     let mut results: Vec<Data> = Vec::new();
-    let mut add = |kind: &str, place: &str, name: &str, edited: Data| {
-        results.push(Data::List(vec![
-            Data::text(kind),
-            Data::text(place),
-            Data::text(name),
-            edited,
-        ]));
-    };
-    let with_section = |section: &str, items: Option<Data>| -> Data {
-        let mut edited = data.clone();
-        if let (Data::Map(pairs), Some(items)) = (&mut edited, items) {
-            if let Some(pair) = pairs
-                .iter_mut()
-                .find(|(key, _)| key.as_str() == Some(section))
-            {
-                pair.1 = items;
-            }
-        }
-        edited
-    };
     for section in EDITED_SECTIONS {
-        let held = names_in(section);
-        let Some(first) = held.first() else { continue };
         let taken = if generator_sections.contains(&section) {
             every_generator.clone()
         } else {
-            held.clone()
+            names_in(&data, section)
         };
-        let new = copy_name(first, &taken);
-        add(
-            words::RENAME,
-            section,
-            first,
-            renamed_in_set(&data, section, first, &format!("{first}{RENAMED}")),
-        );
-        add(
-            fill::COPY,
-            section,
-            first,
-            copied_in_set(&data, section, first, &new),
-        );
-        add(
-            keys::DELETE,
-            section,
-            first,
-            removed_from_set(&data, section, first),
-        );
-        let items = data.get(section).cloned().unwrap_or(Data::Null);
-        if held.len() > 1 {
-            add(
-                words::MOVE,
-                section,
-                first,
-                with_section(section, moved_in_section(&items, 0, 1)),
-            );
-        }
-        add(
-            words::SORT,
-            section,
-            first,
-            with_section(section, Some(sorted_section(&items))),
-        );
+        results.extend(section_edits(&data, section, &taken));
     }
     for song in setlist.song_names() {
-        let Some(tracks) = data
-            .get(file_format::Section::SONGS)
-            .and_then(|songs| songs.get(song))
-            .and_then(|held| held.get(file_format::Section::TRACKS))
-            .cloned()
-        else {
-            continue;
-        };
-        let names: Vec<String> = tracks.as_map().map_or(Vec::new(), |pairs| {
+        results.extend(song_edits(setlist, &data, song));
+    }
+    json(&Data::List(results))
+}
+
+/// The names of a section's items, in the file's order.
+fn names_in(data: &Data, section: &str) -> Vec<String> {
+    data.get(section)
+        .and_then(Data::as_map)
+        .map_or(Vec::new(), |pairs| {
             pairs
                 .iter()
                 .filter_map(|(name, _)| name.as_str().map(str::to_string))
                 .collect()
-        });
-        let Some(first) = names.first() else { continue };
-        let new = copy_name(first, &names);
-        let with_tracks = |items: Option<Data>| -> Data {
-            let mut edited = data.clone();
-            if let (Some(items), Data::Map(pairs)) = (items, &mut edited) {
-                if let Some((_, Data::Map(songs))) = pairs
-                    .iter_mut()
-                    .find(|(key, _)| key.as_str() == Some(file_format::Section::SONGS))
-                {
-                    if let Some((_, Data::Map(settings))) =
-                        songs.iter_mut().find(|(key, _)| key.as_str() == Some(song))
-                    {
-                        if let Some(pair) = settings
-                            .iter_mut()
-                            .find(|(key, _)| key.as_str() == Some(file_format::Section::TRACKS))
-                        {
-                            pair.1 = items;
-                        }
-                    }
-                }
-            }
-            edited
-        };
-        add(
-            words::RENAME,
-            song,
-            first,
-            renamed_track(&data, song, first, &format!("{first}{RENAMED}")),
-        );
-        add(
-            fill::COPY,
-            song,
-            first,
-            copied_track(&data, song, first, &new),
-        );
-        add(keys::DELETE, song, first, removed_track(&data, song, first));
-        if names.len() > 1 {
-            add(
-                words::MOVE,
-                song,
-                first,
-                with_tracks(moved_in_section(&tracks, 0, 1)),
-            );
-        }
-        add(
-            words::SORT,
-            song,
-            first,
-            with_tracks(Some(sorted_section(&tracks))),
-        );
-        add(
-            words::ADD_TRACK,
-            song,
-            ADDED,
-            added_track(&data, song, ADDED, None, false, None),
-        );
-        add(
-            words::ADD_TRACK,
-            song,
-            ADDED,
-            added_track(&data, song, ADDED, Some(0), false, None),
-        );
-        add(words::FRACTURE, song, "", fractured(&data, song).0);
-        let scenes = setlist
-            .get_song(song)
-            .map_or(Vec::new(), |held| held.scenes().to_vec());
-        let Some(scene) = scenes.first() else {
-            continue;
-        };
-        add(
-            words::ADD_SCENE,
-            song,
-            ADDED,
-            added_scene(&data, song, 0, ADDED),
-        );
-        add(
-            words::COPY_SCENE,
-            song,
-            ADDED,
-            copied_scene(&data, song, 0, ADDED),
-        );
-        add(words::REMOVE_SCENE, song, "", removed_scene(&data, song, 0));
-        if let Some((track, _)) = scene.clip_slots().first() {
-            add(
-                words::REMOVE_CLIP,
-                song,
-                track,
-                removed_clip(&data, song, 0, track),
-            );
+        })
+}
+
+/// An edit's result as the comparison records it: the edit, where, what it was made on, and the set after it.
+fn edit_of(kind: &str, place: &str, name: &str, edited: Data) -> Data {
+    Data::List(vec![
+        Data::text(kind),
+        Data::text(place),
+        Data::text(name),
+        edited,
+    ])
+}
+
+/// The set with what a path of names leads to replaced by items, or as it is where there are none or the path leads
+/// nowhere.
+fn with_at(data: &Data, path: &[&str], items: Option<Data>) -> Data {
+    let mut edited = data.clone();
+    if let Some(items) = items {
+        set_at(&mut edited, path, items);
+    }
+    edited
+}
+
+/// Replace what a path of names leads to in some data, where it leads anywhere.
+fn set_at(data: &mut Data, path: &[&str], items: Data) {
+    let Some((first, rest)) = path.split_first() else {
+        *data = items;
+        return;
+    };
+    if let Data::Map(pairs) = data {
+        if let Some((_, held)) = pairs
+            .iter_mut()
+            .find(|(key, _)| key.as_str() == Some(first))
+        {
+            set_at(held, rest, items);
         }
     }
-    json(&Data::List(results))
+}
+
+/// The edits of a section's first item: renamed, copied with a name none of taken holds, deleted, moved where there
+/// is another, and the section sorted.
+fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec<Data> {
+    use llamatron_model::objects::edits::*;
+    use llamatron_model::objects::naming::copy_name;
+    let mut results = Vec::new();
+    let held = names_in(data, section);
+    let Some(first) = held.first() else {
+        return Vec::new();
+    };
+    let new = copy_name(first, taken);
+    results.push(edit_of(
+        words::RENAME,
+        section,
+        first,
+        renamed_in_set(data, section, first, &format!("{first}{RENAMED}")),
+    ));
+    results.push(edit_of(
+        fill::COPY,
+        section,
+        first,
+        copied_in_set(data, section, first, &new),
+    ));
+    results.push(edit_of(
+        keys::DELETE,
+        section,
+        first,
+        removed_from_set(data, section, first),
+    ));
+    let items = data.get(section).cloned().unwrap_or(Data::Null);
+    if held.len() > 1 {
+        results.push(edit_of(
+            words::MOVE,
+            section,
+            first,
+            with_at(data, &[section], moved_in_section(&items, 0, 1)),
+        ));
+    }
+    results.push(edit_of(
+        words::SORT,
+        section,
+        first,
+        with_at(data, &[section], Some(sorted_section(&items))),
+    ));
+    results
+}
+
+/// The edits of a song's first track and first scene: the track renamed, copied, deleted, moved and sorted, tracks
+/// added, the song fractured, and a scene added, copied and removed, with its first clip.
+fn song_edits(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    data: &Data,
+    song: &str,
+) -> Vec<Data> {
+    use llamatron_model::objects::edits::*;
+    use llamatron_model::objects::naming::copy_name;
+    let mut results = Vec::new();
+    let Some(tracks) = data
+        .get(file_format::Section::SONGS)
+        .and_then(|songs| songs.get(song))
+        .and_then(|held| held.get(file_format::Section::TRACKS))
+        .cloned()
+    else {
+        return results;
+    };
+    let names: Vec<String> = tracks.as_map().map_or(Vec::new(), |pairs| {
+        pairs
+            .iter()
+            .filter_map(|(name, _)| name.as_str().map(str::to_string))
+            .collect()
+    });
+    let Some(first) = names.first() else {
+        return results;
+    };
+    let new = copy_name(first, &names);
+    results.push(edit_of(
+        words::RENAME,
+        song,
+        first,
+        renamed_track(data, song, first, &format!("{first}{RENAMED}")),
+    ));
+    results.push(edit_of(
+        fill::COPY,
+        song,
+        first,
+        copied_track(data, song, first, &new),
+    ));
+    results.push(edit_of(
+        keys::DELETE,
+        song,
+        first,
+        removed_track(data, song, first),
+    ));
+    if names.len() > 1 {
+        results.push(edit_of(
+            words::MOVE,
+            song,
+            first,
+            with_at(
+                data,
+                &[
+                    file_format::Section::SONGS,
+                    song,
+                    file_format::Section::TRACKS,
+                ],
+                moved_in_section(&tracks, 0, 1),
+            ),
+        ));
+    }
+    results.push(edit_of(
+        words::SORT,
+        song,
+        first,
+        with_at(
+            data,
+            &[
+                file_format::Section::SONGS,
+                song,
+                file_format::Section::TRACKS,
+            ],
+            Some(sorted_section(&tracks)),
+        ),
+    ));
+    results.push(edit_of(
+        words::ADD_TRACK,
+        song,
+        ADDED,
+        added_track(data, song, ADDED, None, false, None),
+    ));
+    results.push(edit_of(
+        words::ADD_TRACK,
+        song,
+        ADDED,
+        added_track(data, song, ADDED, Some(0), false, None),
+    ));
+    results.push(edit_of(words::FRACTURE, song, "", fractured(data, song).0));
+    let scenes = setlist
+        .get_song(song)
+        .map_or(Vec::new(), |held| held.scenes().to_vec());
+    let Some(scene) = scenes.first() else {
+        return results;
+    };
+    results.push(edit_of(
+        words::ADD_SCENE,
+        song,
+        ADDED,
+        added_scene(data, song, 0, ADDED),
+    ));
+    results.push(edit_of(
+        words::COPY_SCENE,
+        song,
+        ADDED,
+        copied_scene(data, song, 0, ADDED),
+    ));
+    results.push(edit_of(
+        words::REMOVE_SCENE,
+        song,
+        "",
+        removed_scene(data, song, 0),
+    ));
+    if let Some((track, _)) = scene.clip_slots().first() {
+        results.push(edit_of(
+            words::REMOVE_CLIP,
+            song,
+            track,
+            removed_clip(data, song, 0, track),
+        ));
+    }
+    results
 }
 
 /// The name the edits step gives a scene or a track it adds.
@@ -1367,7 +1416,7 @@ const SCENE_VIEW_SEED: i64 = 7;
 /// Every scene of the first song as Scene View shows it written: its notes, its length, the chord on each beat and the
 /// values it plays with.
 fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
-    use llamatron_tracker::scene_notes::{chord_scale, effective_values, scene_notes};
+    use llamatron_tracker::scene_notes::{effective_values, scene_notes};
     let mut results = Vec::new();
     let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
         return results;
@@ -1379,105 +1428,15 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
         let Some(effective) = effective_values(song, index) else {
             continue;
         };
-        let mut clip_scales = effective.clip_scales.clone();
-        clip_scales.sort();
-        let values = Data::List(vec![
-            Data::text(&effective.tempo),
-            Data::text(effective.tempo_source),
-            Data::text(effective.scale.as_deref().unwrap_or("")),
-            Data::text(effective.scale_source),
-            Data::text(&effective.groove),
-            Data::text(effective.groove_source),
-            Data::List(
-                clip_scales
-                    .iter()
-                    .map(|(track, scale)| Data::List(vec![Data::text(track), Data::text(scale)]))
-                    .collect(),
-            ),
-        ]);
+        let values = effective_data(&effective);
         let shown = match scene_notes(setlist, &song_name, index, true, Some(SCENE_VIEW_SEED)) {
             Err(_) => Data::List(vec![Data::text(words::REFUSED), values]),
-            Ok(notes) => {
-                let scale = effective
-                    .scale
-                    .as_deref()
-                    .and_then(|name| chord_scale(setlist, name));
-                let heard: Vec<llamatron_tracker::heard_chords::HeardNote> = notes
-                    .notes
-                    .iter()
-                    .map(|note| llamatron_tracker::heard_chords::HeardNote {
-                        start: note.start,
-                        end: note.end,
-                        pitch: note.pitch,
-                        drum: note.drum,
-                    })
-                    .collect();
-                let chords = llamatron_tracker::heard_chords::beat_chords(
-                    &heard,
-                    notes.length,
-                    notes.beat,
-                    scale.as_ref(),
-                )
-                .into_iter()
-                .map(|chord| {
-                    Data::List(vec![
-                        Data::text(&rational_text(chord.start)),
-                        Data::text(&chord.name),
-                        Data::text(&chord.numeral),
-                    ])
-                })
-                .collect();
-                let mut rows: Vec<(
-                    usize,
-                    llamatron_math::Rational,
-                    llamatron_math::Rational,
-                    i64,
-                    bool,
-                    bool,
-                )> = notes
-                    .notes
-                    .iter()
-                    .map(|note| {
-                        (
-                            note.track,
-                            note.start,
-                            note.end,
-                            note.pitch,
-                            note.drum,
-                            note.marked,
-                        )
-                    })
-                    .collect();
-                rows.sort_by(|a, b| {
-                    (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(
-                        b.0,
-                        rational_text(b.1),
-                        rational_text(b.2),
-                        b.3,
-                        b.4,
-                        b.5,
-                    ))
-                });
-                let shown = rows
-                    .into_iter()
-                    .map(|(track, start, end, pitch, drum, marked)| {
-                        Data::List(vec![
-                            Data::Whole(track as i128),
-                            Data::text(&rational_text(start)),
-                            Data::text(&rational_text(end)),
-                            Data::Whole(pitch as i128),
-                            Data::Bool(drum),
-                            Data::Bool(marked),
-                        ])
-                    })
-                    .collect();
-                Data::List(vec![
-                    Data::List(shown),
-                    Data::text(&rational_text(notes.length)),
-                    Data::List(chords),
-                    values,
-                ])
-            }
+            Ok(notes) => Data::List(vec![
+                Data::List(note_rows_data(&notes)),
+                Data::text(&rational_text(notes.length)),
+                Data::List(heard_chords_data(setlist, &effective, &notes)),
+                values,
+            ]),
         };
         results.push(Data::List(vec![
             Data::text(words::SCENE_VIEW),
@@ -1486,6 +1445,106 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
         ]));
     }
     results
+}
+
+/// The settings in effect in a scene, with where each comes from, and its clips' own scales by track.
+fn effective_data(effective: &llamatron_tracker::scene_notes::Effective) -> Data {
+    let mut clip_scales = effective.clip_scales.clone();
+    clip_scales.sort();
+    Data::List(vec![
+        Data::text(&effective.tempo),
+        Data::text(effective.tempo_source),
+        Data::text(effective.scale.as_deref().unwrap_or("")),
+        Data::text(effective.scale_source),
+        Data::text(&effective.groove),
+        Data::text(effective.groove_source),
+        Data::List(
+            clip_scales
+                .iter()
+                .map(|(track, scale)| Data::List(vec![Data::text(track), Data::text(scale)]))
+                .collect(),
+        ),
+    ])
+}
+
+/// The chords a scene is heard as, beat by beat, each with its start, its name and its numeral in the scene's scale.
+fn heard_chords_data(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    effective: &llamatron_tracker::scene_notes::Effective,
+    notes: &llamatron_tracker::scene_notes::SceneNotes,
+) -> Vec<Data> {
+    use llamatron_tracker::scene_notes::chord_scale;
+    let scale = effective
+        .scale
+        .as_deref()
+        .and_then(|name| chord_scale(setlist, name));
+    let heard: Vec<llamatron_tracker::heard_chords::HeardNote> = notes
+        .notes
+        .iter()
+        .map(|note| llamatron_tracker::heard_chords::HeardNote {
+            start: note.start,
+            end: note.end,
+            pitch: note.pitch,
+            drum: note.drum,
+        })
+        .collect();
+    llamatron_tracker::heard_chords::beat_chords(&heard, notes.length, notes.beat, scale.as_ref())
+        .into_iter()
+        .map(|chord| {
+            Data::List(vec![
+                Data::text(&rational_text(chord.start)),
+                Data::text(&chord.name),
+                Data::text(&chord.numeral),
+            ])
+        })
+        .collect()
+}
+
+/// A scene's notes, each its track, start, end, pitch, whether a drum's and whether marked, in that order.
+fn note_rows_data(notes: &llamatron_tracker::scene_notes::SceneNotes) -> Vec<Data> {
+    let mut rows: Vec<(
+        usize,
+        llamatron_math::Rational,
+        llamatron_math::Rational,
+        i64,
+        bool,
+        bool,
+    )> = notes
+        .notes
+        .iter()
+        .map(|note| {
+            (
+                note.track,
+                note.start,
+                note.end,
+                note.pitch,
+                note.drum,
+                note.marked,
+            )
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(
+            b.0,
+            rational_text(b.1),
+            rational_text(b.2),
+            b.3,
+            b.4,
+            b.5,
+        ))
+    });
+    rows.into_iter()
+        .map(|(track, start, end, pitch, drum, marked)| {
+            Data::List(vec![
+                Data::Whole(track as i128),
+                Data::text(&rational_text(start)),
+                Data::text(&rational_text(end)),
+                Data::Whole(pitch as i128),
+                Data::Bool(drum),
+                Data::Bool(marked),
+            ])
+        })
+        .collect()
 }
 
 /// An exact number as Python's str of a Fraction writes it: a whole number, or a numerator over a denominator.
