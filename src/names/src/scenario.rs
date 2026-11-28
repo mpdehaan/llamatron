@@ -38,6 +38,7 @@ pub const SLOWEST: &str = "slowest";
 pub const SOLOED: &str = "soloed";
 pub const STR: &str = "str";
 pub const TEMPLATE: &str = "template";
+pub const TRIALS: &str = "trials";
 pub const TRIED: &str = "tried";
 pub const TRUE: &str = "true";
 pub const UNIFORM: &str = "uniform";
