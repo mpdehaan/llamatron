@@ -249,9 +249,9 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
 
 29. **New shots:**
     - **Cut** (`T`) on a scene, showing the green box. The text describes the
-      colour change.
+      color change.
     - **Mute and solo**, a muted column dim with an amber `M` and a soloed
-      track's green `S`. The colours don't show in words.
+      track's green `S`. The colors don't show in words.
     - The details-locked shot, fixed (A1): `volcano`, `D`, the arrows onto a
       clip that runs a chain, `Tab`.
 
@@ -421,7 +421,7 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
     The file picker starts in the home folder, so the shot should start after
     the file is chosen (see A4).
 
-57. **Playing Live: "These are llamatron's only colours" is no longer true.**
+57. **Playing Live: "These are llamatron's only colors" is no longer true.**
     Arrange has green frames and light blue lines, and there are a magenta
     keyswitch light, a violet draw slot, and purple and blue Scene View
     borders. Link `arrange.svg` here for the `▶ song` corner and the clip
@@ -521,7 +521,7 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
     Page". The per-genre demo pages hold 14 more headings with articles; they
     are generated, so the fix belongs in their generator, demo_summary.py, which is not in the support folder now.
 
-72. **Mixed spelling.** "colour" (VISUALIZERS, ARRANGE, GETTING_STARTED,
+72. **Mixed spelling.** "color" (VISUALIZERS, ARRANGE, GETTING_STARTED,
     INSTALLING), "labelled" and "licence" sit beside "license" (F3 row). The
     project's rules ask for American spelling. Agree one spelling for the
     documents with the user.
@@ -563,7 +563,7 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
    dialog and the Guitarify bar editor.
 9. **Fix the old keys and words** in CLIPS (`P` to `J`), TRACKS (Kind via
    `+`), MIDI_SETUP (Real Time), SCENES/SHAPES/CONCEPTS (`+ Density`
-   sections), CHORDS (FollowChords) and Playing Live ("only colours").
+   sections), CHORDS (FollowChords) and Playing Live ("only colors").
 10. **Fix the headings (18, 23, 60, 71).** "File/Globals", Munge under
     Reconfigure, the two "Recording" titles and the BACKEND headings. Also
     raise the visualizer names that may need a waiver (61).

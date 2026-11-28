@@ -43,7 +43,7 @@ Reference notes for Claude, one of `.claude/features/`: the tracker launched to 
   unseen, the track one cell in, a black gap, the visualizer in `visualizer_area`, always drawn at that size and only
   revealed by the growing box, since a mode starts again when its size changes) while Arrange and READY fade. The pulse
   goes round a lap every `FRAME_LAP_BARS` bars by the song's beats, and at each change of scene turns round and eases to
-  the next of `FRAME_COLOURS`. Inside the frame the clips and the visualizer take turns, the user's design and the default (`Launch(alternate=)`, `--no-alternate` to
+  the next of `FRAME_COLORS`. Inside the frame the clips and the visualizer take turns, the user's design and the default (`Launch(alternate=)`, `--no-alternate` to
   show the visualizer alone): the clips first, each view `ALTERNATE_SECONDS` (10), each change a fade through black over
   `ALTERNATE_FADE_SECONDS` (`BatchStage.visualizer_share`, `clips_laid_in`), the visualizer worked out only while it can be seen
   (`shows_visualizer`). When the song ends everything fades to black over the lead-out, and the tracker quits

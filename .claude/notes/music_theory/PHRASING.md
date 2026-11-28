@@ -88,10 +88,10 @@ SONG_STRUCTURE.md and does not repeat them. Certainty: **measured**,
 - Measures a program reads from any section: onsets a bar, onsets a line and
   the pattern of line lengths, the share of rest, the median gap and longest
   note, the share of notes two beats or longer, the share syncopated, the pitch
-  centre and range, where lines start, and the share of lines whose rhythm
+  center and range, where lines start, and the share of lines whose rhythm
   matches another's.
 
-| Section | Lines | Onsets a line | Onsets a bar | Rest | Long notes | Centre above the verse |
+| Section | Lines | Onsets a line | Onsets a bar | Rest | Long notes | Center above the verse |
 | --- | --- | --- | --- | --- | --- | --- |
 | Verse | line and tag, or matched pairs | line 6–9, tag 3–5 | 3–6 | 20–40% | few, one held a long line | 0 |
 | Pre-chorus | two parallel lines, maybe a gap | 5–7 each, one rhythm | 3–5, rising in the last bar | 15–30%, a beat's gap before the chorus | ends held | 2–4 semitones, rising |

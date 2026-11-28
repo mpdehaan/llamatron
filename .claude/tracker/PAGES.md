@@ -52,7 +52,7 @@ group and is always sorted, so `S` (Sort) and `M` (Move) are not on it; every ot
   `tab_box.boxed_tabs`, as a settings page's tab box is. The chosen tab is kept for the session in `app.chosen_tabs`.
 - **The rows** (`Listed(kind, name)`): the chosen group's patterns, sorted by `name_order`, then `+ (New)` (`NEW_PATTERN`),
   which makes a pattern in the group and opens it; Ungrouped has no `+ (New)`, since nothing can be added there; `+ New` holds
-  only the button `[ New Pattern Group ]` (`NEW_GROUP`). Both buttons are in the Patterns theme colour (`row_style`).
+  only the button `[ New Pattern Group ]` (`NEW_GROUP`). Both buttons are in the Patterns theme color (`row_style`).
 - **The cursor** opens on the chosen tab's first pattern, so that ENTER edits at once; `on_tabs` says it is on the row of tabs.
   `current()` is the pattern's name, or nothing on a button or the row of tabs; `listed()` says what the row is. Up from the
   list's first row goes to the row of tabs, and Down from there comes back.

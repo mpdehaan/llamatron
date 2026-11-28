@@ -53,7 +53,7 @@ drums:
 - **Acoustic Tom**: a physical model of a struck circular drum head. Its modes
   ring at the ratios the zeros of the Bessel functions give, as a real
   membrane's do, those a strike at that place can ring; Shape sets where it is
-  struck, from the centre to the edge, and Color with the velocity how hard
+  struck, from the center to the edge, and Color with the velocity how hard
   the mallet is, a hard mallet's short contact ringing the high modes. Each
   mode fades faster the higher it is, the head's tension glides down after a
   hard hit as a real head's does, and the shell adds its noise.

@@ -1,6 +1,6 @@
 # How the tracker behaves
 
-The rules for every page, dialog and message of the text UI. Exact layouts and colours are in `.claude/tracker/SHARED.md`,
+The rules for every page, dialog and message of the text UI. Exact layouts and colors are in `.claude/tracker/SHARED.md`,
 "Drawing details moved from UX.md". `docs/GETTING_STARTED.md` ("Keyboard Control") tells people the same rules; a change here
 changes it too. A new thing looks like the existing thing it is most like.
 
@@ -191,7 +191,7 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
 
 - **Shared widgets draw everything they can**: a setting line, a row of cells, a table row, a heading, a tab box, a
   button row, a list row, a picker's list, a dialog's frame, a legend, a step grid, a frame or rule and a search are
-  drawn only by their widget. A page says what to show and the widget how; a page MUST NOT pad, centre, measure or cut
+  drawn only by their widget. A page says what to show and the widget how; a page MUST NOT pad, center, measure or cut
   text for layout, nor write a box character, outside a widget.
 - **Widths are terminal cells**, measured by the one cell-width function, never by a count of characters or a format
   width.
@@ -209,7 +209,7 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
   the width or what is shown changes.
 - **Every page passes the layout checks** at 80x24 and 160x50 (`.claude/rules/TESTING.md`); a page that fails is fixed,
   never exempted without the user's yes.
-- Bold, dim, reverse video, box characters and `▶`, because terminal backgrounds differ; everything fits 80x24. Colour only where
+- Bold, dim, reverse video, box characters and `▶`, because terminal backgrounds differ; everything fits 80x24. Color only where
   `.claude/tracker/SHARED.md` lists it; the visualizer never strobes or flashes.
 - Where lines cross or meet, the joint is the box character joining them with the right arms, breaking neither line (a plain beat
   edge crossing a dim rule meets it in a plain joint). Check every crossing by rendering before showing the user.

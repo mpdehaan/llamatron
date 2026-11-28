@@ -59,7 +59,7 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
   block's dividers are worked out once for all its lines. The nodes are not frozen, since Arrange makes a few hundred a key
   and a frozen one took nearly twice as long to make.
 - A line of details carries its kind (plain, faint or stock) and what it names; `renderers/arrange.detail_style` gives a
-  line that names a thing the colour of its kind's pages, for Arrange and Scene View alike.
+  line that names a thing the color of its kind's pages, for Arrange and Scene View alike.
 - Four header lines (`HEADER_LINES`): room for a frame's top, the bold track names with the `+`
   after them, room for its bottom, and the grid line. The corner is blank, since the crumbs say where you are.
 - Five lines per scene (`SCENE_LINES`): room for a frame's top, the name with its time, its length bar, room for its
@@ -107,7 +107,7 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
   (`ArrangePage.shows_details`). Every key works in it as in the usual view.
 - `interface/tracker/screens/arrange/arrange_details.py` says what it shows, each only when it isn't the default: under a clip's bar,
   under a scene's and under each track's name in the header, each chain the cell runs, `chain: name`
-  (`MSG_DETAILS_CHAIN`), in the order they run, in the chains' theme colour, then `+` (`MSG_DETAILS_ADD_CHAIN`, a `Target` of
+  (`MSG_DETAILS_CHAIN`), in the order they run, in the chains' theme color, then `+` (`MSG_DETAILS_ADD_CHAIN`, a `Target` of
   `ADD_CHAIN`), the user's design, since a cell holds chains and a chain's generators show on the chain's own page; then a word
   and a colon for each setting: a scale only where it differs from the song's, a grab, an Advance other than the
   set's default, a strum and the shapes on a clip; a tempo or ramp, a groove and the shapes on
@@ -160,10 +160,10 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
   and the steps' statements taken out (`as_written`). Written shows first. A clip whose pattern's statements read the
   draws (`Pattern.has_any_statement`, `marked_tracks`) is drawn hatched in both, never mixed in, the user's ask.
 - Its lines: a caption in reverse video saying which view shows (`MSG_SCENE_VIEW_WRITTEN`, `MSG_SCENE_VIEW_PLAYED`),
-  which the border's colour says too (`border_colour`: purple written, the splash's blue played), the title
+  which the border's color says too (`border_color`: purple written, the splash's blue played), the title
   `SCENE VIEW FOR SCENE: <name>` in reverse video on the top edge and `P close` in the bottom corner; what the scene
   plays with in the end and where each comes from (`effective_values`: tempo, time signature, scale, groove, song or
-  scene); a legend of the tracks that play, in their colours (the drum tracks the warm colours, `WARM_COLOURS`, red first, oranges, yellows and white, and the others the cool ones, `COOL_COLOURS`, green first, the user's design, a group that runs out borrowing the other's that are left, `coloured`; each note in one colour, a track keeping its colour from scene to scene unless the song has more tracks than colours, when the tracks playing in the scene take them, `track_colour`), each with its
+  scene); a legend of the tracks that play, in their colors (the drum tracks the warm colors, `WARM_COLORS`, red first, oranges, yellows and white, and the others the cool ones, `COOL_COLORS`, green first, the user's design, a group that runs out borrowing the other's that are left, `colored`; each note in one color, a track keeping its color from scene to scene unless the song has more tracks than colors, when the tracks playing in the scene take them, `track_color`), each with its
   number, `lead (1)` (`track_label`), a clip's own scale after it; the chord on each beat (`beat_chords` in `music_theory/harmony/heard_chords.py`), from every note
   sounding in the beat across every track but the drums, each note name counted by the share of the beat it sounds
   through however many notes double it (`covered`): every note of a chord symbol (`FIXED_CHORDS`' shapes in one octave)
@@ -174,8 +174,8 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
   changes and room allows; the roll, a sixteenth a column drawn `START_CELLS` (3) cells wide, which `-` and `=`
   (`INSET_ZOOM`, `zoom_by`) change from 1 to 5, every key a row with a line and its octave's label along each C and the
   key's own name beside the label where a note plays it (`row_label`), a mark at each bar, a note's last cell left blank
-  so that repeated notes stand apart, tracks at once the first's colour behind a bold `X` in the second's or their count in black (`overlap`, the user's choice), and the drum lanes pinned at its foot; a sidebar at
-  the right of each track that plays, its name and number in its colour and then its clip's details in the scene and its
+  so that repeated notes stand apart, tracks at once the first's color behind a bold `X` in the second's or their count in black (`overlap`, the user's choice), and the drum lanes pinned at its foot; a sidebar at
+  the right of each track that plays, its name and number in its color and then its clip's details in the scene and its
   own, as the details view shows them, `stock` for none (`sidebar_lines`), which `[` and `]` scroll (`INSET_SCROLL`);
   and the notes under the cursor, `strings (track #2): C3 for 1/4` (`under_cursor`). Velocity isn't shown, the user's
   choice. `tests/interface/tracker/test_tui_scene_view.py` tests it.

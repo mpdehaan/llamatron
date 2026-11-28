@@ -440,7 +440,7 @@ points:
 ## What Makes a Chorus Good
 
 - A chorus differs from its verse on at least three counts: register, its
-  centre a third to a fifth up; longer notes; fewer notes; a plainer, more
+  center a third to a fifth up; longer notes; fewer notes; a plainer, more
   repeated rhythm; starting on or just before the downbeat where the verse
   started after it. (practice)
 - The hook is at an edge of the chorus, never inside a line: at the start of

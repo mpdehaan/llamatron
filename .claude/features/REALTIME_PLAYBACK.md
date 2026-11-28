@@ -254,7 +254,7 @@ Reference notes for Claude, one of `.claude/features/`: the engine and the Realt
   elapsed time and its direction's order (`step_sounding`), None for a direction that chooses as it goes;
   `PatternEditor.playing_step` asks the preview and then the song's transport, and
   `RollDrawing.with_read_head` draws a thin line in `Style.READ_HEAD` at the step's left edge on copies
-  of the kept lines, never over a note's bar. The rows view draws the sounding step's number in the same colour (`GridDrawing.step_line(sounding=)`). A song
+  of the kept lines, never over a note's bar. The rows view draws the sounding step's number in the same color (`GridDrawing.step_line(sounding=)`). A song
   with a track on the preview's FluidSynth channel is stopped before a preview plays (`shares_a_channel_with`), the user's rule.
 - Ctrl+T (`everywhere.silence`) says what `Transport.silence_everything()` did: note offs, CC
   123 and CC 120 on every (device, channel) the instruments use among the connected devices

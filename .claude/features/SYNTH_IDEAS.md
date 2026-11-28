@@ -91,7 +91,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   - Sync, Osc 2 hard-synced to Osc 1, starting its cycle again each time Osc 1's begins, each jump band-limited and
     Osc 2's sub restarting with it, so that sweeping Osc 2's Tune gives the tearing sync lead;
   - FM 3→1, an amount from 0 to 10 beside Ring, Osc 3 moving Osc 1's frequency linearly, so that the pitch stays
-    centred as the depth rises, for bells and metallic basses;
+    centered as the depth rises, for bells and metallic basses;
   - an Osc 3 Key switch at audio speed, so that Osc 3 can be a drone or a fixed-pitch modulator under a moving note;
   - Mod Matrix destinations for each oscillator's pitch alone and for the Continuous model's Shape;
   - a Glide shape for every engine, Exponential (Asheville's default), Constant time and Constant rate, and Key priority
@@ -182,7 +182,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   General MIDI export uses today, meets the track's is settled with the design.
   A Mixer page opens from the main screen with `M` (Mixer), in the cell where the Real Time switch stood; to start it
   offers only modes and drive, and no effects bus.
-  Each track and bus has a character stage: Drive (compensated, so it changes colour rather than loudness), Amount (a blend
+  Each track and bus has a character stage: Drive (compensated, so it changes color rather than loudness), Amount (a blend
   with the stage's clean path) and Character: Tube (a push-pull cell at rest), Warm Tube (a single-ended stage leaning more
   as it gets louder), Iron (a transformer saturating the bass more than the treble), Desk (a class-A amplifier with a light
   transformer) and Tube and Iron (the whole chain).
@@ -193,10 +193,10 @@ The professor's research is in `.claude/notes/synthesis/`.
   for a character of the mixer's.
 - **A tube compressor and limiter**, for buses: a variable-gain tube cell whose distortion grows as it compresses, a soft
   knee hardening toward limiting, a release that follows the programme; Input, Threshold, Knee, Time (six settings of its
-  own, two following the programme), Link (stereo, dual or mid and side), Output, Mix and Colour, clean to dirty.
-- **An equaliser colour stage**: four bands with shelf or bell, broad curves that narrow as they are boosted, stepped
+  own, two following the programme), Link (stereo, dual or mid and side), Output, Mix and Color, clean to dirty.
+- **An equaliser color stage**: four bands with shelf or bell, broad curves that narrow as they are boosted, stepped
   frequencies of its own, two gain ranges, inside a driven amplifier and transformer chain so that a boost changes the
-  grain; Drive and Colour.
+  grain; Drive and Color.
 - **FluidSynth through the effects**: FluidSynth playing each MIDI channel into a stereo pair of its own, so that each
   FluidSynth instrument gets the effect blocks, pan and the buses as a built-in synth does; FluidSynth's own reverb and
   chorus stay outside the chains.
@@ -245,7 +245,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   the recovery filter. Still to research: the delay's times, the random source's character and the recovery filter's
   response; then a mockup.
 - **The professor's effect plans**: Legend's Mode A on Freeverb3's Progenitor (GPL-2.0+); the Spring on stretched all-passes
-  after Surge's ChowDSP spring (GPL-3.0+); Tape Echo's Time as tape speed, one speed curve for every head; Dattorro's centre-tap
+  after Surge's ChowDSP spring (GPL-3.0+); Tape Echo's Time as tape speed, one speed curve for every head; Dattorro's center-tap
   chorus feedback; setBfree's rotary geometry; CHOW Tape's loss filter; EQ bands as trapezoidal SVFs with Vicanek's matched
   designs; Drive's ADAA with 2x at the top.
 

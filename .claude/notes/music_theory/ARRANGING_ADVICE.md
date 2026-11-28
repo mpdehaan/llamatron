@@ -401,7 +401,7 @@ Yes, with four limits.
 
 1. **A budget of two or three contrasts.** One harmonic, one textural, and at
    most one melodic.
-2. **A list of things that stay:** tempo, key centre (unless a key change is
+2. **A list of things that stay:** tempo, key center (unless a key change is
    the chosen contrast), the core instruments and the groove family.
 3. **A thread back to the song.** The bridge tune should borrow a rhythm from
    the verse or the hook with new pitches. Without a thread it is another
@@ -780,7 +780,7 @@ With that said, the gauges:
 |---|---|---|
 | Hands | One hand, sparse | Two hands, full |
 | Sustain | Stabs | Pads |
-| Colour | Plain triads | Sevenths, ninths, suspensions |
+| Color | Plain triads | Sevenths, ninths, suspensions |
 | Rhythm | On the beat | Syncopated |
 | Answers | Stays in the part | Fills every gap in the tune |
 | Register | Middle | High sparkle |
@@ -824,7 +824,7 @@ with more of them. Then one imaginary player can be carried from genre to
 genre and stay recognisable.
 
 Three gauges are shared: syncopation, lock with the kick, and fill frequency.
-The genre sets the centre and the player shifts it.
+The genre sets the center and the player shifts it.
 
 ### Q19. How should the band share space?
 

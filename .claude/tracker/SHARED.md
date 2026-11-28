@@ -118,7 +118,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   once with nothing unsaved, and otherwise asks with a `ChoiceDialog` of `MSG_QUIT_CHOICES`, quit
   without saving first and as the default.
 - An error nothing catches closes the tracker with Python's own plain traceback, written straight to the terminal by
-  `LlamatronApp._handle_exception` and `_print_error_renderables`, in place of Textual's boxed, coloured traceback with every
+  `LlamatronApp._handle_exception` and `_print_error_renderables`, in place of Textual's boxed, colored traceback with every
   frame's locals, so that a traceback saved to a file reads well (`TestACrash` in `tests/interface/tracker/test_tui_quitting.py`).
 - ESC goes back on every page and cancels every dialog. Tab never goes back: it switches the
   pattern editor's view, turns a `GridChoiceDialog`'s pages, completes in the pickers and the list
@@ -161,8 +161,8 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 - A cell is named by `cell_name(item)`: the page its key opens, which is the binding's words (a
   `PageName` from `user_strings/labels.py`), or the action's name (`ACTION_NAMES`).
 - `draw_cell` draws the key bold and reversed, the name, and the count right-aligned, and a box around
-  every cell: its page's theme colour toned to one brightness (`themes.balanced`, `EDGE_LUMINANCE`, `edge_style`, the user's ask
-  that no colour look stronger than another), dim for a cell with no theme, and double-lined and bold around the selected cell.
+  every cell: its page's theme color toned to one brightness (`themes.balanced`, `EDGE_LUMINANCE`, `edge_style`, the user's ask
+  that no color look stronger than another), dim for a cell with no theme, and double-lined and bold around the selected cell.
 - `count(item)` is the set's songs, patterns, chains, generators (both kinds), scales or own
   grooves (`COUNTED_SECTIONS`, `Setlist.get_own_groove_names`), and `None` for File, Draws,
   Arrange and the actions.
@@ -541,9 +541,9 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 ## The header and the crumbs
 
-- A page's theme colour (`interface/tracker/themes.py`, `Page.THEME`, `theme()`), the user's design, is drawn as a stripe of spaces in that
-  colour in place of the header's rule, with a blank line under it where the screen is `ROOM_FOR_THE_GAP` (30) lines or taller
-  (`has_room_for_the_gap`, `header_lines`), so that an 80 by 24 console keeps every line. A page shares its section's colour with
+- A page's theme color (`interface/tracker/themes.py`, `Page.THEME`, `theme()`), the user's design, is drawn as a stripe of spaces in that
+  color in place of the header's rule, with a blank line under it where the screen is `ROOM_FOR_THE_GAP` (30) lines or taller
+  (`has_room_for_the_gap`, `header_lines`), so that an 80 by 24 console keeps every line. A page shares its section's color with
   its list (`theme_of`, through `ShowsNamedItem.theme` and `NamedListPage.theme`): songs blue, patterns green, chains violet,
   generators magenta, scales teal, grooves orange, instruments yellow, the Draws page bright violet, the File/Global, Notes and Open pages
   grey, and the pages reached from Arrange (Scene, clip, track) cyan; the main screen's is white, the user's choice, and Arrange keeps the rule.
@@ -570,7 +570,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 ## Drawing details moved from UX.md
 
-The exact layouts and colours, read when drawing or changing these. The rules they serve are in `.claude/rules/UX.md`.
+The exact layouts and colors, read when drawing or changing these. The rules they serve are in `.claude/rules/UX.md`.
 
 ### The main screen
 
@@ -607,15 +607,15 @@ the console has the lines; it takes no key.
 
 ### The header
 
-Two lines over the rule or theme stripe. Line one: the crumbs at the left, llamatron centred, the open set and the save mark at the
+Two lines over the rule or theme stripe. Line one: the crumbs at the left, llamatron centered, the open set and the save mark at the
 right. Line two: the current song and the length at the right. Set and song are one left-justified block just left of the save mark
-and length, so llamatron stays centred, giving way when needed. Save marks: `● unsaved` (no file), `● unsaved changes`, `○ saved`.
+and length, so llamatron stays centered, giving way when needed. Save marks: `● unsaved` (no file), `● unsaved changes`, `○ saved`.
 The stripe carries the caption, black on a light theme and white on a dark one: `PATTERNS`, `EDITING PATTERN: tune`. The version is
 shown by F3 alone. F3's About shows the cow, version and build date, links, a quote and the license.
 
-### Colours
+### Colors
 
-The tracker draws with bold, dim, reverse video, box characters and `▶`. Colour is allowed only here:
+The tracker draws with bold, dim, reverse video, box characters and `▶`. Color is allowed only here:
 
 1. Real-time lights: the red `■` on a playing clip, the green `●` after a sounding track's name (`Style.PLAYING`, `Style.SOUNDING`);
    the shapes change too.
@@ -623,7 +623,7 @@ The tracker draws with bold, dim, reverse video, box characters and `▶`. Colou
    (`interface/tracker/components/scroll_text.py`).
 3. Arrange: the grid's lines light blue, always (`Style.DETAILS_DIVIDER`), and its frame green (`Style::GRID_FRAME`): the scene names' double line, the rule under the track names and the double line between the main and drum tracks; in the details view (`D`) chains and generators green (`Style.DETAILS_GENERATOR`), a
    Tab-locked cell's box green (`Style.DETAILS_LOCKED`), `stock` red (`Style.DETAILS_STOCK`).
-4. Scene View: each track's notes a colour of its own, two in a shared cell, its legend in the tracks' colours, its Inset Window
+4. Scene View: each track's notes a color of its own, two in a shared cell, its legend in the tracks' colors, its Inset Window
    purple for patterns as written and the splash's blue as played.
 5. Each page's theme stripe, by kind; the main screen's white.
 6. The status line: a refusal in amber (`Page.refuse`, `Style.REFUSAL`); a delete question's title red (`Style.DELETE_TITLE`).
@@ -634,16 +634,16 @@ The tracker draws with bold, dim, reverse video, box characters and `▶`. Colou
 10. In a recording nobody performs (`Launch.boxes_playing_scene`), a blue double box around the playing scene's name
     (`Style.PLAYING_SCENE`) and none around the cursor; with `--announce` (`Launch.announce`), `SCENE: verse`
     (`MSG_SCENE_ANNOUNCED`) in reverse video for `NAME_SECONDS` (`announced` in `interface/tracker/screens/arrange/arrange_page.py`).
-11. The Patterns page's `[ New Pattern ]` and `[ New Pattern Group ]` in the Patterns theme colour; a group heading bold.
+11. The Patterns page's `[ New Pattern ]` and `[ New Pattern Group ]` in the Patterns theme color; a group heading bold.
 12. The Draws page's theme and a draw's slot lit while playing, bright violet (`themes.DRAWS`, `Style.DRAW_LIGHT`).
 
-Also coloured: the piano roll's chord ghosts green (`Style.CHORD_NOTE`); the song wizard's tree selection bold in the wizard's
-theme colour (`WizardPage.name_style`); the visualizer (`interface/visualizers/`), which never strobes or flashes brightly,
+Also colored: the piano roll's chord ghosts green (`Style.CHORD_NOTE`); the song wizard's tree selection bold in the wizard's
+theme color (`WizardPage.name_style`); the visualizer (`interface/visualizers/`), which never strobes or flashes brightly,
 rises and falls gently and is held down by a limiter.
 
 ### Inset Window
 
-`interface/tracker/components/inset_window.py`: `INSET` (4) cells in from every edge, a solid band of the view's colour drawn as
+`interface/tracker/components/inset_window.py`: `INSET` (4) cells in from every edge, a solid band of the view's color drawn as
 spaces on that background, outlined in white one cell further out, the closing key's name reversed in the band's bottom corner,
 the title reversed inside, the view one cell in. The opening key or ESC closes it; the page's legend lists its keys. Scene View is
 the first; list previews will come with `P`.

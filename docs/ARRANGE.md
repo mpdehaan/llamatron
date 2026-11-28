@@ -150,7 +150,7 @@ picked](screenshots/arrange_details_locked.svg)
 
 `V` on a scene's name opens Scene View, a window over Arrange that lays out
 every note the scene plays, track by track, on one piano roll: each track in a
-colour of its own, the drum tracks in the lanes at the foot, the chord on each
+color of its own, the drum tracks in the lanes at the foot, the chord on each
 beat named above, and at the right each track's chains and settings, as the
 details view shows them. It opens on the patterns as written, before any
 generator, groove or draw changes them, with a purple border.
