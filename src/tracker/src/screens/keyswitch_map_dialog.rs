@@ -17,6 +17,7 @@ use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page::Page;
 use crate::screens::dialogs::{box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN, FLYOUT_SHIFT};
 use crate::text::Text;
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::fill;
@@ -170,9 +171,9 @@ impl KeyswitchMapDialog {
             Some(KeyKind::Outside) => Style::DIM,
             _ => Style::PLAIN,
         };
-        let octave = crate::settings::shown_octave(app.document.get_setlist(), picking.div_euclid(12));
+        let octave = crate::settings::shown_octave(app.document.get_setlist(), picking.div_euclid(HALF_STEPS_PER_OCTAVE));
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
-        lines.extend(keyboard_lines(&one_octave_rows(picking.rem_euclid(12)), &style_of));
+        lines.extend(keyboard_lines(&one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)), &style_of));
         lines.push(Text::default());
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_NOTE,
@@ -227,7 +228,7 @@ impl Page for KeyswitchMapDialog {
                 self.picking = None;
             } else if item.is(&Keys::PICK_NOTE) {
                 // A key moves along within the octave shown, since the octave is picked apart from the key.
-                let within = picking.rem_euclid(12);
+                let within = picking.rem_euclid(HALF_STEPS_PER_OCTAVE);
                 let moved = if key == llamatron_names::keys::LEFT {
                     (within - 1).max(0)
                 } else {

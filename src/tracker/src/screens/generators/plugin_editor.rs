@@ -1056,7 +1056,7 @@ impl Form for PluginEditor {
                             .map(|field| field.label.clone())
                             .unwrap_or_default();
                         let number = written.as_ref().and_then(Data::as_whole).map_or(0, |whole| whole as i64);
-                        let words = [("row", label.as_str().into()), ("low", lowest.into()), ("high", highest.into())];
+                        let words = [(fill::ROW, label.as_str().into()), (fill::LOW, lowest.into()), (fill::HIGH, highest.into())];
                         app.asking = Some(Edit::AskNumber {
                             title: named(messages::MSG_NUMBER_PROMPT, &words),
                             value: number,

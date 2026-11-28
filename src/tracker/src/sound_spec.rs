@@ -29,7 +29,7 @@ const DUTY_SHARES: [(&str, f64); 4] = [
     (file_format::Duty::HALF, 0.5),
     (file_format::Duty::THREE_QUARTERS, 0.75),
 ];
-const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
+use crate::instrument_sound::ENVELOPE_PARTS;
 const OSCILLATORS: &str = spec::OSCILLATORS;
 const AMP: &str = spec::AMP;
 /// The low-pass gate's type in the backend's spec, and its type on the Amp tab.

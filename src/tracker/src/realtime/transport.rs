@@ -16,7 +16,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SetlistSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
@@ -764,12 +764,7 @@ pub fn built_in_route(name: &str, number: usize) -> Route {
 
 /// The sound each built-in route's port and channel plays, as the backend compiles it.
 fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64), Data)> {
-    let drums_from = document
-        .get_setlist()
-        .get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
-        .and_then(Data::as_whole)
-        .map_or(3, |octave| octave as i64)
-        * 12;
+    let drums_from = crate::settings::drums_from(document.get_setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };
@@ -876,11 +871,13 @@ mod tests {
     fn the_sounding_step_follows_the_direction() {
         let step_seconds = 0.125;
         let steps = 4;
-        let a_step_in = |place: f64| place * step_seconds + step_seconds / 2.0;
-        assert_eq!(step_sounding(a_step_in(2.0), step_seconds, steps, FORWARD), Some(2));
-        assert_eq!(step_sounding(a_step_in(5.0), step_seconds, steps, FORWARD), Some(1));
+        let halves = 2.0;
+        let a_step_in = |place: f64| place * step_seconds + step_seconds / halves;
+        let (third, sixth, first_backward) = (2, 5, 3);
+        assert_eq!(step_sounding(a_step_in(third as f64), step_seconds, steps, FORWARD), Some(third));
+        assert_eq!(step_sounding(a_step_in(sixth as f64), step_seconds, steps, FORWARD), Some(1));
         let backward = llamatron_model::schema::generated::file_format::Direction::REVERSE_B;
-        assert_eq!(step_sounding(a_step_in(0.0), step_seconds, steps, backward), Some(3));
+        assert_eq!(step_sounding(a_step_in(0.0), step_seconds, steps, backward), Some(first_backward));
         assert_eq!(
             step_sounding(
                 a_step_in(0.0),

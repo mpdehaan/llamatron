@@ -219,7 +219,11 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
 /// The rows a split note's new start takes from the note it held.
 const SPLIT_ROWS: [&str; 5] = [Row::DEGREE, Row::ACCIDENTAL, Row::OCTAVE, Row::CHORD, Row::VELOCITY];
 /// A note's sharp or flat in the order the roll's key steps it.
-const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some("#"), Some("b")];
+const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [
+    None,
+    Some(llamatron_names::file_format::Accidental::SHARP),
+    Some(llamatron_names::file_format::Accidental::FLAT),
+];
 
 /// What a note edit refuses with, the pattern's own words.
 type Edited = Result<(), String>;

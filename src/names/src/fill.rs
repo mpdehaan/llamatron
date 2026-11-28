@@ -69,6 +69,7 @@ pub const MARKS: &str = "marks";
 pub const MILLISECONDS: &str = "milliseconds";
 pub const MINUTES: &str = "minutes";
 pub const MODE: &str = "mode";
+pub const MODES: &str = "modes";
 pub const MORE: &str = "more";
 pub const MOST: &str = "most";
 pub const NAME: &str = "name";
