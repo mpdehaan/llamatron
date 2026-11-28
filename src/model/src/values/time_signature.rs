@@ -35,7 +35,17 @@ fn parsed(text: &str) -> Option<(i64, i64)> {
     ((MIN_BEATS..=MAX_BEATS).contains(&beats) && UNITS.contains(&unit)).then_some((beats, unit))
 }
 
+/// The beats of common time and the note that counts as its beat, a quarter.
+const COMMON_BEATS: i64 = 4;
+const COMMON_UNIT: i64 = 4;
+
 impl TimeSignature {
+    /// Common time, 4/4, what a song or a file that names no time signature, or a wrong one, plays in.
+    pub const COMMON: TimeSignature = TimeSignature {
+        beats: COMMON_BEATS,
+        unit: COMMON_UNIT,
+    };
+
     pub fn new(beats: i64, unit: i64) -> Result<TimeSignature, ValueError> {
         TimeSignature::from_text(&format!("{beats}/{unit}"))
     }

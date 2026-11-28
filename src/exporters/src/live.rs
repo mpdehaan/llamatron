@@ -138,14 +138,12 @@ pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
     Ok(xml.into_bytes())
 }
 
-/// The Live set gzipped, as a .als file holds it.
-pub fn zipped(xml: &[u8]) -> Vec<u8> {
+/// The Live set gzipped, as a .als file holds it, or why the compression failed.
+pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
     use std::io::Write;
     let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-    encoder
-        .write_all(xml)
-        .expect("writing to memory cannot fail");
-    encoder.finish().expect("writing to memory cannot fail")
+    encoder.write_all(xml)?;
+    encoder.finish()
 }
 
 fn row_length(row: &GridRow) -> Rendered<Rational> {

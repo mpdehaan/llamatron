@@ -525,11 +525,9 @@ fn one_clip_copy(
             .get(Section::SCALES)
             .cloned()
             .unwrap_or(Data::Map(Vec::new()));
-        if let Data::Map(pairs) = &mut held {
-            pairs.push((
-                Data::text(&name),
-                llamatron_model::objects::instrument_previews::preview_scale().to_data(),
-            ));
+        let preview_scale = llamatron_model::objects::instrument_previews::preview_scale();
+        if let (Data::Map(pairs), Some(preview_scale)) = (&mut held, preview_scale) {
+            pairs.push((Data::text(&name), preview_scale.to_data()));
         }
         data.set(Section::SCALES, held);
         scale = Some(name);

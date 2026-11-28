@@ -416,7 +416,9 @@ impl<F: Form> FieldPage<F> {
 
     fn box_keys(&self, app: &App, shown: &Shown, row: Option<&Field>) -> Vec<KeyItem> {
         let place = self.place(shown);
-        let box_place = shown.box_place().expect("a page with a tab box");
+        let Some(box_place) = shown.box_place() else {
+            return Vec::new();
+        };
         if place == box_place {
             return vec![self.bind(&Keys::INTO_TAB)];
         }
@@ -457,9 +459,9 @@ impl<F: Form> FieldPage<F> {
             && count > 0
         {
             let spots = self.box_spots(app, shown);
-            self.state
-                .cursor
-                .set(row + 1 + tab_box::spot_from_below(&spots));
+            if let Some(spot) = tab_box::spot_from_below(&spots) {
+                self.state.cursor.set(row + 1 + spot);
+            }
         }
     }
 
@@ -510,7 +512,9 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn move_across(&self, app: &App, shown: &Shown, direction: i64) {
-        let row = shown.box_place().expect("a page with a tab box");
+        let Some(row) = shown.box_place() else {
+            return;
+        };
         let here = self.place(shown) - row - 1;
         let spots = self.box_spots(app, shown);
         self.state
@@ -556,7 +560,9 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn page_through_tabs(&self, app: &mut App, shown: &Shown, direction: i64) {
-        let row = shown.box_place().expect("a page with a tab box");
+        let Some(row) = shown.box_place() else {
+            return;
+        };
         let spots = self.box_spots(app, shown);
         let spot = spots[self.place(shown) - row - 1];
         self.step_tab(app, shown, direction);
@@ -640,12 +646,11 @@ impl<F: Form> FieldPage<F> {
                 inside_box -= 1;
                 continue;
             }
-            if field.is_tab_row() {
+            if let (true, Some(tab_box)) = (field.is_tab_row(), shown.tab_box()) {
                 // A tab box stands apart from the settings above it by a blank line, as a section does.
                 if lines.last().is_some_and(|line| !line.text().is_empty()) {
                     lines.push(Text::default());
                 }
-                let tab_box = shown.tab_box().expect("a row of tabs has its box");
                 let count = tab_box.tabs[shown.chosen].field_count();
                 let inside = if cursor == place {
                     Some(ON_TAB_ROW)

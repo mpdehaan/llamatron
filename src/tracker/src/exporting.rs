@@ -190,7 +190,7 @@ pub fn export_song(
             .map_err(refused)?;
             vec![(
                 format!("{name}.als"),
-                llamatron_exporters::live::zipped(&xml),
+                llamatron_exporters::live::zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
         STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,

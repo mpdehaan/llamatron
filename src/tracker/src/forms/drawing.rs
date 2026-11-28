@@ -944,11 +944,13 @@ fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
 }
 
 fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
-    let mut edges = vec![0usize];
+    let mut right_edge = 0;
+    let mut edges = vec![right_edge];
     for each in widths {
-        edges.push(edges.last().expect("edges start at 0") + each + 1);
+        right_edge += each + 1;
+        edges.push(right_edge);
     }
-    let mut cells: Vec<&str> = vec![Box::RULE; width.max(edges.last().copied().unwrap_or(0) + 1)];
+    let mut cells: Vec<&str> = vec![Box::RULE; width.max(right_edge + 1)];
     for (place, each) in widths.iter().enumerate() {
         if place == chosen {
             for cell in cells.iter_mut().skip(edges[place] + 1).take(*each) {
@@ -960,7 +962,7 @@ fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
     for (place, column) in edges.iter().enumerate() {
         cells[*column] = joint(place, chosen, last, *column + 1 == width);
     }
-    if *edges.last().expect("edges start at 0") + 1 < width {
+    if right_edge + 1 < width {
         cells[width - 1] = Box::TOP_RIGHT;
     }
     cells.concat()
