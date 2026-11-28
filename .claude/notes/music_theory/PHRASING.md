@@ -258,3 +258,20 @@ All these numbers are judgment, to be tuned by ear.
 - Melody corpora with section labels under open licenses could measure real
   verse-against-chorus values for checks 1 to 5, counting only and naming no
   song (judgment).
+
+## Loose Verse, Tight Chorus; Syncopation as Anticipation
+
+From studies of classic rock, mostly of the 1960s and 1970s, so true of
+canonical rock more than of every subgenre.
+
+- Loose verse, tight chorus: a verse is freer in rhythm, more syncopated,
+  more speech-like and less tied to the chords. A chorus sits on the beat,
+  repeats and follows the chords. This contrast is separate from loudness.
+  (practice for the parts, judgment for the whole)
+- Rock syncopation is anticipation: a plain on-the-beat rhythm with some
+  stresses pulled early. The pulled note belongs to the beat after it and
+  fits that beat's chord. (practice, supported by measurement)
+- Four-bar groups have strong first and third bars. A line often leans to
+  its end and may land on the next group's first bar, an overlap. A bar
+  added or dropped is an irregularity that raises tension and is used where
+  a listener is meant to wait. (practice)

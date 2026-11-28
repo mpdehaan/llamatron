@@ -230,3 +230,22 @@ From a review asked for before the song wizard's melody panels were redrawn.
 - With no words a line still needs a count of syllables and a pattern of
   stresses, or a verse does not sound sung. (practice)
 
+## Measured: The Rock Tune Against Its Chords
+
+From studies of classic rock, mostly of the 1960s and 1970s, so true of
+canonical rock more than of every subgenre.
+
+- Rock tunes favor 1 and 5 most, then the other major-pentatonic degrees.
+  b7 is more common than 7 in tunes, the one place rock tunes differ from
+  classical ones. (measured)
+- A minor rock tune is not classical minor: it favors the raised sixth and
+  the flat seventh, uses the major third fairly often, and approximates the
+  union of the two pentatonic scales (1 2 b3 3 4 5 6 b7). (measured)
+- About one rock song in five sings a minor tune over major chords. The
+  reverse is rare. It marks 1950s rock, blues-based rock and soul.
+  (measured)
+- The tune and the chords may go their own ways, the tune resting on notes
+  outside the chord without resolving them. This happens mostly in
+  pentatonic tunes and in verses. Chorus tunes are less pentatonic and
+  follow the chords. (practice)
+- A tune tends to centre on 1 or on 5, not on both. (measured, weakly)

@@ -606,3 +606,15 @@ points:
   taking the kick and bass out before a peak, a snare roll doubling its speed,
   a bar of space, then everything at once; a filter opened over eight to
   sixteen bars, never reset every two. (practice)
+
+## Tension Is Not Energy
+
+From studies of classic rock, mostly of the 1960s and 1970s, so true of
+canonical rock more than of every subgenre.
+
+- Tension and energy are separate. Tension comes from complexity (density,
+  irregularity, syncopation, unpredictability), from harmony that avoids
+  home, from texture changes and odd group lengths. A chorus can be loud and
+  settled. A bridge can be quieter and tenser. Two curves recur: tension
+  peaking mid-section and falling into a loud, settled close, and tension
+  and energy building together to the join. (practice)

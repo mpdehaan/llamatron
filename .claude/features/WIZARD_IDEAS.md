@@ -89,6 +89,33 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
 - **Generators in what the wizard makes**: More of them, Humanize included; grooves applied wherever the music needs one;
   Phrasing and Guitarify used effectively; manual options by genre and subgenre.
 
+The rock findings (`.claude/notes/music_theory/`, HARMONY, MELODY, PHRASING, SONG_STRUCTURE and RHYTHM_AND_GROOVE),
+for the Rust port; a setting a person sees is named by the user when it is designed:
+
+- **How tightly a section holds to the beat and the chords**: one value a section, set by its kind in the template, a
+  verse loose and a chorus tight by default, moving four things together: how closely the tune leans on the chord
+  (the Leaning offset, about +2 in a verse and -2 in a chorus), the share of stressed notes pulled early (about 35%
+  loose down to 10% tight), whether a chorus's notes take the chord's own tones (4 over IV, 7 over V), and how many
+  lines start on the beat rather than with a pickup.
+- **A minor tune over major chords**: for rock and soul, a ladder of 1 b3 4 5 b7 sung over major chords, drawn by a
+  share set by subgenre, such as about 45% in rock and roll, 40% in blues-based hard rock and none in the ballads.
+- **Setup chords by family**: the chord before a section's home chosen by shares from V, IV, bVII, bVII to IV and
+  bVI to bVII, rather than always V in major; with a section that stops on IV, the band hitting it on a phrase's
+  fourth bar and the voice running on, and a long held IV to I at the close.
+- **Early notes as a pass of their own**: a line's rhythm written on the beat, then chosen stresses pulled an eighth
+  early (a sixteenth under 120 BPM), the pulled note fitting the chord of the beat it belongs to, on a tune grid of
+  sixteenths; the chords and bass may push some changes ahead of the bar together.
+- **Every section heard in its own key**: a test that each section the wizard makes is heard in its key by the
+  measured model (where the home chord falls on the strong bars, how long chords last, what the tune dwells on); a
+  bridge keeps its home chord off the strong bars on purpose. Rock's "four to one" loop, IV I V I, stays as written,
+  and the test reports it if it is heard in the key of IV.
+- **A section's place on the line of fifths**: each section moved up to two places either way, chords and tune
+  together, such as a verse in major with a mixolydian chorus, or a flatward bVI bVII I closing a chorus.
+- **Tension beside Energy**: a second dimension of a song's plan, tension apart from loudness, so that a chorus may be
+  loud but settled and a bridge quieter but uneasy; to be discussed with the user before it is designed.
+- **Smaller rock habits**: a bar added before a chorus to make a listener wait; the tune centred on 1 or on 5, drawn by
+  shares; more repeated notes in verses; and a report comparing each family's chord shares with the measured ones.
+
 ## Genres
 
 - Classical (S20), then the other styles (S4, S18).
