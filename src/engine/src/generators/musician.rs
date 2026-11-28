@@ -280,7 +280,7 @@ impl Musician {
                 words::SOFTER => part.louder_by(-SOFTER_BY),
                 words::THINNED if !self.on_grid(part, self.beat) => part.silence(),
                 words::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
-                    part.silence()
+                    part.silence();
                 }
                 words::MUTED => {
                     part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));

@@ -1,0 +1,13 @@
+# The thresholds of the shape lints (.claude/rules/STYLE.md, "Short and
+# shallow"), tightened as the code is cleaned.
+too-many-lines-threshold = 100
+# excessive-nesting-threshold = 5, set when excessive_nesting is turned on.
+too-many-arguments-threshold = 7
+# Tests may unwrap, expect, panic, index and print: a failure there is the
+# test's report.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true

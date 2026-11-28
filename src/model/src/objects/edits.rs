@@ -21,7 +21,7 @@ const SCENES: &str = file_format::Section::SCENES;
 const SONGS: &str = file_format::Section::SONGS;
 const PATTERNS: &str = file_format::Section::PATTERNS;
 const GENERATOR_ORDER: &str = file_format::SetlistSetting::GENERATOR_ORDER;
-const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
+const BUILT_IN: &str = TrackSetting::BUILT_IN;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
 /// the generators' own, below.
@@ -31,8 +31,8 @@ const SONG_REFERENCES: [(&str, &str); 3] = [
     (INSTRUMENTS, file_format::SongSetting::PREVIEW_INSTRUMENT),
 ];
 const TRACK_REFERENCES: [(&str, &str); 2] = [
-    (GROOVES, file_format::TrackSetting::GROOVE),
-    (INSTRUMENTS, file_format::TrackSetting::INSTRUMENT),
+    (GROOVES, TrackSetting::GROOVE),
+    (INSTRUMENTS, TrackSetting::INSTRUMENT),
 ];
 const SCENE_REFERENCES: [(&str, &str); 2] = [
     (SCALES, file_format::SceneSetting::SCALE),
@@ -356,13 +356,17 @@ fn forget_generator(song: &mut Data, name: &str) {
         }
     };
     if let Some(Data::Map(tracks)) = entry_mut(song, TRACKS) {
-        tracks.iter_mut().for_each(|(_, track)| forget(track));
+        for (_, track) in tracks.iter_mut() {
+            forget(track);
+        }
     }
     if let Some(Data::List(scenes)) = entry_mut(song, SCENES) {
         for scene in scenes.iter_mut() {
             forget(scene);
             if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                clips.iter_mut().for_each(|(_, clip)| forget(clip));
+                for (_, clip) in clips.iter_mut() {
+                    forget(clip);
+                }
             }
         }
     }
@@ -614,10 +618,7 @@ pub fn blank_pattern(
         ));
     }
     if drum {
-        pairs.push((
-            Data::text(file_format::TrackSetting::DRUM),
-            Data::Bool(true),
-        ));
+        pairs.push((Data::text(TrackSetting::DRUM), Data::Bool(true)));
     } else if let Some(length) = scale_length {
         pairs.push((
             Data::text(file_format::PatternSetting::SCALE_LENGTH),

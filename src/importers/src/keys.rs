@@ -132,10 +132,10 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
     let spread = (python_sum(first.iter().map(|a| (a - first_mean) * (a - first_mean)))
         * python_sum(second.iter().map(|b| (b - second_mean) * (b - second_mean))))
     .powf(SQUARE_ROOT);
-    if spread != 0.0 {
-        together / spread
-    } else {
+    if spread == 0.0 {
         0.0
+    } else {
+        together / spread
     }
 }
 

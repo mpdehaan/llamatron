@@ -46,14 +46,14 @@ pub struct SceneNotes {
 const PROBABILITY: &str = file_format::Row::PROBABILITY;
 /// A scene's and a clip's Shapes settings, which work after the patterns.
 const SHAPE_SETTINGS: [&str; 8] = [
-    file_format::SceneSetting::DENSITY_START,
-    file_format::SceneSetting::DENSITY_END,
-    file_format::SceneSetting::DENSITY_OVER,
-    file_format::SceneSetting::DENSITY_THEN,
-    file_format::SceneSetting::ARTICULATE_START,
-    file_format::SceneSetting::ARTICULATE_END,
-    file_format::SceneSetting::ARTICULATE_OVER,
-    file_format::SceneSetting::ARTICULATE_THEN,
+    SceneSetting::DENSITY_START,
+    SceneSetting::DENSITY_END,
+    SceneSetting::DENSITY_OVER,
+    SceneSetting::DENSITY_THEN,
+    SceneSetting::ARTICULATE_START,
+    SceneSetting::ARTICULATE_END,
+    SceneSetting::ARTICULATE_OVER,
+    SceneSetting::ARTICULATE_THEN,
 ];
 const CHAINS: &str = file_format::Section::CHAINS;
 const TRACKS: &str = file_format::Section::TRACKS;
@@ -312,7 +312,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
     for name in song.get_track_names() {
         if let Some(clip_scale) = scene
             .get_clip_slot(name)
-            .and_then(|clip| clip.get_written(file_format::SongSetting::SCALE))
+            .and_then(|clip| clip.get_written(SongSetting::SCALE))
             .and_then(Data::as_str)
         {
             if Some(clip_scale.to_string()) != scale {
@@ -333,10 +333,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
 
 /// The scale a set names, for hearing chords in.
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<crate::chord_text::ChordScale> {
-    match setlist.get_item(
-        llamatron_model::schema::generated::file_format::Section::SCALES,
-        name,
-    ) {
+    match setlist.get_item(file_format::Section::SCALES, name) {
         Some(llamatron_model::objects::setlist::Item::Scale(scale)) => {
             crate::chord_text::ChordScale::new(
                 &crate::patterns::scale_root(setlist, name),

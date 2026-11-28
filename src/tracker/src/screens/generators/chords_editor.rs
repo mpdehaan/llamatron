@@ -466,7 +466,7 @@ impl ChordsEditor {
         match self.edited_row {
             CHORD_ROW => {
                 rows.chords[step] = (rows.chords[step] + offset)
-                    .clamp(MIN_PROGRESSION_DEGREE, MAX_PROGRESSION_DEGREE)
+                    .clamp(MIN_PROGRESSION_DEGREE, MAX_PROGRESSION_DEGREE);
             }
             ACCIDENTAL_ROW => {
                 rows.accidentals[step] = stepped_choice(
@@ -474,7 +474,7 @@ impl ChordsEditor {
                     rows.accidentals[step].as_deref(),
                     offset,
                     false,
-                )
+                );
             }
             QUALITY_ROW => {
                 rows.qualities[step] = stepped_choice(
@@ -482,7 +482,7 @@ impl ChordsEditor {
                     rows.qualities[step].as_deref(),
                     offset,
                     true,
-                )
+                );
             }
             SCALE_ROW => {
                 rows.scales[step] = stepped_choice(
@@ -490,7 +490,7 @@ impl ChordsEditor {
                     rows.scales[step].as_deref(),
                     offset,
                     true,
-                )
+                );
             }
             TENSION_ROW => {
                 let cycle: Vec<String> = TENSIONS
@@ -532,10 +532,11 @@ fn accidental_mark(accidental: Option<&str>) -> &'static str {
 
 /// The scale kind a named scale is, by its name in a file.
 fn scale_kind(app: &App, name: &str) -> Option<String> {
-    match app.document.get_setlist().get_item(
-        llamatron_model::schema::generated::file_format::Section::SCALES,
-        name,
-    ) {
+    match app
+        .document
+        .get_setlist()
+        .get_item(file_format::Section::SCALES, name)
+    {
         Some(Item::Scale(scale)) => scale.get_kind().as_str().map(str::to_string),
         _ => None,
     }

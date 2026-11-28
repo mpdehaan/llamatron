@@ -119,7 +119,7 @@ pub fn chord_tones(
     }
     let degree = degree as i64;
     let accidental = text(pattern, Row::ACCIDENTAL, step);
-    let root: Tone = (degree, octave, accidental.clone());
+    let root: Tone = (degree, octave, accidental);
     let omit = text(pattern, Row::OMIT, step);
     let omitted: &[&str] = omit
         .as_deref()

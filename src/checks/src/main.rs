@@ -102,7 +102,9 @@ const LIST_MACRO: &str = words::VEC;
 const MATCHES_MACRO: &str = words::MATCHES;
 
 /// A `matches!`'s tokens: the value, the pattern it is matched against, and the guard after `if`, if any.
-fn parse_matches(input: syn::parse::ParseStream) -> syn::Result<(Expr, syn::Pat, Option<Expr>)> {
+fn parse_matches(
+    input: syn::parse::ParseStream<'_>,
+) -> syn::Result<(Expr, syn::Pat, Option<Expr>)> {
     let value: Expr = input.parse()?;
     input.parse::<Token![,]>()?;
     let pattern = syn::Pat::parse_multi_with_leading_vert(input)?;

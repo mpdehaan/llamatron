@@ -84,7 +84,7 @@ pub fn run(path: Option<&Path>, launch: Launch) -> Result<(), String> {
         Some(opened) => crate::screens::set::open_page::offer_corrected(&mut tracker.app, opened),
         // A tracker playing on its own is never stopped by the warning's dialog.
         None if path.is_some() && !launch.opens_arrange() => {
-            crate::silent_instruments::warn_of_silent_instruments(&mut tracker.app)
+            crate::silent_instruments::warn_of_silent_instruments(&mut tracker.app);
         }
         None => {}
     }

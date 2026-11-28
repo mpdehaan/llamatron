@@ -21,3 +21,6 @@ rmpv = "1"
 llamatron-exporters = { path = "../exporters" }
 unicode-width = "0.2"
 crossterm = "0.28"
+
+[lints]
+workspace = true

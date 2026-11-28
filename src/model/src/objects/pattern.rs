@@ -163,7 +163,7 @@ impl Pattern {
                         errors::ERR_ROW_WRONG_LENGTH,
                         &[
                             (words::ROW, (*row).into()),
-                            (file_format::PatternSetting::STEPS, (steps as i64).into()),
+                            (PatternSetting::STEPS, (steps as i64).into()),
                             (file_format::StatementPart::VALUE, found.into()),
                         ],
                     )));
@@ -217,8 +217,7 @@ impl Pattern {
                 .and_then(|values| values.get(step))
                 .filter(|value| !value.is_null())
         };
-        at(file_format::Row::DEGREE).is_some()
-            || matches!(at(file_format::Row::GRAB), Some(Data::Bool(true)))
+        at(Row::DEGREE).is_some() || matches!(at(Row::GRAB), Some(Data::Bool(true)))
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
@@ -229,7 +228,7 @@ impl Pattern {
                 .filter(|value| !value.is_null())
         };
         self.has_sound(step)
-            || matches!(at(file_format::Row::TIE), Some(Data::Bool(true)))
+            || matches!(at(Row::TIE), Some(Data::Bool(true)))
             || CC_ROWS.iter().any(|row| at(row).is_some())
     }
 
@@ -268,82 +267,82 @@ impl Pattern {
 
 /// What a rest may still hold, which erasing a step's note leaves: its CC values, its slide and the draws' rows.
 const REST_ROWS: [&str; 44] = [
-    file_format::Row::CC1,
-    file_format::Row::CC2,
-    file_format::Row::CC3,
-    file_format::Row::CC4,
-    file_format::Row::SLIDE,
-    file_format::Row::AD_NOTE,
-    file_format::Row::BD_NOTE,
-    file_format::Row::CD_NOTE,
-    file_format::Row::DD_NOTE,
-    file_format::Row::ED_NOTE,
-    file_format::Row::FD_NOTE,
-    file_format::Row::GD_NOTE,
-    file_format::Row::HD_NOTE,
-    file_format::Row::AD_VELOCITY,
-    file_format::Row::BD_VELOCITY,
-    file_format::Row::CD_VELOCITY,
-    file_format::Row::DD_VELOCITY,
-    file_format::Row::ED_VELOCITY,
-    file_format::Row::FD_VELOCITY,
-    file_format::Row::GD_VELOCITY,
-    file_format::Row::HD_VELOCITY,
-    file_format::Row::AD_RESET,
-    file_format::Row::BD_RESET,
-    file_format::Row::CD_RESET,
-    file_format::Row::DD_RESET,
-    file_format::Row::ED_RESET,
-    file_format::Row::FD_RESET,
-    file_format::Row::GD_RESET,
-    file_format::Row::HD_RESET,
-    file_format::Row::STOP_C1,
-    file_format::Row::STOP_C2,
-    file_format::Row::STOP_C3,
-    file_format::Row::STOP_C4,
-    file_format::Row::STOP_C5,
-    file_format::Row::RESTART_C1,
-    file_format::Row::RESTART_C2,
-    file_format::Row::RESTART_C3,
-    file_format::Row::RESTART_C4,
-    file_format::Row::RESTART_C5,
-    file_format::Row::MUTE_C1,
-    file_format::Row::MUTE_C2,
-    file_format::Row::MUTE_C3,
-    file_format::Row::MUTE_C4,
-    file_format::Row::MUTE_C5,
+    Row::CC1,
+    Row::CC2,
+    Row::CC3,
+    Row::CC4,
+    Row::SLIDE,
+    Row::AD_NOTE,
+    Row::BD_NOTE,
+    Row::CD_NOTE,
+    Row::DD_NOTE,
+    Row::ED_NOTE,
+    Row::FD_NOTE,
+    Row::GD_NOTE,
+    Row::HD_NOTE,
+    Row::AD_VELOCITY,
+    Row::BD_VELOCITY,
+    Row::CD_VELOCITY,
+    Row::DD_VELOCITY,
+    Row::ED_VELOCITY,
+    Row::FD_VELOCITY,
+    Row::GD_VELOCITY,
+    Row::HD_VELOCITY,
+    Row::AD_RESET,
+    Row::BD_RESET,
+    Row::CD_RESET,
+    Row::DD_RESET,
+    Row::ED_RESET,
+    Row::FD_RESET,
+    Row::GD_RESET,
+    Row::HD_RESET,
+    Row::STOP_C1,
+    Row::STOP_C2,
+    Row::STOP_C3,
+    Row::STOP_C4,
+    Row::STOP_C5,
+    Row::RESTART_C1,
+    Row::RESTART_C2,
+    Row::RESTART_C3,
+    Row::RESTART_C4,
+    Row::RESTART_C5,
+    Row::MUTE_C1,
+    Row::MUTE_C2,
+    Row::MUTE_C3,
+    Row::MUTE_C4,
+    Row::MUTE_C5,
 ];
 /// The rows that mean something else in a drum pattern than in another, which making a pattern a drum pattern or not
 /// clears.
 const NOTE_ROWS: [&str; 18] = [
-    file_format::Row::DEGREE,
-    file_format::Row::ACCIDENTAL,
-    file_format::Row::CHORD,
-    file_format::Row::INVERSION,
-    file_format::Row::DOUBLE,
-    file_format::Row::OMIT,
-    file_format::Row::BASS,
-    file_format::Row::BASS_OCTAVE,
-    file_format::Row::TENSION,
-    file_format::Row::CHORD_SCALE,
-    file_format::Row::AD_NOTE,
-    file_format::Row::BD_NOTE,
-    file_format::Row::CD_NOTE,
-    file_format::Row::DD_NOTE,
-    file_format::Row::ED_NOTE,
-    file_format::Row::FD_NOTE,
-    file_format::Row::GD_NOTE,
-    file_format::Row::HD_NOTE,
+    Row::DEGREE,
+    Row::ACCIDENTAL,
+    Row::CHORD,
+    Row::INVERSION,
+    Row::DOUBLE,
+    Row::OMIT,
+    Row::BASS,
+    Row::BASS_OCTAVE,
+    Row::TENSION,
+    Row::CHORD_SCALE,
+    Row::AD_NOTE,
+    Row::BD_NOTE,
+    Row::CD_NOTE,
+    Row::DD_NOTE,
+    Row::ED_NOTE,
+    Row::FD_NOTE,
+    Row::GD_NOTE,
+    Row::HD_NOTE,
 ];
 const RESTART_ROWS: [&str; 5] = [
-    file_format::Row::RESTART_C1,
-    file_format::Row::RESTART_C2,
-    file_format::Row::RESTART_C3,
-    file_format::Row::RESTART_C4,
-    file_format::Row::RESTART_C5,
+    Row::RESTART_C1,
+    Row::RESTART_C2,
+    Row::RESTART_C3,
+    Row::RESTART_C4,
+    Row::RESTART_C5,
 ];
-const TIE: &str = file_format::Row::TIE;
-const VELOCITY: &str = file_format::Row::VELOCITY;
+const TIE: &str = Row::TIE;
+const VELOCITY: &str = Row::VELOCITY;
 
 /// A step's value as a step of its own may hold it: a list is a copy, so that two steps never share one.
 fn own_step_value(value: &Data) -> Data {
@@ -370,10 +369,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (step as i64).into()),
-                    (
-                        file_format::PatternSetting::STEPS,
-                        (self.steps as i64).into(),
-                    ),
+                    (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -447,10 +443,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (step as i64).into()),
-                    (
-                        file_format::PatternSetting::STEPS,
-                        (self.steps as i64).into(),
-                    ),
+                    (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -594,10 +587,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (at as i64).into()),
-                    (
-                        file_format::PatternSetting::STEPS,
-                        (self.steps as i64).into(),
-                    ),
+                    (PatternSetting::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -825,12 +815,12 @@ impl Pattern {
                 errors::ERR_RESTART_ON_FIRST_STEP.to_string(),
             ));
         }
-        let rows = crate::schema::generated::file_format::STATEMENT_ROWS
+        let rows = file_format::STATEMENT_ROWS
             .iter()
             .find(|(each, _)| *each == kind)
             .map(|(_, rows)| *rows)
             .unwrap_or(&[]);
-        let parts = crate::schema::generated::file_format::STATEMENT_PARTS;
+        let parts = file_format::STATEMENT_PARTS;
         for (row, part) in rows.iter().zip(parts) {
             let value = statement.and_then(|statement| statement.get(part)).cloned();
             let place = Self::place_of(row);

@@ -375,7 +375,7 @@ mod tests {
     /// FM does not fold harmonics back down; a note bent nowhere reads its own pitch's table.
     #[test]
     fn a_note_bent_up_reads_the_table_of_its_highest_pitch() {
-        let spec = rmpv::Value::Map(vec![(spec::TYPE.into(), spec::ACID.into())]);
+        let spec = Value::Map(vec![(spec::TYPE.into(), spec::ACID.into())]);
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();
         let (pitch, two_octaves) = (60.0, 24.0);

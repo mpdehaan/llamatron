@@ -984,7 +984,7 @@ impl<F: Form> Page for FieldPage<F> {
         } else if let Some(field) = self.cell_field(&shown).cloned() {
             match self.edit_of(&field, item) {
                 Some(Edit::Enter) if field.kind == Kind::Name => {
-                    self.rename_or_apply(app, field.id)
+                    self.rename_or_apply(app, field.id);
                 }
                 Some(_) if field.is_heading() => {
                     let label = field.label.clone();

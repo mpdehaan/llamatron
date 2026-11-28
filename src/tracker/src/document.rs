@@ -435,7 +435,7 @@ mod conversion_tests {
     /// opens with no note.
     #[test]
     fn an_older_file_opens_converted_and_unsaved() {
-        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let older = Document::open_corrected(&folder.join("older_version.yml"))
             .expect("the older set opens");
         assert!(

@@ -226,7 +226,7 @@ fn drift_choices(app: &App, setting: &str) -> Vec<String> {
         let names: Vec<String> = app
             .document
             .get_setlist()
-            .items(llamatron_model::schema::generated::file_format::Section::SCALES)
+            .items(file_format::Section::SCALES)
             .iter()
             .map(|(name, _)| name.clone())
             .collect();
@@ -1552,7 +1552,7 @@ impl Form for PluginEditor {
                 }
             }
             (None, Edit::Toggle(on)) if id == ENABLED => {
-                self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)))
+                self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)));
             }
             _ => {}
         }

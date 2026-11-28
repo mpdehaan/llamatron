@@ -24,7 +24,6 @@ use crate::schema::generated::settings::{
     Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
     SONG, TRACK,
 };
-use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{errors, messages, named, names};
@@ -50,7 +49,7 @@ impl Correction {
                 messages::MSG_CORRECTED_SEVERAL,
                 &[
                     (words::WHERE, place.into()),
-                    (file_format::FileLayout::NAME, name.into()),
+                    (FileLayout::NAME, name.into()),
                     (words::COUNT, (count as i64).into()),
                 ],
             );
@@ -60,7 +59,7 @@ impl Correction {
                 messages::MSG_CORRECTED_TO_DEFAULT,
                 &[
                     (words::WHERE, place.into()),
-                    (file_format::FileLayout::NAME, name.into()),
+                    (FileLayout::NAME, name.into()),
                     (words::FOUND, (&self.found).into()),
                 ],
             ),
@@ -68,7 +67,7 @@ impl Correction {
                 messages::MSG_CORRECTED,
                 &[
                     (words::WHERE, place.into()),
-                    (file_format::FileLayout::NAME, name.into()),
+                    (FileLayout::NAME, name.into()),
                     (words::FOUND, (&self.found).into()),
                     (words::USED, used.into()),
                 ],
@@ -102,7 +101,7 @@ pub fn corrected(data: &Data) -> (Data, Vec<Correction>) {
         });
     }
     each_named(&mut data, Section::SONGS, |name, song| {
-        correct_song(song, &placed(Section::SONGS, name), &mut corrections)
+        correct_song(song, &placed(Section::SONGS, name), &mut corrections);
     });
     (data, corrections)
 }
@@ -159,7 +158,7 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<Correction>)
             TRACK,
             &within(place, &placed(Section::TRACKS, name)),
             corrections,
-        )
+        );
     });
     each_named(song, Section::DRAWS, |name, draw| {
         correct_settings(
@@ -167,7 +166,7 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<Correction>)
             DRAW,
             &within(place, &placed(Section::DRAWS, name)),
             corrections,
-        )
+        );
     });
     let Data::Map(pairs) = song else { return };
     let Some((_, Data::List(scenes))) = pairs

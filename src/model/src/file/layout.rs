@@ -15,8 +15,8 @@ use llamatron_names::words;
 use llamatron_strings::errors;
 use llamatron_strings::named;
 
-pub const OBJECT_CHAINS: &str = file_format::Section::CHAINS;
-pub const OBJECT_SCENE_TRACKS: &str = file_format::Section::TRACKS;
+pub const OBJECT_CHAINS: &str = Section::CHAINS;
+pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
 pub const GENERATORS_WITHOUT_PLUGIN: &str = "generators without a plugin";
 
@@ -317,7 +317,7 @@ pub fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, LayoutError
             return Err(refusal(
                 section,
                 errors::ERR_NAMED_TWICE,
-                &[(file_format::FileLayout::NAME, (&name).into())],
+                &[(FileLayout::NAME, (&name).into())],
             ));
         }
         let own: Vec<(Data, Data)> = item
@@ -355,7 +355,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 FileLayout::GENERATORS,
                 errors::ERR_NO_SUCH_KIND,
                 &[
-                    (file_format::FileLayout::NAME, name.into()),
+                    (FileLayout::NAME, name.into()),
                     (words::KINDS, choices.join(", ").into()),
                     (file_format::StatementPart::VALUE, (&kind).into()),
                 ],
@@ -411,7 +411,7 @@ fn chain_of_file(
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_NO_GENERATOR_CALLED,
-                &[(file_format::FileLayout::NAME, (&step).into())],
+                &[(FileLayout::NAME, (&step).into())],
             ));
         };
         if kind.as_str() == Some(FileLayout::CHAIN) {
@@ -419,7 +419,7 @@ fn chain_of_file(
                 FileLayout::GENERATORS,
                 errors::ERR_CHAIN_IN_CHAIN,
                 &[
-                    (file_format::FileLayout::NAME, name.into()),
+                    (FileLayout::NAME, name.into()),
                     (words::STEP, (&step).into()),
                 ],
             ));
@@ -457,7 +457,7 @@ fn names_of(references: &Data) -> Result<Vec<Data>, LayoutError> {
     for reference in listed {
         match reference.as_map() {
             Some([(key, name)]) if key.as_str() == Some(FileLayout::NAME) => {
-                names.push(name.clone())
+                names.push(name.clone());
             }
             _ => return Err(refused()),
         }

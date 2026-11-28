@@ -285,7 +285,7 @@ impl Form for DrawsPage {
                     pairs,
                     DrawSetting::CONDITIONS_REDRAW,
                     on.then_some(Data::Bool(true)),
-                )
+                );
             }),
             (slot, edit) if slot >= FIRST_SLOT => {
                 let value = match edit {

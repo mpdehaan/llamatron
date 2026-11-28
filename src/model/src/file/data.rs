@@ -232,7 +232,7 @@ impl Builder {
     fn take(&mut self, event: Event) -> Result<(), String> {
         match event {
             Event::SequenceStart(anchor, _) => {
-                self.open.push((Data::List(Vec::new()), anchor, None))
+                self.open.push((Data::List(Vec::new()), anchor, None));
             }
             Event::MappingStart(anchor, _) => self.open.push((Data::Map(Vec::new()), anchor, None)),
             Event::SequenceEnd | Event::MappingEnd => {

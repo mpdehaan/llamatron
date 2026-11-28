@@ -48,7 +48,7 @@ const TEMPO_COARSE: i64 = 6;
 const TEMPO_FINE: i64 = 7;
 /// Playback starting, at the export's start, so that a built-in instrument's modulators run (the backend's PLAY_STARTED).
 const PLAY_STARTED: i64 = 8;
-const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
+const BUILT_IN: &str = TrackSetting::BUILT_IN;
 /// A 16-bit sample's most, and the level a normalized file peaks at, 1 dB below full scale.
 const HIGHEST_SAMPLE: f64 = 32767.0;
 const LOWEST_SAMPLE: f64 = -32768.0;
@@ -253,7 +253,7 @@ fn render_built_in(
     for (number, (spec, timed)) in tracks.iter().enumerate() {
         let number = Data::Whole(number as i128);
         let _ = to_renderer.send(message(vec![
-            Data::text(file_format::TrackSetting::INSTRUMENT),
+            Data::text(TrackSetting::INSTRUMENT),
             number.clone(),
             spec.clone(),
         ]));
@@ -401,7 +401,9 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
         .iter()
         .fold(0.0f64, |most, sample| most.max(sample.abs()));
     if loudest > 1.0 {
-        mix.iter_mut().for_each(|sample| *sample /= loudest);
+        for sample in mix.iter_mut() {
+            *sample /= loudest;
+        }
     }
     let whole: Vec<i16> = mix
         .iter()

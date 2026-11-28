@@ -277,7 +277,7 @@ fn reach(
         || -> Result<Reached, String> {
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
             let document = crate::document::Document::open(copy)?;
-            let mut tracker = crate::app::Tracker::new(document);
+            let mut tracker = Tracker::new(document);
             tracker.app.fluidsynth_installed = true;
             // The terminal draws after every key, and a page may settle its cursor as it draws, so the walk draws too.
             for key in path {
@@ -298,7 +298,7 @@ fn reach(
             ];
             let mut shown: Vec<(String, String)> = Vec::new();
             for item in tracker.offered_keys() {
-                let key = (item.label.clone(), item.what.clone());
+                let key = (item.label.clone(), item.what);
                 if !shown.contains(&key) {
                     shown.push(key);
                 }
@@ -327,7 +327,7 @@ fn reach(
 
 /// The keys to try where the tracker is now: each key of each binding the top page offers, or the first of a binding of many,
 /// and on a page, not a dialog, the keys that work everywhere.
-fn keys_to_press(tracker: &crate::app::Tracker) -> Vec<String> {
+fn keys_to_press(tracker: &Tracker) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     for item in tracker.offered_keys() {
         let pressed: Vec<&str> = if item.keys.len() <= KEYS_EACH_PRESSED {

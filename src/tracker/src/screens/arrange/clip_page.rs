@@ -302,7 +302,7 @@ impl ClipPage {
     /// Write one of the clip's settings, or take it out of the file with None.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         arrange_tabs::write_in_song(app, |song| {
-            song.set_clip_written(self.index, &self.track, setting, value)
+            song.set_clip_written(self.index, &self.track, setting, value);
         });
     }
 
@@ -372,7 +372,7 @@ impl ClipPage {
                 }
             }
             (LOOP, Edit::Toggle(on)) => {
-                self.write(app, ClipSlotSetting::LOOP, on.then_some(Data::Bool(true)))
+                self.write(app, ClipSlotSetting::LOOP, on.then_some(Data::Bool(true)));
             }
             (FOLLOW_ACTION, Edit::Choice(chosen)) => self.write(
                 app,
@@ -473,16 +473,16 @@ impl ClipPage {
                     let shown = circle.join(marks::MSG_CIRCLE_ARROW);
                     let lines = vec![
                         named(
-                            llamatron_strings::errors::ERR_GRAB_CIRCLE,
+                            errors::ERR_GRAB_CIRCLE,
                             &[
                                 (fill::TRACK, chosen.as_str().into()),
                                 (fill::CIRCLE, shown.as_str().into()),
                             ],
                         ),
-                        llamatron_strings::errors::ERR_REMOVE_OTHER_GRAB.to_string(),
+                        errors::ERR_REMOVE_OTHER_GRAB.to_string(),
                     ];
                     let dialog = crate::screens::dialogs::MessageDialog::new(
-                        llamatron_strings::errors::ERR_CIRCULAR_GRAB_TITLE,
+                        errors::ERR_CIRCULAR_GRAB_TITLE,
                         lines,
                     );
                     app.show_page(Box::new(dialog));
@@ -783,7 +783,7 @@ impl Form for ClipPage {
         let store = Box::new(move |app: &mut App, new: &str| {
             let value = Some(Data::text(new));
             arrange_tabs::write_in_song(app, |song| {
-                song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone())
+                song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone());
             });
         });
         crate::screens::rename::ask_song_name(
@@ -797,11 +797,7 @@ impl Form for ClipPage {
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        crate::page::follow_name(
-            &mut self.track,
-            llamatron_model::schema::generated::file_format::Section::TRACKS,
-            renames,
-        );
+        crate::page::follow_name(&mut self.track, Section::TRACKS, renames);
     }
 
     /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
@@ -1127,9 +1123,7 @@ mod tests {
 
     fn clip_name(tracker: &Tracker) -> Option<String> {
         let song = tracker.app.document.song();
-        let clip = song.scenes()[0]
-            .get_clip_slot(llamatron_names::words::LEAD)
-            .expect("the clip");
+        let clip = song.scenes()[0].get_clip_slot(words::LEAD)?;
         clip.get_written(ClipSlotSetting::NAME)
             .and_then(Data::as_str)
             .map(str::to_string)
@@ -1142,7 +1136,7 @@ mod tests {
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
             0,
-            llamatron_names::words::LEAD.to_string(),
+            words::LEAD.to_string(),
         ))));
         tracker.settle();
         assert!(
@@ -1160,14 +1154,11 @@ mod tests {
         for _ in shown.chars() {
             tracker.press(first_key(&PromptKeys::ERASE));
         }
-        for character in llamatron_names::words::HOOK.chars() {
+        for character in words::HOOK.chars() {
             tracker.press(&character.to_string());
         }
         tracker.press(first_key(&PromptKeys::DONE));
-        assert_eq!(
-            clip_name(&tracker),
-            Some(llamatron_names::words::HOOK.to_string())
-        );
+        assert_eq!(clip_name(&tracker), Some(words::HOOK.to_string()));
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(clip_name(&tracker), None);
     }
@@ -1188,7 +1179,7 @@ mod tests {
     #[test]
     fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
         let mut tracker = grab_into_a_circle();
-        let page = ClipPage::new(0, llamatron_names::words::LEAD.to_string());
+        let page = ClipPage::new(0, words::LEAD.to_string());
         let pages = tracker.depth();
         page.write_edit(
             &mut tracker.app,
@@ -1209,14 +1200,14 @@ mod tests {
         .join(marks::MSG_CIRCLE_ARROW);
         assert!(screen
             .iter()
-            .any(|line| line.contains(llamatron_strings::errors::ERR_CIRCULAR_GRAB_TITLE)));
+            .any(|line| line.contains(errors::ERR_CIRCULAR_GRAB_TITLE)));
         assert!(
             screen.iter().any(|line| line.contains(&circle)),
             "the circle shown: {screen:#?}"
         );
         let song = tracker.app.document.song();
         let lead = song.scenes()[0]
-            .get_clip_slot(llamatron_names::words::LEAD)
+            .get_clip_slot(words::LEAD)
             .expect("the lead's clip");
         assert_eq!(lead.get_written(ClipSlotSetting::GRAB_TRACK), None);
     }
@@ -1230,7 +1221,7 @@ mod tests {
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.app.show_page(Box::new(FieldPage::new(ClipPage::new(
             0,
-            llamatron_names::words::LEAD.to_string(),
+            words::LEAD.to_string(),
         ))));
         tracker.settle();
         tracker
@@ -1239,7 +1230,7 @@ mod tests {
     /// The patterns the clip's list holds, in order.
     fn clip_patterns(tracker: &Tracker) -> Vec<String> {
         tracker.app.document.song().scenes()[0]
-            .get_clip_slot(llamatron_names::words::LEAD)
+            .get_clip_slot(words::LEAD)
             .expect("the clip")
             .get_pattern_names()
     }
@@ -1277,16 +1268,13 @@ mod tests {
     #[test]
     fn bksp_takes_a_pattern_out_and_keeps_the_last() {
         let mut tracker = clip_of_two_patterns();
-        go_to(&mut tracker, &[llamatron_names::words::HOOK]);
+        go_to(&mut tracker, &[words::HOOK]);
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
         go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, spec::TUNE]);
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
-        assert_eq!(
-            tracker.app.status.text(),
-            llamatron_strings::errors::ERR_CLIP_NEEDS_A_PATTERN
-        );
+        assert_eq!(tracker.app.status.text(), errors::ERR_CLIP_NEEDS_A_PATTERN);
     }
 
     /// M picks a pattern up, Down carries it after the next, the cursor going with it, ENTER drops it, and one undo puts
@@ -1298,19 +1286,13 @@ mod tests {
         tracker.press(first_key(&Keys::MOVE_PATTERN));
         tracker.press(llamatron_names::keys::DOWN);
         tracker.press(first_key(&Keys::DROP));
-        assert_eq!(
-            clip_patterns(&tracker),
-            [llamatron_names::words::HOOK, spec::TUNE]
-        );
+        assert_eq!(clip_patterns(&tracker), [words::HOOK, spec::TUNE]);
         assert!(
             cursor_line(&tracker).contains(spec::TUNE),
             "the cursor goes with the pattern"
         );
         tracker.press(first_key(&crate::keybindings::Page::UNDO));
-        assert_eq!(
-            clip_patterns(&tracker),
-            [spec::TUNE, llamatron_names::words::HOOK]
-        );
+        assert_eq!(clip_patterns(&tracker), [spec::TUNE, words::HOOK]);
     }
 
     /// A asks whether to add an existing pattern or a new one: the existing ones offered are of the clip's kind, and a
@@ -1329,9 +1311,7 @@ mod tests {
             screen
                 .iter()
                 .any(|line| line.contains(file_format::SectionKind::BRIDGE))
-                && !screen
-                    .iter()
-                    .any(|line| line.contains(llamatron_names::words::BEAT)),
+                && !screen.iter().any(|line| line.contains(words::BEAT)),
             "{screen:#?}"
         );
         for letter in file_format::SectionKind::BRIDGE.chars() {
@@ -1340,18 +1320,14 @@ mod tests {
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
         assert_eq!(
             clip_patterns(&tracker),
-            [
-                spec::TUNE,
-                llamatron_names::words::HOOK,
-                file_format::SectionKind::BRIDGE
-            ]
+            [spec::TUNE, words::HOOK, file_format::SectionKind::BRIDGE]
         );
         tracker.press(first_key(&Keys::ADD_PATTERN));
         tracker.press(llamatron_names::keys::DOWN);
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
         tracker.press(first_key(&PromptKeys::DONE));
         let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
-        assert!(added.starts_with(llamatron_names::words::LEAD), "{added}");
+        assert!(added.starts_with(words::LEAD), "{added}");
         assert!(tracker
             .app
             .document
@@ -1364,7 +1340,7 @@ mod tests {
     #[test]
     fn grab_track_with_no_other_track_says_to_add_one() {
         let mut tracker = clip_of_two_patterns();
-        let page = ClipPage::new(0, llamatron_names::words::LEAD.to_string());
+        let page = ClipPage::new(0, words::LEAD.to_string());
         page.write_edit(&mut tracker.app, GRAB_TRACK, &Edit::Enter);
         tracker.settle();
         let screen: Vec<String> = tracker
@@ -1375,7 +1351,7 @@ mod tests {
         assert!(
             screen
                 .iter()
-                .any(|line| line.contains(llamatron_strings::errors::ERR_NO_OTHER_TRACKS_TITLE)),
+                .any(|line| line.contains(errors::ERR_NO_OTHER_TRACKS_TITLE)),
             "{screen:#?}"
         );
     }

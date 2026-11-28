@@ -312,7 +312,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                     track_name = Some(
                         text.trim_matches(|character| " \t:".contains(character))
                             .to_string(),
-                    )
+                    );
                 }
                 Message::Tempo(tempo) => tempos.push(Change { time, value: tempo }),
                 Message::TimeSignature(beats, unit) => time_signatures.push(Change {

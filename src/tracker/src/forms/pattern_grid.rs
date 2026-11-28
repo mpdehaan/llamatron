@@ -58,7 +58,7 @@ pub struct Rule {
 }
 
 pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
-    use RuleKind::*;
+    use RuleKind::{Bottom, Closing, Heading, Inner, Opening, Plain, Top};
     let (left, tee, beat_tee, right, character, boxed_tee, boxed_right) = match rule.kind {
         Top => (
             Box::TOP_LEFT,

@@ -55,14 +55,14 @@ fn arguments() -> Arguments {
                 found.block = given
                     .next()
                     .and_then(|value| value.parse().ok())
-                    .unwrap_or(DEFAULT_BLOCK)
+                    .unwrap_or(DEFAULT_BLOCK);
             }
             "--device" => found.device = given.next(),
             "--rate" => {
                 found.rate = given
                     .next()
                     .and_then(|value| value.parse().ok())
-                    .unwrap_or(DEFAULT_RATE)
+                    .unwrap_or(DEFAULT_RATE);
             }
             other => eprintln!("llamatron-backend: an argument it does not know: {other}"),
         }

@@ -339,10 +339,10 @@ impl PatternsPage {
         );
         match crate::screens::listening::pattern_listen_key(app, name) {
             Some(crate::screens::listening::ListenKey::Listen) => {
-                keys.push(self.bind(&Keys::LISTEN))
+                keys.push(self.bind(&Keys::LISTEN));
             }
             Some(crate::screens::listening::ListenKey::Stop) => {
-                keys.push(self.bind(&Keys::STOP_LISTENING))
+                keys.push(self.bind(&Keys::STOP_LISTENING));
             }
             None => {}
         }

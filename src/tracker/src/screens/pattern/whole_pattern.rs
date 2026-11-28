@@ -59,43 +59,43 @@ pub struct Place {
 
 /// The Munge dialog's choices, each its place in MSG_MUNGE_CHOICES.
 mod munge {
-    pub const REVERSE_AFTER: usize = 0;
-    pub const REVERSE_BEFORE: usize = 1;
-    pub const REVERSE: usize = 2;
-    pub const PIVOT: usize = 3;
-    pub const RANDOMIZE: usize = 4;
-    pub const COPY_BEFORE_TO_END: usize = 5;
-    pub const COPY_AFTER_TO_END: usize = 6;
-    pub const COPY_BEFORE_TO_START: usize = 7;
-    pub const COPY_AFTER_TO_START: usize = 8;
-    pub const RANDOMIZE_AFTER: usize = 9;
-    pub const RANDOMIZE_BEFORE: usize = 10;
-    pub const CLEAR_ALL_BUT_PITCH: usize = 11;
-    pub const CLEAR_STATEMENTS: usize = 12;
-    pub const ROLL_LEFT: usize = 13;
-    pub const ROLL_RIGHT: usize = 14;
-    pub const CLEAR_CHORDS: usize = 15;
-    pub const MIRROR: usize = 16;
-    pub const INTERLEAVE: usize = 17;
-    pub const SMOOTH_CCS: usize = 18;
-    pub const SMOOTH_VELOCITY: usize = 19;
-    pub const SPLICE: usize = 20;
-    pub const SPLICE_BEFORE: usize = 21;
-    pub const SPLIT: usize = 22;
-    pub const SPLICE_AT_CURSOR: usize = 23;
-    pub const ROLL_LEFT_AT_CURSOR: usize = 24;
-    pub const ROLL_RIGHT_AT_CURSOR: usize = 25;
-    pub const JOIN_NOTES: usize = 26;
-    pub const DIVIDE_NOTES: usize = 27;
-    pub const RANDOMIZE_RHYTHM: usize = 28;
-    pub const RANDOMIZE_PITCHES: usize = 29;
-    pub const REVERSE_PITCHES: usize = 30;
-    pub const CLEAR_EVERY: usize = 31;
-    pub const CROP: usize = 32;
-    pub const HUMANIZE_VELOCITY: usize = 33;
-    pub const INVERT_MELODY: usize = 34;
-    pub const VOICE_LEADING: usize = 35;
-    pub const VOICE_LEADING_OCTAVES: usize = 36;
+    pub(super) const REVERSE_AFTER: usize = 0;
+    pub(super) const REVERSE_BEFORE: usize = 1;
+    pub(super) const REVERSE: usize = 2;
+    pub(super) const PIVOT: usize = 3;
+    pub(super) const RANDOMIZE: usize = 4;
+    pub(super) const COPY_BEFORE_TO_END: usize = 5;
+    pub(super) const COPY_AFTER_TO_END: usize = 6;
+    pub(super) const COPY_BEFORE_TO_START: usize = 7;
+    pub(super) const COPY_AFTER_TO_START: usize = 8;
+    pub(super) const RANDOMIZE_AFTER: usize = 9;
+    pub(super) const RANDOMIZE_BEFORE: usize = 10;
+    pub(super) const CLEAR_ALL_BUT_PITCH: usize = 11;
+    pub(super) const CLEAR_STATEMENTS: usize = 12;
+    pub(super) const ROLL_LEFT: usize = 13;
+    pub(super) const ROLL_RIGHT: usize = 14;
+    pub(super) const CLEAR_CHORDS: usize = 15;
+    pub(super) const MIRROR: usize = 16;
+    pub(super) const INTERLEAVE: usize = 17;
+    pub(super) const SMOOTH_CCS: usize = 18;
+    pub(super) const SMOOTH_VELOCITY: usize = 19;
+    pub(super) const SPLICE: usize = 20;
+    pub(super) const SPLICE_BEFORE: usize = 21;
+    pub(super) const SPLIT: usize = 22;
+    pub(super) const SPLICE_AT_CURSOR: usize = 23;
+    pub(super) const ROLL_LEFT_AT_CURSOR: usize = 24;
+    pub(super) const ROLL_RIGHT_AT_CURSOR: usize = 25;
+    pub(super) const JOIN_NOTES: usize = 26;
+    pub(super) const DIVIDE_NOTES: usize = 27;
+    pub(super) const RANDOMIZE_RHYTHM: usize = 28;
+    pub(super) const RANDOMIZE_PITCHES: usize = 29;
+    pub(super) const REVERSE_PITCHES: usize = 30;
+    pub(super) const CLEAR_EVERY: usize = 31;
+    pub(super) const CROP: usize = 32;
+    pub(super) const HUMANIZE_VELOCITY: usize = 33;
+    pub(super) const INVERT_MELODY: usize = 34;
+    pub(super) const VOICE_LEADING: usize = 35;
+    pub(super) const VOICE_LEADING_OCTAVES: usize = 36;
 }
 
 /// The heading each munge is listed under.
@@ -292,7 +292,7 @@ pub fn ask_steps(app: &mut App, place: &Place) {
                     pattern
                         .set_steps(steps as i128)
                         .map_err(|problem| problem.message)
-                })
+                });
             };
             if lost > 0 {
                 confirm(
@@ -736,7 +736,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
             app.cursor_to(&moved.to_string());
         }
         RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < FEWEST_STEPS => {
-            app.refuse(errors::ERR_ONE_STEP)
+            app.refuse(errors::ERR_ONE_STEP);
         }
         RANDOMIZE => munged(app, name, |pattern| {
             at_random(|random| pattern.shuffle(random))
@@ -748,7 +748,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
             at_random(|random| pattern.shuffle_through(step, random))
         }),
         COPY_BEFORE_TO_END | COPY_AFTER_TO_END | COPY_BEFORE_TO_START | COPY_AFTER_TO_START => {
-            copy_steps(app, place, choice)
+            copy_steps(app, place, choice);
         }
         INVERT_MELODY => invert_melody(app, place),
         VOICE_LEADING | VOICE_LEADING_OCTAVES => lead_voices(app, place, choice),
@@ -794,7 +794,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         MIRROR => munged(app, name, Pattern::mirror),
         SPLIT => ask_split(app, place),
         INTERLEAVE | SPLICE | SPLICE_BEFORE | SPLICE_AT_CURSOR => {
-            pick_other_pattern(app, place, choice)
+            pick_other_pattern(app, place, choice);
         }
         CLEAR_ALL_BUT_PITCH => munged(app, name, |pattern| {
             pattern.clear_all_but_pitch();

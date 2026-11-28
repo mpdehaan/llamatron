@@ -22,12 +22,12 @@ use llamatron_strings::{errors, named, names};
 /// The cells of a new groove: one bar of sixteenths.
 const NEW_GROOVE_CELLS: usize = 16;
 
-pub const TRACKS: &str = file_format::Section::TRACKS;
-const SONGS: &str = file_format::Section::SONGS;
-const GROOVES: &str = file_format::Section::GROOVES;
-const INSTRUMENTS: &str = file_format::Section::INSTRUMENTS;
-const CHAINS: &str = file_format::Section::CHAINS;
-const PATTERNS: &str = file_format::Section::PATTERNS;
+pub const TRACKS: &str = Section::TRACKS;
+const SONGS: &str = Section::SONGS;
+const GROOVES: &str = Section::GROOVES;
+const INSTRUMENTS: &str = Section::INSTRUMENTS;
+const CHAINS: &str = Section::CHAINS;
+const PATTERNS: &str = Section::PATTERNS;
 const GROUP: &str = file_format::PatternSetting::GROUP;
 /// The cell length a factory groove's copy leaves out, its sixteenths.
 const SIXTEENTHS: (i128, i128) = (1, 16);
@@ -142,9 +142,9 @@ impl Document {
             .get(index)
             .and_then(|scene| scene.get_written(file_format::FileLayout::NAME))
             .and_then(Data::as_str)
-            .unwrap_or(llamatron_strings::names::MSG_SCENE_WITHOUT_A_NAME)
+            .unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME)
             .to_string();
-        let new = llamatron_model::objects::naming::copy_name(&name, &taken);
+        let new = copy_name(&name, &taken);
         self.edit_data(|data| edits::copied_scene(data, &song, index, &new))
     }
 
@@ -588,7 +588,7 @@ impl Document {
         drum_instrument: Data,
     ) -> Result<(), String> {
         use llamatron_model::schema::generated::file_format::TrackSetting;
-        let scale = self.names_of(file_format::Section::SCALES).first().cloned();
+        let scale = self.names_of(Section::SCALES).first().cloned();
         let mut song = vec![(
             Data::text(file_format::SongSetting::TEMPO),
             Data::Whole(DEFAULT_TEMPO as i128),
@@ -627,10 +627,7 @@ impl Document {
             names::MSG_NEW_SCENE_NAME,
             &[(fill::NUMBER, FIRST_NUMBER.into())],
         );
-        song.push((
-            Data::text(file_format::Section::DRAWS),
-            Data::Map(Vec::new()),
-        ));
+        song.push((Data::text(Section::DRAWS), Data::Map(Vec::new())));
         song.push((
             Data::text(TRACKS),
             Data::Map(vec![
@@ -639,7 +636,7 @@ impl Document {
             ]),
         ));
         song.push((
-            Data::text(file_format::Section::SCENES),
+            Data::text(Section::SCENES),
             Data::List(vec![Data::Map(vec![(
                 Data::text(file_format::FileLayout::NAME),
                 Data::text(&scene),
@@ -683,7 +680,7 @@ impl Document {
                 Data::text(NEW_SCALE_KIND),
             ),
         ]);
-        self.edit_data(|data| with_item(data, file_format::Section::SCALES, name, scale))
+        self.edit_data(|data| with_item(data, Section::SCALES, name, scale))
     }
 
     /// Add a straight groove of one bar of sixteenths under a name.

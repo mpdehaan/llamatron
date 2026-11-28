@@ -1307,10 +1307,10 @@ impl Page for SoundDialog {
             match key {
                 llamatron_names::keys::LEFT => self.flyout = None,
                 llamatron_names::keys::UP => {
-                    self.flyout_place = self.flyout_place.saturating_sub(1)
+                    self.flyout_place = self.flyout_place.saturating_sub(1);
                 }
                 llamatron_names::keys::DOWN => {
-                    self.flyout_place = (self.flyout_place + 1).min(count.saturating_sub(1))
+                    self.flyout_place = (self.flyout_place + 1).min(count.saturating_sub(1));
                 }
                 _ => {}
             }

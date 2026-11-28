@@ -245,9 +245,7 @@ impl Patch {
             if let Some(filter) = modular.filter.as_mut() {
                 filter.ladder.unit = crate::filters::ladder::LadderUnit::seeded(number as u64 + 1);
             }
-            if let crate::oscillators::OscillatorPart::Asheville(asheville) =
-                &mut modular.oscillator
-            {
+            if let OscillatorPart::Asheville(asheville) = &mut modular.oscillator {
                 asheville.seed(number as u64 + 1);
             }
         }
@@ -257,7 +255,7 @@ impl Patch {
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
-        let sound = if word(oscillators, spec::TYPE, spec::BASIC) == crate::oscillators::DRUM {
+        let sound = if word(oscillators, spec::TYPE, spec::BASIC) == oscillators::DRUM {
             let choke = field(oscillators, spec::CHOKE)
                 .and_then(crate::protocol::values::as_number)
                 .map(|group| group as i64);
@@ -274,7 +272,7 @@ impl Patch {
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.
         let voices_read = match &sound {
             Sound::Modular(modular) => modular.snail_reads.clone(),
-            _ => Vec::new(),
+            Sound::Drum(_) => Vec::new(),
         };
         Patch {
             sound,
@@ -327,7 +325,7 @@ impl Patch {
         if self.lfos.is_on() {
             let noted = match &self.sound {
                 Sound::Modular(modular) => modular.noted_weights,
-                _ => [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
+                Sound::Drum(_) => [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
             };
             self.lfos.advance(frames, &self.controls, &noted);
         }
@@ -630,10 +628,10 @@ impl Patch {
                     modular.shared_resonance[offset + place] = moved.resonance;
                 }
             }
-            let moved_amp = if moved.amp != 0.0 {
-                (1.0 + moved.amp).clamp(0.0, MOST_AMP)
-            } else {
+            let moved_amp = if moved.amp == 0.0 {
                 1.0
+            } else {
+                (1.0 + moved.amp).clamp(0.0, MOST_AMP)
             };
             let out = match &modular.gates[AMP_GATE] {
                 Some(gate) => {

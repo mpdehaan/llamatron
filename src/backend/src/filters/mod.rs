@@ -340,10 +340,10 @@ impl FilterPart {
     /// A sample pushed through Drive's curve, kept at full scale; untouched without Drive.
     #[inline]
     fn driven(&self, state: &mut FilterState, input: f64) -> f64 {
-        if self.push != 1.0 {
-            state.drive_curve.process(input * self.push) / self.push.tanh()
-        } else {
+        if self.push == 1.0 {
             input
+        } else {
+            state.drive_curve.process(input * self.push) / self.push.tanh()
         }
     }
 

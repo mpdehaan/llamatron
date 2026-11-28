@@ -59,7 +59,7 @@ pub struct PythonRandom {
 
 impl PythonRandom {
     /// A generator seeded as `random.Random(seed)` seeds one.
-    pub fn new(seed: Seed) -> PythonRandom {
+    pub fn new(seed: Seed<'_>) -> PythonRandom {
         let key = match seed {
             Seed::Whole(value) => words_of_whole(value.unsigned_abs()),
             Seed::Text(text) => {

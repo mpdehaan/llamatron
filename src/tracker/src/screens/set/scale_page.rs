@@ -121,16 +121,12 @@ impl Form for ScalePage {
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = llamatron_model::schema::generated::file_format::Section::SCALES;
+        let section = Section::SCALES;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(
-            app,
-            llamatron_model::schema::generated::file_format::Section::SCALES,
-            &self.name,
-        )
+        crate::page::named_exists(app, Section::SCALES, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -272,7 +268,7 @@ impl Form for ScalePage {
             let moved = crate::forms::nodes::stepped(&names, &root, offset);
             set_root(app, &moved);
         } else if id == KIND {
-            let kinds = llamatron_model::values::scale::ScaleType::file_names();
+            let kinds = ScaleType::file_names();
             let moved = crate::forms::nodes::stepped(&kinds, &kind, offset);
             set_kind(app, &moved);
         }

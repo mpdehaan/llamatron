@@ -160,7 +160,7 @@ impl Pattern {
 
     /// The octave of the pattern's first step with one, or None.
     pub fn get_first_octave(&self) -> Option<i64> {
-        self.row(crate::schema::generated::file_format::Row::OCTAVE)?
+        self.row(file_format::Row::OCTAVE)?
             .iter()
             .find_map(|octave| octave.as_whole())
             .map(|octave| octave as i64)
@@ -453,10 +453,7 @@ mod tests {
     fn piano(pan: Option<i64>) -> Instrument {
         let (name, device) = ("piano", "FluidSynth");
         let mut pairs = vec![
-            (
-                Data::text(crate::schema::generated::file_format::FileLayout::NAME),
-                Data::text(name),
-            ),
+            (Data::text(file_format::FileLayout::NAME), Data::text(name)),
             (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
         ];
         if let Some(pan) = pan {

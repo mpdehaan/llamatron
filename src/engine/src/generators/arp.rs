@@ -175,7 +175,7 @@ impl Arp {
                         note.length.unwrap_or(Rational::ZERO),
                         random,
                         scale,
-                    )?)
+                    )?);
                 }
                 other => result.push(other.clone()),
             }

@@ -228,7 +228,7 @@ impl Default for Rational {
 
 impl fmt::Display for Rational {
     /// The way a song file writes a length: a whole number, or 5/16.
-    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.denominator == 1 {
             write!(formatter, "{}", self.numerator)
         } else {

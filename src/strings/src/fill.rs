@@ -158,7 +158,7 @@ pub fn named(template: &str, named: &[(&str, Value)]) -> String {
 }
 
 /// The text of one field up to its closing brace, nested braces of a width included.
-fn read_field(characters: &mut std::iter::Peekable<std::str::Chars>) -> String {
+fn read_field(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
     let mut field = String::new();
     let mut depth = 0;
     for character in characters.by_ref() {

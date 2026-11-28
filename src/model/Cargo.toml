@@ -14,3 +14,6 @@ llamatron-names = { path = "../names" }
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
 yaml-rust2 = "0.10"
+
+[lints]
+workspace = true

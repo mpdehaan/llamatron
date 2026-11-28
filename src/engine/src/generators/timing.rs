@@ -124,7 +124,7 @@ impl TimingGenerator {
             for (place, sound) in sounds.iter().enumerate() {
                 match sound {
                     Sound::Note(note) if row.is_on(now, self.offset) => {
-                        result.extend(changed(note, change, &sounds[place + 1..]))
+                        result.extend(changed(note, change, &sounds[place + 1..]));
                     }
                     other => result.push(other.clone()),
                 }

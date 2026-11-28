@@ -24,3 +24,52 @@ opt-level = 3
 [profile.dev.package.rustfft]
 opt-level = 3
 
+# The lints the commit check holds (.claude/rules/STYLE.md and RUST.md); its
+# `-D warnings` makes each `warn` a failure. Thresholds are in clippy.toml, for
+# the shape lints that come next: too_many_lines, excessive_nesting,
+# expect_used, allow_attributes(_without_reason) and needless_pass_by_value,
+# each turned on as the code is brought to it.
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_lifetimes = "warn"
+redundant_lifetimes = "warn"
+elided_lifetimes_in_paths = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+# No unwrap outside tests; an expect only at a start-up check that says why.
+unwrap_used = "warn"
+unwrap_in_result = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+exit = "warn"
+# Every unsafe block says why it is sound.
+undocumented_unsafe_blocks = "warn"
+# Every render the same: no loop in a hash map's order.
+iter_over_hash_type = "warn"
+# A folder a module, its mod.rs naming its parts.
+self_named_module_files = "warn"
+# Short, shallow, top to bottom.
+fn_params_excessive_bools = "warn"
+items_after_statements = "warn"
+redundant_else = "warn"
+needless_continue = "warn"
+manual_let_else = "warn"
+if_not_else = "warn"
+needless_for_each = "warn"
+semicolon_if_nothing_returned = "warn"
+# Explicit about what a function does with what it is given.
+redundant_clone = "warn"
+# Names.
+struct_field_names = "warn"
+enum_glob_use = "warn"
+match_wildcard_for_single_variants = "warn"
+# Default lints that push toward clever code: an index loop over several
+# buffers and a named value returned read more plainly.
+needless_range_loop = "allow"
+let_and_return = "allow"

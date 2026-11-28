@@ -19,7 +19,6 @@ use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{GrooveSetting, Section};
-use llamatron_names::file_format;
 use llamatron_strings::{labels, marks, names};
 
 /// How many cells a new groove has: one bar of straight 16ths.
@@ -150,7 +149,7 @@ impl Listing for GroovesPage {
 
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
-            section: file_format::Section::GROOVES,
+            section: Section::GROOVES,
             rename_prompt: llamatron_strings::messages::MSG_RENAME_GROOVE_PROMPT,
             what: llamatron_strings::legends::MSG_GROOVE_WHAT,
         })
@@ -170,7 +169,7 @@ impl Listing for GroovesPage {
                 Groove::from_data(&Data::Map(vec![(Data::text(GrooveSetting::CELLS), cells)]))
                     .expect("a straight groove reads");
             app.document.change_set(|setlist| {
-                setlist.add_item(Section::GROOVES, &name, Item::Groove(groove))
+                setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
             });
             app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
                 name: name.clone(),

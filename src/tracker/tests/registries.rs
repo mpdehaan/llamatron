@@ -60,6 +60,10 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
         envelope if envelope.starts_with(scenario::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
         }
+        #[expect(
+            clippy::panic,
+            reason = "a part the test knows no registry of is the test's own failure"
+        )]
         other => panic!("the part {other} has no registry these tests know of"),
     }
 }

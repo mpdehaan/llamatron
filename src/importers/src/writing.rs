@@ -344,7 +344,7 @@ impl SongWriter<'_> {
             .zip(self.voices)
             .map(|(track, voice)| (text(track), self.track_data(voice)))
             .collect();
-        song.push((file_format::Section::TRACKS, Data::Map(tracks)));
+        song.push((Section::TRACKS, Data::Map(tracks)));
         let scenes = self
             .cut
             .scenes
@@ -360,7 +360,7 @@ impl SongWriter<'_> {
                 )
             })
             .collect();
-        song.push((file_format::Section::SCENES, Data::List(scenes)));
+        song.push((Section::SCENES, Data::List(scenes)));
         let song_names: Vec<&str> = self.setlist.song_names();
         let song_name = if song_names
             .iter()
@@ -594,7 +594,7 @@ impl SongWriter<'_> {
                 .collect();
             let mut clip_data = if names.len() > 1 {
                 vec![(
-                    file_format::Section::PATTERNS,
+                    Section::PATTERNS,
                     Data::List(names.iter().map(|name| text(name)).collect()),
                 )]
             } else {
@@ -612,7 +612,7 @@ impl SongWriter<'_> {
                 None => clips.push((track, map(clip_data))),
             }
         }
-        data.push((file_format::Section::TRACKS, Data::Map(clips)));
+        data.push((Section::TRACKS, Data::Map(clips)));
         map(data)
     }
 

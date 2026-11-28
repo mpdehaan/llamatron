@@ -21,7 +21,6 @@ use crate::text::Text;
 use crate::themes::{self, Color};
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::generated::file_format::Section;
-use llamatron_names::file_format;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
@@ -52,7 +51,7 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     words::PHRASINGS,
     words::SHAPES,
     words::TIMINGS,
-    file_format::Section::CHAINS,
+    Section::CHAINS,
 ];
 
 type Grid = [[&'static Binding; GRID_COLUMNS]; GRID_ROWS];
@@ -230,9 +229,7 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::DRAWS) {
-            let page = crate::screens::field_page::FieldPage::new(
-                crate::screens::set::draws_page::DrawsPage,
-            );
+            let page = FieldPage::new(crate::screens::set::draws_page::DrawsPage);
             app.show_page(std::boxed::Box::new(page));
             return;
         }

@@ -87,7 +87,7 @@ fn export_chosen(app: &mut App, kind: &'static str) {
         let lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
         let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false)
             .then(Box::new(move |app: &mut App, _: &Answer| {
-                export_as(app, kind)
+                export_as(app, kind);
             }));
         app.show_page(Box::new(question));
     }
@@ -127,11 +127,8 @@ fn write_export(app: &mut App, kind: &'static str) {
     match exported(app, kind) {
         Ok(path) => {
             let words = [
-                (llamatron_names::fill::NAME, label_of(kind).into()),
-                (
-                    llamatron_names::fill::PATH,
-                    path.display().to_string().as_str().into(),
-                ),
+                (fill::NAME, label_of(kind).into()),
+                (fill::PATH, path.display().to_string().as_str().into()),
             ];
             app.say(&named(messages::MSG_EXPORTED, &words));
         }
