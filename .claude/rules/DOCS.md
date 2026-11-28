@@ -79,4 +79,9 @@ them, the screenshots or the website.
   `output/web_docs/`, which git ignores), then the push of `main`, then `internal_tools/publish_docs.sh`, which pushes the built
   site as the whole of the `gh-pages` branch that GitHub Pages serves, and refuses while `main` holds unpushed commits. A
   rebuild request runs `internal_tools/rebuild_docs.sh` alone. The built website is never committed to `main` (the user's rule).
+- The screenshots are a regression check Claude reads, never a prompt to the user: the rebuild prints each changed shot's
+  lines a person sees, before and after (`llamatron-compare shot-changes`). Claude runs `internal_tools/rebuild_docs.sh`
+  first, reads every change, and only then runs the push; the push's recap says which change of the work each shot
+  came from. A change no work explains is a regression, fixed before the push, and brought to the user as a discussion
+  only where Claude cannot tell how to fix it.
 - Rewriting history: `.claude/COMPLIANCE.md`.
