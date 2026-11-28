@@ -46,6 +46,7 @@ makes with what the Python made of the same file:
 | `timeline`, `player` | Real-time playback's events, played from the top and through launches, stops and edits made while playing. |
 | `midi`, `live` | Every MIDI file and each Live set, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
+| `wav` | The WAV export of each song played only on the built-in synths, byte for byte; held to llamatron's own answers alone, and run when the synths, the exporters or the examples change. |
 | `screens` | The Python's key tour pressed into llamatron, every screen at 80x24 and 160x50, text and styles. |
 
 A few `llamatron-compare` processes, one for each core, answer set after set
