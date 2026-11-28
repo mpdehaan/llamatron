@@ -143,3 +143,24 @@ fn a_set_with_values_out_of_range_opens_corrected() {
         std::fs::read_to_string(folder.join("degree_not_a_degree.yml")).expect("the set is there");
     assert!(Setlist::read_text_corrected(&unfixable).is_err());
 }
+
+/// A pattern whose on or off row leaves steps empty is refused as it is read, and opens corrected with each empty step
+/// off, the row's change counted once, so that a set written that way still opens and plays.
+#[test]
+fn an_on_or_off_row_left_empty_opens_corrected_with_its_steps_off() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
+    let text =
+        std::fs::read_to_string(folder.join("glide_left_empty.yml")).expect("the set is there");
+    assert!(Setlist::read_text(&text).is_err());
+    let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
+    let pattern = read.setlist.get_pattern(spec::TUNE).expect("the pattern");
+    let (on, off) = (
+        llamatron_model::file::data::Data::Bool(true),
+        llamatron_model::file::data::Data::Bool(false),
+    );
+    let glide = pattern.row(file_format::Row::GLIDE).expect("the Glide row");
+    assert_eq!(glide, &[on, off.clone(), off.clone(), off]);
+    let empty_steps = 2;
+    assert_eq!(read.corrections.len(), 1);
+    assert_eq!(read.corrections[0].count, Some(empty_steps));
+}

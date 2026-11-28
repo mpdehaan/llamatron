@@ -1,0 +1,9 @@
+# A pattern whose Glide row leaves two of its steps empty, where an on or off row holds true or false.
+patterns:
+  - { name: tune, steps: 4, degree: [1, 2, 3, 4], glide: [true, ~, false, ~] }
+songs:
+  - name: song
+    tracks: [{ name: lead }]
+    scenes:
+      - name: one
+        clips: [{ track: lead, pattern: tune }]
