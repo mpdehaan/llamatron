@@ -338,6 +338,32 @@ pub fn built_in_edit(
     view_write(view, edit, made.mode().as_deref())
 }
 
+/// How many ids each built-in generator's tab's fields have to themselves on a track's or a clip's page, past the
+/// shared tabs' own.
+pub const BUILT_IN_IDS: usize = 1000;
+
+/// A track's or a clip's built-in generators after a key edited one of their fields, by the field's id: the value to write
+/// for them, None taking them out of the file, or None where the field writes nothing so.
+pub fn built_ins_after(
+    app: &App,
+    built_ins: Option<&Data>,
+    id: usize,
+    edit: &Edit,
+) -> Option<Option<Data>> {
+    let kind = built_in_kinds()
+        .get((id / BUILT_IN_IDS).checked_sub(1)?)
+        .copied()?;
+    let (setting, value) = built_in_edit(
+        app,
+        built_ins,
+        kind,
+        BUILT_IN_IDS * (id / BUILT_IN_IDS),
+        id,
+        edit,
+    )?;
+    Some(with_built_in(built_ins, kind, setting, value))
+}
+
 /// A track's or a clip's built-in generators with one setting of one kind written, or taken out with None; None where none
 /// is left.
 pub fn with_built_in(
