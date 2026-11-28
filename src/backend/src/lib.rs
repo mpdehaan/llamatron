@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on
-//! threads of its own, and which the llamatron-backend program runs for any other front end.
+//! threads of its own.
 
 pub mod audio;
 pub mod daemon;
