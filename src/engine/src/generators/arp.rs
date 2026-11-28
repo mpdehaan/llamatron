@@ -10,6 +10,7 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::GeneratorState;
 use crate::positions::fit_to_length;
 use crate::sound::{along_scale, NoteSound, Sound};
+use crate::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::{PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
@@ -23,6 +24,8 @@ const ORDER: &str = words::ORDER;
 const OCTAVE_RANGE: &str = words::OCTAVE_RANGE;
 const OCTAVE_JUMP: &str = words::OCTAVE_JUMP;
 const OFFSETS: &str = words::OFFSETS;
+/// The fewest notes a turn plays, its ends once each and a note between.
+const FEWEST_TURNED: usize = 3;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Order {
@@ -173,7 +176,7 @@ impl Arp {
     /// The chord's notes going up through the octave range, in the octave jump's order.
     fn climb(&self, notes: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         let up = |note: &NoteSound, octave: i64| {
-            note.half_step(12 * octave)
+            note.half_step(HALF_STEPS_PER_OCTAVE * octave)
                 .ok_or_else(|| RenderError::Refused("an arpeggiated note leaves the MIDI range".to_string()))
         };
         let mut climbed = Vec::new();
@@ -197,7 +200,7 @@ impl Arp {
     fn pattern(&self, notes: &[NoteSound]) -> Option<Vec<NoteSound>> {
         let down: Vec<NoteSound> = notes.iter().rev().copied().collect();
         let turn = |notes: &[NoteSound]| -> Vec<NoteSound> {
-            if notes.len() < 3 {
+            if notes.len() < FEWEST_TURNED {
                 return Vec::new();
             }
             notes[1..notes.len() - 1].iter().rev().copied().collect()

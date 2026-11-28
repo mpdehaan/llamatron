@@ -9,6 +9,7 @@
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{NoteSound, Sound};
+use crate::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{number, time_length, TimeLength};
@@ -19,7 +20,12 @@ const RUSH: &str = words::RUSH;
 const DRAG: &str = words::DRAG;
 const SHORTEN: &str = words::SHORTEN;
 const GLIDE: &str = file_format::Row::GLIDE;
-const PERCENT: i128 = 100;
+/// The glide where the generator names none, a hundred and twenty-eighth note; the share a Shorten row keeps where it
+/// names none, in percent; and the percent a Rush row and a Drag row move a note by where they name none.
+const DEFAULT_GLIDE_DIVISOR: i128 = 128;
+const DEFAULT_SHORTEN: i128 = 70;
+const DEFAULT_RUSH: i128 = 15;
+const DEFAULT_DRAG: i128 = 20;
 
 /// A part's row of steps, on or off, and how long each step is.
 struct StepRow {
@@ -76,12 +82,12 @@ impl TimingGenerator {
         if let Some(row) = StepRow::of(settings, GLIDE, pattern_step, bar)? {
             let glide = match amount(settings, GLIDE) {
                 Some(written) => number(written).map_err(|problem| RenderError::Refused(problem.message))?,
-                None => Rational::new(1, 128),
+                None => Rational::new(1, DEFAULT_GLIDE_DIVISOR),
             };
             rows.push((row, Change::Glide(glide)));
         }
         if let Some(row) = StepRow::of(settings, SHORTEN, pattern_step, bar)? {
-            let shorten = amount(settings, SHORTEN).and_then(Data::as_whole).unwrap_or(70);
+            let shorten = amount(settings, SHORTEN).and_then(Data::as_whole).unwrap_or(DEFAULT_SHORTEN);
             rows.push((row, Change::Shorten(Rational::new(shorten, PERCENT))));
         }
         Ok(TimingGenerator { rows, offset })
@@ -151,7 +157,7 @@ impl MovingRow {
     /// A Timing generator's lit Rush and Drag rows, carried on from offset into their run.
     pub fn of(settings: &Data, pattern_step: Rational, bar: Rational, offset: Rational) -> Rendered<Vec<MovingRow>> {
         let mut rows = Vec::new();
-        for (part, default, later) in [(RUSH, 15, false), (DRAG, 20, true)] {
+        for (part, default, later) in [(RUSH, DEFAULT_RUSH, false), (DRAG, DEFAULT_DRAG, true)] {
             let Some(row) = StepRow::of(settings, part, pattern_step, bar)? else {
                 continue;
             };

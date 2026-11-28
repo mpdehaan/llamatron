@@ -34,7 +34,11 @@ const A_QUARTER: &str = "1/4";
 /// The settings whose value the small set refuses for what the set itself holds, not for a setting the render cannot play:
 /// a loop on the scene's only clip leaves the scene no end, a drum pattern's steps are drum notes, never degrees, and a
 /// morph's style is refused without the pattern it morphs into, which the morph's own tests write together.
-const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 3] = [("Clip", "loop"), ("Pattern", "drum"), ("Clip", "morph_style")];
+const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 3] = [
+    ("Clip", file_format::ClipSlotSetting::LOOP),
+    ("Pattern", file_format::PatternSetting::DRUM),
+    ("Clip", file_format::ClipSlotSetting::MORPH_STYLE),
+];
 
 /// Where a setting is written in the small set: on the song, its track, its scene, its clip, its pattern, its instrument, or
 /// a generator its clip runs.
