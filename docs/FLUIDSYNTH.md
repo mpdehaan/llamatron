@@ -11,10 +11,11 @@ what to do when nothing sounds.
 FluidSynth is the quickest way to hear llamatron: install it once, open any
 demo and press `Space`. FluidSynth plays General MIDI sounds, one basic sound
 for each of 128 instruments, which is enough to compose with and to share a
-song as audio. For the real thing, play the tracks through your own
-synthesizers or a DAW instead, as [MIDI Setup](MIDI_SETUP.md) describes, or
-export a Live set and give each track an instrument you like. A set can mix
-the two, some tracks through FluidSynth and others through MIDI ports.
+song as audio. For sounds of your own, play the tracks on llamatron's
+[built-in synths](SYNTHS.md), through your own synthesizers or a DAW, as
+[MIDI Setup](MIDI_SETUP.md) describes, or export a Live set and give each
+track an instrument you like. A set can mix them, some tracks through
+FluidSynth, others on the built-in synths and others through MIDI ports.
 
 ## Installation
 

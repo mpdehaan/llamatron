@@ -2,9 +2,11 @@
 
 llamatron is a tracker for the terminal: a composing environment where songs
 are built from shared patterns, scales and generators, arranged in scenes, and
-played. It plays in real time through MIDI hardware, software synthesizers or
-a DAW, or through FluidSynth with no setup at all, and exports to Ableton Live
-sets, MIDI files and WAV audio, so that a song can be finished in any DAW.
+played. It plays in real time on its own built-in synths, through MIDI
+hardware, software synthesizers or a DAW, or through FluidSynth with no setup
+at all, and keeps playing while the song is edited, every change heard as it
+is made. A song can stay in llamatron to the end, or be exported to Ableton
+Live sets, MIDI files and WAV audio, to be finished in any DAW.
 
 A file holds a set of songs, like the songs of one concert. The patterns,
 scales, generators, chains, grooves and instruments belong to the set, and
@@ -50,8 +52,9 @@ draws and scenes.
 
 **[▶ See every demo song](DEMOS.md)**: each example set, what it plays,
 how long it lasts and which features it shows, with videos to watch. Every
-demo plays as it comes through FluidSynth: open one, press `A` for Arrange,
-move to the top left corner and press `Space`.
+demo plays through FluidSynth or, for the synth demos, on the built-in synths:
+open one, press `A` for Arrange, move to the top left corner and press
+`Space`.
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)

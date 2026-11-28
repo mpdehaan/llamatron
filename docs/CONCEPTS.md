@@ -12,19 +12,20 @@ scene that plays them, is the starting point.
 ## Enabling Audio
 
 A song is easiest to write when every change is heard as it is made. llamatron
-plays a set in real time through its instruments: each instrument names a
-device, either a MIDI port connected to a synthesizer or DAW, or
-`*FluidSynth`, the software synthesizer the tracker starts by itself. A track
-chooses the instrument it plays through. While a song plays, every edit on any
-page is heard, at the moment the song's Live Response setting says.
+plays a set in real time through its instruments: each instrument's Engine is
+LlamaSynth, one of llamatron's built-in synths, Sampled (FluidSynth), the
+software synthesizer the tracker starts by itself, or MIDI, a port connected
+to a synthesizer or DAW. Each track plays through an instrument of its own,
+made with the track. While a song plays, every edit on any page is heard, at
+the moment the song's Live response setting says.
 
-1. On the main screen, press `I` for Instruments and `A` to add one. On its
-   Device field, press `ENTER` and choose `*FluidSynth`, or one of your MIDI
-   ports, and give it a General MIDI sound if it plays through FluidSynth.
-   See [Instruments](INSTRUMENTS.md).
-2. On Arrange, move to a track's name and press `ENTER` for the track editor,
-   and choose the instrument on its Instrument field. A drum track wants Drum
-   on, and plays on channel 10 through FluidSynth. See [Tracks](TRACKS.md).
+1. On the main screen, press `I` for Instruments and `ENTER` on a track's
+   instrument. On its Engine tab, choose the Engine: LlamaSynth, Sampled
+   (FluidSynth) with a GM sound, or MIDI with a Device and Channel. See
+   [Instruments](INSTRUMENTS.md) and [Synths](SYNTHS.md).
+2. To play a track through another instrument, move to the track's name on
+   Arrange, press `ENTER` for the track editor, and choose it on its
+   Instrument field. See [Tracks](TRACKS.md).
 3. On Arrange, move to the top left corner, where `▶ song` shows, and press
    `Space`. The song plays on while you move to any page. See [Playing
    Live](PLAYING_LIVE.md).
@@ -115,7 +116,7 @@ A song can be performed rather than only played from the top: scenes and clips
 are launched by hand, held, and changed as they play, with every launch
 landing on the next bar.
 
-1. On the Song page, set Live Response to "next bar", so that edits land on
+1. On the Song page, set Live response to "next bar", so that edits land on
    the beat, or "ASAP" for at once. See [Object Model](OBJECT_MODEL.md).
 2. Play from Arrange, and launch scenes by hand with `Space` on their names,
    or a single clip with `Space` on it; each launch waits for the next bar.

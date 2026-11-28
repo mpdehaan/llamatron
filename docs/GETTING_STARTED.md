@@ -146,10 +146,9 @@ stays where it was when you come back with `ESC`.
 | `G` | Generators | Every kind of generator, and the chains of them that clips, scenes and tracks run |
 | `Z` | Scales | The named scales that songs, scenes and clips use |
 | `V` | Grooves | Swing and other timing feels |
-| `I` | Instruments | The MIDI devices and channels, or FluidSynth, that tracks play through in real time |
+| `I` | Instruments | The built-in synths, MIDI devices and channels, or FluidSynth, that tracks play through in real time |
 | `D` | Draws | AD to HD, eight short lists of numbers that pattern steps take from in turn, in the current song |
-| `A` | Arrange | The scenes, tracks and clips of the current song, where the song plays while Real Time is on |
-| `T` | Real Time | A switch, not a page: `●` when the set plays through its instruments in real time, `○` when not |
+| `A` | Arrange | The scenes, tracks and clips of the current song, where the song plays |
 | `O`, `X`, `L` | Open, Export, Load MIDI | On this screen alone, without Ctrl |
 | `Q` | Quit | Asks first only when there are unsaved changes |
 
@@ -326,9 +325,13 @@ and `kick ∞` loops. To add a second section, press `C` on the scene's row to
 copy the scene below it, then change its clips. [Arrange](ARRANGE.md)
 describes the page in full.
 
-### 6. Saving and Exporting
+### 6. Playing, Saving and Exporting
 
-Press `Ctrl+S` and type a name such as `songs/first.yml`. Press `Ctrl+X` and
+On Arrange, move to the corner over the scene names, where `▶ song` shows,
+and press `Space`: each track plays through the instrument it was made with,
+and the song keeps playing while you change it, on any page. `Space` on the
+corner again stops it. Press `Ctrl+S` and type a name such as
+`songs/first.yml`. To finish the song in a DAW instead, press `Ctrl+X` and
 choose Ableton Live set, then open `songs/first_untitled.als` in Live and put
 an instrument on each track. To name the song something better than
 `untitled`, press `S` for Songs and `N` to rename it first.

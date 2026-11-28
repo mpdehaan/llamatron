@@ -13,10 +13,10 @@ taken from each, where llamatron does things differently, and why. From those
 starting points llamatron soon goes its own way, above all in its generators
 and in how chains of generators reshape a song.
 
-## Composing Before the DAW
+## Composing at the Scale of a Song
 
-In llamatron's view, a DAW is where a piece of music is finished: instruments,
-effects, automation, mixing. A DAW is not the cheapest place to try a
+A DAW is good at finishing a piece of music: instruments, effects,
+automation, mixing. A DAW is not the cheapest place to try a
 structural idea. Changing the key of a song, swapping a bass line under every
 section, or trying a different play order for a riff means editing many clips
 by hand.
@@ -260,13 +260,14 @@ chosen because it shows the structure at a glance.
 
 ## Other DAWs
 
-Live is the main output, and the only one where an export produces a complete
+Of the exports, the Live set is the only one that produces a complete
 project. Other DAWs are supported to a limited degree, by exporting MIDI: one
 file for the whole song, a file per track, or a file per clip, with the scenes
 laid end to end so that every file lines up when it is dragged in, and a
 General MIDI file that any General MIDI player plays with a sound chosen for
-each track. With no DAW at all, a song can be heard through FluidSynth as it
-plays, or exported as a WAV file.
+each track. With no DAW at all, a song plays on the built-in synths, through
+FluidSynth or through MIDI devices as it plays, and can be exported as a WAV
+file.
 
 ## Non-Goals
 

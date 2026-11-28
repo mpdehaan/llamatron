@@ -2,7 +2,7 @@
 
 Llamatron is the sixth iteration of Michael DeHaan's project to enable faster
 complex compositions and random music through science, now with new
-live performance and synthesis additons.
+live performance and synthesis additions.
 
 In short, Llamatron is at a surface level a "tracker", though it has many advanced
 features not found in ordinary trackers. It is heavily inspired by legendary
@@ -10,18 +10,22 @@ platforms like Ableton Live, the Elektron Monomachine, and the Sequentix
 Cirklon.
 
 Understanding of what llamatron is is best understood by browsing the examples
-on the website and watching the included videos on youtube to hear what the
-demos produce. It does not cleanly fit into normal music categories. For
-serious use, often it will be used to make a composition that will later be
-finished in Ableton Live, though Live is not required to use llamatron in any
-way.
+on the website and watching the included videos on YouTube to hear what the
+demos produce. It does not cleanly fit into normal music categories. A song
+can be finished entirely in llamatron, played on its built-in synths or
+through MIDI and recorded or exported as audio, or it can be taken to Ableton
+Live or another DAW to be finished there; Live is not required to use
+llamatron in any way.
 
-Llamatron can import midi, export MIDI in multiple variations, and also export
-Ableton Live sets that are a result of rending its music-theory oriented
-object structures.
+Llamatron plays its songs in real time, and keeps playing while they are
+edited: each change is heard at the next bar, the next pass of a clip or at
+once, as the song's configuration says. It sends realtime MIDI to hardware and
+software synthesizers, plays its own built-in synths, and plays music through
+FluidSynth for samples, all at once if a song wants.
 
-Llamatron can also send realtime MIDI to hardware synthesizers with live realtime editing, or play
-music through FluidSynth for samples. 
+Llamatron can also import MIDI, export MIDI in multiple variations, export WAV
+audio, and export Ableton Live sets that are a result of rendering its
+music-theory oriented object structures.
 
 More impressively, it contains an extremely powerful built-in synth (it is not a VST) that has a semi-modular
 architecture and various percussion engines -- slightly favoring classic synths, classic effects, and a weird
@@ -29,7 +33,7 @@ mix of digital glitch/IDM/noise type instruments. These are well described in th
 
 Llamatron can also automatically record visualized demos of any song with any
 synthesizer setup or FluidSynth with relatively minimal setup configuration,
-so llamatron songs can be engaging in Youtube, which may be more engaging than
+so llamatron songs can be engaging in YouTube, which may be more engaging than
 SoundCloud for modern audiences.
 
 ## More Info

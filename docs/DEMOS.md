@@ -1,11 +1,12 @@
 # About Demos
 
-The example sets are in `examples/`, in four folders: `learning/`, demos that
-each teach one feature a scene at a time, most of them on a well-known tune so
-that you can hear what the feature changes, numbered in the order to learn
-them; `other/`, demos that fit no other folder; `synth/`, songs played wholly
-on the built-in synths; and `by_genre/`, every other
-song, in a folder for each genre. The table below lists every one, with a
+The example sets are in `examples/`: `learning/`, demos that each teach one
+feature a scene at a time, most of them on a well-known tune so that you can
+hear what the feature changes, numbered in the order to learn them; `synth/`,
+songs played wholly on the built-in synths; `mashups/`, a well-known tune set
+on a band of another genre, in a folder for each genre; `by_genre/`, every
+other song, in a folder for each genre; and `midi/`, MIDI files to try the
+import on. The table below lists every one, with a
 video where there is one, and the sections after it describe each demo.
 
 All demos included are starting points, many are improved if you edit them,
@@ -26,12 +27,14 @@ when llamatron starts:
 ./llamatron.sh examples/learning/11_sailor_arpeggiator.yml
 ```
 
-Every set plays in real time as it comes, through FluidSynth, a free software
-synthesizer, each track on a General MIDI sound chosen for it: install
-FluidSynth once with `sh user_scripts/install_fluidsynth.sh`, open a set,
-press `A` for Arrange, go to the top left corner and press Space.
+To play a set, open it, press `A` for Arrange, go to the top left corner and
+press Space. The synth demos play on llamatron's built-in synths with nothing
+installed; every other set plays through FluidSynth, a free software
+synthesizer, each track on a General MIDI sound chosen for it, once FluidSynth
+is installed with `sh user_scripts/install_fluidsynth.sh`.
 
-The demos won't sound as good through FluidSynth as through a DAW, since
+The demos won't sound as good through FluidSynth as on instruments of your
+own, the built-in synths or a DAW's, since
 FluidSynth has one basic sound for each of General MIDI's 128 instruments.
 Many of the songs were made quickly while the project was young, and they are
 improved over time, so a demo's video may show an older version of the song or

@@ -9,9 +9,10 @@ editor.
 
 ## What an Instrument Is
 
-An instrument names a device and a channel. The device is one of this
-computer's MIDI output ports, with a channel on it from 1 to 16, or
-FluidSynth, the free software synthesizer the tracker starts by itself. Each
+An instrument names what plays it, on its Engine tab: LlamaSynth, one of
+llamatron's built-in synths; Sampled (FluidSynth), the free software
+synthesizer the tracker starts by itself; or MIDI, one of this computer's MIDI
+output ports, with a channel on it from 1 to 16. Each
 track chooses an instrument in its track editor, and a track with none is left
 out of real-time playback. Two instruments may share a device and a channel,
 so one synthesizer can play every track, or each track can have a voice of its
@@ -20,7 +21,7 @@ own.
 An instrument can also choose a General MIDI sound, which FluidSynth plays and
 the MIDI (General MIDI) export gives the instrument's tracks. An instrument
 with a sound but no device is there for that export alone, and its tracks are
-silent in real time. When no track plays through an instrument with a device,
+silent in real time. When no track plays through an instrument that can sound,
 playback doesn't start, and a dialog says why. No other export reads an
 instrument, since a Live set has instruments of its own.
 
@@ -40,10 +41,11 @@ its keyboard a little to the right sound like players standing apart on a
 stage. Once set, each clip sends it as CC 10 after the General MIDI sound, and
 the MIDI (General MIDI) and WAV (FluidSynth) exports place the track there too.
 
-Every example plays this way as it comes: every track plays through a
-FluidSynth instrument, with a drum kit for the
-drum tracks, so opening an example and pressing `Space` on Arrange's corner
-plays it. A new set has no instruments until you add them.
+Every example plays as it is: every track plays through a FluidSynth
+instrument, with a drum kit for the drum tracks, except in the synth demos,
+whose tracks play on the built-in synths, so opening an example and pressing
+`Space` on Arrange's corner plays it. A new set starts with an instrument for
+each of its tracks.
 
 ## Built-in Instruments
 
