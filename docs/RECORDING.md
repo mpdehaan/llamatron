@@ -76,7 +76,7 @@ sh user_scripts/record.sh --sound fluidsynth examples/learning/01_hello_world.ym
 
 `record.sh --sound fluidsynth`, or `--sound own`, takes the set and asks for
 the view as `record.sh` does, and plays the set's own instruments: every
-instrument whose Device is `*FluidSynth` through FluidSynth, and every
+instrument whose Engine is Sampled (FluidSynth) through FluidSynth, and every
 built-in synth. That sound goes straight into the device recorded, BlackHole,
 which your speakers don't play. To hear the take as it records, name your
 Multi-Output Device of BlackHole and your speakers, as in step 3 of the
@@ -171,7 +171,8 @@ To watch a mode without recording, to see it and tune it:
 internal_tools/preview_visualizer.sh examples/learning/01_hello_world.yml
 ```
 
-The preview sets up the set you name as the recorder does, with one instrument
+The preview is still to come back; this is how it worked. It sets up the
+set you name as the recorder does, with one instrument
 per channel on the IAC bus, then opens the tracker straight on Arrange with
 the visualizer showing, plays the song from the top and quits when the song
 ends. The preview records no video and needs no BlackHole, so the DAW plays
@@ -185,7 +186,8 @@ internal_tools/preview_visualizer.sh examples/by_genre/electronic/minimal_techno
 
 ## Batch Recording
 
-`sh user_scripts/record_all.sh` records a video of every example through
+Batch recording is still to come back; this is how it worked.
+`sh user_scripts/record_all.sh` recorded a video of every example through
 FluidSynth, shortest first, each with the visualizer mode
 `visualizer_pairings.yml` gives it. A video opens on the title
 on black, shows Arrange with READY, and then the clips and the visualizer take

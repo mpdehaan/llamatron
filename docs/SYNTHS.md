@@ -68,7 +68,7 @@ yet; their pages say so.
 - Classic: [MechaDrum](synths/engines/MECHADRUM.md),
   [Oh8](synths/engines/OH8.md) (planned), [Oh9](synths/engines/OH9.md)
   (planned), [SynTom](synths/engines/SYNTOM.md) (planned).
-- FM Drums: [FM](synths/engines/FM_DRUMS.md).
+- FM Drums: [FM](synths/engines/FM_DRUMS.md) (planned).
 - Noise: [Glitch Drum](synths/engines/GLITCH_DRUM.md) (planned),
   [Chirpy](synths/engines/CHIRPY.md) (planned), [Pocket
   Drum](synths/engines/POCKET_DRUM.md) (planned).
@@ -96,7 +96,7 @@ Each part has a page of its own:
 | --- | --- |
 | Oscillators, the raw tone and the Voice settings | [Oscillators](synths/OSCILLATORS.md) |
 | Env 1, Env 2 and Env 3 | [Envelopes](synths/ENVELOPES.md) |
-| Four modulators, LFOs | [LFOs](synths/LFOS.md) |
+| Four modulators, each an LFO or a Snail | [LFOs](synths/LFOS.md) |
 | The filter or the low-pass gate | [Filters](synths/FILTERS.md) |
 | The Amp each note ends in | [Amp](synths/AMP.md) |
 | Two effects in order, the FX tab | [Effects](synths/EFFECTS.md) |
@@ -113,7 +113,9 @@ on threads of their own, so that a page being drawn never makes a note late;
 through cpal, a Rust library for audio output: CoreAudio on macOS, ALSA on
 Linux and WASAPI on Windows. llamatron is built and played mostly on macOS, so
 a problem with sound on Linux or Windows is most likely in the sound card's
-driver or cpal's support for it.
+driver or cpal's support for it. While a song plays, how busy the synths are
+and any dropouts show beside the clock, as
+[Playback Lights](PLAYING_LIVE.md#playback-lights) describes.
 
 The audio callback, which the sound card calls for each chunk, only plays:
 everything an instrument needs is made when the instrument is compiled, on

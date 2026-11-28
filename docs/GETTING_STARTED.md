@@ -84,7 +84,7 @@ These hold on every page:
 - `[` (dec) and `]` (inc) step any value: a number down and up, a cycle of
   choices back and forward, a gate shorter and longer, and on the piano roll
   they shrink and stretch the note under the cursor. `-`, `+` and `=` do the
-  same, off the legend, and so do Left and Right on a settings page.
+  same, off the legend.
 - Anything that is on or off answers to `Space` and `ENTER` alike, shown as
   one key, `Space/ENTER`. A row with a short cycle of choices, such as Dot or
   Note+=AD, goes to the next choice on either too.
@@ -141,7 +141,7 @@ stays where it was when you come back with `ESC`.
 | --- | --- | --- |
 | `F` | File/Global | The set's title, author, description, notes and defaults, with New and Save As |
 | `S` | Songs | The songs in the set, and which one is current |
-| `W` | Wizard | The [Song Wizard](WIZARD.md), which makes a whole song from a few choices |
+| `W` | Wizard | The [Song Wizard](WIZARD.md), which makes a whole song from a few choices; it returns in a later version, and the key says so |
 | `P` | Patterns | The notes, in a grid of steps, shared by every song |
 | `G` | Generators | Every kind of generator, and the chains of them that clips, scenes and tracks run |
 | `Z` | Scales | The named scales that songs, scenes and clips use |
@@ -253,9 +253,9 @@ its pattern and its track to exist first, so the order matters a little.
 ### 1. Check Song Settings
 
 Start `llamatron` with no file. llamatron opens a new set with one song,
-`untitled`, which already plays: its one track, `track-1`, plays `pattern-1`,
+`untitled`, which already plays: its main track, `main1`, plays `pattern-1`,
 a bar of sixteenths with the scale's root on each beat, in its one scene,
-`scene-1`. Press `S` for Songs, which lists the set's songs and marks the
+`scene-1`, and its drum track, `drum1`, waits for a clip. Press `S` for Songs, which lists the set's songs and marks the
 current one with `●`:
 
 ![The Songs page](screenshots/songs.svg)
@@ -302,11 +302,11 @@ labels it, so `C` is C1, MIDI note 36, the first pad of a Drum Rack. Press
 
 ### 4. Tracks
 
-Press `A` for Arrange. A new song starts with one track, `track-1`, across the
-top and one scene, `scene-1`, down the side. Press Up onto the track's name,
-then `ENTER`, and rename it `lead` on the Name field. Press `ESC`, then move
-to the `+` after the last track's name and press `ENTER` to add `track-2`, and
-rename it `drums` the same way.
+Press `A` for Arrange. A new song starts with a main track, `main1`, and a
+drum track, `drum1`, across the top, and one scene, `scene-1`, down the side.
+Press Up onto `main1`'s name, then `ENTER`, and rename it `lead` on the Name
+field. Press `ESC`, then rename `drum1` to `drums` the same way. `I` on a
+track's name adds another track of its kind after it.
 
 ### 5. Scene Arrangement
 
