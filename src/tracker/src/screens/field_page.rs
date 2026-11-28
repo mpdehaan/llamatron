@@ -7,7 +7,7 @@
 
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style, INDENT};
-use crate::forms::drawing::{box_lines, button_row, field_lines, spots_of, Looks};
+use crate::forms::drawing::{box_lines, box_rows, button_row, field_lines, spots_of, BoxWindow, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
@@ -22,6 +22,8 @@ use std::cell::Cell;
 
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;
+/// The fewest rows a tab box cut to fit its page still shows.
+const FEWEST_BOX_ROWS: usize = 3;
 
 /// A part of a settings page's form: a field, or a tab box of fields.
 pub enum Node {
@@ -130,6 +132,8 @@ pub struct FormState {
     box_width: Cell<usize>,
     stacked_buttons: Cell<bool>,
     first_line: Cell<usize>,
+    /// The first of the tab box's rows shown, where the box is cut to fit the page.
+    first_box_row: Cell<usize>,
 }
 
 pub struct FieldPage<F: Form> {
@@ -512,7 +516,26 @@ impl<F: Form> FieldPage<F> {
             + 2
     }
 
+    /// The page's lines for a height: drawn whole, and where they are too tall and hold a tab box, drawn again with the
+    /// box cut by as many rows as they are over, never below the fewest a box shows, so that the box's bottom edge stays
+    /// on the page.
     fn draw(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+        let (lines, selected, rows) = self.drawn_lines(app, width, None);
+        let over = lines.len().saturating_sub(height);
+        let Some(rows) = rows.filter(|_| over > 0) else {
+            return self.window_of_lines(lines, selected, height);
+        };
+        let window = BoxWindow {
+            most_rows: rows.saturating_sub(over).max(FEWEST_BOX_ROWS).min(rows),
+            first_row: self.state.first_box_row.get(),
+        };
+        let (lines, selected, _) = self.drawn_lines(app, width, Some(window));
+        self.window_of_lines(lines, selected, height)
+    }
+
+    /// The page's lines, the line the cursor is on, and the rows inside its tab box where it has one, its box cut to a
+    /// window where given.
+    fn drawn_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> (Vec<Text>, usize, Option<usize>) {
         let shown = self.shown(app);
         let cursor = self.place(&shown);
         self.cell_field(&shown);
@@ -524,6 +547,7 @@ impl<F: Form> FieldPage<F> {
         let first_button = shown.first_button_place();
         let mut seen_heading = false;
         let mut inside_box = 0;
+        let mut rows = None;
         for (place, field) in shown.fields[..first_button].iter().enumerate() {
             if inside_box > 0 {
                 inside_box -= 1;
@@ -544,7 +568,9 @@ impl<F: Form> FieldPage<F> {
                     None
                 };
                 self.state.box_width.set(width);
-                let (drawn, box_selected) = box_lines(&looks, tab_box, shown.chosen, inside, width);
+                rows = Some(box_rows(&looks, tab_box, width));
+                let (drawn, box_selected, first_row) = box_lines(&looks, tab_box, shown.chosen, inside, width, window);
+                self.state.first_box_row.set(first_row);
                 if let Some(line) = box_selected {
                     selected = lines.len() + line;
                 }
@@ -582,7 +608,7 @@ impl<F: Form> FieldPage<F> {
             lines.push(Text::default());
             lines.extend(remarks);
         }
-        self.window_of_lines(lines, selected, height)
+        (lines, selected, rows)
     }
 
     fn has_gap_after(&self, place: usize, field: &Field, shown: &Shown) -> bool {
