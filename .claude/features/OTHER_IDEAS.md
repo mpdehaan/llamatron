@@ -30,6 +30,12 @@ built.
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
   never joining constants whose values only happen to agree: the texts above all, the numbers too.
 
+- **The code reviewed for duplication and clarity by the Rust expert**: after every other consultation is done, the
+  Rust code expert, run on the Fable model where it can be, reads all the code for ways to reduce duplication and make
+  it clearer, and suggests rules like Python's "flat is better than nested" and clarity over cleverness, except where
+  critical performance needs the less clear way because the clearer one is slower; how the rules can say this better;
+  and how they can ask that a function being worked on is always brought up to standard as a whole.
+
 ## The Model
 
 - **CC ramps** on a scene (954, 955 open).
