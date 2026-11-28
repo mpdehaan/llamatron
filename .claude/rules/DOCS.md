@@ -5,6 +5,9 @@ them, the screenshots or the website.
 
 ## Who edits them
 
+- The documents describe the program and the product as they are, and are always kept accurate; they never define how
+  the program works. Claude learns what the program does from its code, not from the documents, and never takes a
+  document as a reason to make a change or not to make one.
 - They are the user's own writing. Claude MUST make only minimal corrections there, to remove an inaccuracy, keeping the user's
   words: no rewording, moving or tidying. A path, file name or command a change made wrong MUST always be fixed.
 - Claude MAY edit them as it judges best and report what changed.
