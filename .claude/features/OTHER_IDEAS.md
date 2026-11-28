@@ -65,9 +65,8 @@ built.
   progress bar.
 - **The corpus browser** (a tree by source, genre, composer and work, importing a piece into a song) and a Download / Reinstall
   of the collection, as a later source for the Import Wizard.
-- **The remaining visualizer modes**, all but Piano Roll, Spectrum and Cycle, each from the Python's intent. MilkDrop is
-  not ported but removed, from the lists of modes, the set file's words and the documents; Mystify is renamed Polygons,
-  the set file's word `polygons`.
+- **The remaining visualizer modes**: Llamas, Hypercube, Pipes, Maze, Mystify, Laser Llama, Mandelbrot and Digital
+  rain, each from the retired program's intent; Mystify is renamed Polygons, the set file's word `polygons`.
 - **CoreMIDI's -304** (MIDIClientCreate refused): watch whether it returns.
 - **The Hue Bridge Pro lighting**: A subject to discuss.
 
