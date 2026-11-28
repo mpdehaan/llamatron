@@ -13,6 +13,7 @@ use crate::generators::chords::follow;
 use crate::generators::parts::{parts_of, Part};
 use crate::sound::{scale_sound, Sound};
 use crate::tune_source::TuneSource;
+use crate::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::{PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format;
@@ -24,19 +25,57 @@ use llamatron_names::words;
 const BASS_RANGE: (i64, i64) = (28, 55);
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
-const SEMITONES_AN_OCTAVE: i64 = 12;
 
 const SPARSE: &str = words::SPARSE;
 const LIGHT: &str = words::LIGHT;
 const BUSY: &str = words::BUSY;
-const VERY_BUSY: &str = "very busy";
-const AS_WRITTEN: &str = "as written";
-const NO_GIVING_WAY: &str = file_format::MatrixSource::NONE;
+const VERY_BUSY: &str = words::VERY_BUSY;
+const AS_WRITTEN: &str = words::AS_WRITTEN;
+const NO_GIVING_WAY: &str = words::NONE;
 const GIVES_WAY_SOME: &str = words::SOME;
 const GIVES_WAY_OFTEN: &str = words::OFTEN;
-const IN_THE_GAPS: &str = "plays in the gaps";
-const HELD_NOTES: &str = file_format::ReadyBar::HELD;
-const SHORT_NOTES: &str = file_format::Noise::SHORT;
+const IN_THE_GAPS: &str = words::PLAYS_IN_THE_GAPS;
+const HELD_NOTES: &str = words::HELD;
+const SHORT_NOTES: &str = words::SHORT;
+/// Each player's range, lowest and highest note, how it gives way to the tune and how it plays its notes where its
+/// settings leave that out; and a player's range that none names.
+const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
+    (words::BACKING_PIANO, (36, 96), GIVES_WAY_SOME, AS_WRITTEN),
+    (words::BACKING_ORGAN, (36, 84), GIVES_WAY_SOME, HELD_NOTES),
+    (words::BACKING_SYNTH, (36, 96), GIVES_WAY_SOME, HELD_NOTES),
+    (words::LEAD_GUITARIST, (52, 88), IN_THE_GAPS, AS_WRITTEN),
+    (words::LEAD_ORGAN, (48, 91), IN_THE_GAPS, HELD_NOTES),
+    (words::LEAD_PIANO, (48, 100), IN_THE_GAPS, AS_WRITTEN),
+    (words::LEAD_SYNTH, (48, 100), IN_THE_GAPS, AS_WRITTEN),
+    (words::ANSWERING_PLAYER, (48, 88), IN_THE_GAPS, AS_WRITTEN),
+    (words::BACKUP_SINGERS, (48, 79), GIVES_WAY_SOME, HELD_NOTES),
+    (words::HORN_SECTION, (46, 82), GIVES_WAY_SOME, SHORT_NOTES),
+    (words::STRING_SECTION, (36, 96), GIVES_WAY_SOME, HELD_NOTES),
+    (words::RHYTHM_GUITARIST, (40, 76), GIVES_WAY_SOME, AS_WRITTEN),
+];
+const DEFAULT_RANGE: (i64, i64) = (40, 76);
+/// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
+/// a light part leaves a note, a quarter and an eighth; the strikes a long note is struck again in; how much softer a
+/// player who gives way some, or often, plays; each strike's length, an eighth; how much louder a note leaned on plays;
+/// and how far a loose player's velocity wanders, and how much each step of loudness moves it.
+const MUTED_DIVISOR: i128 = 16;
+const MUTED_SOFTER: i64 = 10;
+const HIT_DIVISOR: i128 = 4;
+const BUSY_DIVISOR: i128 = 4;
+const LIGHT_DIVISOR: i128 = 8;
+const STRUCK_AGAIN: i64 = 2;
+const GIVES_WAY_SOME_SOFTER: i64 = 12;
+const GIVES_WAY_OFTEN_SOFTER: i64 = 22;
+const STRIKE_DIVISOR: i128 = 8;
+const LEANED_LOUDER: i64 = 12;
+const LOOSE_REACH: i64 = 4;
+const LOUDNESS_STEP: i64 = 7;
+/// Every other bar, which head-only plays; halves of a bar; and two neighbouring notes.
+const EVERY_OTHER: i128 = 2;
+const HALVES: i128 = 2;
+const PAIR: usize = 2;
+/// The stages a part is played through, in order.
+const STAGES: usize = 7;
 
 /// An instrument's player: the pitches it can play, None for a drum, and how it gives way and plays its notes when its
 /// settings leave that out.
@@ -50,17 +89,10 @@ fn instrument(name: &str) -> Instrument {
     let (range, gives_way, notes) = match name {
         words::BASSIST => (Some(BASS_RANGE), NO_GIVING_WAY, AS_WRITTEN),
         words::DRUMMER | words::PERCUSSIONIST => (None, NO_GIVING_WAY, AS_WRITTEN),
-        "backing piano" => (Some((36, 96)), GIVES_WAY_SOME, AS_WRITTEN),
-        "backing organ" => (Some((36, 84)), GIVES_WAY_SOME, HELD_NOTES),
-        "backing synth" => (Some((36, 96)), GIVES_WAY_SOME, HELD_NOTES),
-        "lead guitarist" => (Some((52, 88)), IN_THE_GAPS, AS_WRITTEN),
-        "lead organ" => (Some((48, 91)), IN_THE_GAPS, HELD_NOTES),
-        "lead piano" | "lead synth" => (Some((48, 100)), IN_THE_GAPS, AS_WRITTEN),
-        "answering player" => (Some((48, 88)), IN_THE_GAPS, AS_WRITTEN),
-        "backup singers" => (Some((48, 79)), GIVES_WAY_SOME, HELD_NOTES),
-        "horn section" => (Some((46, 82)), GIVES_WAY_SOME, SHORT_NOTES),
-        "string section" => (Some((36, 96)), GIVES_WAY_SOME, HELD_NOTES),
-        _ => (Some((40, 76)), GIVES_WAY_SOME, AS_WRITTEN),
+        _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
+            Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
+            None => (Some(DEFAULT_RANGE), GIVES_WAY_SOME, AS_WRITTEN),
+        },
     };
     Instrument { range, gives_way, notes }
 }
@@ -105,7 +137,7 @@ impl Musician {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| written(name).map(Data::python_str).unwrap_or(default.to_string());
         let whole = |name: &str| written(name).and_then(Data::as_whole).unwrap_or(0) as i64;
-        let player = instrument(&text(file_format::TrackSetting::INSTRUMENT, "rhythm guitarist"));
+        let player = instrument(&text(file_format::TrackSetting::INSTRUMENT, words::RHYTHM_GUITARIST));
         let own = surroundings
             .section
             .as_ref()
@@ -167,7 +199,7 @@ impl Musician {
                     },
                     Some(scale),
                 ) => Sound::Note(
-                    scale_sound(scale, *number, *scale_notes, octave * 12 + half_steps, *length, None, false)
+                    scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
                         .map_err(|problem| crate::error::RenderError::Refused(problem.0))?,
                 ),
                 _ => sound,
@@ -175,7 +207,7 @@ impl Musician {
         }
         let mut parts = parts_of(&settled);
         // Each stage plays the parts that are notes as it reaches them, so that a note an earlier stage silenced is a rest to it.
-        let stages: [Stage; 7] = [
+        let stages: [Stage; STAGES] = [
             Musician::play_form,
             Musician::play_activity,
             Musician::give_way,
@@ -206,14 +238,14 @@ impl Musician {
             match self.form.as_str() {
                 words::SOFTER => part.louder_by(-SOFTER_BY),
                 words::THINNED if !self.on_grid(part, self.beat) => part.silence(),
-                "head only" if (part.start / self.bar).floor() % 2 != 0 => part.silence(),
+                words::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => part.silence(),
                 words::MUTED => {
-                    part.heard = part.heard.min(Rational::new(1, 16));
-                    part.louder_by(-10);
+                    part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));
+                    part.louder_by(-MUTED_SOFTER);
                 }
                 words::HITS => {
                     if self.on_grid(part, self.bar) {
-                        part.heard = part.heard.min(Rational::new(1, 4));
+                        part.heard = part.heard.min(Rational::new(1, HIT_DIVISOR));
                     } else {
                         part.silence();
                     }
@@ -229,7 +261,7 @@ impl Musician {
             let part = &mut parts[*place];
             match self.activity.as_str() {
                 SPARSE | LIGHT => {
-                    let half_bar = self.bar / Rational::whole(2);
+                    let half_bar = self.bar / Rational::whole(HALVES);
                     let grid = if self.activity == SPARSE && (half_bar / self.beat).is_whole() {
                         half_bar
                     } else {
@@ -240,9 +272,13 @@ impl Musician {
                     }
                 }
                 BUSY | VERY_BUSY => {
-                    let longest = if self.activity == BUSY { Rational::new(1, 4) } else { Rational::new(1, 8) };
+                    let longest = if self.activity == BUSY {
+                        Rational::new(1, BUSY_DIVISOR)
+                    } else {
+                        Rational::new(1, LIGHT_DIVISOR)
+                    };
                     if part.heard >= longest {
-                        part.strikes = 2;
+                        part.strikes = STRUCK_AGAIN;
                     }
                 }
                 _ => {}
@@ -265,7 +301,11 @@ impl Musician {
                 part.silence();
                 continue;
             }
-            part.louder_by(if self.gives_way == GIVES_WAY_SOME { -12 } else { -22 });
+            part.louder_by(if self.gives_way == GIVES_WAY_SOME {
+                -GIVES_WAY_SOME_SOFTER
+            } else {
+                -GIVES_WAY_OFTEN_SOFTER
+            });
             if self.gives_way == GIVES_WAY_OFTEN && part.heard < self.beat && !self.on_grid(part, self.beat) {
                 part.silence();
             }
@@ -275,7 +315,7 @@ impl Musician {
     /// Each note held until the next starts, or cut short.
     fn hold_notes(&self, parts: &mut [Part], notes: &[usize]) {
         if self.notes == HELD_NOTES {
-            for pair in notes.windows(2) {
+            for pair in notes.windows(PAIR) {
                 let after = parts[pair[1]].start;
                 let part = &mut parts[pair[0]];
                 if part.strikes == 1 {
@@ -285,7 +325,7 @@ impl Musician {
         } else if self.notes == SHORT_NOTES {
             for place in notes {
                 let part = &mut parts[*place];
-                part.heard = part.heard.min(Rational::new(1, 8) * Rational::whole(part.strikes as i128));
+                part.heard = part.heard.min(Rational::new(1, STRIKE_DIVISOR) * Rational::whole(part.strikes as i128));
             }
         }
     }
@@ -304,7 +344,7 @@ impl Musician {
                 _ => !on_beat,
             };
             if leaned {
-                parts[*place].louder_by(12);
+                parts[*place].louder_by(LEANED_LOUDER);
             }
         }
     }
@@ -313,8 +353,8 @@ impl Musician {
     fn play_in_range(&self, parts: &mut [Part], notes: &[usize]) {
         let Some((lowest, highest)) = self.instrument.range else { return };
         let shift = match self.range.as_str() {
-            words::LOW => -SEMITONES_AN_OCTAVE,
-            words::HIGH => SEMITONES_AN_OCTAVE,
+            words::LOW => -HALF_STEPS_PER_OCTAVE,
+            words::HIGH => HALF_STEPS_PER_OCTAVE,
             _ => return,
         };
         for place in notes {
@@ -322,13 +362,13 @@ impl Musician {
             part.moved_by(shift);
             while part.lowest().is_some_and(|low| low < lowest) {
                 let before = part.lowest();
-                part.moved_by(12);
+                part.moved_by(HALF_STEPS_PER_OCTAVE);
                 if part.lowest() == before {
                     break;
                 }
             }
-            while part.lowest().is_some_and(|low| part.pitch() > highest && low - 12 >= lowest) {
-                part.moved_by(-12);
+            while part.lowest().is_some_and(|low| part.pitch() > highest && low - HALF_STEPS_PER_OCTAVE >= lowest) {
+                part.moved_by(-HALF_STEPS_PER_OCTAVE);
             }
         }
     }
@@ -339,11 +379,11 @@ impl Musician {
             Some(seed) => PythonRandom::new(Seed::Whole(seed)),
             None => PythonRandom::unseeded(),
         };
-        let reach = self.looseness * 4;
+        let reach = self.looseness * LOOSE_REACH;
         for place in notes {
             let wander = if reach != 0 { dice.randint(-reach as i128, reach as i128) as i64 } else { 0 };
             if self.loudness != 0 || wander != 0 {
-                parts[*place].louder_by(self.loudness * 7 + wander);
+                parts[*place].louder_by(self.loudness * LOUDNESS_STEP + wander);
             }
         }
     }
