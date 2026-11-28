@@ -200,7 +200,7 @@ In the order of their priority, the highest first.
   whether some lists should be shown in several columns, a grid to pick from, so that more names are in view. To be designed
   with drawings before anything is built. What it would mean for the code: `ListPage` laying its rows out in columns for the
   size it is given, the cursor moving over them with all four arrows and stopping at every edge, the search, Move mode and
-  the `+` row keeping their behaviour, 80 by 24 staying as today. For the Patterns page, the user's ask: where the console
+  the `+` row keeping their behavior, 80 by 24 staying as today. For the Patterns page, the user's ask: where the console
   has the room, each row shows the tracks that play the pattern, in the space the row has left, as a column TRACKS that
   reads as the number of tracks and then their names in parentheses, like `(2 lead, pad)`, cut with an ellipsis when the
   names don't fit; the number of uses is always shown, whatever the room. Also settled: a blank line separates the caption

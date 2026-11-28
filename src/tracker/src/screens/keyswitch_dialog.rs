@@ -26,7 +26,7 @@ const OK: usize = 0;
 /// What takes the slots picked, in order, an empty list for none.
 pub type SlotsChosen = dyn Fn(&mut App, Vec<usize>);
 
-/// Answers with the slots picked, or nothing when cancelled.
+/// Answers with the slots picked, or nothing when canceled.
 pub struct KeyswitchDialog {
     title: String,
     /// The line over the slots: the instrument's name, or why none is named.

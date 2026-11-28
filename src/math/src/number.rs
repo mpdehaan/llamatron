@@ -18,7 +18,7 @@ use llamatron_names::words;
 
 use crate::rational::Rational;
 
-/// A half, which Python rounds to the even neighbour, and two, by which a whole number is even.
+/// A half, which Python rounds to the even neighbor, and two, by which a whole number is even.
 const HALF: f64 = 0.5;
 const TWO: f64 = 2.0;
 /// The sizes Python writes a float plainly between, writing the rest with an exponent.
@@ -72,14 +72,14 @@ impl Number {
         }
     }
 
-    /// The nearest whole number, a half to the even neighbour, as round() gives it.
+    /// The nearest whole number, a half to the even neighbor, as round() gives it.
     pub fn round(&self) -> i128 {
         match self {
             Number::Whole(whole) => *whole,
             Number::Exact(rational) => rational.round(),
             Number::Float(float) => {
                 let rounded = float.round();
-                // Rust rounds halves away from zero; Python to the even neighbour.
+                // Rust rounds halves away from zero; Python to the even neighbor.
                 if (float - float.trunc()).abs() == HALF && rounded % TWO != 0.0 {
                     (rounded - float.signum()) as i128
                 } else {
@@ -327,7 +327,7 @@ mod tests {
         for (dividend, divisor, floor) in floors {
             assert_eq!(floor_divided(dividend, divisor), floor);
         }
-        // Each half and its even neighbour.
+        // Each half and its even neighbor.
         let halves = [(2.5, 2), (-3.5, -4)];
         for (float, even) in halves {
             assert_eq!(Number::Float(float).round(), even);

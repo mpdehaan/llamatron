@@ -87,7 +87,7 @@ pub struct ChordOffer {
     pub then: Box<ChoiceTaken>,
 }
 
-/// Answers with a ChordChoice, or nothing when cancelled.
+/// Answers with a ChordChoice, or nothing when canceled.
 pub struct ChordDialog {
     offer: ChordOffer,
     doublings: Vec<Option<String>>,

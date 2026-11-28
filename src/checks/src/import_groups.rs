@@ -32,7 +32,7 @@ const NOT_APART: &str = "a block starts with no blank line after the block befor
 const UNREADABLE: &str = "cannot be read";
 const UNPARSED: &str = "cannot be parsed";
 const REPORTED: u8 = 1;
-/// Two neighbouring use lines, which the blocks are read between.
+/// Two neighboring use lines, which the blocks are read between.
 const PAIR: usize = 2;
 const FAILED: u8 = 2;
 

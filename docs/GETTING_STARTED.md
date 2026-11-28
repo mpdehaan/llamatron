@@ -273,7 +273,7 @@ Press `ENTER` on the song to open its settings:
 Press `P` for Patterns, then `A`, and name the pattern `lead` in place of the
 `pattern-2` it offers. The pattern editor opens on its piano roll with one bar
 of empty steps, 16 in 4/4, each a sixteenth note. Each row is a note of the
-scale, labelled down the left, such as `E3   3` for the E in octave 3, the
+scale, labeled down the left, such as `E3   3` for the E in octave 3, the
 scale's third degree. The cursor starts on the root, `C3`, at step 1.
 
 1. Press Up twice, to `E3`, and press `Space`. Press Right, then Down once to

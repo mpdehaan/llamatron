@@ -40,7 +40,7 @@ Reference notes for Claude, one of `.claude/features/`: the visualizer and its m
   with the beat, averaged down from twice the big pixels' resolution and limited. Its amounts are
   the named constants at its top, for the user to tune.
 - The spectrum (`interface/visualizers/spectrum.py`), the second mode: a bar per band of pitches, low at the
-  left, which a note lifts by its velocity as it starts, and its neighbours a little, holds up while
+  left, which a note lifts by its velocity as it starts, and its neighbors a little, holds up while
   held and lets fall steadily, with caps that hang and drop. It draws its own text at the
   characters' resolution rather than big pixels (it overrides `frame`): each bar's top an eighth
   block, colored up its height from green through yellow to red.

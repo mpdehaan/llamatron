@@ -74,7 +74,7 @@ const STRIKE_DIVISOR: i128 = 8;
 const LEANED_LOUDER: i64 = 12;
 const LOOSE_REACH: i64 = 4;
 const LOUDNESS_STEP: i64 = 7;
-/// Every other bar, which head-only plays; halves of a bar; and two neighbouring notes.
+/// Every other bar, which head-only plays; halves of a bar; and two neighboring notes.
 const EVERY_OTHER: i128 = 2;
 const HALVES: i128 = 2;
 const PAIR: usize = 2;

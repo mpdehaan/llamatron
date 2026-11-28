@@ -26,7 +26,7 @@ missing, saying what to do.
 | Rust | The language llamatron is written in, with its build tool, cargo. | Offers to install it with rustup, the Rust project's own installer. |
 
 For working on llamatron rather than using it, the commit check also runs
-cargo-deny, which checks that every dependency's licence is compatible with
+cargo-deny, which checks that every dependency's license is compatible with
 GPLv3, and cargo-machete, which finds unused dependencies. `sh
 internal_tools/install_check_tools.sh`, which `setup.sh` runs last, offers to
 install each, asking first.

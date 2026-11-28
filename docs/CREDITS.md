@@ -7,11 +7,11 @@ from research and work from the open source projects below.
 ## Code llamatron Uses
 
 llamatron's built-in synths use other people's open work where it already
-models a sound well, only under licences compatible with llamatron's own. The
+models a sound well, only under licenses compatible with llamatron's own. The
 implementations are llamatron's own, read from theirs, and a comment above
-every algorithm in the code names the work it follows and its licence.
+every algorithm in the code names the work it follows and its license.
 
-| Work | Author | Licence | What llamatron uses |
+| Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
 | [sst-filters](https://github.com/surge-synthesizer/sst-filters) | the Surge Synth Team, 2019 to 2025 | GPL-3.0-or-later | The Sallen-Key filter's model of the resonant two-pole circuit, adapted there from Odin 2 (`src/backend/src/filters/sallen_key.rs`), and the Multimode's saturating band state, after its ResonanceWarp (`src/backend/src/filters/multimode.rs`) |
 | [sst-effects](https://github.com/surge-synthesizer/sst-effects) | the Surge Synth Team | GPL-3.0-or-later | MultiTap's crossfade to a changed tap time: half the delay long, held between 10 and 500 ms, a change during a fade waiting for it to end (`src/backend/src/effects/multitap.rs`) |
@@ -31,7 +31,7 @@ These projects were read to check how sounds really behave and to choose
 designs, as references beside the instruments' own manuals; where llamatron
 takes an algorithm from one, it moves to the table above.
 
-| Project | Licence | What was read |
+| Project | License | What was read |
 | --- | --- | --- |
 | [Mutable Instruments eurorack](https://github.com/pichenettes/eurorack) | MIT (the STM32 modules), GPL-3.0-or-later (Edges, Grids, Branches) | Oscillators, filters, envelopes and effects across Plaits, Braids, Rings, Elements, Clouds, Beads, Warps, Tides, Stages and Peaks |
 | [VCV Fundamental](https://github.com/VCVRack/Fundamental) | GPL-3.0-or-later | The VCO's minBLEP and sync, the VCF's oversampling, the wavetable VCO, the ADSR |
@@ -46,7 +46,7 @@ takes an algorithm from one, it moves to the table above.
 ## Public Domain Music
 
 llamatron's song wizard is built on music theory measured from public domain
-music, in files that carry no restricting licence of their own: scores and
+music, in files that carry no restricting license of their own: scores and
 traditional tunes were read for how real melodies, harmonies
 and phrases behave, and only those measurements went into the program. None
 of the music is shipped with llamatron. Classical and traditional pieces from

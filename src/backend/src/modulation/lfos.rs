@@ -519,7 +519,7 @@ mod tests {
     use crate::dsp::testing::{HALF_SECOND, RATE};
     use crate::modulation::matrix::rate_routes;
 
-    /// Two neighbouring values, a rise read from; a fast LFO's rate in hertz; and how near two counts of cycles or two
+    /// Two neighboring values, a rise read from; a fast LFO's rate in hertz; and how near two counts of cycles or two
     /// cycles' places agree.
     const PAIR: usize = 2;
     const FAST_HERTZ: f64 = 10.0;

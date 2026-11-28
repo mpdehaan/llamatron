@@ -6,12 +6,12 @@ warped; how tables are generated from harmonics, formulas, drawings and recordin
 LFO shapes, drum layers, chip and organ voices and waveshapers; and the stacked saw, from the published measurements
 of a 1990s virtual-analog synthesizer's seven-saw oscillator to the denser stacks of later instruments and the unison
 of open synthesizers. Each section gives what a musician hears, the principle, the algorithm with its formulas and
-constants, the open implementations that realise it (with their licences and files), the cost in a real-time audio
+constants, the open implementations that realize it (with their licenses and files), the cost in a real-time audio
 callback that must not allocate or lock, and the hazards.
 
 It builds on `QUALITY_RESEARCH.md` (section 1, oscillator aliasing; section 5, antiderivative anti-aliasing) and
 `ENGINES_RESEARCH.md` (sections 2 and 3, unison and wavetables), and goes deeper than both. Sources are papers, cited
-by author, title (paraphrased where a title names a product) and year, and open code under licences compatible with
+by author, title (paraphrased where a title names a product) and year, and open code under licenses compatible with
 GPLv3. Costs are counted per sample per voice at 44.1 or 48 kHz unless stated; an "operation" is a multiply, add,
 compare or load.
 
@@ -87,7 +87,7 @@ Vital (`WaveFrame::kWaveformBits = 11`, `src/synthesis/lookups/wave_frame.h`) an
 files usually 2048; `surge-synthesizer/surge`, GPL-3.0-or-later, `src/common/dsp/Wavetable.h`).
 
 Memory at single precision: one 2048-sample cycle is 8 KB, which fits a CPU's first-level data cache (32 to 48 KB)
-together with its neighbour frame and their neighbouring mip levels. 256 frames are 2 MB before mip levels.
+together with its neighbor frame and their neighboring mip levels. 256 frames are 2 MB before mip levels.
 
 ### 2.2 Band-limited mip levels by FFT
 
@@ -197,7 +197,7 @@ bass saw's fundamental, inaudible under the saw itself but measurable; at higher
 heavily oversampled, linear is effectively perfect. The passband loss matters more than the images for the brightest
 low notes: linear interpolation dulls the top octave of a full-band bass table by 2 to 5 dB.
 
-Kernels, for a fraction `t` in `[0, 1)` between `y0` and `y1`, with neighbours `ym1` and `y2`:
+Kernels, for a fraction `t` in `[0, 1)` between `y0` and `y1`, with neighbors `ym1` and `y2`:
 
 ```
 linear:        y0 + t (y1 - y0)
@@ -215,7 +215,7 @@ Rust slice read `table[index .. index + 4]` with the index unmasked. Dexed's `ms
 1024-entry table. Odd-order Lagrange interpolators suppress images better than even orders and are the choice of
 Franck and Välimäki for integrated tables (section 6).
 
-### 2.6 Normalisation, offset and ringing
+### 2.6 Normalization, offset and ringing
 
 **Offset.** A table with a nonzero average puts a constant under the signal; it thumps when the amp envelope opens,
 shifts a following saturator off center, and integrates without limit in an integrated table (section 6). Setting
@@ -234,13 +234,13 @@ x)/h`, peaks at:
 Scaled each to a peak of one, the top levels of a saw (one to four harmonics, notes above about 3 kHz at 48 kHz) play
 2 to 5 dB louder than its bass, with a level step at each boundary that a glide or vibrato across it makes audible.
 The remedy is one gain for all of a frame's levels, the one that brings the full-band level to its peak, so that each
-harmonic keeps its amplitude in every level; the top levels then peak below one, which is correct. Vital normalises
+harmonic keeps its amplitude in every level; the top levels then peak below one, which is correct. Vital normalizes
 each frame's time-domain cycle by its peak about zero (`WaveFrame::normalize`, `getMaxZeroOffset`) once, before the
 per-block spectra, so its band-limited buffers keep each harmonic's level.
 
 **Across frames.** Scaling every frame to the same peak makes a scan through very different frames change loudness,
 since a peaky frame (a pulse) has less power than a square at the same peak; scaling to the same RMS keeps loudness
-even but lets peaks vary, which the voice's headroom must absorb. A table of related frames, such as one resynthesised
+even but lets peaks vary, which the voice's headroom must absorb. A table of related frames, such as one resynthesized
 from a recording, keeps its own relative levels under one gain for the whole table.
 
 **Ringing.** Truncation makes ripples around a jump, nine percent of the jump on each side. The Lanczos sigma factor,
@@ -256,7 +256,7 @@ frames before use removes most of the cancellation:
 
 - **Fundamental alignment**: rotate each frame circularly so that its fundamental's phase is the same, by shifting
   `-phi1 / (2 pi) * N` samples; the shape is kept.
-- **Cross-correlation alignment**: rotate each frame to the shift that maximises its correlation with the previous
+- **Cross-correlation alignment**: rotate each frame to the shift that maximizes its correlation with the previous
   frame, which follows a recording's own drift.
 - **Phase replacement**: give every frame the harmonic phases of one reference frame (or zero phase, all cosines);
   the timbre is kept for steady sounds (the ear is nearly phase-deaf for a steady harmonic tone) but the waveform
@@ -282,7 +282,7 @@ amplitude is the straight-line mix of the two, whose magnitude is
 
 so a harmonic whose phase differs by half a cycle between the frames dips to `|(1 - t) A - t B|`, silent midway when
 `A = B`: a crossfade between a saw and an inverted saw passes through silence. Phase-aligned frames (section 2.7)
-avoid this. Surge XT's wavetable oscillator crossfades between neighbouring frames (`tableipol` in
+avoid this. Surge XT's wavetable oscillator crossfades between neighboring frames (`tableipol` in
 `WavetableOscillator.cpp`).
 
 ### 3.2 Spectral morphing
@@ -308,7 +308,7 @@ reads as a brief chorus-like smear during a fast sweep.
 ### 3.3 Frame count and in-between frames
 
 A table of a few keyframes is usually expanded, when built, to 64 or 256 frames by spectral or time interpolation, so
-that the oscillator's per-sample morph is only a crossfade between near-identical neighbours, where cancellation
+that the oscillator's per-sample morph is only a crossfade between near-identical neighbors, where cancellation
 cannot arise. Vital renders its keyframes into 257 frames (`kNumOscillatorWaveFrames`) and, in the oscillator, takes
 the integer frame per 7 ms buffer, the crossfade between successive buffers doing the interpolation in time
 (`wave_index = toInt(clamp(frame, ...))` in `setFourierWaveBuffers`). Memory grows with frames times levels; building
@@ -511,7 +511,7 @@ Turning a recording into a wavetable:
    the previous cycle) so that the frames are phase-aligned.
 3. **Resample each cycle to `N` samples.** A period of non-integer length is resampled with a windowed-sinc
    interpolator or by taking the DFT of the cycle over its exact length; linear resampling dulls and aliases.
-4. **Band-limit and normalise** as any table, one gain for the whole table.
+4. **Band-limit and normalize** as any table, one gain for the whole table.
 
 Vital's file source offers the ways a recording's slices become frames (`file_source.cpp`): blending successive
 windows ("wave blend"), splicing at the detected pitch ("pitch splice"), and frequency- or time-domain interpolation
@@ -583,8 +583,8 @@ K = 2:  y[n] = (S2(x_n) - 2 S2(x_(n-1)) + S2(x_(n-2))) / step^2
 - A cascade of first differences (the maximally flat differentiator, `h[k] = (-1)^k C(K, k)`) dulls the top octave,
   more with each order; minimax differentiators (designed for the band up to `0.9 pi`) keep the harmonics' amplitudes
   but pass more aliasing.
-- **Precision**: the differentiator's large high-frequency gain amplifies quantisation of the integrated table. A
-  third-order table quantised to 24 bits already shows extra high-frequency noise, and a fifth-order one at 24 bits is
+- **Precision**: the differentiator's large high-frequency gain amplifies quantization of the integrated table. A
+  third-order table quantized to 24 bits already shows extra high-frequency noise, and a fifth-order one at 24 bits is
   worse than a fourth-order one. In practice the integrated tables and the differencing are kept in double precision,
   which single-precision tables (a 24-bit mantissa) cannot replace above `K = 2`.
 
@@ -636,7 +636,7 @@ not per voice or note.
 ### 7.3 Building tables off the callback
 
 Every FFT, allocation and table build belongs to another thread: when an instrument is compiled, when a setting that
-shapes a table changes, or when a recording is analysed. The audio thread receives a finished table and never frees
+shapes a table changes, or when a recording is analyzed. The audio thread receives a finished table and never frees
 one:
 
 1. A worker builds the new tables (all levels, all frames) into fresh memory.
@@ -649,7 +649,7 @@ one:
 
 A setting that sweeps continuously (a formant shift, a spectral warp's amount) cannot wait for rebuilds; either the
 oscillator builds per block in the callback with preplanned FFTs and preallocated buffers (section 2.4), or the
-setting is quantised to a set of prebuilt tables crossfaded by the setting's value.
+setting is quantized to a set of prebuilt tables crossfaded by the setting's value.
 
 ## 8. Tables Across the Instrument
 
@@ -685,11 +685,11 @@ table idea read once instead of looping.
 A chip's wave memory, such as 32 steps of four bits, is a table whose zero-order-hold steps are part of the sound. The
 faithful rendering keeps the steps' harmonics as far as each note's Nyquist allows, and no further: the FFT of the
 stepped cycle at the full table length, then levels as usual. The chip's uneven converter (an R-2R ladder whose
-resistors are mismatched, as in the 1982 home computer's sound chip) is modelled when the stepped cycle is computed,
+resistors are mismatched, as in the 1982 home computer's sound chip) is modeled when the stepped cycle is computed,
 before band-limiting, so its unevenness is kept and its aliasing is not (`ENGINES_RESEARCH.md`, 10). A program that
 rewrites the wave memory mid-note (a common trick on the 1989 handheld console) needs one table per rewritten shape,
 prebuilt, and a switch at the rewrite's moment; the switch itself is a step in the waveform the chip also made, and
-is kept. A chip whose oscillator really aliased, such as a fixed-rate sample playback, is modelled by its own rate and
+is kept. A chip whose oscillator really aliased, such as a fixed-rate sample playback, is modeled by its own rate and
 the aliasing called out as that instrument's character.
 
 ### 8.4 Organ voices
@@ -846,14 +846,14 @@ each note begins, which matters little to sustained chords.
 ### 9.4 A later reconstruction
 
 A reconstruction of the oscillator's arithmetic, published in 2026 on an independent synthesizer builder's research
-blog from the instrument's observed behaviour, describes: 24-bit phase accumulators wrapping by overflow, with the a
+blog from the instrument's observed behavior, describes: 24-bit phase accumulators wrapping by overflow, with the a
 worked example at 88.2 kHz, twice a common output rate; each side saw's increment as the center's plus a detune
 proportional to the pitch (so detune constant in cents, as Szabo found), formed from the pitch times the detune
 setting and a fixed coefficient per saw, +128, +408 and +704 on one side and -128, -412 and -720 on the other (ratios
 1 : 3.2 : 5.5, matching Szabo's 1 : 3.2 : 5.6, and slightly asymmetric as he measured); the detune control as a
 piecewise-linear table of segments steepening towards the top (matching the measured points); the mix as a linear
 control of the side saws with the center at a fixed level, the measured fall of the center then coming from a
-normalisation after the oscillator; smoothing of mix and detune over a few steps; and a high-pass at the output. It
+normalization after the oscillator; smoothing of mix and detune over a few steps; and a high-pass at the output. It
 supports reading Szabo's curves as two or three straight segments and his mix law as the product of a linear control
 and a later gain.
 
@@ -986,7 +986,7 @@ in Vital's design, or extra reads in a direct design.
 - Blend: the center voice's level is `lerp(1, 0.4, blend)` and the detuned voices' `lerp(0.6, 0, (1 - blend)^2)`
   (`kCenterLowAmplitude = 0.4`, `kDetunedHighAmplitude = 0.6`, `setAmplitude`), both scaled by one over the square
   root of their summed powers, so loudness holds as blend and voice count change. Default blend 0.8.
-- Phase randomisation: at each note, every voice's phase is a random fraction of a cycle times the "phase
+- Phase randomization: at each note, every voice's phase is a random fraction of a cycle times the "phase
   randomization" amount (default 1, `reset`); at 0 every voice starts together, for a hard, flanging attack.
 - Stack styles (section 10.2), frame spread and spectral unison (section 10.7), stereo spread (section 10.3).
 - Cost: the per-block spectrum is shared across the stack unless spread per voice, so the per-sample work is a
@@ -1006,7 +1006,7 @@ in Vital's design, or extra reads in a direct design.
 **ZynAddSubFX** (`zynaddsubfx/zynaddsubfx`, GPL-2.0-or-later; `src/Synth/ADnote.cpp`):
 
 - Up to 64 voices; the spread in cents, `unison_spread`; offsets evenly spaced from -1 to 1 and then jittered by up to
-  one step at random, `step + uniform(-1, 1) / (N - 1)`, and renormalised to span -1 to 1 again: an uneven, per-note
+  one step at random, `step + uniform(-1, 1) / (N - 1)`, and renormalized to span -1 to 1 again: an uneven, per-note
   random spacing.
 - Per-voice vibrato and phase inversion (sections 10.4 and 10.5); stereo spread by voice.
 - Its PADsynth (section 5.5) is the long-table alternative to unison.
@@ -1019,14 +1019,14 @@ its sine is the interleaved value-and-difference table of section 2.5.
 
 ### 12.1 Distributions
 
-For `N` voices with normalised positions `t` from -1 to 1:
+For `N` voices with normalized positions `t` from -1 to 1:
 
 | Distribution | Offsets | Character |
 | --- | --- | --- |
 | Linear | `t_v = 2v/(N - 1) - 1` (Surge) | even; strongly periodic beating |
 | Power | `t' = (e^(p t) - 1)/(e^p - 1)` on each side (Vital, `p = 1.5`) | inner voices close, a smooth core with wide edges |
 | Measured stacked saw | fixed shape `+-0.0195, +-0.0629, +-0.110` (scaled by the curve) | 1 : 3.2 : 5.6, unrelated beats |
-| Jittered | linear plus `uniform(-1, 1)/(N - 1)`, renormalised (ZynAddSubFX) | uneven, different every note |
+| Jittered | linear plus `uniform(-1, 1)/(N - 1)`, renormalized (ZynAddSubFX) | uneven, different every note |
 | Drifting | any of the above plus a slow random walk per voice | uneven and moving |
 
 The detune amount itself wants a curve with fine resolution at small values, as the measured stacked saw's control
@@ -1036,7 +1036,7 @@ shows: a square-law or two-segment control serves well, since musical pads live 
 
 With linear spacing every voice is `k Delta` from the center, so all pairwise beat frequencies are multiples of
 `Delta` (in hertz, for harmonic `h`, of `h Delta`), and the whole stack returns to its starting alignment every
-`1 / Delta` seconds: a regular pulsing or "whoosh" at the spacing frequency. At A 440 with 5 cents between neighbours,
+`1 / Delta` seconds: a regular pulsing or "whoosh" at the spacing frequency. At A 440 with 5 cents between neighbors,
 `Delta = 440 (2^(5/1200) - 1) = 1.27 Hz`, and the stack pulses about every 0.8 s. Uneven spacing (the measured shape,
 a power curve, jitter, drift) makes the beat frequencies incommensurate, so the stack never quite realigns and the
 motion is continuous, which is much of why the measured oscillator sounds smooth.
@@ -1087,7 +1087,7 @@ motion responsive to the detune control; the tables supply density.
 
 Detuned voices are uncorrelated over time, so their powers add: `N` equal voices are `10 log10 N` dB louder than one
 (7 voices +8.5 dB, 16 voices +12.0 dB), and a gain of `1 / sqrt(N)` keeps loudness constant as the count changes
-(Surge's `attenuation`, Vital's summed-power normalisation). The peaks do not follow the power: at moments of
+(Surge's `attenuation`, Vital's summed-power normalization). The peaks do not follow the power: at moments of
 alignment (a reset, or the random alignments of a long note) the sum can approach `N` times one voice, `20 log10 N` dB
 (7 voices +16.9 dB), and at zero detune with reset phases it does. A stack therefore needs headroom after it, or a
 soft saturation that is part of the sound, rather than a gain set for the peak. Per-note loudness also varies at small
@@ -1140,7 +1140,7 @@ Papers and theses:
 
 Open code read for this chapter:
 
-| Project | Licence | Files |
+| Project | License | Files |
 | --- | --- | --- |
 | Vital (`mtytel/vital`) | GPL-3.0 | `src/synthesis/producers/synth_oscillator.cpp` and `.h`, `src/synthesis/producers/spectral_morph.h`, `src/synthesis/lookups/wavetable.h`, `wave_frame.cpp`, `src/common/wavetable/wave_source.cpp`, `wave_warp_modifier.cpp`, `phase_modifier.cpp`, `file_source.cpp`, `pitch_detector.cpp`, `src/common/synth_parameters.cpp`, `src/synthesis/framework/futils.h` |
 | Surge XT (`surge-synthesizer/surge`) | GPL-3.0-or-later | `src/common/dsp/Wavetable.cpp` and `.h`, `src/common/dsp/oscillators/WavetableOscillator.cpp`, `ClassicOscillator.cpp`, `OscillatorCommonFunctions.h`, `src/common/globals.h` |

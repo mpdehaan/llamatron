@@ -12,7 +12,7 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
   (SONG_WIZARD.md, "The Rust port is not bound to the Python's way").
 - **Electronic genres on the built-in synths**: in the Rust wizard, for the electronic genres alone, the band's
   instruments are made on the built-in synths by default, each part given a well-chosen engine of the existing ones
-  (a new behaviour of the port, not the Python's); FluidSynth's General MIDI sounds only where FluidSynth is installed
+  (a new behavior of the port, not the Python's); FluidSynth's General MIDI sounds only where FluidSynth is installed
   and the person opts in. Every other genre keeps its instruments as before.
 - **Speed**: Moving between panels lags; every panel and field visited, changed and timed, the cause found, timings before
   and after.
@@ -84,7 +84,7 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
 - **The hook in the intro and the ending** by genre (402 A); the hook in electronic (on or off, what a hook is there) and in
   classical, where it is a motif with another name and options of its own.
 - **The professor's review of every style template**: Forms, each section's plan of lines, who plays where, nothing built
-  being fixed; every melody writer's gauges and behaviours used per subgenre, the presets living in the templates; which
+  being fixed; every melody writer's gauges and behaviors used per subgenre, the presets living in the templates; which
   settings a template should hold that it does not; findings as numbered proposals with examples.
 - **Subgenre flavors**: Macro parameters choosing much about the musicians, customized later; how limited the templates are.
   Whether a song's structure should change with the subgenre.
@@ -115,7 +115,7 @@ for the Rust port; a setting a person sees is named by the user when it is desig
   together, such as a verse in major with a mixolydian chorus, or a flatward bVI bVII I closing a chorus.
 - **Tension beside Energy**: a second dimension of a song's plan, tension apart from loudness, so that a chorus may be
   loud but settled and a bridge quieter but uneasy; to be discussed with the user before it is designed.
-- **Smaller rock habits**: a bar added before a chorus to make a listener wait; the tune centred on 1 or on 5, drawn by
+- **Smaller rock habits**: a bar added before a chorus to make a listener wait; the tune centered on 1 or on 5, drawn by
   shares; more repeated notes in verses; and a report comparing each family's chord shares with the measured ones.
 
 ## Genres

@@ -4,7 +4,7 @@ A chapter on modulation sources beyond the periodic LFO: chaotic systems, slow j
 the random looping shift register, the bouncing ball, coupled oscillators, smooth random sources, envelope followers,
 and the modulation matrix that routes them. Each section gives what a musician hears, the mathematics, a numerically
 safe way to run it in a real-time callback (no allocation, no locks, bounded, deterministic), open implementations with
-their licences, and the cost. Modulators run at control rate in most uses: once per block of 16 to 64 samples, with
+their licenses, and the cost. Modulators run at control rate in most uses: once per block of 16 to 64 samples, with
 linear interpolation between, which costs almost nothing per sample.
 
 ## 1. Integrating Continuous Systems Safely
@@ -12,13 +12,13 @@ linear interpolation between, which costs almost nothing per sample.
 A chaotic system is a set of ordinary differential equations `dX/dt = F(X)`. In a synthesizer:
 
 - **Integrator.** Fourth-order Runge-Kutta (four evaluations of F a step) is the robust default; at a fixed step h, its
-  error is small enough that the attractor keeps its shape. Explicit Euler is cheaper but distorts or destabilises
+  error is small enough that the attractor keeps its shape. Explicit Euler is cheaper but distorts or destabilizes
   stiff systems (Chua, the double pendulum) unless h is tiny. A step of about 0.005 to 0.01 time units suits Lorenz and
   Rössler.
 - **Speed.** The musical rate is how many time units pass a second: `h * steps_per_second`. Run a fixed number of RK4
   steps per control block and scale h with the Speed control (within the stable range), or vary the number of steps
   per block for very high speeds.
-- **Normalisation.** Each attractor's outputs are rescaled to ±1 by its known extents (Lorenz with the classic
+- **Normalization.** Each attractor's outputs are rescaled to ±1 by its known extents (Lorenz with the classic
   parameters: x and y within about ±20 and ±27, z from 0 to about 50).
 - **Escape and reset.** After every step, if any state is not finite or exceeds a bound (several times the attractor's
   extent), the state is reset to the seed point. Parameter changes can push a system out of its basin; the reset keeps
@@ -121,14 +121,14 @@ The outputs are `x`, `y` and `z` (`-y`, clipped, where g is 1). Their ranges, to
 | Slower | ±7 | ±10 | ±10 |
 | Slowest | ±6.5 | ±10 | ±10 |
 
-### 3.3 Behaviour
+### 3.3 Behavior
 
 Simulated by RK4 over 10⁵ to 10⁷ seconds, a cycle being the mean time between two switches of lobe:
 
 - **Slow**: a cycle of about 21 seconds; time on a lobe irregular, from 3.5 to 19 seconds between the 10th and 90th
   percentiles; two starts a hair apart part ways with an e-folding time of about 8 seconds; never at a rail.
 - **Slower**: about 106 to 134 seconds across its knob, chaotic for most of it, one or several turns a visit; at the
-  knob's top it locks into a periodic 65-second cycle. Its fine behaviour depends on the rails: at ±10.5 to ±10.8 V
+  knob's top it locks into a periodic 65-second cycle. Its fine behavior depends on the rails: at ±10.5 to ±10.8 V
   it turns periodic, so it differs from one built unit to the next.
 - **Slowest**: about 31 minutes, chaotic.
 
@@ -164,7 +164,7 @@ always parting) and its cycle near its own: the fastest 18 to 21 seconds, the mi
 
 ### 3.5 Open Implementations
 
-An open derivation of the fastest version from its schematic is published without a licence, so only its ideas are
+An open derivation of the fastest version from its schematic is published without a license, so only its ideas are
 used. A port to the open VCV Rack platform (CC0-1.0) holds that engine, its two slower versions being the fastest
 slowed by fixed factors rather than their own circuits.
 

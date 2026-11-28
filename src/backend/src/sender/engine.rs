@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sender's engine: holds the events still to send, sends each when its time comes, and knows which notes sound, so
-//! that stopping anything silences it (the Python sender's engine.py and scheduled_engine.py, whose behaviour this keeps).
+//! that stopping anything silences it (the Python sender's engine.py and scheduled_engine.py, whose behavior this keeps).
 //!
 //! Two drivers, as before. Scheduled, where every port takes a moment with each event (CoreMIDI, the built-in synths,
 //! FluidSynth): each event is handed to its port HORIZON_SECONDS ahead, stamped with its moment, so that it lands on time

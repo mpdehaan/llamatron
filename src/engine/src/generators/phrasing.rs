@@ -28,7 +28,7 @@ const REPEATED_GAP_DIVISOR: i128 = 32;
 const FIFTHS: i128 = 5;
 const START_HEIGHT: i128 = -2;
 const END_HEIGHT: i128 = -4;
-/// Halves, of a note, a line and a bar; and two neighbouring notes.
+/// Halves, of a note, a line and a bar; and two neighboring notes.
 const HALVES: i128 = 2;
 const PAIR: usize = 2;
 

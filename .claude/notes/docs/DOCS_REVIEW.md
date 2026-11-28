@@ -232,7 +232,7 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
 25. `patterns.svg` sits above the `## Patterns Page` heading. Move it under
     the heading, as every other page does.
 
-26. Smaller points: "labelled" and "labeled" are both used; the project rule is
+26. Smaller points: "labeled" and "labeled" are both used; the project rule is
     American spelling. The text's example `steps 1-11 ›` doesn't match the
     shot's `steps 1-15 ›`, which is harmless. "### The Pencil" has an article,
     which the heading rules forbid ("Pencil").
@@ -522,7 +522,7 @@ Shot names are given as in `docs/screenshots/`. The shot sets are
     are generated, so the fix belongs in their generator, demo_summary.py, which is not in the support folder now.
 
 72. **Mixed spelling.** "color" (VISUALIZERS, ARRANGE, GETTING_STARTED,
-    INSTALLING), "labelled" and "licence" sit beside "license" (F3 row). The
+    INSTALLING), "labeled" and "license" sit beside "license" (F3 row). The
     project's rules ask for American spelling. Agree one spelling for the
     documents with the user.
 

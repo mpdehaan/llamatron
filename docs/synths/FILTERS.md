@@ -33,7 +33,7 @@ into the tiny numbers a processor is slow with.
 
 ![The Ladder filter](../screenshots/filter_ladder.svg)
 
-The warm four-pole filter of the traditional monosynths, modelled on its
+The warm four-pole filter of the traditional monosynths, modeled on its
 circuit: four stages, each a pair of transistors charging a capacitor, the
 last stage's voltage fed back to the pair at the input. Each pair bends its
 curve as it is pushed, so a loud note darkens and thickens rather than only
@@ -77,7 +77,7 @@ that filter FM is smooth rather than stepped.
 ![The Sallen-Key filter](../screenshots/filter_sallen_key.svg)
 
 The aggressive two-pole filter of early semi-modular monosynths, low-pass or
-high-pass, modelled on its circuit. Two one-pole sections pass the sound, and
+high-pass, modeled on its circuit. Two one-pole sections pass the sound, and
 a third, a high-pass, sits in the feedback loop, so the resonance peaks hard
 and thin rather than round. The loop saturates: Drive pushes the saturation
 inside the loop rather than the sound going in, so a driven, resonant

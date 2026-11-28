@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The About dialog (the Python dialogs/about_dialog.py), which F3 opens on every page: the cow saying the program's name,
-//! the version and when it was built, the links, a quote chosen as it opens, and the licence.
+//! the version and when it was built, the links, a quote chosen as it opens, and the license.
 
 use llamatron_math::python_random::PythonRandom;
 use llamatron_names::{file_format, fill};
@@ -79,7 +79,7 @@ impl AboutDialog {
     }
 
     /// The dialog's lines at a width: the cow, the version straight under it, the links, the quote set off by blank lines
-    /// where it is short, and the licence.
+    /// where it is short, and the license.
     fn lines(&self, width: usize) -> Vec<Text> {
         let quote: Vec<String> = wrapped(&self.quote, width)
             .iter()

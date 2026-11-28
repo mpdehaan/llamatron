@@ -22,7 +22,7 @@ pub const OPTION: &str = words::SPECTRUM;
 const BAR_COLUMNS: usize = 2;
 /// The fewest rows a gradient spreads over, its two ends.
 const FEWEST_ROWS: usize = 2;
-/// Two neighbouring colors of the gradient, a value blended between.
+/// Two neighboring colors of the gradient, a value blended between.
 const PAIR: usize = 2;
 const GAP_COLUMNS: usize = 1;
 const LOWEST_PITCH: i64 = 28;

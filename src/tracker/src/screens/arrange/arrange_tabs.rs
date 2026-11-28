@@ -59,7 +59,7 @@ pub fn bars_shown(bars: i64) -> String {
 }
 
 /// What a table keyed by a ramp's way and part holds for one, such as velocity_in_start.
-pub fn labelled(
+pub fn labeled(
     table: &'static [(&'static [&'static str], &'static str)],
     way: &str,
     part: &str,
@@ -71,7 +71,7 @@ pub fn labelled(
 }
 
 fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
-    labelled(VELOCITY_RAMP_SETTINGS, way, part)
+    labeled(VELOCITY_RAMP_SETTINGS, way, part)
 }
 
 /// The Velocity tab: the level across the top, then a column for each ramp; own reads the page's own setting and above the
@@ -131,7 +131,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
             fields.push(
                 Field::number(
                     id,
-                    labelled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+                    labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
                     own(name),
                     Some(MIN_VELOCITY_PERCENT),
                     Some(MAX_VELOCITY_PERCENT),
@@ -162,7 +162,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         fields.push(
             Field::number(
                 id,
-                labelled(
+                labeled(
                     labels::MSG_VELOCITY_RAMP_LABELS,
                     way,
                     file_format::RampPart::OVER,

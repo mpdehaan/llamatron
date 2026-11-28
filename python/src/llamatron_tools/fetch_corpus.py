@@ -4,7 +4,7 @@
 
 """Download the corpus into output/corpus/, which git ignores, for study on this computer, run by user_scripts/fetch_corpus.sh:
 the public domain scores and folk collections, from their editors' repositories, the Public Domain Song
-Anthology and the Session's traditional tunes: public domain music only, in files that carry no restricting licence of
+Anthology and the Session's traditional tunes: public domain music only, in files that carry no restricting license of
 their own. Nothing downloaded is committed or passed on; the song wizard's music theory was measured from
 it, and the song wizard is to import songs from it where it is downloaded. Only the files a collection needs are kept,
 sparing the connection: an archive comes in one download with its other files dropped, the smaller score collections a

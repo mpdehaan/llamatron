@@ -69,7 +69,7 @@ SOUNDS = (SOUND_DAW, SOUND_OWN, SOUND_FLUIDSYNTH)
 AUDIO_DEVICE_VARIABLE = 'LLAMATRON_AUDIO_DEVICE'
 MULTI_OUTPUT = 'Multi-Output'
 # The screen recording: screencapture of a window, which stops and writes its file when a character is typed into its
-# own terminal and writes nothing when it is signalled.
+# own terminal and writes nothing when it is signaled.
 SCREENCAPTURE = 'screencapture'
 CAPTURE_FLAGS = ['-x', '-v']
 WINDOW_FLAG = '-l'

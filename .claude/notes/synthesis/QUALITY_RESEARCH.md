@@ -4,10 +4,10 @@ A chapter on what separates a convincing digital model of an analog voice from a
 oscillators and shapers, the drift and imperfection that make analog oscillators sound alive, zero-delay-feedback
 filters and their nonlinearities, oversampling, antiderivative anti-aliasing, envelopes, the low-pass gate and its
 vactrol, the analog drum circuits, low-frequency oscillators and tone controls. Each section gives the principle, the
-algorithm, the open implementations that realise it (with their licences), and the cost and hazards in a real-time
+algorithm, the open implementations that realize it (with their licenses), and the cost and hazards in a real-time
 audio callback that must not allocate or lock. Costs are counted per sample per voice at 44.1 or 48 kHz unless stated.
 
-Sources are papers (cited by author, title or a plain description of it, and year) and open code under licences
+Sources are papers (cited by author, title or a plain description of it, and year) and open code under licenses
 compatible with GPLv3. Where a paper's title names a commercial instrument, the title is paraphrased.
 
 ## 1. Aliasing in Oscillators
@@ -45,7 +45,7 @@ removes most aliasing. Three families:
   `Signalsmith-Audio/elliptic-blep`, MIT) derives the step residual from an elliptic low-pass's impulse response, so
   the correction is a small bank of complex one-poles excited at each jump rather than a table: very high suppression
   at a fixed per-sample cost. Surge's `sst-basic-blocks` (`dsp/EllipticBlepOscillators.h`, GPL-3.0-or-later) carries a
-  realisation.
+  realization.
 
 ### 1.3 Integrated and differentiated waveforms
 
@@ -68,7 +68,7 @@ removes most aliasing. Three families:
 A table oscillator holds each waveform band-limited for a range of fundamentals. With one table an octave, a note at
 the bottom of its octave lacks the top octave of harmonics it could have had (audibly duller), or the table is built
 for the bottom and aliases at the top. Two remedies: tables a third or half an octave apart (memory grows 3 or 2 times,
-still small for 2048-point tables), or crossfading between the two neighbouring mip levels by position within the
+still small for 2048-point tables), or crossfading between the two neighboring mip levels by position within the
 octave (two reads a sample). Linear interpolation in a 2048-point table images at about -80 dB for typical content;
 cubic Hermite costs four reads and moves images lower, which matters only for very low notes read from short tables.
 Higher-order integrated wavetables (Franck and Välimäki, "Higher-order integrated wavetable and sampling synthesis",
@@ -145,7 +145,7 @@ the most-used form: with `g = tan(pi fc/fs)`, `k = 1/Q`, `a1 = 1/(1 + g(g + k))`
 computes `v3 = x - ic2`, `v1 = a1 ic1 + a2 v3`, `v2 = ic2 + a2 ic1 + a3 v3`, updates `ic1 = 2 v1 - ic1`,
 `ic2 = 2 v2 - ic2`, and outputs low = v2, band = v1, high = x - k v1 - v2, notch = low + high, peak = low - high, and
 the bell and shelf responses as mixes. About ten multiply-adds; the same coefficients serve every mode, so a morphing
-multimode is a mix of three outputs. `sst-filters` (GPL-3.0-or-later) holds a realisation and a cascade of them for
+multimode is a mix of three outputs. `sst-filters` (GPL-3.0-or-later) holds a realization and a cascade of them for
 steeper slopes.
 
 ### 3.3 Solving the nonlinear loop
@@ -199,7 +199,7 @@ about 80; at 2x oversampling, double, plus the resampler.
 ### 3.5 The diode ladder
 
 The 1980s acid bass machine and several 1970s synthesizers use diode pairs instead of transistor pairs, and their
-stages are not buffered from each other: each capacitor's current depends on its neighbours, so the four poles
+stages are not buffered from each other: each capacitor's current depends on its neighbors, so the four poles
 interact, the first stage typically with half the capacitance. The linear transfer function is not four identical
 poles; the resonance is lower and broader and the filter stops short of strong self-oscillation; a high-pass in the
 feedback loop (around 100 to 200 Hz) keeps the bass from booming. Sources: Zavalishin's chapter on the diode ladder;
@@ -224,7 +224,7 @@ for the circuit's coupling.
 
 `tan()` is the expensive part of a modulated filter. Options: recompute every 4 to 16 samples and linearly interpolate
 `g` between (inaudible as steps at 48 kHz); a rational approximation of `tan(pi x)` accurate to 0.1 % up to 0.45 fs;
-or tabulate `g` against pitch in cents (one read and lerp). The resonance threshold and loop gain normalisation
+or tabulate `g` against pitch in cents (one read and lerp). The resonance threshold and loop gain normalization
 `1/(1 + g(g+k))` should be computed together. Audio-rate filter FM needs per-sample coefficients, so a cheap `tan` is
 then essential.
 
@@ -242,7 +242,7 @@ nonlinear part at a multiple of the rate and filters before returning.
   Laurent de Soras's `hiir` library (WTFPL, compatible) designs coefficients for any rejection; 4 to 6 coefficients a
   chain give 70 to 100 dB at a transition of 0.04 to 0.1. Cost: roughly 8 to 12 multiply-adds per base-rate sample per
   direction, about a third of an equivalent FIR, and latency of about one to three samples, but the phase is not
-  linear (inaudible for a filter's output). `sst-filters/HalfRateFilter.h` (GPL-3.0-or-later) is a SIMD realisation in
+  linear (inaudible for a filter's output). `sst-filters/HalfRateFilter.h` (GPL-3.0-or-later) is a SIMD realization in
   this family.
 - **Where to oversample.** Only the nonlinear parts: in a ladder, the four stages and their loop; the oscillator can
   run at base rate with BLEP correction and be upsampled into the filter. Upsampling by zero-stuffing plus the halfband
@@ -283,16 +283,16 @@ of delay and a more delicate fallback with two ill-conditioned cases.
 | Rational soft limit | `x(27 + x²)/(27 + 9x²)` | `x²/18 + (4/3) ln(x² + 3)`, from `f = x/9 + 24x/(9x² + 27)` |
 | Sine fold | `sin(a x)` | `-cos(a x)/a` |
 | Wrap to ±1 | sawtooth of x, period 2 | piecewise `(x - 2k)²/2` on each period, made continuous by adding `k` periods' worth (each period integrates to zero) |
-| Quantiser (step size q) | `q round(x/q)` | piecewise linear: `q m x - q² m²/2 + const` on step m, continuous across steps |
+| Quantizer (step size q) | `q round(x/q)` | piecewise linear: `q m x - q² m²/2 + const` on step m, continuous across steps |
 | Half-wave rectifier | `max(x, 0)` | `max(x, 0)²/2` |
 
-`chowdsp_utils` (`chowdsp_waveshapers`, GPL-3.0) realises first- and second-order ADAA for tanh, hard clip, sine clip,
+`chowdsp_utils` (`chowdsp_waveshapers`, GPL-3.0) realizes first- and second-order ADAA for tanh, hard clip, sine clip,
 soft clip and a full-wave rectifier, with a tabulated option for any curve: `F` (and `F2`) are tabulated once over a
 range and read with linear interpolation, which makes arbitrary user curves cheap.
 
 ### 5.4 ADAA in feedback and with memory
 
-ADAA's half-sample delay inside a feedback loop detunes and can destabilise the loop. Holters ("Antiderivative
+ADAA's half-sample delay inside a feedback loop detunes and can destabilize the loop. Holters ("Antiderivative
 antialiasing for stateful systems", DAFx 2019) extends the idea to systems with state, but the resulting equations are
 far more involved; in practice filter loops are oversampled and memoryless shapers outside loops use ADAA, optionally
 together with 2x oversampling.
@@ -328,14 +328,14 @@ A bitcrusher combines two degradations:
   that only changes on whole base-rate samples jitters when the low rate does not divide the base rate, and its steps
   alias a second time against the base rate. Placing each hold at its fractional time and smoothing the step with a
   BLEP removes both artefacts: `pichenettes/eurorack`, `plaits/dsp/fx/sample_rate_reducer.h` (MIT).
-- **Quantisation.** Rounding to fewer bits. At low signal levels, undithered quantisation is not noise but
+- **Quantization.** Rounding to fewer bits. At low signal levels, undithered quantization is not noise but
   distortion that follows the signal and gates to silence as the signal fades below one step. Adding triangular
   (TPDF) dither of one step before rounding turns it into steady hiss, the sound of a converter rather than of a broken
   one. The rounding steps are themselves discontinuities and alias; first-order ADAA of the staircase (section 5.3)
   tames that without changing the stepped character.
 - **Converter color.** Early samplers had no anti-alias filter before their low-rate converters (more aliasing at the
   input), a zero-order hold at the output (a sinc droop, about -4 dB at the low rate's Nyquist) and an analog
-  reconstruction low-pass that rounded the steps; 8-bit telephone-style companders (mu-law, A-law) made quantisation
+  reconstruction low-pass that rounded the steps; 8-bit telephone-style companders (mu-law, A-law) made quantization
   noise follow the signal level. Each is a filter or a curve and cheap.
 
 ## 7. Envelopes
@@ -350,7 +350,7 @@ A bitcrusher combines two degradations:
 - **Clicks.** An attack or release under about 1 ms on a low note produces a click; a minimum slew of 0.5 to 2 ms on the
   amplitude path, or a short raised-cosine fade at note end, avoids it without softening percussive attacks noticeably.
 - **Curve controls.** Many instruments expose a curve between linear and exponential per segment; a closed-form curve
-  `(exp(c t) - 1)/(exp(c) - 1)` over a normalised segment time is exact and cheap enough evaluated per sample.
+  `(exp(c t) - 1)/(exp(c) - 1)` over a normalized segment time is exact and cheap enough evaluated per sample.
 - **Closed form versus recursion.** A recursive one-pole is cheapest (one multiply-add) but its result depends on where
   a chunk boundary falls only through rounding; a closed-form envelope (level as a function of time since note-on)
   is independent of chunking by construction and is the choice when offline exports and live playback must match
@@ -389,7 +389,7 @@ The 1980 analog drum machine's bass drum is a bridged-T network, an active reson
 pulse, with a feedback path that sets decay and a slight upward pitch shift at the strike as the network's operating
 point moves. Werner, Abel and Smith ("A physically-informed, circuit-bendable, digital model of a 1980 drum
 machine's bass drum circuit", DAFx 2014) model it from the schematic. `pichenettes/eurorack`, `plaits/dsp/drums/
-analog_bass_drum.h` (MIT) realises a compact version, read for this chapter:
+analog_bass_drum.h` (MIT) realizes a compact version, read for this chapter:
 
 - a 1 ms excitation pulse of height `3 + 7 accent`, decaying with about a 0.2 ms time constant, high-passed and passed
   through a diode-like asymmetric clip (`0.7x/(1+|x|)` on negative values, doubled first);
@@ -457,7 +457,7 @@ price of losing the hit-to-hit interaction of a continuously running resonator.
 - **Control rate.** Evaluating LFOs once per block of 16 to 64 samples with linear interpolation is inaudible for
   rates under about 20 Hz and saves most of the cost; audio-rate modulation needs per-sample evaluation.
 - **Quadrature outputs.** A sine and cosine pair (a rotating phasor `[c, s] = [c cos w - s sin w, s cos w + c sin w]`,
-  renormalised occasionally) gives two outputs 90 degrees apart for stereo effects and for rotary or auto-pan motion at
+  renormalized occasionally) gives two outputs 90 degrees apart for stereo effects and for rotary or auto-pan motion at
   two multiplications a sample. `sst-basic-blocks/dsp/QuadratureOscillators.h` (GPL-3.0-or-later).
 
 ## 11. The Baxandall Tone Control

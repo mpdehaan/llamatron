@@ -197,7 +197,7 @@ impl Listing for GeneratorListPage {
         true
     }
 
-    /// Swap the generator at a place with its neighbour, and say whether it moved.
+    /// Swap the generator at a place with its neighbor, and say whether it moved.
     fn carry_row(&mut self, app: &mut App, place: usize, offset: i64) -> bool {
         let mut names = self.names(app);
         let moved = place as i64 + offset;

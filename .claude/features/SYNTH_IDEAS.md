@@ -84,7 +84,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   synth's: its trigger fires the envelopes and restarts the LFOs, every drum setting is a destination of the mod matrix, and
   every tab works, nothing hidden; a drum starts with Env 1 not on the Amp (its own decay makes its loudness), Env 2 not on
   the filter and the Filter set to (none), each available to switch on. Every drum shares Drum FX (AM, one EQ band, a
-  filter, rate reduction and drive); each hit's loudness is matched to a reference rather than its peak normalised; nothing of today's drums is kept for older sets; presets per drum and the demo updated
+  filter, rate reduction and drive); each hit's loudness is matched to a reference rather than its peak normalized; nothing of today's drums is kept for older sets; presets per drum and the demo updated
   (`.claude/notes/synthesis/`, the drum chapters).
 - **The vactrol's age**: An old cell behaving less predictably strike to strike, within a musical range Claude proposes.
 - **Asheville's later-version features**, after the later three-oscillator ladder monosynths and their rack versions:
@@ -108,7 +108,7 @@ The professor's research is in `.claude/notes/synthesis/`.
 - **The table oscillators' level and bands**: the band-limited tables Pocket, SID and Oh3 read made right: one gain a
   waveform, taken from its full-band table (or the largest peak across its bands, for headroom), in place of each
   band's own peak, so that a narrow pulse no longer plays 5 to 11 dB louder above 4 kHz nor steps in level at each
-  octave; two bands an octave, or neighbouring bands crossfaded, so that a note just above a band's bottom keeps its top
+  octave; two bands an octave, or neighboring bands crossfaded, so that a note just above a band's bottom keeps its top
   octave; the tables cached by cycle and rate and shared, rather than built again at each compile; a phase precise
   enough for low notes, a four-point read under about 100 Hz, and guard samples so that a read never wraps. A shared
   band-limited step module, after SameBoy's kernel (MIT), for the chips' noise and steps. Each change measured by
@@ -148,7 +148,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   held and fires the impact when it is let go, for playing by hand.
 - **A brass synth**, somewhat after Stringy, for the bright, stabbing synth brass of early-1980s rock and pop keyboard anthems,
   as simple as the vintage brass ensemble keyboards (research which to follow).
-- **Brass and wind** among the physical modelling ideas.
+- **Brass and wind** among the physical modeling ideas.
 - **A Choir engine**, after the mono groovebox's choir voice (`CHOIR_AND_PLUCK.md`).
 - **The talking-toy voice**: A buzz or noise through a tenth-order all-pole filter stepping 40 frames a second through vowel and
   consonant frames chosen per step, 4-bit coefficients, from our own formant targets; its name is open (`MODULAR_IDEAS.md`).
@@ -157,7 +157,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   dialog's columns, a picker column of engines and of effects).
 - **Kept for engines when built**: Through-zero FM and ADAA folders (ComplexOsc), integrated wavetables (Wavetable),
   phase-locked footages (Stringy, Combo Organ), synced-square PWM (Monorail, Chirpy), the 1980s home console's stepped triangle (DustCart, BitArcade),
-  Rings' resonator (the Resonator filter), sst-filters' further models (licence checked).
+  Rings' resonator (the Resonator filter), sst-filters' further models (license checked).
 - **More of FluidSynth** exposed as an engine of the backend.
 - **The agreed engines' designs**: ComplexOsc (one engine for the classic West Coast and the modern complex oscillator), Hurt
   (after the harmonic oscillator, now to become Spectral), the Choir, and the modular study's engines (Formant Blip,
@@ -173,7 +173,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   Drum Master Bus idea below is a smaller first step toward it.
 - **The mixer on each track**: the mixer is shown on each track rather than on the instrument, for ease of use: every
   track has a Pan, from 0 to 100, 50 the middle by default, and a Volume, 100% by default, on the Track page, so that
-  tracks sharing an instrument are panned and levelled apart. A track playing an instrument is its own instance of it,
+  tracks sharing an instrument are panned and leveled apart. A track playing an instrument is its own instance of it,
   sharing the instrument's settings, not one sound shared by every track. Everything is stereo, FluidSynth included,
   each FluidSynth instrument played into a stereo pair of its own where the library allows (FluidSynth through the
   effects, below), which opens the way to panning and chorus effects; Pan is a destination of the mod matrix. A
@@ -192,8 +192,8 @@ The professor's research is in `.claude/notes/synthesis/`.
   saturation, compression and softening of the top, and what sound effects such a unit achieves, as the starting point
   for a character of the mixer's.
 - **A tube compressor and limiter**, for buses: a variable-gain tube cell whose distortion grows as it compresses, a soft
-  knee hardening toward limiting, a release that follows the programme; Input, Threshold, Knee, Time (six settings of its
-  own, two following the programme), Link (stereo, dual or mid and side), Output, Mix and Color, clean to dirty.
+  knee hardening toward limiting, a release that follows the program; Input, Threshold, Knee, Time (six settings of its
+  own, two following the program), Link (stereo, dual or mid and side), Output, Mix and Color, clean to dirty.
 - **An equaliser color stage**: four bands with shelf or bell, broad curves that narrow as they are boosted, stepped
   frequencies of its own, two gain ranges, inside a driven amplifier and transformer chain so that a boost changes the
   grain; Drive and Color.
@@ -219,7 +219,7 @@ The professor's research is in `.claude/notes/synthesis/`.
 ## The Effects
 
 - **Chorus**: a chorus effect, its design drawn from the best open-source choruses, studied when the time comes, with
-  their licences checked.
+  their licenses checked.
 - **Bitcrush rebuilt as an 8-bit converter**: Bitcrush becomes a desktop 8-bit crusher with switchable bits, its
   settings in this order: Drive, -12 to +15 dB, +3 dB untouched, into a soft diode-style clip anti-aliased as Drive's
   curves are; Rate, the converter's clock, 250 Hz to 30 kHz, 12 kHz; Fold, 0 to 100%, 0%, a plain gauge, folding each
