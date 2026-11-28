@@ -32,6 +32,9 @@ const SPLIT_STEPS: usize = 16;
 const SPLIT_NAMES_SHOWN: usize = 8;
 /// Voice leading moves a chord toward the chord before it, so a pattern needs this many chords.
 const FEWEST_CHORDS_TO_LEAD: usize = 2;
+/// The fewest steps a pattern is reversed, pivoted or randomized from, and the doubling a mirror and a stretch make.
+const FEWEST_STEPS: usize = 2;
+const DOUBLED: usize = 2;
 
 thread_local! {
     /// The program's own random stream, which the munges that edit a pattern at random draw from, no seed applying.
@@ -218,33 +221,47 @@ pub fn rename(app: &mut App, name: &str) {
     crate::screens::rename::ask_rename(app, Section::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
 }
 
+/// The whole-pattern actions Reconfigure offers, in the order it lists them.
+#[derive(Clone, Copy)]
+enum Reconfiguring {
+    LoadOver,
+    StepSize,
+    TimeSignature,
+    Drum,
+    Direction,
+    Rename,
+    ScaleLength,
+}
+
 /// R: offer the whole-pattern actions in one dialog, and run the chosen one, which may ask on in a dialog of its own; the
 /// scale length is offered only for a pattern that is not a drum pattern.
 pub fn reconfigure(app: &mut App, place: &Place) {
     let drum_switch = if place.drum { legends::MSG_DRUM_OFF_WHAT } else { legends::MSG_DRUM_ON_WHAT };
-    let mut options: Vec<String> = [
-        legends::MSG_LOAD_OVER_WHAT,
-        legends::MSG_STEP_SIZE_WHAT,
-        legends::MSG_TIME_SIGNATURE_WHAT,
-        drum_switch,
-        legends::MSG_DIRECTION_WHAT,
-        legends::What::RENAME,
-    ]
-    .iter()
-    .map(|option| option.to_string())
-    .collect();
+    let mut actions = vec![
+        (Reconfiguring::LoadOver, legends::MSG_LOAD_OVER_WHAT),
+        (Reconfiguring::StepSize, legends::MSG_STEP_SIZE_WHAT),
+        (Reconfiguring::TimeSignature, legends::MSG_TIME_SIGNATURE_WHAT),
+        (Reconfiguring::Drum, drum_switch),
+        (Reconfiguring::Direction, legends::MSG_DIRECTION_WHAT),
+        (Reconfiguring::Rename, legends::What::RENAME),
+    ];
     if !place.drum {
-        options.push(legends::MSG_SCALE_LENGTH_WHAT.to_string());
+        actions.push((Reconfiguring::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
+    let options: Vec<String> = actions.iter().map(|(_, option)| option.to_string()).collect();
+    let chosen_actions: Vec<Reconfiguring> = actions.iter().map(|(action, _)| *action).collect();
     let place = place.clone();
-    ask_choice(app, messages::MSG_RECONFIGURE_TITLE, options, 0, move |app, chosen| match chosen {
-        0 => load_over(app, &place),
-        1 => ask_step_size(app, &place.name),
-        2 => ask_time_signature(app, &place.name),
-        3 => toggle_drum(app, &place),
-        4 => pick_direction(app, &place.name),
-        5 => rename(app, &place.name),
-        _ => pick_scale_length(app, &place.name),
+    ask_choice(app, messages::MSG_RECONFIGURE_TITLE, options, 0, move |app, chosen| {
+        let Some(action) = chosen_actions.get(chosen) else { return };
+        match action {
+            Reconfiguring::LoadOver => load_over(app, &place),
+            Reconfiguring::StepSize => ask_step_size(app, &place.name),
+            Reconfiguring::TimeSignature => ask_time_signature(app, &place.name),
+            Reconfiguring::Drum => toggle_drum(app, &place),
+            Reconfiguring::Direction => pick_direction(app, &place.name),
+            Reconfiguring::Rename => rename(app, &place.name),
+            Reconfiguring::ScaleLength => pick_scale_length(app, &place.name),
+        }
     });
 }
 
@@ -517,15 +534,15 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         REVERSE_AFTER => munged(app, name, |pattern| pattern.reverse_after(step)),
         REVERSE_BEFORE if step == 0 => app.refuse(errors::ERR_NOTHING_BEFORE),
         REVERSE_BEFORE => munged(app, name, |pattern| pattern.reverse_before(step)),
-        REVERSE if steps < 2 => app.refuse(errors::ERR_ONE_STEP),
+        REVERSE if steps < FEWEST_STEPS => app.refuse(errors::ERR_ONE_STEP),
         REVERSE => munged(app, name, Pattern::reverse),
-        PIVOT if steps < 2 => app.refuse(errors::ERR_NOTHING_TO_PIVOT),
+        PIVOT if steps < FEWEST_STEPS => app.refuse(errors::ERR_NOTHING_TO_PIVOT),
         PIVOT => {
             let mut moved = step;
             munged(app, name, |pattern| pattern.pivot_around(step).map(|to| moved = to));
             app.cursor_to(&moved.to_string());
         }
-        RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < 2 => app.refuse(errors::ERR_ONE_STEP),
+        RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < FEWEST_STEPS => app.refuse(errors::ERR_ONE_STEP),
         RANDOMIZE => munged(app, name, |pattern| at_random(|random| pattern.shuffle(random))),
         RANDOMIZE_AFTER => munged(app, name, |pattern| at_random(|random| pattern.shuffle_from(step, random))),
         RANDOMIZE_BEFORE => munged(app, name, |pattern| at_random(|random| pattern.shuffle_through(step, random))),
@@ -558,7 +575,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         ROLL_RIGHT_AT_CURSOR if step >= last => app.refuse(errors::ERR_NOTHING_AFTER),
         ROLL_RIGHT_AT_CURSOR => munged(app, name, |pattern| pattern.roll_from(step)),
         ROLL_LEFT | ROLL_RIGHT => ask_roll(app, place, choice == ROLL_LEFT),
-        MIRROR if grown_too_long(app, steps * 2) => {}
+        MIRROR if grown_too_long(app, steps * DOUBLED) => {}
         MIRROR => munged(app, name, Pattern::mirror),
         SPLIT => ask_split(app, place),
         INTERLEAVE | SPLICE | SPLICE_BEFORE | SPLICE_AT_CURSOR => pick_other_pattern(app, place, choice),
@@ -655,7 +672,7 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
         }
         if choice == INTERLEAVE {
             munged(app, &place.name, |pattern| pattern.interleave(&other));
-            app.cursor_to(&(place.step * 2).to_string());
+            app.cursor_to(&(place.step * DOUBLED).to_string());
             return;
         }
         // Steps put before the cursor's step move it along, and the cursor stays on its note.

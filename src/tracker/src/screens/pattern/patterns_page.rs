@@ -18,6 +18,7 @@ use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
@@ -28,6 +29,9 @@ use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages, named};
+
+/// The lines over the list, its headings and the blank line under them.
+const HEADING_LINES: usize = 2;
 
 const COLUMNS: [ListColumn; 5] = [
     ListColumn {
@@ -171,12 +175,12 @@ impl PatternsPage {
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<(Listed, Vec<String>)> {
         let setlist = app.document.get_setlist();
         let song = app.document.song();
-        let tempo = llamatron_model::schema::checking::number(&song.get_tempo()).unwrap_or(Rational::whole(120));
+        let tempo = llamatron_model::schema::checking::number(&song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO));
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
             let Some(pattern) = setlist.get_pattern(&name) else { continue };
             let kind = if pattern.is_drum() { labels::MSG_DRUM_KIND } else { labels::MSG_NOTES_KIND };
-            let seconds = setlist.get_pattern_length(pattern) * Rational::whole(240) / tempo;
+            let seconds = seconds_at(setlist.get_pattern_length(pattern), tempo);
             let uses = uses_of(setlist, Section::PATTERNS, &name).len();
             rows.push((
                 Listed::Pattern(name.clone()),
@@ -474,7 +478,7 @@ impl Page for PatternsPage {
         if !matches.is_empty() {
             let at = matches.iter().position(|place| *place == cursor).unwrap_or(0);
             let button = themes::text_style(themes::PATTERNS);
-            for index in shown_around(matches.len(), at, room.saturating_sub(2).max(1)) {
+            for index in shown_around(matches.len(), at, room.saturating_sub(HEADING_LINES).max(1)) {
                 let place = matches[index];
                 let (what, cells) = &listed[place];
                 let style = if matches!(what, Listed::Pattern(_)) { Style::PLAIN } else { button.as_str() };
