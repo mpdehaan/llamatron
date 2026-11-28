@@ -28,7 +28,7 @@ use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration};
 use crate::screens::arrange::arrange_tabs::{
-    self, bars_shown, labelled, percent_shown, whole, AS_WRITTEN, TEMPO_RAMP_IDS,
+    self, bars_shown, labeled, percent_shown, whole, AS_WRITTEN, TEMPO_RAMP_IDS,
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -328,7 +328,7 @@ impl ScenePage {
         let mut fields = Vec::new();
         let mut id = TEMPO_RAMP_IDS;
         for way in RAMP_WAYS {
-            let setting = |part: &str| labelled(TEMPO_RAMP_SETTINGS, way, part);
+            let setting = |part: &str| labeled(TEMPO_RAMP_SETTINGS, way, part);
             let over = whole(scene.get_written(setting(file_format::RampPart::OVER)));
             let ramps = over.is_some()
                 && [file_format::RampPart::START, file_format::RampPart::END]
@@ -361,7 +361,7 @@ impl ScenePage {
                 fields.push(
                     Field::number(
                         id,
-                        labelled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+                        labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
                         number.map(|percent| percent.to_float().round() as i64),
                         Some(MIN_TEMPO_PERCENT),
                         Some(MAX_TEMPO_PERCENT),
@@ -378,7 +378,7 @@ impl ScenePage {
             fields.push(
                 Field::number(
                     id,
-                    labelled(
+                    labeled(
                         labels::MSG_TEMPO_RAMP_LABELS,
                         way,
                         file_format::RampPart::OVER,

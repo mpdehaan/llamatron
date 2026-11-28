@@ -44,7 +44,7 @@ read-only beside its frozen answers (`py_legacy/frozen_test_data/`) until the tr
 
 ## Where everything is
 
-Imported, loaded every session: `.claude/COMPLIANCE.md` (licences, credits, names and git history),
+Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits, names and git history),
 `.claude/rules/COMMUNICATION.md` (working with the user), `.claude/rules/STYLE.md` (code rules),
 `.claude/rules/TESTING.md` (tests), `.claude/rules/PRINCIPLES.md` (what decides a close call), `.claude/rules/UX.md` (how the text UI behaves),
 `.claude/rules/RUST.md` (the Rust code), `.claude/rules/SYNTHS.md` (how the built-in synths sound).
@@ -149,7 +149,7 @@ A note about a component goes in its file; a standalone feature gets its own fil
 | An exporter or the MIDI import | `.claude/format/EXPORTERS.md` |
 | A generator | `.claude/format/GENERATORS.md` |
 | An example, a demo or a homage | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
-| Keys, help, main screen, dialogs, settings pages, files, the document, undo, status line, header, colours | `.claude/tracker/SHARED.md` |
+| Keys, help, main screen, dialogs, settings pages, files, the document, undo, status line, header, colors | `.claude/tracker/SHARED.md` |
 | File, Songs, Scales, Generators, Chains, Grooves, Instruments, Registers pages | `.claude/tracker/PAGES.md` |
 | Arrange, details view, Scene View, track editor, clip page | `.claude/tracker/ARRANGE.md` |
 | Pattern editor, piano roll, keyswitches, offsets and groove editors | `.claude/tracker/PATTERN_EDITOR.md` |

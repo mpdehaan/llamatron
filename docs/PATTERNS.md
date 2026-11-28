@@ -50,11 +50,11 @@ grouped the same way.
 ![The piano roll, on a bass pattern](screenshots/pattern_editor.svg)
 
 A pattern that isn't a drum pattern opens on its piano roll. Each column is a
-step, and each row is one note of the scale, highest at the top, labelled with
+step, and each row is one note of the scale, highest at the top, labeled with
 the note and its octave in the File/Global page's octave labels and then the
 degree, such as `E3   3`. A rule runs across the grid where each octave
 starts. When the pattern plays under more than one scale, the rows are
-labelled with the octave and degree alone, such as `oct3  3`, and the header
+labeled with the octave and degree alone, such as `oct3  3`, and the header
 says so.
 
 ### Drawing
@@ -68,7 +68,7 @@ cell, `███  `, as near as five columns can show, and a gate of a step and 
 half fills a cell and a half, so the bar ends where the sound does.
 
 A sharp or flat has a row of its own between the two degrees it falls between,
-labelled dim with the note alone, such as `D#3`. The row appears while a note,
+labeled dim with the note alone, such as `D#3`. The row appears while a note,
 or a chord's note, of the pattern is on it, and disappears when the last one
 goes, so a pattern that stays in its scale shows only the scale, and the
 cursor can reach a pitch outside the scale only where a note already has one.
@@ -159,7 +159,7 @@ the grid, so moving is always done with the arrows, which stop at the edges.
 ### Degree Gauge
 
 Degree is drawn as a gauge: a bar in each step's column rising to the note's
-degree, with one row per note of the scale, labelled with the scale's notes
+degree, with one row per note of the scale, labeled with the scale's notes
 down the left, and the degree as a number under the bars, where the cursor
 sits. The header's second line names the scale the gauge is drawn in, the
 scale the pattern plays under, or the song's when no clip plays the pattern;
@@ -283,7 +283,7 @@ row, `D` types the note D, so move to another row to remove a step.
 
 Degree and Octave stay at the top, and under them the rows come in sections
 that open and close like an accordion. Each section is headed by a row of the
-grid with a rule above and below it and no step dividers across it, labelled
+grid with a rule above and below it and no step dividers across it, labeled
 `+` and the section's name while closed, such as `+ Advanced`, and `-` and the
 name while open. The cursor moves onto a heading like any row, keeping its
 step, and the heading's name shows in reverse video; `Space` or `ENTER` opens

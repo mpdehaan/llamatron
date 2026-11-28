@@ -595,7 +595,7 @@ rows and the contour).
 
 Pitch families:
 
-- **Chant:** one note repeated, with one neighbour.
+- **Chant:** one note repeated, with one neighbor.
 - **Arch:** up to a peak and down.
 - **Falling line:** starts high and steps down.
 - **Leap and fill:** a leap up at the start, then steps back down.
@@ -733,8 +733,8 @@ do more:
   gauges together, because real traits come in bundles. Examples: the anchor,
   the busy one, the melodic one, the minimalist, the showman.
 - **Signature cells.** From the seed, give each player two or three small
-  figures of their own that recur: a drummer's favourite fill, a bassist's
-  favourite approach to a new chord.
+  figures of their own that recur: a drummer's favorite fill, a bassist's
+  favorite approach to a new chord.
 - **A velocity and timing profile.** In MIDI these are the most audible
   signatures. The pattern of loud and soft on a hi-hat identifies a drummer
   faster than the notes do.
@@ -821,7 +821,7 @@ With that said, the gauges:
 The way to make both true: store player gauges as positions within the genre's
 window, not as absolute values. A busy player in punk still plays roots, only
 with more of them. Then one imaginary player can be carried from genre to
-genre and stay recognisable.
+genre and stay recognizable.
 
 Three gauges are shared: syncopation, lock with the kick, and fill frequency.
 The genre sets the center and the player shifts it.

@@ -14,7 +14,7 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{named, names};
 
-/// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labelled as Live does.
+/// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labeled as Live does.
 const STEP_SIZE: &str = "1/16";
 const DEFAULT_OCTAVE: i128 = 5;
 const DEFAULT_DRUM_OCTAVE: i128 =

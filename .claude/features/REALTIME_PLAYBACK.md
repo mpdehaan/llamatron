@@ -368,7 +368,7 @@ the takes). The song's draws and drifts are the song's and take no part. Tested 
 - **The native daemon** (261 A, 269 A, 270 B): `llamatron-backend`, in `src/backend/` (`docs/BACKEND.md`), plays the
   built-in synths when it is built; `realtime/synth_process/daemon.py`'s `SynthDaemon` starts and watches it behind the Python
   Synthesis Process's calls, which the sender (`sender_process/process.py`, `started_synthesis`) makes; `LLAMATRON_PYTHON_SYNTH=1`
-  keeps the Python engine while it is kept (266 A). The Rust engine is held to behaviour and to the hardware each part stands
+  keeps the Python engine while it is kept (266 A). The Rust engine is held to behavior and to the hardware each part stands
   for, not to the Python engine's samples (the user's direction): its filters are zero-delay-feedback models solved a sample
   at a time, its coefficients worked out every 4 samples. Its load reaches the screen through `synth_process/load.py`'s
   `SharedLoad`, a block of shared memory the tracker's `PlaybackProcess` makes and hands down through the render process to

@@ -44,7 +44,7 @@ draws and scenes.
 
 | Page | What it covers |
 | --- | --- |
-| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licences, and how to download the corpus. |
+| [Credits](CREDITS.md) | The open source work and the public domain music llamatron has benefitted from, with links and licenses, and how to download the corpus. |
 
 ## Demo Songs
 
@@ -236,7 +236,7 @@ and each of its parts.
 | [PhoneHome](synths/engines/PHONEHOME.md) | Planned. |
 | [Dialup](synths/engines/DIALUP.md) | Planned. |
 
-#### Other Modelling
+#### Other Modeling
 
 | Page | What it covers |
 | --- | --- |
@@ -282,7 +282,7 @@ and each of its parts.
 | [Chirpy](synths/engines/CHIRPY.md) | Planned. |
 | [Pocket Drum](synths/engines/POCKET_DRUM.md) | Planned. |
 
-#### Modelling
+#### Modeling
 
 | Page | What it covers |
 | --- | --- |

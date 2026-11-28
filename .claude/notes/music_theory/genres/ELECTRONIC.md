@@ -131,7 +131,7 @@ so shares are judgment)
   at the fastest rate whatever the decay is set to), so it barks. **Accents in
   a row build**: the second and third are each brighter than the one before,
   because the boost has not died away, which is the rising "wow". Two to four
-  accents on neighbouring steps is the style's loudest gesture.
+  accents on neighboring steps is the style's loudest gesture.
 - **How the marks combine**: a slide into an accented step gives a bend that
   lands hard; a slide into a step an octave up or down is the swoop every
   listener knows; an accent on a low home note after a high step is the answer

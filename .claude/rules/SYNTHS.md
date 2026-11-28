@@ -8,7 +8,7 @@ holds how their code is written, and `.claude/notes/synthesis/` the research the
 - Nothing aliases by accident: every wave with a jump is band-limited, every bright corner is corrected, and every
   curve that shapes the sound is anti-aliased by antiderivatives, oversampling or both. Aliasing stays only where it
   is the instrument's own sound, such as Bitcrush's rate or a chip's converter, and the code says so.
-- Analog character comes from modelling its causes: drift, free-running phase, saturation where the circuit
+- Analog character comes from modeling its causes: drift, free-running phase, saturation where the circuit
   saturates, and spread between parts. Every random source is seeded from the instrument and the note, so that every
   render is the same.
 - Nothing clicks or zips: a setting that moves while a note sounds is smoothed, a delay's read head never jumps, and an

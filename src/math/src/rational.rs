@@ -132,7 +132,7 @@ impl Rational {
         -(-self.numerator).div_euclid(self.denominator)
     }
 
-    /// The nearest whole number, a half going to the even neighbour, as Python's round() does.
+    /// The nearest whole number, a half going to the even neighbor, as Python's round() does.
     pub fn round(&self) -> i128 {
         let whole = self.floor();
         let remainder = self.numerator - whole * self.denominator;

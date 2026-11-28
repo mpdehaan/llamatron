@@ -261,7 +261,7 @@ to be used as a color with its own share. (practice)
   is that chord's secondary dominant (V7/V), and only a chord from the parallel minor is borrowed (iv).
 - At the sevenths level a seventh is named outright, one card per chord name; an inversion on a chord card is fingering, not
   harmony.
-- The form is what a learner memorises: strains labelled, each printed once with its repeat, the key marked where it
+- The form is what a learner memorizes: strains labeled, each printed once with its repeat, the key marked where it
   changes. The page of chord changes, which keys stay and which move, with how often the song makes each move, is the best
   teaching page a packet has.
 

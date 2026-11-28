@@ -10,7 +10,7 @@ use crate::style::Style;
 
 /// Halves, the two sides of a room a centered thing stands between.
 pub const HALVES: usize = 2;
-/// Two neighbouring edges, between which a run of one style lies.
+/// Two neighboring edges, between which a run of one style lies.
 const PAIR: usize = 2;
 
 /// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the

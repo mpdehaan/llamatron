@@ -9,7 +9,7 @@ own figures, shares, forms and chords are read from the review when that subgenr
 ## The One Idea
 
 A template holds a genre's notes and not yet its decisions: who the band is, what each section is for, how long a thing lasts,
-what is emphasised, how the players relate, and what makes this song itself. A result sounds generic where those were not decided.
+what is emphasized, how the players relate, and what makes this song itself. A result sounds generic where those were not decided.
 
 ## Agreed, In The Order It Is Built
 

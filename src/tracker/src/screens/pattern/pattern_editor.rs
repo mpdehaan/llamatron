@@ -47,7 +47,7 @@ use crate::text::Text;
 use crate::themes::{self, Color};
 
 /// The notes of a scale where none is known; the gap after a label; the longest gate, in whole notes; halves, of a
-/// window and of a column; and two neighbouring pitches.
+/// window and of a column; and two neighboring pitches.
 const DIATONIC_NOTES: usize = 7;
 const LABEL_GAP: usize = 2;
 const MOST_GATE: i128 = 4;

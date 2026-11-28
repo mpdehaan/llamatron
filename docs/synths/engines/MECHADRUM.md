@@ -59,7 +59,7 @@ drums:
   hard hit as a real head's does, and the shell adds its noise.
 - **Karplus Drum**: the Karplus and Strong waveguide drum. A burst of noise
   circulates in a delay line one period of the note long; on each pass, each
-  sample is averaged with its neighbour, which dulls and fades it as a
+  sample is averaged with its neighbor, which dulls and fades it as a
   string's sound fades, and its sign is flipped at random, by Shape, which
   turns a plucked string into a drum. Color brightens the burst and the
   averaging, and Sweep drops the pitch at the start by squeezing the line.

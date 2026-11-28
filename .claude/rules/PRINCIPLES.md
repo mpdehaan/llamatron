@@ -4,7 +4,7 @@ How the user weighs one way of building against another, where the rules don't s
 llamatron is for.
 
 - **Someone who never reads the manual still gets around.** Buttons and on-screen choices over remembered keys; every key shown
-  where it works; a field shows its kind (`▾`) and its real value (`A Minor (from scene)`). The least surprising behaviour wins,
+  where it works; a field shows its kind (`▾`) and its real value (`A Minor (from scene)`). The least surprising behavior wins,
   judged musically and against familiar apps.
 - **Consistency over novelty.** One key, one meaning; one way of moving, choosing and confirming; a new thing looks like its
   nearest existing thing. Where a feature already does what's asked, say so first.

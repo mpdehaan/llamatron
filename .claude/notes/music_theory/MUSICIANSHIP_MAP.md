@@ -21,7 +21,7 @@ order of analysis and the warnings are judgment.
 6. **Groove**: the kit's voices by job (time, backbeat, color, punctuation),
    beats as roles rather than notes, fills by size and by where they lead,
    kick and bass locking.
-7. **Melody**: contour and one climax, chord tones against passing, neighbour
+7. **Melody**: contour and one climax, chord tones against passing, neighbor
    and suspended notes, motif and its development (repeat, sequence,
    inversion, augmentation, fragmentation), singability (range, recovering
    from a leap, breath).
@@ -50,7 +50,7 @@ parallel fifths in a power-chord riff, is never a fault.
 
 Each step leans on the ones before, and confidence falls as it goes, so each
 answer carries its confidence and a runner-up: grid and tempo (given in
-llamatron); the roles of the tracks, by behaviour rather than name (the lowest
+llamatron); the roles of the tracks, by behavior rather than name (the lowest
 sustained line is the bass, the highest and most varied the tune); key and
 mode, weighting long notes, strong beats and the bass's last notes (the
 relative minor is often a coin toss); chords, cut at the harmonic rhythm and

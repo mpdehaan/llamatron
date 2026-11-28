@@ -20,7 +20,7 @@ use crate::steps::{
 use crate::voices::Voice;
 
 /// The step sizes the import tries, as parts of a whole note, coarsest first, and the finest; how near a time must be to
-/// a step, a share of it, and the percent of times that must be so near for a size to fit; and two neighbours, a span.
+/// a step, a share of it, and the percent of times that must be so near for a size to fit; and two neighbors, a span.
 const AUTO_STEP_DENOMINATORS: [i128; 10] = [4, 8, 12, 16, 24, 32, 48, 64, 96, 192];
 const FINEST_DENOMINATOR: i128 = 64;
 const NEAR_SHARE: i128 = 8;

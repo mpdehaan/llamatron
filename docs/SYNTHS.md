@@ -56,7 +56,7 @@ yet; their pages say so.
 - Noise and Glitch: [Bit Saw](synths/engines/BIT_SAW.md) (planned),
   [PhoneHome](synths/engines/PHONEHOME.md) (planned),
   [Dialup](synths/engines/DIALUP.md) (planned).
-- Other Modelling: [Pluck](synths/engines/PLUCK.md) (planned),
+- Other Modeling: [Pluck](synths/engines/PLUCK.md) (planned),
   [Strings](synths/engines/STRINGS.md) (planned),
   [Pipe](synths/engines/PIPE.md) (planned).
 - Wavetable: [Wavetable](synths/engines/WAVETABLE.md) (planned).
@@ -72,7 +72,7 @@ yet; their pages say so.
 - Noise: [Glitch Drum](synths/engines/GLITCH_DRUM.md) (planned),
   [Chirpy](synths/engines/CHIRPY.md) (planned), [Pocket
   Drum](synths/engines/POCKET_DRUM.md) (planned).
-- Modelling: [Struck](synths/engines/STRUCK.md) (planned).
+- Modeling: [Struck](synths/engines/STRUCK.md) (planned).
 
 ## How a Voice Is Wired
 

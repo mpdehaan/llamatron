@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll: the notes as bars rolling in from the right, to give a feel for what the song is doing.
 //!
-//! Every key of the piano has a row, one half step each, with a line along each C, labelled at the left. A note comes in
+//! Every key of the piano has a row, one half step each, with a line along each C, labeled at the left. A note comes in
 //! at the right edge as it starts and rolls off to the left; while it sounds its bar keeps growing at the right, so a held
 //! note looks long, and each bar's first cell is brighter. Each track has a bold color of its own, given in the order the
 //! tracks are first heard, and the legend across the top names the tracks with a note on the roll now. The rows stay still

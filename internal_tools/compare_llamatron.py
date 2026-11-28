@@ -254,7 +254,7 @@ def with_folder_named(text, folder):
 
 
 def pieces(line):
-    """Return a screen line's pieces as one comparable list: empty pieces left out, and neighbours of one style joined. A line
+    """Return a screen line's pieces as one comparable list: empty pieces left out, and neighbors of one style joined. A line
     naming the tour's folder ends without its blanks, which hang on how long the folder's real path was."""
     joined = []
     for text, style in line:

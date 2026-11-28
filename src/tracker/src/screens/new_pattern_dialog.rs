@@ -38,7 +38,7 @@ const LABEL_ROOM: usize = 4;
 pub type KindChosen = dyn Fn(&mut App, bool, Option<i64>);
 
 /// Asks for a new pattern's scale length, or whether it is a drum pattern, and hands the kind on, or nothing when
-/// cancelled.
+/// canceled.
 pub struct NewPatternDialog {
     scale_length: Option<i64>,
     drum: bool,

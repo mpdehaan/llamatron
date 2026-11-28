@@ -50,7 +50,7 @@ if [ -n "$changed" ]; then
     "$built/check-named-values" --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
     "$built/check-import-groups"
-    # The tools the check runs besides Rust's own: cargo-deny for every dependency's licence, and cargo-machete for
+    # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
         echo 'check before commit: the check needs its tools: run sh internal_tools/install_check_tools.sh' >&2
@@ -58,12 +58,12 @@ if [ -n "$changed" ]; then
     fi
     # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
-    beside licences cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
+    beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src
     beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
     beside tests cargo test --manifest-path src/Cargo.toml --workspace --quiet
     beside build cargo build --manifest-path src/Cargo.toml --workspace --profile commit-check --quiet
-    settle rustfmt licences unused_dependencies clippy tests build
+    settle rustfmt licenses unused_dependencies clippy tests build
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the frozen answers or the comparison itself; the push runs every step whatever changed.
     steps=''

@@ -4,7 +4,7 @@
 //! Color for the visualizer's modes: each track's color, moved by a note's pitch and octave; the energy a mode's notes
 //! give it; and the limiter that keeps a picture from ever flashing.
 //!
-//! The colors are primaries and their neighbours, saturated but never full, so that blobs read apart and mix into clean
+//! The colors are primaries and their neighbors, saturated but never full, so that blobs read apart and mix into clean
 //! secondaries rather than mud. A note's pitch leans its track's color toward the next in the cycle a little, and its
 //! octave sets how bright it is. The limiter holds the picture's mean brightness under a level, changing its gain only
 //! slowly, and caps every channel below white: the visualizer never strobes or flashes brightly.

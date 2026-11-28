@@ -68,7 +68,7 @@ const MARGIN: i64 = 1;
 const PADDING_TOP: i64 = 40;
 const PADDING_SIDE: i64 = 8;
 const PADDING_BOTTOM: i64 = 8;
-/// A line's clip and background rectangles reach this far past the line, so that neighbouring lines meet.
+/// A line's clip and background rectangles reach this far past the line, so that neighboring lines meet.
 const LINE_OVERLAP: f64 = 0.25;
 const LINE_TOP: f64 = 1.5;
 

@@ -166,7 +166,7 @@ mod tests {
     const TONE_HERTZ: f64 = 220.0;
     const ECHO_QUARTERS: f64 = 0.5;
     const EXACT: f64 = 1e-6;
-    /// Two neighbouring samples, a rise read from.
+    /// Two neighboring samples, a rise read from.
     const PAIR: usize = 2;
 
     fn effect(pairs: &[(&str, Value)]) -> Effect {

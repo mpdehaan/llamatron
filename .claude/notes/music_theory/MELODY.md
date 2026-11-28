@@ -175,7 +175,7 @@ From a review asked for before the song wizard's melody panels were redrawn.
   chorus states the hook's motif whole, the verse has another motif and may
   borrow one small feature of the hook once, late, the pre-chorus repeats a
   fragment that shortens and rises, and the bridge is the contrast. A verse
-  belongs to its chorus by family and is its opposite in behaviour: lower,
+  belongs to its chorus by family and is its opposite in behavior: lower,
   busier, open-ended, starting off the beat where the chorus starts on it.
   (practice)
 - What returns is not identical: the chorus is nearly the same each time, as
@@ -248,4 +248,4 @@ canonical rock more than of every subgenre.
   outside the chord without resolving them. This happens mostly in
   pentatonic tunes and in verses. Chorus tunes are less pentatonic and
   follow the chords. (practice)
-- A tune tends to centre on 1 or on 5, not on both. (measured, weakly)
+- A tune tends to center on 1 or on 5, not on both. (measured, weakly)

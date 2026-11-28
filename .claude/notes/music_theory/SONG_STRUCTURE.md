@@ -521,7 +521,7 @@ points:
 - A transition can be a small section with material, meter and a key path of
   its own. A piece has an ending of a kind: a full stop, a fade, a thinning to
   one voice, a slowing, free time, and a final key. A bar may be longer or
-  shorter than its neighbours, or change meter for one bar. A second lead may
+  shorter than its neighbors, or change meter for one bar. A second lead may
   answer in the melody's gaps. (practice)
 
 

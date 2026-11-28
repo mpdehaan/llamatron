@@ -7,7 +7,7 @@
 #
 #     sh internal_tools/install_check_tools.sh
 #
-# The commit check (internal_tools/check_before_commit.sh) checks every dependency's licence with cargo-deny and finds
+# The commit check (internal_tools/check_before_commit.sh) checks every dependency's license with cargo-deny and finds
 # unused dependencies with cargo-machete. Each goes in your home folder through cargo, and this script asks before
 # installing each. It also points
 # git blame at .git-blame-ignore-revs, so that a commit that only changed the layout is passed over.

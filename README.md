@@ -56,7 +56,7 @@ later version. See [LICENSE](LICENSE) for details.
 
 ## Development / Contribution / Roadmap / Ideas / Conversation
 
-Against my better judgement Claude is involved in nearly everything in this
+Against my better judgment Claude is involved in nearly everything in this
 current version and it's been doing a fantastic job.  Most of these ideas,
 however, go back quite a long time.
 
@@ -84,7 +84,7 @@ is in [Testing](developer_docs/TESTING.md).
 In addition to llamatron, Copyright (C) 2026 Michael DeHaan, released under
 the GNU General Public License, version 3 or later, this code has benefitted
 from research and work from other open source projects, each listed with its
-link and licence in [Credits](docs/CREDITS.md).
+link and license in [Credits](docs/CREDITS.md).
 
 ## Author
 

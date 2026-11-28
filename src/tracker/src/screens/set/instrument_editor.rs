@@ -2893,7 +2893,7 @@ impl Form for InstrumentEditor {
     }
 }
 
-/// General MIDI's families for the sound picker, each its name with its sounds, each labelled by its number and name.
+/// General MIDI's families for the sound picker, each its name with its sounds, each labeled by its number and name.
 fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
     use llamatron_model::schema::generated::limits::GM_FAMILY_SIZE;
     labels::MSG_GM_FAMILIES
@@ -3450,7 +3450,7 @@ mod tests {
             let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), false, &mut ids);
             tab.columns[0].fields.clone()
         };
-        let labelled = |fields: &[Field], label: &str| {
+        let labeled = |fields: &[Field], label: &str| {
             fields
                 .iter()
                 .find(|field| field.label == named(label, &[(fill::NUMBER, 1.into())]))
@@ -3462,7 +3462,7 @@ mod tests {
             (spec::SPEED, Data::text(spec::MEDIUM)),
             (spec::RATE_PERCENT, Data::Whole(percent.into())),
         ]);
-        let rate = labelled(&medium, labels::MSG_LFO_RATE_LABEL).expect("a Rate");
+        let rate = labeled(&medium, labels::MSG_LFO_RATE_LABEL).expect("a Rate");
         let shown = named(
             marks::MSG_LFO_RATE_SHOWN,
             &[
@@ -3477,7 +3477,7 @@ mod tests {
         );
         assert!(rate.value().ends_with(&shown), "{}", rate.value());
         assert!(
-            labelled(&medium, labels::MSG_LFO_KEY_LABEL).is_none(),
+            labeled(&medium, labels::MSG_LFO_KEY_LABEL).is_none(),
             "no Key below Very High"
         );
         let twice = "2:1";
@@ -3487,9 +3487,9 @@ mod tests {
             (spec::KEY, Data::Bool(true)),
             (spec::RATIO, Data::text(twice)),
         ]);
-        assert!(labelled(&keyed, labels::MSG_LFO_KEY_LABEL).is_some());
+        assert!(labeled(&keyed, labels::MSG_LFO_KEY_LABEL).is_some());
         let ratio =
-            labelled(&keyed, labels::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
+            labeled(&keyed, labels::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
         assert_eq!(ratio.value(), twice);
     }
 

@@ -111,7 +111,7 @@ roll or the rows.
   `interface/tracker/keys.py`): Basics (#/b, Chord, Inversion, Velocity), Timing (Tie, Gate, Dot, Glide), Advanced
   (Probability, Ratchet, Ratchet Offset, Grab), CCs (the CC rows and Slide), Use Draws (`Note+=AD` to `Note+=HD` and `Vel+=AD` to `Vel+=HD`, each a `RegisterRow` cycling `+`, `-` and blank, then `Reset AD` to `Reset HD`, `DrawResetRow` toggles on every step, shown only for the current song's draws that hold a value, `Song.draws_with_values` and `PatternRows.rows_of_draws_with_values`, the section left out while every draw is empty, the user's design), then Stop When, Restart When and Mute When (`StatementRow`, five rows `c1` to `c5` each, one statement a step, written whole through `Document.set_step_statement`; ENTER picks a part, Space and `[` `]` step, stopping at the ends, Bksp clears the statement; every Restart When row is blocked on step 1), in the order a step
   works them out (the user's choice). A drum pattern leaves out the rows whose description says it has none (`is_in_drum_patterns()`).
-- Each section is headed by a `SectionRow` (`interface/tracker/components/section_row.py`), labelled
+- Each section is headed by a `SectionRow` (`interface/tracker/components/section_row.py`), labeled
   `+ Advanced` closed or `- Advanced` open (`MSG_SECTION_LABEL`, `MSG_SECTION_CLOSED_MARK`,
   `MSG_SECTION_OPEN_MARK`). The row has no cells, so the label is drawn in reverse video under
   the cursor (`marks_label`).
@@ -121,7 +121,7 @@ roll or the rows.
 - The label column is sized for every row, open or closed (`all_row_names`), so nothing moves
   when a section opens. The header's second line shows the cursor's section's hint
   (`MSG_SECTION_HINTS`) where one has something to say.
-- A heading has a rule over and under it (`rule_before`, `rule_after`, two neighbouring rules
+- A heading has a rule over and under it (`rule_before`, `rule_after`, two neighboring rules
   drawn as one by `PatternDrawing.row_blocks`) and no dividers across it. The rule over it ends
   the dividers above in bottom tees, the rule under it starts the ones below in top tees, two
   headings share an unbroken rule, and a closed last heading sits on a plain bottom rule
@@ -217,7 +217,7 @@ roll or the rows.
   bottom up to the step's degree.
 - When the pattern's uses agree on one scale (`Document.scales_of_pattern`, `pattern_scale`,
   through `Setlist.scales_for_pattern`; a pattern used nowhere takes the current song's), the
-  gauge has one row per note of the scale, labelled with the scale's notes from the root
+  gauge has one row per note of the scale, labeled with the scale's notes from the root
   (`NamedScale.get_note_names`, `note_names` in `model/objects/named_scale.py`).
 - Otherwise it has `GAUGE_ROWS_WITHOUT_SCALE` (7) numbered rows.
 - The header's second line says the scale, or `MSG_SEVERAL_SCALES`, or `MSG_NO_SCALE_NEEDED` for
@@ -243,18 +243,18 @@ roll or the rows.
   (`Document.pattern_scale`, `per_octave`, `scale_steps` from `NamedScale.get_half_steps`), so
   that a sharp or flat has a pitch between two degrees (`pitch_of`, `note_at`, `is_degree`).
 - Otherwise a pitch is one per row, with room for the largest scale the pattern can play in
-  (`Document.degree_limit`, at least `GAUGE_ROWS_WITHOUT_SCALE`), and the rows are labelled by
+  (`Document.degree_limit`, at least `GAUGE_ROWS_WITHOUT_SCALE`), and the rows are labeled by
   octave and degree alone (`MSG_ROLL_OCTAVE_ONLY`).
 - The rows drawn (`PianoRoll.rows`) are every degree of every octave and, between two degrees, a
   row for each pitch that a note or a chord's note of the pattern falls on. Such a row exists
   only while something is on it, so a pattern that stays in its scale looks like a scale.
 - The cursor moves by rows (`move`, `snapped`) and follows a note that `.` moves
   (`cycle_accidental`), so it can only reach a pitch outside the scale that a note already has.
-- A row between two degrees is labelled with the note alone, dim, spelled with sharps unless the
+- A row between two degrees is labeled with the note alone, dim, spelled with sharps unless the
   scale's root has a flat (`Document.scale_note_at`, `scale_spells_flats`). `Space` on it writes
   the degree below with a sharp or the degree above with a flat (`Document.place_note` with
   `accidental`).
-- Rows run from the highest pitch down, labelled `MSG_ROLL_ROW_LABEL` with the note, its octave
+- Rows run from the highest pitch down, labeled `MSG_ROLL_ROW_LABEL` with the note, its octave
   in the set's octave labels (`NamedScale.octave_of_degree`, since a scale's upper degrees cross
   into the next octave) and the degree. `inner_rule` is drawn where each octave starts, and a
   double rule under the step numbers (`heading_rule`).

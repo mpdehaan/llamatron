@@ -893,7 +893,7 @@ fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
 }
 
 /// Karplus and Strong's drum, a waveguide: a burst of noise circulating in a delay line a period long, each pass averaged
-/// with its neighbour, which dulls and fades it, and each sample's sign flipped at random by Shape, which turns a plucked
+/// with its neighbor, which dulls and fades it, and each sample's sign flipped at random by Shape, which turns a plucked
 /// string into a drum; Color brightens the burst and the averaging, Sweep drops the pitch at the start.
 /// The Karplus-Strong drum's voicing: its pitch's lowest in hertz and Pitch's span; its shortest decay and Decay's span;
 /// the shortest line; the burst's darkest low pass, how far Color opens it, part fixed and part by velocity; the line's

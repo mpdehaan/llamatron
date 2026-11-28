@@ -1,4 +1,4 @@
-# Every dependency's licence is compatible with GPLv3 (.claude/COMPLIANCE.md).
+# Every dependency's license is compatible with GPLv3 (.claude/COMPLIANCE.md).
 [licenses]
 allow = [
     "MIT",

@@ -6,7 +6,7 @@
 //! and Slower each take a weighting of which lobe they linger around. Never restarted by a note.
 //!
 //! Each circuit is the jerk circuit of Sprott ("A new class of chaotic circuit", Physics Letters A 266, 2000): two
-//! op-amp integrators and a passive RC node, an inverter and a comparator, with the op-amps' rails modelled, since the
+//! op-amp integrators and a passive RC node, an inverter and a comparator, with the op-amps' rails modeled, since the
 //! slower two are held by them (`.claude/notes/synthesis/MODULATORS_RESEARCH.md`, section 3). Each is stepped by RK4 on a
 //! clock of its own, never the sample rate's or a chunk's, so that a chaotic path is the same in every render, and read
 //! along a straight line between its steps. A Snail starts on its path, as a circuit that has been on for ever, and no

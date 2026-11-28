@@ -4,9 +4,9 @@
 //! Fields: grids of whole numbers the visualizer's modes simulate, and the soft shapes they draw into them.
 //!
 //! The ripple is the classic demo-scene water: two height fields, each step making every cell half the sum of its four
-//! neighbours less its value the step before, then damping it, so that waves spread, cross and bounce off the edges. A soft
+//! neighbors less its value the step before, then damping it, so that waves spread, cross and bounce off the edges. A soft
 //! disc is a kernel of weights falling from full at its middle to nothing at its rim, added into a field at a place and
-//! clipped at the field's edges. A blur spreads a field into its neighbours, as color bleeds in water. Whole numbers and
+//! clipped at the field's edges. A blur spreads a field into its neighbors, as color bleeds in water. Whole numbers and
 //! shifts keep the water exact and fast.
 
 use super::picture::{Color, Picture, CHANNELS};
@@ -15,7 +15,7 @@ use super::squared;
 /// A disc's weight at its middle, and the shift that divides by it.
 const FULL_WEIGHT: f64 = 256.0;
 const WEIGHT_SHIFT: i32 = 8;
-/// A blur's weights: a cell four times each of its four neighbours, the sum of eight shifted down by three.
+/// A blur's weights: a cell four times each of its four neighbors, the sum of eight shifted down by three.
 const OWN_WEIGHT: i32 = 4;
 const BLUR_SHIFT: i32 = 3;
 
@@ -58,12 +58,12 @@ pub fn ripple_step(current: &Field, previous: &Field, damping_shift: i32) -> Fie
     let mut following = Field::zeros(current.rows, current.columns);
     for row in 0..current.rows as i64 {
         for column in 0..current.columns as i64 {
-            let neighbours = current.at_or_nothing(row - 1, column)
+            let neighbors = current.at_or_nothing(row - 1, column)
                 + current.at_or_nothing(row + 1, column)
                 + current.at_or_nothing(row, column - 1)
                 + current.at_or_nothing(row, column + 1);
             let place = row as usize * current.columns + column as usize;
-            let mut value = (neighbours >> 1) - previous.cells[place];
+            let mut value = (neighbors >> 1) - previous.cells[place];
             value -= value >> damping_shift;
             following.cells[place] = value;
         }
@@ -132,7 +132,7 @@ pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usiz
     }
 }
 
-/// A picture spread a little into its four neighbours: half of each cell kept and half shared from around it, the edges
+/// A picture spread a little into its four neighbors: half of each cell kept and half shared from around it, the edges
 /// repeating.
 pub fn blurred(picture: &Picture) -> Picture {
     let (rows, columns) = (picture.rows as i64, picture.columns as i64);
@@ -175,7 +175,7 @@ pub fn blurred(picture: &Picture) -> Picture {
 mod tests {
     use super::*;
 
-    /// A splash in still water spreads out to its neighbours and dies away, never growing without bound.
+    /// A splash in still water spreads out to its neighbors and dies away, never growing without bound.
     #[test]
     fn a_splash_spreads_and_dies_away() {
         let (rows, columns) = (21, 21);

@@ -41,7 +41,7 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
 - **Math**: a generator for the last place in a track's chain on the Track page, perhaps a column of its own, that
   works out rules on what has played: a comparison (a modulator or a draw rising above, or falling below, a level)
   firing a trigger, such as striking the last note played again, restarting a filter's or an envelope's sweep, or
-  restarting a modulator, and the pattern's draws firing the same triggers. How it is modelled is a discussion.
+  restarting a modulator, and the pattern's draws firing the same triggers. How it is modeled is a discussion.
 - **ChordToNote**, bass lines from a track's chords (`choose_note`: lowest, highest, random); with it a **Transpose** generator
   (octaves, semitones, scale degrees).
 - **The Harmonizer**: each harmonizer is one voice, in the scale, exact half steps, voice-led, or later chord tones; Delay, one
@@ -127,10 +127,10 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   chord symbols, which puts a chord type on a step of the arp's cycle, so that an arp over a line can play, say, the third
   note of each cycle as a triad and the rest as single notes.
 - **Melodic figures for melody generators**: Short melodic figures, a few notes each, counted across many works: which turns
-  of phrase a style favours, how a figure is elaborated and ornamented. An experiment to recognize styles by them was
+  of phrase a style favors, how a figure is elaborated and ornamented. An experiment to recognize styles by them was
   started and deleted, the user's choice, since figures may only be collected from sources clearly in the public domain
   (classical scores, folk tunes, ragtime), where styles are already recognized best. The idea kept is the other use: a
-  melody generator that builds a line from a style's favoured figures and its ways of varying one. What it touches in the
+  melody generator that builds a line from a style's favored figures and its ways of varying one. What it touches in the
   code: a table of figures per style measured from the public-domain corpus alone, a new module in
   `internal_tools/analysis_and_generation/measuring/hearing/` to cut a lead into figures, and a generator in
   `src/llamatron/generators/` that reads the table. No melody of a copyrighted work is ever read
