@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The command line's export, run as a person runs it: `llamatron SET --to KIND`.
+#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

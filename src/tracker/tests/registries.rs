@@ -5,6 +5,7 @@
 //! destination the Instrument page offers is written into a sound's spec as a name its registry holds, so that nothing
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
+#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
 use std::collections::BTreeSet;
 

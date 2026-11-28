@@ -9,7 +9,9 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   as it can be: one script checks the toolchain, offers to install what is missing (nothing installed without a yes, as every
   script's rule), and builds. A person who does not know Rust can build it by following the guide.
 - How it works, its architecture and how to change it, is in a separate development guide, `docs/BACKEND.md`.
-- Error handling is robust: no `unwrap` or `expect` outside tests and start-up checks that say why; errors carry context and
+- Error handling is robust: no `unwrap` anywhere but tests; no `expect` but in tests, in start-up checks, and where a
+  type's own methods keep the thing looked up always there (a set's current song, an open editor's pattern), each
+  under `#[expect(clippy::expect_used, reason = ...)]` saying what keeps it true; errors carry context and
   reach people as messages from `src/strings/src/texts/`; a panic is caught at every edge of a thread of its own, the
   sender's, the renderer's and the audio callback's, and never unwinds across it.
 - Every safety check of `realtime/synth_process/safety.py` is kept, whatever a patch does, and none can be turned off

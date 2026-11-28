@@ -197,6 +197,12 @@ impl Document {
         &self.setlist
     }
 
+    /// The current song. The document keeps it in the set: it refuses to delete a set's last song, follows a rename of
+    /// the current one, and after an undo or a redo makes the first song current where the one before is gone.
+    #[expect(
+        clippy::expect_used,
+        reason = "the document's own methods keep the current song in the set"
+    )]
     pub fn song(&self) -> &Song {
         self.setlist
             .get_song(&self.current)

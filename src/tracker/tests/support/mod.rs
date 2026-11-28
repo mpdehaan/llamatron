@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the tracker's tests share: a built-in sound and its instrument built as data, never written as text, and the
 //! spec the tracker writes for it.
-
+#![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 // Each test file uses what it needs of these.
 #![allow(dead_code)]
 
