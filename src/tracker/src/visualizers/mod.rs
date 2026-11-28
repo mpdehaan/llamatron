@@ -192,7 +192,7 @@ mod tests {
         let shows_visualizer = |tracker: &Tracker| tracker.top().keys(&tracker.app).iter().any(|key| key.is(&ArrangeKeys::TO_CLIPS));
         tracker.press(first_key(&ArrangeKeys::VISUALIZER));
         assert!(shows_visualizer(&tracker), "the first mode shows");
-        let screen = tracker.screen(80, 24);
+        let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
         let first = crate::settings::mode_name(shown[0]);
         assert!(screen.iter().any(|line| line.text().contains(&first)), "its name shows");
         tracker.press(first_key(&ArrangeKeys::TO_CLIPS));

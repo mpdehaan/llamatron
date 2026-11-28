@@ -18,6 +18,7 @@ use crate::scene_notes::{chord_scale, effective_values, scene_notes, Effective, 
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::style::Style;
 use crate::text::Text;
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
 use llamatron_model::values::generated::note::SHARP_NAMES;
 use llamatron_names::fill;
@@ -47,6 +48,14 @@ const FEWEST_KEYS: i64 = 24;
 const LOWEST_PITCH: i64 = 0;
 const HIGHEST_PITCH: i64 = 127;
 const MIDDLE_C: i64 = 60;
+/// The views a scene is shown in, as written and as played; the cells a note's two ends take; halves; two tracks on a
+/// cell, an overlap; the base a count is drawn in; a box's two sides.
+const VIEWS: usize = 2;
+const NOTE_ENDS: usize = 2;
+const HALVES: usize = 2;
+const PAIR: usize = 2;
+const DECIMAL: u32 = 10;
+const SIDES: usize = 2;
 /// What the cells are drawn with.
 const NOTE_CHARACTER: char = '█';
 const OVERLAP_CHARACTER: char = 'X';
@@ -203,7 +212,7 @@ pub struct SceneView {
     written: bool,
     /// The scene's notes, as written and as played, worked out the first time each view shows, since nothing changes
     /// while the window is open.
-    cached: RefCell<[Option<Found>; 2]>,
+    cached: RefCell<[Option<Found>; VIEWS]>,
     column: i64,
     row: Cell<usize>,
     left: Cell<i64>,
@@ -561,7 +570,7 @@ impl SceneView {
                 tracks.sort_unstable();
                 tracks.dedup();
                 let shared = tracks.len() > 1;
-                let middle = (self.zoom - if ends && self.zoom > 1 { 2 } else { 1 }) / 2;
+                let middle = (self.zoom - if ends && self.zoom > 1 { NOTE_ENDS } else { 1 }) / HALVES;
                 for cell in 0..self.zoom {
                     if ends && self.zoom > 1 && cell == self.zoom - 1 {
                         line.append(&SPACE.to_string(), Styles::PLAIN);
@@ -596,8 +605,8 @@ impl SceneView {
             RollRow::Key(pitch) => pitch,
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
-        if pitch % 12 == 0 {
-            let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch / 12);
+        if pitch % HALF_STEPS_PER_OCTAVE == 0 {
+            let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch / HALF_STEPS_PER_OCTAVE);
             let shown = named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
             for (place, character) in shown.chars().take(NOTE_LABEL_COLUMN).enumerate() {
                 cells[place] = (character, Some(label.clone()));
@@ -629,17 +638,17 @@ impl SceneView {
             if tracks.len() > 1 {
                 let background = self.track_color(app, tracks[0]);
                 let bold = Style::parse(words::BOLD);
-                if tracks.len() == 2 {
+                if tracks.len() == PAIR {
                     let style = color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);
                     return (OVERLAP_CHARACTER, Some(style));
                 }
-                let count = char::from_digit(tracks.len() as u32, 10).unwrap_or('+');
+                let count = char::from_digit(tracks.len() as u32, DECIMAL).unwrap_or('+');
                 return (count, Some(color_style(COUNT_COLOR, Some(background)).and(&bold)));
             }
             let character = if note.marked { READING_CHARACTER } else { NOTE_CHARACTER };
             return (character, Some(color_style(self.track_color(app, note.track), None)));
         }
-        if matches!(key, RollRow::Key(pitch) if pitch % 12 == 0) {
+        if matches!(key, RollRow::Key(pitch) if pitch % HALF_STEPS_PER_OCTAVE == 0) {
             return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
         }
         if column % bar_columns == 0 {
@@ -722,16 +731,16 @@ impl SceneView {
 
     /// A pitch's name with its octave in the set's octave labels.
     fn note_name(&self, app: &App, pitch: i64) -> String {
-        let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch.div_euclid(12));
-        format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(12) as usize])
+        let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch.div_euclid(HALF_STEPS_PER_OCTAVE));
+        format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
     }
 
     /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
     /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
     pub fn drawn_over(&self, app: &App, screen: Vec<Text>, width: usize, height: usize, title: &str, closing: &str) -> Vec<Text> {
         let edge = INSET + BORDER + PADDING;
-        let view_width = width.saturating_sub(2 * edge);
-        let view_height = height.saturating_sub(2 * edge + TITLE_LINES);
+        let view_width = width.saturating_sub(SIDES * edge);
+        let view_height = height.saturating_sub(SIDES * edge + TITLE_LINES);
         if view_width == 0 || view_height == 0 {
             return screen;
         }
@@ -740,11 +749,11 @@ impl SceneView {
             lines.push(Text::default());
         }
         let band = Style::parse(&format!("on {}", Style::rgb(self.border_color())));
-        let band_width = width - 2 * INSET;
-        let band_height = height - 2 * INSET;
+        let band_width = width - SIDES * INSET;
+        let band_height = height - SIDES * INSET;
         let top = INSET;
         let bottom = top + band_height - 1;
-        let inner_width = band_width - 2 * BORDER;
+        let inner_width = band_width - SIDES * BORDER;
         let rule = BoxCharacters::RULE.repeat(band_width);
         let top_edge = Text::styled(&format!("{}{rule}{}", BoxCharacters::TOP_LEFT, BoxCharacters::TOP_RIGHT), OUTLINE);
         let bottom_edge = Text::styled(&format!("{}{rule}{}", BoxCharacters::BOTTOM_LEFT, BoxCharacters::BOTTOM_RIGHT), OUTLINE);

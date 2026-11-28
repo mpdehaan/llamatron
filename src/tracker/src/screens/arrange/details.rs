@@ -10,6 +10,7 @@ use crate::screens::arrange::arrange_tabs::chain_names;
 use crate::screens::arrange::grid::Kind;
 use crate::settings::named_in;
 use crate::themes::{self, Color};
+use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
@@ -257,16 +258,16 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     let written = |name: &str| scene.get_written(name).filter(|value| !value.is_null()).cloned();
     let mut lines = chain_lines(scene.get_written(SceneSetting::CHAINS));
     lines.extend(scale_lines(song, text(scene.get_written(SceneSetting::SCALE))));
-    let song_tempo = rational(song.get_written(SongSetting::TEMPO)).unwrap_or(Rational::whole(120));
+    let song_tempo = rational(song.get_written(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO));
     let own = rational(scene.get_written(SceneSetting::TEMPO));
-    let tempo = tempo_text(own.map_or(song_tempo, |percent| song_tempo * percent / Rational::whole(100)));
+    let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
     let ramp = |way: &str, part: &str| {
         TEMPO_RAMP_SETTINGS
             .iter()
             .find(|(key, _)| key[0] == way && key[1] == part)
             .and_then(|(_, setting)| written(setting))
     };
-    let ramps = ["in", "out"].iter().any(|way| {
+    let ramps = [file_format::RampWay::IN, file_format::RampWay::OUT].iter().any(|way| {
         ramp(way, file_format::RampPart::OVER).is_some()
             && (ramp(way, file_format::RampPart::START).is_some() || ramp(way, file_format::RampPart::END).is_some())
     });
