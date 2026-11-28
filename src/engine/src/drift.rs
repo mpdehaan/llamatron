@@ -13,10 +13,8 @@ use std::collections::HashMap;
 use llamatron_math::{PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_names::fill;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, words};
-use llamatron_strings::named;
 
 const NUMBERS: &[&str] = &[
     file_format::DriftValue::VELOCITY,
@@ -134,12 +132,9 @@ impl DriftPlay {
         self.choosers
             .entry(name.to_string())
             .or_insert_with(|| match seed {
-                Some(seed) => PythonRandom::new(Seed::Text(&named(
-                    name_templates::DRIFT_SEED,
-                    &[
-                        (fill::SEED, (seed).to_string().into()),
-                        (fill::NAME, (name).to_string().into()),
-                    ],
+                Some(seed) => PythonRandom::new(Seed::Text(&name_templates::drift_seed(
+                    &seed.to_string(),
+                    name,
                 ))),
                 None => PythonRandom::unseeded(),
             })

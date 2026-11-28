@@ -60,17 +60,17 @@ impl Blend<'_> {
     /// The clip's sounds moved towards the target, which lasts as long.
     pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Sound>> {
         let total = clip.total_length()?;
-        if self.target.total_length()? != total {
-            return Err(RenderError::Refused(named(
-                errors::ERR_MORPH_LENGTHS_DIFFER,
-                &[
-                    (fill::TOTAL, (total).to_string().into()),
-                    (
-                        fill::OTHER,
-                        (self.target.total_length()?).to_string().into(),
-                    ),
-                ],
-            )));
+        let other = self.target.total_length()?;
+        if other != total {
+            return Err(llamatron_strings::out_of_line(|| {
+                RenderError::Refused(named(
+                    errors::ERR_MORPH_LENGTHS_DIFFER,
+                    &[
+                        (fill::TOTAL, (total).to_string().into()),
+                        (fill::OTHER, (other).to_string().into()),
+                    ],
+                ))
+            }));
         }
         let (start, end) = self.region(clip)?;
         if end <= start {
