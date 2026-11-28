@@ -199,6 +199,196 @@ pub fn scene_name(scene: &Scene, index: usize) -> String {
 }
 
 impl ArrangePage {
+    /// The keys that move about Arrange and act on what the cursor is on: back, the visualizer, the arrows, cut and paste,
+    /// mute and solo; false for any other key.
+    fn press_moves(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        if item.is(&Keys::BACK) {
+            app.go_back();
+        } else if item.is(&Keys::VISUALIZER) {
+            self.next_visualizer(app);
+        } else if item.is(&Keys::MOVE) {
+            let from = self.column.get();
+            match key {
+                llamatron_names::keys::UP => self.row.set(self.row.get() - 1),
+                llamatron_names::keys::DOWN => self.row.set(self.row.get() + 1),
+                llamatron_names::keys::LEFT => self.column.set(self.column.get().saturating_sub(1)),
+                _ => self.column.set(self.column.get() + 1),
+            }
+            self.step_over_plus(app, key, from);
+            self.clamp(app);
+        } else if item.is(&Keys::CUT_SCENE) {
+            self.start_cut(app, Moving::Scene);
+        } else if item.is(&Keys::CUT_TRACK) {
+            self.start_cut(app, Moving::Track);
+        } else if item.is(&Keys::CUT_CLIP) {
+            self.start_cut(app, Moving::Clip);
+        } else if item.is(&Keys::PASTE) && self.cut.is_some() {
+            self.paste_cut(app);
+        } else if item.is(&Keys::MUTE_TRACK) || item.is(&Keys::UNMUTE_TRACK) {
+            if let Some(track) = self.column_track(app) {
+                self.toggle_mute(app, &track);
+            }
+        } else if item.is(&Keys::SOLO_TRACK) || item.is(&Keys::UNSOLO_TRACK) {
+            if let Some(track) = self.column_track(app) {
+                self.toggle_solo(app, &track);
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The keys that play and stop the song, a scene or a clip; false for any other key.
+    fn press_play(&mut self, app: &mut App, item: &KeyItem) -> bool {
+        if item.is(&Keys::PLAY_SONG) {
+            let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
+            let said = named(
+                messages::MSG_PLAYING_FROM,
+                &[(fill::SCENE, scene.as_str().into())],
+            );
+            play_through(app, &scene, &said, |app| {
+                app.transport.play_scene(&app.document, 0)
+            });
+        } else if item.is(&Keys::PLAY_SCENE) {
+            let index = self.row.get().max(0) as usize;
+            let scene = named(
+                messages::MSG_SCENE_NUMBER,
+                &[(fill::NUMBER, (index + 1).into())],
+            );
+            let said = named(
+                messages::MSG_PLAYING_FROM,
+                &[(fill::SCENE, scene.as_str().into())],
+            );
+            play_through(app, &scene, &said, |app| {
+                app.transport.play_scene(&app.document, index)
+            });
+        } else if item.is(&Keys::PLAY_CLIP) {
+            let index = self.row.get().max(0) as usize;
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
+            let name = Self::clip(app, index, &track)
+                .map(|clip| clip.get_display_name())
+                .unwrap_or_default();
+            let clip = named(
+                messages::MSG_CLIP_ON_TRACK,
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::TRACK, track.as_str().into()),
+                ],
+            );
+            let said = named(
+                messages::MSG_PLAYING_CLIP,
+                &[(fill::CLIP, clip.as_str().into())],
+            );
+            play_through(app, &clip, &said, |app| {
+                app.transport
+                    .play_clips(&app.document, index, vec![track.clone()], &[], false)
+            });
+        } else if item.is(&Keys::STOP_PLAYING) {
+            app.transport.stop_all();
+            app.say(messages::MSG_STOPPED);
+        } else if item.is(&Keys::STOP_CLIP) {
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
+            app.transport.stop_clip(&track);
+            app.say(&named(
+                messages::MSG_STOPPED_TRACK,
+                &[(fill::TRACK, track.as_str().into())],
+            ));
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The keys of Scene View and the details view: into and out of a cell, picking a detail, opening it, and adding or
+    /// removing a chain; false for any other key.
+    fn press_details(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        if item.is(&Keys::SCENE_VIEW) {
+            self.inset = Some(SceneView::new(app, self.row.get().max(0) as usize));
+        } else if item.is(&Keys::INTO_DETAILS) {
+            self.start_picking(app);
+        } else if item.is(&Keys::ESCAPE_CELL) || item.is(&Keys::OUT_OF_DETAILS) {
+            self.stop_picking();
+        } else if item.is(&Keys::CLOSE_DETAILS) {
+            self.stop_picking();
+            app.session.shows_arrange_details = false;
+        } else if item.is(&Keys::PICK_DETAIL) {
+            let count = self.pickable(app).len() as i64;
+            let step: i64 = if key == llamatron_names::keys::UP {
+                -1
+            } else {
+                1
+            };
+            self.picked = Some(
+                (self.picked.unwrap_or(0) as i64 + step).clamp(0, (count - 1).max(0)) as usize,
+            );
+        } else if item.is(&Keys::OPEN_DETAIL) {
+            if let Some(target) = self.picked_target(app) {
+                self.open_target(app, target);
+            }
+        } else if item.is(&Keys::ADD_CHAIN) {
+            self.add_cell_chain(app);
+        } else if item.is(&Keys::REMOVE_CHAIN) {
+            if let Some(Target {
+                place: Some(place), ..
+            }) = self.picked_target(app)
+            {
+                self.remove_cell_chain(app, place);
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The keys that open another page or view from the cursor's cell: its pattern, the details view, a copy of the clip,
+    /// the clip, the scene's settings; false for any other key.
+    fn press_opening(&mut self, app: &mut App, item: &KeyItem) -> bool {
+        if item.is(&Keys::OPEN_PATTERN) {
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
+            if let Some(clip) = Self::clip(app, self.row.get() as usize, &track) {
+                let name = clip.get_pattern_name();
+                let crumbs = self.crumbs(app);
+                app.show_page(crate::screens::pattern::open_clip_pattern(
+                    &name, crumbs, &track,
+                ));
+            }
+        } else if item.is(&Keys::SHOW_DETAILS) || item.is(&Keys::HIDE_DETAILS) {
+            // The other view starts from the top left, as its rows and columns are other sizes.
+            app.session.shows_arrange_details = !app.session.shows_arrange_details;
+            self.stop_picking();
+            self.top.set(0);
+            self.left.set(0);
+        } else if item.is(&Keys::COPY_CLIP) {
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
+            self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
+            app.say(messages::MSG_COPIED_CLIP);
+        } else if item.is(&Keys::EDIT_CLIP) {
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
+            let index = self.row.get().max(0) as usize;
+            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
+                crate::screens::arrange::clip_page::ClipPage::new(index, track),
+            )));
+        } else if item.is(&Keys::SCENE_SETTINGS) {
+            let index = self.row.get().max(0) as usize;
+            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
+                crate::screens::arrange::scene_page::ScenePage { index },
+            )));
+        } else {
+            return false;
+        }
+        true
+    }
+
     pub fn new() -> ArrangePage {
         ArrangePage {
             inset: None,
@@ -1411,6 +1601,38 @@ impl ArrangePage {
             line.push(dividers.clone());
         }
         lines[count - 1].push(self.grid_rule(app, layout, first, last, false));
+        self.draw_scene_heading(app, layout, lengths, lines, index);
+        for (place, held) in places.iter().enumerate().take(last).skip(first) {
+            // A + column holds nothing under the header.
+            let Place::Track(track) = held else { continue };
+            match Self::clip(app, index, track) {
+                Some(clip) => {
+                    self.draw_clip(app, layout, lengths, lines, (index, place, track), clip);
+                }
+                None if self.row.get() == index as i64
+                    && self.in_a_track_column()
+                    && !self.on_header()
+                    && self.track_place() == place =>
+                {
+                    let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+                    draw_add_mark(lines, column, self.track_width(app, layout, place));
+                }
+                None => {}
+            }
+        }
+    }
+
+    /// A scene's heading: its name, its length bar, and its play button while the song plays in real time; and its
+    /// details, where its cell is open.
+    fn draw_scene_heading(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        lengths: &Lengths,
+        lines: &mut [Vec<Piece>],
+        index: usize,
+    ) {
+        let count = lines.len();
         lines[1].push(Piece::Text {
             column: SCENE_LABEL_COLUMN,
             text: self.scene_label(app, lengths, index),
@@ -1445,119 +1667,110 @@ impl ArrangePage {
             ),
             kind: Kind::Plain,
         });
-        let real_time = Self::real_time_on(app);
-        if real_time {
+        if Self::real_time_on(app) {
             lines[BAR_LINE].push(Piece::PlayButton {
                 column: SCENE_LABEL_COLUMN,
                 playing: app.transport.playing_scenes().contains(&index),
             });
         }
-        for (place, held) in places.iter().enumerate().take(last).skip(first) {
-            // A + column holds nothing under the header.
-            let Place::Track(track) = held else { continue };
-            let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
-            let width = self.track_width(app, layout, place);
-            let Some(clip) = Self::clip(app, index, track) else {
-                if self.row.get() == index as i64
-                    && self.in_a_track_column()
-                    && !self.on_header()
-                    && self.track_place() == place
-                {
-                    lines[1].push(Piece::Text {
-                        column,
-                        text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
-                        kind: Kind::Plain,
-                    });
-                    lines[BAR_LINE].push(Piece::Text {
-                        column,
-                        text: fit_aligned(legends::What::ADD, width, Align::Center),
-                        kind: Kind::Plain,
-                    });
-                }
-                continue;
-            };
-            let cell = CellPlace::Clip(index, track.clone());
-            let open = layout.is_some() && self.cell_open(app, &cell);
-            let playing = real_time && app.transport.is_clip_playing(index, track);
-            let repeats_left = if playing {
-                app.transport.repeats_left(index, track)
-            } else {
-                None
-            };
-            let clip_played = if playing {
-                app.transport.clip_elapsed(index, track)
-            } else {
-                None
-            };
-            let shown = if open {
-                detailed_clip_text(clip)
-            } else {
-                clip_text(clip, repeats_left)
-            };
-            // A silent track's clips are dim: muted, or another track soloed.
-            let ink = if Self::is_silenced(app, track) {
-                Kind::Faint
-            } else {
-                Kind::Plain
-            };
-            lines[1].push(Piece::Text {
-                column,
-                text: fit(&format!(" {shown}"), width),
-                kind: ink,
-            });
-            let total = lengths.scene_play_seconds(index);
-            let (bar, bar_column) = if real_time {
-                lines[BAR_LINE].push(Piece::PlayButton { column, playing });
-                (
-                    LengthBar {
-                        width: width - FRAME_SIDES - PLAY_BUTTON_WIDTH,
-                        hatched: false,
-                    },
-                    column + 1 + PLAY_BUTTON_WIDTH,
-                )
-            } else {
-                (
-                    LengthBar {
-                        width: width - FRAME_SIDES,
-                        hatched: false,
-                    },
-                    column + 1,
-                )
-            };
-            let text = if clip.loops() {
-                match clip_played {
-                    None => bar.full(),
-                    Some(_) => bar.draw_played(total, total, clip_played),
-                }
-            } else {
-                bar.draw_played(lengths.clip_seconds(index, track), total, clip_played)
-            };
-            lines[BAR_LINE].push(Piece::Text {
-                column: bar_column,
-                text,
-                kind: ink,
-            });
-            if let (Some(layout), true) = (layout, open) {
-                let indent = if real_time { DETAIL_INDENT } else { 1 };
-                let here = !self.on_header()
-                    && !self.on_scene_name()
-                    && self.row.get() == index as i64
-                    && self.track_place() == place;
-                let details = layout
-                    .clip_details
-                    .get(&(index, track.clone()))
-                    .cloned()
-                    .unwrap_or_default();
-                let end = count - LINES_UNDER_A_SCENE;
-                self.draw_details(
-                    app,
-                    &mut lines[FIRST_DETAIL_LINE..end],
-                    &details,
-                    column + indent,
-                    here,
-                    None,
-                );
+    }
+
+    /// A clip's cell: its name, dim where its track is silenced, its length bar filling as it plays, its play button
+    /// while the song plays in real time, and its details where its cell is open.
+    fn draw_clip(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        lengths: &Lengths,
+        lines: &mut [Vec<Piece>],
+        (index, place, track): (usize, usize, &String),
+        clip: &ClipSlot,
+    ) {
+        let count = lines.len();
+        let real_time = Self::real_time_on(app);
+        let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+        let width = self.track_width(app, layout, place);
+        let cell = CellPlace::Clip(index, track.clone());
+        let open = layout.is_some() && self.cell_open(app, &cell);
+        let playing = real_time && app.transport.is_clip_playing(index, track);
+        let repeats_left = if playing {
+            app.transport.repeats_left(index, track)
+        } else {
+            None
+        };
+        let clip_played = if playing {
+            app.transport.clip_elapsed(index, track)
+        } else {
+            None
+        };
+        let shown = if open {
+            detailed_clip_text(clip)
+        } else {
+            clip_text(clip, repeats_left)
+        };
+        // A silent track's clips are dim: muted, or another track soloed.
+        let ink = if Self::is_silenced(app, track) {
+            Kind::Faint
+        } else {
+            Kind::Plain
+        };
+        lines[1].push(Piece::Text {
+            column,
+            text: fit(&format!(" {shown}"), width),
+            kind: ink,
+        });
+        let total = lengths.scene_play_seconds(index);
+        let (bar, bar_column) = if real_time {
+            lines[BAR_LINE].push(Piece::PlayButton { column, playing });
+            (
+                LengthBar {
+                    width: width - FRAME_SIDES - PLAY_BUTTON_WIDTH,
+                    hatched: false,
+                },
+                column + 1 + PLAY_BUTTON_WIDTH,
+            )
+        } else {
+            (
+                LengthBar {
+                    width: width - FRAME_SIDES,
+                    hatched: false,
+                },
+                column + 1,
+            )
+        };
+        let text = if clip.loops() {
+            match clip_played {
+                None => bar.full(),
+                Some(_) => bar.draw_played(total, total, clip_played),
             }
+        } else {
+            bar.draw_played(lengths.clip_seconds(index, track), total, clip_played)
+        };
+        lines[BAR_LINE].push(Piece::Text {
+            column: bar_column,
+            text,
+            kind: ink,
+        });
+        if let (Some(layout), true) = (layout, open) {
+            let indent = if real_time { DETAIL_INDENT } else { 1 };
+            let here = !self.on_header()
+                && !self.on_scene_name()
+                && self.row.get() == index as i64
+                && self.track_place() == place;
+            let details = layout
+                .clip_details
+                .get(&(index, track.clone()))
+                .cloned()
+                .unwrap_or_default();
+            let end = count - LINES_UNDER_A_SCENE;
+            self.draw_details(
+                app,
+                &mut lines[FIRST_DETAIL_LINE..end],
+                &details,
+                column + indent,
+                here,
+                None,
+            );
         }
     }
 
@@ -1779,163 +1992,15 @@ impl Page for ArrangePage {
             }
             return;
         }
-        if item.is(&Keys::BACK) {
-            app.go_back();
-        } else if item.is(&Keys::VISUALIZER) {
-            self.next_visualizer(app);
-        } else if item.is(&Keys::MOVE) {
-            let from = self.column.get();
-            match key {
-                llamatron_names::keys::UP => self.row.set(self.row.get() - 1),
-                llamatron_names::keys::DOWN => self.row.set(self.row.get() + 1),
-                llamatron_names::keys::LEFT => self.column.set(self.column.get().saturating_sub(1)),
-                _ => self.column.set(self.column.get() + 1),
-            }
-            self.step_over_plus(app, key, from);
-            self.clamp(app);
-        } else if item.is(&Keys::CUT_SCENE) {
-            self.start_cut(app, Moving::Scene);
-        } else if item.is(&Keys::CUT_TRACK) {
-            self.start_cut(app, Moving::Track);
-        } else if item.is(&Keys::CUT_CLIP) {
-            self.start_cut(app, Moving::Clip);
-        } else if item.is(&Keys::PASTE) && self.cut.is_some() {
-            self.paste_cut(app);
-        } else if item.is(&Keys::MUTE_TRACK) || item.is(&Keys::UNMUTE_TRACK) {
-            if let Some(track) = self.column_track(app) {
-                self.toggle_mute(app, &track);
-            }
-        } else if item.is(&Keys::SOLO_TRACK) || item.is(&Keys::UNSOLO_TRACK) {
-            if let Some(track) = self.column_track(app) {
-                self.toggle_solo(app, &track);
-            }
-        } else if item.is(&Keys::PLAY_SONG) {
-            let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
-            let said = named(
-                messages::MSG_PLAYING_FROM,
-                &[(fill::SCENE, scene.as_str().into())],
-            );
-            play_through(app, &scene, &said, |app| {
-                app.transport.play_scene(&app.document, 0)
-            });
-        } else if item.is(&Keys::PLAY_SCENE) {
-            let index = self.row.get().max(0) as usize;
-            let scene = named(
-                messages::MSG_SCENE_NUMBER,
-                &[(fill::NUMBER, (index + 1).into())],
-            );
-            let said = named(
-                messages::MSG_PLAYING_FROM,
-                &[(fill::SCENE, scene.as_str().into())],
-            );
-            play_through(app, &scene, &said, |app| {
-                app.transport.play_scene(&app.document, index)
-            });
-        } else if item.is(&Keys::PLAY_CLIP) {
-            let index = self.row.get().max(0) as usize;
-            let Some(track) = self.cursor_track(app) else {
-                return;
-            };
-            let name = Self::clip(app, index, &track)
-                .map(|clip| clip.get_display_name())
-                .unwrap_or_default();
-            let clip = named(
-                messages::MSG_CLIP_ON_TRACK,
-                &[
-                    (fill::NAME, name.as_str().into()),
-                    (fill::TRACK, track.as_str().into()),
-                ],
-            );
-            let said = named(
-                messages::MSG_PLAYING_CLIP,
-                &[(fill::CLIP, clip.as_str().into())],
-            );
-            play_through(app, &clip, &said, |app| {
-                app.transport
-                    .play_clips(&app.document, index, vec![track.clone()], &[], false)
-            });
-        } else if item.is(&Keys::STOP_PLAYING) {
-            app.transport.stop_all();
-            app.say(messages::MSG_STOPPED);
-        } else if item.is(&Keys::STOP_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return;
-            };
-            app.transport.stop_clip(&track);
-            app.say(&named(
-                messages::MSG_STOPPED_TRACK,
-                &[(fill::TRACK, track.as_str().into())],
-            ));
-        } else if item.is(&Keys::SCENE_VIEW) {
-            self.inset = Some(SceneView::new(app, self.row.get().max(0) as usize));
-        } else if item.is(&Keys::INTO_DETAILS) {
-            self.start_picking(app);
-        } else if item.is(&Keys::ESCAPE_CELL) || item.is(&Keys::OUT_OF_DETAILS) {
-            self.stop_picking();
-        } else if item.is(&Keys::CLOSE_DETAILS) {
-            self.stop_picking();
-            app.session.shows_arrange_details = false;
-        } else if item.is(&Keys::PICK_DETAIL) {
-            let count = self.pickable(app).len() as i64;
-            let step: i64 = if key == llamatron_names::keys::UP {
-                -1
-            } else {
-                1
-            };
-            self.picked = Some(
-                (self.picked.unwrap_or(0) as i64 + step).clamp(0, (count - 1).max(0)) as usize,
-            );
-        } else if item.is(&Keys::OPEN_DETAIL) {
-            if let Some(target) = self.picked_target(app) {
-                self.open_target(app, target);
-            }
-        } else if item.is(&Keys::ADD_CHAIN) {
-            self.add_cell_chain(app);
-        } else if item.is(&Keys::REMOVE_CHAIN) {
-            if let Some(Target {
-                place: Some(place), ..
-            }) = self.picked_target(app)
-            {
-                self.remove_cell_chain(app, place);
-            }
-        } else if item.is(&Keys::OPEN_PATTERN) {
-            let Some(track) = self.cursor_track(app) else {
-                return;
-            };
-            if let Some(clip) = Self::clip(app, self.row.get() as usize, &track) {
-                let name = clip.get_pattern_name();
-                let crumbs = self.crumbs(app);
-                app.show_page(crate::screens::pattern::open_clip_pattern(
-                    &name, crumbs, &track,
-                ));
-            }
-        } else if item.is(&Keys::SHOW_DETAILS) || item.is(&Keys::HIDE_DETAILS) {
-            // The other view starts from the top left, as its rows and columns are other sizes.
-            app.session.shows_arrange_details = !app.session.shows_arrange_details;
-            self.stop_picking();
-            self.top.set(0);
-            self.left.set(0);
-        } else if item.is(&Keys::COPY_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return;
-            };
-            self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
-            app.say(messages::MSG_COPIED_CLIP);
-        } else if item.is(&Keys::EDIT_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return;
-            };
-            let index = self.row.get().max(0) as usize;
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::arrange::clip_page::ClipPage::new(index, track),
-            )));
-        } else if item.is(&Keys::SCENE_SETTINGS) {
-            let index = self.row.get().max(0) as usize;
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::arrange::scene_page::ScenePage { index },
-            )));
-        } else if self.press_edit(app, item) {
-        } else if item.is(&Keys::TRACK_SETTINGS) {
+        if self.press_moves(app, item, key)
+            || self.press_play(app, item)
+            || self.press_details(app, item, key)
+            || self.press_opening(app, item)
+            || self.press_edit(app, item)
+        {
+            return;
+        }
+        if item.is(&Keys::TRACK_SETTINGS) {
             let Some(name) = self.cursor_track(app) else {
                 return;
             };
@@ -2063,6 +2128,20 @@ pub fn play_through(
             vec![problem],
         ))),
     }
+}
+
+/// The `+` and `add` an empty cell under the cursor shows, ENTER adding a clip there.
+fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
+    lines[1].push(Piece::Text {
+        column,
+        text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
+        kind: Kind::Plain,
+    });
+    lines[BAR_LINE].push(Piece::Text {
+        column,
+        text: fit_aligned(legends::What::ADD, width, Align::Center),
+        kind: Kind::Plain,
+    });
 }
 
 #[cfg(test)]
