@@ -568,6 +568,74 @@ fn stride(strides: Strides, number: i64) -> i64 {
 }
 
 impl InstrumentEditor {
+    /// Press the button at an id, the Keyswitch Map, the preview pattern or Listen, saying whether there was one.
+    fn press_button(&mut self, app: &mut App, id: usize) -> bool {
+        let label = self.built(app).0.iter().find_map(|node| match node {
+            Node::Field(field) if field.id == id && field.is_button() => {
+                Some(field.label.trim().to_string())
+            }
+            _ => None,
+        });
+        match label.as_deref() {
+            Some(labels::MSG_KEYSWITCH_MAP_LABEL) => self.open_keyswitch_map(app),
+            Some(labels::MSG_PREVIEW_PATTERN_LABEL) => self.open_preview(app),
+            Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => {
+                self.listen_or_stop(app);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Write one of the instrument's settings, or take it out of the file with None.
+    fn write_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
+        let name = self.name.clone();
+        app.document.change_set(|setlist| {
+            if let Some(Item::Instrument(instrument)) =
+                setlist.get_item_mut(Section::INSTRUMENTS, &name)
+            {
+                instrument.set_written(setting, value);
+            }
+        });
+    }
+
+    /// Write a value where a field writes it: one of the instrument's own settings, a Keyswitch lead of 0 left out, the
+    /// engine and whether it is percussion asked of their own methods, or a setting of its sound.
+    fn write_value(&self, app: &mut App, sound: &Sound, write: Write, value: Option<Data>) {
+        match write {
+            Write::Setting(setting) if setting == InstrumentSetting::KEYSWITCH_LEAD => {
+                let value = value.filter(|value| value.as_whole() != Some(0));
+                self.write_setting(app, setting, value);
+            }
+            Write::Setting(setting) => self.write_setting(app, setting, value),
+            Write::GmSound => self.write_setting(app, InstrumentSetting::GM_SOUND, value),
+            Write::EngineOf => {
+                let engine = value
+                    .as_ref()
+                    .and_then(Data::as_str)
+                    .unwrap_or(MIDI)
+                    .to_string();
+                let device = self
+                    .instrument(app)
+                    .and_then(|instrument| instrument.get_written(InstrumentSetting::DEVICE))
+                    .and_then(Data::as_str)
+                    .map(str::to_string);
+                self.choose_engine(app, device, &engine);
+            }
+            Write::Percussion => {
+                let on = value
+                    .as_ref()
+                    .is_some_and(|value| *value == Data::Bool(true));
+                self.change_percussion(app, sound, on);
+            }
+            _ => {
+                if let Some(changed) = sound_written(sound, write, value) {
+                    self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
+                }
+            }
+        }
+    }
+
     /// The GM sound field's ENTER, which picks a sound from General MIDI's families, or none, and its answer.
     fn choose_gm_sound(&self, app: &mut App, edit: Edit) {
         let Some(instrument) = self.instrument(app) else {
@@ -2681,62 +2749,22 @@ impl Form for InstrumentEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else {
+        if self.instrument(app).is_none() {
             return;
-        };
-        let label_of = |nodes: &[Node]| {
-            nodes.iter().find_map(|node| match node {
-                Node::Field(field) if field.id == id && field.is_button() => {
-                    Some(field.label.trim().to_string())
-                }
-                _ => None,
-            })
-        };
-        if matches!(edit, Edit::Enter) {
-            let label = label_of(&self.built(app).0);
-            match label.as_deref() {
-                Some(labels::MSG_KEYSWITCH_MAP_LABEL) => return self.open_keyswitch_map(app),
-                Some(labels::MSG_PREVIEW_PATTERN_LABEL) => return self.open_preview(app),
-                Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => {
-                    return self.listen_or_stop(app)
-                }
-                _ => {}
-            }
         }
-        let sound = Sound::of(instrument);
+        if matches!(edit, Edit::Enter) && self.press_button(app, id) {
+            return;
+        }
         let (nodes, ids) = self.built(app);
         let Some((_, write, strides)) = ids.writes.iter().find(|(found, ..)| *found == id).copied()
         else {
             return;
         };
-        let field = nodes.iter().find_map(|node| match node {
-            Node::Field(field) => field.find(id).cloned(),
-            Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
-                tab.every_field()
-                    .into_iter()
-                    .find_map(|field| field.find(id).cloned())
-            }),
-        });
-        // A gauge steps by a stride that grows with it, where [ and ] step a number.
-        let edit = match (edit, field.as_ref().map(|field| &field.kind)) {
-            (
-                Edit::Number(number),
-                Some(FieldKind::Number {
-                    number: Some(current),
-                    lowest,
-                    highest,
-                    ..
-                }),
-            ) if strides != STEPS_OF_ONE => {
-                let step = stride(strides, *current) * (number - current).signum();
-                Edit::Number(crate::forms::nodes::within(
-                    current + step,
-                    *lowest,
-                    *highest,
-                ))
-            }
-            (edit, _) => edit,
+        let edit = strided(edit, field_at(&nodes, id).as_ref(), strides);
+        let Some(instrument) = self.instrument(app) else {
+            return;
         };
+        let sound = Sound::of(instrument);
         if write == Write::GmSound && matches!(edit, Edit::Enter | Edit::Choice(_)) {
             self.choose_gm_sound(app, edit);
             return;
@@ -2749,147 +2777,20 @@ impl Form for InstrumentEditor {
             self.edit_arpeggio(app, &sound, part, edit);
             return;
         }
-        // MIDI CC in a slot's Source or Via reads the CC its CC field beside names, 74 at first, stored as `cc74`.
-        let controlled = match (write, &edit) {
-            (
-                Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
-                Edit::Choice(chosen),
-            ) if chosen == MIDI_CC_CHOICE => Some((number, name, DEFAULT_CC)),
-            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
-                Some((number, spec::SOURCE, *control))
-            }
-            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
-                Some((number, spec::VIA, *control))
-            }
-            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
-                Some((number, spec::SOURCE, DEFAULT_CC))
-            }
-            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
-                Some((number, spec::VIA, DEFAULT_CC))
-            }
-            _ => None,
-        };
-        if let Some((number, name, control)) = controlled {
+        if let Some((number, name, control)) = controlled_by_cc(write, &edit) {
             let value = Data::text(&format!("{CONTROL_PREFIX}{}", control.clamp(0, HIGHEST_CC)));
-            let name_of = self.name.clone();
             let changed = sound.with_item(spec::MATRIX, number, name, value);
-            app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) =
-                    setlist.get_item_mut(Section::INSTRUMENTS, &name_of)
-                {
-                    instrument.set_written(InstrumentSetting::SOUND, Some(changed));
-                }
-            });
+            self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
             return;
         }
-        let value = match edit {
-            Edit::Number(number) => Some(Data::Whole(number as i128)),
-            Edit::Toggle(on) => Some(Data::Bool(on)),
-            Edit::Choice(chosen) => Some(Data::text(&chosen)),
-            Edit::Clear => None,
-            Edit::Adjust(offset) if write == Write::GmSound => {
-                let sound = instrument
-                    .get_written(InstrumentSetting::GM_SOUND)
-                    .and_then(Data::as_whole)
-                    .map_or(0, |whole| whole as i64)
-                    + offset;
-                (sound > 0).then_some(Data::Whole(sound.min(MAX_GM_SOUND) as i128))
-            }
-            _ => return,
+        let gm_sound = instrument
+            .get_written(InstrumentSetting::GM_SOUND)
+            .and_then(Data::as_whole)
+            .map_or(0, |whole| whole as i64);
+        let Some(value) = value_of(edit, write, gm_sound) else {
+            return;
         };
-        let name = self.name.clone();
-        let set = |app: &mut App, setting: &str, value: Option<Data>| {
-            app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) =
-                    setlist.get_item_mut(Section::INSTRUMENTS, &name)
-                {
-                    instrument.set_written(setting, value);
-                }
-            });
-        };
-        let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
-        match write {
-            Write::Setting(setting) if setting == InstrumentSetting::KEYSWITCH_LEAD => set(
-                app,
-                setting,
-                value.filter(|value| value.as_whole() != Some(0)),
-            ),
-            Write::Setting(setting) => set(app, setting, value),
-            Write::EngineOf => {
-                let engine = value
-                    .as_ref()
-                    .and_then(Data::as_str)
-                    .unwrap_or(MIDI)
-                    .to_string();
-                let device = instrument
-                    .get_written(InstrumentSetting::DEVICE)
-                    .and_then(Data::as_str)
-                    .map(str::to_string);
-                self.choose_engine(app, device, &engine);
-            }
-            Write::Percussion => {
-                let on = value
-                    .as_ref()
-                    .is_some_and(|value| *value == Data::Bool(true));
-                self.change_percussion(app, &sound, on);
-            }
-            Write::GmSound => set(app, InstrumentSetting::GM_SOUND, value),
-            Write::Sound(name) => set(
-                app,
-                InstrumentSetting::SOUND,
-                Some(sound.with_value(name, sound_value(value))),
-            ),
-            Write::PartType(part) => {
-                let kind = value
-                    .as_ref()
-                    .and_then(Data::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                set(
-                    app,
-                    InstrumentSetting::SOUND,
-                    Some(sound.with_part_type(part, &kind)),
-                );
-            }
-            Write::Part(part, name) => set(
-                app,
-                InstrumentSetting::SOUND,
-                Some(sound.with_part_value(part, name, sound_value(value))),
-            ),
-            Write::Oscillator(number, name) => set(
-                app,
-                InstrumentSetting::SOUND,
-                Some(sound.with_oscillator(number, name, sound_value(value))),
-            ),
-            Write::Knob(place) => set(
-                app,
-                InstrumentSetting::SOUND,
-                Some(sound.with_knob(place, sound_value(value))),
-            ),
-            Write::Item(spec::EFFECTS, number, spec::MODE)
-                if value.as_ref().and_then(Data::as_str) == Some(ANALOG) =>
-            {
-                set(
-                    app,
-                    InstrumentSetting::SOUND,
-                    Some(sound.with_item_values(spec::EFFECTS, number, &analog_starting_point())),
-                );
-            }
-            Write::Item(list, number, name) => {
-                // An effect's rate is a number of hertz, chosen as its text.
-                let value = match (name, value) {
-                    (spec::RATE, Some(Data::Text(text))) if list == spec::EFFECTS => {
-                        text.parse::<i128>().ok().map(Data::Whole)
-                    }
-                    (_, value) => value,
-                };
-                set(
-                    app,
-                    InstrumentSetting::SOUND,
-                    Some(sound.with_item(list, number, name, sound_value(value))),
-                );
-            }
-        }
+        self.write_value(app, &sound, write, value);
     }
 }
 
@@ -2919,6 +2820,118 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
             (family.to_string(), sounds)
         })
         .collect()
+}
+
+/// The field at an id, wherever it stands, in a tab box or not.
+fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
+    nodes.iter().find_map(|node| match node {
+        Node::Field(field) => field.find(id).cloned(),
+        Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
+            tab.every_field()
+                .into_iter()
+                .find_map(|field| field.find(id).cloned())
+        }),
+    })
+}
+
+/// An edit as a gauge takes it: where `[` and `]` step a number, a gauge steps by a stride that grows with it.
+fn strided(edit: Edit, field: Option<&Field>, strides: Strides) -> Edit {
+    match (edit, field.map(|field| &field.kind)) {
+        (
+            Edit::Number(number),
+            Some(FieldKind::Number {
+                number: Some(current),
+                lowest,
+                highest,
+                ..
+            }),
+        ) if strides != STEPS_OF_ONE => {
+            let step = stride(strides, *current) * (number - current).signum();
+            Edit::Number(crate::forms::nodes::within(
+                current + step,
+                *lowest,
+                *highest,
+            ))
+        }
+        (edit, _) => edit,
+    }
+}
+
+/// The Mod Matrix slot, its Source or Via, and the CC an edit makes it read, where it makes it read one: MIDI CC chosen
+/// reads the CC its field beside names, 74 at first, and that field typed or cleared changes it.
+fn controlled_by_cc(write: Write, edit: &Edit) -> Option<(usize, &'static str, i64)> {
+    match (write, edit) {
+        (
+            Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
+            Edit::Choice(chosen),
+        ) if chosen == MIDI_CC_CHOICE => Some((number, name, DEFAULT_CC)),
+        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
+            Some((number, spec::SOURCE, *control))
+        }
+        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
+            Some((number, spec::VIA, *control))
+        }
+        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
+            Some((number, spec::SOURCE, DEFAULT_CC))
+        }
+        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
+            Some((number, spec::VIA, DEFAULT_CC))
+        }
+        _ => None,
+    }
+}
+
+/// The value an edit writes, None taking the setting out of the file, or None where the edit writes nothing; `[` and
+/// `]` on the General MIDI sound step from the one written, none below the first.
+fn value_of(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
+    match edit {
+        Edit::Number(number) => Some(Some(Data::Whole(number as i128))),
+        Edit::Toggle(on) => Some(Some(Data::Bool(on))),
+        Edit::Choice(chosen) => Some(Some(Data::text(&chosen))),
+        Edit::Clear => Some(None),
+        Edit::Adjust(offset) if write == Write::GmSound => {
+            let sound = gm_sound + offset;
+            Some((sound > 0).then_some(Data::Whole(sound.min(MAX_GM_SOUND) as i128)))
+        }
+        _ => None,
+    }
+}
+
+/// The sound with a setting of it changed, or None where the write is not one of the sound's: an effect's rate is a
+/// number of hertz, chosen as its text, and an effect turned analog starts from its warm starting point.
+fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
+    let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
+    match write {
+        Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),
+        Write::PartType(part) => {
+            let kind = value
+                .as_ref()
+                .and_then(Data::as_str)
+                .unwrap_or("")
+                .to_string();
+            Some(sound.with_part_type(part, &kind))
+        }
+        Write::Part(part, name) => Some(sound.with_part_value(part, name, sound_value(value))),
+        Write::Oscillator(number, name) => {
+            Some(sound.with_oscillator(number, name, sound_value(value)))
+        }
+        Write::Knob(place) => Some(sound.with_knob(place, sound_value(value))),
+        Write::Item(spec::EFFECTS, number, spec::MODE)
+            if value.as_ref().and_then(Data::as_str) == Some(ANALOG) =>
+        {
+            Some(sound.with_item_values(spec::EFFECTS, number, &analog_starting_point()))
+        }
+        Write::Item(list, number, name) => {
+            let value = match (name, value) {
+                (spec::RATE, Some(Data::Text(text))) if list == spec::EFFECTS => {
+                    text.parse::<i128>().ok().map(Data::Whole)
+                }
+                (_, value) => value,
+            };
+            Some(sound.with_item(list, number, name, sound_value(value)))
+        }
+        Write::Setting(_) | Write::EngineOf | Write::Percussion | Write::GmSound => None,
+    }
 }
 
 #[cfg(test)]
