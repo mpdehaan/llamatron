@@ -484,45 +484,7 @@ mod tests {
         let twelfths = 12.0;
         let most_step = 1.0 / twelfths;
         let (released, heard) = (0.005, 0.02);
-        let snappiest = [
-            spec(&[
-                (spec::TYPE, spec::ADSR.into()),
-                (spec::ATTACK, 0.0.into()),
-                (spec::DECAY, 0.0.into()),
-                (spec::SUSTAIN, HALF.into()),
-                (spec::RELEASE, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::AR.into()),
-                (spec::ATTACK, 0.0.into()),
-                (spec::RELEASE, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::ASR.into()),
-                (spec::ATTACK, 0.0.into()),
-                (spec::RELEASE, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::SID_ADSR.into()),
-                (spec::ATTACK, 0.0.into()),
-                (spec::DECAY, 0.0.into()),
-                (spec::RELEASE, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::VACTROL.into()),
-                (spec::RISE, 0.0.into()),
-                (spec::FALL, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::ACID_GATE.into()),
-                (spec::SOFT_ATTACK, 0.0.into()),
-                (spec::AMP_DECAY, 0.0.into()),
-            ]),
-            spec(&[
-                (spec::TYPE, spec::CHIP_STEPS.into()),
-                (spec::START_LEVEL, CHIP_TOP_LEVEL.into()),
-            ]),
-        ];
+        let snappiest = snappiest_settings();
         // Every envelope type with a shape of its own is held here: a new type fails until its snappiest settings join.
         let held: Vec<&str> = snappiest
             .iter()
@@ -590,6 +552,49 @@ mod tests {
             at(released + three_milliseconds, &mut state) < near_silent,
             "silent within three milliseconds of its release"
         );
+    }
+
+    /// Each envelope type at its snappiest settings: every time at its shortest.
+    fn snappiest_settings() -> Vec<Value> {
+        vec![
+            spec(&[
+                (spec::TYPE, spec::ADSR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::DECAY, 0.0.into()),
+                (spec::SUSTAIN, HALF.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::AR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::ASR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::SID_ADSR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::DECAY, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::VACTROL.into()),
+                (spec::RISE, 0.0.into()),
+                (spec::FALL, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::ACID_GATE.into()),
+                (spec::SOFT_ATTACK, 0.0.into()),
+                (spec::AMP_DECAY, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::CHIP_STEPS.into()),
+                (spec::START_LEVEL, CHIP_TOP_LEVEL.into()),
+            ]),
+        ]
     }
 
     fn spec(pairs: &[(&str, Value)]) -> Value {
