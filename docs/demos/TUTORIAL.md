@@ -296,12 +296,12 @@ opens the filter in the build, the drop and the peak.
 <a id="bolero_swell"></a>
 ## Swell: `14_bolero_swell.yml`
 
-An original piece in three in the manner of Ravel's Bolero: one tune and one
-snare rhythm, nine scenes of one even crescendo, without one velocity changed
-in a pattern. Each scene's Velocity Ramp In starts where the scene before
-ended, the first three scenes keep the same instruments, and in the last the
-timpani run through a Shapes generator whose Swell accents every downbeat. It
-needs velocity-sensitive instruments.
+An original piece in three: one tune and one snare rhythm, nine scenes of one
+even crescendo, without one velocity changed in a pattern. Each scene's
+Velocity Ramp In starts where the scene before ended, the first three scenes
+keep the same instruments, and in the last the timpani run through a Shapes
+generator whose Swell accents every downbeat. It needs velocity-sensitive
+instruments.
 
 [`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml)
 · C major · 72 BPM · 3:00 · 9 scenes · 7 tracks
