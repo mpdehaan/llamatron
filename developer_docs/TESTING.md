@@ -49,8 +49,11 @@ makes with what the Python made of the same file:
 | `screens` | The Python's key tour pressed into llamatron, every screen at 80x24 and 160x50, text and styles. |
 
 A few `llamatron-compare` processes, one for each core, answer set after set
-on their pipes, so a step takes a second or two. A set changed since the
-answers were frozen has none to be held to, and is counted apart.
+on their pipes, so a step takes a second or two. A set changed or made since
+the answers were frozen is held to llamatron's own answers, committed in
+`src/compare/answers/` as plain text that git diffs line by line, and changed
+only by `--record-approved-export-change`. The edits steps keep the first
+edit's set whole and each other edit's set as what differs from it.
 
 ## The Walk and the Crash Sweep
 

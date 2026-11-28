@@ -84,7 +84,7 @@ built.
   unrepresentable, checked conversions, the API naming guidelines, workspace lints); UI organization (one-way data flow,
   domain, UI and derived state apart, overlays on a stack); a thin main.rs; duplication (lookups by name, change_set closures,
   per-plugin matches, near-identical field lists); whether the frontend's design is ideal; too many primitive types or not;
-  the Python's outputs kept as compressed data and the comparison moved into cargo test, or not stored at all; the functional
+  the Python's outputs kept as plain text and the comparison moved into cargo test, or not stored at all; the functional
   tests ported; the rules for the Rust and the Python split cleanly; more named `let`s in place of deep nesting.
 - **The Rust made more Rust-like** once the Python is gone: no code that only mimics Python (its number mixing, str.format
   templates, PyYAML rules), the generated/ folders made ordinary source, tests that only held the port pruned.
