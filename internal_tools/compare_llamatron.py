@@ -10,8 +10,13 @@ Python made of the same file. The Rust side is src/target/release/llamatron-comp
     .venv/bin/python internal_tools/compare_llamatron.py screens   # the key tour's screens at 80x24 and 160x50
     .venv/bin/python internal_tools/compare_llamatron.py load --only tie
 
-A set changed since its answers were frozen has none to be held to, and is counted apart. It prints each set that differs
-with the first place it differs, and a count, and exits 1 when anything differs, so that the commit check can run it.
+A set changed since its answers were frozen, or made since, is held to llamatron's own answer, committed in git under
+src/compare/answers/, which changes only through --record-approved-export-change, run in the commit that makes the
+change the user asked for (.claude/rules/TESTING.md). A set with no answer of either kind to be held to fails, as a
+demo whose answer is a failure always does. It prints each set that differs with the first place it differs, and a
+count, and exits 1 when anything differs or goes unheld, so that the commit check can run it.
+
+    .venv/bin/python internal_tools/compare_llamatron.py render --record-approved-export-change
 """
 
 import argparse
@@ -36,6 +41,15 @@ FROZEN = TOP / 'py_legacy' / 'frozen_test_data'
 # The test sets, which the frozen answers name test_data/...
 TEST_SETS = FROZEN / 'test_data'
 ANSWERS = FROZEN / 'answers'
+# llamatron's own answers, for the sets changed or made since the freeze, committed in git.
+OWN_ANSWERS = TOP / 'src' / 'compare' / 'answers'
+INDEX = 'index.json'
+ANSWER_SUFFIX = '.json.gz'
+RECORD_FLAG = '--record-approved-export-change'
+RECORD_OPTION = 'record'
+STORE_TRUE = 'store_true'
+# What an answer that went wrong starts with.
+FAILED = 'FAILED: '
 SHOWN = 120
 # The steps whose answers are frozen.
 STEPS = ('load', 'layout', 'migrate', 'save', 'edits', 'pattern_edits', 'render', 'timeline', 'player', 'midi', 'live', 'import')
@@ -43,6 +57,8 @@ STEPS = ('load', 'layout', 'migrate', 'save', 'edits', 'pattern_edits', 'render'
 KEPT = TOP / '.cache' / 'compare_llamatron'
 # What a set changed since the answers were frozen is answered with, so that it is counted apart.
 CHANGED = 'changed since frozen'
+# What a frozen set saved in a layout llamatron no longer reads is answered with: counted apart, held to nothing.
+OLDER = 'an older layout'
 # The frozen sets saved in a layout llamatron no longer reads, whose migrations were removed while no older file needs
 # opening: counted apart, as a set changed since the freeze is.
 OLDER_LAYOUTS = {
@@ -57,11 +73,41 @@ def kept_python(step, path):
     CHANGED where the file is not the one the answer was frozen for."""
     key = key_of(path)
     if key in OLDER_LAYOUTS:
-        return CHANGED
+        return OLDER
     index = json.loads((ANSWERS / step / 'index.json').read_text(encoding='utf-8'))
     if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
         return CHANGED
     return json.loads(gzip.decompress((ANSWERS / step / (key + '.json.gz')).read_bytes()))
+
+
+def own_answer(step, path):
+    """Return llamatron's own committed answer for a step on a set, or None where none is recorded for the set as it now
+    stands."""
+    index_path = OWN_ANSWERS / step / INDEX
+    if not index_path.exists():
+        return None
+    key = key_of(path)
+    index = json.loads(index_path.read_text(encoding='utf-8'))
+    if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
+        return None
+    return json.loads(gzip.decompress((OWN_ANSWERS / step / (key + ANSWER_SUFFIX)).read_bytes()))
+
+
+def record_answers(step, answers):
+    """Write llamatron's answers for a step on sets as their approved answers, each beside the hash of its set as it now
+    stands, keeping the others recorded."""
+    folder = OWN_ANSWERS / step
+    folder.mkdir(parents=True, exist_ok=True)
+    index_path = folder / INDEX
+    index = json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists() else {}
+    for path, answer in answers.items():
+        key = key_of(path)
+        written = folder / (key + ANSWER_SUFFIX)
+        written.parent.mkdir(parents=True, exist_ok=True)
+        # A fixed time in the gzip header, so that the same answer is always the same bytes.
+        written.write_bytes(gzip.compress(json.dumps(answer).encode('utf-8'), mtime=0))
+        index[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    index_path.write_text(json.dumps(dict(sorted(index.items())), indent=1) + '\n', encoding='utf-8')
 
 
 def key_of(path):
@@ -94,7 +140,7 @@ def answer_of(code, printed, wrong):
     if code == NOT_PORTED:
         return NotPorted(wrong.strip())
     if code != 0:
-        return 'FAILED: ' + wrong.strip()
+        return FAILED + wrong.strip()
     return printed.rstrip('\n')
 
 
@@ -371,6 +417,7 @@ def main():
     made.add_argument('--only', help='only the sets whose path holds this text')
     made.add_argument('--differences', type=int, help='for screens, how many differing stops to show, three unless given')
     made.add_argument('--baseline', action='store_true', help='for screens, keep the stops that differ now, so that only others fail')
+    made.add_argument(RECORD_FLAG, dest=RECORD_OPTION, action=STORE_TRUE, help="record llamatron's answers as approved for the sets the frozen answers cannot hold")
     options = made.parse_args()
     if options.step == 'screens':
         return compare_screens(shown_most=options.differences, baseline=options.baseline)
@@ -383,16 +430,30 @@ def main():
     changed = 0
     waiting = {}
     held = {path: kept_python(options.step, path) for path in sets}
-    asked = [path for path in sets if held[path] is not None and held[path] != CHANGED]
+    asked = [path for path in sets if held[path] is not None and held[path] != OLDER]
     ports = dict(zip(asked, rust_answers(options.step, asked)))
+    unheld = []
+    recorded = {}
+    older = 0
     for path in sets:
         python = held[path]
         if python is None:
             skipped += 1
             continue
+        if python == OLDER:
+            older += 1
+            continue
         if python == CHANGED:
             changed += 1
-            continue
+            port = ports[path]
+            demo_failing = path.is_relative_to(EXAMPLES) and isinstance(port, str) and port.startswith(FAILED)
+            if options.record and not isinstance(port, NotPorted) and not demo_failing:
+                recorded[path] = port
+                continue
+            python = own_answer(options.step, path)
+            if python is None or demo_failing:
+                unheld.append(path)
+                continue
         port = ports[path]
         if isinstance(port, NotPorted):
             waiting[port] = waiting.get(port, 0) + 1
@@ -401,15 +462,23 @@ def main():
         if not same:
             differing += 1
             print('{}: {}'.format(path.relative_to(TOP), first_difference(python, port)))
-    ported = len(sets) - skipped - changed - sum(waiting.values())
-    if changed:
-        print('{} sets changed since the answers were frozen, so have none to be held to'.format(changed))
+    ported = len(sets) - skipped - older - sum(waiting.values()) - len(unheld) - len(recorded)
+    if older:
+        print('{} sets saved in a layout llamatron no longer reads, counted apart'.format(older))
+    if recorded:
+        record_answers(options.step, recorded)
+        print("{} sets changed since the answers were frozen had llamatron's answers recorded as approved".format(len(recorded)))
+    elif changed:
+        print("{} sets changed since the answers were frozen, held to llamatron's own committed answers".format(changed - len(unheld)))
+    for path in unheld:
+        why = ports[path] if isinstance(ports[path], str) and ports[path].startswith(FAILED) else 'no answer recorded'
+        print('{}: not held: {}'.format(path.relative_to(TOP), why[:SHOWN]))
     print('{} of {} sets differ{}'.format(differing, ported, ', {} skipped as the step does not apply'.format(skipped) if skipped else ''))
     if waiting:
         print('{} sets wait on parts not ported yet:'.format(sum(waiting.values())))
         for what, count in sorted(waiting.items(), key=lambda item: -item[1]):
             print('  {} {}'.format(count, what))
-    return 1 if differing else 0
+    return 1 if differing or unheld else 0
 
 
 if __name__ == '__main__':

@@ -21,7 +21,8 @@ internal_tools/check_before_commit.sh                              # before comm
   migrate, save, edits, pattern edits, render, timeline, player, MIDI, Live and import, and the key tour's screens at 80x24 and
   160x50, and compare what llamatron makes with what the Python made of the same file before it retired
   (`py_legacy/frozen_test_data/`). A few `llamatron-compare` processes, one per core, answer set after set on their pipes; no set
-  starts a program of its own. A set changed since the answers were frozen has none to be held to, and is counted apart.
+  starts a program of its own. A set changed or made since the answers were frozen is held to llamatron's own answers,
+  committed in `src/compare/answers/`; a set held to neither fails.
 - The screens are held by page tests that read the page as a person does (How tests are written, below), never by whole-
   screen baselines (the user's rule). The key tour keeps its crash sweep, every key on every page and no panic, and the key
   map's walk; the song wizard alone is held to the Python's frozen screens, until its port is done.
