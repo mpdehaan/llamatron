@@ -1390,113 +1390,15 @@ impl Form for PluginEditor {
             .find(|(found, _)| *found == id)
             .map(|(_, view)| view);
         match (view, edit) {
-            (Some(SettingView::Offsets { setting, .. }), Edit::Enter) => {
-                let (section, name) = (self.section(), self.name.clone());
-                let has_offsets = matches!(app.document.get_setlist().get_item(section, &name), Some(Item::Generator(settings)) if settings.get_written(setting).is_some_and(|value| !value.is_null()));
-                if !has_offsets {
-                    app.document.change_set(|setlist| {
-                        if let Some(Item::Generator(settings)) =
-                            setlist.get_item_mut(section, &name)
-                        {
-                            settings.set_written(
-                                setting,
-                                Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])),
-                            );
-                        }
-                    });
-                }
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                    crate::screens::generators::offsets_editor::OffsetsEditor { name },
-                )));
-            }
-            (
-                Some(SettingView::Steps {
-                    setting,
-                    row_name,
-                    note,
-                    ..
-                }),
-                Edit::Enter,
-            ) => {
-                let editor = crate::screens::generators::step_row_editor::StepRowEditor {
-                    kind: self.kind,
-                    section: self.section(),
-                    name: self.name.clone(),
-                    setting,
-                    row_name,
-                    note,
-                };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                    editor,
-                )));
-            }
-            (Some(SettingView::GuitarBar { .. }), Edit::Enter) => {
-                let editor = crate::screens::generators::guitar_bar_editor::GuitarBarEditor {
-                    name: self.name.clone(),
-                };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                    editor,
-                )));
-            }
-            (Some(SettingView::Progression { .. }), Edit::Enter) => {
-                let editor = crate::screens::generators::chords_editor::ChordsEditor {
-                    section: self.section(),
-                    name: self.name.clone(),
-                    edited_row: 0,
-                };
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                    editor,
-                )));
-            }
+            (Some(view), Edit::Enter) if self.opens_editor(app, view) => {}
             (
                 Some(SettingView::Octave {
                     setting,
                     label,
                     default,
                 }),
-                Edit::Enter,
-            ) => {
-                // The octave is typed as the set's octave labels show it, within the ends the other end of the range leaves.
-                let (lowest, highest) = self.octave_range(app, setting);
-                let current = self.octave_of(app, setting, *default);
-                let setlist = app.document.get_setlist();
-                app.asking = Some(Edit::AskNumber {
-                    title: label.to_string(),
-                    value: shown_octave(setlist, current),
-                    lowest: Some(shown_octave(setlist, lowest)),
-                    highest: Some(shown_octave(setlist, highest)),
-                });
-            }
-            (
-                Some(SettingView::Octave {
-                    setting, default, ..
-                }),
-                Edit::Number(shown),
-            ) => {
-                let stored = shown - shown_octave(app.document.get_setlist(), 0);
-                self.write(
-                    app,
-                    setting,
-                    (stored != *default).then_some(Data::Whole(stored as i128)),
-                );
-            }
-            (
-                Some(SettingView::Octave {
-                    setting, default, ..
-                }),
-                Edit::Adjust(offset),
-            ) => {
-                let written = self.octave_of(app, setting, *default);
-                let (lowest, highest) = self.octave_range(app, setting);
-                let moved = (written + offset)
-                    .clamp(MIN_OCTAVE, MAX_OCTAVE)
-                    .clamp(lowest, highest);
-                self.write(
-                    app,
-                    setting,
-                    (moved != *default).then_some(Data::Whole(moved as i128)),
-                );
-            }
+                edit @ (Edit::Enter | Edit::Number(_) | Edit::Adjust(_)),
+            ) => self.edit_octave(app, setting, (label, *default), &edit),
             (Some(view), edit) => {
                 let mode = self.mode(app);
                 if let Some((setting, value)) = view_write(view, &edit, mode.as_deref()) {
@@ -1505,119 +1407,7 @@ impl Form for PluginEditor {
             }
             (None, edit) if self.cell_writes(app, id).is_some() => {
                 let setting = self.cell_writes(app, id).unwrap_or_default();
-                let written = match app
-                    .document
-                    .get_setlist()
-                    .get_item(self.section(), &self.name)
-                {
-                    Some(Item::Generator(settings)) => settings.get_written(&setting).cloned(),
-                    _ => None,
-                };
-                match edit {
-                    Edit::Clear => self.write(app, &setting, None),
-                    Edit::Enter if setting.ends_with("_scale") || setting.ends_with("_root") => {
-                        let choices = drift_choices(app, &setting);
-                        let label = self
-                            .made(app)
-                            .0
-                            .iter()
-                            .find_map(|field| field.find(id))
-                            .map(|field| field.label.clone())
-                            .unwrap_or_default();
-                        let current = written
-                            .as_ref()
-                            .and_then(Data::as_str)
-                            .unwrap_or_default()
-                            .to_string();
-                        let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
-                        options.extend(choices.iter().cloned());
-                        let mut answers = vec![String::new()];
-                        answers.extend(choices);
-                        let place = answers
-                            .iter()
-                            .position(|answer| *answer == current)
-                            .unwrap_or(0);
-                        app.asking = Some(Edit::AskChoice {
-                            title: label,
-                            options,
-                            current: place,
-                            choices: answers,
-                        });
-                    }
-                    Edit::Choice(chosen) => self.write(
-                        app,
-                        &setting,
-                        (!chosen.is_empty()).then_some(Data::Text(chosen)),
-                    ),
-                    Edit::Enter => {
-                        let (lowest, highest) = setting_limits(self.kind, &setting);
-                        let label = self
-                            .made(app)
-                            .0
-                            .iter()
-                            .find_map(|field| field.find(id))
-                            .map(|field| field.label.clone())
-                            .unwrap_or_default();
-                        let number = written
-                            .as_ref()
-                            .and_then(Data::as_whole)
-                            .map_or(0, |whole| whole as i64);
-                        let words = [
-                            (fill::ROW, label.as_str().into()),
-                            (fill::LOW, lowest.into()),
-                            (fill::HIGH, highest.into()),
-                        ];
-                        app.asking = Some(Edit::AskNumber {
-                            title: named(messages::MSG_NUMBER_PROMPT, &words),
-                            value: number,
-                            lowest: Some(lowest),
-                            highest: Some(highest),
-                        });
-                    }
-                    Edit::Number(number) => self.write(
-                        app,
-                        &setting,
-                        (number != 0).then_some(Data::Whole(number as i128)),
-                    ),
-                    Edit::Adjust(offset)
-                        if setting.ends_with("_scale") || setting.ends_with("_root") =>
-                    {
-                        let mut choices = vec![None];
-                        choices.extend(drift_choices(app, &setting).into_iter().map(Some));
-                        let current = written.as_ref().and_then(Data::as_str).map(str::to_string);
-                        let place = choices
-                            .iter()
-                            .position(|choice| *choice == current)
-                            .unwrap_or(0) as i64;
-                        let chosen = choices
-                            [(place + offset).clamp(0, choices.len() as i64 - 1) as usize]
-                            .clone();
-                        self.write(app, &setting, chosen.map(Data::Text));
-                    }
-                    Edit::Adjust(offset) => {
-                        let (lowest, highest) = setting_limits(self.kind, &setting);
-                        let number = written
-                            .as_ref()
-                            .and_then(Data::as_whole)
-                            .map_or(0, |whole| whole as i64);
-                        let moved = (number + offset).clamp(lowest, highest);
-                        self.write(
-                            app,
-                            &setting,
-                            (moved != 0).then_some(Data::Whole(moved as i128)),
-                        );
-                    }
-                    edit => {
-                        let field = self
-                            .made(app)
-                            .0
-                            .iter()
-                            .find_map(|field| field.find(id).cloned());
-                        if let Some(value) = field.and_then(|field| field.written(&edit)) {
-                            self.write(app, &setting, value);
-                        }
-                    }
-                }
+                self.edit_cell(app, id, &setting, edit);
             }
             (None, Edit::Toggle(on)) if id == ENABLED => {
                 self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)));
@@ -1628,6 +1418,212 @@ impl Form for PluginEditor {
 }
 
 impl PluginEditor {
+    /// Open the editor a view's ENTER opens, its offsets, steps, guitar bar or progression, saying whether it had one; a
+    /// generator with no offsets yet is given a row of them first.
+    fn opens_editor(&self, app: &mut App, view: &SettingView) -> bool {
+        use crate::screens::generators::{
+            chords_editor::ChordsEditor, guitar_bar_editor::GuitarBarEditor,
+            offsets_editor::OffsetsEditor, step_row_editor::StepRowEditor,
+        };
+        use crate::screens::one_row_editor::OneRowEditor;
+        let page: Box<dyn crate::page::Page> = match *view {
+            SettingView::Offsets { setting, .. } => {
+                self.give_offsets(app, setting);
+                Box::new(OneRowEditor::new(OffsetsEditor {
+                    name: self.name.clone(),
+                }))
+            }
+            SettingView::Steps {
+                setting,
+                row_name,
+                note,
+                ..
+            } => Box::new(OneRowEditor::new(StepRowEditor {
+                kind: self.kind,
+                section: self.section(),
+                name: self.name.clone(),
+                setting,
+                row_name,
+                note,
+            })),
+            SettingView::GuitarBar { .. } => Box::new(OneRowEditor::new(GuitarBarEditor {
+                name: self.name.clone(),
+            })),
+            SettingView::Progression { .. } => Box::new(OneRowEditor::new(ChordsEditor {
+                section: self.section(),
+                name: self.name.clone(),
+                edited_row: 0,
+            })),
+            _ => return false,
+        };
+        app.show_page(page);
+        true
+    }
+
+    /// Give the generator a row of offsets, each moving nothing, where it has none.
+    fn give_offsets(&self, app: &mut App, setting: &'static str) {
+        let (section, name) = (self.section(), self.name.clone());
+        let has_offsets = matches!(
+            app.document.get_setlist().get_item(section, &name),
+            Some(Item::Generator(settings))
+                if settings.get_written(setting).is_some_and(|value| !value.is_null())
+        );
+        if has_offsets {
+            return;
+        }
+        app.document.change_set(|setlist| {
+            if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
+                settings.set_written(
+                    setting,
+                    Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])),
+                );
+            }
+        });
+    }
+
+    /// An octave's edits: ENTER asks for it as the set's octave labels show it, a number typed or `[` and `]` write it
+    /// within the ends the other end of the range leaves, the default left out of the file.
+    fn edit_octave(
+        &self,
+        app: &mut App,
+        setting: &str,
+        (label, default): (&str, i64),
+        edit: &Edit,
+    ) {
+        let (lowest, highest) = self.octave_range(app, setting);
+        let moved = match edit {
+            Edit::Enter => {
+                let current = self.octave_of(app, setting, default);
+                let setlist = app.document.get_setlist();
+                app.asking = Some(Edit::AskNumber {
+                    title: label.to_string(),
+                    value: shown_octave(setlist, current),
+                    lowest: Some(shown_octave(setlist, lowest)),
+                    highest: Some(shown_octave(setlist, highest)),
+                });
+                return;
+            }
+            Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), 0),
+            Edit::Adjust(offset) => (self.octave_of(app, setting, default) + offset)
+                .clamp(MIN_OCTAVE, MAX_OCTAVE)
+                .clamp(lowest, highest),
+            _ => return,
+        };
+        self.write(
+            app,
+            setting,
+            (moved != default).then_some(Data::Whole(moved as i128)),
+        );
+    }
+
+    /// The label of the field at an id.
+    fn label_of(&self, app: &App, id: usize) -> String {
+        self.made(app)
+            .0
+            .iter()
+            .find_map(|field| field.find(id))
+            .map(|field| field.label.clone())
+            .unwrap_or_default()
+    }
+
+    /// Whether a cell of the table chooses a scale or a root, rather than holding a number.
+    fn chooses_a_name(setting: &str) -> bool {
+        setting.ends_with("_scale") || setting.ends_with("_root")
+    }
+
+    /// An edit of a cell of the table: a scale or a root chosen or stepped, or a number typed or stepped within its
+    /// setting's bounds, nothing written for none or 0.
+    fn edit_cell(&self, app: &mut App, id: usize, setting: &str, edit: Edit) {
+        let written = match app
+            .document
+            .get_setlist()
+            .get_item(self.section(), &self.name)
+        {
+            Some(Item::Generator(settings)) => settings.get_written(setting).cloned(),
+            _ => None,
+        };
+        let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
+        let number = written
+            .as_ref()
+            .and_then(Data::as_whole)
+            .map_or(0, |whole| whole as i64);
+        let (lowest, highest) = setting_limits(self.kind, setting);
+        let as_number = |number: i64| (number != 0).then_some(Data::Whole(number as i128));
+        match edit {
+            Edit::Clear => self.write(app, setting, None),
+            Edit::Enter if Self::chooses_a_name(setting) => {
+                self.ask_name(app, id, setting, &name.unwrap_or_default());
+            }
+            Edit::Choice(chosen) => {
+                self.write(
+                    app,
+                    setting,
+                    (!chosen.is_empty()).then_some(Data::Text(chosen)),
+                );
+            }
+            Edit::Enter => {
+                let words = [
+                    (fill::ROW, self.label_of(app, id).as_str().into()),
+                    (fill::LOW, lowest.into()),
+                    (fill::HIGH, highest.into()),
+                ];
+                app.asking = Some(Edit::AskNumber {
+                    title: named(messages::MSG_NUMBER_PROMPT, &words),
+                    value: number,
+                    lowest: Some(lowest),
+                    highest: Some(highest),
+                });
+            }
+            Edit::Number(number) => self.write(app, setting, as_number(number)),
+            Edit::Adjust(offset) if Self::chooses_a_name(setting) => {
+                let mut choices = vec![None];
+                choices.extend(drift_choices(app, setting).into_iter().map(Some));
+                let place = choices
+                    .iter()
+                    .position(|choice| *choice == name)
+                    .unwrap_or(0) as i64;
+                let chosen =
+                    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone();
+                self.write(app, setting, chosen.map(Data::Text));
+            }
+            Edit::Adjust(offset) => {
+                self.write(
+                    app,
+                    setting,
+                    as_number((number + offset).clamp(lowest, highest)),
+                );
+            }
+            edit => {
+                let field = self
+                    .made(app)
+                    .0
+                    .iter()
+                    .find_map(|field| field.find(id).cloned());
+                if let Some(value) = field.and_then(|field| field.written(&edit)) {
+                    self.write(app, setting, value);
+                }
+            }
+        }
+    }
+
+    /// Ask which scale or root a cell takes, or none.
+    fn ask_name(&self, app: &mut App, id: usize, setting: &str, current: &str) {
+        let choices = drift_choices(app, setting);
+        let mut options = vec![marks::MSG_NONE_SHOWN.to_string()];
+        options.extend(choices.iter().cloned());
+        let mut answers = vec![String::new()];
+        answers.extend(choices);
+        let place = answers
+            .iter()
+            .position(|answer| answer == current)
+            .unwrap_or(0);
+        app.asking = Some(Edit::AskChoice {
+            title: self.label_of(app, id),
+            options,
+            current: place,
+            choices: answers,
+        });
+    }
     /// The page's fields, each with the view it shows by its id.
     fn made(&self, app: &App) -> (Vec<Field>, Vec<(usize, &'static SettingView)>) {
         let Some(Item::Generator(settings)) = app
