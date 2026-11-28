@@ -1920,6 +1920,48 @@ const SHOT_ROWS: usize = 32;
 /// screenshot.
 const SHOT_TITLE: &str = file_format::OctaveLabels::LLAMATRON;
 const VERSION_PLACEHOLDER: &str = "$VERSION";
+/// The variable that holds the home folder, and what a shot shows in its place, so that no shot shows whose computer
+/// it was taken on.
+const HOME_VARIABLE: &str = "HOME";
+const HOME_SHOWN: &str = "~";
+
+/// A composed screen with the home folder written as `~`, read from the environment.
+fn home_hidden(screen: Vec<Vec<(String, String)>>) -> Vec<Vec<(String, String)>> {
+    match std::env::var(HOME_VARIABLE) {
+        Ok(home) => with_folder_shown_as_home(screen, &home),
+        Err(_) => screen,
+    }
+}
+
+/// A composed screen with a folder written as `~` wherever a path shows it, each line padded at its end with the
+/// cells the path gave up, so that every line keeps its width.
+fn with_folder_shown_as_home(
+    screen: Vec<Vec<(String, String)>>,
+    home: &str,
+) -> Vec<Vec<(String, String)>> {
+    if home.is_empty() {
+        return screen;
+    }
+    let given_up = home
+        .chars()
+        .count()
+        .saturating_sub(HOME_SHOWN.chars().count());
+    screen
+        .into_iter()
+        .map(|mut line| {
+            let mut hidden = 0;
+            for (text, _) in line.iter_mut() {
+                hidden += text.matches(home).count();
+                *text = text.replace(home, HOME_SHOWN);
+            }
+            if let Some((text, _)) = line.last_mut() {
+                text.push_str(&" ".repeat(hidden * given_up));
+            }
+            line
+        })
+        .collect()
+}
+
 /// The set most shots show, and the others' sets, from the top folder.
 const SHOT_SET: &str = "examples/by_genre/electronic/minimal_techno.yml";
 const ARP_SET: &str = "examples/learning/15_complex_gifts_chain.yml";
@@ -2444,7 +2486,11 @@ fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         }
-        let screen = llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+        let screen = home_hidden(llamatron_tracker::tour::composed(
+            &tracker,
+            SHOT_COLUMNS,
+            SHOT_ROWS,
+        ));
         let unique_id = format!("terminal-{}", shot.name);
         let svg = llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SHOT_TITLE, &unique_id)
             .replace(
@@ -2618,4 +2664,35 @@ fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     }
     println!("wrote {out}: {} pages", pages.len());
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A screen of one line, its pieces' styles left plain.
+    fn line_of(pieces: &[&str]) -> Vec<Vec<(String, String)>> {
+        vec![pieces
+            .iter()
+            .map(|piece| (piece.to_string(), String::new()))
+            .collect()]
+    }
+
+    /// The text of a screen's one line.
+    fn text_of(screen: &[Vec<(String, String)>]) -> String {
+        screen[0].iter().map(|(text, _)| text.as_str()).collect()
+    }
+
+    #[test]
+    fn a_shot_shows_the_home_folder_as_a_tilde_and_keeps_its_width() {
+        let home = "/Users/someone";
+        let path = format!("Path {home}/songs/first.yml");
+        let room = "   ";
+        let before = line_of(&[&path, room]);
+        let width = text_of(&before).chars().count();
+        let after = text_of(&with_folder_shown_as_home(before, home));
+        assert!(!after.contains(home));
+        assert!(after.starts_with("Path ~/songs/first.yml"));
+        assert_eq!(after.chars().count(), width);
+    }
 }
