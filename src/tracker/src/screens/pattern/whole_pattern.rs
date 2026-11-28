@@ -15,7 +15,9 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::generated::file_format::{Section, DIRECTIONS};
-use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS};
+use llamatron_model::schema::generated::limits::{
+    MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
+};
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::file_format;
 use llamatron_names::fill;
@@ -101,23 +103,69 @@ fn munge_groups_unsorted() -> Vec<(&'static str, Vec<usize>)> {
     use labels::MungeGroup;
     use munge::*;
     vec![
-        (MungeGroup::CLEAR, vec![CLEAR_ALL_BUT_PITCH, CLEAR_CHORDS, CLEAR_STATEMENTS, CLEAR_EVERY, CROP]),
+        (
+            MungeGroup::CLEAR,
+            vec![
+                CLEAR_ALL_BUT_PITCH,
+                CLEAR_CHORDS,
+                CLEAR_STATEMENTS,
+                CLEAR_EVERY,
+                CROP,
+            ],
+        ),
         (
             MungeGroup::COPY,
-            vec![COPY_BEFORE_TO_END, COPY_AFTER_TO_END, COPY_BEFORE_TO_START, COPY_AFTER_TO_START, MIRROR],
+            vec![
+                COPY_BEFORE_TO_END,
+                COPY_AFTER_TO_END,
+                COPY_BEFORE_TO_START,
+                COPY_AFTER_TO_START,
+                MIRROR,
+            ],
         ),
-        (MungeGroup::OTHER_PATTERNS, vec![INTERLEAVE, SPLICE, SPLICE_BEFORE, SPLICE_AT_CURSOR, SPLIT]),
+        (
+            MungeGroup::OTHER_PATTERNS,
+            vec![INTERLEAVE, SPLICE, SPLICE_BEFORE, SPLICE_AT_CURSOR, SPLIT],
+        ),
         (
             MungeGroup::PITCH,
-            vec![REVERSE_PITCHES, RANDOMIZE_PITCHES, INVERT_MELODY, VOICE_LEADING, VOICE_LEADING_OCTAVES],
+            vec![
+                REVERSE_PITCHES,
+                RANDOMIZE_PITCHES,
+                INVERT_MELODY,
+                VOICE_LEADING,
+                VOICE_LEADING_OCTAVES,
+            ],
         ),
         (
             MungeGroup::REORDER,
-            vec![REVERSE_AFTER, REVERSE_BEFORE, REVERSE, PIVOT, RANDOMIZE, RANDOMIZE_AFTER, RANDOMIZE_BEFORE],
+            vec![
+                REVERSE_AFTER,
+                REVERSE_BEFORE,
+                REVERSE,
+                PIVOT,
+                RANDOMIZE,
+                RANDOMIZE_AFTER,
+                RANDOMIZE_BEFORE,
+            ],
         ),
-        (MungeGroup::RHYTHM, vec![JOIN_NOTES, DIVIDE_NOTES, RANDOMIZE_RHYTHM]),
-        (MungeGroup::ROLL, vec![ROLL_LEFT, ROLL_RIGHT, ROLL_LEFT_AT_CURSOR, ROLL_RIGHT_AT_CURSOR]),
-        (MungeGroup::VELOCITY_AND_CCS, vec![HUMANIZE_VELOCITY, SMOOTH_VELOCITY, SMOOTH_CCS]),
+        (
+            MungeGroup::RHYTHM,
+            vec![JOIN_NOTES, DIVIDE_NOTES, RANDOMIZE_RHYTHM],
+        ),
+        (
+            MungeGroup::ROLL,
+            vec![
+                ROLL_LEFT,
+                ROLL_RIGHT,
+                ROLL_LEFT_AT_CURSOR,
+                ROLL_RIGHT_AT_CURSOR,
+            ],
+        ),
+        (
+            MungeGroup::VELOCITY_AND_CCS,
+            vec![HUMANIZE_VELOCITY, SMOOTH_VELOCITY, SMOOTH_CCS],
+        ),
     ]
 }
 
@@ -132,7 +180,11 @@ fn munge_groups() -> Vec<(&'static str, Vec<usize>)> {
 }
 
 /// Change a pattern of the set by its name, as one edit, saying on the status line why where it refuses.
-pub fn change_pattern(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern) -> Result<(), String>) {
+pub fn change_pattern(
+    app: &mut App,
+    name: &str,
+    change: impl FnOnce(&mut Pattern) -> Result<(), String>,
+) {
     let mut refusal = None;
     app.document.change_set(|setlist| {
         if let Some(pattern) = setlist.get_pattern_mut(name) {
@@ -147,8 +199,14 @@ pub fn change_pattern(app: &mut App, name: &str, change: impl FnOnce(&mut Patter
 }
 
 /// Change a pattern through a munge that refuses as the model does.
-fn munged(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue>) {
-    change_pattern(app, name, |pattern| change(pattern).map_err(|problem| problem.message));
+fn munged(
+    app: &mut App,
+    name: &str,
+    change: impl FnOnce(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue>,
+) {
+    change_pattern(app, name, |pattern| {
+        change(pattern).map_err(|problem| problem.message)
+    });
 }
 
 /// Parse a typed whole number, saying on the status line why where it is not one.
@@ -156,7 +214,10 @@ fn typed_whole(app: &mut App, text: &str) -> Option<i64> {
     match text.trim().parse::<i64>() {
         Ok(number) => Some(number),
         Err(_) => {
-            app.refuse(&named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]));
+            app.refuse(&named(
+                errors::ERR_TYPED_NOT_AN_INTEGER,
+                &[(fill::TEXT, text.into())],
+            ));
             None
         }
     }
@@ -164,16 +225,23 @@ fn typed_whole(app: &mut App, text: &str) -> Option<i64> {
 
 /// Ask for a line of text and hand on what was typed.
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
-    let dialog = PromptDialog::new(title, value).then(Box::new(move |app: &mut App, answer: &Answer| {
-        if let Answer::Typed(text) = answer {
-            then(app, text);
-        }
-    }));
+    let dialog =
+        PromptDialog::new(title, value).then(Box::new(move |app: &mut App, answer: &Answer| {
+            if let Answer::Typed(text) = answer {
+                then(app, text);
+            }
+        }));
     app.show_page(Box::new(dialog));
 }
 
 /// Ask one choice of a list and hand on its place.
-fn ask_choice(app: &mut App, title: &str, options: Vec<String>, current: usize, then: impl Fn(&mut App, usize) + 'static) {
+fn ask_choice(
+    app: &mut App,
+    title: &str,
+    options: Vec<String>,
+    current: usize,
+    then: impl Fn(&mut App, usize) + 'static,
+) {
     let mut dialog = ChoiceDialog::new(title, options, current);
     dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
         if let Answer::Chosen(place) = answer {
@@ -185,40 +253,69 @@ fn ask_choice(app: &mut App, title: &str, options: Vec<String>, current: usize, 
 
 /// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, false, false).then(Box::new(move |app: &mut App, _: &Answer| then(app)));
+    let dialog = ConfirmDialog::new(title, lines, false, false)
+        .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
     app.show_page(Box::new(dialog));
 }
 
 /// S: ask for the number of steps, asking first where steps that hold anything would go.
 pub fn ask_steps(app: &mut App, place: &Place) {
     let name = place.name.clone();
-    ask_text(app, messages::MSG_STEPS_PROMPT, &place.steps.to_string(), move |app, text| {
-        let Some(steps) = typed_whole(app, text) else { return };
-        if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
-            app.refuse(&named(
-                errors::ERR_STEPS_OUT_OF_RANGE,
-                &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, MAX_STEPS.into())],
-            ));
-            return;
-        }
-        let lost = app
-            .document
-            .get_setlist()
-            .get_pattern(&name)
-            .map_or(0, |pattern| pattern.steps_with_anything_from(steps as usize));
-        let name = name.clone();
-        let set = move |app: &mut App| change_pattern(app, &name, |pattern| pattern.set_steps(steps as i128).map_err(|problem| problem.message));
-        if lost > 0 {
-            confirm(app, &crate::uses::counted(lost, messages::MSG_SHORTEN_QUESTION), Vec::new(), set);
-        } else {
-            set(app);
-        }
-    });
+    ask_text(
+        app,
+        messages::MSG_STEPS_PROMPT,
+        &place.steps.to_string(),
+        move |app, text| {
+            let Some(steps) = typed_whole(app, text) else {
+                return;
+            };
+            if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
+                app.refuse(&named(
+                    errors::ERR_STEPS_OUT_OF_RANGE,
+                    &[
+                        (fill::LOW, MIN_STEPS.into()),
+                        (fill::HIGH, MAX_STEPS.into()),
+                    ],
+                ));
+                return;
+            }
+            let lost = app
+                .document
+                .get_setlist()
+                .get_pattern(&name)
+                .map_or(0, |pattern| {
+                    pattern.steps_with_anything_from(steps as usize)
+                });
+            let name = name.clone();
+            let set = move |app: &mut App| {
+                change_pattern(app, &name, |pattern| {
+                    pattern
+                        .set_steps(steps as i128)
+                        .map_err(|problem| problem.message)
+                })
+            };
+            if lost > 0 {
+                confirm(
+                    app,
+                    &crate::uses::counted(lost, messages::MSG_SHORTEN_QUESTION),
+                    Vec::new(),
+                    set,
+                );
+            } else {
+                set(app);
+            }
+        },
+    );
 }
 
 /// N, and Reconfigure's rename: ask for the pattern's new name, which every clip and chain naming it follows.
 pub fn rename(app: &mut App, name: &str) {
-    crate::screens::rename::ask_rename(app, Section::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
+    crate::screens::rename::ask_rename(
+        app,
+        Section::PATTERNS,
+        name,
+        messages::MSG_RENAME_PATTERN_PROMPT,
+    );
 }
 
 /// The whole-pattern actions Reconfigure offers, in the order it lists them.
@@ -236,11 +333,18 @@ enum Reconfiguring {
 /// R: offer the whole-pattern actions in one dialog, and run the chosen one, which may ask on in a dialog of its own; the
 /// scale length is offered only for a pattern that is not a drum pattern.
 pub fn reconfigure(app: &mut App, place: &Place) {
-    let drum_switch = if place.drum { legends::MSG_DRUM_OFF_WHAT } else { legends::MSG_DRUM_ON_WHAT };
+    let drum_switch = if place.drum {
+        legends::MSG_DRUM_OFF_WHAT
+    } else {
+        legends::MSG_DRUM_ON_WHAT
+    };
     let mut actions = vec![
         (Reconfiguring::LoadOver, legends::MSG_LOAD_OVER_WHAT),
         (Reconfiguring::StepSize, legends::MSG_STEP_SIZE_WHAT),
-        (Reconfiguring::TimeSignature, legends::MSG_TIME_SIGNATURE_WHAT),
+        (
+            Reconfiguring::TimeSignature,
+            legends::MSG_TIME_SIGNATURE_WHAT,
+        ),
         (Reconfiguring::Drum, drum_switch),
         (Reconfiguring::Direction, legends::MSG_DIRECTION_WHAT),
         (Reconfiguring::Rename, legends::What::RENAME),
@@ -248,21 +352,32 @@ pub fn reconfigure(app: &mut App, place: &Place) {
     if !place.drum {
         actions.push((Reconfiguring::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
-    let options: Vec<String> = actions.iter().map(|(_, option)| option.to_string()).collect();
+    let options: Vec<String> = actions
+        .iter()
+        .map(|(_, option)| option.to_string())
+        .collect();
     let chosen_actions: Vec<Reconfiguring> = actions.iter().map(|(action, _)| *action).collect();
     let place = place.clone();
-    ask_choice(app, messages::MSG_RECONFIGURE_TITLE, options, 0, move |app, chosen| {
-        let Some(action) = chosen_actions.get(chosen) else { return };
-        match action {
-            Reconfiguring::LoadOver => load_over(app, &place),
-            Reconfiguring::StepSize => ask_step_size(app, &place.name),
-            Reconfiguring::TimeSignature => ask_time_signature(app, &place.name),
-            Reconfiguring::Drum => toggle_drum(app, &place),
-            Reconfiguring::Direction => pick_direction(app, &place.name),
-            Reconfiguring::Rename => rename(app, &place.name),
-            Reconfiguring::ScaleLength => pick_scale_length(app, &place.name),
-        }
-    });
+    ask_choice(
+        app,
+        messages::MSG_RECONFIGURE_TITLE,
+        options,
+        0,
+        move |app, chosen| {
+            let Some(action) = chosen_actions.get(chosen) else {
+                return;
+            };
+            match action {
+                Reconfiguring::LoadOver => load_over(app, &place),
+                Reconfiguring::StepSize => ask_step_size(app, &place.name),
+                Reconfiguring::TimeSignature => ask_time_signature(app, &place.name),
+                Reconfiguring::Drum => toggle_drum(app, &place),
+                Reconfiguring::Direction => pick_direction(app, &place.name),
+                Reconfiguring::Rename => rename(app, &place.name),
+                Reconfiguring::ScaleLength => pick_scale_length(app, &place.name),
+            }
+        },
+    );
 }
 
 /// The names of the set's other patterns, sorted, which Load over and the munges taking another's steps offer.
@@ -280,7 +395,10 @@ fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
 
 /// Whether a pattern of the set has any notes.
 fn has_notes(app: &App, name: &str) -> bool {
-    app.document.get_setlist().get_pattern(name).is_some_and(Pattern::has_note_steps)
+    app.document
+        .get_setlist()
+        .get_pattern(name)
+        .is_some_and(Pattern::has_note_steps)
 }
 
 /// Replace the pattern's contents with a copy of another's, asking first where the pattern has notes.
@@ -292,7 +410,10 @@ fn load_over(app: &mut App, place: &Place) {
     }
     let name = place.name.clone();
     let shown = crate::patterns::shown_pattern_name(&name);
-    let title = named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
+    let title = named(
+        messages::MSG_LOAD_OVER_CHOICE_TITLE,
+        &[(fill::NAME, shown.as_str().into())],
+    );
     ask_choice(app, &title, others.clone(), 0, move |app, chosen| {
         let other = others[chosen].clone();
         let name = name.clone();
@@ -308,7 +429,10 @@ fn load_over(app: &mut App, place: &Place) {
         if has_notes(app, &name) {
             let question = named(
                 messages::MSG_LOAD_OVER_QUESTION,
-                &[(fill::NAME, name.as_str().into()), (fill::OTHER, other.as_str().into())],
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::OTHER, other.as_str().into()),
+                ],
             );
             confirm(app, &question, Vec::new(), load);
         } else {
@@ -318,7 +442,13 @@ fn load_over(app: &mut App, place: &Place) {
 }
 
 /// Ask for a length, a whole number or a fraction such as 5/16, blank for none, and hand it on where it is in range.
-fn ask_length(app: &mut App, title: &str, current: &str, most: Rational, then: impl Fn(&mut App, Option<String>) + 'static) {
+fn ask_length(
+    app: &mut App,
+    title: &str,
+    current: &str,
+    most: Rational,
+    then: impl Fn(&mut App, Option<String>) + 'static,
+) {
     ask_text(app, title, current, move |app, text| {
         let text = text.trim();
         if text.is_empty() {
@@ -326,11 +456,17 @@ fn ask_length(app: &mut App, title: &str, current: &str, most: Rational, then: i
             return;
         }
         let Ok(length) = Rational::parse(text) else {
-            app.refuse(&named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
+            app.refuse(&named(
+                errors::ERR_NOT_A_LENGTH,
+                &[(fill::TEXT, text.into())],
+            ));
             return;
         };
         if length <= Rational::ZERO || length > most {
-            app.refuse(&named(errors::ERR_LENGTH_OUT_OF_RANGE, &[(fill::MOST, most.to_string().as_str().into())]));
+            app.refuse(&named(
+                errors::ERR_LENGTH_OUT_OF_RANGE,
+                &[(fill::MOST, most.to_string().as_str().into())],
+            ));
             return;
         }
         then(app, Some(length.to_string()));
@@ -343,7 +479,11 @@ fn written(app: &App, name: &str, setting: &str) -> String {
         .get_setlist()
         .get_pattern(name)
         .and_then(|pattern| pattern.get_written(setting))
-        .map(|value| value.as_str().map_or_else(|| value.python_str(), str::to_string))
+        .map(|value| {
+            value
+                .as_str()
+                .map_or_else(|| value.python_str(), str::to_string)
+        })
         .unwrap_or_default()
 }
 
@@ -370,36 +510,49 @@ fn ask_step_size(app: &mut App, name: &str) {
 fn ask_time_signature(app: &mut App, name: &str) {
     let current = written(app, name, file_format::SongSetting::TIME_SIGNATURE);
     let name = name.to_string();
-    ask_text(app, messages::MSG_TIME_SIGNATURE_PROMPT, &current, move |app, text| {
-        let text = text.trim();
-        let value = if text.is_empty() {
-            None
-        } else if llamatron_model::values::time_signature::TimeSignature::from_text(text).is_ok() {
-            Some(Data::text(text))
-        } else {
-            use llamatron_model::values::generated::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
-            app.refuse(&named(
-                errors::ERR_TYPED_NOT_A_TIME_SIGNATURE,
-                &[
-                    (fill::TEXT, text.into()),
-                    (fill::LOWEST, MIN_BEATS.into()),
-                    (fill::HIGHEST, MAX_BEATS.into()),
-                    (fill::UNITS, UNITS_LISTED.into()),
-                ],
-            ));
-            return;
-        };
-        change_pattern(app, &name, |pattern| {
-            pattern.set_written(file_format::SongSetting::TIME_SIGNATURE, value);
-            Ok(())
-        });
-    });
+    ask_text(
+        app,
+        messages::MSG_TIME_SIGNATURE_PROMPT,
+        &current,
+        move |app, text| {
+            let text = text.trim();
+            let value = if text.is_empty() {
+                None
+            } else if llamatron_model::values::time_signature::TimeSignature::from_text(text)
+                .is_ok()
+            {
+                Some(Data::text(text))
+            } else {
+                use llamatron_model::values::generated::time_signature::{
+                    MAX_BEATS, MIN_BEATS, UNITS_LISTED,
+                };
+                app.refuse(&named(
+                    errors::ERR_TYPED_NOT_A_TIME_SIGNATURE,
+                    &[
+                        (fill::TEXT, text.into()),
+                        (fill::LOWEST, MIN_BEATS.into()),
+                        (fill::HIGHEST, MAX_BEATS.into()),
+                        (fill::UNITS, UNITS_LISTED.into()),
+                    ],
+                ));
+                return;
+            };
+            change_pattern(app, &name, |pattern| {
+                pattern.set_written(file_format::SongSetting::TIME_SIGNATURE, value);
+                Ok(())
+            });
+        },
+    );
 }
 
 /// Switch between a drum and a note pattern, always asking first, since the rows change and any notes go.
 fn toggle_drum(app: &mut App, place: &Place) {
     let drum = !place.drum;
-    let what = if drum { legends::MSG_LETTERS_WHAT } else { legends::MSG_DEGREES_WHAT };
+    let what = if drum {
+        legends::MSG_LETTERS_WHAT
+    } else {
+        legends::MSG_DEGREES_WHAT
+    };
     let question = if has_notes(app, &place.name) {
         messages::MSG_CHANGE_TYPE_QUESTION
     } else {
@@ -421,17 +574,27 @@ fn direction_choices() -> Vec<String> {
     let rows: Vec<(String, &str)> = DIRECTIONS
         .iter()
         .map(|name| {
-            let said = labels::MSG_DIRECTION_NAMES.iter().find(|(each, _)| each == name).map_or("", |(_, said)| *said);
+            let said = labels::MSG_DIRECTION_NAMES
+                .iter()
+                .find(|(each, _)| each == name)
+                .map_or("", |(_, said)| *said);
             (name.replace('_', " "), said)
         })
         .collect();
-    let widest = rows.iter().map(|(name, _)| name.chars().count()).max().unwrap_or(0);
+    let widest = rows
+        .iter()
+        .map(|(name, _)| name.chars().count())
+        .max()
+        .unwrap_or(0);
     rows.iter()
         .map(|(name, said)| {
             let padded = format!("{name:<widest$}");
             named(
                 marks::MSG_COLUMN_LINE,
-                &[(fill::NAME, padded.as_str().into()), (fill::DESCRIPTION, (*said).into())],
+                &[
+                    (fill::NAME, padded.as_str().into()),
+                    (fill::DESCRIPTION, (*said).into()),
+                ],
             )
             .trim_end()
             .to_string()
@@ -449,14 +612,23 @@ fn pick_direction(app: &mut App, name: &str) {
         .and_then(Data::as_str)
         .unwrap_or(DIRECTIONS[0])
         .to_string();
-    let place = DIRECTIONS.iter().position(|each| *each == current).unwrap_or(0);
+    let place = DIRECTIONS
+        .iter()
+        .position(|each| *each == current)
+        .unwrap_or(0);
     let name = name.to_string();
-    ask_choice(app, messages::MSG_PLAY_DIRECTION_TITLE, direction_choices(), place, move |app, chosen| {
-        change_pattern(app, &name, |pattern| {
-            pattern.set_direction(DIRECTIONS[chosen]);
-            Ok(())
-        });
-    });
+    ask_choice(
+        app,
+        messages::MSG_PLAY_DIRECTION_TITLE,
+        direction_choices(),
+        place,
+        move |app, chosen| {
+            change_pattern(app, &name, |pattern| {
+                pattern.set_direction(DIRECTIONS[chosen]);
+                Ok(())
+            });
+        },
+    );
 }
 
 /// Ask how many notes the scale has that the pattern was written for, any first.
@@ -474,26 +646,40 @@ fn pick_scale_length(app: &mut App, name: &str) {
     let mut options = vec![marks::MSG_ANY_SCALE_LENGTH.to_string()];
     options.extend(lengths.iter().map(|length| length.to_string()));
     let name = name.to_string();
-    ask_choice(app, messages::MSG_SCALE_LENGTH_TITLE, options, place, move |app, chosen| {
-        let value = chosen.checked_sub(1).map(|place| Data::Whole(lengths[place] as i128));
-        change_pattern(app, &name, |pattern| {
-            pattern.set_written(file_format::PatternSetting::SCALE_LENGTH, value);
-            Ok(())
-        });
-    });
+    ask_choice(
+        app,
+        messages::MSG_SCALE_LENGTH_TITLE,
+        options,
+        place,
+        move |app, chosen| {
+            let value = chosen
+                .checked_sub(1)
+                .map(|place| Data::Whole(lengths[place] as i128));
+            change_pattern(app, &name, |pattern| {
+                pattern.set_written(file_format::PatternSetting::SCALE_LENGTH, value);
+                Ok(())
+            });
+        },
+    );
 }
 
 /// M: offer the ways of rearranging, copying and clearing the steps, under headings that open and close, and do the
 /// chosen one.
 pub fn munge(app: &mut App, place: &Place) {
     let groups = munge_groups();
-    let order: Vec<usize> = groups.iter().flat_map(|(_, choices)| choices.iter().copied()).collect();
+    let order: Vec<usize> = groups
+        .iter()
+        .flat_map(|(_, choices)| choices.iter().copied())
+        .collect();
     let shown = groups
         .iter()
         .map(|(heading, choices)| {
             (
                 heading.to_string(),
-                choices.iter().map(|choice| labels::MSG_MUNGE_CHOICES[*choice].to_string()).collect(),
+                choices
+                    .iter()
+                    .map(|choice| labels::MSG_MUNGE_CHOICES[*choice].to_string())
+                    .collect(),
             )
         })
         .collect();
@@ -504,7 +690,12 @@ pub fn munge(app: &mut App, place: &Place) {
         }
     });
     let opened = app.session.open_munge_groups.clone();
-    app.show_page(Box::new(GroupedChoiceDialog::new(messages::MSG_MUNGE_TITLE, shown, opened, then)));
+    app.show_page(Box::new(GroupedChoiceDialog::new(
+        messages::MSG_MUNGE_TITLE,
+        shown,
+        opened,
+        then,
+    )));
 }
 
 /// Whether a pattern of so many steps would hold more than a pattern may, saying so on the status line where it would.
@@ -539,14 +730,26 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         PIVOT if steps < FEWEST_STEPS => app.refuse(errors::ERR_NOTHING_TO_PIVOT),
         PIVOT => {
             let mut moved = step;
-            munged(app, name, |pattern| pattern.pivot_around(step).map(|to| moved = to));
+            munged(app, name, |pattern| {
+                pattern.pivot_around(step).map(|to| moved = to)
+            });
             app.cursor_to(&moved.to_string());
         }
-        RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < FEWEST_STEPS => app.refuse(errors::ERR_ONE_STEP),
-        RANDOMIZE => munged(app, name, |pattern| at_random(|random| pattern.shuffle(random))),
-        RANDOMIZE_AFTER => munged(app, name, |pattern| at_random(|random| pattern.shuffle_from(step, random))),
-        RANDOMIZE_BEFORE => munged(app, name, |pattern| at_random(|random| pattern.shuffle_through(step, random))),
-        COPY_BEFORE_TO_END | COPY_AFTER_TO_END | COPY_BEFORE_TO_START | COPY_AFTER_TO_START => copy_steps(app, place, choice),
+        RANDOMIZE | RANDOMIZE_AFTER | RANDOMIZE_BEFORE if steps < FEWEST_STEPS => {
+            app.refuse(errors::ERR_ONE_STEP)
+        }
+        RANDOMIZE => munged(app, name, |pattern| {
+            at_random(|random| pattern.shuffle(random))
+        }),
+        RANDOMIZE_AFTER => munged(app, name, |pattern| {
+            at_random(|random| pattern.shuffle_from(step, random))
+        }),
+        RANDOMIZE_BEFORE => munged(app, name, |pattern| {
+            at_random(|random| pattern.shuffle_through(step, random))
+        }),
+        COPY_BEFORE_TO_END | COPY_AFTER_TO_END | COPY_BEFORE_TO_START | COPY_AFTER_TO_START => {
+            copy_steps(app, place, choice)
+        }
         INVERT_MELODY => invert_melody(app, place),
         VOICE_LEADING | VOICE_LEADING_OCTAVES => lead_voices(app, place, choice),
         DIVIDE_NOTES => {
@@ -563,13 +766,25 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         }
         CROP if step >= last => app.refuse(errors::ERR_NOTHING_TO_CROP),
         CROP => munged(app, name, |pattern| pattern.set_steps(step as i128 + 1)),
-        CLEAR_EVERY => ask_number(app, name, messages::MSG_CLEAR_EVERY_PROMPT, MIN_STEPS, steps as i64, |pattern, every| {
-            pattern.clear_every(every)
-        }),
-        HUMANIZE_VELOCITY => ask_number(app, name, messages::MSG_HUMANIZE_PROMPT, MIN_VELOCITY, MAX_VELOCITY, |pattern, most| {
-            at_random(|random| pattern.humanize_velocity(most, random));
-            Ok(())
-        }),
+        CLEAR_EVERY => ask_number(
+            app,
+            name,
+            messages::MSG_CLEAR_EVERY_PROMPT,
+            MIN_STEPS,
+            steps as i64,
+            |pattern, every| pattern.clear_every(every),
+        ),
+        HUMANIZE_VELOCITY => ask_number(
+            app,
+            name,
+            messages::MSG_HUMANIZE_PROMPT,
+            MIN_VELOCITY,
+            MAX_VELOCITY,
+            |pattern, most| {
+                at_random(|random| pattern.humanize_velocity(most, random));
+                Ok(())
+            },
+        ),
         ROLL_LEFT_AT_CURSOR if step == 0 => app.refuse(errors::ERR_NOTHING_BEFORE),
         ROLL_LEFT_AT_CURSOR => munged(app, name, |pattern| pattern.roll_through(step)),
         ROLL_RIGHT_AT_CURSOR if step >= last => app.refuse(errors::ERR_NOTHING_AFTER),
@@ -578,7 +793,9 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         MIRROR if grown_too_long(app, steps * DOUBLED) => {}
         MIRROR => munged(app, name, Pattern::mirror),
         SPLIT => ask_split(app, place),
-        INTERLEAVE | SPLICE | SPLICE_BEFORE | SPLICE_AT_CURSOR => pick_other_pattern(app, place, choice),
+        INTERLEAVE | SPLICE | SPLICE_BEFORE | SPLICE_AT_CURSOR => {
+            pick_other_pattern(app, place, choice)
+        }
         CLEAR_ALL_BUT_PITCH => munged(app, name, |pattern| {
             pattern.clear_all_but_pitch();
             Ok(())
@@ -603,7 +820,9 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
             pattern.join_repeated_notes();
             Ok(())
         }),
-        RANDOMIZE_RHYTHM => munged(app, name, |pattern| at_random(|random| pattern.randomize_rhythm(random))),
+        RANDOMIZE_RHYTHM => munged(app, name, |pattern| {
+            at_random(|random| pattern.randomize_rhythm(random))
+        }),
         RANDOMIZE_PITCHES => munged(app, name, |pattern| {
             at_random(|random| pattern.randomize_pitches(random));
             Ok(())
@@ -659,10 +878,19 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
     };
     let place = place.clone();
     ask_choice(app, title, others.clone(), 0, move |app, chosen| {
-        let Some(other) = app.document.get_setlist().get_pattern(&others[chosen]).cloned() else {
+        let Some(other) = app
+            .document
+            .get_setlist()
+            .get_pattern(&others[chosen])
+            .cloned()
+        else {
             return;
         };
-        let added = if choice == INTERLEAVE { place.steps } else { other.get_steps() as usize };
+        let added = if choice == INTERLEAVE {
+            place.steps
+        } else {
+            other.get_steps() as usize
+        };
         if other.is_drum() != place.drum {
             app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
             return;
@@ -702,37 +930,52 @@ fn ask_split(app: &mut App, place: &Place) {
         return;
     }
     let name = place.name.clone();
-    ask_text(app, messages::MSG_SPLIT_PROMPT, &SPLIT_STEPS.min(most).to_string(), move |app, text| {
-        let Some(steps) = typed_whole(app, text) else { return };
-        if !(FIRST_ROLL as i64..=most as i64).contains(&steps) {
-            app.refuse(&named(
-                errors::ERR_SPLIT_OUT_OF_RANGE,
-                &[(fill::LOW, FIRST_ROLL.into()), (fill::HIGH, most.into())],
-            ));
-            return;
-        }
-        let made = match app.document.split_pattern(&name, steps as usize) {
-            Ok(made) => made,
-            Err(problem) => return app.refuse(&problem),
-        };
-        let shown = llamatron_model::schema::checking::listed(&made[..made.len().min(SPLIT_NAMES_SHOWN)]);
-        let said = if made.len() > SPLIT_NAMES_SHOWN {
-            named(
-                messages::MSG_SPLIT_CREATED_MANY,
-                &[
-                    (fill::COUNT, made.len().into()),
-                    (fill::NAMES, shown.as_str().into()),
-                    (fill::MORE, (made.len() - SPLIT_NAMES_SHOWN).into()),
-                ],
-            )
-        } else {
-            named(
-                messages::MSG_SPLIT_CREATED,
-                &[(fill::COUNT, made.len().into()), (fill::NAMES, shown.as_str().into())],
-            )
-        };
-        app.show_page(Box::new(MessageDialog::new(messages::MSG_SPLIT_TITLE, vec![said])));
-    });
+    ask_text(
+        app,
+        messages::MSG_SPLIT_PROMPT,
+        &SPLIT_STEPS.min(most).to_string(),
+        move |app, text| {
+            let Some(steps) = typed_whole(app, text) else {
+                return;
+            };
+            if !(FIRST_ROLL as i64..=most as i64).contains(&steps) {
+                app.refuse(&named(
+                    errors::ERR_SPLIT_OUT_OF_RANGE,
+                    &[(fill::LOW, FIRST_ROLL.into()), (fill::HIGH, most.into())],
+                ));
+                return;
+            }
+            let made = match app.document.split_pattern(&name, steps as usize) {
+                Ok(made) => made,
+                Err(problem) => return app.refuse(&problem),
+            };
+            let shown = llamatron_model::schema::checking::listed(
+                &made[..made.len().min(SPLIT_NAMES_SHOWN)],
+            );
+            let said = if made.len() > SPLIT_NAMES_SHOWN {
+                named(
+                    messages::MSG_SPLIT_CREATED_MANY,
+                    &[
+                        (fill::COUNT, made.len().into()),
+                        (fill::NAMES, shown.as_str().into()),
+                        (fill::MORE, (made.len() - SPLIT_NAMES_SHOWN).into()),
+                    ],
+                )
+            } else {
+                named(
+                    messages::MSG_SPLIT_CREATED,
+                    &[
+                        (fill::COUNT, made.len().into()),
+                        (fill::NAMES, shown.as_str().into()),
+                    ],
+                )
+            };
+            app.show_page(Box::new(MessageDialog::new(
+                messages::MSG_SPLIT_TITLE,
+                vec![said],
+            )));
+        },
+    );
 }
 
 /// Mirror the pattern's notes around the note on the cursor's step, by the degrees of the scale the pattern plays under,
@@ -750,7 +993,9 @@ fn invert_melody(app: &mut App, place: &Place) {
         return;
     };
     let (step, octave) = (place.step, place.default_octave);
-    munged(app, &place.name, |pattern| pattern.invert_melody(step, size, octave));
+    munged(app, &place.name, |pattern| {
+        pattern.invert_melody(step, size, octave)
+    });
 }
 
 /// Write the inversions that move each chord the least from the chord before, measured in the scale the pattern plays
@@ -760,14 +1005,18 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;
     }
-    let chords = app.document.get_setlist().get_pattern(&place.name).map_or(0, |pattern| {
-        (0..place.steps)
-            .filter(|step| {
-                crate::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
-                    && crate::patterns::value(pattern, file_format::Row::CHORD, *step).is_some()
-            })
-            .count()
-    });
+    let chords = app
+        .document
+        .get_setlist()
+        .get_pattern(&place.name)
+        .map_or(0, |pattern| {
+            (0..place.steps)
+                .filter(|step| {
+                    crate::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
+                        && crate::patterns::value(pattern, file_format::Row::CHORD, *step).is_some()
+                })
+                .count()
+        });
     if chords < FEWEST_CHORDS_TO_LEAD {
         app.refuse(errors::ERR_VOICE_LEADING_NEEDS_CHORDS);
         return;
@@ -777,7 +1026,10 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         .first()
         .and_then(|name| {
             let held = setlist.get_named_scale(name)?;
-            crate::chord_text::ChordScale::new(&crate::patterns::scale_root(setlist, name), held.get_kind().as_str()?)
+            crate::chord_text::ChordScale::new(
+                &crate::patterns::scale_root(setlist, name),
+                held.get_kind().as_str()?,
+            )
         })
     else {
         return;
@@ -796,11 +1048,14 @@ fn ask_number(
     title: &str,
     low: i64,
     high: i64,
-    way: impl Fn(&mut Pattern, i64) -> Result<(), llamatron_model::schema::checking::InvalidValue> + 'static,
+    way: impl Fn(&mut Pattern, i64) -> Result<(), llamatron_model::schema::checking::InvalidValue>
+        + 'static,
 ) {
     let name = name.to_string();
     ask_text(app, title, "", move |app, text| {
-        let Some(number) = typed_whole(app, text) else { return };
+        let Some(number) = typed_whole(app, text) else {
+            return;
+        };
         if !(low..=high).contains(&number) {
             app.refuse(&named(
                 errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
@@ -821,7 +1076,9 @@ fn ask_roll(app: &mut App, place: &Place, left: bool) {
         messages::MSG_ROLL_RIGHT_PROMPT
     };
     ask_text(app, title, "", move |app, text| {
-        let Some(count) = typed_whole(app, text) else { return };
+        let Some(count) = typed_whole(app, text) else {
+            return;
+        };
         if !(FIRST_ROLL as i64..=steps as i64).contains(&count) {
             app.refuse(&named(
                 errors::ERR_ROLL_OUT_OF_RANGE,

@@ -40,7 +40,10 @@ pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
     (file_format::ChordSymbol::DOMINANT11, &[4, 7, 10, 14, 17]),
     (file_format::ChordSymbol::MAJOR11, &[4, 7, 11, 14, 17]),
     (file_format::ChordSymbol::MINOR11, &[3, 7, 10, 14, 17]),
-    (file_format::ChordSymbol::DOMINANT13, &[4, 7, 10, 14, 17, 21]),
+    (
+        file_format::ChordSymbol::DOMINANT13,
+        &[4, 7, 10, 14, 17, 21],
+    ),
     (file_format::ChordSymbol::MAJOR13, &[4, 7, 11, 14, 17, 21]),
     (file_format::ChordSymbol::MINOR13, &[3, 7, 10, 14, 17, 21]),
     (file_format::ChordSymbol::OCTAVE, &[12]),
@@ -73,5 +76,8 @@ pub fn doubled_notes(symbol: &str) -> Option<(isize, Option<isize>, i64)> {
 }
 
 pub fn fixed_chord(symbol: &str) -> Option<&'static [i64]> {
-    FIXED_CHORDS.iter().find(|(found, _)| *found == symbol).map(|(_, shape)| *shape)
+    FIXED_CHORDS
+        .iter()
+        .find(|(found, _)| *found == symbol)
+        .map(|(_, shape)| *shape)
 }

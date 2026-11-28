@@ -80,11 +80,22 @@ impl Listing for ScalesPage {
             let kind = scale.get_kind().as_str().unwrap_or("").to_string();
             let notes = named(
                 marks::MSG_SCALE_NOTES_TEXT,
-                &[(fill::ROOT, root.as_str().into()), (fill::KIND, kind.replace('_', " ").as_str().into())],
+                &[
+                    (fill::ROOT, root.as_str().into()),
+                    (fill::KIND, kind.replace('_', " ").as_str().into()),
+                ],
             );
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.get_shape().len());
             let uses = uses_of(setlist, Section::SCALES, name).len();
-            rows.push((name.clone(), vec![format!("{name}{mark}"), notes, size.to_string(), uses.to_string()]));
+            rows.push((
+                name.clone(),
+                vec![
+                    format!("{name}{mark}"),
+                    notes,
+                    size.to_string(),
+                    uses.to_string(),
+                ],
+            ));
         }
         rows
     }
@@ -101,12 +112,19 @@ impl Listing for ScalesPage {
         })
     }
 
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, _key: &str, row: Option<&str>) -> Option<String> {
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        _key: &str,
+        row: Option<&str>,
+    ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             // A new scale is C major, named by its number as every new thing is, and opens on its page to be changed.
-            let name = app
-                .document
-                .new_name(file_format::Section::SCALES, llamatron_strings::names::MSG_NEW_SCALE_WORD);
+            let name = app.document.new_name(
+                file_format::Section::SCALES,
+                llamatron_strings::names::MSG_NEW_SCALE_WORD,
+            );
             if let Err(problem) = app.document.add_scale(&name) {
                 app.refuse(&problem);
                 return None;
@@ -115,7 +133,9 @@ impl Listing for ScalesPage {
             return Some(name);
         }
         if let (true, Some(name)) = (item.is(&Keys::EDIT), row) {
-            app.show_page(Box::new(FieldPage::new(ScalePage { name: name.to_string() })));
+            app.show_page(Box::new(FieldPage::new(ScalePage {
+                name: name.to_string(),
+            })));
         }
         None
     }

@@ -152,7 +152,9 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::NOTHING,
             file_format::ChipDirection::DOWN,
         ],
-        &[false, false, false, true, false, false, false, false, false, true, false, false],
+        &[
+            false, false, false, true, false, false, false, false, false, true, false, false,
+        ],
     ),
     (
         file_format::ReadyBar::SCRATCH,
@@ -176,7 +178,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::TrackSetting::MUTE,
         ],
         &[
-            true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false,
+            true, false, false, false, false, false, true, false, false, false, true, false, false,
+            false, false, false,
         ],
     ),
     (
@@ -246,7 +249,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::MUTED_BASS,
         ],
         &[
-            true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false,
+            true, false, false, false, true, false, false, false, true, false, false, false, true,
+            false, false, false,
         ],
     ),
     (
@@ -271,7 +275,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::MUTED_BASS,
         ],
         &[
-            true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false,
+            true, false, false, false, false, false, true, false, false, false, true, false, false,
+            false, false, false,
         ],
     ),
     (
@@ -296,7 +301,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::STRING_1,
         ],
         &[
-            true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false,
+            true, false, false, false, true, false, false, false, true, false, false, false, true,
+            false, false, false,
         ],
     ),
     (
@@ -392,7 +398,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::TrackSetting::MUTE,
         ],
         &[
-            false, false, true, false, false, false, false, true, false, false, true, false, false, false, false, false,
+            false, false, true, false, false, false, false, true, false, false, true, false, false,
+            false, false, false,
         ],
     ),
     (
@@ -432,7 +439,8 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::NOTHING,
         ],
         &[
-            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false,
         ],
     ),
     (
@@ -514,8 +522,9 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
             file_format::Stroke::MUTED_BASS,
         ],
         &[
-            false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, true, false, false, false, false, false,
-            false, false, true, false, false, false, false, true, false, false, false,
+            false, false, false, false, false, false, true, false, false, false, false, false,
+            false, false, false, true, false, false, false, false, false, false, false, true,
+            false, false, false, false, true, false, false, false,
         ],
     ),
 ];
@@ -530,7 +539,10 @@ pub static NAMED_PROGRESSIONS: &[&[(&str, &str)]] = &[
         (file_format::NamedProgression::EPIC, "vi IV I V"),
         (file_format::NamedProgression::HOPEFUL, "I IV vi V"),
         (file_format::NamedProgression::ROCK, "I bVII IV"),
-        (file_format::NamedProgression::MIXOLYDIAN_ROCK, "I bVII IV I"),
+        (
+            file_format::NamedProgression::MIXOLYDIAN_ROCK,
+            "I bVII IV I",
+        ),
         (file_format::NamedProgression::POWER_BALLAD, "I V vi iii IV"),
         (file_format::NamedProgression::GRUNGE, "i bVI bIII bVII"),
         (file_format::NamedProgression::PUNK, "I IV V"),
@@ -538,16 +550,31 @@ pub static NAMED_PROGRESSIONS: &[&[(&str, &str)]] = &[
         (file_format::NamedProgression::HIP_HOP_LOOP, "i bVI"),
     ],
     &[
-        (file_format::NamedProgression::TWELVE_BAR_BLUES, "I I I I IV IV I I V IV I V"),
-        (file_format::NamedProgression::QUICK_CHANGE_BLUES, "I IV I I IV IV I I V IV I V"),
-        (file_format::NamedProgression::EIGHT_BAR_BLUES, "I V IV IV I V I V"),
+        (
+            file_format::NamedProgression::TWELVE_BAR_BLUES,
+            "I I I I IV IV I I V IV I V",
+        ),
+        (
+            file_format::NamedProgression::QUICK_CHANGE_BLUES,
+            "I IV I I IV IV I I V IV I V",
+        ),
+        (
+            file_format::NamedProgression::EIGHT_BAR_BLUES,
+            "I V IV IV I V I V",
+        ),
         (file_format::NamedProgression::JAZZ_TURNAROUND, "ii V I"),
         (file_format::NamedProgression::LONG_TURNAROUND, "I vi ii V"),
         (file_format::NamedProgression::CIRCLE_OF_FIFTHS, "vi ii V I"),
-        (file_format::NamedProgression::RHYTHM_CHANGES, "I vi ii V I vi ii V"),
+        (
+            file_format::NamedProgression::RHYTHM_CHANGES,
+            "I vi ii V I vi ii V",
+        ),
         (file_format::NamedProgression::FOLK, "I IV V I"),
         (file_format::NamedProgression::GOSPEL, "I IV I V"),
-        (file_format::NamedProgression::PACHELBEL, "I V vi iii IV I IV V"),
+        (
+            file_format::NamedProgression::PACHELBEL,
+            "I V vi iii IV I IV V",
+        ),
         (file_format::NamedProgression::ANDALUSIAN, "i bVII bVI V"),
         (file_format::NamedProgression::MINOR, "i iv v i"),
     ],
@@ -556,31 +583,80 @@ pub static NAMED_PROGRESSIONS: &[&[(&str, &str)]] = &[
 /// Each kind of musician: whether it plays pitches, and how it gives way and holds its notes unless told.
 pub static MUSICIAN_KINDS: &[(&str, bool, &str, &str)] = &[
     ("rhythm guitarist", true, words::SOME, "as written"),
-    (words::BASSIST, true, file_format::MatrixSource::NONE, "as written"),
-    (words::DRUMMER, false, file_format::MatrixSource::NONE, "as written"),
+    (
+        words::BASSIST,
+        true,
+        file_format::MatrixSource::NONE,
+        "as written",
+    ),
+    (
+        words::DRUMMER,
+        false,
+        file_format::MatrixSource::NONE,
+        "as written",
+    ),
     ("backing piano", true, words::SOME, "as written"),
-    ("backing organ", true, words::SOME, file_format::ReadyBar::HELD),
-    ("backing synth", true, words::SOME, file_format::ReadyBar::HELD),
+    (
+        "backing organ",
+        true,
+        words::SOME,
+        file_format::ReadyBar::HELD,
+    ),
+    (
+        "backing synth",
+        true,
+        words::SOME,
+        file_format::ReadyBar::HELD,
+    ),
     ("lead guitarist", true, "plays in the gaps", "as written"),
-    ("lead organ", true, "plays in the gaps", file_format::ReadyBar::HELD),
+    (
+        "lead organ",
+        true,
+        "plays in the gaps",
+        file_format::ReadyBar::HELD,
+    ),
     ("lead piano", true, "plays in the gaps", "as written"),
     ("lead synth", true, "plays in the gaps", "as written"),
     ("answering player", true, "plays in the gaps", "as written"),
-    ("backup singers", true, words::SOME, file_format::ReadyBar::HELD),
+    (
+        "backup singers",
+        true,
+        words::SOME,
+        file_format::ReadyBar::HELD,
+    ),
     ("horn section", true, words::SOME, file_format::Noise::SHORT),
-    ("string section", true, words::SOME, file_format::ReadyBar::HELD),
-    (words::PERCUSSIONIST, false, file_format::MatrixSource::NONE, "as written"),
+    (
+        "string section",
+        true,
+        words::SOME,
+        file_format::ReadyBar::HELD,
+    ),
+    (
+        words::PERCUSSIONIST,
+        false,
+        file_format::MatrixSource::NONE,
+        "as written",
+    ),
 ];
 /// What a musician does with a setting left out, and with a section's own setting left out.
 pub static MUSICIAN_DEFAULTS: &[(&str, Plain)] = &[
-    (file_format::TrackSetting::INSTRUMENT, Plain::Text("rhythm guitarist")),
+    (
+        file_format::TrackSetting::INSTRUMENT,
+        Plain::Text("rhythm guitarist"),
+    ),
     (words::ACTIVITY, Plain::Text("as written")),
     (words::LOUDNESS, Plain::Whole(0)),
     (words::LOOSENESS, Plain::Whole(0)),
-    (file_format::GuitarifySetting::ACCENTS, Plain::Text(file_format::MatrixSource::NONE)),
+    (
+        file_format::GuitarifySetting::ACCENTS,
+        Plain::Text(file_format::MatrixSource::NONE),
+    ),
     (spec::RANGE, Plain::Text("as written")),
 ];
-pub static MUSICIAN_SECTION_DEFAULTS: &[(&str, Plain)] = &[(words::PLAYS, Plain::Flag(true)), (words::PLAYED, Plain::Text(words::WHOLE))];
+pub static MUSICIAN_SECTION_DEFAULTS: &[(&str, Plain)] = &[
+    (words::PLAYS, Plain::Flag(true)),
+    (words::PLAYED, Plain::Text(words::WHOLE)),
+];
 pub const PLAYS_PITCHES: &str = words::PLAYS_PITCHES;
 
 /// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
@@ -735,6 +811,10 @@ pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
     ),
     (
         "India",
-        &[file_format::ScaleKind::TODI, file_format::ScaleKind::MARWA, file_format::ScaleKind::PURVI],
+        &[
+            file_format::ScaleKind::TODI,
+            file_format::ScaleKind::MARWA,
+            file_format::ScaleKind::PURVI,
+        ],
     ),
 ];

@@ -60,8 +60,17 @@ pub fn is_factory(name: &str) -> bool {
 
 /// Every groove a song can choose: the factory ones, then the set's own.
 pub fn groove_names(app: &App) -> Vec<String> {
-    let mut names: Vec<String> = FACTORY_GROOVES.iter().map(|(name, _, _)| name.to_string()).collect();
-    names.extend(app.document.get_setlist().items(Section::GROOVES).iter().map(|(name, _)| name.clone()));
+    let mut names: Vec<String> = FACTORY_GROOVES
+        .iter()
+        .map(|(name, _, _)| name.to_string())
+        .collect();
+    names.extend(
+        app.document
+            .get_setlist()
+            .items(Section::GROOVES)
+            .iter()
+            .map(|(name, _)| name.clone()),
+    );
     names
 }
 
@@ -69,7 +78,11 @@ pub fn groove_names(app: &App) -> Vec<String> {
 pub fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
         .iter()
-        .map(|number| number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| number.to_string()))
+        .map(|number| {
+            number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| {
+                number.to_string()
+            })
+        })
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -108,7 +121,16 @@ impl Listing for GroovesPage {
                 marks::MSG_OWN_GROOVE_SHOWN
             };
             let uses = uses_of(setlist, Section::GROOVES, &name).len();
-            rows.push((name.clone(), vec![name, source.to_string(), numbers_text(&cells), length, uses.to_string()]));
+            rows.push((
+                name.clone(),
+                vec![
+                    name,
+                    source.to_string(),
+                    numbers_text(&cells),
+                    length,
+                    uses.to_string(),
+                ],
+            ));
         }
         rows
     }
@@ -118,7 +140,12 @@ impl Listing for GroovesPage {
     }
 
     fn row_keys(&self, _app: &App, row: &str) -> Option<Vec<KeyItem>> {
-        is_factory(row).then(|| vec![KeyItem::of(&Keys::CLASS, &Keys::VIEW), KeyItem::of(&Keys::CLASS, &Keys::COPY)])
+        is_factory(row).then(|| {
+            vec![
+                KeyItem::of(&Keys::CLASS, &Keys::VIEW),
+                KeyItem::of(&Keys::CLASS, &Keys::COPY),
+            ]
+        })
     }
 
     fn named(&self) -> Option<NamedWords> {
@@ -129,18 +156,31 @@ impl Listing for GroovesPage {
         })
     }
 
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, _key: &str, row: Option<&str>) -> Option<String> {
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        _key: &str,
+        row: Option<&str>,
+    ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
             let cells = Data::List(vec![Data::Whole(0); GROOVE_CELLS]);
-            let groove = Groove::from_data(&Data::Map(vec![(Data::text(GrooveSetting::CELLS), cells)])).expect("a straight groove reads");
-            app.document
-                .change_set(|setlist| setlist.add_item(Section::GROOVES, &name, Item::Groove(groove)));
-            app.show_page(Box::new(OneRowEditor::new(GrooveEditor { name: name.clone() })));
+            let groove =
+                Groove::from_data(&Data::Map(vec![(Data::text(GrooveSetting::CELLS), cells)]))
+                    .expect("a straight groove reads");
+            app.document.change_set(|setlist| {
+                setlist.add_item(Section::GROOVES, &name, Item::Groove(groove))
+            });
+            app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
+                name: name.clone(),
+            })));
             return Some(name);
         }
         if let (true, Some(name)) = (item.is(&Keys::EDIT) || item.is(&Keys::VIEW), row) {
-            app.show_page(Box::new(OneRowEditor::new(GrooveEditor { name: name.to_string() })));
+            app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
+                name: name.to_string(),
+            })));
         }
         None
     }

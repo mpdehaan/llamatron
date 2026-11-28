@@ -162,7 +162,13 @@ impl App {
     /// Start a new set in place of the open one, after asking where it has unsaved changes, and say so.
     pub fn new_set(&mut self) {
         self.unless_unsaved(|app: &mut App| {
-            let instrument = |drum: bool| crate::track_instrument::for_new_track(&app.preferences, app.fluidsynth_installed, drum);
+            let instrument = |drum: bool| {
+                crate::track_instrument::for_new_track(
+                    &app.preferences,
+                    app.fluidsynth_installed,
+                    drum,
+                )
+            };
             let (main, drum) = (instrument(false), instrument(true));
             match crate::document::Document::new_set(main, drum) {
                 Ok(document) => {
@@ -181,8 +187,15 @@ impl App {
             return;
         }
         let messages = vec![llamatron_strings::messages::MSG_UNSAVED_CONTINUE.to_string()];
-        let question = crate::screens::dialogs::ConfirmDialog::new(llamatron_strings::messages::MSG_UNSAVED_TITLE, messages, false, false);
-        let question = question.then(Box::new(move |app: &mut App, _answer: &crate::screens::dialogs::Answer| then(app)));
+        let question = crate::screens::dialogs::ConfirmDialog::new(
+            llamatron_strings::messages::MSG_UNSAVED_TITLE,
+            messages,
+            false,
+            false,
+        );
+        let question = question.then(Box::new(
+            move |app: &mut App, _answer: &crate::screens::dialogs::Answer| then(app),
+        ));
         self.show_page(Box::new(question));
     }
 
@@ -197,7 +210,10 @@ impl App {
 
     /// Have every open page follow a rename just made, such as an editor's of its own thing.
     pub fn renamed(&mut self, section: &str, old: &str, new: &str) {
-        self.requests.push(Request::Renamed(crate::history::Renames::one(section, old, new)));
+        self.requests
+            .push(Request::Renamed(crate::history::Renames::one(
+                section, old, new,
+            )));
     }
 
     /// Hand a dialog's answer to the page that opened it, once the dialog has closed.
@@ -236,7 +252,10 @@ impl Tracker {
     /// How many pages are open, the main screen among them.
     /// The names of the pages and dialogs open, the main screen first, as a walk of the program tells one place from another.
     pub fn stack_names(&self) -> Vec<String> {
-        self.pages.iter().map(|page| page.stack_name().to_string()).collect()
+        self.pages
+            .iter()
+            .map(|page| page.stack_name().to_string())
+            .collect()
     }
 
     /// The keys the top page offers where its cursor is, each binding with the keys that press it.
@@ -249,21 +268,33 @@ impl Tracker {
     }
 
     pub fn top(&self) -> &dyn Page {
-        self.pages.last().expect("the main screen is never closed").as_ref()
+        self.pages
+            .last()
+            .expect("the main screen is never closed")
+            .as_ref()
     }
 
     /// The keys that work on every page, before the page's own.
     /// The F1 dialog of the page on top: where it is, the everywhere keys but F1 itself, and the page's own keys.
     fn help_of_top(&self) -> crate::screens::dialogs::HelpDialog {
         let page = self.top();
-        let place = page.crumbs(&self.app).join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
+        let place = page
+            .crumbs(&self.app)
+            .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
         // F1 isn't listed in its own dialog: it closes the dialog, and leaving it out puts Undo and Redo in one column.
-        let everywhere: Vec<KeyItem> = self.everywhere_keys().into_iter().filter(|item| !item.is(&PageKeys::HELP)).collect();
+        let everywhere: Vec<KeyItem> = self
+            .everywhere_keys()
+            .into_iter()
+            .filter(|item| !item.is(&PageKeys::HELP))
+            .collect();
         crate::screens::dialogs::HelpDialog::new(&place, everywhere, page.page_key_table(&self.app))
     }
 
     fn everywhere_keys(&self) -> Vec<KeyItem> {
-        PageKeys::EVERYWHERE.iter().map(|binding| KeyItem::of(&PageKeys::CLASS, binding)).collect()
+        PageKeys::EVERYWHERE
+            .iter()
+            .map(|binding| KeyItem::of(&PageKeys::CLASS, binding))
+            .collect()
     }
 
     /// Press a key, as a person does: into the page on top, then stopping a listening page's preview once its page is left.
@@ -282,7 +313,10 @@ impl Tracker {
             self.listening_from = None;
         } else if !was_listening {
             self.listening_from = Some(depth);
-        } else if self.listening_from.is_some_and(|from| self.pages.len() < from) {
+        } else if self
+            .listening_from
+            .is_some_and(|from| self.pages.len() < from)
+        {
             crate::screens::listening::stop_every_preview(&mut self.app);
             self.listening_from = None;
         }
@@ -290,7 +324,10 @@ impl Tracker {
 
     /// Press a key into the page on top: an everywhere key first, then the page's own.
     fn press_into_top(&mut self, key: &str) {
-        let page = self.pages.last_mut().expect("the main screen is never closed");
+        let page = self
+            .pages
+            .last_mut()
+            .expect("the main screen is never closed");
         if page.takes_text() {
             if let Some(character) = typed_character(key) {
                 // A key a page takes clears the status line; a dialog's keys leave it, as the Python's modal screens do.
@@ -304,7 +341,11 @@ impl Tracker {
         // A dialog keeps to its own keys: the everywhere keys work on pages, so that F1 closes the help rather than opening it.
         let mut table: Vec<KeyItem> = Vec::new();
         if !page.is_dialog() {
-            table.extend(PageKeys::EVERYWHERE.iter().map(|binding| KeyItem::of(&PageKeys::CLASS, binding)));
+            table.extend(
+                PageKeys::EVERYWHERE
+                    .iter()
+                    .map(|binding| KeyItem::of(&PageKeys::CLASS, binding)),
+            );
         }
         table.extend(page.page_key_table(&self.app));
         let Some(item) = table.into_iter().find(|item| item.keys.contains(&key)) else {
@@ -313,7 +354,9 @@ impl Tracker {
         if !page.is_dialog() {
             self.app.status.clear();
         }
-        if std::ptr::eq(item.binding, &PageKeys::UNDO) || std::ptr::eq(item.binding, &PageKeys::REDO) {
+        if std::ptr::eq(item.binding, &PageKeys::UNDO)
+            || std::ptr::eq(item.binding, &PageKeys::REDO)
+        {
             self.step_history(std::ptr::eq(item.binding, &PageKeys::UNDO));
             return;
         }
@@ -332,8 +375,12 @@ impl Tracker {
             let said = self.app.transport.silence_everything(&self.app.document);
             self.app.say(&said);
         } else if std::ptr::eq(item.binding, &PageKeys::ABOUT) {
-            self.app.show_page(Box::new(crate::screens::about_dialog::AboutDialog::new()));
-        } else if PageKeys::EVERYWHERE.iter().any(|binding| std::ptr::eq(*binding, item.binding)) {
+            self.app
+                .show_page(Box::new(crate::screens::about_dialog::AboutDialog::new()));
+        } else if PageKeys::EVERYWHERE
+            .iter()
+            .any(|binding| std::ptr::eq(*binding, item.binding))
+        {
             // Every everywhere key is answered above; one added to the table without an answer does nothing.
             return;
         } else {
@@ -395,9 +442,17 @@ impl Tracker {
     fn step_history(&mut self, back: bool) {
         use llamatron_strings::{messages, named};
         let (step, done, nothing) = if back {
-            (self.app.document.undo(), messages::MSG_UNDONE, messages::MSG_NOTHING_TO_UNDO)
+            (
+                self.app.document.undo(),
+                messages::MSG_UNDONE,
+                messages::MSG_NOTHING_TO_UNDO,
+            )
         } else {
-            (self.app.document.redo(), messages::MSG_RESTORED, messages::MSG_NOTHING_TO_REDO)
+            (
+                self.app.document.redo(),
+                messages::MSG_RESTORED,
+                messages::MSG_NOTHING_TO_REDO,
+            )
         };
         let Some((words, renames)) = step else {
             self.app.say(nothing);
@@ -407,11 +462,20 @@ impl Tracker {
         // A page whose thing the step renamed goes on showing it under its other name; a page whose thing the step took away
         // can't be shown, so the tracker goes back to the page it was opened from, and says so.
         self.follow_renames(&renames);
-        if let Some(gone) = self.pages.iter().position(|page| !page.still_exists(&self.app)) {
-            let crumbs = self.pages[gone].crumbs(&self.app).join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
+        if let Some(gone) = self
+            .pages
+            .iter()
+            .position(|page| !page.still_exists(&self.app))
+        {
+            let crumbs = self.pages[gone]
+                .crumbs(&self.app)
+                .join(llamatron_strings::marks::MSG_CRUMB_SEPARATOR);
             status = named(
                 messages::MSG_BACK_FROM,
-                &[(fill::STATUS, status.as_str().into()), (fill::PAGE, crumbs.as_str().into())],
+                &[
+                    (fill::STATUS, status.as_str().into()),
+                    (fill::PAGE, crumbs.as_str().into()),
+                ],
             );
             self.pages.truncate(gone.max(1));
         }
@@ -422,7 +486,10 @@ impl Tracker {
     /// ported yet made the two part: the pages both hold are kept, and each the other has past them stands as not ported.
     pub fn follow(&mut self, names: &[String]) {
         let mut kept = 0;
-        while kept < self.pages.len() && kept < names.len() && self.pages[kept].stack_name() == names[kept] {
+        while kept < self.pages.len()
+            && kept < names.len()
+            && self.pages[kept].stack_name() == names[kept]
+        {
             kept += 1;
         }
         if kept == self.pages.len() && kept == names.len() {
@@ -430,14 +497,21 @@ impl Tracker {
         }
         self.pages.truncate(kept.max(1));
         for name in &names[self.pages.len()..] {
-            self.pages.push(Box::new(crate::screens::not_ported::NotPorted { name: name.clone() }));
+            self.pages
+                .push(Box::new(crate::screens::not_ported::NotPorted {
+                    name: name.clone(),
+                }));
         }
     }
 
     /// The screen as shown at a size.
     pub fn screen(&self, width: usize, height: usize) -> Vec<Text> {
         self.app.screen_height.set(height);
-        let under = self.pages.iter().rposition(|page| !page.is_dialog()).unwrap_or(0);
+        let under = self
+            .pages
+            .iter()
+            .rposition(|page| !page.is_dialog())
+            .unwrap_or(0);
         let mut lines = page_lines(self.pages[under].as_ref(), &self.app, width, height);
         while lines.len() < height {
             lines.push(Text::default());
@@ -454,7 +528,12 @@ impl Tracker {
             }
         }
         for dialog in &self.pages[under + 1..] {
-            crate::screens::dialogs::laid_over(&mut lines, &dialog.dialog_lines(&self.app, width), width, dialog.dialog_shift());
+            crate::screens::dialogs::laid_over(
+                &mut lines,
+                &dialog.dialog_lines(&self.app, width),
+                width,
+                dialog.dialog_shift(),
+            );
         }
         lines
     }

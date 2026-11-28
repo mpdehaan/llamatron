@@ -48,11 +48,17 @@ const KEY_COUNT: i64 = OCTAVES as i64 * HALF_STEPS_PER_OCTAVE;
 /// The keys of the keyboard a chord's notes are, as numbers from the lowest C: the root in the first octave and each note
 /// after it the next key up of its name, an inversion's lowest notes an octave higher, and a note past the last key an
 /// octave lower, so that every note of the chord has a key.
-pub fn chord_keys(note_names: &[String], inversion: Option<usize>, doubling: Option<&str>) -> Vec<i64> {
+pub fn chord_keys(
+    note_names: &[String],
+    inversion: Option<usize>,
+    doubling: Option<&str>,
+) -> Vec<i64> {
     let mut keys: Vec<i64> = Vec::new();
     let mut last = -1;
     for name in note_names {
-        let mut key = semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let mut key = semitones_above_c(name)
+            .unwrap_or(0)
+            .rem_euclid(HALF_STEPS_PER_OCTAVE);
         while key <= last {
             key += HALF_STEPS_PER_OCTAVE;
         }
@@ -84,7 +90,10 @@ pub fn chord_keys(note_names: &[String], inversion: Option<usize>, doubling: Opt
 /// A chord's keys with those its Double row plays again an octave away, as the Realizer plays them, the whole moved up an
 /// octave where a note doubled down would fall below the keyboard's lowest C.
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&(_, first, last, octaves)) = crate::generated::tables::DOUBLED_NOTES.iter().find(|(name, ..)| *name == doubling) else {
+    let Some(&(_, first, last, octaves)) = crate::generated::tables::DOUBLED_NOTES
+        .iter()
+        .find(|(name, ..)| *name == doubling)
+    else {
         return keys.to_vec();
     };
     let mut by_pitch = keys.to_vec();
@@ -93,12 +102,18 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
     // The places are a slice's, a negative one counted from the end.
     let at = |place: i64| if place < 0 { (count + place).max(0) } else { place.min(count) } as usize;
     let (from, to) = (at(first), last.map_or(by_pitch.len(), at));
-    let added: Vec<i64> = by_pitch[from..to.max(from)].iter().map(|key| key + octaves * HALF_STEPS_PER_OCTAVE).collect();
+    let added: Vec<i64> = by_pitch[from..to.max(from)]
+        .iter()
+        .map(|key| key + octaves * HALF_STEPS_PER_OCTAVE)
+        .collect();
     let mut every: Vec<i64> = keys.iter().chain(&added).copied().collect();
     every.sort_unstable();
     every.dedup();
     if every.first().is_some_and(|lowest| *lowest < 0) {
-        every = every.into_iter().map(|key| key + HALF_STEPS_PER_OCTAVE).collect();
+        every = every
+            .into_iter()
+            .map(|key| key + HALF_STEPS_PER_OCTAVE)
+            .collect();
     }
     every
 }
@@ -122,7 +137,10 @@ pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
 }
 
 fn black_after(pitch_class: i64) -> Option<i64> {
-    BLACK_KEY_AFTER.iter().find(|(white, _)| *white == pitch_class).map(|(_, black)| *black)
+    BLACK_KEY_AFTER
+        .iter()
+        .find(|(white, _)| *white == pitch_class)
+        .map(|(_, black)| *black)
 }
 
 /// Text centered as Python's str.center centers it.
@@ -132,12 +150,17 @@ fn centered(text: &str, width: usize) -> String {
 
 impl Keyboard {
     fn root_pitch_class(&self) -> i64 {
-        semitones_above_c(&self.root).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
+        semitones_above_c(&self.root)
+            .unwrap_or(0)
+            .rem_euclid(HALF_STEPS_PER_OCTAVE)
     }
 
     fn pitch_classes(&self) -> Vec<i64> {
         let root = self.root_pitch_class();
-        self.half_steps.iter().map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
+        self.half_steps
+            .iter()
+            .map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE))
+            .collect()
     }
 
     fn key_text(&self, pitch_class: i64) -> &'static str {
@@ -152,7 +175,10 @@ impl Keyboard {
         let mut keys = Vec::new();
         for octave in 0..OCTAVES {
             for (place, pitch_class) in WHITE_KEYS.iter().enumerate() {
-                keys.push((*pitch_class, WHITE_ROW_INDENT + (octave * WHITE_KEYS.len() + place) * KEY_STRIDE));
+                keys.push((
+                    *pitch_class,
+                    WHITE_ROW_INDENT + (octave * WHITE_KEYS.len() + place) * KEY_STRIDE,
+                ));
             }
         }
         keys
@@ -182,7 +208,10 @@ impl Keyboard {
     fn names_row(&self) -> String {
         let root = self.root_pitch_class();
         let keys = self.white_keys();
-        let mut characters: Vec<char> = " ".repeat(WHITE_ROW_INDENT + keys.len() * KEY_STRIDE).chars().collect();
+        let mut characters: Vec<char> = " "
+            .repeat(WHITE_ROW_INDENT + keys.len() * KEY_STRIDE)
+            .chars()
+            .collect();
         let put = |characters: &mut Vec<char>, start: usize, text: &str| {
             for (offset, character) in text.chars().enumerate() {
                 if start + offset < characters.len() {
@@ -199,19 +228,31 @@ impl Keyboard {
             } else {
                 centered(note_name, KEY_WIDTH)
             };
-            if black_after(*pitch_class) == Some(root) || (place > 0 && black_after(keys[place - 1].0) == Some(root)) {
+            if black_after(*pitch_class) == Some(root)
+                || (place > 0 && black_after(keys[place - 1].0) == Some(root))
+            {
                 name = String::new();
             }
             put(&mut characters, *column, &name);
         }
         for (pitch_class, column) in &keys {
             if black_after(*pitch_class) == Some(root) {
-                let name = named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, self.root.as_str().into())]);
-                let start = (*column as i64 + BLACK_KEY_SHIFT as i64 + (KEY_WIDTH as i64 - name.chars().count() as i64).div_euclid(HALVES)) as usize;
+                let name = named(
+                    marks::MSG_ROOT_KEY_NAME,
+                    &[(fill::NAME, self.root.as_str().into())],
+                );
+                let start = (*column as i64
+                    + BLACK_KEY_SHIFT as i64
+                    + (KEY_WIDTH as i64 - name.chars().count() as i64).div_euclid(HALVES))
+                    as usize;
                 put(&mut characters, start, &name);
             }
         }
-        characters.into_iter().collect::<String>().trim_end().to_string()
+        characters
+            .into_iter()
+            .collect::<String>()
+            .trim_end()
+            .to_string()
     }
 
     pub fn lines(&self) -> Vec<String> {
@@ -222,7 +263,10 @@ impl Keyboard {
     fn key_kind(&self, key: i64) -> KeyKind {
         if self.chord.contains(&key) {
             KeyKind::Chord
-        } else if self.pitch_classes().contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE)) {
+        } else if self
+            .pitch_classes()
+            .contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE))
+        {
             KeyKind::Scale
         } else {
             KeyKind::Outside
@@ -262,7 +306,10 @@ impl Keyboard {
 }
 
 /// A keyboard's rows drawn, each piece in the style its kind of key is given, or plain.
-pub fn keyboard_lines(rows: &[KeyRow], style_of: &dyn Fn(Option<KeyKind>) -> &'static str) -> Vec<crate::text::Text> {
+pub fn keyboard_lines(
+    rows: &[KeyRow],
+    style_of: &dyn Fn(Option<KeyKind>) -> &'static str,
+) -> Vec<crate::text::Text> {
     rows.iter()
         .map(|row| {
             let mut line = crate::text::Text::default();

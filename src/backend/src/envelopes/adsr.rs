@@ -28,7 +28,8 @@ pub fn compiled(spec: &Value, kind: &str) -> EnvelopePart {
         sustain = 1.0;
     }
     let curve = number(spec, spec::ATTACK_CURVE, TIMER_CURVE);
-    let target = (curve > STRAIGHT).then(|| 1.0 + TIMER_TARGET_SHARE * (TIMER_CURVE / curve).powf(CURVE_POWER));
+    let target = (curve > STRAIGHT)
+        .then(|| 1.0 + TIMER_TARGET_SHARE * (TIMER_CURVE / curve).powf(CURVE_POWER));
     let bend = (curve < -STRAIGHT).then(|| SWELL_BEND * -curve / PERCENT);
     EnvelopePart::Adsr {
         attack: number(spec, spec::ATTACK, DEFAULT_ATTACK).max(SHORTEST_ATTACK),
@@ -44,8 +45,19 @@ pub fn compiled(spec: &Value, kind: &str) -> EnvelopePart {
 }
 
 impl EnvelopePart {
-    pub(super) fn adsr_level(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
-        let EnvelopePart::Adsr { release, struck, attack, .. } = self else {
+    pub(super) fn adsr_level(
+        &self,
+        state: &mut EnvelopeState,
+        note: NoteTime,
+        short: Option<f64>,
+    ) -> f64 {
+        let EnvelopePart::Adsr {
+            release,
+            struck,
+            attack,
+            ..
+        } = self
+        else {
             return 0.0;
         };
         if *struck {
@@ -58,7 +70,9 @@ impl EnvelopePart {
         let Some(released) = note.released else {
             return self.held(note.age, short, state.start_level);
         };
-        let from = *state.released_from.get_or_insert_with(|| self.held(released, short, state.start_level));
+        let from = *state
+            .released_from
+            .get_or_insert_with(|| self.held(released, short, state.start_level));
         let since = note.age - released;
         if since < 0.0 {
             return self.held(note.age, short, state.start_level);

@@ -5,7 +5,9 @@
 //! asking first where the set or its file says to.
 
 use crate::app::App;
-use crate::screens::dialogs::{Answer, ConfirmDialog, MessageDialog, PromptDialog, QuitDialog, SAVE_THEN_QUIT};
+use crate::screens::dialogs::{
+    Answer, ConfirmDialog, MessageDialog, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
@@ -32,19 +34,33 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
     let shown = path.display().to_string();
     if app.document.file_is_protected(None) {
         let lines = vec![
-            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, shown.as_str().into())]),
+            named(
+                messages::MSG_PROTECTED_EXPLAINED,
+                &[(fill::PATH, shown.as_str().into())],
+            ),
             messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
         ];
-        confirm(app, messages::MSG_PROTECTED_TITLE, lines, Box::new(move |app: &mut App| save_as(app, then)));
+        confirm(
+            app,
+            messages::MSG_PROTECTED_TITLE,
+            lines,
+            Box::new(move |app: &mut App| save_as(app, then)),
+        );
         return;
     }
     if app.document.file_holds_this_set() {
-        app.say(&named(messages::MSG_FILE_UNCHANGED, &[(fill::PATH, shown.as_str().into())]));
+        app.say(&named(
+            messages::MSG_FILE_UNCHANGED,
+            &[(fill::PATH, shown.as_str().into())],
+        ));
         if let Some(then) = then {
             then(app);
         }
     } else if app.document.file_changed_elsewhere() {
-        let lines = vec![named(messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION, &[(fill::PATH, shown.as_str().into())])];
+        let lines = vec![named(
+            messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION,
+            &[(fill::PATH, shown.as_str().into())],
+        )];
         confirm(
             app,
             messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE,
@@ -64,12 +80,13 @@ pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
         .map(Path::to_path_buf)
         .unwrap_or_else(|| Path::new(DEFAULT_SAVE_FOLDER).join(DEFAULT_SAVE_NAME));
     let mut then = Some(then);
-    let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string()).then(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Typed(typed) = answer else { return };
-        if let Some(then) = then.take() {
-            chosen(app, typed, then);
-        }
-    }));
+    let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string())
+        .then(Box::new(move |app: &mut App, answer: &Answer| {
+            let Answer::Typed(typed) = answer else { return };
+            if let Some(then) = then.take() {
+                chosen(app, typed, then);
+            }
+        }));
     app.show_page(Box::new(prompt));
 }
 
@@ -88,12 +105,21 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
     let shown = path.display().to_string();
     if app.document.file_is_protected(Some(&path)) {
         let lines = vec![
-            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, shown.as_str().into())]),
+            named(
+                messages::MSG_PROTECTED_EXPLAINED,
+                &[(fill::PATH, shown.as_str().into())],
+            ),
             messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
         ];
-        app.show_page(Box::new(MessageDialog::new(messages::MSG_PROTECTED_TITLE, lines)));
+        app.show_page(Box::new(MessageDialog::new(
+            messages::MSG_PROTECTED_TITLE,
+            lines,
+        )));
     } else if Some(path.as_path()) != app.document.get_path() && path.exists() {
-        let lines = vec![named(messages::MSG_REPLACE_FILE_QUESTION, &[(fill::PATH, shown.as_str().into())])];
+        let lines = vec![named(
+            messages::MSG_REPLACE_FILE_QUESTION,
+            &[(fill::PATH, shown.as_str().into())],
+        )];
         confirm(
             app,
             messages::MSG_REPLACE_FILE_TITLE,
@@ -107,17 +133,30 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
 
 /// Write the set to a path, as the person's own copy where they chose the name, saying where it went or why it could not.
 fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, as_copy: bool) {
-    let written = if as_copy { app.document.save_as(path) } else { app.document.save(path) };
+    let written = if as_copy {
+        app.document.save_as(path)
+    } else {
+        app.document.save(path)
+    };
     let shown = path.display().to_string();
     if let Err(error) = written {
         let lines = vec![named(
             errors::ERR_CANT_SAVE,
-            &[(fill::PATH, shown.as_str().into()), (fill::ERROR, error.as_str().into())],
+            &[
+                (fill::PATH, shown.as_str().into()),
+                (fill::ERROR, error.as_str().into()),
+            ],
         )];
-        app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_SAVE_TITLE, lines)));
+        app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_CANT_SAVE_TITLE,
+            lines,
+        )));
         return;
     }
-    app.say(&named(messages::MSG_SAVED, &[(fill::PATH, shown.as_str().into())]));
+    app.say(&named(
+        messages::MSG_SAVED,
+        &[(fill::PATH, shown.as_str().into())],
+    ));
     if let Some(then) = then {
         then(app);
     }
@@ -142,18 +181,22 @@ pub fn quit_program(app: &mut App) {
 /// Ask a YES or NO question, running what is given on YES.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
     let mut then = Some(then);
-    let question = ConfirmDialog::new(title, lines, false, false).then(Box::new(move |app: &mut App, _answer: &Answer| {
-        if let Some(then) = then.take() {
-            then(app);
-        }
-    }));
+    let question = ConfirmDialog::new(title, lines, false, false).then(Box::new(
+        move |app: &mut App, _answer: &Answer| {
+            if let Some(then) = then.take() {
+                then(app);
+            }
+        },
+    ));
     app.show_page(Box::new(question));
 }
 
 /// A path typed with ~ for the home folder, as a terminal reads it.
 fn expanded(typed: &str) -> String {
     match (typed.strip_prefix('~'), std::env::var("HOME")) {
-        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => format!("{home}{rest}"),
+        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => {
+            format!("{home}{rest}")
+        }
         _ => typed.to_string(),
     }
 }

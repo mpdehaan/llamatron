@@ -9,7 +9,8 @@ use crate::app::App;
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
 use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
 use crate::generated::sounds::{
-    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS, SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
+    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
+    SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
 };
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
@@ -23,16 +24,21 @@ use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::generated::defaults::DEFAULT_PAN;
 use llamatron_model::schema::generated::file_format::{
-    InstrumentSetting, Section, BIPOLAR_SOURCES, CURVES, EFFECTS, FILTER_SHARINGS, FLUIDSYNTH_DEVICE, LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS,
-    MATRIX_POLARITIES, MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
+    InstrumentSetting, Section, BIPOLAR_SOURCES, CURVES, EFFECTS, FILTER_SHARINGS,
+    FLUIDSYNTH_DEVICE, LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
+    MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
 };
 use llamatron_model::schema::generated::limits::{
-    EFFECT_BLOCKS, KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_BITS, MAX_DETUNE_CENTS, MAX_GLIDE_MS, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD,
-    MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MAX_VELOCITY_PERCENT, MAX_VOICES,
-    MAX_VOLUME_PERCENT, MIN_BITS, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE, MIN_VELOCITY_PERCENT,
-    MOST_BAX_DECIBELS,
+    EFFECT_BLOCKS, KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_BITS, MAX_DETUNE_CENTS, MAX_GLIDE_MS,
+    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN,
+    MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE,
+    MAX_VELOCITY_PERCENT, MAX_VOICES, MAX_VOLUME_PERCENT, MIN_BITS, MIN_GM_SOUND,
+    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE,
+    MIN_VELOCITY_PERCENT, MOST_BAX_DECIBELS,
 };
-use llamatron_model::schema::generated::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_model::schema::generated::midi::{
+    MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::spec;
@@ -54,9 +60,15 @@ const SLOT_PREFIX: &str = spec::LFO;
 /// Whether the Mod Matrix offers a source or destination for what its Modulators slot holds: an LFO's value and rate
 /// where the slot holds an LFO, a Snail's outputs and weightings where it holds a Snail; any other always.
 fn offered_by_slots(name: &str, snails: &Snails) -> bool {
-    let Some(rest) = name.strip_prefix(SLOT_PREFIX) else { return true };
+    let Some(rest) = name.strip_prefix(SLOT_PREFIX) else {
+        return true;
+    };
     let (number, after) = rest.split_at(rest.find('_').unwrap_or(rest.len()));
-    let Some(holds_snail) = number.parse::<usize>().ok().and_then(|number| snails.get(number.wrapping_sub(1))) else {
+    let Some(holds_snail) = number
+        .parse::<usize>()
+        .ok()
+        .and_then(|number| snails.get(number.wrapping_sub(1)))
+    else {
         return true;
     };
     let lfo_own = after.is_empty() || after == RATE_SUFFIX;
@@ -73,7 +85,9 @@ const DEFAULT_VELOCITY: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
 const UNCHANGED: i64 = 100;
 const TENTHS: i64 = 10;
-const CRUSH_RATES: [i64; 11] = [0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000];
+const CRUSH_RATES: [i64; 11] = [
+    0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000,
+];
 const MIDI: &str = file_format::InstrumentKind::MIDI;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 /// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
@@ -173,7 +187,8 @@ const CONTINUOUS: &str = spec::CONTINUOUS;
 const ASHEVILLE_SOURCES: [&str; 3] = [spec::OSC1, spec::OSC2, spec::OSC3];
 /// The destinations that move an engine's one oscillator, which Asheville offers for each of its oscillators instead,
 /// and how each of Asheville's is named: `osc`, its number and `_`.
-const ONE_OSCILLATOR_DESTINATIONS: [&str; 4] = [spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE];
+const ONE_OSCILLATOR_DESTINATIONS: [&str; 4] =
+    [spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE];
 const OWN_OSCILLATOR_PREFIX: &str = spec::OSC;
 
 /// Whether the Mod Matrix offers a destination for the engine's oscillators: each of Asheville's alone, an engine of
@@ -181,7 +196,11 @@ const OWN_OSCILLATOR_PREFIX: &str = spec::OSC;
 fn offered_by_oscillators(name: &str, asheville: bool) -> bool {
     let own = name
         .strip_prefix(OWN_OSCILLATOR_PREFIX)
-        .is_some_and(|rest| rest.split('_').next().is_some_and(|number| number.parse::<usize>().is_ok()));
+        .is_some_and(|rest| {
+            rest.split('_')
+                .next()
+                .is_some_and(|number| number.parse::<usize>().is_ok())
+        });
     if own {
         return asheville;
     }
@@ -204,10 +223,30 @@ pub struct InstrumentEditor {
 /// The settings of MultiTap's four taps, by tap: whether it sounds, its time as a division of the beat, its time in
 /// milliseconds, its level.
 const TAP_SETTINGS: [(&str, &str, &str, &str); 4] = [
-    (spec::TAP1_ON, spec::TAP1_DIVISION, spec::TAP1_MS, spec::TAP1_LEVEL),
-    (spec::TAP2_ON, spec::TAP2_DIVISION, spec::TAP2_MS, spec::TAP2_LEVEL),
-    (spec::TAP3_ON, spec::TAP3_DIVISION, spec::TAP3_MS, spec::TAP3_LEVEL),
-    (spec::TAP4_ON, spec::TAP4_DIVISION, spec::TAP4_MS, spec::TAP4_LEVEL),
+    (
+        spec::TAP1_ON,
+        spec::TAP1_DIVISION,
+        spec::TAP1_MS,
+        spec::TAP1_LEVEL,
+    ),
+    (
+        spec::TAP2_ON,
+        spec::TAP2_DIVISION,
+        spec::TAP2_MS,
+        spec::TAP2_LEVEL,
+    ),
+    (
+        spec::TAP3_ON,
+        spec::TAP3_DIVISION,
+        spec::TAP3_MS,
+        spec::TAP3_LEVEL,
+    ),
+    (
+        spec::TAP4_ON,
+        spec::TAP4_DIVISION,
+        spec::TAP4_MS,
+        spec::TAP4_LEVEL,
+    ),
 ];
 /// The taps MultiTap may feed back from, and how it reaches a changed time.
 const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", "4"];
@@ -282,7 +321,15 @@ fn flag(value: &Data) -> bool {
 }
 
 /// A gauge's text: a bar of cells as full as the number is between its ends, then the number in its unit.
-fn gauge_text(number: i64, lowest: i64, highest: i64, cells: usize, unit: &str, logarithmic: bool, divisor: i64) -> String {
+fn gauge_text(
+    number: i64,
+    lowest: i64,
+    highest: i64,
+    cells: usize,
+    unit: &str,
+    logarithmic: bool,
+    divisor: i64,
+) -> String {
     let share = if logarithmic {
         ((number - lowest) as f64).ln_1p() / ((highest - lowest) as f64).ln_1p()
     } else {
@@ -290,13 +337,19 @@ fn gauge_text(number: i64, lowest: i64, highest: i64, cells: usize, unit: &str, 
     };
     let gauge = gauge_bar(share, cells);
     let value = if divisor != 1 {
-        named(unit, &[(fill::NUMBER, (number as f64 / divisor as f64).into())])
+        named(
+            unit,
+            &[(fill::NUMBER, (number as f64 / divisor as f64).into())],
+        )
     } else {
         named(unit, &[(fill::NUMBER, number.into())])
     };
     named(
         marks::MSG_SOUND_GAUGE,
-        &[(fill::GAUGE, gauge.as_str().into()), (fill::VALUE, value.as_str().into())],
+        &[
+            (fill::GAUGE, gauge.as_str().into()),
+            (fill::VALUE, value.as_str().into()),
+        ],
     )
 }
 
@@ -304,11 +357,20 @@ fn gauge_text(number: i64, lowest: i64, highest: i64, cells: usize, unit: &str, 
 fn hertz_shown(hertz: f64) -> String {
     let (tens, thousand) = (10.0, 1000.0);
     if hertz < tens {
-        named(marks::MSG_TENTHS_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
+        named(
+            marks::MSG_TENTHS_HERTZ_SHOWN,
+            &[(fill::NUMBER, hertz.into())],
+        )
     } else if hertz < thousand {
-        named(marks::MSG_HERTZ_SHOWN, &[(fill::NUMBER, (hertz.round() as i64).into())])
+        named(
+            marks::MSG_HERTZ_SHOWN,
+            &[(fill::NUMBER, (hertz.round() as i64).into())],
+        )
     } else {
-        named(marks::MSG_KILOHERTZ_SHOWN, &[(fill::NUMBER, (hertz / thousand).into())])
+        named(
+            marks::MSG_KILOHERTZ_SHOWN,
+            &[(fill::NUMBER, (hertz / thousand).into())],
+        )
     }
 }
 
@@ -323,20 +385,56 @@ fn gauge_bar(share: f64, cells: usize) -> String {
 }
 
 /// A gauge field of a whole number with ends, its bar filled from the lowest and its value shown as given.
-fn bounded_gauge(id: usize, label: &str, number: i64, range: (i64, i64), value_shown: &str) -> Field {
+fn bounded_gauge(
+    id: usize,
+    label: &str,
+    number: i64,
+    range: (i64, i64),
+    value_shown: &str,
+) -> Field {
     let (lowest, highest) = range;
     let share = (number - lowest) as f64 / (highest - lowest).max(1) as f64;
     let bar = gauge_bar(share, GM_CELLS);
-    let shown = named(marks::MSG_SOUND_GAUGE, &[(fill::GAUGE, bar.as_str().into()), (fill::VALUE, value_shown.into())]);
-    Field::number(id, label, Some(number), Some(lowest), Some(highest), lowest, Some(shown))
+    let shown = named(
+        marks::MSG_SOUND_GAUGE,
+        &[
+            (fill::GAUGE, bar.as_str().into()),
+            (fill::VALUE, value_shown.into()),
+        ],
+    );
+    Field::number(
+        id,
+        label,
+        Some(number),
+        Some(lowest),
+        Some(highest),
+        lowest,
+        Some(shown),
+    )
 }
 
 /// A gauge field of a whole number; how says whether it grows logarithmically and what the number is divided by to be shown.
-fn gauge(id: usize, label: &str, number: i64, range: (i64, i64), cells: usize, unit: &str, how: (bool, i64)) -> Field {
+fn gauge(
+    id: usize,
+    label: &str,
+    number: i64,
+    range: (i64, i64),
+    cells: usize,
+    unit: &str,
+    how: (bool, i64),
+) -> Field {
     let (lowest, highest) = range;
     let (logarithmic, divisor) = how;
     let shown = gauge_text(number, lowest, highest, cells, unit, logarithmic, divisor);
-    Field::number(id, label, Some(number), Some(lowest), Some(highest), lowest, Some(shown))
+    Field::number(
+        id,
+        label,
+        Some(number),
+        Some(lowest),
+        Some(highest),
+        lowest,
+        Some(shown),
+    )
 }
 
 fn with_names(mut field: Field, names: Vec<String>) -> Field {
@@ -354,8 +452,16 @@ const NOT_A_NAME: char = '(';
 /// A part's types, each with its name, in the order its picker lists them: the filter's and the envelopes' by name, as a
 /// picker's choices are, an entry that is no name, such as (none), first; another part's in its own order.
 fn listed_types(part: &str) -> Vec<(&'static str, String)> {
-    let (_, kinds, names) = PART_TYPES.iter().find(|(found, ..)| *found == part).copied().unwrap_or(("", &[], &[]));
-    let mut types: Vec<(&'static str, String)> = kinds.iter().copied().zip(names.iter().map(|name| name.to_string())).collect();
+    let (_, kinds, names) = PART_TYPES
+        .iter()
+        .find(|(found, ..)| *found == part)
+        .copied()
+        .unwrap_or(("", &[], &[]));
+    let mut types: Vec<(&'static str, String)> = kinds
+        .iter()
+        .copied()
+        .zip(names.iter().map(|name| name.to_string()))
+        .collect();
     if part == FILTER_PART || ENVELOPE_PARTS.contains(&part) {
         types.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
     }
@@ -363,16 +469,28 @@ fn listed_types(part: &str) -> Vec<(&'static str, String)> {
 }
 
 fn chosen(id: usize, label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
-    let place = choices.iter().position(|choice| *choice == current).unwrap_or(0);
+    let place = choices
+        .iter()
+        .position(|choice| *choice == current)
+        .unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
     with_names(
-        Field::choice(id, label, choices.iter().map(|choice| choice.to_string()).collect(), current, Some(shown)),
+        Field::choice(
+            id,
+            label,
+            choices.iter().map(|choice| choice.to_string()).collect(),
+            current,
+            Some(shown),
+        ),
         names.to_vec(),
     )
 }
 
 fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {
-    choices.iter().map(|choice| named_in(table, choice)).collect()
+    choices
+        .iter()
+        .map(|choice| named_in(table, choice))
+        .collect()
 }
 
 /// What a field of the page writes.
@@ -398,7 +516,17 @@ type Strides = (&'static [(i64, i64)], i64);
 const STEPS_OF_ONE: Strides = (&[], 1);
 const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 /// How far a frequency in hertz steps, coarser as it rises, so that a cutoff crosses its range in a few presses.
-const HERTZ_STRIDES: Strides = (&[(100, 5), (500, 10), (1000, 25), (2000, 50), (5000, 100), (10000, 250)], 500);
+const HERTZ_STRIDES: Strides = (
+    &[
+        (100, 5),
+        (500, 10),
+        (1000, 25),
+        (2000, 50),
+        (5000, 100),
+        (10000, 250),
+    ],
+    500,
+);
 
 /// The envelope wired to the filter, the switch that unhooks it, and an envelope that is off.
 const FILTER_ENVELOPE: &str = spec::ENV2;
@@ -435,13 +563,18 @@ fn stride(strides: Strides, number: i64) -> i64 {
     if bounds.is_empty() {
         return longest;
     }
-    bounds.iter().find(|(below, _)| number < *below).map_or(longest, |(_, stride)| *stride)
+    bounds
+        .iter()
+        .find(|(below, _)| number < *below)
+        .map_or(longest, |(_, stride)| *stride)
 }
 
 impl InstrumentEditor {
     /// The GM sound field's ENTER, which picks a sound from General MIDI's families, or none, and its answer.
     fn choose_gm_sound(&self, app: &mut App, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else { return };
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
         let current = instrument
             .get_written(InstrumentSetting::GM_SOUND)
             .and_then(Data::as_whole)
@@ -457,12 +590,18 @@ impl InstrumentEditor {
                 });
                 return;
             }
-            Edit::Choice(chosen) => chosen.parse::<i128>().ok().filter(|sound| *sound > 0).map(Data::Whole),
+            Edit::Choice(chosen) => chosen
+                .parse::<i128>()
+                .ok()
+                .filter(|sound| *sound > 0)
+                .map(Data::Whole),
             _ => return,
         };
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+            if let Some(Item::Instrument(instrument)) =
+                setlist.get_item_mut(Section::INSTRUMENTS, &name)
+            {
                 instrument.set_written(InstrumentSetting::GM_SOUND, sound);
             }
         });
@@ -477,17 +616,28 @@ impl InstrumentEditor {
                 let typed: Vec<String> = sound
                     .part_value(part, ARPEGGIO)
                     .as_list()
-                    .map_or(Vec::new(), |steps| steps.iter().map(|step| whole(step).to_string()).collect());
+                    .map_or(Vec::new(), |steps| {
+                        steps.iter().map(|step| whole(step).to_string()).collect()
+                    });
                 app.asking = Some(Edit::AskText {
-                    title: named(messages::MSG_ARPEGGIO_PROMPT, &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())]),
+                    title: named(
+                        messages::MSG_ARPEGGIO_PROMPT,
+                        &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())],
+                    ),
                     value: typed.join(marks::MSG_ARPEGGIO_SEPARATOR),
                 });
                 return;
             }
             Edit::Clear => Vec::new(),
             Edit::Text(text) => {
-                let parsed: Option<Vec<i64>> = text.split_whitespace().map(|word| word.parse::<i64>().ok()).collect();
-                let valid = parsed.filter(|steps| steps.len() as i64 <= MAX_ARPEGGIO_STEPS && steps.iter().all(|step| step.abs() <= MAX_INTERVAL));
+                let parsed: Option<Vec<i64>> = text
+                    .split_whitespace()
+                    .map(|word| word.parse::<i64>().ok())
+                    .collect();
+                let valid = parsed.filter(|steps| {
+                    steps.len() as i64 <= MAX_ARPEGGIO_STEPS
+                        && steps.iter().all(|step| step.abs() <= MAX_INTERVAL)
+                });
                 let Some(steps) = valid else {
                     let words = [
                         (spec::MOST, MAX_ARPEGGIO_STEPS.into()),
@@ -501,11 +651,18 @@ impl InstrumentEditor {
             }
             _ => return,
         };
-        let value = Data::List(steps.into_iter().map(|step| Data::Whole(step as i128)).collect());
+        let value = Data::List(
+            steps
+                .into_iter()
+                .map(|step| Data::Whole(step as i128))
+                .collect(),
+        );
         let changed = sound.with_part_value(part, ARPEGGIO, value);
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+            if let Some(Item::Instrument(instrument)) =
+                setlist.get_item_mut(Section::INSTRUMENTS, &name)
+            {
                 instrument.set_written(InstrumentSetting::SOUND, Some(changed));
             }
         });
@@ -526,7 +683,9 @@ impl InstrumentEditor {
         };
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+            if let Some(Item::Instrument(instrument)) =
+                setlist.get_item_mut(Section::INSTRUMENTS, &name)
+            {
                 instrument.set_written(InstrumentSetting::KIND, kind);
                 instrument.set_written(InstrumentSetting::DEVICE, device);
             }
@@ -537,14 +696,21 @@ impl InstrumentEditor {
     /// on it; otherwise asked first, starting on NO, since its built-in synth settings give way to the new role's first
     /// engine.
     fn change_percussion(&self, app: &mut App, sound: &Sound, on: bool) {
-        let uses = crate::uses::tracks_naming(app.document.get_setlist(), Section::INSTRUMENTS, &self.name);
+        let uses = crate::uses::tracks_naming(
+            app.document.get_setlist(),
+            Section::INSTRUMENTS,
+            &self.name,
+        );
         if let Some((song, track)) = uses.first() {
             let words = [
                 (spec::NAME, self.name.as_str().into()),
                 (spec::TRACK, track.as_str().into()),
                 (spec::SONG, song.as_str().into()),
             ];
-            app.refuse(&named(llamatron_strings::errors::ERR_PERCUSSION_IN_USE, &words));
+            app.refuse(&named(
+                llamatron_strings::errors::ERR_PERCUSSION_IN_USE,
+                &words,
+            ));
             return;
         }
         let role = if on { PERCUSSION } else { NORMAL };
@@ -556,30 +722,44 @@ impl InstrumentEditor {
             .unwrap_or("");
         let replaced = sound.with_engine(first_engine);
         let name = self.name.clone();
-        let title = named(messages::MSG_CHANGE_PERCUSSION_TITLE, &[(fill::NAME, self.name.as_str().into())]);
+        let title = named(
+            messages::MSG_CHANGE_PERCUSSION_TITLE,
+            &[(fill::NAME, self.name.as_str().into())],
+        );
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
-        let dialog =
-            crate::screens::dialogs::ConfirmDialog::new(&title, lines, true, true).then(Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
+        let dialog = crate::screens::dialogs::ConfirmDialog::new(&title, lines, true, true).then(
+            Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
                 app.document.change_set(|setlist| {
-                    if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+                    if let Some(Item::Instrument(instrument)) =
+                        setlist.get_item_mut(Section::INSTRUMENTS, &name)
+                    {
                         instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));
                         instrument.set_written(InstrumentSetting::SOUND, Some(replaced.clone()));
                     }
                 });
-            }));
+            }),
+        );
         app.show_page(Box::new(dialog));
     }
 
     /// The Device field's ENTER, which picks a port of this computer, or no device, and its answer.
     fn choose_device(&self, app: &mut App, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else { return };
-        let device = instrument.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str).map(str::to_string);
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
+        let device = instrument
+            .get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+            .map(str::to_string);
         let value = match edit {
             Edit::Enter => {
                 // The ports this computer has now, and the instrument's own device among them even when it has gone, so
                 // that it can be seen and kept.
                 let mut ports = crate::realtime::backend::device_port_names();
-                if let Some(device) = device.as_ref().filter(|device| *device != FLUIDSYNTH_DEVICE && !ports.contains(device)) {
+                if let Some(device) = device
+                    .as_ref()
+                    .filter(|device| *device != FLUIDSYNTH_DEVICE && !ports.contains(device))
+                {
                     ports.push(device.clone());
                 }
                 // FluidSynth is an engine of its own on the Engine tab, so it is no device to choose here.
@@ -600,7 +780,9 @@ impl InstrumentEditor {
         };
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+            if let Some(Item::Instrument(instrument)) =
+                setlist.get_item_mut(Section::INSTRUMENTS, &name)
+            {
                 instrument.set_written(InstrumentSetting::DEVICE, value);
             }
         });
@@ -616,38 +798,48 @@ impl InstrumentEditor {
             &[(spec::INSTRUMENT, self.name.as_str().into())],
         );
         let name = self.name.clone();
-        let then = Box::new(move |app: &mut App, slots: Vec<crate::keyswitches::Keyswitch>| {
-            let written: Vec<Data> = slots
-                .iter()
-                .map(|slot| {
-                    let mut pairs = Vec::new();
-                    if let Some(named) = &slot.name {
-                        pairs.push((Data::text(spec::NAME), Data::text(named)));
+        let then = Box::new(
+            move |app: &mut App, slots: Vec<crate::keyswitches::Keyswitch>| {
+                let written: Vec<Data> = slots
+                    .iter()
+                    .map(|slot| {
+                        let mut pairs = Vec::new();
+                        if let Some(named) = &slot.name {
+                            pairs.push((Data::text(spec::NAME), Data::text(named)));
+                        }
+                        if let Some(note) = slot.note {
+                            pairs.push((Data::text(spec::NOTE), Data::Whole(note as i128)));
+                        }
+                        if pairs.is_empty() {
+                            Data::Null
+                        } else {
+                            Data::Map(pairs)
+                        }
+                    })
+                    .collect();
+                let value = written
+                    .iter()
+                    .any(|slot| !slot.is_null())
+                    .then_some(Data::List(written));
+                app.document.change_set(|setlist| {
+                    if let Some(llamatron_model::objects::setlist::Item::Instrument(held)) = setlist
+                        .get_item_mut(
+                            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
+                            &name,
+                        )
+                    {
+                        held.set_written(spec::KEYSWITCHES, value);
                     }
-                    if let Some(note) = slot.note {
-                        pairs.push((Data::text(spec::NOTE), Data::Whole(note as i128)));
-                    }
-                    if pairs.is_empty() {
-                        Data::Null
-                    } else {
-                        Data::Map(pairs)
-                    }
-                })
-                .collect();
-            let value = written.iter().any(|slot| !slot.is_null()).then_some(Data::List(written));
-            app.document.change_set(|setlist| {
-                if let Some(llamatron_model::objects::setlist::Item::Instrument(held)) =
-                    setlist.get_item_mut(llamatron_model::schema::generated::file_format::Section::INSTRUMENTS, &name)
-                {
-                    held.set_written(spec::KEYSWITCHES, value);
-                }
-            });
-        });
-        app.show_page(Box::new(crate::screens::keyswitch_map_dialog::KeyswitchMapDialog::new(
-            &title,
-            keyswitches,
-            then,
-        )));
+                });
+            },
+        );
+        app.show_page(Box::new(
+            crate::screens::keyswitch_map_dialog::KeyswitchMapDialog::new(
+                &title,
+                keyswitches,
+                then,
+            ),
+        ));
     }
 
     fn built(&self, app: &App) -> (Vec<Node>, Ids) {
@@ -662,8 +854,10 @@ impl InstrumentEditor {
             .get_written(InstrumentSetting::VELOCITY)
             .and_then(Data::as_whole)
             .map(|whole| whole as i64);
-        let percent_shown = |percent: i64| named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())]);
-        let accent_shown = |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
+        let percent_shown =
+            |percent: i64| named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())]);
+        let accent_shown =
+            |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
         let in_effect = velocity.unwrap_or(DEFAULT_VELOCITY);
         let nodes = vec![
             Field::name(NAME, &self.name),
@@ -698,7 +892,10 @@ impl InstrumentEditor {
             )
             .with_clear(&percent_shown(UNCHANGED)),
         ];
-        let mut nodes: Vec<Node> = nodes.into_iter().map(|field| Node::Field(Box::new(field))).collect();
+        let mut nodes: Vec<Node> = nodes
+            .into_iter()
+            .map(|field| Node::Field(Box::new(field)))
+            .collect();
         // The synth's own tabs follow the Engine tab only where LlamaSynth plays the instrument.
         let mut tabs = vec![self.engine_tab(app, instrument, &sound, &mut ids)];
         if Self::engine_of(instrument) == LLAMASYNTH {
@@ -718,18 +915,35 @@ impl InstrumentEditor {
             tabs,
         }));
         let buttons = [
-            Field::button(ids.next(), labels::MSG_PREVIEW_PATTERN_LABEL, "", legends::What::EDIT),
-            Field::button(ids.next(), labels::MSG_KEYSWITCH_MAP_LABEL, Keys::KEYSWITCH_MAP.name, Keys::KEYSWITCH_MAP.what),
+            Field::button(
+                ids.next(),
+                labels::MSG_PREVIEW_PATTERN_LABEL,
+                "",
+                legends::What::EDIT,
+            ),
+            Field::button(
+                ids.next(),
+                labels::MSG_KEYSWITCH_MAP_LABEL,
+                Keys::KEYSWITCH_MAP.name,
+                Keys::KEYSWITCH_MAP.what,
+            ),
             self.listen_button(app, ids.next()),
         ];
-        nodes.extend(buttons.into_iter().map(|field| Node::Field(Box::new(field))));
+        nodes.extend(
+            buttons
+                .into_iter()
+                .map(|field| Node::Field(Box::new(field))),
+        );
         (nodes, ids)
     }
 
     /// The Listen button, which does what L does: it starts listening to the instrument, or stops it while it plays, both
     /// names taking the room of the longer so that the button never changes its width.
     fn listen_button(&self, app: &App, id: usize) -> Field {
-        let width = labels::MSG_LISTEN_LABEL.chars().count().max(labels::MSG_STOP_LISTENING_LABEL.chars().count());
+        let width = labels::MSG_LISTEN_LABEL
+            .chars()
+            .count()
+            .max(labels::MSG_STOP_LISTENING_LABEL.chars().count());
         if self.is_listening(app) {
             return Field::button(
                 id,
@@ -763,13 +977,17 @@ impl InstrumentEditor {
     /// The Preview pattern button: open the pattern editor on the instrument's preview pattern, made first if it has none,
     /// with this page's crumbs before it, so that ESC comes back here.
     fn open_preview(&self, app: &mut App) {
-        let Some(instrument) = self.instrument(app) else { return };
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
         if instrument.get_preview().is_none() {
             let sound = Sound::of(instrument);
             let drum = self.role(app, instrument, &sound) == spec::PERCUSSION;
             let name = self.name.clone();
             app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+                if let Some(Item::Instrument(instrument)) =
+                    setlist.get_item_mut(Section::INSTRUMENTS, &name)
+                {
                     instrument.make_preview(drum);
                 }
             });
@@ -780,7 +998,11 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        match app.document.get_setlist().get_item(Section::INSTRUMENTS, &self.name) {
+        match app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, &self.name)
+        {
             Some(Item::Instrument(instrument)) => Some(instrument),
             _ => None,
         }
@@ -796,7 +1018,10 @@ impl InstrumentEditor {
 
     /// Whether the instrument is normal or percussion: as written, or as its tracks play it, or by its drum machine.
     fn role(&self, app: &App, instrument: &Instrument, sound: &Sound) -> String {
-        if let Some(role) = instrument.get_written(InstrumentSetting::ROLE).and_then(Data::as_str) {
+        if let Some(role) = instrument
+            .get_written(InstrumentSetting::ROLE)
+            .and_then(Data::as_str)
+        {
             return role.to_string();
         }
         let song = app.document.song();
@@ -818,7 +1043,9 @@ impl InstrumentEditor {
     /// The engine that plays an instrument, from its Kind and Device: off, an outside MIDI device, FluidSynth, or the
     /// built-in synths.
     fn engine_of(instrument: &Instrument) -> &'static str {
-        let device = instrument.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str);
+        let device = instrument
+            .get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
             OFF => OFF,
             BUILT_IN => LLAMASYNTH,
@@ -840,7 +1067,11 @@ impl InstrumentEditor {
                 &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
                 engine,
             ),
-            Field::toggle(ids.at(Write::Percussion), labels::MSG_PERCUSSION_LABEL, percussion),
+            Field::toggle(
+                ids.at(Write::Percussion),
+                labels::MSG_PERCUSSION_LABEL,
+                percussion,
+            ),
         ];
         let sending = self.sending_fields(instrument, percussion, ids);
         let kept: &[&str] = match engine {
@@ -851,12 +1082,21 @@ impl InstrumentEditor {
                 labels::MSG_LATENCY_LABEL,
             ],
             FLUIDSYNTH if percussion => &[labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL],
-            FLUIDSYNTH => &[labels::MSG_GM_SOUND_LABEL, labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL],
+            FLUIDSYNTH => &[
+                labels::MSG_GM_SOUND_LABEL,
+                labels::MSG_PAN_LABEL,
+                labels::MSG_CHANNEL_LABEL,
+            ],
             _ => &[],
         };
         let mut fields: Vec<Field> = Vec::new();
         for label in kept {
-            fields.extend(sending.iter().filter(|field| field.label == *label).cloned());
+            fields.extend(
+                sending
+                    .iter()
+                    .filter(|field| field.label == *label)
+                    .cloned(),
+            );
         }
         if engine == LLAMASYNTH {
             fields = Self::voice_fields(sound, ids);
@@ -868,8 +1108,15 @@ impl InstrumentEditor {
 
     /// Every field of how an instrument is sent to a device or FluidSynth, which the Engine tab shows those of its
     /// engine from: its Device, Channel, General MIDI sound, Pan, keyswitch lead and latency.
-    fn sending_fields(&self, instrument: &Instrument, percussion: bool, ids: &mut Ids) -> Vec<Field> {
-        let device = instrument.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str);
+    fn sending_fields(
+        &self,
+        instrument: &Instrument,
+        percussion: bool,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        let device = instrument
+            .get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str);
         let channel = if device == Some(FLUIDSYNTH_DEVICE) {
             // Every track through FluidSynth gets a channel of its own, a percussion instrument's tracks the drums' 10.
             let shown = if percussion {
@@ -894,7 +1141,10 @@ impl InstrumentEditor {
             )
             .titled(&named(
                 messages::MSG_CHANNEL_PROMPT,
-                &[(fill::LOWEST, MIN_CHANNEL.into()), (fill::HIGHEST, MAX_CHANNEL.into())],
+                &[
+                    (fill::LOWEST, MIN_CHANNEL.into()),
+                    (fill::HIGHEST, MAX_CHANNEL.into()),
+                ],
             ))
         };
         let sound = instrument
@@ -902,8 +1152,14 @@ impl InstrumentEditor {
             .and_then(Data::as_whole)
             .map(|whole| whole as i64);
         let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), |sound| {
-            let name = labels::MSG_GM_SOUNDS.get((sound - MIN_GM_SOUND) as usize).copied().unwrap_or("");
-            named(labels::MSG_GM_SOUND_SHOWN, &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())])
+            let name = labels::MSG_GM_SOUNDS
+                .get((sound - MIN_GM_SOUND) as usize)
+                .copied()
+                .unwrap_or("");
+            named(
+                labels::MSG_GM_SOUND_SHOWN,
+                &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
+            )
         });
         let lead = instrument
             .get_written(InstrumentSetting::KEYSWITCH_LEAD)
@@ -913,7 +1169,12 @@ impl InstrumentEditor {
             .get_written(InstrumentSetting::LATENCY)
             .and_then(Data::as_whole)
             .map_or(0, |whole| whole as i64);
-        let milliseconds = |number: i64| named(marks::MSG_KEYSWITCH_LEAD_SHOWN, &[(fill::MILLISECONDS, number.into())]);
+        let milliseconds = |number: i64| {
+            named(
+                marks::MSG_KEYSWITCH_LEAD_SHOWN,
+                &[(fill::MILLISECONDS, number.into())],
+            )
+        };
         let mut fields = vec![
             Field::custom(
                 ids.at(Write::Setting(InstrumentSetting::DEVICE)),
@@ -923,10 +1184,14 @@ impl InstrumentEditor {
             .with_enter(legends::What::CHOOSE)
             .with_clear(marks::MSG_NONE_SHOWN),
             channel,
-            Field::custom(ids.at(Write::GmSound), labels::MSG_GM_SOUND_LABEL, &sound_shown)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(marks::MSG_NONE_SHOWN),
+            Field::custom(
+                ids.at(Write::GmSound),
+                labels::MSG_GM_SOUND_LABEL,
+                &sound_shown,
+            )
+            .with_adjust()
+            .with_enter(legends::What::CHOOSE)
+            .with_clear(marks::MSG_NONE_SHOWN),
             Self::pan_field(instrument, ids),
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::KEYSWITCH_LEAD)),
@@ -939,7 +1204,10 @@ impl InstrumentEditor {
             )
             .titled(&named(
                 messages::MSG_KEYSWITCH_LEAD_PROMPT,
-                &[(spec::LOWEST, MIN_KEYSWITCH_LEAD.into()), (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into())],
+                &[
+                    (spec::LOWEST, MIN_KEYSWITCH_LEAD.into()),
+                    (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
+                ],
             )),
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::LATENCY)),
@@ -952,7 +1220,10 @@ impl InstrumentEditor {
             )
             .titled(&named(
                 messages::MSG_LATENCY_PROMPT,
-                &[(spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()), (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into())],
+                &[
+                    (spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()),
+                    (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into()),
+                ],
             )),
         ];
         // Only FluidSynth is sent the pan, since a device's own pan is its player's to set.
@@ -970,7 +1241,10 @@ impl InstrumentEditor {
         } else {
             marks::MSG_SOUND_PERCENT_SHOWN
         };
-        let center = named(marks::MSG_PAN_CENTER_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
+        let center = named(
+            marks::MSG_PAN_CENTER_SHOWN,
+            &[(fill::NUMBER, DEFAULT_PAN.into())],
+        );
         gauge(
             ids.at(Write::Setting(InstrumentSetting::PAN)),
             labels::MSG_PAN_LABEL,
@@ -988,17 +1262,30 @@ impl InstrumentEditor {
         let types = listed_types(part);
         let kinds: Vec<&str> = types.iter().map(|(kind, _)| *kind).collect();
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
-        chosen(ids.at(Write::PartType(part)), &label, &kinds, &names, &sound.part_type(part)).with_shown_label(labels::MSG_PART_TYPE_LABEL)
+        chosen(
+            ids.at(Write::PartType(part)),
+            &label,
+            &kinds,
+            &names,
+            &sound.part_type(part),
+        )
+        .with_shown_label(labels::MSG_PART_TYPE_LABEL)
     }
 
     fn setting_fields(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<Field> {
         let kind = sound.part_type(part);
-        let settings: &[&str] = TYPE_SETTINGS.iter().find(|(found, _)| *found == kind).map_or(&[], |(_, settings)| settings);
+        let settings: &[&str] = TYPE_SETTINGS
+            .iter()
+            .find(|(found, _)| *found == kind)
+            .map_or(&[], |(_, settings)| settings);
         // A modded setting shows only with the part's Circuit set to Modded.
         let modded = sound.part_value(part, CIRCUIT).as_str() == Some(MODDED);
         settings
             .iter()
-            .filter(|name| modded || !crate::generated::sounds::MODDED_SETTINGS.contains(&(kind.as_str(), **name)))
+            .filter(|name| {
+                modded
+                    || !crate::generated::sounds::MODDED_SETTINGS.contains(&(kind.as_str(), **name))
+            })
             .filter(|name| Self::acts_with(sound, part, name))
             .map(|name| Self::setting_field(sound, part, &kind, name, ids))
             .collect()
@@ -1015,32 +1302,52 @@ impl InstrumentEditor {
         }
     }
 
-    fn setting_field(sound: &Sound, part: &'static str, kind: &str, name: &'static str, ids: &mut Ids) -> Field {
+    fn setting_field(
+        sound: &Sound,
+        part: &'static str,
+        kind: &str,
+        name: &'static str,
+        ids: &mut Ids,
+    ) -> Field {
         let value = sound.part_value(part, name);
         let shown_label = named_in(labels::MSG_PART_SETTING_NAMES, name);
         let label = part_label(part, &shown_label);
         if name == ARPEGGIO {
-            let steps: Vec<String> = value
-                .as_list()
-                .map_or(Vec::new(), |steps| steps.iter().map(|step| whole(step).to_string()).collect());
+            let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
+                steps.iter().map(|step| whole(step).to_string()).collect()
+            });
             let shown = if steps.is_empty() {
                 marks::MSG_ARPEGGIO_NONE_SHOWN.to_string()
             } else {
                 steps.join(marks::MSG_ARPEGGIO_SEPARATOR)
             };
-            return Field::custom(ids.at(Write::Part(part, ARPEGGIO)), labels::MSG_ARPEGGIO_LABEL, &shown)
-                .with_enter(legends::What::EDIT)
-                .with_clear(marks::MSG_ARPEGGIO_NONE_SHOWN);
+            return Field::custom(
+                ids.at(Write::Part(part, ARPEGGIO)),
+                labels::MSG_ARPEGGIO_LABEL,
+                &shown,
+            )
+            .with_enter(legends::What::EDIT)
+            .with_clear(marks::MSG_ARPEGGIO_NONE_SHOWN);
         }
         let how = TYPE_SETTING_KINDS
             .iter()
             .find(|(found, setting, _)| *found == kind && *setting == name)
             .map(|(.., how)| *how)
-            .or_else(|| SETTING_KINDS.iter().find(|(found, _)| *found == name).map(|(_, how)| *how))
+            .or_else(|| {
+                SETTING_KINDS
+                    .iter()
+                    .find(|(found, _)| *found == name)
+                    .map(|(_, how)| *how)
+            })
             .unwrap_or(SettingKind::Toggle);
         let strides = match how {
-            SettingKind::Gauge { what: spec::MILLISECONDS, .. } => Some(TIME_STRIDES),
-            SettingKind::Gauge { what: spec::HERTZ, .. } => Some(HERTZ_STRIDES),
+            SettingKind::Gauge {
+                what: spec::MILLISECONDS,
+                ..
+            } => Some(TIME_STRIDES),
+            SettingKind::Gauge {
+                what: spec::HERTZ, ..
+            } => Some(HERTZ_STRIDES),
             _ => None,
         };
         let id = ids.at_gauge(Write::Part(part, name), strides.unwrap_or(STEPS_OF_ONE));
@@ -1050,7 +1357,12 @@ impl InstrumentEditor {
                 chosen(id, &label, choices, &names, &text(&value))
             }
             SettingKind::Toggle => Field::toggle(id, &label, flag(&value)),
-            SettingKind::Number { lowest, highest, unit, zero } => {
+            SettingKind::Number {
+                lowest,
+                highest,
+                unit,
+                zero,
+            } => {
                 // A number with ends is a horizontal gauge, stepped and typed (UX.md, "Settings pages").
                 let number = whole(&value);
                 let value_shown = match zero {
@@ -1064,14 +1376,37 @@ impl InstrumentEditor {
                 let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
                 let shown = named(
                     marks::MSG_SID_RATE_SHOWN,
-                    &[(fill::NUMBER, rate.into()), (fill::MILLISECONDS, milliseconds.into())],
+                    &[
+                        (fill::NUMBER, rate.into()),
+                        (fill::MILLISECONDS, milliseconds.into()),
+                    ],
                 );
-                Field::number(id, &label, Some(rate), Some(0), Some(MAX_SID_RATE), 0, Some(shown))
+                Field::number(
+                    id,
+                    &label,
+                    Some(rate),
+                    Some(0),
+                    Some(MAX_SID_RATE),
+                    0,
+                    Some(shown),
+                )
             }
-            SettingKind::Gauge { lowest, highest, what } => {
+            SettingKind::Gauge {
+                lowest,
+                highest,
+                what,
+            } => {
                 let number = whole(&value);
                 match what {
-                    spec::MILLISECONDS => gauge(id, &label, number, (lowest, highest), GM_CELLS, marks::MSG_MILLISECONDS_SHOWN, (true, 1)),
+                    spec::MILLISECONDS => gauge(
+                        id,
+                        &label,
+                        number,
+                        (lowest, highest),
+                        GM_CELLS,
+                        marks::MSG_MILLISECONDS_SHOWN,
+                        (true, 1),
+                    ),
                     spec::TENTHS => gauge(
                         id,
                         &label,
@@ -1081,9 +1416,33 @@ impl InstrumentEditor {
                         marks::MSG_TENTH_MILLISECONDS_SHOWN,
                         (true, TENTHS),
                     ),
-                    spec::TENTH_CENTS => gauge(id, &label, number, (lowest, highest), GM_CELLS, marks::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
-                    spec::HERTZ => gauge(id, &label, number, (lowest, highest), GM_CELLS, marks::MSG_HERTZ_SHOWN, (true, 1)),
-                    _ => gauge(id, &label, number, (lowest, highest), GM_CELLS, marks::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
+                    spec::TENTH_CENTS => gauge(
+                        id,
+                        &label,
+                        number,
+                        (lowest, highest),
+                        GM_CELLS,
+                        marks::MSG_TENTH_CENTS_SHOWN,
+                        (false, TENTHS),
+                    ),
+                    spec::HERTZ => gauge(
+                        id,
+                        &label,
+                        number,
+                        (lowest, highest),
+                        GM_CELLS,
+                        marks::MSG_HERTZ_SHOWN,
+                        (true, 1),
+                    ),
+                    _ => gauge(
+                        id,
+                        &label,
+                        number,
+                        (lowest, highest),
+                        GM_CELLS,
+                        marks::MSG_SOUND_PERCENT_SHOWN,
+                        (false, 1),
+                    ),
                 }
             }
         };
@@ -1102,7 +1461,11 @@ impl InstrumentEditor {
                 1,
                 None,
             ),
-            Field::toggle(ids.at(Write::Sound(spec::GLIDES)), labels::MSG_GLIDE_LABEL, glides_on(sound)),
+            Field::toggle(
+                ids.at(Write::Sound(spec::GLIDES)),
+                labels::MSG_GLIDE_LABEL,
+                glides_on(sound),
+            ),
             gauge(
                 ids.at_gauge(Write::Sound(spec::GLIDE), TIME_STRIDES),
                 labels::MSG_GLIDE_TIME_LABEL,
@@ -1133,7 +1496,10 @@ impl InstrumentEditor {
         let kind = sound.part_type(spec::OSCILLATORS);
         if kind == spec::BASIC {
             for number in 1..=BASIC_OSCILLATORS {
-                let heading = named(labels::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, number.into())]);
+                let heading = named(
+                    labels::MSG_OSCILLATOR_LABEL,
+                    &[(fill::NUMBER, number.into())],
+                );
                 let waveform = text(&sound.oscillator(number, spec::WAVEFORM));
                 let detune = whole(&sound.oscillator(number, spec::DETUNE));
                 let fields = vec![
@@ -1147,7 +1513,10 @@ impl InstrumentEditor {
                     .with_shown_label(labels::MSG_WAVE_LABEL),
                     bounded_gauge(
                         ids.at(Write::Oscillator(number, spec::DETUNE)),
-                        &named(labels::MSG_OSCILLATOR_DETUNE_LABEL, &[(fill::NUMBER, number.into())]),
+                        &named(
+                            labels::MSG_OSCILLATOR_DETUNE_LABEL,
+                            &[(fill::NUMBER, number.into())],
+                        ),
                         detune,
                         (-MAX_DETUNE_CENTS, MAX_DETUNE_CENTS),
                         &named(marks::MSG_CENTS_SHOWN, &[(fill::NUMBER, detune.into())]),
@@ -1155,7 +1524,10 @@ impl InstrumentEditor {
                     .with_shown_label(labels::MSG_DETUNE_LABEL),
                     gauge(
                         ids.at(Write::Oscillator(number, spec::FINE)),
-                        &named(labels::MSG_OSCILLATOR_FINE_LABEL, &[(fill::NUMBER, number.into())]),
+                        &named(
+                            labels::MSG_OSCILLATOR_FINE_LABEL,
+                            &[(fill::NUMBER, number.into())],
+                        ),
                         whole(&sound.oscillator(number, spec::FINE)),
                         (-MOST_FINE_TENTHS, MOST_FINE_TENTHS),
                         GM_CELLS,
@@ -1165,7 +1537,10 @@ impl InstrumentEditor {
                     .with_shown_label(labels::MSG_FINE_LABEL),
                     gauge(
                         ids.at(Write::Oscillator(number, spec::LEVEL)),
-                        &named(labels::MSG_OSCILLATOR_LEVEL_LABEL, &[(fill::NUMBER, number.into())]),
+                        &named(
+                            labels::MSG_OSCILLATOR_LEVEL_LABEL,
+                            &[(fill::NUMBER, number.into())],
+                        ),
                         whole(&sound.oscillator(number, spec::LEVEL)),
                         (0, MAX_PERCENT),
                         GM_CELLS,
@@ -1188,7 +1563,10 @@ impl InstrumentEditor {
         if kind == spec::DRUM {
             let knobs = sound.part_value(spec::OSCILLATORS, spec::KNOBS);
             for place in 0..KNOB_COUNT as usize {
-                let number = knobs.as_list().and_then(|knobs| knobs.get(place)).map_or(0, whole);
+                let number = knobs
+                    .as_list()
+                    .and_then(|knobs| knobs.get(place))
+                    .map_or(0, whole);
                 own.push(gauge(
                     ids.at(Write::Knob(place)),
                     labels::MSG_KNOB_LABELS[place],
@@ -1202,7 +1580,10 @@ impl InstrumentEditor {
         }
         // A type of no settings of its own, such as Basic, whose one oscillator has its column, shows no empty column.
         if !own.is_empty() {
-            columns.push(TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, spec::OSCILLATORS)), own));
+            columns.push(TabColumn::new(
+                Some(&named_in(labels::MSG_PART_HEADINGS, spec::OSCILLATORS)),
+                own,
+            ));
         }
         let mut tab = Tab::new(labels::MSG_OSCILLATORS_TAB, columns);
         tab.top = top;
@@ -1215,13 +1596,19 @@ impl InstrumentEditor {
     fn asheville_columns(sound: &Sound, ids: &mut Ids) -> Vec<TabColumn> {
         let mut columns = Vec::new();
         for (number, names) in ASHEVILLE_OSCILLATORS.iter().enumerate() {
-            let heading = named(labels::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, (number + 1).into())]);
+            let heading = named(
+                labels::MSG_OSCILLATOR_LABEL,
+                &[(fill::NUMBER, (number + 1).into())],
+            );
             let speed = text(&sound.part_value(spec::OSCILLATORS, names[0]));
             let fields = names
                 .iter()
                 .filter(|name| Self::asheville_shows(sound, &speed, name))
                 .map(|name| {
-                    let column_label = named_in(labels::MSG_ASHEVILLE_COLUMN_LABELS, name.rsplit_once('_').map_or(*name, |(_, own)| own));
+                    let column_label = named_in(
+                        labels::MSG_ASHEVILLE_COLUMN_LABELS,
+                        name.rsplit_once('_').map_or(*name, |(_, own)| own),
+                    );
                     let field = if name.ends_with(RATE_SUFFIX) {
                         Self::oscillator_rate_field(sound, &speed, name, ids)
                     } else {
@@ -1237,31 +1624,56 @@ impl InstrumentEditor {
             .map(|name| Self::setting_field(sound, spec::OSCILLATORS, ASHEVILLE, name, ids))
             .collect();
         // The panel's own settings stand after the oscillators, in the one row the box scrolls along.
-        columns.push(TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, spec::OSCILLATORS)), own));
+        columns.push(TabColumn::new(
+            Some(&named_in(labels::MSG_PART_HEADINGS, spec::OSCILLATORS)),
+            own,
+        ));
         columns
     }
 
     /// Whether an Asheville oscillator's setting shows: its Wave on the Classic model and its Shape on Continuous, its
     /// Range at the Audio speed and its Rate at an LFO's.
     fn asheville_shows(sound: &Sound, speed: &str, name: &str) -> bool {
-        let continuous = sound.part_value(spec::OSCILLATORS, spec::MODEL).as_str() == Some(CONTINUOUS);
+        let continuous =
+            sound.part_value(spec::OSCILLATORS, spec::MODEL).as_str() == Some(CONTINUOUS);
         let audio = speed == AUDIO_SPEED;
-        let model_hides = if continuous { WAVE_SUFFIX } else { SHAPE_SUFFIX };
+        let model_hides = if continuous {
+            WAVE_SUFFIX
+        } else {
+            SHAPE_SUFFIX
+        };
         let speed_hides = if audio { RATE_SUFFIX } else { RANGE_SUFFIX };
         !name.ends_with(model_hides) && !name.ends_with(speed_hides)
     }
 
     /// An Asheville oscillator's Rate at an LFO's speed: a gauge of its percent, shown with the hertz it gives there.
-    fn oscillator_rate_field(sound: &Sound, speed: &str, name: &'static str, ids: &mut Ids) -> Field {
+    fn oscillator_rate_field(
+        sound: &Sound,
+        speed: &str,
+        name: &'static str,
+        ids: &mut Ids,
+    ) -> Field {
         let percent = whole(&sound.part_value(spec::OSCILLATORS, name));
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
             marks::MSG_LFO_RATE_SHOWN,
-            &[(fill::PERCENT, percent.into()), (fill::HERTZ, hertz.as_str().into())],
+            &[
+                (fill::PERCENT, percent.into()),
+                (fill::HERTZ, hertz.as_str().into()),
+            ],
         );
-        let label = part_label(spec::OSCILLATORS, &named_in(labels::MSG_PART_SETTING_NAMES, name));
+        let label = part_label(
+            spec::OSCILLATORS,
+            &named_in(labels::MSG_PART_SETTING_NAMES, name),
+        );
         let most = lfo_speed::MOST_PERCENT as i64;
-        bounded_gauge(ids.at(Write::Part(spec::OSCILLATORS, name)), &label, percent, (0, most), &value)
+        bounded_gauge(
+            ids.at(Write::Part(spec::OSCILLATORS, name)),
+            &label,
+            percent,
+            (0, most),
+            &value,
+        )
     }
 
     fn envelopes_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
@@ -1288,7 +1700,14 @@ impl InstrumentEditor {
 
     /// An LFO's Rate: a ratio to the note where it follows the key, or else a percentage across its Speed's span, shown
     /// with the hertz it gives, such as 74% (5.0 Hz).
-    fn lfo_rate_field(ids: &mut Ids, number: usize, speed: &str, keyed: bool, percent: &Data, ratio: &str) -> Field {
+    fn lfo_rate_field(
+        ids: &mut Ids,
+        number: usize,
+        speed: &str,
+        keyed: bool,
+        percent: &Data,
+        ratio: &str,
+    ) -> Field {
         let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
         let shown_label = named_in(labels::MSG_LFO_SHOWN_LABELS, labels::MSG_LFO_RATE_LABEL);
         if keyed {
@@ -1296,7 +1715,10 @@ impl InstrumentEditor {
                 ids.at(Write::Item(spec::LFOS, number, spec::RATIO)),
                 &numbered(labels::MSG_LFO_RATIO_LABEL),
                 lfo_speed::RATIOS,
-                &lfo_speed::RATIOS.iter().map(|ratio| ratio.to_string()).collect::<Vec<_>>(),
+                &lfo_speed::RATIOS
+                    .iter()
+                    .map(|ratio| ratio.to_string())
+                    .collect::<Vec<_>>(),
                 ratio,
             )
             .with_shown_label(&shown_label);
@@ -1305,13 +1727,19 @@ impl InstrumentEditor {
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
             marks::MSG_LFO_RATE_SHOWN,
-            &[(fill::PERCENT, percent.into()), (fill::HERTZ, hertz.as_str().into())],
+            &[
+                (fill::PERCENT, percent.into()),
+                (fill::HERTZ, hertz.as_str().into()),
+            ],
         );
         let most = lfo_speed::MOST_PERCENT as i64;
         let bar = gauge_bar(percent as f64 / most as f64, BLOCK_CELLS);
         let shown = named(
             marks::MSG_SOUND_GAUGE,
-            &[(fill::GAUGE, bar.as_str().into()), (fill::VALUE, value.as_str().into())],
+            &[
+                (fill::GAUGE, bar.as_str().into()),
+                (fill::VALUE, value.as_str().into()),
+            ],
         );
         Field::number(
             ids.at(Write::Item(spec::LFOS, number, spec::RATE_PERCENT)),
@@ -1327,15 +1755,29 @@ impl InstrumentEditor {
 
     /// An LFO+'s Fade in: a gauge of how long its depth takes to rise after a note, 0 to 10 s, "off" at 0.
     fn fade_in_field(ids: &mut Ids, number: usize, milliseconds: i64) -> Field {
-        let label = named(labels::MSG_LFO_FADE_IN_LABEL, &[(fill::NUMBER, number.into())]);
+        let label = named(
+            labels::MSG_LFO_FADE_IN_LABEL,
+            &[(fill::NUMBER, number.into())],
+        );
         let id = ids.at(Write::Item(spec::LFOS, number, spec::FADE_IN));
         if milliseconds == 0 {
             let bar = gauge_bar(0.0, BLOCK_CELLS);
             let shown = named(
                 marks::MSG_SOUND_GAUGE,
-                &[(spec::GAUGE, bar.as_str().into()), (spec::VALUE, marks::MSG_FADE_IN_OFF.into())],
+                &[
+                    (spec::GAUGE, bar.as_str().into()),
+                    (spec::VALUE, marks::MSG_FADE_IN_OFF.into()),
+                ],
             );
-            return Field::number(id, &label, Some(0), Some(0), Some(LONGEST_FADE_IN_MS), 0, Some(shown));
+            return Field::number(
+                id,
+                &label,
+                Some(0),
+                Some(0),
+                Some(LONGEST_FADE_IN_MS),
+                0,
+                Some(shown),
+            );
         }
         gauge(
             id,
@@ -1358,14 +1800,31 @@ impl InstrumentEditor {
             &names_in(labels::MSG_LFO_TYPE_NAMES, LFO_TYPES),
             &text(&sound.lfo_setting(number, spec::TYPE)),
         )
-        .with_shown_label(&named_in(labels::MSG_LFO_SHOWN_LABELS, labels::MSG_LFO_TYPE_LABEL))
+        .with_shown_label(&named_in(
+            labels::MSG_LFO_SHOWN_LABELS,
+            labels::MSG_LFO_TYPE_LABEL,
+        ))
     }
 
     /// A Snail's weighting of one circuit: a gauge from -100% to +100%, 0 the circuit at its knob's center.
-    fn weighting_field(sound: &Sound, ids: &mut Ids, number: usize, name: &'static str, label: &str) -> Field {
+    fn weighting_field(
+        sound: &Sound,
+        ids: &mut Ids,
+        number: usize,
+        name: &'static str,
+        label: &str,
+    ) -> Field {
         let percent = whole(&sound.lfo_setting(number, name));
         let (lowest, highest) = (-SNAIL_WEIGHTING_REACH, SNAIL_WEIGHTING_REACH);
-        let shown = gauge_text(percent, lowest, highest, BLOCK_CELLS, marks::MSG_SIGNED_PERCENT_SHOWN, false, 1);
+        let shown = gauge_text(
+            percent,
+            lowest,
+            highest,
+            BLOCK_CELLS,
+            marks::MSG_SIGNED_PERCENT_SHOWN,
+            false,
+            1,
+        );
         let full = named(label, &[(fill::NUMBER, number.into())]);
         Field::number(
             ids.at(Write::Item(spec::LFOS, number, name)),
@@ -1380,14 +1839,39 @@ impl InstrumentEditor {
     }
 
     /// A Snail's lane's speed: a gauge of about how long a trip of the lane takes, in its own unit.
-    fn lane_speed_field(sound: &Sound, ids: &mut Ids, number: usize, lane: usize, label: &str) -> Field {
+    fn lane_speed_field(
+        sound: &Sound,
+        ids: &mut Ids,
+        number: usize,
+        lane: usize,
+        label: &str,
+    ) -> Field {
         let speed = &crate::sound_spec::SNAIL_LANES[lane];
-        let held = sound.lfo_setting(number, speed.name).as_whole().map_or(speed.default, |held| held as i64);
-        let shown = gauge_text(held, speed.lowest, speed.highest, BLOCK_CELLS, speed.shown, false, speed.divisor);
+        let held = sound
+            .lfo_setting(number, speed.name)
+            .as_whole()
+            .map_or(speed.default, |held| held as i64);
+        let shown = gauge_text(
+            held,
+            speed.lowest,
+            speed.highest,
+            BLOCK_CELLS,
+            speed.shown,
+            false,
+            speed.divisor,
+        );
         let full = named(label, &[(fill::NUMBER, number.into())]);
         let id = ids.at(Write::Item(spec::LFOS, number, speed.name));
-        Field::number(id, &full, Some(held), Some(speed.lowest), Some(speed.highest), speed.default, Some(shown))
-            .with_shown_label(&named_in(labels::MSG_LFO_SHOWN_LABELS, label))
+        Field::number(
+            id,
+            &full,
+            Some(held),
+            Some(speed.lowest),
+            Some(speed.highest),
+            speed.default,
+            Some(shown),
+        )
+        .with_shown_label(&named_in(labels::MSG_LFO_SHOWN_LABELS, label))
     }
 
     /// A slot holding a Snail: its Type, its two weightings A and B together, each lane's speed, and its switch.
@@ -1395,18 +1879,51 @@ impl InstrumentEditor {
         let fields = vec![
             Self::slot_type_field(sound, ids, number),
             Self::weighting_field(sound, ids, number, spec::SLOW, labels::MSG_SNAIL_SLOW_LABEL),
-            Self::weighting_field(sound, ids, number, spec::SLOWER, labels::MSG_SNAIL_SLOWER_LABEL),
-            Self::lane_speed_field(sound, ids, number, SLOW_LANE, labels::MSG_SNAIL_SLOW_SPEED_LABEL),
-            Self::lane_speed_field(sound, ids, number, SLOWER_LANE, labels::MSG_SNAIL_SLOWER_SPEED_LABEL),
-            Self::lane_speed_field(sound, ids, number, SLOWEST_LANE, labels::MSG_SNAIL_SLOWEST_SPEED_LABEL),
+            Self::weighting_field(
+                sound,
+                ids,
+                number,
+                spec::SLOWER,
+                labels::MSG_SNAIL_SLOWER_LABEL,
+            ),
+            Self::lane_speed_field(
+                sound,
+                ids,
+                number,
+                SLOW_LANE,
+                labels::MSG_SNAIL_SLOW_SPEED_LABEL,
+            ),
+            Self::lane_speed_field(
+                sound,
+                ids,
+                number,
+                SLOWER_LANE,
+                labels::MSG_SNAIL_SLOWER_SPEED_LABEL,
+            ),
+            Self::lane_speed_field(
+                sound,
+                ids,
+                number,
+                SLOWEST_LANE,
+                labels::MSG_SNAIL_SLOWEST_SPEED_LABEL,
+            ),
             Field::toggle(
                 ids.at(Write::Item(spec::LFOS, number, spec::ON)),
                 &named(labels::MSG_LFO_ON_LABEL, &[(fill::NUMBER, number.into())]),
                 flag(&sound.lfo_setting(number, spec::ON)),
             )
-            .with_shown_label(&named_in(labels::MSG_LFO_SHOWN_LABELS, labels::MSG_LFO_ON_LABEL)),
+            .with_shown_label(&named_in(
+                labels::MSG_LFO_SHOWN_LABELS,
+                labels::MSG_LFO_ON_LABEL,
+            )),
         ];
-        let mut column = TabColumn::new(Some(&named(labels::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())])), fields);
+        let mut column = TabColumn::new(
+            Some(&named(
+                labels::MSG_LFO_LABEL,
+                &[(fill::NUMBER, number.into())],
+            )),
+            fields,
+        );
         column.boxed = true;
         column
     }
@@ -1437,7 +1954,14 @@ impl InstrumentEditor {
                 )
                 .with_shown_label(&shown_label(labels::MSG_LFO_DIVISION_LABEL))
             } else {
-                Self::lfo_rate_field(ids, number, &speed, keyed, &lfo(number, spec::RATE_PERCENT), &text(&lfo(number, spec::RATIO)))
+                Self::lfo_rate_field(
+                    ids,
+                    number,
+                    &speed,
+                    keyed,
+                    &lfo(number, spec::RATE_PERCENT),
+                    &text(&lfo(number, spec::RATIO)),
+                )
             };
             let mut fields = vec![
                 Self::slot_type_field(sound, ids, number),
@@ -1471,11 +1995,18 @@ impl InstrumentEditor {
             fields.push(rate);
             if !synced && speed == lfo_speed::AUDIO_SPEED {
                 fields.push(
-                    Field::toggle(ids.at(Write::Item(spec::LFOS, number, spec::KEY)), &numbered(labels::MSG_LFO_KEY_LABEL), keyed)
-                        .with_shown_label(&shown_label(labels::MSG_LFO_KEY_LABEL)),
+                    Field::toggle(
+                        ids.at(Write::Item(spec::LFOS, number, spec::KEY)),
+                        &numbered(labels::MSG_LFO_KEY_LABEL),
+                        keyed,
+                    )
+                    .with_shown_label(&shown_label(labels::MSG_LFO_KEY_LABEL)),
                 );
             }
-            fields.push(Self::fade_in_field(ids, number, whole(&lfo(number, spec::FADE_IN))).with_shown_label(&shown_label(labels::MSG_LFO_FADE_IN_LABEL)));
+            fields.push(
+                Self::fade_in_field(ids, number, whole(&lfo(number, spec::FADE_IN)))
+                    .with_shown_label(&shown_label(labels::MSG_LFO_FADE_IN_LABEL)),
+            );
             fields.extend([chosen(
                 ids.at(Write::Item(spec::LFOS, number, spec::RESTART)),
                 &numbered(labels::MSG_LFO_RESTART_LABEL),
@@ -1506,7 +2037,10 @@ impl InstrumentEditor {
         let top = vec![Self::type_field(sound, spec::FILTER, ids)];
         let mut tab = Tab::new(
             labels::MSG_FILTER_TAB,
-            vec![TabColumn::new(None, Self::setting_fields(sound, spec::FILTER, ids))],
+            vec![TabColumn::new(
+                None,
+                Self::setting_fields(sound, spec::FILTER, ids),
+            )],
         );
         tab.top = top;
         tab.not_ready = not_ready;
@@ -1541,16 +2075,33 @@ impl InstrumentEditor {
     /// as wide as the FX blocks' other gauges so that two blocks fit side by side.
     fn shelf_field(id: usize, label: &str, decibels: i64) -> Field {
         let shown = |decibels: i64| {
-            let template = if decibels > 0 { marks::MSG_LIFT_DB_SHOWN } else { marks::MSG_DB_SHOWN };
+            let template = if decibels > 0 {
+                marks::MSG_LIFT_DB_SHOWN
+            } else {
+                marks::MSG_DB_SHOWN
+            };
             named(template, &[(fill::NUMBER, decibels.into())])
         };
-        let share = (decibels + MOST_BAX_DECIBELS) as f64 / (MOST_BAX_DECIBELS + MOST_BAX_DECIBELS) as f64;
+        let share =
+            (decibels + MOST_BAX_DECIBELS) as f64 / (MOST_BAX_DECIBELS + MOST_BAX_DECIBELS) as f64;
         let bar = gauge_bar(share, BLOCK_CELLS);
         let value = named(
             marks::MSG_SOUND_GAUGE,
-            &[(spec::GAUGE, bar.as_str().into()), (spec::VALUE, shown(decibels).as_str().into())],
+            &[
+                (spec::GAUGE, bar.as_str().into()),
+                (spec::VALUE, shown(decibels).as_str().into()),
+            ],
         );
-        Field::number(id, label, Some(decibels), Some(-MOST_BAX_DECIBELS), Some(MOST_BAX_DECIBELS), 0, Some(value)).with_clear(&shown(0))
+        Field::number(
+            id,
+            label,
+            Some(decibels),
+            Some(-MOST_BAX_DECIBELS),
+            Some(MOST_BAX_DECIBELS),
+            0,
+            Some(value),
+        )
+        .with_clear(&shown(0))
     }
 
     /// A MultiTap's fields after its effect: Sync, a row for each tap of its time and level, then Feedback and Tone.
@@ -1590,7 +2141,12 @@ impl InstrumentEditor {
             );
         }
         for (tap, names) in TAP_SETTINGS.iter().enumerate() {
-            let tapped = |label: &str| named(label, &[(fill::NUMBER, number.into()), (fill::TAP, (tap + 1).into())]);
+            let tapped = |label: &str| {
+                named(
+                    label,
+                    &[(fill::NUMBER, number.into()), (fill::TAP, (tap + 1).into())],
+                )
+            };
             let (on, division, ms, level) = *names;
             let switch = Field::toggle(
                 ids.at(Write::Item(spec::EFFECTS, number, on)),
@@ -1608,7 +2164,10 @@ impl InstrumentEditor {
                 )
             } else {
                 let milliseconds = whole(&effect(ms));
-                let shown = named(marks::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, milliseconds.into())]);
+                let shown = named(
+                    marks::MSG_MILLISECONDS_SHOWN,
+                    &[(fill::NUMBER, milliseconds.into())],
+                );
                 Field::number(
                     ids.at_gauge(Write::Item(spec::EFFECTS, number, ms), TIME_STRIDES),
                     &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
@@ -1621,10 +2180,16 @@ impl InstrumentEditor {
             };
             let percent = whole(&effect(level));
             let bar = gauge_bar(percent as f64 / MAX_PERCENT as f64, TAP_LEVEL_CELLS);
-            let value = named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, percent.into())]);
+            let value = named(
+                marks::MSG_SOUND_PERCENT_SHOWN,
+                &[(fill::NUMBER, percent.into())],
+            );
             let shown = named(
                 marks::MSG_NARROW_GAUGE,
-                &[(fill::GAUGE, bar.as_str().into()), (fill::VALUE, value.as_str().into())],
+                &[
+                    (fill::GAUGE, bar.as_str().into()),
+                    (fill::VALUE, value.as_str().into()),
+                ],
             );
             let loudness = Field::number(
                 ids.at(Write::Item(spec::EFFECTS, number, level)),
@@ -1636,11 +2201,18 @@ impl InstrumentEditor {
                 Some(shown),
             );
             let time = time.padded_to(if synced { DIVISION_WIDTH } else { TAP_MS_WIDTH });
-            let row_label = named(labels::MSG_TAP_SHOWN_LABEL, &[(fill::TAP, (tap + 1).into())]);
+            let row_label = named(
+                labels::MSG_TAP_SHOWN_LABEL,
+                &[(fill::TAP, (tap + 1).into())],
+            );
             fields.push(
-                Field::cells(ids.next(), &tapped(labels::MSG_EFFECT_TAP_LABEL), vec![switch, time, loudness])
-                    .stepped()
-                    .with_shown_label(&row_label),
+                Field::cells(
+                    ids.next(),
+                    &tapped(labels::MSG_EFFECT_TAP_LABEL),
+                    vec![switch, time, loudness],
+                )
+                .stepped()
+                .with_shown_label(&row_label),
             );
         }
         fields.push(
@@ -1667,7 +2239,10 @@ impl InstrumentEditor {
         );
         fields.push(
             gauge(
-                ids.at_gauge(Write::Item(spec::EFFECTS, number, spec::TONE), HERTZ_STRIDES),
+                ids.at_gauge(
+                    Write::Item(spec::EFFECTS, number, spec::TONE),
+                    HERTZ_STRIDES,
+                ),
                 &numbered(labels::MSG_EFFECT_TONE_LABEL),
                 whole(&effect(spec::TONE)),
                 (MIN_TAP_TONE, MAX_TAP_TONE),
@@ -1679,7 +2254,10 @@ impl InstrumentEditor {
         );
         fields.push(
             gauge(
-                ids.at_gauge(Write::Item(spec::EFFECTS, number, spec::LOW_CUT), HERTZ_STRIDES),
+                ids.at_gauge(
+                    Write::Item(spec::EFFECTS, number, spec::LOW_CUT),
+                    HERTZ_STRIDES,
+                ),
                 &numbered(labels::MSG_EFFECT_LOW_CUT_LABEL),
                 whole(&effect(spec::LOW_CUT)),
                 (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
@@ -1726,10 +2304,17 @@ impl InstrumentEditor {
                 if chosen_effect == MULTITAP {
                     fields.extend(Self::multitap_fields(sound, number, ids));
                 } else if chosen_effect == BAX {
-                    for (name, label) in [(spec::BASS, labels::MSG_EFFECT_BASS_LABEL), (spec::TREBLE, labels::MSG_EFFECT_TREBLE_LABEL)] {
+                    for (name, label) in [
+                        (spec::BASS, labels::MSG_EFFECT_BASS_LABEL),
+                        (spec::TREBLE, labels::MSG_EFFECT_TREBLE_LABEL),
+                    ] {
                         fields.push(
-                            Self::shelf_field(ids.at(Write::Item(spec::EFFECTS, number, name)), &numbered(label), whole(&effect(number, name)))
-                                .with_shown_label(&shown_label(label)),
+                            Self::shelf_field(
+                                ids.at(Write::Item(spec::EFFECTS, number, name)),
+                                &numbered(label),
+                                whole(&effect(number, name)),
+                            )
+                            .with_shown_label(&shown_label(label)),
                         );
                     }
                 } else if chosen_effect == BITCRUSH {
@@ -1755,8 +2340,10 @@ impl InstrumentEditor {
                         .with_shown_label(&shown_label(labels::MSG_EFFECT_DITHER_LABEL)),
                     );
                     let rate = whole(&effect(number, spec::RATE));
-                    let rates: Vec<String> = CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
-                    let rate_names: Vec<String> = CRUSH_RATES.iter().map(|rate| rate_shown(*rate)).collect();
+                    let rates: Vec<String> =
+                        CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
+                    let rate_names: Vec<String> =
+                        CRUSH_RATES.iter().map(|rate| rate_shown(*rate)).collect();
                     let rate_choices: Vec<&str> = rates.iter().map(String::as_str).collect();
                     fields.push(
                         chosen(
@@ -1770,7 +2357,11 @@ impl InstrumentEditor {
                     );
                 } else {
                     let curve = text(&effect(number, spec::CURVE));
-                    let curve = if CURVES.contains(&curve.as_str()) { curve } else { CURVES[0].to_string() };
+                    let curve = if CURVES.contains(&curve.as_str()) {
+                        curve
+                    } else {
+                        CURVES[0].to_string()
+                    };
                     fields.push(
                         chosen(
                             ids.at(Write::Item(spec::EFFECTS, number, spec::CURVE)),
@@ -1819,7 +2410,14 @@ impl InstrumentEditor {
     /// A Mod Matrix slot's Source or Via: the usual sources, then MIDI CC, whose number is set in the CC field beside it.
     /// An engine of one oscillator offers it as Osc 1, and Asheville each of its three by number; Per Note S&H, held for the
     /// whole note, is a source and never a Via.
-    fn source_field(id: usize, label: &str, current: &str, asheville: bool, via: bool, snails: &Snails) -> Field {
+    fn source_field(
+        id: usize,
+        label: &str,
+        current: &str,
+        asheville: bool,
+        via: bool,
+        snails: &Snails,
+    ) -> Field {
         let sources: Vec<&str> = MATRIX_SOURCES
             .iter()
             .copied()
@@ -1835,19 +2433,31 @@ impl InstrumentEditor {
             .collect();
         let mut choices: Vec<&str> = sources.clone();
         let mut names = names_in(labels::MSG_MATRIX_SOURCE_NAMES, &sources);
-        choices.push(if control_number(current).is_some() { current } else { MIDI_CC_CHOICE });
+        choices.push(if control_number(current).is_some() {
+            current
+        } else {
+            MIDI_CC_CHOICE
+        });
         names.push(labels::MSG_MIDI_CC_CHOICE.to_string());
         chosen(id, label, &choices, &names, current)
     }
 
     /// A Mod Matrix slot's Destination: every destination, each Modulators slot's offered as what it holds, and the
     /// oscillators' as the engine has them: each of Asheville's alone, the one oscillator of any other.
-    fn destination_field(id: usize, label: &str, current: &str, asheville: bool, snails: &Snails) -> Field {
+    fn destination_field(
+        id: usize,
+        label: &str,
+        current: &str,
+        asheville: bool,
+        snails: &Snails,
+    ) -> Field {
         let destinations: Vec<&str> = MATRIX_DESTINATIONS
             .iter()
             .copied()
             .filter(|destination| *destination == current || offered_by_slots(destination, snails))
-            .filter(|destination| *destination == current || offered_by_oscillators(destination, asheville))
+            .filter(|destination| {
+                *destination == current || offered_by_oscillators(destination, asheville)
+            })
             .collect();
         chosen(
             id,
@@ -1862,7 +2472,15 @@ impl InstrumentEditor {
     /// CC, or a dash where it reads anything else.
     fn control_beside(of: usize, id: usize, label: &str, current: &str) -> Beside {
         let field = control_number(current).map(|number| {
-            let mut field = Field::number(id, label, Some(number), Some(0), Some(HIGHEST_CC), DEFAULT_CC, None);
+            let mut field = Field::number(
+                id,
+                label,
+                Some(number),
+                Some(0),
+                Some(HIGHEST_CC),
+                DEFAULT_CC,
+                None,
+            );
             field.title = Some(messages::MSG_MIDI_CC_TITLE.to_string());
             field
         });
@@ -1878,14 +2496,20 @@ impl InstrumentEditor {
     fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
         let both_ways = polarity != UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
         let low = if both_ways { -amount } else { 0 };
-        named(marks::MSG_PERCENT_RANGE_SHOWN, &[(fill::LOW, low.into()), (fill::HIGH, amount.into())])
+        named(
+            marks::MSG_PERCENT_RANGE_SHOWN,
+            &[(fill::LOW, low.into()), (fill::HIGH, amount.into())],
+        )
     }
 
     fn matrix_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
-        let slot = |number: usize, name: &str| sound.item(spec::MATRIX, number, name, SLOT_DEFAULTS);
+        let slot =
+            |number: usize, name: &str| sound.item(spec::MATRIX, number, name, SLOT_DEFAULTS);
         let shown_label = |label: &str| named_in(labels::MSG_SLOT_SHOWN_LABELS, label);
         let asheville = sound.part_type(spec::OSCILLATORS) == ASHEVILLE;
-        let snails: Snails = std::array::from_fn(|place| text(&sound.lfo_setting(place + 1, spec::TYPE)) == SNAIL_TYPE);
+        let snails: Snails = std::array::from_fn(|place| {
+            text(&sound.lfo_setting(place + 1, spec::TYPE)) == SNAIL_TYPE
+        });
         let mut columns = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
@@ -1930,7 +2554,11 @@ impl InstrumentEditor {
                     &numbered(labels::MSG_SLOT_AMOUNT_LABEL),
                     amount,
                     (-MAX_MATRIX_AMOUNT, MAX_MATRIX_AMOUNT),
-                    &Self::amount_range(amount, &text(&slot(number, spec::SOURCE)), &text(&slot(number, spec::POLARITY))),
+                    &Self::amount_range(
+                        amount,
+                        &text(&slot(number, spec::SOURCE)),
+                        &text(&slot(number, spec::POLARITY)),
+                    ),
                 )
                 .with_shown_label(&shown_label(labels::MSG_SLOT_AMOUNT_LABEL)),
             ];
@@ -1963,7 +2591,10 @@ fn part_label(part: &str, setting: &str) -> String {
     named(
         labels::MSG_PART_SETTING_LABEL,
         &[
-            (fill::PART, named_in(labels::MSG_PART_NAMES, part).as_str().into()),
+            (
+                fill::PART,
+                named_in(labels::MSG_PART_NAMES, part).as_str().into(),
+            ),
             (fill::SETTING, setting.into()),
         ],
     )
@@ -1980,7 +2611,12 @@ fn rate_shown(rate: i64) -> String {
 impl Form for InstrumentEditor {
     /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
-        crate::screens::rename::ask_rename(app, Section::INSTRUMENTS, &self.name, messages::MSG_RENAME_INSTRUMENT_PROMPT);
+        crate::screens::rename::ask_rename(
+            app,
+            Section::INSTRUMENTS,
+            &self.name,
+            messages::MSG_RENAME_INSTRUMENT_PROMPT,
+        );
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
@@ -1989,7 +2625,11 @@ impl Form for InstrumentEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, llamatron_model::schema::generated::file_format::Section::INSTRUMENTS, &self.name)
+        crate::page::named_exists(
+            app,
+            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
+            &self.name,
+        )
     }
 
     fn name(&self) -> &'static str {
@@ -2003,7 +2643,10 @@ impl Form for InstrumentEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::INSTRUMENTS.to_string(),
-            named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
+            named(
+                labels::MSG_ITEM_CRUMB,
+                &[(fill::NAME, self.name.as_str().into())],
+            ),
         ]
     }
 
@@ -2011,7 +2654,10 @@ impl Form for InstrumentEditor {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::INSTRUMENTS).to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
-            &[(spec::WHAT, what.as_str().into()), (spec::NAME, self.name.as_str().into())],
+            &[
+                (spec::WHAT, what.as_str().into()),
+                (spec::NAME, self.name.as_str().into()),
+            ],
         ))
     }
 
@@ -2024,8 +2670,15 @@ impl Form for InstrumentEditor {
     }
 
     fn page_keys(&self, app: &App, _row: Option<&Field>) -> Vec<KeyItem> {
-        let listening = if self.is_listening(app) { &Keys::STOP_LISTENING } else { &Keys::LISTEN };
-        vec![KeyItem::of(&Keys::CLASS, &Keys::KEYSWITCH_MAP), KeyItem::of(&Keys::CLASS, listening)]
+        let listening = if self.is_listening(app) {
+            &Keys::STOP_LISTENING
+        } else {
+            &Keys::LISTEN
+        };
+        vec![
+            KeyItem::of(&Keys::CLASS, &Keys::KEYSWITCH_MAP),
+            KeyItem::of(&Keys::CLASS, listening),
+        ]
     }
 
     fn press_own(&mut self, app: &mut App, item: &KeyItem, _key: &str, _row: Option<&Field>) {
@@ -2037,10 +2690,14 @@ impl Form for InstrumentEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let Some(instrument) = self.instrument(app) else { return };
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
         let label_of = |nodes: &[Node]| {
             nodes.iter().find_map(|node| match node {
-                Node::Field(field) if field.id == id && field.is_button() => Some(field.label.trim().to_string()),
+                Node::Field(field) if field.id == id && field.is_button() => {
+                    Some(field.label.trim().to_string())
+                }
                 _ => None,
             })
         };
@@ -2049,21 +2706,25 @@ impl Form for InstrumentEditor {
             match label.as_deref() {
                 Some(labels::MSG_KEYSWITCH_MAP_LABEL) => return self.open_keyswitch_map(app),
                 Some(labels::MSG_PREVIEW_PATTERN_LABEL) => return self.open_preview(app),
-                Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => return self.listen_or_stop(app),
+                Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => {
+                    return self.listen_or_stop(app)
+                }
                 _ => {}
             }
         }
         let sound = Sound::of(instrument);
         let (nodes, ids) = self.built(app);
-        let Some((_, write, strides)) = ids.writes.iter().find(|(found, ..)| *found == id).copied() else {
+        let Some((_, write, strides)) = ids.writes.iter().find(|(found, ..)| *found == id).copied()
+        else {
             return;
         };
         let field = nodes.iter().find_map(|node| match node {
             Node::Field(field) => field.find(id).cloned(),
-            Node::TabBox(tab_box) => tab_box
-                .tabs
-                .iter()
-                .find_map(|tab| tab.every_field().into_iter().find_map(|field| field.find(id).cloned())),
+            Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
+                tab.every_field()
+                    .into_iter()
+                    .find_map(|field| field.find(id).cloned())
+            }),
         });
         // A gauge steps by a stride that grows with it, where [ and ] step a number.
         let edit = match (edit, field.as_ref().map(|field| &field.kind)) {
@@ -2077,7 +2738,11 @@ impl Form for InstrumentEditor {
                 }),
             ) if strides != STEPS_OF_ONE => {
                 let step = stride(strides, *current) * (number - current).signum();
-                Edit::Number(crate::forms::nodes::within(current + step, *lowest, *highest))
+                Edit::Number(crate::forms::nodes::within(
+                    current + step,
+                    *lowest,
+                    *highest,
+                ))
             }
             (edit, _) => edit,
         };
@@ -2095,13 +2760,22 @@ impl Form for InstrumentEditor {
         }
         // MIDI CC in a slot's Source or Via reads the CC its CC field beside names, 74 at first, stored as `cc74`.
         let controlled = match (write, &edit) {
-            (Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)), Edit::Choice(chosen)) if chosen == MIDI_CC_CHOICE => {
-                Some((number, name, DEFAULT_CC))
+            (
+                Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
+                Edit::Choice(chosen),
+            ) if chosen == MIDI_CC_CHOICE => Some((number, name, DEFAULT_CC)),
+            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
+                Some((number, spec::SOURCE, *control))
             }
-            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => Some((number, spec::SOURCE, *control)),
-            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => Some((number, spec::VIA, *control)),
-            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => Some((number, spec::SOURCE, DEFAULT_CC)),
-            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => Some((number, spec::VIA, DEFAULT_CC)),
+            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
+                Some((number, spec::VIA, *control))
+            }
+            (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
+                Some((number, spec::SOURCE, DEFAULT_CC))
+            }
+            (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
+                Some((number, spec::VIA, DEFAULT_CC))
+            }
             _ => None,
         };
         if let Some((number, name, control)) = controlled {
@@ -2109,7 +2783,9 @@ impl Form for InstrumentEditor {
             let name_of = self.name.clone();
             let changed = sound.with_item(spec::MATRIX, number, name, value);
             app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name_of) {
+                if let Some(Item::Instrument(instrument)) =
+                    setlist.get_item_mut(Section::INSTRUMENTS, &name_of)
+                {
                     instrument.set_written(InstrumentSetting::SOUND, Some(changed));
                 }
             });
@@ -2133,34 +2809,75 @@ impl Form for InstrumentEditor {
         let name = self.name.clone();
         let set = |app: &mut App, setting: &str, value: Option<Data>| {
             app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) = setlist.get_item_mut(Section::INSTRUMENTS, &name) {
+                if let Some(Item::Instrument(instrument)) =
+                    setlist.get_item_mut(Section::INSTRUMENTS, &name)
+                {
                     instrument.set_written(setting, value);
                 }
             });
         };
         let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
         match write {
-            Write::Setting(setting) if setting == InstrumentSetting::KEYSWITCH_LEAD => set(app, setting, value.filter(|value| value.as_whole() != Some(0))),
+            Write::Setting(setting) if setting == InstrumentSetting::KEYSWITCH_LEAD => set(
+                app,
+                setting,
+                value.filter(|value| value.as_whole() != Some(0)),
+            ),
             Write::Setting(setting) => set(app, setting, value),
             Write::EngineOf => {
-                let engine = value.as_ref().and_then(Data::as_str).unwrap_or(MIDI).to_string();
-                let device = instrument.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str).map(str::to_string);
+                let engine = value
+                    .as_ref()
+                    .and_then(Data::as_str)
+                    .unwrap_or(MIDI)
+                    .to_string();
+                let device = instrument
+                    .get_written(InstrumentSetting::DEVICE)
+                    .and_then(Data::as_str)
+                    .map(str::to_string);
                 self.choose_engine(app, device, &engine);
             }
             Write::Percussion => {
-                let on = value.as_ref().is_some_and(|value| *value == Data::Bool(true));
+                let on = value
+                    .as_ref()
+                    .is_some_and(|value| *value == Data::Bool(true));
                 self.change_percussion(app, &sound, on);
             }
             Write::GmSound => set(app, InstrumentSetting::GM_SOUND, value),
-            Write::Sound(name) => set(app, InstrumentSetting::SOUND, Some(sound.with_value(name, sound_value(value)))),
+            Write::Sound(name) => set(
+                app,
+                InstrumentSetting::SOUND,
+                Some(sound.with_value(name, sound_value(value))),
+            ),
             Write::PartType(part) => {
-                let kind = value.as_ref().and_then(Data::as_str).unwrap_or("").to_string();
-                set(app, InstrumentSetting::SOUND, Some(sound.with_part_type(part, &kind)));
+                let kind = value
+                    .as_ref()
+                    .and_then(Data::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                set(
+                    app,
+                    InstrumentSetting::SOUND,
+                    Some(sound.with_part_type(part, &kind)),
+                );
             }
-            Write::Part(part, name) => set(app, InstrumentSetting::SOUND, Some(sound.with_part_value(part, name, sound_value(value)))),
-            Write::Oscillator(number, name) => set(app, InstrumentSetting::SOUND, Some(sound.with_oscillator(number, name, sound_value(value)))),
-            Write::Knob(place) => set(app, InstrumentSetting::SOUND, Some(sound.with_knob(place, sound_value(value)))),
-            Write::Item(spec::EFFECTS, number, spec::MODE) if value.as_ref().and_then(Data::as_str) == Some(ANALOG) => {
+            Write::Part(part, name) => set(
+                app,
+                InstrumentSetting::SOUND,
+                Some(sound.with_part_value(part, name, sound_value(value))),
+            ),
+            Write::Oscillator(number, name) => set(
+                app,
+                InstrumentSetting::SOUND,
+                Some(sound.with_oscillator(number, name, sound_value(value))),
+            ),
+            Write::Knob(place) => set(
+                app,
+                InstrumentSetting::SOUND,
+                Some(sound.with_knob(place, sound_value(value))),
+            ),
+            Write::Item(spec::EFFECTS, number, spec::MODE)
+                if value.as_ref().and_then(Data::as_str) == Some(ANALOG) =>
+            {
                 set(
                     app,
                     InstrumentSetting::SOUND,
@@ -2170,10 +2887,16 @@ impl Form for InstrumentEditor {
             Write::Item(list, number, name) => {
                 // An effect's rate is a number of hertz, chosen as its text.
                 let value = match (name, value) {
-                    (spec::RATE, Some(Data::Text(text))) if list == spec::EFFECTS => text.parse::<i128>().ok().map(Data::Whole),
+                    (spec::RATE, Some(Data::Text(text))) if list == spec::EFFECTS => {
+                        text.parse::<i128>().ok().map(Data::Whole)
+                    }
                     (_, value) => value,
                 };
-                set(app, InstrumentSetting::SOUND, Some(sound.with_item(list, number, name, sound_value(value))));
+                set(
+                    app,
+                    InstrumentSetting::SOUND,
+                    Some(sound.with_item(list, number, name, sound_value(value))),
+                );
             }
         }
     }
@@ -2189,9 +2912,15 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
             let first = place as i64 * GM_FAMILY_SIZE + MIN_GM_SOUND;
             let sounds = (first..first + GM_FAMILY_SIZE)
                 .map(|sound| {
-                    let name = labels::MSG_GM_SOUNDS.get((sound - MIN_GM_SOUND) as usize).copied().unwrap_or("");
+                    let name = labels::MSG_GM_SOUNDS
+                        .get((sound - MIN_GM_SOUND) as usize)
+                        .copied()
+                        .unwrap_or("");
                     (
-                        named(labels::MSG_GM_SOUND_SHOWN, &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())]),
+                        named(
+                            labels::MSG_GM_SOUND_SHOWN,
+                            &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
+                        ),
                         sound as usize,
                     )
                 })
@@ -2205,12 +2934,18 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
 mod tests {
     use super::*;
     use llamatron_names::file_format::{
-        FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting, Section, SongSetting, TrackSetting,
+        FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
+        Section, SongSetting, TrackSetting,
     };
 
     /// A map of settings, built as data.
     fn map(pairs: &[(&str, Data)]) -> Data {
-        Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
+        Data::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (Data::text(key), value.clone()))
+                .collect(),
+        )
     }
 
     /// A sound of an engine with more of its settings.
@@ -2224,7 +2959,10 @@ mod tests {
     fn built_in_fish(sound: Data) -> Data {
         map(&[
             (FileLayout::NAME, Data::text(spec::FISH)),
-            (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
+            (
+                InstrumentSetting::KIND,
+                Data::text(InstrumentKind::BUILT_IN),
+            ),
             (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
             (InstrumentSetting::SOUND, sound),
         ])
@@ -2237,8 +2975,14 @@ mod tests {
 
     /// A built-in instrument on a ladder filter at a cutoff in hertz.
     fn ladder_at(cutoff: i64) -> Instrument {
-        let filter = map(&[(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(cutoff.into()))]);
-        instrument_of(built_in_fish(sound_of(spec::BASIC, &[(spec::FILTER, filter)])))
+        let filter = map(&[
+            (spec::TYPE, Data::text(spec::LADDER)),
+            (spec::CUTOFF, Data::Whole(cutoff.into())),
+        ]);
+        instrument_of(built_in_fish(sound_of(
+            spec::BASIC,
+            &[(spec::FILTER, filter)],
+        )))
     }
 
     /// The cutoff is a frequency, so its field shows hertz, never a percent.
@@ -2246,8 +2990,17 @@ mod tests {
     fn a_filter_cutoff_shows_in_hertz() {
         let cutoff = 1200;
         let sound = Sound::of(&ladder_at(cutoff));
-        let mut ids = Ids { last: 0, writes: Vec::new() };
-        let field = InstrumentEditor::setting_field(&sound, spec::FILTER, spec::LADDER, spec::CUTOFF, &mut ids);
+        let mut ids = Ids {
+            last: 0,
+            writes: Vec::new(),
+        };
+        let field = InstrumentEditor::setting_field(
+            &sound,
+            spec::FILTER,
+            spec::LADDER,
+            spec::CUTOFF,
+            &mut ids,
+        );
         let hertz = named(marks::MSG_HERTZ_SHOWN, &[(fill::NUMBER, cutoff.into())]);
         assert!(field.value().ends_with(&hertz), "{}", field.value());
     }
@@ -2257,13 +3010,29 @@ mod tests {
     fn a_midi_cc_source_shows_its_number_beside() {
         let control = 74;
         let source = format!("{CONTROL_PREFIX}{control}");
-        let field = InstrumentEditor::source_field(1, labels::MSG_SLOT_SOURCE_LABEL, &source, false, false, &NO_SNAILS);
+        let field = InstrumentEditor::source_field(
+            1,
+            labels::MSG_SLOT_SOURCE_LABEL,
+            &source,
+            false,
+            false,
+            &NO_SNAILS,
+        );
         assert_eq!(field.value(), labels::MSG_MIDI_CC_CHOICE);
         let (place, id) = (0, 2);
-        let beside = InstrumentEditor::control_beside(place, id, labels::MSG_SLOT_SOURCE_CC_LABEL, &source);
-        assert_eq!(beside.field.map(|field| field.value().to_string()), Some(control.to_string()));
+        let beside =
+            InstrumentEditor::control_beside(place, id, labels::MSG_SLOT_SOURCE_CC_LABEL, &source);
+        assert_eq!(
+            beside.field.map(|field| field.value().to_string()),
+            Some(control.to_string())
+        );
         let (source_place, cc_field) = (0, 2);
-        let other = InstrumentEditor::control_beside(source_place, cc_field, labels::MSG_SLOT_SOURCE_CC_LABEL, spec::LFO1);
+        let other = InstrumentEditor::control_beside(
+            source_place,
+            cc_field,
+            labels::MSG_SLOT_SOURCE_CC_LABEL,
+            spec::LFO1,
+        );
         assert!(other.field.is_none(), "no CC field beside an LFO");
     }
 
@@ -2271,9 +3040,15 @@ mod tests {
     #[test]
     fn the_filter_sharing_shows_only_with_more_than_one_voice() {
         let shows = |voices: i64| {
-            let instrument = instrument_of(built_in_fish(sound_of(spec::BASIC, &[(spec::VOICES, Data::Whole(voices.into()))])));
+            let instrument = instrument_of(built_in_fish(sound_of(
+                spec::BASIC,
+                &[(spec::VOICES, Data::Whole(voices.into()))],
+            )));
             let sound = Sound::of(&instrument);
-            let mut ids = Ids { last: 0, writes: Vec::new() };
+            let mut ids = Ids {
+                last: 0,
+                writes: Vec::new(),
+            };
             InstrumentEditor::voice_fields(&sound, &mut ids)
                 .iter()
                 .any(|field| field.label == labels::MSG_FILTER_SHARING_LABEL)
@@ -2290,8 +3065,14 @@ mod tests {
         let fields_of = |more: &[(&str, Data)]| {
             let mut effect = vec![(spec::EFFECT, Data::text(spec::MULTITAP))];
             effect.extend(more.iter().cloned());
-            let instrument = instrument_of(built_in_fish(sound_of(spec::BASIC, &[(spec::EFFECTS, Data::List(vec![map(&effect)]))])));
-            let mut ids = Ids { last: 0, writes: Vec::new() };
+            let instrument = instrument_of(built_in_fish(sound_of(
+                spec::BASIC,
+                &[(spec::EFFECTS, Data::List(vec![map(&effect)]))],
+            )));
+            let mut ids = Ids {
+                last: 0,
+                writes: Vec::new(),
+            };
             InstrumentEditor::effects_tab(&Sound::of(&instrument), false, &mut ids).columns[0]
                 .fields
                 .clone()
@@ -2299,31 +3080,47 @@ mod tests {
         let synced = fields_of(&[]);
         let (first_tap_level, mix_percent) = (70, 35);
         let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
-        let tapped = |label: &str, tap: usize| named(label, &[(fill::NUMBER, 1.into()), (fill::TAP, tap.into())]);
+        let tapped = |label: &str, tap: usize| {
+            named(label, &[(fill::NUMBER, 1.into()), (fill::TAP, tap.into())])
+        };
         let taps: Vec<&Field> = synced.iter().filter(|field| field.is_cells()).collect();
         let (tap_count, time_cell) = (4, 2);
         assert_eq!(taps.len(), tap_count);
-        let times: Vec<String> = taps.iter().map(|tap| tap.cells[1].value().trim_end().to_string()).collect();
+        let times: Vec<String> = taps
+            .iter()
+            .map(|tap| tap.cells[1].value().trim_end().to_string())
+            .collect();
         assert_eq!(times, ["1/8", "1/4", "1/4d", "1/2"]);
-        assert!(taps.iter().all(|tap| tap.cells[0].is_toggle() && tap.cells[0].value() == marks::MSG_TOGGLE_ON));
-        assert!(taps[0].cells[time_cell]
-            .value()
-            .ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, first_tap_level.into())])));
+        assert!(taps
+            .iter()
+            .all(|tap| tap.cells[0].is_toggle() && tap.cells[0].value() == marks::MSG_TOGGLE_ON));
+        assert!(taps[0].cells[time_cell].value().ends_with(&named(
+            marks::MSG_SOUND_PERCENT_SHOWN,
+            &[(fill::NUMBER, first_tap_level.into())]
+        )));
         assert_eq!(taps[0].label, tapped(labels::MSG_EFFECT_TAP_LABEL, 1));
         let mix = synced.last().expect("a Mix last");
         assert_eq!(mix.label, numbered(labels::MSG_EFFECT_MIX_LABEL));
         assert!(
-            mix.value()
-                .ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, mix_percent.into())])),
+            mix.value().ends_with(&named(
+                marks::MSG_SOUND_PERCENT_SHOWN,
+                &[(fill::NUMBER, mix_percent.into())]
+            )),
             "{}",
             mix.value()
         );
         let free = fields_of(&[(spec::SYNC, Data::Bool(false))]);
         let first_tap_milliseconds = 250;
-        let first = free.iter().find(|field| field.is_cells()).expect("a tap row");
+        let first = free
+            .iter()
+            .find(|field| field.is_cells())
+            .expect("a tap row");
         assert_eq!(
             first.cells[1].value().trim_end(),
-            named(marks::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, first_tap_milliseconds.into())])
+            named(
+                marks::MSG_MILLISECONDS_SHOWN,
+                &[(fill::NUMBER, first_tap_milliseconds.into())]
+            )
         );
         let second_off = fields_of(&[(spec::TAP2_ON, Data::Bool(false))]);
         let switches: Vec<bool> = second_off
@@ -2343,7 +3140,10 @@ mod tests {
             map(&pairs)
         };
         let track = if played {
-            named_map(spec::BASS, &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))])
+            named_map(
+                spec::BASS,
+                &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))],
+            )
         } else {
             named_map(spec::BASS, &[])
         };
@@ -2352,7 +3152,10 @@ mod tests {
                 Section::SCALES,
                 Data::List(vec![named_map(
                     scale,
-                    &[(ScaleSetting::ROOT, Data::text(root)), (ScaleSetting::TYPE, Data::text(ScaleKind::MAJOR))],
+                    &[
+                        (ScaleSetting::ROOT, Data::text(root)),
+                        (ScaleSetting::TYPE, Data::text(ScaleKind::MAJOR)),
+                    ],
                 )]),
             ),
             (Section::INSTRUMENTS, Data::List(vec![instrument])),
@@ -2363,12 +3166,16 @@ mod tests {
                     &[
                         (SongSetting::SCALE, Data::text(scale)),
                         (Section::TRACKS, Data::List(vec![track])),
-                        (Section::SCENES, Data::List(vec![named_map(words::ONE, &[])])),
+                        (
+                            Section::SCENES,
+                            Data::List(vec![named_map(words::ONE, &[])]),
+                        ),
                     ],
                 )]),
             ),
         ]);
-        let setlist = llamatron_model::objects::setlist::Setlist::read_data(set).expect("the scenario's set is valid");
+        let setlist = llamatron_model::objects::setlist::Setlist::read_data(set)
+            .expect("the scenario's set is valid");
         App::new(crate::document::Document::new(setlist, None))
     }
 
@@ -2381,7 +3188,9 @@ mod tests {
 
     /// The tabs of the Instrument page of fish, by their labels, and the Engine tab's fields under its Engine and Percussion.
     fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
-        let editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let (nodes, _) = editor.built(app);
         let tabs = nodes
             .iter()
@@ -2415,21 +3224,38 @@ mod tests {
         assert_eq!(tabs, [labels::MSG_ENGINE_TAB]);
         assert_eq!(
             labels_of(&fields),
-            [labels::MSG_GM_SOUND_LABEL, labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL]
+            [
+                labels::MSG_GM_SOUND_LABEL,
+                labels::MSG_PAN_LABEL,
+                labels::MSG_CHANNEL_LABEL
+            ]
         );
-        let center = named(marks::MSG_PAN_CENTER_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
-        assert!(fields[1].value().ends_with(&center), "{}", fields[1].value());
+        let center = named(
+            marks::MSG_PAN_CENTER_SHOWN,
+            &[(fill::NUMBER, DEFAULT_PAN.into())],
+        );
+        assert!(
+            fields[1].value().ends_with(&center),
+            "{}",
+            fields[1].value()
+        );
         let channel_place = 2;
         assert_eq!(fields[channel_place].value(), marks::MSG_AUTO_CHANNEL_SHOWN);
         let drums = engine_app(
             fish(&[
                 (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-                (InstrumentSetting::ROLE, Data::text(InstrumentRole::PERCUSSION)),
+                (
+                    InstrumentSetting::ROLE,
+                    Data::text(InstrumentRole::PERCUSSION),
+                ),
             ]),
             false,
         );
         let (_, fields) = engine_tabs(&drums);
-        assert_eq!(labels_of(&fields), [labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL]);
+        assert_eq!(
+            labels_of(&fields),
+            [labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL]
+        );
         assert_eq!(fields[1].value(), marks::MSG_DRUM_CHANNEL_SHOWN);
         let outside_channel = 3;
         let outside = engine_app(
@@ -2449,10 +3275,16 @@ mod tests {
         assert_eq!(labels_of(&fields), expected);
         let synth = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[])), false);
         let (tabs, fields) = engine_tabs(&synth);
-        assert_eq!(tabs.first().map(String::as_str), Some(labels::MSG_ENGINE_TAB));
+        assert_eq!(
+            tabs.first().map(String::as_str),
+            Some(labels::MSG_ENGINE_TAB)
+        );
         assert!(tabs.iter().any(|tab| tab == labels::MSG_OSCILLATORS_TAB));
         assert!(labels_of(&fields).contains(&labels::MSG_VOICES_LABEL));
-        let off = engine_app(fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]), false);
+        let off = engine_app(
+            fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]),
+            false,
+        );
         let (tabs, fields) = engine_tabs(&off);
         assert_eq!(tabs, [labels::MSG_ENGINE_TAB]);
         assert!(fields.is_empty());
@@ -2460,7 +3292,9 @@ mod tests {
 
     /// The id of one of the editor's fields by what it writes.
     fn id_of(app: &App, write: Write) -> usize {
-        let editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         editor
             .built(app)
             .1
@@ -2476,24 +3310,43 @@ mod tests {
     #[test]
     fn choosing_an_engine_sets_kind_and_device() {
         let outside_device = "a synthesizer";
-        let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]), false);
-        let instrument_of = |app: &App| match app.document.get_setlist().get_item(Section::INSTRUMENTS, spec::FISH) {
+        let mut app = engine_app(
+            fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]),
+            false,
+        );
+        let instrument_of = |app: &App| match app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, spec::FISH)
+        {
             Some(Item::Instrument(instrument)) => instrument.clone(),
             _ => panic!("the instrument"),
         };
-        let mut editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let mut editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let engine = id_of(&app, Write::EngineOf);
         editor.apply(&mut app, engine, Edit::Choice(FLUIDSYNTH.to_string()));
-        assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), FLUIDSYNTH);
+        assert_eq!(
+            InstrumentEditor::engine_of(&instrument_of(&app)),
+            FLUIDSYNTH
+        );
         editor.apply(&mut app, engine, Edit::Choice(LLAMASYNTH.to_string()));
-        assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), LLAMASYNTH);
+        assert_eq!(
+            InstrumentEditor::engine_of(&instrument_of(&app)),
+            LLAMASYNTH
+        );
         editor.apply(&mut app, engine, Edit::Choice(OFF.to_string()));
         assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), OFF);
         editor.apply(&mut app, engine, Edit::Choice(MIDI.to_string()));
         let held = instrument_of(&app);
         assert_eq!(InstrumentEditor::engine_of(&held), MIDI);
         // Leaving FluidSynth for an outside device leaves no device chosen, rather than FluidSynth's.
-        assert_eq!(held.get_written(InstrumentSetting::DEVICE).and_then(Data::as_str), None);
+        assert_eq!(
+            held.get_written(InstrumentSetting::DEVICE)
+                .and_then(Data::as_str),
+            None
+        );
     }
 
     /// Choosing Analog for MultiTap's Mode sets the analog starting point, a dotted echo with the second tap off fed back
@@ -2501,11 +3354,23 @@ mod tests {
     #[test]
     fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         let multitap = map(&[(spec::EFFECT, Data::text(spec::MULTITAP))]);
-        let mut app = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[(spec::EFFECTS, Data::List(vec![multitap]))])), false);
-        let mut editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let mut app = engine_app(
+            built_in_fish(sound_of(
+                spec::ASHEVILLE,
+                &[(spec::EFFECTS, Data::List(vec![multitap]))],
+            )),
+            false,
+        );
+        let mut editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let mode = id_of(&app, Write::Item(spec::EFFECTS, 1, spec::MODE));
         editor.apply(&mut app, mode, Edit::Choice(ANALOG.to_string()));
-        let instrument = match app.document.get_setlist().get_item(Section::INSTRUMENTS, spec::FISH) {
+        let instrument = match app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, spec::FISH)
+        {
             Some(Item::Instrument(instrument)) => instrument.clone(),
             _ => panic!("the instrument"),
         };
@@ -2513,8 +3378,13 @@ mod tests {
         for (name, value) in analog_starting_point() {
             assert_eq!(sound.effect_setting(1, name), value, "{name}");
         }
-        let mut ids = Ids { last: 0, writes: Vec::new() };
-        let fields = InstrumentEditor::effects_tab(&sound, false, &mut ids).columns[0].fields.clone();
+        let mut ids = Ids {
+            last: 0,
+            writes: Vec::new(),
+        };
+        let fields = InstrumentEditor::effects_tab(&sound, false, &mut ids).columns[0]
+            .fields
+            .clone();
         let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
         let shown = labels_of(&fields);
         for (_, label) in ANALOG_SETTINGS {
@@ -2531,7 +3401,9 @@ mod tests {
         use crate::keys::first_key;
         let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
         let mut played = engine_app(synth.clone(), true);
-        let mut editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let mut editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let toggle = id_of(&played, Write::Percussion);
         editor.apply(&mut played, toggle, Edit::Toggle(true));
         let refused = named(
@@ -2545,16 +3417,28 @@ mod tests {
         assert_eq!(played.status.text(), refused);
         let unused = engine_app(synth, false);
         let mut tracker = crate::app::Tracker::new(unused.document);
-        let mut editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let mut editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         editor.apply(&mut tracker.app, toggle, Edit::Toggle(true));
         tracker.settle();
         assert_eq!(tracker.top().name(), "ConfirmDialog");
         tracker.press(first_key(&ConfirmKeys::SELECT));
         tracker.press(first_key(&ConfirmKeys::ANSWER));
-        let Some(Item::Instrument(changed)) = tracker.app.document.get_setlist().get_item(Section::INSTRUMENTS, spec::FISH) else {
+        let Some(Item::Instrument(changed)) = tracker
+            .app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, spec::FISH)
+        else {
             panic!("the instrument")
         };
-        assert_eq!(changed.get_written(InstrumentSetting::ROLE).and_then(Data::as_str), Some(PERCUSSION));
+        assert_eq!(
+            changed
+                .get_written(InstrumentSetting::ROLE)
+                .and_then(Data::as_str),
+            Some(PERCUSSION)
+        );
         assert_eq!(Sound::of(changed).part_type(spec::OSCILLATORS), spec::DRUM);
     }
 
@@ -2563,12 +3447,23 @@ mod tests {
     #[test]
     fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
         let fields_of = |lfo: &[(&str, Data)]| {
-            let instrument = instrument_of(built_in_fish(sound_of(spec::BASIC, &[(spec::LFOS, Data::List(vec![map(lfo)]))])));
-            let mut ids = Ids { last: 0, writes: Vec::new() };
+            let instrument = instrument_of(built_in_fish(sound_of(
+                spec::BASIC,
+                &[(spec::LFOS, Data::List(vec![map(lfo)]))],
+            )));
+            let mut ids = Ids {
+                last: 0,
+                writes: Vec::new(),
+            };
             let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), false, &mut ids);
             tab.columns[0].fields.clone()
         };
-        let labelled = |fields: &[Field], label: &str| fields.iter().find(|field| field.label == named(label, &[(fill::NUMBER, 1.into())])).cloned();
+        let labelled = |fields: &[Field], label: &str| {
+            fields
+                .iter()
+                .find(|field| field.label == named(label, &[(fill::NUMBER, 1.into())]))
+                .cloned()
+        };
         let percent: i64 = 74;
         let medium = fields_of(&[
             (spec::ON, Data::Bool(true)),
@@ -2580,11 +3475,19 @@ mod tests {
             marks::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
-                (fill::HERTZ, hertz_shown(lfo_speed::hertz(spec::MEDIUM, percent as f64)).as_str().into()),
+                (
+                    fill::HERTZ,
+                    hertz_shown(lfo_speed::hertz(spec::MEDIUM, percent as f64))
+                        .as_str()
+                        .into(),
+                ),
             ],
         );
         assert!(rate.value().ends_with(&shown), "{}", rate.value());
-        assert!(labelled(&medium, labels::MSG_LFO_KEY_LABEL).is_none(), "no Key below Very High");
+        assert!(
+            labelled(&medium, labels::MSG_LFO_KEY_LABEL).is_none(),
+            "no Key below Very High"
+        );
         let twice = "2:1";
         let keyed = fields_of(&[
             (spec::ON, Data::Bool(true)),
@@ -2593,7 +3496,8 @@ mod tests {
             (spec::RATIO, Data::text(twice)),
         ]);
         assert!(labelled(&keyed, labels::MSG_LFO_KEY_LABEL).is_some());
-        let ratio = labelled(&keyed, labels::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
+        let ratio =
+            labelled(&keyed, labels::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
         assert_eq!(ratio.value(), twice);
     }
 
@@ -2601,8 +3505,14 @@ mod tests {
     #[test]
     fn filter_and_envelope_types_are_listed_by_name() {
         for part in [FILTER_PART, ENVELOPE_PARTS[0]] {
-            let names: Vec<String> = listed_types(part).into_iter().map(|(_, name)| name).collect();
-            let named: Vec<&String> = names.iter().filter(|name| !name.starts_with(NOT_A_NAME)).collect();
+            let names: Vec<String> = listed_types(part)
+                .into_iter()
+                .map(|(_, name)| name)
+                .collect();
+            let named: Vec<&String> = names
+                .iter()
+                .filter(|name| !name.starts_with(NOT_A_NAME))
+                .collect();
             let mut sorted = named.clone();
             sorted.sort_by_key(|name| name.to_lowercase());
             assert_eq!(named, sorted, "{part}");
@@ -2618,12 +3528,22 @@ mod tests {
     fn no_field_shows_an_unfilled_placeholder() {
         let unfilled = '{';
         // Every engine and every effect, walked from their lists, so that one added later is held too.
-        let engines = ENGINES_OF_ROLE.iter().flat_map(|(_, engines)| engines.iter().copied());
+        let engines = ENGINES_OF_ROLE
+            .iter()
+            .flat_map(|(_, engines)| engines.iter().copied());
         for engine in engines {
-            for effect in llamatron_backend::effects::REGISTRY.iter().map(|entry| entry.name) {
+            for effect in llamatron_backend::effects::REGISTRY
+                .iter()
+                .map(|entry| entry.name)
+            {
                 let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
-                let app = engine_app(built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])), true);
-                let editor = InstrumentEditor { name: spec::FISH.to_string() };
+                let app = engine_app(
+                    built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])),
+                    true,
+                );
+                let editor = InstrumentEditor {
+                    name: spec::FISH.to_string(),
+                };
                 let (nodes, _) = editor.built(&app);
                 let tab_box = nodes
                     .iter()
@@ -2636,7 +3556,11 @@ mod tests {
                     for field in tab.columns.iter().flat_map(|column| column.fields.iter()) {
                         let drawn = [field.drawn_label(true), field.value().to_string()];
                         for text in drawn {
-                            assert!(!text.contains(unfilled), "{engine} with {effect}, {}: {text}", tab.label);
+                            assert!(
+                                !text.contains(unfilled),
+                                "{engine} with {effect}, {}: {text}",
+                                tab.label
+                            );
                         }
                     }
                 }
@@ -2648,7 +3572,9 @@ mod tests {
     #[test]
     fn basics_tab_shows_its_one_oscillator_alone() {
         let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), true);
-        let editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let (nodes, _) = editor.built(&app);
         let tab_box = nodes
             .iter()
@@ -2662,7 +3588,11 @@ mod tests {
             .iter()
             .find(|tab| tab.label == labels::MSG_OSCILLATORS_TAB)
             .expect("the Oscillators tab");
-        let headings: Vec<Option<String>> = oscillators.columns.iter().map(|column| column.heading.clone()).collect();
+        let headings: Vec<Option<String>> = oscillators
+            .columns
+            .iter()
+            .map(|column| column.heading.clone())
+            .collect();
         let first = named(labels::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, 1.into())]);
         assert_eq!(headings, [Some(first)]);
     }
@@ -2672,14 +3602,25 @@ mod tests {
     #[test]
     fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         let names = |asheville: bool| -> Vec<String> {
-            match InstrumentEditor::destination_field(1, labels::MSG_SLOT_DESTINATION_LABEL, spec::NONE, asheville, &NO_SNAILS).kind {
+            match InstrumentEditor::destination_field(
+                1,
+                labels::MSG_SLOT_DESTINATION_LABEL,
+                spec::NONE,
+                asheville,
+                &NO_SNAILS,
+            )
+            .kind
+            {
                 FieldKind::Choice { names, .. } => names.unwrap_or_default(),
                 _ => Vec::new(),
             }
         };
         let shown = |key: &str| named_in(labels::MSG_MATRIX_DESTINATION_NAMES, key);
         let (asheville, one) = (names(true), names(false));
-        assert!(asheville.contains(&shown(spec::OSC2_PITCH)) && !asheville.contains(&shown(spec::PITCH)));
+        assert!(
+            asheville.contains(&shown(spec::OSC2_PITCH))
+                && !asheville.contains(&shown(spec::PITCH))
+        );
         assert!(one.contains(&shown(spec::PITCH)) && !one.contains(&shown(spec::OSC2_PITCH)));
         assert!(asheville.contains(&shown(spec::CUTOFF)) && one.contains(&shown(spec::CUTOFF)));
     }
@@ -2712,12 +3653,41 @@ mod tests {
                 false,
                 &snails,
             ));
-            let has = |list: &[String], key: &str, pairs: &[(&str, &str)]| list.contains(&name(pairs, key));
-            assert_eq!(has(&sources, spec::LFO1_SLOWEST_Z, labels::MSG_MATRIX_SOURCE_NAMES), holds_snail);
-            assert_eq!(has(&sources, spec::LFO1, labels::MSG_MATRIX_SOURCE_NAMES), !holds_snail);
-            assert_eq!(has(&destinations, spec::LFO1_SLOWER, labels::MSG_MATRIX_DESTINATION_NAMES), holds_snail);
-            assert_eq!(has(&destinations, spec::LFO1_RATE, labels::MSG_MATRIX_DESTINATION_NAMES), !holds_snail);
-            assert!(has(&sources, spec::LFO2, labels::MSG_MATRIX_SOURCE_NAMES), "Mod 2 holds an LFO either way");
+            let has = |list: &[String], key: &str, pairs: &[(&str, &str)]| {
+                list.contains(&name(pairs, key))
+            };
+            assert_eq!(
+                has(
+                    &sources,
+                    spec::LFO1_SLOWEST_Z,
+                    labels::MSG_MATRIX_SOURCE_NAMES
+                ),
+                holds_snail
+            );
+            assert_eq!(
+                has(&sources, spec::LFO1, labels::MSG_MATRIX_SOURCE_NAMES),
+                !holds_snail
+            );
+            assert_eq!(
+                has(
+                    &destinations,
+                    spec::LFO1_SLOWER,
+                    labels::MSG_MATRIX_DESTINATION_NAMES
+                ),
+                holds_snail
+            );
+            assert_eq!(
+                has(
+                    &destinations,
+                    spec::LFO1_RATE,
+                    labels::MSG_MATRIX_DESTINATION_NAMES
+                ),
+                !holds_snail
+            );
+            assert!(
+                has(&sources, spec::LFO2, labels::MSG_MATRIX_SOURCE_NAMES),
+                "Mod 2 holds an LFO either way"
+            );
         }
     }
 
@@ -2726,7 +3696,14 @@ mod tests {
     #[test]
     fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         let names_of = |asheville: bool, via: bool| -> Vec<String> {
-            let field = InstrumentEditor::source_field(1, labels::MSG_SLOT_SOURCE_LABEL, spec::NONE, asheville, via, &NO_SNAILS);
+            let field = InstrumentEditor::source_field(
+                1,
+                labels::MSG_SLOT_SOURCE_LABEL,
+                spec::NONE,
+                asheville,
+                via,
+                &NO_SNAILS,
+            );
             match field.kind {
                 FieldKind::Choice { names, .. } => names.unwrap_or_default(),
                 _ => Vec::new(),
@@ -2735,12 +3712,23 @@ mod tests {
         let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, ONE_OSCILLATOR_SOURCE);
         let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
         let one = names_of(false, false);
-        assert_eq!(one.iter().filter(|name| **name == first).count(), 1, "{one:?}");
+        assert_eq!(
+            one.iter().filter(|name| **name == first).count(),
+            1,
+            "{one:?}"
+        );
         let three = names_of(true, false);
         for source in ASHEVILLE_SOURCES {
-            assert!(three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)), "{three:?}");
+            assert!(
+                three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)),
+                "{three:?}"
+            );
         }
-        assert_eq!(three.iter().filter(|name| **name == first).count(), 1, "Osc 1 once on Asheville: {three:?}");
+        assert_eq!(
+            three.iter().filter(|name| **name == first).count(),
+            1,
+            "Osc 1 once on Asheville: {three:?}"
+        );
         assert!(one.contains(&per_note) && !names_of(false, true).contains(&per_note));
     }
 
@@ -2748,7 +3736,9 @@ mod tests {
     #[test]
     fn each_matrix_slot_is_headed_by_its_number() {
         let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), true);
-        let editor = InstrumentEditor { name: spec::FISH.to_string() };
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
         let (nodes, _) = editor.built(&app);
         let tab_box = nodes
             .iter()
@@ -2757,10 +3747,23 @@ mod tests {
                 _ => None,
             })
             .expect("a tab box");
-        let matrix = tab_box.tabs.iter().find(|tab| tab.label == labels::MSG_MATRIX_TAB).expect("the Mod Matrix tab");
-        let headings: Vec<Option<String>> = matrix.columns.iter().map(|column| column.heading.clone()).collect();
+        let matrix = tab_box
+            .tabs
+            .iter()
+            .find(|tab| tab.label == labels::MSG_MATRIX_TAB)
+            .expect("the Mod Matrix tab");
+        let headings: Vec<Option<String>> = matrix
+            .columns
+            .iter()
+            .map(|column| column.heading.clone())
+            .collect();
         let wanted: Vec<Option<String>> = (1..=MATRIX_SLOTS as usize)
-            .map(|number| Some(named(labels::MSG_SLOT_HEADING, &[(fill::NUMBER, number.into())])))
+            .map(|number| {
+                Some(named(
+                    labels::MSG_SLOT_HEADING,
+                    &[(fill::NUMBER, number.into())],
+                ))
+            })
             .collect();
         assert_eq!(headings, wanted);
     }

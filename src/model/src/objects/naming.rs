@@ -23,18 +23,30 @@ fn is_separator(character: char) -> bool {
 /// ends in no number, as the Python's TRAILING_NUMBER pattern splits it.
 pub fn split_trailing_number(name: &str) -> Option<(String, String, i64)> {
     let characters: Vec<char> = name.chars().collect();
-    let digits = characters.iter().rev().take_while(|character| character.is_ascii_digit()).count();
+    let digits = characters
+        .iter()
+        .rev()
+        .take_while(|character| character.is_ascii_digit())
+        .count();
     if digits == 0 || digits == characters.len() {
         return None;
     }
     let prefix = &characters[..characters.len() - digits];
-    let number: i64 = characters[prefix.len()..].iter().collect::<String>().parse().ok()?;
+    let number: i64 = characters[prefix.len()..]
+        .iter()
+        .collect::<String>()
+        .parse()
+        .ok()?;
     // The base is as short as it can be, at least a letter: then the joint is every separator after it, or nothing where the
     // base ends in a character that is neither a digit nor a separator.
     for length in 1..=prefix.len() {
         let rest = &prefix[length..];
         if !rest.is_empty() && rest.iter().all(|character| is_separator(*character)) {
-            return Some((prefix[..length].iter().collect(), rest.iter().collect(), number));
+            return Some((
+                prefix[..length].iter().collect(),
+                rest.iter().collect(),
+                number,
+            ));
         }
         if rest.is_empty() {
             let last = prefix[length - 1];
@@ -68,7 +80,11 @@ pub fn unique_name<S: AsRef<str>>(base: &str, taken: &[S]) -> String {
 pub fn copy_name<S: AsRef<str>>(name: &str, taken: &[S]) -> String {
     let (base, joint, number) = match split_trailing_number(name) {
         Some((base, joint, number)) => (base, joint, number),
-        None => (name.to_string(), names::MSG_NUMBER_JOINT.to_string(), FIRST_COPY_NUMBER - 1),
+        None => (
+            name.to_string(),
+            names::MSG_NUMBER_JOINT.to_string(),
+            FIRST_COPY_NUMBER - 1,
+        ),
     };
     let mut number = FIRST_COPY_NUMBER.max(number + 1);
     while is_taken(&format!("{base}{joint}{number}"), taken) {
@@ -98,7 +114,13 @@ fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> Str
             }
         }
     }
-    named(template, &[(fill::BASE, word.into()), (fill::NUMBER, (highest + 1).into())])
+    named(
+        template,
+        &[
+            (fill::BASE, word.into()),
+            (fill::NUMBER, (highest + 1).into()),
+        ],
+    )
 }
 
 /// What names sort by everywhere: the words ignoring capitals, then the number a name ends in read as a number.
@@ -116,13 +138,31 @@ mod tests {
     #[test]
     fn names_count_up_keeping_their_joiner() {
         let second = 2;
-        assert_eq!(split_trailing_number("bass-2"), Some((file_format::Row::BASS.into(), "-".into(), second)));
-        assert_eq!(split_trailing_number(words::NAME1), Some((file_format::FileLayout::NAME.into(), "".into(), 1)));
-        assert_eq!(split_trailing_number("bass 2"), Some((file_format::Row::BASS.into(), " ".into(), second)));
+        assert_eq!(
+            split_trailing_number("bass-2"),
+            Some((file_format::Row::BASS.into(), "-".into(), second))
+        );
+        assert_eq!(
+            split_trailing_number(words::NAME1),
+            Some((file_format::FileLayout::NAME.into(), "".into(), 1))
+        );
+        assert_eq!(
+            split_trailing_number("bass 2"),
+            Some((file_format::Row::BASS.into(), " ".into(), second))
+        );
         assert_eq!(split_trailing_number("12"), None);
-        assert_eq!(split_trailing_number("a1-2"), Some((words::A1.into(), "-".into(), second)));
+        assert_eq!(
+            split_trailing_number("a1-2"),
+            Some((words::A1.into(), "-".into(), second))
+        );
         assert_eq!(unique_name(words::FOO, &[words::FOO]), "foo-2");
         assert_eq!(unique_name("bass-2", &["Bass-2", "bass-3"]), "bass-4");
-        assert_eq!(new_name(file_format::ClipSlotSetting::PATTERN, &["pattern-3", "other-9"]), "pattern-4");
+        assert_eq!(
+            new_name(
+                file_format::ClipSlotSetting::PATTERN,
+                &["pattern-3", "other-9"]
+            ),
+            "pattern-4"
+        );
     }
 }

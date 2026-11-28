@@ -80,7 +80,10 @@ impl Statement {
         let operator = parts.get(1).copied().flatten()?.python_str();
         let present = |place: usize| parts.get(place).copied().flatten();
         let statement = if PARITY.contains(&operator.as_str()) {
-            if present(VALUE_PLACE).is_some() || present(COMPARISON_PLACE).is_some() || present(AGAINST_PLACE).is_some() {
+            if present(VALUE_PLACE).is_some()
+                || present(COMPARISON_PLACE).is_some()
+                || present(AGAINST_PLACE).is_some()
+            {
                 return None;
             }
             Statement {
@@ -135,7 +138,8 @@ impl Statement {
     pub fn is_true(&self, values: &Values) -> bool {
         let held = values[self.register];
         if PARITY.contains(&self.operator.as_str()) {
-            return (held.rem_euclid(PARITY_DIVISOR) != 0) == (self.operator == file_format::Operator::ODD);
+            return (held.rem_euclid(PARITY_DIVISOR) != 0)
+                == (self.operator == file_format::Operator::ODD);
         }
         let value = Statement::number(&self.value, values);
         if COMPARING.contains(&self.operator.as_str()) {
@@ -151,7 +155,11 @@ impl Statement {
             "%" => python_mod(held, value),
             _ => floor_divided(held, value),
         };
-        compared(self.comparison.as_deref().unwrap_or("="), worked, Statement::number(&self.against, values))
+        compared(
+            self.comparison.as_deref().unwrap_or("="),
+            worked,
+            Statement::number(&self.against, values),
+        )
     }
 
     /// The draws the statement reads, by their places, in the draws' order.

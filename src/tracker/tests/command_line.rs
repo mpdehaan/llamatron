@@ -31,11 +31,21 @@ fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
     let song_in_capitals = "SCALE";
     let run = Command::new(env!("CARGO_BIN_EXE_llamatron"))
         .arg(scale_set())
-        .args(["--to", file_format::InstrumentKind::MIDI, "--song", song_in_capitals, "--out"])
+        .args([
+            "--to",
+            file_format::InstrumentKind::MIDI,
+            "--song",
+            song_in_capitals,
+            "--out",
+        ])
         .arg(&folder)
         .output()
         .expect("llamatron runs");
-    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
     let written: Vec<PathBuf> = std::fs::read_dir(&folder)
         .expect("the folder was made")
         .map(|entry| entry.expect("an entry").path())
@@ -45,8 +55,14 @@ fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
 
 /// What the program says on its error stream for some arguments, and whether it succeeded.
 fn ran(arguments: &[&str]) -> (bool, String) {
-    let run = Command::new(env!("CARGO_BIN_EXE_llamatron")).args(arguments).output().expect("llamatron runs");
-    (run.status.success(), String::from_utf8_lossy(&run.stderr).to_string())
+    let run = Command::new(env!("CARGO_BIN_EXE_llamatron"))
+        .args(arguments)
+        .output()
+        .expect("llamatron runs");
+    (
+        run.status.success(),
+        String::from_utf8_lossy(&run.stderr).to_string(),
+    )
 }
 
 /// A visualizer the program has no mode for is refused, naming the modes it has; a launch option with --to is refused.
@@ -76,11 +92,18 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
         .arg(&folder)
         .output()
         .expect("llamatron runs");
-    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
     let file = std::fs::read_dir(&folder)
         .expect("the folder was made")
         .map(|entry| entry.expect("an entry").path())
-        .find(|path| path.extension().is_some_and(|extension| extension == scenario::MID))
+        .find(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == scenario::MID)
+        })
         .expect("a MIDI file");
     let bytes = std::fs::read(file).expect("the MIDI file reads back");
     let control_change = 0xb0u8;
@@ -88,7 +111,11 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
     let (left_channel, middle_channel) = (0u8, 1u8);
     let twenty_percent = 25u8;
     let (pair_bytes, message_bytes) = (2, 3);
-    let sends = |channel: u8| bytes.windows(pair_bytes).any(|pair| pair == [control_change | channel, pan_control]);
+    let sends = |channel: u8| {
+        bytes
+            .windows(pair_bytes)
+            .any(|pair| pair == [control_change | channel, pan_control])
+    };
     assert!(bytes
         .windows(message_bytes)
         .any(|three| three == [control_change | left_channel, pan_control, twenty_percent]));
@@ -107,7 +134,11 @@ fn a_soloed_track_is_exported_alone() {
             .arg(&folder)
             .output()
             .expect("llamatron runs");
-        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
         let file = std::fs::read_dir(&folder)
             .expect("the folder")
             .next()
@@ -115,11 +146,20 @@ fn a_soloed_track_is_exported_alone() {
             .expect("an entry")
             .path();
         let bytes = std::fs::read(file).expect("the MIDI file reads back");
-        bytes.windows(midi::CHUNK_ID_BYTES).filter(|four| *four == midi::TRACK_CHUNK).count()
+        bytes
+            .windows(midi::CHUNK_ID_BYTES)
+            .filter(|four| *four == midi::TRACK_CHUNK)
+            .count()
     };
     let (tempo_and_one, tempo_and_two) = (2, 3);
-    assert_eq!(tracks_in("tests/data/soloed_fluidsynth.yml", scenario::SOLOED), tempo_and_one);
-    assert_eq!(tracks_in("tests/data/panned_fluidsynth.yml", scenario::UNSOLOED), tempo_and_two);
+    assert_eq!(
+        tracks_in("tests/data/soloed_fluidsynth.yml", scenario::SOLOED),
+        tempo_and_one
+    );
+    assert_eq!(
+        tracks_in("tests/data/panned_fluidsynth.yml", scenario::UNSOLOED),
+        tempo_and_two
+    );
 }
 
 /// A set holding a value that cannot be used is refused for export, the change it would make listed, until --force
@@ -133,7 +173,12 @@ fn a_set_with_a_value_out_of_range_exports_only_with_force() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron"));
         command
             .arg(&set)
-            .args(["--to", file_format::InstrumentKind::MIDI, "--replace", "--out"])
+            .args([
+                "--to",
+                file_format::InstrumentKind::MIDI,
+                "--replace",
+                "--out",
+            ])
             .arg(&folder);
         if force {
             command.arg("--force");
@@ -143,11 +188,21 @@ fn a_set_with_a_value_out_of_range_exports_only_with_force() {
     let refused = export(false);
     assert!(!refused.status.success());
     let said = String::from_utf8_lossy(&refused.stderr);
-    let would = llamatron_strings::cli::MSG_CLI_WOULD_CHANGE.split('{').next().expect("the line's start");
+    let would = llamatron_strings::cli::MSG_CLI_WOULD_CHANGE
+        .split('{')
+        .next()
+        .expect("the line's start");
     assert!(said.contains(would) && said.contains("--force"), "{said}");
     let forced = export(true);
-    assert!(forced.status.success(), "{}", String::from_utf8_lossy(&forced.stderr));
-    assert_eq!(std::fs::read_to_string(&set).expect("the set reads"), before);
+    assert!(
+        forced.status.success(),
+        "{}",
+        String::from_utf8_lossy(&forced.stderr)
+    );
+    assert_eq!(
+        std::fs::read_to_string(&set).expect("the set reads"),
+        before
+    );
 }
 
 /// --template builds the Ableton Live set from the Live set named, and a template that cannot be read is refused,
@@ -168,7 +223,11 @@ fn template_builds_the_live_set_from_the_set_named() {
             .expect("llamatron runs")
     };
     let built = export(&template);
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let missing = folder.join("no_such_template.als");
     let refused = export(&missing);
     assert!(!refused.status.success());

@@ -8,7 +8,8 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting, SongSetting, TrackSetting,
+    ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
+    SongSetting, TrackSetting,
 };
 use llamatron_names::file_format;
 use llamatron_names::fill;
@@ -18,7 +19,8 @@ use llamatron_strings::names;
 /// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labelled as Live does.
 const STEP_SIZE: &str = "1/16";
 const DEFAULT_OCTAVE: i128 = 5;
-const DEFAULT_DRUM_OCTAVE: i128 = llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE as i128;
+const DEFAULT_DRUM_OCTAVE: i128 =
+    llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE as i128;
 const OCTAVE_LABELS: &str = file_format::OctaveLabels::LIVE;
 /// The scale: C major.
 const ROOT: &str = "C";
@@ -33,33 +35,59 @@ const FIRST: i64 = 1;
 
 /// A map from its keys and values.
 fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())
+    Data::Map(
+        pairs
+            .into_iter()
+            .map(|(key, value)| (Data::text(key), value))
+            .collect(),
+    )
 }
 
 /// The new set, its main and drum tracks playing the instruments given.
 pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, String> {
     let scale = named(
         names::MSG_NUMBERED_NAME,
-        &[(fill::BASE, names::MSG_NEW_SCALE_WORD.into()), (fill::NUMBER, FIRST.into())],
+        &[
+            (fill::BASE, names::MSG_NEW_SCALE_WORD.into()),
+            (fill::NUMBER, FIRST.into()),
+        ],
     );
     let pattern = named(
         names::MSG_NUMBERED_NAME,
-        &[(fill::BASE, names::MSG_NEW_PATTERN_WORD.into()), (fill::NUMBER, FIRST.into())],
+        &[
+            (fill::BASE, names::MSG_NEW_PATTERN_WORD.into()),
+            (fill::NUMBER, FIRST.into()),
+        ],
     );
     let scene = named(
         names::MSG_NUMBERED_NAME,
-        &[(fill::BASE, names::MSG_NEW_SCENE_WORD.into()), (fill::NUMBER, FIRST.into())],
+        &[
+            (fill::BASE, names::MSG_NEW_SCENE_WORD.into()),
+            (fill::NUMBER, FIRST.into()),
+        ],
     );
     let main = named(
         names::MSG_JOINED_NUMBERED_NAME,
-        &[(fill::BASE, names::MSG_NEW_MAIN_TRACK_WORD.into()), (fill::NUMBER, FIRST.into())],
+        &[
+            (fill::BASE, names::MSG_NEW_MAIN_TRACK_WORD.into()),
+            (fill::NUMBER, FIRST.into()),
+        ],
     );
     let drum = named(
         names::MSG_JOINED_NUMBERED_NAME,
-        &[(fill::BASE, names::MSG_NEW_DRUM_TRACK_WORD.into()), (fill::NUMBER, FIRST.into())],
+        &[
+            (fill::BASE, names::MSG_NEW_DRUM_TRACK_WORD.into()),
+            (fill::NUMBER, FIRST.into()),
+        ],
     );
     let degrees = (0..STEPS)
-        .map(|step| if step % STEPS_A_BEAT == 0 { Data::Whole(ROOT_DEGREE) } else { Data::Null })
+        .map(|step| {
+            if step % STEPS_A_BEAT == 0 {
+                Data::Whole(ROOT_DEGREE)
+            } else {
+                Data::Null
+            }
+        })
         .collect();
     let with_name = |name: &str, mut settings: Data| {
         if let Data::Map(pairs) = &mut settings {
@@ -74,7 +102,10 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         (
             Section::TRACKS,
             Data::List(vec![
-                map(vec![(FileLayout::NAME, Data::text(&main)), (TrackSetting::INSTRUMENT, Data::text(&main))]),
+                map(vec![
+                    (FileLayout::NAME, Data::text(&main)),
+                    (TrackSetting::INSTRUMENT, Data::text(&main)),
+                ]),
                 map(vec![
                     (FileLayout::NAME, Data::text(&drum)),
                     (TrackSetting::DRUM, Data::Bool(true)),
@@ -99,7 +130,10 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
     let set = map(vec![
         (SetlistSetting::STEP_SIZE, Data::text(STEP_SIZE)),
         (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(DEFAULT_OCTAVE)),
-        (SetlistSetting::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
+        (
+            SetlistSetting::DEFAULT_DRUM_OCTAVE,
+            Data::Whole(DEFAULT_DRUM_OCTAVE),
+        ),
         (SetlistSetting::OCTAVE_LABELS, Data::text(OCTAVE_LABELS)),
         (
             Section::SCALES,
@@ -120,7 +154,10 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         ),
         (
             Section::INSTRUMENTS,
-            Data::List(vec![with_name(&main, main_instrument), with_name(&drum, drum_instrument)]),
+            Data::List(vec![
+                with_name(&main, main_instrument),
+                with_name(&drum, drum_instrument),
+            ]),
         ),
         (Section::SONGS, Data::List(vec![song])),
     ]);

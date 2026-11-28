@@ -11,8 +11,9 @@
 use crate::file::data::Data;
 use crate::schema::checking::{listed, plain_data, positive_length, written_length, InvalidValue};
 use crate::schema::generated::file_format::{
-    Row, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS,
-    STATEMENT_OF_ROW, TENSIONS, VALUE_NAMES,
+    Row, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
+    VALUE_NAMES,
 };
 use crate::schema::generated::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
@@ -25,7 +26,10 @@ use llamatron_names::words;
 use llamatron_strings::{errors, named};
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
-const STATEMENT_VALUE_PARTS: [&str; 2] = [file_format::StatementPart::VALUE, file_format::StatementPart::AGAINST];
+const STATEMENT_VALUE_PARTS: [&str; 2] = [
+    file_format::StatementPart::VALUE,
+    file_format::StatementPart::AGAINST,
+];
 /// What a draw's row adds of the draw: the draw, its negative, or nothing.
 const DRAW_USES: [i128; 3] = [1, -1, 0];
 
@@ -61,7 +65,8 @@ enum StepCheck {
 fn check_of(row: &str) -> StepCheck {
     let choices = |items: &[&str]| listed(items);
     let numbers = |items: &[i64]| listed(&items.iter().map(i64::to_string).collect::<Vec<_>>());
-    let named_choices = |template: &str, list: String| named(template, &[(fill::CHOICES, list.into())]);
+    let named_choices =
+        |template: &str, list: String| named(template, &[(fill::CHOICES, list.into())]);
     match row {
         Row::DEGREE => StepCheck::Degree,
         Row::GATE => StepCheck::Gate,
@@ -95,28 +100,42 @@ fn check_of(row: &str) -> StepCheck {
             on_drums: Some(errors::ERR_BASS_NOTE_ON_DRUMS),
         },
         Row::CHORD_SCALE => StepCheck::Choice {
-            problem: named_choices(errors::ERR_NOT_CHORD_SCALE, listed(&ScaleType::file_names())),
+            problem: named_choices(
+                errors::ERR_NOT_CHORD_SCALE,
+                listed(&ScaleType::file_names()),
+            ),
             on_drums: Some(errors::ERR_CHORD_SCALE_ON_DRUMS),
         },
         Row::TENSION => StepCheck::ChosenSet {
-            problem: named_choices(errors::ERR_NOT_TENSIONS, choices(&TENSIONS.iter().map(|(name, _)| *name).collect::<Vec<_>>())),
+            problem: named_choices(
+                errors::ERR_NOT_TENSIONS,
+                choices(&TENSIONS.iter().map(|(name, _)| *name).collect::<Vec<_>>()),
+            ),
             on_drums: Some(errors::ERR_TENSION_ON_DRUMS),
         },
         Row::KEYSWITCH => StepCheck::ChosenSet {
             problem: named_choices(errors::ERR_NOT_KEYSWITCHES, numbers(KEYSWITCH_SLOTS)),
             on_drums: None,
         },
-        row if DRAW_NOTE_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::DrawUse { moves_notes: true },
-        row if DRAW_VELOCITY_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::DrawUse { moves_notes: false },
+        row if DRAW_NOTE_ROWS.iter().any(|(_, name)| *name == row) => {
+            StepCheck::DrawUse { moves_notes: true }
+        }
+        row if DRAW_VELOCITY_ROWS.iter().any(|(_, name)| *name == row) => {
+            StepCheck::DrawUse { moves_notes: false }
+        }
         row if DRAW_RESET_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::Toggle,
         row if CC_ROWS.contains(&row) => StepCheck::Number,
         row => match STATEMENT_OF_ROW.iter().find(|(name, _)| *name == row) {
-            Some((_, parts)) if STATEMENT_VALUE_PARTS.contains(&parts[1]) => StepCheck::StatementValue,
+            Some((_, parts)) if STATEMENT_VALUE_PARTS.contains(&parts[1]) => {
+                StepCheck::StatementValue
+            }
             Some(_) => StepCheck::Choice {
                 problem: String::new(),
                 on_drums: None,
             },
-            None if described(row).is_some_and(|description| description.lowest.is_some()) => StepCheck::Number,
+            None if described(row).is_some_and(|description| description.lowest.is_some()) => {
+                StepCheck::Number
+            }
             None => StepCheck::Toggle,
         },
     }
@@ -124,12 +143,19 @@ fn check_of(row: &str) -> StepCheck {
 
 /// A row's description, where it has one.
 fn described(row: &str) -> Option<&'static RowDescription> {
-    ROW_DESCRIPTIONS.iter().find(|description| description.name == row)
+    ROW_DESCRIPTIONS
+        .iter()
+        .find(|description| description.name == row)
 }
 
 /// Whether a value is one of a row's choices as its description lists them.
 fn is_a_choice(row: &str, value: &Data) -> bool {
-    described(row).is_some_and(|description| description.choices.iter().any(|choice| plain_data(choice) == *value))
+    described(row).is_some_and(|description| {
+        description
+            .choices
+            .iter()
+            .any(|choice| plain_data(choice) == *value)
+    })
 }
 
 /// Refuse a value a step of a row cannot hold, saying which row and what the value has to be; a blank step is refused
@@ -138,7 +164,10 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
     let check = check_of(row);
     if value.is_null() {
         if matches!(check, StepCheck::Toggle) {
-            return Err(InvalidValue::new(named(errors::ERR_TOGGLE_IS_NULL, &[(fill::ROW, row.into())])));
+            return Err(InvalidValue::new(named(
+                errors::ERR_TOGGLE_IS_NULL,
+                &[(fill::ROW, row.into())],
+            )));
         }
         return Ok(());
     }
@@ -146,10 +175,16 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
         return written_length(value, Rational::whole(MAX_GATE as i128)).map(|_| ());
     }
     let description = described(row);
-    let lowest = description.and_then(|description| description.lowest).unwrap_or(0);
-    let highest = description.and_then(|description| description.highest).unwrap_or(0);
+    let lowest = description
+        .and_then(|description| description.lowest)
+        .unwrap_or(0);
+    let highest = description
+        .and_then(|description| description.highest)
+        .unwrap_or(0);
     if let StepCheck::Octave = check {
-        let fits = value.as_whole().is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
+        let fits = value
+            .as_whole()
+            .is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
         if !fits {
             let message = named(
                 errors::ERR_CHECKS_BAD_OCTAVE,
@@ -164,37 +199,75 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
         return Ok(());
     }
     let problem = match check {
-        StepCheck::Degree if drum => unless(is_note_letter(value), errors::ERR_NOT_NOTE_LETTER.to_string()),
+        StepCheck::Degree if drum => unless(
+            is_note_letter(value),
+            errors::ERR_NOT_NOTE_LETTER.to_string(),
+        ),
         StepCheck::Degree => {
-            let degree = value.as_whole().is_some_and(|degree| degree >= MIN_DEGREE as i128);
-            unless(degree, named(errors::ERR_NOT_DEGREE, &[(fill::LOWEST, MIN_DEGREE.into())]))
+            let degree = value
+                .as_whole()
+                .is_some_and(|degree| degree >= MIN_DEGREE as i128);
+            unless(
+                degree,
+                named(errors::ERR_NOT_DEGREE, &[(fill::LOWEST, MIN_DEGREE.into())]),
+            )
         }
         StepCheck::Number => {
-            let within = value.as_whole().is_some_and(|number| (lowest as i128..=highest as i128).contains(&number));
+            let within = value
+                .as_whole()
+                .is_some_and(|number| (lowest as i128..=highest as i128).contains(&number));
             unless(
                 within,
-                named(errors::ERR_NOT_IN_RANGE, &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())]),
+                named(
+                    errors::ERR_NOT_IN_RANGE,
+                    &[
+                        (fill::LOWEST, lowest.into()),
+                        (fill::HIGHEST, highest.into()),
+                    ],
+                ),
             )
         }
         StepCheck::Chord if drum => Some(errors::ERR_CHORD_ON_DRUMS.to_string()),
         StepCheck::Chord => {
             let symbol = CHORD_SYMBOLS.contains(&value.python_str().as_str());
-            unless(symbol, named(errors::ERR_NOT_CHORD, &[(fill::SYMBOLS, listed(CHORD_SYMBOLS).into())]))
+            unless(
+                symbol,
+                named(
+                    errors::ERR_NOT_CHORD,
+                    &[(fill::SYMBOLS, listed(CHORD_SYMBOLS).into())],
+                ),
+            )
         }
-        StepCheck::Choice { on_drums: Some(on_drums), .. } if drum => Some(on_drums.to_string()),
+        StepCheck::Choice {
+            on_drums: Some(on_drums),
+            ..
+        } if drum => Some(on_drums.to_string()),
         StepCheck::Choice { problem, .. } if problem.is_empty() => {
             let choices: Vec<String> = described(row).map_or(Vec::new(), |description| {
-                description.choices.iter().map(|choice| plain_data(choice).python_str()).collect()
+                description
+                    .choices
+                    .iter()
+                    .map(|choice| plain_data(choice).python_str())
+                    .collect()
             });
             unless(
                 is_a_choice(row, value),
-                named(errors::ERR_NOT_STATEMENT_CHOICE, &[(fill::CHOICES, listed(&choices).into())]),
+                named(
+                    errors::ERR_NOT_STATEMENT_CHOICE,
+                    &[(fill::CHOICES, listed(&choices).into())],
+                ),
             )
         }
         StepCheck::Choice { problem, .. } => unless(is_a_choice(row, value), problem),
-        StepCheck::ChosenSet { on_drums: Some(on_drums), .. } if drum => Some(on_drums.to_string()),
+        StepCheck::ChosenSet {
+            on_drums: Some(on_drums),
+            ..
+        } if drum => Some(on_drums.to_string()),
         StepCheck::ChosenSet { problem, .. } => unless(is_chosen_set(row, value), problem),
-        StepCheck::Toggle => unless(matches!(value, Data::Bool(_)), errors::ERR_PATTERN_NOT_TRUE_OR_FALSE.to_string()),
+        StepCheck::Toggle => unless(
+            matches!(value, Data::Bool(_)),
+            errors::ERR_PATTERN_NOT_TRUE_OR_FALSE.to_string(),
+        ),
         StepCheck::DrawUse { moves_notes } => {
             let used = match value {
                 Data::Bool(on) => Some(i128::from(*on)),
@@ -203,20 +276,29 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
             };
             match used {
                 None => Some(errors::ERR_NOT_REGISTER_USE.to_string()),
-                Some(used) if moves_notes && drum && used != 0 => Some(errors::ERR_REGISTER_NOTE_ON_DRUMS.to_string()),
+                Some(used) if moves_notes && drum && used != 0 => {
+                    Some(errors::ERR_REGISTER_NOTE_ON_DRUMS.to_string())
+                }
                 Some(_) => None,
             }
         }
         StepCheck::StatementValue => {
-            let named_draw = value.as_str().is_some_and(|name| VALUE_NAMES.contains(&name));
-            let number = value.as_whole().is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
+            let named_draw = value
+                .as_str()
+                .is_some_and(|name| VALUE_NAMES.contains(&name));
+            let number = value
+                .as_whole()
+                .is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
             let choices = listed(VALUE_NAMES);
             let bounds = [
                 (spec::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
                 (spec::HIGHEST, MAX_STATEMENT_NUMBER.into()),
                 (words::CHOICES, choices.into()),
             ];
-            unless(named_draw || number, named(errors::ERR_NOT_STATEMENT_VALUE, &bounds))
+            unless(
+                named_draw || number,
+                named(errors::ERR_NOT_STATEMENT_VALUE, &bounds),
+            )
         }
         StepCheck::Gate | StepCheck::Octave => None,
     };
@@ -251,7 +333,9 @@ pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {
     };
     match check_of(row) {
         StepCheck::Number | StepCheck::Octave => value.as_whole().map(clamped),
-        StepCheck::Degree if !drum => value.as_whole().map(|degree| Data::Whole(degree.max(MIN_DEGREE as i128))),
+        StepCheck::Degree if !drum => value
+            .as_whole()
+            .map(|degree| Data::Whole(degree.max(MIN_DEGREE as i128))),
         StepCheck::Gate => {
             let longest = Rational::whole(MAX_GATE as i128);
             positive_length(value)
@@ -272,8 +356,13 @@ fn is_note_letter(value: &Data) -> bool {
 
 /// Whether a value is a list of some of a row's choices, each once.
 fn is_chosen_set(row: &str, value: &Data) -> bool {
-    let Some(items) = value.as_list() else { return false };
-    let each_once = items.iter().enumerate().all(|(place, item)| !items[..place].contains(item));
+    let Some(items) = value.as_list() else {
+        return false;
+    };
+    let each_once = items
+        .iter()
+        .enumerate()
+        .all(|(place, item)| !items[..place].contains(item));
     !items.is_empty() && each_once && items.iter().all(|item| is_a_choice(row, item))
 }
 
@@ -301,7 +390,11 @@ mod tests {
             (Row::VELOCITY, Data::Whole(velocity), false),
             (Row::CHORD, Data::Whole(seventh_chord), false),
             (Row::TENSION, Data::List(vec![Data::text("9")]), false),
-            (Row::KEYSWITCH, Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]), true),
+            (
+                Row::KEYSWITCH,
+                Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]),
+                true,
+            ),
             (Row::TIE, Data::Bool(true), false),
             (file_format::Row::AD_NOTE, Data::Whole(-1), false),
             (file_format::Row::AD_NOTE, Data::Whole(0), true),
@@ -315,7 +408,11 @@ mod tests {
             (Row::DEGREE, Data::Whole(third), true),
             (Row::VELOCITY, Data::Whole(too_loud), false),
             (Row::CHORD, Data::text("M"), true),
-            (Row::TENSION, Data::List(vec![Data::text("9"), Data::text("9")]), false),
+            (
+                Row::TENSION,
+                Data::List(vec![Data::text("9"), Data::text("9")]),
+                false,
+            ),
             (Row::TIE, Data::Null, false),
             (file_format::Row::AD_NOTE, Data::Whole(1), true),
             (file_format::Row::STOP_C2, Data::text(words::ABOUT), false),

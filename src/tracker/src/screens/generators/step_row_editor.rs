@@ -33,12 +33,22 @@ pub struct StepRowEditor {
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let written = match app.document.get_setlist().get_item(self.section, &self.name) {
-            Some(Item::Generator(settings)) => settings.get_written(self.setting).and_then(Data::as_list).map(<[Data]>::to_vec),
+        let written = match app
+            .document
+            .get_setlist()
+            .get_item(self.section, &self.name)
+        {
+            Some(Item::Generator(settings)) => settings
+                .get_written(self.setting)
+                .and_then(Data::as_list)
+                .map(<[Data]>::to_vec),
             _ => None,
         };
         match written {
-            Some(steps) => steps.iter().map(|step| matches!(step, Data::Bool(true))).collect(),
+            Some(steps) => steps
+                .iter()
+                .map(|step| matches!(step, Data::Bool(true)))
+                .collect(),
             None => vec![false; UNLIT_STEPS],
         }
     }
@@ -47,7 +57,10 @@ impl StepRowEditor {
         let (section, name, setting) = (self.section, self.name.clone(), self.setting);
         app.document.change_set(|setlist| {
             if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
-                settings.set_written(setting, Some(Data::List(steps.into_iter().map(Data::Bool).collect())));
+                settings.set_written(
+                    setting,
+                    Some(Data::List(steps.into_iter().map(Data::Bool).collect())),
+                );
             }
         });
     }
@@ -74,7 +87,10 @@ impl OneRow for StepRowEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
+            named(
+                labels::MSG_ITEM_CRUMB,
+                &[(fill::NAME, self.name.as_str().into())],
+            ),
             labels::Crumb::STEPS.to_string(),
         ]
     }
@@ -83,7 +99,10 @@ impl OneRow for StepRowEditor {
         let what = caption_word(self.kind).to_uppercase();
         named(
             labels::MSG_EDITING_CAPTION,
-            &[(fill::WHAT, what.as_str().into()), (fill::NAME, self.name.as_str().into())],
+            &[
+                (fill::WHAT, what.as_str().into()),
+                (fill::NAME, self.name.as_str().into()),
+            ],
         )
     }
 
@@ -124,7 +143,10 @@ impl OneRow for StepRowEditor {
     }
 
     fn values(&self, app: &App) -> Vec<Option<i64>> {
-        self.steps(app).into_iter().map(|on| Some(on as i64)).collect()
+        self.steps(app)
+            .into_iter()
+            .map(|on| Some(on as i64))
+            .collect()
     }
 
     fn more_keys_at(&self, _app: &App, _step: usize) -> Vec<KeyItem> {
@@ -145,30 +167,57 @@ impl OneRow for StepRowEditor {
         self.store(app, steps);
     }
 
-    fn lines(&self, app: &App, heading: &dyn Fn(String, bool, bool) -> GridLine, window: (usize, usize, usize), step: usize) -> Vec<GridLine> {
+    fn lines(
+        &self,
+        app: &App,
+        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        window: (usize, usize, usize),
+        step: usize,
+    ) -> Vec<GridLine> {
         let (first, last, _) = window;
         let steps = self.steps(app);
         let count = last - first;
         vec![
             heading(self.note.to_string(), true, false),
             GridLine::Drawn(crate::text::Text::default()),
-            GridLine::Rule { edge: Edge::Top, count },
+            GridLine::Rule {
+                edge: Edge::Top,
+                count,
+            },
             GridLine::Row {
                 label: labels::MSG_STEP_NUMBER_ROW_LABEL.to_string(),
-                cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
+                cells: (first..last)
+                    .map(|place| (place, (place + 1).to_string()))
+                    .collect(),
                 selected: Some(step),
                 bold: true,
             },
-            GridLine::Rule { edge: Edge::Across, count },
+            GridLine::Rule {
+                edge: Edge::Across,
+                count,
+            },
             GridLine::Row {
                 label: self.row_name.to_string(),
                 cells: (first..last)
-                    .map(|place| (place, if steps[place] { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string()))
+                    .map(|place| {
+                        (
+                            place,
+                            if steps[place] {
+                                marks::MSG_TOGGLE_ON
+                            } else {
+                                marks::MSG_TOGGLE_OFF
+                            }
+                            .to_string(),
+                        )
+                    })
                     .collect(),
                 selected: Some(step),
                 bold: false,
             },
-            GridLine::Rule { edge: Edge::Bottom, count },
+            GridLine::Rule {
+                edge: Edge::Bottom,
+                count,
+            },
         ]
     }
 }

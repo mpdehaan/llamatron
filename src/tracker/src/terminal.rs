@@ -10,8 +10,13 @@ use crate::document::Document;
 use crate::launch::{Launch, Running, Tick};
 use crate::style::Style;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use crossterm::style::{Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor};
-use crossterm::terminal::{self, BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate, EnterAlternateScreen, LeaveAlternateScreen};
+use crossterm::style::{
+    Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor,
+};
+use crossterm::terminal::{
+    self, BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate, EnterAlternateScreen,
+    LeaveAlternateScreen,
+};
 use crossterm::{cursor, queue};
 use llamatron_names::file_format;
 use llamatron_names::fill;
@@ -42,16 +47,29 @@ pub fn run(path: Option<&Path>, launch: Launch) -> Result<(), String> {
         .map(|config| crate::preferences::Preferences::read(&config))
         .unwrap_or_default();
     let fluidsynth_installed = crate::wav::fluidsynth_installed();
-    let instrument = |drum: bool| crate::track_instrument::for_new_track(&preferences, fluidsynth_installed, drum);
+    let instrument = |drum: bool| {
+        crate::track_instrument::for_new_track(&preferences, fluidsynth_installed, drum)
+    };
     let opened = match path {
-        Some(path) => Some(Document::open_corrected(path).map_err(|error| format!("{}: {error}", path.display()))?),
+        Some(path) => Some(
+            Document::open_corrected(path)
+                .map_err(|error| format!("{}: {error}", path.display()))?,
+        ),
         None => None,
     };
     // A set whose file's values had to be corrected opens only once the Corrections dialog is answered YES, over a new set.
     let (document, offered, note) = match opened {
         Some(opened) if opened.corrections.is_empty() => (opened.document, None, opened.note),
-        Some(opened) => (Document::new_set(instrument(false), instrument(true))?, Some(opened), None),
-        None => (Document::new_set(instrument(false), instrument(true))?, None, None),
+        Some(opened) => (
+            Document::new_set(instrument(false), instrument(true))?,
+            Some(opened),
+            None,
+        ),
+        None => (
+            Document::new_set(instrument(false), instrument(true))?,
+            None,
+            None,
+        ),
     };
     if launch.for_recording && !launch.interactive {
         refuse_endless(&document)?;
@@ -65,7 +83,9 @@ pub fn run(path: Option<&Path>, launch: Launch) -> Result<(), String> {
     match offered {
         Some(opened) => crate::screens::set::open_page::offer_corrected(&mut tracker.app, opened),
         // A tracker playing on its own is never stopped by the warning's dialog.
-        None if path.is_some() && !launch.opens_arrange() => crate::silent_instruments::warn_of_silent_instruments(&mut tracker.app),
+        None if path.is_some() && !launch.opens_arrange() => {
+            crate::silent_instruments::warn_of_silent_instruments(&mut tracker.app)
+        }
         None => {}
     }
     start_terminal()?;
@@ -101,7 +121,8 @@ fn show_start_screen() -> Result<bool, String> {
         let elapsed = began.elapsed().as_secs_f64();
         if drawn.is_none_or(|at| at.elapsed() >= TITLE_FRAME) {
             let (width, height) = terminal::size().map_err(|error| error.to_string())?;
-            let lines = crate::screens::title_card::start_lines(width as usize, height as usize, elapsed);
+            let lines =
+                crate::screens::title_card::start_lines(width as usize, height as usize, elapsed);
             draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
             drawn = Some(std::time::Instant::now());
         }
@@ -114,11 +135,14 @@ fn show_start_screen() -> Result<bool, String> {
         if pressed.kind != KeyEventKind::Press {
             continue;
         }
-        let Some(name) = key_name(&pressed, false) else { continue };
+        let Some(name) = key_name(&pressed, false) else {
+            continue;
+        };
         if name == "ctrl+c" {
             return Ok(false);
         }
-        if start_keys.contains(&name.as_str()) && crate::screens::title_card::prompt_shown(elapsed) {
+        if start_keys.contains(&name.as_str()) && crate::screens::title_card::prompt_shown(elapsed)
+        {
             return Ok(true);
         }
     }
@@ -153,15 +177,25 @@ fn start(tracker: &mut Tracker, launch: &Launch) {
     }
     if tracker.top().name() != ARRANGE_PAGE {
         tracker.app.session.shows_arrange_details = launch.details;
-        tracker.press(crate::keys::first_key(&crate::keybindings::MainPage::ARRANGE));
+        tracker.press(crate::keys::first_key(
+            &crate::keybindings::MainPage::ARRANGE,
+        ));
         if let Some(mode) = &launch.visualizer {
             tracker.top().launch_visualizer(&tracker.app, mode);
         }
     }
     if launch.plays() && !tracker.app.transport.is_playing() {
         let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
-        let said = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-        crate::screens::arrange::arrange_page::play_through(&mut tracker.app, &scene, &said, |app| app.transport.play_scene(&app.document, 0));
+        let said = named(
+            messages::MSG_PLAYING_FROM,
+            &[(fill::SCENE, scene.as_str().into())],
+        );
+        crate::screens::arrange::arrange_page::play_through(
+            &mut tracker.app,
+            &scene,
+            &said,
+            |app| app.transport.play_scene(&app.document, 0),
+        );
         tracker.settle();
     }
 }
@@ -188,7 +222,12 @@ fn run_keys(tracker: &mut Tracker, running: &mut Running, launch: &Launch) -> Re
         let (width, height) = terminal::size().map_err(|error| error.to_string())?;
         if let Some((elapsed, seconds)) = showing_title {
             if drawn.elapsed() >= TITLE_FRAME {
-                let lines = crate::screens::title_card::title_lines(width as usize, height as usize, elapsed, Some(seconds));
+                let lines = crate::screens::title_card::title_lines(
+                    width as usize,
+                    height as usize,
+                    elapsed,
+                    Some(seconds),
+                );
                 draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
                 drawn = std::time::Instant::now();
             }
@@ -198,9 +237,13 @@ fn run_keys(tracker: &mut Tracker, running: &mut Running, launch: &Launch) -> Re
             // often than the ticks, which keep the player ahead; a page that animates, such as Arrange under a visualizer,
             // as often as it asks.
             let lights_due = playing && drawn.elapsed() >= LIGHTS;
-            let frame_due = tracker.top().frame_interval().is_some_and(|interval| drawn.elapsed() >= interval);
+            let frame_due = tracker
+                .top()
+                .frame_interval()
+                .is_some_and(|interval| drawn.elapsed() >= interval);
             if changed || lights_due || frame_due {
-                draw(&mut out, tracker, width as usize, height as usize).map_err(|error| error.to_string())?;
+                draw(&mut out, tracker, width as usize, height as usize)
+                    .map_err(|error| error.to_string())?;
                 changed = false;
                 drawn = std::time::Instant::now();
             }
@@ -210,7 +253,10 @@ fn run_keys(tracker: &mut Tracker, running: &mut Running, launch: &Launch) -> Re
         // A sender that ended by itself is a bug, told once in a dialog; playing again starts it afresh.
         if tracker.app.transport.take_ended() {
             let lines = vec![llamatron_strings::errors::ERR_PLAYBACK_ENDED.to_string()];
-            let told = crate::screens::dialogs::MessageDialog::new(llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE, lines);
+            let told = crate::screens::dialogs::MessageDialog::new(
+                llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE,
+                lines,
+            );
             tracker.app.show_page(Box::new(told));
             changed = true;
         }
@@ -262,7 +308,12 @@ fn start_terminal() -> Result<(), String> {
 fn end_terminal() {
     let mut out = io::stdout();
     // The terminal is put back as well as it can be on the way out: a failure here has nowhere left to be reported.
-    let _ = queue!(out, SetAttribute(Attribute::Reset), cursor::Show, LeaveAlternateScreen);
+    let _ = queue!(
+        out,
+        SetAttribute(Attribute::Reset),
+        cursor::Show,
+        LeaveAlternateScreen
+    );
     let _ = out.flush();
     let _ = terminal::disable_raw_mode();
 }
@@ -273,7 +324,11 @@ fn draw(out: &mut impl Write, tracker: &Tracker, width: usize, height: usize) ->
 }
 
 /// Draw lines as the screen, each piece in its style, in one update so that nothing flickers.
-fn draw_lines(out: &mut impl Write, lines: Vec<crate::text::Text>, height: usize) -> io::Result<()> {
+fn draw_lines(
+    out: &mut impl Write,
+    lines: Vec<crate::text::Text>,
+    height: usize,
+) -> io::Result<()> {
     queue!(out, BeginSynchronizedUpdate)?;
     for (row, line) in lines.into_iter().take(height).enumerate() {
         queue!(out, cursor::MoveTo(0, row as u16))?;
@@ -281,7 +336,11 @@ fn draw_lines(out: &mut impl Write, lines: Vec<crate::text::Text>, height: usize
             write_styled(out, &segment.style)?;
             queue!(out, Print(segment.text))?;
         }
-        queue!(out, SetAttribute(Attribute::Reset), Clear(ClearType::UntilNewLine))?;
+        queue!(
+            out,
+            SetAttribute(Attribute::Reset),
+            Clear(ClearType::UntilNewLine)
+        )?;
     }
     queue!(out, Clear(ClearType::FromCursorDown), EndSynchronizedUpdate)?;
     out.flush()
@@ -323,15 +382,24 @@ fn color_of(name: &str) -> Option<Color> {
             b: part(blue)?,
         });
     }
-    if let Some(parts) = name.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {
-        let numbers: Vec<u8> = parts.split(',').filter_map(|part| part.trim().parse().ok()).collect();
+    if let Some(parts) = name
+        .strip_prefix("rgb(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        let numbers: Vec<u8> = parts
+            .split(',')
+            .filter_map(|part| part.trim().parse().ok())
+            .collect();
         if let [r, g, b] = numbers[..] {
             return Some(Color::Rgb { r, g, b });
         }
         return None;
     }
     // A numbered color of the terminal's own palette, as Rich writes a dialog's colors.
-    if let Some(number) = name.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
+    if let Some(number) = name
+        .strip_prefix("color(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }
     let named = match name {
@@ -362,7 +430,9 @@ fn color_of(name: &str) -> Option<Color> {
 fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let shift = pressed.modifiers.contains(KeyModifiers::SHIFT);
     let name = match pressed.code {
-        KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => format!("ctrl+{}", character.to_ascii_lowercase()),
+        KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => {
+            format!("ctrl+{}", character.to_ascii_lowercase())
+        }
         KeyCode::Char(' ') => keys::SPACE.to_string(),
         KeyCode::Char(character) if takes_text => character.to_string(),
         KeyCode::Char(character) => character.to_lowercase().to_string(),

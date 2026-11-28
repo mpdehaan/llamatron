@@ -4,7 +4,9 @@
 //! Time signatures, like 4/4 or 6/8 (the Python model/values/time_signature.py): how many beats make a bar, and which note
 //! counts as a beat.
 
-use crate::values::generated::time_signature::{COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED};
+use crate::values::generated::time_signature::{
+    COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
+};
 use crate::ValueError;
 use llamatron_math::Rational;
 use llamatron_names::file_format;
@@ -22,7 +24,13 @@ pub struct TimeSignature {
 /// The beats and unit a text writes, like 6/8, or None for any other text.
 fn parsed(text: &str) -> Option<(i64, i64)> {
     let (beats, unit) = text.split_once('/')?;
-    if beats.is_empty() || unit.is_empty() || !beats.chars().chain(unit.chars()).all(|digit| digit.is_ascii_digit()) {
+    if beats.is_empty()
+        || unit.is_empty()
+        || !beats
+            .chars()
+            .chain(unit.chars())
+            .all(|digit| digit.is_ascii_digit())
+    {
         return None;
     }
     let (beats, unit) = (beats.parse().ok()?, unit.parse().ok()?);
@@ -67,7 +75,11 @@ impl TimeSignature {
     }
 
     pub fn beat_length(&self) -> Rational {
-        let notes = if self.is_compound() { COMPOUND_GROUP } else { 1 };
+        let notes = if self.is_compound() {
+            COMPOUND_GROUP
+        } else {
+            1
+        };
         Rational::new(notes as i128, self.unit as i128)
     }
 

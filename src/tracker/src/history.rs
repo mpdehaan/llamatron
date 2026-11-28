@@ -84,7 +84,8 @@ impl History {
         if self.undo.len() == HISTORY_DEPTH {
             self.undo.pop_front();
         }
-        self.undo.push_back(std::mem::replace(&mut self.now, snapshot));
+        self.undo
+            .push_back(std::mem::replace(&mut self.now, snapshot));
         self.redo.clear();
         true
     }
@@ -123,7 +124,10 @@ impl History {
 
 fn changed_word(section: &str) -> String {
     use llamatron_strings::plugin_texts::*;
-    let plugin = PLUGINS.iter().find(|plugin| plugin.section == section).map(|plugin| plugin.name);
+    let plugin = PLUGINS
+        .iter()
+        .find(|plugin| plugin.section == section)
+        .map(|plugin| plugin.name);
     let word = match plugin {
         Some(words::ARP) => arp::MSG_CHANGED_WORD,
         Some(words::CHORDS) => chords::MSG_CHANGED_WORD,
@@ -153,7 +157,12 @@ fn named_items(data: &Data, section: &str) -> Vec<(String, Data)> {
 fn differing_name(section: &str, leaving: &Data, arriving: &Data) -> Option<String> {
     let before = named_items(leaving, section);
     let after = named_items(arriving, section);
-    let of = |items: &[(String, Data)], name: &str| items.iter().find(|(found, _)| found == name).map(|(_, item)| item.clone());
+    let of = |items: &[(String, Data)], name: &str| {
+        items
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, item)| item.clone())
+    };
     before
         .iter()
         .chain(after.iter())
@@ -169,7 +178,10 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
         if let Some(name) = differing_name(section, leaving, arriving) {
             return named(
                 messages::MSG_CHANGED_NAMED,
-                &[(fill::KIND, changed_word(section).as_str().into()), (fill::NAME, name.as_str().into())],
+                &[
+                    (fill::KIND, changed_word(section).as_str().into()),
+                    (fill::NAME, name.as_str().into()),
+                ],
             );
         }
     }
@@ -186,7 +198,10 @@ fn song_change(leaving: Option<&Data>, arriving: Option<&Data>) -> String {
             .zip(&after)
             .position(|(one, other)| one != other)
             .unwrap_or(before.len().min(after.len()));
-        return named(messages::MSG_CHANGED_SCENE, &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())]);
+        return named(
+            messages::MSG_CHANGED_SCENE,
+            &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())],
+        );
     }
     for setting in SETTINGS_OF_A_SONG {
         if leaving.get(setting) != arriving.get(setting) {
@@ -203,16 +218,26 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
             continue;
         };
         if section == file_format::Section::SONGS {
-            let of = |data: &Data| data.get(file_format::Section::SONGS).and_then(|songs| songs.get(&name)).cloned();
+            let of = |data: &Data| {
+                data.get(file_format::Section::SONGS)
+                    .and_then(|songs| songs.get(&name))
+                    .cloned()
+            };
             let what = song_change(of(&leaving.data).as_ref(), of(&arriving.data).as_ref());
             return named(
                 messages::MSG_CHANGED_IN_SONG,
-                &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
+                &[
+                    (fill::SONG, name.as_str().into()),
+                    (fill::WHAT, what.as_str().into()),
+                ],
             );
         }
         return named(
             messages::MSG_CHANGED_NAMED,
-            &[(fill::KIND, changed_word(section).as_str().into()), (fill::NAME, name.as_str().into())],
+            &[
+                (fill::KIND, changed_word(section).as_str().into()),
+                (fill::NAME, name.as_str().into()),
+            ],
         );
     }
     for setting in SETTINGS_OF_THE_SET {
@@ -265,9 +290,18 @@ const SCENE_NAME: &str = file_format::FileLayout::NAME;
 pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {
-        add_renames(&mut renames, section, leaving.data.get(section), arriving.data.get(section));
+        add_renames(
+            &mut renames,
+            section,
+            leaving.data.get(section),
+            arriving.data.get(section),
+        );
     }
-    let song_of = |data: &Data| data.get(SONGS).and_then(|songs| songs.get(&arriving.song)).cloned();
+    let song_of = |data: &Data| {
+        data.get(SONGS)
+            .and_then(|songs| songs.get(&arriving.song))
+            .cloned()
+    };
     if let (Some(before), Some(after)) = (song_of(&leaving.data), song_of(&arriving.data)) {
         add_renames(&mut renames, TRACKS, before.get(TRACKS), after.get(TRACKS));
         renames.scenes = renamed_scenes(before.get(SCENES), after.get(SCENES));
@@ -276,7 +310,12 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
 }
 
 /// Add the renames in one named section: the names that differ at the same place with the same data.
-fn add_renames(renames: &mut Renames, section: &str, leaving: Option<&Data>, arriving: Option<&Data>) {
+fn add_renames(
+    renames: &mut Renames,
+    section: &str,
+    leaving: Option<&Data>,
+    arriving: Option<&Data>,
+) {
     let before = leaving.and_then(Data::as_map).unwrap_or(&[]);
     let after = arriving.and_then(Data::as_map).unwrap_or(&[]);
     if before.len() != after.len() {
@@ -285,7 +324,9 @@ fn add_renames(renames: &mut Renames, section: &str, leaving: Option<&Data>, arr
     for ((old, old_item), (new, new_item)) in before.iter().zip(after) {
         if let (Some(old), Some(new)) = (old.as_str(), new.as_str()) {
             if old != new && old_item == new_item {
-                renames.named.push((section.to_string(), old.to_string(), new.to_string()));
+                renames
+                    .named
+                    .push((section.to_string(), old.to_string(), new.to_string()));
             }
         }
     }
@@ -306,7 +347,12 @@ fn renamed_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<(usize
     let mut found = Vec::new();
     for (place, (old, new)) in before.iter().zip(after).enumerate() {
         if old != new && without_name(old) == without_name(new) {
-            found.push((place, new.get(SCENE_NAME).and_then(Data::as_str).map(str::to_string)));
+            found.push((
+                place,
+                new.get(SCENE_NAME)
+                    .and_then(Data::as_str)
+                    .map(str::to_string),
+            ));
         }
     }
     found

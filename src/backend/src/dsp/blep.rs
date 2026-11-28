@@ -74,7 +74,9 @@ fn spline_step_residual(samples: f64) -> f64 {
         (KERNEL_REACH - samples).powi(FOURTH) / FOUR_FACTORIAL
     } else {
         STEP_RESIDUAL_HALF
-            + (-STEP_RESIDUAL_LINEAR * samples + STEP_RESIDUAL_CUBIC * samples.powi(CUBE) - STEP_RESIDUAL_QUARTIC * samples.powi(FOURTH)) / SPLINE_DIVISOR
+            + (-STEP_RESIDUAL_LINEAR * samples + STEP_RESIDUAL_CUBIC * samples.powi(CUBE)
+                - STEP_RESIDUAL_QUARTIC * samples.powi(FOURTH))
+                / SPLINE_DIVISOR
     }
 }
 
@@ -89,7 +91,9 @@ fn spline_ramp_residual(samples: f64) -> f64 {
         (KERNEL_REACH - samples).powi(FIFTH) / FIVE_FACTORIAL
     } else {
         1.0 / FIVE_FACTORIAL + RAMP_RESIDUAL_CONSTANT - RAMP_RESIDUAL_LINEAR * samples
-            + (RAMP_RESIDUAL_SQUARE * samples.powi(SQUARE) - RAMP_RESIDUAL_QUARTIC * samples.powi(FOURTH) + RAMP_RESIDUAL_QUINTIC * samples.powi(FIFTH))
+            + (RAMP_RESIDUAL_SQUARE * samples.powi(SQUARE)
+                - RAMP_RESIDUAL_QUARTIC * samples.powi(FOURTH)
+                + RAMP_RESIDUAL_QUINTIC * samples.powi(FIFTH))
                 / SPLINE_DIVISOR
     }
 }
@@ -118,7 +122,11 @@ fn wide_blamp(place: f64, step: f64, rise: f64) -> f64 {
     if step <= 0.0 || step >= WIDE_STEP {
         return 0.0;
     }
-    let from_corner = if place < HALF_CYCLE { place } else { place - 1.0 };
+    let from_corner = if place < HALF_CYCLE {
+        place
+    } else {
+        place - 1.0
+    };
     rise * step * spline_ramp_residual(from_corner / step)
 }
 
@@ -184,7 +192,9 @@ mod tests {
     /// Two seconds of a wave at a whole number of hertz.
     fn played(hertz: usize, wave: impl Fn(f64, f64) -> f64) -> Vec<f32> {
         let step = hertz as f64 / RATE as f64;
-        (0..RATE + RATE).map(|sample| wave((sample as f64 * step).fract(), step) as f32).collect()
+        (0..RATE + RATE)
+            .map(|sample| wave((sample as f64 * step).fract(), step) as f32)
+            .collect()
     }
 
     /// The band-limited waves stay clean on a high note: at 3 kHz the saw's stray tones lie 35 dB and the triangle's 50 dB
@@ -197,7 +207,10 @@ mod tests {
         let saw_stray = stray_decibels(&played(high, saw), RATE, high);
         assert!(saw_stray < saw_clean, "saw at 3 kHz: {saw_stray:.1} dB");
         let triangle_stray = stray_decibels(&played(high, triangle), RATE, high);
-        assert!(triangle_stray < triangle_clean, "triangle at 3 kHz: {triangle_stray:.1} dB");
+        assert!(
+            triangle_stray < triangle_clean,
+            "triangle at 3 kHz: {triangle_stray:.1} dB"
+        );
         let top_stray = stray_decibels(&played(highest, saw), RATE, highest);
         assert!(top_stray < top_clean, "saw at 13 kHz: {top_stray:.1} dB");
     }

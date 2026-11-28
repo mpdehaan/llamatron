@@ -9,8 +9,10 @@ use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, BoxCharacters as Boxes, Style, SPACE};
 use crate::forms::nodes::GridCell;
 use crate::keybindings::{
-    ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys, ExportDialog as ExportKeys, GridChoiceDialog as GridKeys, HelpDialog as HelpKeys, KeyClass,
-    MessageDialog as MessageKeys, PickManyDialog as PickManyKeys, PromptDialog as PromptKeys, QuitDialog as QuitKeys, SoundDialog as SoundKeys,
+    ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys, ExportDialog as ExportKeys,
+    GridChoiceDialog as GridKeys, HelpDialog as HelpKeys, KeyClass, MessageDialog as MessageKeys,
+    PickManyDialog as PickManyKeys, PromptDialog as PromptKeys, QuitDialog as QuitKeys,
+    SoundDialog as SoundKeys,
 };
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -47,7 +49,11 @@ pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 
 /// A dialog's heading, wrapped where it is wider than the box.
 pub(crate) fn heading_lines(title: &str, deletes: bool, width: usize) -> Vec<Text> {
-    let style = if deletes { Style::DELETE_TITLE } else { Style::BOLD };
+    let style = if deletes {
+        Style::DELETE_TITLE
+    } else {
+        Style::BOLD
+    };
     if title.chars().count() <= width {
         return vec![Text::styled(title, style)];
     }
@@ -59,7 +65,12 @@ pub(crate) fn heading_lines(title: &str, deletes: bool, width: usize) -> Vec<Tex
 
 /// What a dialog's box holds at a width: its heading, a blank line, its own lines and, after another blank line, its keys
 /// where it shows any.
-fn contents(heading: &dyn Fn(usize) -> Vec<Text>, lines: &dyn Fn(usize) -> Vec<Text>, keys: &[KeyItem], inner: usize) -> Vec<Text> {
+fn contents(
+    heading: &dyn Fn(usize) -> Vec<Text>,
+    lines: &dyn Fn(usize) -> Vec<Text>,
+    keys: &[KeyItem],
+    inner: usize,
+) -> Vec<Text> {
     let mut result = heading(inner);
     result.push(Text::default());
     result.extend(lines(inner));
@@ -73,12 +84,28 @@ fn contents(heading: &dyn Fn(usize) -> Vec<Text>, lines: &dyn Fn(usize) -> Vec<T
 }
 
 /// A dialog drawn in its heavy box, as wide as it wants or its lines need, within the screen.
-pub fn dialog_box(title: &str, deletes: bool, lines: &dyn Fn(usize) -> Vec<Text>, keys: &[KeyItem], screen_width: usize) -> Vec<Text> {
-    framed_dialog(&|inner| heading_lines(title, deletes, inner), lines, keys, screen_width)
+pub fn dialog_box(
+    title: &str,
+    deletes: bool,
+    lines: &dyn Fn(usize) -> Vec<Text>,
+    keys: &[KeyItem],
+    screen_width: usize,
+) -> Vec<Text> {
+    framed_dialog(
+        &|inner| heading_lines(title, deletes, inner),
+        lines,
+        keys,
+        screen_width,
+    )
 }
 
 /// A dialog drawn in its heavy box with a heading of its own making at the box's inner width.
-fn framed_dialog(heading: &dyn Fn(usize) -> Vec<Text>, lines: &dyn Fn(usize) -> Vec<Text>, keys: &[KeyItem], screen_width: usize) -> Vec<Text> {
+fn framed_dialog(
+    heading: &dyn Fn(usize) -> Vec<Text>,
+    lines: &dyn Fn(usize) -> Vec<Text>,
+    keys: &[KeyItem],
+    screen_width: usize,
+) -> Vec<Text> {
     let (held, width) = sized_contents(heading, lines, keys, screen_width);
     box_lines(&held, width)
 }
@@ -114,7 +141,10 @@ pub(crate) fn box_lines(held: &[Text], width: usize) -> Vec<Text> {
         let mut framed = Text::plain(&format!("{}{SPACE}", Boxes::HEAVY_BAR));
         let room = inner.saturating_sub(line.cell_len());
         framed.append_text(line);
-        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(room), Boxes::HEAVY_BAR), Style::PLAIN);
+        framed.append(
+            &format!("{}{SPACE}{}", SPACE.repeat(room), Boxes::HEAVY_BAR),
+            Style::PLAIN,
+        );
         boxed.push(framed);
     }
     boxed.push(Text::plain(&format!(
@@ -158,7 +188,9 @@ pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize)
     let left = centered_start(width, box_width.saturating_sub(shift));
     let top = centered_start(height, boxed.len().saturating_sub(shift));
     for (place, piece) in boxed.iter().enumerate() {
-        let Some(line) = lines.get_mut(top + place) else { break };
+        let Some(line) = lines.get_mut(top + place) else {
+            break;
+        };
         let mut padded = line.clone();
         let short = (left + box_width).saturating_sub(padded.cell_len());
         padded.append(&SPACE.repeat(short), Style::PLAIN);
@@ -197,7 +229,10 @@ impl ChoiceDialog {
     pub(crate) fn matches(&self) -> Vec<usize> {
         let wanted = self.typed.to_lowercase();
         (0..self.options.len())
-            .filter(|place| self.options[*place].to_lowercase().contains(&wanted) && !self.headings.contains(place))
+            .filter(|place| {
+                self.options[*place].to_lowercase().contains(&wanted)
+                    && !self.headings.contains(place)
+            })
             .collect()
     }
 
@@ -219,16 +254,30 @@ impl ChoiceDialog {
 
     /// The search completed as far as every match agrees.
     fn completed(&self) -> String {
-        let names: Vec<&String> = self.matches().iter().map(|place| &self.options[*place]).collect();
+        let names: Vec<&String> = self
+            .matches()
+            .iter()
+            .map(|place| &self.options[*place])
+            .collect();
         let typed = self.typed.to_lowercase();
-        if names.is_empty() || !names.iter().all(|name| name.to_lowercase().starts_with(&typed)) {
+        if names.is_empty()
+            || !names
+                .iter()
+                .all(|name| name.to_lowercase().starts_with(&typed))
+        {
             return self.typed.clone();
         }
         let first: Vec<char> = names[0].chars().collect();
         let mut length = self.typed.chars().count();
         while length < first.len() {
-            let longer: String = first[..length + 1].iter().collect::<String>().to_lowercase();
-            if !names.iter().all(|name| name.to_lowercase().starts_with(&longer)) {
+            let longer: String = first[..length + 1]
+                .iter()
+                .collect::<String>()
+                .to_lowercase();
+            if !names
+                .iter()
+                .all(|name| name.to_lowercase().starts_with(&longer))
+            {
                 break;
             }
             length += 1;
@@ -240,19 +289,39 @@ impl ChoiceDialog {
     pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines = Vec::new();
         if !self.typed.is_empty() {
-            let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, self.typed.as_str().into())]);
-            lines.push(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM));
+            let shown = named(
+                marks::MSG_SEARCH_SHOWN,
+                &[(fill::TEXT, self.typed.as_str().into())],
+            );
+            lines.push(Text::styled(
+                &fit(&format!("{SPACE}{shown}"), width),
+                Style::DIM,
+            ));
         }
         let shown = self.shown_places();
         let matches = self.matches();
         let at = if matches.contains(&self.current) {
-            shown.iter().position(|place| *place == self.current).unwrap_or(0)
+            shown
+                .iter()
+                .position(|place| *place == self.current)
+                .unwrap_or(0)
         } else {
             0
         };
         for place in &shown[shown_around(shown.len(), at, SHOWN_CHOICES)] {
-            let text = fit(&format!("{}{}", cursor_mark(*place == self.current), self.options[*place]), width);
-            let style = if self.headings.contains(place) { Style::DIM } else { Style::PLAIN };
+            let text = fit(
+                &format!(
+                    "{}{}",
+                    cursor_mark(*place == self.current),
+                    self.options[*place]
+                ),
+                width,
+            );
+            let style = if self.headings.contains(place) {
+                Style::DIM
+            } else {
+                Style::PLAIN
+            };
             lines.push(Text::styled(&text, style));
         }
         lines
@@ -319,7 +388,11 @@ impl Page for ChoiceDialog {
                 }
             }
         } else if item.is(&ChoiceKeys::SEARCH) {
-            self.typed.push_str(if key == llamatron_names::keys::SPACE { SPACE } else { key });
+            self.typed.push_str(if key == llamatron_names::keys::SPACE {
+                SPACE
+            } else {
+                key
+            });
             self.settle();
         } else if item.is(&ChoiceKeys::ERASE) {
             self.typed.pop();
@@ -385,13 +458,17 @@ impl PromptDialog {
     /// The typed line: the mark, the label and the text around the cursor, the cursor's character reversed.
     fn typed_line(&self, width: usize) -> Text {
         let characters: Vec<char> = self.value.chars().collect();
-        let shown = width.saturating_sub(marks::MSG_PROMPT_MARK.chars().count() + self.label.chars().count() + 1);
+        let shown = width.saturating_sub(
+            marks::MSG_PROMPT_MARK.chars().count() + self.label.chars().count() + 1,
+        );
         let start = (self.cursor + 1).saturating_sub(shown);
         let text: Vec<char> = characters.iter().skip(start).take(shown).copied().collect();
         let at = self.cursor - start;
         let before: String = text[..at.min(text.len())].iter().collect();
         let mut line = Text::plain(&format!("{}{}{before}", marks::MSG_PROMPT_MARK, self.label));
-        let under: String = text.get(at).map_or(SPACE.to_string(), |character| character.to_string());
+        let under: String = text
+            .get(at)
+            .map_or(SPACE.to_string(), |character| character.to_string());
         line.append(&under, Style::REVERSE);
         let after: String = text.iter().skip(at + 1).collect();
         line.append(&after, Style::PLAIN);
@@ -451,7 +528,10 @@ impl Page for PromptDialog {
     }
 
     fn type_text(&mut self, _app: &mut App, character: char) {
-        if self.max_length.is_some_and(|most| self.value.chars().count() >= most) {
+        if self
+            .max_length
+            .is_some_and(|most| self.value.chars().count() >= most)
+        {
             return;
         }
         let mut characters: Vec<char> = self.value.chars().collect();
@@ -462,7 +542,13 @@ impl Page for PromptDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(&self.title, false, &|inner| vec![self.typed_line(inner)], &keys, width)
+        dialog_box(
+            &self.title,
+            false,
+            &|inner| vec![self.typed_line(inner)],
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
@@ -501,9 +587,19 @@ pub struct GridChoiceDialog {
 
 impl GridChoiceDialog {
     /// A grid picker opened on a choice, on the first page that holds it.
-    pub fn new(title: &str, options: Vec<String>, pages: Vec<GridPage>, current: usize, details: Option<Vec<String>>) -> GridChoiceDialog {
-        let page_cells: Vec<Vec<Vec<GridCell>>> = pages.iter().map(|(_, grid)| padded_grid(grid)).collect();
-        let page = page_cells.iter().position(|cells| find_in(cells, current).is_some()).unwrap_or(0);
+    pub fn new(
+        title: &str,
+        options: Vec<String>,
+        pages: Vec<GridPage>,
+        current: usize,
+        details: Option<Vec<String>>,
+    ) -> GridChoiceDialog {
+        let page_cells: Vec<Vec<Vec<GridCell>>> =
+            pages.iter().map(|(_, grid)| padded_grid(grid)).collect();
+        let page = page_cells
+            .iter()
+            .position(|cells| find_in(cells, current).is_some())
+            .unwrap_or(0);
         GridChoiceDialog {
             title: title.to_string(),
             options,
@@ -563,7 +659,10 @@ impl GridChoiceDialog {
             searched.extend((0..column).rev());
         }
         searched.extend(0..width);
-        if let Some(found) = searched.into_iter().find_map(|search| self.nearest(row, search)) {
+        if let Some(found) = searched
+            .into_iter()
+            .find_map(|search| self.nearest(row, search))
+        {
             self.current = found;
         }
     }
@@ -595,7 +694,11 @@ impl GridChoiceDialog {
             }
             return;
         }
-        let step: i64 = if key == llamatron_names::keys::LEFT { -1 } else { 1 };
+        let step: i64 = if key == llamatron_names::keys::LEFT {
+            -1
+        } else {
+            1
+        };
         for offset in 1..=width as i64 {
             let mut target = column as i64 + step * offset;
             if target < 0 || target >= width as i64 {
@@ -618,7 +721,12 @@ impl GridChoiceDialog {
 
     /// Each column's width: as wide as what it holds on any page, and three more.
     fn column_widths(&self) -> Vec<usize> {
-        let columns = self.page_cells.iter().map(|cells| cells.first().map_or(0, Vec::len)).max().unwrap_or(0);
+        let columns = self
+            .page_cells
+            .iter()
+            .map(|cells| cells.first().map_or(0, Vec::len))
+            .max()
+            .unwrap_or(0);
         let mut sizes = vec![0; columns];
         for (_, grid) in &self.pages {
             for cells in grid {
@@ -646,8 +754,18 @@ impl GridChoiceDialog {
             tabs.append(marks::MSG_PREVIOUS_PAGE_MARK, Style::BOLD);
         }
         for (number, (name, _)) in self.pages.iter().enumerate() {
-            let tab = named(marks::MSG_PAGE_TAB, &[(fill::NAME, name.as_deref().unwrap_or_default().into())]);
-            tabs.append(&tab, if number == self.page { Style::REVERSE } else { Style::DIM });
+            let tab = named(
+                marks::MSG_PAGE_TAB,
+                &[(fill::NAME, name.as_deref().unwrap_or_default().into())],
+            );
+            tabs.append(
+                &tab,
+                if number == self.page {
+                    Style::REVERSE
+                } else {
+                    Style::DIM
+                },
+            );
             if number < self.pages.len() - 1 || self.page < self.pages.len() - 1 {
                 tabs.append(SPACE, Style::PLAIN);
             }
@@ -656,7 +774,13 @@ impl GridChoiceDialog {
             tabs.append(marks::MSG_NEXT_PAGE_MARK, Style::BOLD);
         }
         // The page names always fit, so the title is cut short rather than widening the dialog.
-        let mut line = Text::styled(&fit(&self.title, width.saturating_sub(tabs.cell_len() + TITLE_GAP)), Style::BOLD);
+        let mut line = Text::styled(
+            &fit(
+                &self.title,
+                width.saturating_sub(tabs.cell_len() + TITLE_GAP),
+            ),
+            Style::BOLD,
+        );
         let room = width.saturating_sub(line.cell_len() + tabs.cell_len());
         line.append(&SPACE.repeat(room), Style::PLAIN);
         line.append_text(&tabs);
@@ -666,14 +790,26 @@ impl GridChoiceDialog {
     /// The grid's lines for the current page, made up to the tallest page's height, then what the chosen one is.
     fn lines(&self, width: usize) -> Vec<Text> {
         let sizes = self.column_widths();
-        let mut lines: Vec<Text> = self.pages[self.page].1.iter().map(|cells| self.grid_line(cells, &sizes)).collect();
-        let tallest = self.pages.iter().map(|(_, grid)| grid.len()).max().unwrap_or(0);
+        let mut lines: Vec<Text> = self.pages[self.page]
+            .1
+            .iter()
+            .map(|cells| self.grid_line(cells, &sizes))
+            .collect();
+        let tallest = self
+            .pages
+            .iter()
+            .map(|(_, grid)| grid.len())
+            .max()
+            .unwrap_or(0);
         while lines.len() < tallest {
             lines.push(Text::default());
         }
         if let Some(details) = &self.details {
             lines.push(Text::default());
-            lines.push(Text::plain(&fit(details.get(self.current).map_or("", String::as_str), width)));
+            lines.push(Text::plain(&fit(
+                details.get(self.current).map_or("", String::as_str),
+                width,
+            )));
         }
         lines
     }
@@ -693,9 +829,16 @@ impl GridChoiceDialog {
                 }
                 GridCell::Choice(place) => {
                     let text = &self.options[*place];
-                    let style = if *place == self.current { Style::REVERSE } else { Style::PLAIN };
+                    let style = if *place == self.current {
+                        Style::REVERSE
+                    } else {
+                        Style::PLAIN
+                    };
                     line.append(&format!("{SPACE}{text}{SPACE}"), style);
-                    line.append(&SPACE.repeat(size.saturating_sub(text.chars().count() + CHOICE_SPACES)), Style::PLAIN);
+                    line.append(
+                        &SPACE.repeat(size.saturating_sub(text.chars().count() + CHOICE_SPACES)),
+                        Style::PLAIN,
+                    );
                 }
             }
         }
@@ -755,7 +898,12 @@ impl Page for GridChoiceDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        framed_dialog(&|inner| self.heading(inner), &|inner| self.lines(inner), &keys, width)
+        framed_dialog(
+            &|inner| self.heading(inner),
+            &|inner| self.lines(inner),
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
@@ -781,10 +929,11 @@ fn padded_grid(grid: &[Vec<GridCell>]) -> Vec<Vec<GridCell>> {
 
 /// Where a choice is among a page's cells, as its row and column, or None.
 fn find_in(cells: &[Vec<GridCell>], place: usize) -> Option<(usize, usize)> {
-    cells
-        .iter()
-        .enumerate()
-        .find_map(|(row, line)| line.iter().position(|cell| *cell == GridCell::Choice(place)).map(|column| (row, column)))
+    cells.iter().enumerate().find_map(|(row, line)| {
+        line.iter()
+            .position(|cell| *cell == GridCell::Choice(place))
+            .map(|column| (row, column))
+    })
 }
 
 /// A grid's rows from columns of groups, each a heading and its choices' places, with a gap between the groups of a
@@ -806,7 +955,12 @@ pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridCell>>
         .collect();
     let height = built.iter().map(Vec::len).max().unwrap_or(0);
     (0..height)
-        .map(|row| built.iter().map(|cells| cells.get(row).cloned().unwrap_or(GridCell::Gap)).collect())
+        .map(|row| {
+            built
+                .iter()
+                .map(|cells| cells.get(row).cloned().unwrap_or(GridCell::Gap))
+                .collect()
+        })
         .collect()
 }
 
@@ -845,7 +999,12 @@ pub struct SoundDialog {
 
 impl SoundDialog {
     /// A sound dialog opened on the row that holds a value: its own row at the top, its group's, or the first.
-    pub fn new(title: &str, top: Vec<Sound>, groups: Vec<(String, Vec<Sound>)>, current: usize) -> SoundDialog {
+    pub fn new(
+        title: &str,
+        top: Vec<Sound>,
+        groups: Vec<(String, Vec<Sound>)>,
+        current: usize,
+    ) -> SoundDialog {
         let cursor = match top.iter().position(|(_, held)| *held == current) {
             Some(place) => place,
             None => groups
@@ -887,7 +1046,10 @@ impl SoundDialog {
             return None;
         }
         if let Some(group) = self.flyout {
-            return self.groups[group].1.get(self.flyout_place).map(|(_, value)| *value);
+            return self.groups[group]
+                .1
+                .get(self.flyout_place)
+                .map(|(_, value)| *value);
         }
         self.top.get(self.cursor).map(|(_, value)| *value)
     }
@@ -900,7 +1062,9 @@ impl SoundDialog {
     /// Try a sound: the usual run, the major scale from the C of the fourth octave played up an octave and back down in
     /// eighth notes, in a General MIDI sound; and keep why nothing plays where it cannot.
     fn try_sound(&mut self, app: &mut App, value: usize) {
-        if let Some(refusal) = crate::realtime::preview::PatternPreview::sound_refusal(&app.document) {
+        if let Some(refusal) =
+            crate::realtime::preview::PatternPreview::sound_refusal(&app.document)
+        {
             self.said = refusal;
             return;
         }
@@ -909,7 +1073,10 @@ impl SoundDialog {
         run.push(low + HALF_STEPS_PER_OCTAVE);
         let down: Vec<i64> = run[..run.len() - 1].iter().rev().copied().collect();
         run.extend(down);
-        if let Err(problem) = app.preview.play_sound(&app.document, &run, RUN_STEP, Some(value as i64), value) {
+        if let Err(problem) =
+            app.preview
+                .play_sound(&app.document, &run, RUN_STEP, Some(value as i64), value)
+        {
             self.said = problem;
         }
     }
@@ -935,16 +1102,29 @@ impl SoundDialog {
         match sounds.iter().find(|(_, held)| *held == self.current) {
             Some((chosen, _)) => named(
                 marks::MSG_FLYOUT_CHOSEN,
-                &[(fill::NAME, name.as_str().into()), (fill::CHOSEN, chosen.as_str().into())],
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::CHOSEN, chosen.as_str().into()),
+                ],
             ),
-            None => named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.as_str().into())]),
+            None => named(
+                marks::MSG_FLYOUT_CLOSED,
+                &[(fill::NAME, name.as_str().into())],
+            ),
         }
     }
 
     /// The rows that show, as (place, row), so many of them, scrolled to keep the cursor's in view.
     fn windowed(rows: &[String], at: usize, shown: usize) -> Vec<(usize, String)> {
-        let start = (at as i64 - (shown / HALVES) as i64).min(rows.len() as i64 - shown as i64).max(0) as usize;
-        rows.iter().cloned().enumerate().skip(start).take(shown).collect()
+        let start = (at as i64 - (shown / HALVES) as i64)
+            .min(rows.len() as i64 - shown as i64)
+            .max(0) as usize;
+        rows.iter()
+            .cloned()
+            .enumerate()
+            .skip(start)
+            .take(shown)
+            .collect()
     }
 
     /// A row as drawn: after the cursor's mark, cut to the width, the cursor's in bold.
@@ -976,14 +1156,23 @@ impl SoundDialog {
                 .map(|(group, _, label)| {
                     named(
                         marks::MSG_SOUND_FOUND,
-                        &[(fill::SOUND, label.as_str().into()), (fill::GROUP, self.groups[*group].0.as_str().into())],
+                        &[
+                            (fill::SOUND, label.as_str().into()),
+                            (fill::GROUP, self.groups[*group].0.as_str().into()),
+                        ],
                     )
                 })
                 .collect();
             let mut lines = Vec::new();
             if !typed.is_empty() {
-                let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, typed.as_str().into())]);
-                lines.push(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM));
+                let shown = named(
+                    marks::MSG_SEARCH_SHOWN,
+                    &[(fill::TEXT, typed.as_str().into())],
+                );
+                lines.push(Text::styled(
+                    &fit(&format!("{SPACE}{shown}"), width),
+                    Style::DIM,
+                ));
             }
             let shown: Vec<Text> = Self::windowed(&rows, at, SHOWN_SOUNDS)
                 .iter()
@@ -993,7 +1182,9 @@ impl SoundDialog {
             lines.extend(self.padded(shown, SHOWN_SOUNDS - 1));
             return lines;
         }
-        let rows: Vec<String> = (0..self.top.len() + self.groups.len()).map(|row| self.row_text(row)).collect();
+        let rows: Vec<String> = (0..self.top.len() + self.groups.len())
+            .map(|row| self.row_text(row))
+            .collect();
         let shown = Self::windowed(&rows, self.cursor, SHOWN_SOUNDS)
             .iter()
             .map(|(place, row)| Self::row_line(row, *place == self.cursor, width))
@@ -1069,7 +1260,10 @@ impl Page for SoundDialog {
             return keys;
         }
         let on_group = self.cursor >= self.top.len();
-        let mut keys = vec![Self::bind(&SoundKeys::CANCEL), Self::bind(&SoundKeys::MOVE).wanting_key()];
+        let mut keys = vec![
+            Self::bind(&SoundKeys::CANCEL),
+            Self::bind(&SoundKeys::MOVE).wanting_key(),
+        ];
         keys.push(if on_group {
             Self::bind(&SoundKeys::OPEN)
         } else {
@@ -1112,13 +1306,21 @@ impl Page for SoundDialog {
             let count = self.flyout.map_or(0, |group| self.groups[group].1.len());
             match key {
                 llamatron_names::keys::LEFT => self.flyout = None,
-                llamatron_names::keys::UP => self.flyout_place = self.flyout_place.saturating_sub(1),
-                llamatron_names::keys::DOWN => self.flyout_place = (self.flyout_place + 1).min(count.saturating_sub(1)),
+                llamatron_names::keys::UP => {
+                    self.flyout_place = self.flyout_place.saturating_sub(1)
+                }
+                llamatron_names::keys::DOWN => {
+                    self.flyout_place = (self.flyout_place + 1).min(count.saturating_sub(1))
+                }
                 _ => {}
             }
         } else if item.is(&SoundKeys::OPEN) {
             let group = self.cursor - self.top.len();
-            self.flyout_place = self.groups[group].1.iter().position(|(_, held)| *held == self.current).unwrap_or(0);
+            self.flyout_place = self.groups[group]
+                .1
+                .iter()
+                .position(|(_, held)| *held == self.current)
+                .unwrap_or(0);
             self.flyout = Some(group);
         } else if item.is(&SoundKeys::CHOOSE) {
             self.choose(app);
@@ -1127,7 +1329,11 @@ impl Page for SoundDialog {
             self.found_place = 0;
         } else if item.is(&SoundKeys::TYPE) {
             let typed = self.typed.get_or_insert_with(String::new);
-            typed.push_str(if key == llamatron_names::keys::SPACE { SPACE } else { key });
+            typed.push_str(if key == llamatron_names::keys::SPACE {
+                SPACE
+            } else {
+                key
+            });
             self.found_place = 0;
         } else if item.is(&SoundKeys::ERASE) {
             if let Some(typed) = self.typed.as_mut() {
@@ -1135,13 +1341,20 @@ impl Page for SoundDialog {
             }
             self.found_place = 0;
         } else if item.is(&SoundKeys::COMPLETE) {
-            let labels: Vec<String> = self.found().into_iter().map(|(_, _, label)| label).collect();
+            let labels: Vec<String> = self
+                .found()
+                .into_iter()
+                .map(|(_, _, label)| label)
+                .collect();
             let typed = self.typed.clone().unwrap_or_default();
             self.typed = Some(completed_from(&labels, &typed));
             self.found_place = 0;
         } else if item.is(&SoundKeys::FIND) {
             let found = self.found();
-            if let Some((group, place, _)) = found.get(self.found_place.min(found.len().saturating_sub(1))).cloned() {
+            if let Some((group, place, _)) = found
+                .get(self.found_place.min(found.len().saturating_sub(1)))
+                .cloned()
+            {
                 self.typed = None;
                 self.cursor = self.top.len() + group;
                 self.flyout = Some(group);
@@ -1172,7 +1385,12 @@ impl Page for SoundDialog {
         } else {
             keys
         };
-        let (held, width_of_box) = sized_contents(&|inner| heading_lines(&self.title, false, inner), &|inner| self.lines(inner), &shown, width);
+        let (held, width_of_box) = sized_contents(
+            &|inner| heading_lines(&self.title, false, inner),
+            &|inner| self.lines(inner),
+            &shown,
+            width,
+        );
         let boxed = box_lines(&held, width_of_box);
         let Some(mut over) = self.flyout_lines(app, width_of_box - DIALOG_MARGIN) else {
             return boxed;
@@ -1213,14 +1431,24 @@ impl Page for SoundDialog {
 /// What was typed completed as far as every label found agrees, ignoring case.
 pub(crate) fn completed_from(labels: &[String], typed: &str) -> String {
     let lowered = typed.to_lowercase();
-    if labels.is_empty() || !labels.iter().all(|label| label.to_lowercase().starts_with(&lowered)) {
+    if labels.is_empty()
+        || !labels
+            .iter()
+            .all(|label| label.to_lowercase().starts_with(&lowered))
+    {
         return typed.to_string();
     }
     let first: Vec<char> = labels[0].chars().collect();
     let mut length = typed.chars().count();
     while length < first.len() {
-        let longer: String = first[..length + 1].iter().collect::<String>().to_lowercase();
-        if !labels.iter().all(|label| label.to_lowercase().starts_with(&longer)) {
+        let longer: String = first[..length + 1]
+            .iter()
+            .collect::<String>()
+            .to_lowercase();
+        if !labels
+            .iter()
+            .all(|label| label.to_lowercase().starts_with(&longer))
+        {
             break;
         }
         length += 1;
@@ -1251,7 +1479,10 @@ impl HelpDialog {
 
     /// The heading: the page whose keys these are.
     fn title(&self) -> String {
-        named(messages::MSG_HELP_TITLE, &[(fill::WHERE, self.place.as_str().into())])
+        named(
+            messages::MSG_HELP_TITLE,
+            &[(fill::WHERE, self.place.as_str().into())],
+        )
     }
 
     /// The everywhere keys, a blank line and the page's own keys.
@@ -1335,10 +1566,21 @@ fn key_cell(item: &KeyItem, width: usize) -> Text {
 
 /// What a message or a question shows: each message wrapped to the width, a blank line, and its answers as boxed buttons,
 /// each its name alone, the selected one double-lined.
-fn message_lines(messages: &[String], buttons: &[&str], selected: usize, width: usize) -> Vec<Text> {
-    let mut lines: Vec<Text> = messages.iter().flat_map(|message| crate::drawing::wrapped(message, width)).collect();
+fn message_lines(
+    messages: &[String],
+    buttons: &[&str],
+    selected: usize,
+    width: usize,
+) -> Vec<Text> {
+    let mut lines: Vec<Text> = messages
+        .iter()
+        .flat_map(|message| crate::drawing::wrapped(message, width))
+        .collect();
     lines.push(Text::default());
-    let row: Vec<(String, String)> = buttons.iter().map(|label| (String::new(), label.to_string())).collect();
+    let row: Vec<(String, String)> = buttons
+        .iter()
+        .map(|label| (String::new(), label.to_string()))
+        .collect();
     lines.extend(crate::forms::drawing::button_row(&row, Some(selected)));
     lines
 }
@@ -1419,7 +1661,12 @@ pub struct ConfirmDialog {
 
 impl ConfirmDialog {
     /// A question opening on YES, or on NO where YES is easy to give by accident.
-    pub fn new(title: &str, messages: Vec<String>, starts_on_no: bool, deletes: bool) -> ConfirmDialog {
+    pub fn new(
+        title: &str,
+        messages: Vec<String>,
+        starts_on_no: bool,
+        deletes: bool,
+    ) -> ConfirmDialog {
         let choice = if starts_on_no { NO } else { YES };
         ConfirmDialog {
             title: title.to_string(),
@@ -1486,7 +1733,14 @@ impl Page for ConfirmDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        let lines = |inner: usize| message_lines(&self.messages, labels::MSG_CONFIRM_BUTTONS, self.choice, inner);
+        let lines = |inner: usize| {
+            message_lines(
+                &self.messages,
+                labels::MSG_CONFIRM_BUTTONS,
+                self.choice,
+                inner,
+            )
+        };
         dialog_box(&self.title, self.deletes, &lines, &keys, width)
     }
 
@@ -1577,18 +1831,32 @@ impl Page for QuitDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys: Vec<KeyItem> = crate::keys::in_order(self.class(), self.keys(app));
-        let buttons: Vec<(String, String)> = [QuitKeys::QUIT.name, QuitKeys::SAVE.name, QuitKeys::CANCEL.name]
-            .iter()
-            .zip(labels::MSG_QUIT_BUTTONS)
-            .map(|(key, label)| (key.to_string(), label.to_string()))
-            .collect();
+        let buttons: Vec<(String, String)> = [
+            QuitKeys::QUIT.name,
+            QuitKeys::SAVE.name,
+            QuitKeys::CANCEL.name,
+        ]
+        .iter()
+        .zip(labels::MSG_QUIT_BUTTONS)
+        .map(|(key, label)| (key.to_string(), label.to_string()))
+        .collect();
         let lines = |inner: usize| {
-            let mut lines: Vec<Text> = crate::drawing::wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
+            let mut lines: Vec<Text> =
+                crate::drawing::wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
             lines.push(Text::default());
-            lines.extend(crate::forms::drawing::button_row(&buttons, Some(self.choice)));
+            lines.extend(crate::forms::drawing::button_row(
+                &buttons,
+                Some(self.choice),
+            ));
             lines
         };
-        dialog_box(messages::MSG_QUIT_WITHOUT_SAVING_TITLE, false, &lines, &keys, width)
+        dialog_box(
+            messages::MSG_QUIT_WITHOUT_SAVING_TITLE,
+            false,
+            &lines,
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
@@ -1601,7 +1869,14 @@ impl Page for QuitDialog {
 }
 
 /// What the export dialog answers, by its place among these: each kind of export.
-pub const EXPORT_CHOICES: [&str; 6] = [words::ABLETON, words::STEMS, words::MIDI, words::CLIPTREE, words::GM, words::WAV];
+pub const EXPORT_CHOICES: [&str; 6] = [
+    words::ABLETON,
+    words::STEMS,
+    words::MIDI,
+    words::CLIPTREE,
+    words::GM,
+    words::WAV,
+];
 /// Each category in the order the dialog offers them, by its place among EXPORT_CHOICES, None for MIDI, which opens a
 /// flyout of its kinds. The Python's PDF, its last, is left out until llamatron makes PDFs (the user's choice, the ideas
 /// file's "The PDF export in llamatron").
@@ -1651,11 +1926,17 @@ impl ExportDialog {
             return None;
         }
         let mut lines = vec![Text::styled(
-            &fit(&format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING), width),
+            &fit(
+                &format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING),
+                width,
+            ),
             Style::DIM,
         )];
         for (place, text) in labels::MSG_MIDI_EXPORT_CHOICES.iter().enumerate() {
-            lines.push(Text::plain(&fit(&format!("{}{text}", cursor_mark(place == self.flyout_place)), width)));
+            lines.push(Text::plain(&fit(
+                &format!("{}{text}", cursor_mark(place == self.flyout_place)),
+                width,
+            )));
         }
         Some(lines)
     }
@@ -1721,7 +2002,12 @@ impl Page for ExportDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let title = self.list.title.clone();
-        let (held, width_of_box) = sized_contents(&|inner| heading_lines(&title, false, inner), &|inner| self.list.lines(inner), &keys, width);
+        let (held, width_of_box) = sized_contents(
+            &|inner| heading_lines(&title, false, inner),
+            &|inner| self.list.lines(inner),
+            &keys,
+            width,
+        );
         let boxed = box_lines(&held, width_of_box);
         let Some(mut over) = self.flyout_lines(width_of_box - DIALOG_MARGIN) else {
             return boxed;
@@ -1777,7 +2063,13 @@ pub struct PickManyDialog {
 
 impl PickManyDialog {
     /// The list of options, each shown by its name, the picked ones marked, handing what is picked to then on ENTER.
-    pub fn new(title: &str, options: Vec<String>, names: Vec<String>, picked: Vec<String>, then: PickedThen) -> PickManyDialog {
+    pub fn new(
+        title: &str,
+        options: Vec<String>,
+        names: Vec<String>,
+        picked: Vec<String>,
+        then: PickedThen,
+    ) -> PickManyDialog {
         PickManyDialog {
             title: title.to_string(),
             options,
@@ -1807,9 +2099,15 @@ impl PickManyDialog {
                 };
                 let text = named(
                     marks::MSG_PICKED_CHOICE,
-                    &[(fill::MARK, mark.into()), (fill::NAME, self.names[place].as_str().into())],
+                    &[
+                        (fill::MARK, mark.into()),
+                        (fill::NAME, self.names[place].as_str().into()),
+                    ],
                 );
-                Text::plain(&fit(&format!("{}{text}", cursor_mark(place == self.cursor)), width))
+                Text::plain(&fit(
+                    &format!("{}{text}", cursor_mark(place == self.cursor)),
+                    width,
+                ))
             })
             .collect()
     }
@@ -1857,7 +2155,12 @@ impl Page for PickManyDialog {
             }
         } else if item.is(&PickManyKeys::DONE) {
             app.go_back();
-            let picked: Vec<String> = self.options.iter().filter(|option| self.picked.contains(option)).cloned().collect();
+            let picked: Vec<String> = self
+                .options
+                .iter()
+                .filter(|option| self.picked.contains(option))
+                .cloned()
+                .collect();
             (self.then)(app, picked);
         }
     }

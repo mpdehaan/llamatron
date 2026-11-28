@@ -33,17 +33,23 @@ const STOP_ROW: &str = file_format::Row::STOP_C1;
 pub fn export(app: &mut App) {
     let lines = loop_error_lines(app);
     if !lines.is_empty() {
-        app.show_page(Box::new(MessageDialog::new(errors::ERR_LOOP_SCENES_TITLE, lines)));
+        app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_LOOP_SCENES_TITLE,
+            lines,
+        )));
         return;
     }
     if app.document.get_path().is_none() {
         let lines = vec![messages::MSG_SAVE_BEFORE_EXPORT.to_string()];
         let mut asked = Some(());
-        let question = ConfirmDialog::new(messages::MSG_SAVE_BEFORE_EXPORT_TITLE, lines, false, false).then(Box::new(move |app: &mut App, _: &Answer| {
-            if asked.take().is_some() {
-                crate::everywhere::save_as(app, Some(Box::new(choose_export)));
-            }
-        }));
+        let question =
+            ConfirmDialog::new(messages::MSG_SAVE_BEFORE_EXPORT_TITLE, lines, false, false).then(
+                Box::new(move |app: &mut App, _: &Answer| {
+                    if asked.take().is_some() {
+                        crate::everywhere::save_as(app, Some(Box::new(choose_export)));
+                    }
+                }),
+            );
         app.show_page(Box::new(question));
         return;
     }
@@ -52,7 +58,10 @@ pub fn export(app: &mut App) {
 
 /// Ask which kind of export to write, and write it.
 fn choose_export(app: &mut App) {
-    let title = named(messages::MSG_EXPORT_TITLE, &[(fill::NAME, app.document.get_current_song_name().into())]);
+    let title = named(
+        messages::MSG_EXPORT_TITLE,
+        &[(fill::NAME, app.document.get_current_song_name().into())],
+    );
     let dialog = ExportDialog::new(
         &title,
         Box::new(|app: &mut App, answer: &Answer| {
@@ -70,11 +79,16 @@ fn export_chosen(app: &mut App, kind: &'static str) {
         export_as(app, kind);
     } else if !crate::wav::fluidsynth_installed() {
         let lines = vec![errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()];
-        app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_EXPORT_TITLE, lines)));
+        app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_CANT_EXPORT_TITLE,
+            lines,
+        )));
     } else {
         let lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
-        let question =
-            ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false).then(Box::new(move |app: &mut App, _: &Answer| export_as(app, kind)));
+        let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false)
+            .then(Box::new(move |app: &mut App, _: &Answer| {
+                export_as(app, kind)
+            }));
         app.show_page(Box::new(question));
     }
 }
@@ -82,20 +96,26 @@ fn export_chosen(app: &mut App, kind: &'static str) {
 /// Write a kind of export, asking first the first time this session a Live set would be written over, since work done in
 /// Live may be in it.
 fn export_as(app: &mut App, kind: &'static str) {
-    let Some(directory) = app.document.export_directory() else { return };
+    let Some(directory) = app.document.export_directory() else {
+        return;
+    };
     let name = app.document.export_name();
     let path = shown_path(kind, &directory, &name);
     let earlier = !earlier_files(kind, &directory, &name).is_empty();
     if kind == ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path) {
         let shown = path.display().to_string();
         let lines = vec![
-            named(messages::MSG_REPLACE_EXPORT_QUESTION, &[(fill::PATH, shown.as_str().into())]),
+            named(
+                messages::MSG_REPLACE_EXPORT_QUESTION,
+                &[(fill::PATH, shown.as_str().into())],
+            ),
             messages::MSG_EXPORT_REPLACES_LIVE_WORK.to_string(),
         ];
-        let question = ConfirmDialog::new(messages::MSG_REPLACE_EXPORT_TITLE, lines, false, false).then(Box::new(move |app: &mut App, _: &Answer| {
-            app.session.confirmed_overwrites.push(path.clone());
-            write_export(app, kind);
-        }));
+        let question = ConfirmDialog::new(messages::MSG_REPLACE_EXPORT_TITLE, lines, false, false)
+            .then(Box::new(move |app: &mut App, _: &Answer| {
+                app.session.confirmed_overwrites.push(path.clone());
+                write_export(app, kind);
+            }));
         app.show_page(Box::new(question));
         return;
     }
@@ -108,17 +128,26 @@ fn write_export(app: &mut App, kind: &'static str) {
         Ok(path) => {
             let words = [
                 (llamatron_names::fill::NAME, label_of(kind).into()),
-                (llamatron_names::fill::PATH, path.display().to_string().as_str().into()),
+                (
+                    llamatron_names::fill::PATH,
+                    path.display().to_string().as_str().into(),
+                ),
             ];
             app.say(&named(messages::MSG_EXPORTED, &words));
         }
-        Err(problem) => app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_EXPORT_TITLE, vec![problem]))),
+        Err(problem) => app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_CANT_EXPORT_TITLE,
+            vec![problem],
+        ))),
     }
 }
 
 /// Export the current song beside the set's file, replacing an earlier export of its kind, and return where it went.
 fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
-    let directory = app.document.export_directory().ok_or_else(|| errors::ERR_SAVE_BEFORE_EXPORT.to_string())?;
+    let directory = app
+        .document
+        .export_directory()
+        .ok_or_else(|| errors::ERR_SAVE_BEFORE_EXPORT.to_string())?;
     export_song(&app.document, kind, &directory, None)
 }
 
@@ -126,13 +155,22 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 pub const EXPORT_KINDS: [&str; 6] = [ABLETON, MIDI_FILE, STEMS, CLIP_TREE, GENERAL_MIDI, WAV];
 
 /// Whether a kind's earlier export is in a directory, which the command line replaces only when told to.
-pub fn has_earlier_export(document: &crate::document::Document, kind: &str, directory: &Path) -> bool {
+pub fn has_earlier_export(
+    document: &crate::document::Document,
+    kind: &str,
+    directory: &Path,
+) -> bool {
     !earlier_files(kind, directory, &document.export_name()).is_empty()
 }
 
 /// Export a document's current song into a directory as a kind, replacing an earlier export of its kind, and return where
 /// it went: what the Export dialog writes, and the command line's --to.
-pub fn export_song(document: &crate::document::Document, kind: &str, directory: &Path, template: Option<&[u8]>) -> Result<PathBuf, String> {
+pub fn export_song(
+    document: &crate::document::Document,
+    kind: &str,
+    directory: &Path,
+    template: Option<&[u8]>,
+) -> Result<PathBuf, String> {
     let song = document.song();
     if song.get_track_names().is_empty() || song.scenes().is_empty() {
         return Err(errors::ERR_NOTHING_TO_EXPORT.to_string());
@@ -140,20 +178,32 @@ pub fn export_song(document: &crate::document::Document, kind: &str, directory: 
     let grid = document.rendered()?;
     let name = document.export_name();
     for earlier in earlier_files(kind, directory, &name) {
-        std::fs::remove_file(&earlier).map_err(|error| format!("{}: {error}", earlier.display()))?;
+        std::fs::remove_file(&earlier)
+            .map_err(|error| format!("{}: {error}", earlier.display()))?;
     }
     let refused = |error: llamatron_engine::error::RenderError| match error {
         llamatron_engine::error::RenderError::Refused(problem) => problem,
     };
     let files: Vec<(String, Vec<u8>)> = match kind {
         ABLETON => {
-            let xml = llamatron_exporters::live::live_set(&grid, template.unwrap_or(llamatron_exporters::live::DEFAULT_TEMPLATE)).map_err(refused)?;
-            vec![(format!("{name}.als"), llamatron_exporters::live::zipped(&xml))]
+            let xml = llamatron_exporters::live::live_set(
+                &grid,
+                template.unwrap_or(llamatron_exporters::live::DEFAULT_TEMPLATE),
+            )
+            .map_err(refused)?;
+            vec![(
+                format!("{name}.als"),
+                llamatron_exporters::live::zipped(&xml),
+            )]
         }
         STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,
-        MIDI_FILE => vec![llamatron_exporters::midi::song_file(&grid, &name, false).map_err(refused)?],
+        MIDI_FILE => {
+            vec![llamatron_exporters::midi::song_file(&grid, &name, false).map_err(refused)?]
+        }
         CLIP_TREE => llamatron_exporters::midi::clip_tree(&grid, &name).map_err(refused)?,
-        GENERAL_MIDI => vec![llamatron_exporters::midi::song_file(&grid, &name, true).map_err(refused)?],
+        GENERAL_MIDI => {
+            vec![llamatron_exporters::midi::song_file(&grid, &name, true).map_err(refused)?]
+        }
         _ => {
             crate::wav::export(document, &grid, &directory.join(format!("{name}.wav")))?;
             Vec::new()
@@ -181,7 +231,9 @@ fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
 
 /// A path without its ./ parts, as Python's normpath writes one.
 fn normalized(path: &Path) -> PathBuf {
-    path.components().filter(|part| !matches!(part, std::path::Component::CurDir)).collect()
+    path.components()
+        .filter(|part| !matches!(part, std::path::Component::CurDir))
+        .collect()
 }
 
 /// The files an earlier export of a kind left in a directory, and nothing else that is there: the stems' and the clips'
@@ -194,8 +246,16 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
                     .filter_map(Result::ok)
                     .map(|entry| entry.file_name().to_string_lossy().to_string())
                     .filter(|file| {
-                        let Some(rest) = file.strip_prefix(&prefix) else { return false };
-                        rest.ends_with(".mid") && rest.chars().take(digits).filter(char::is_ascii_digit).count() == digits
+                        let Some(rest) = file.strip_prefix(&prefix) else {
+                            return false;
+                        };
+                        rest.ends_with(".mid")
+                            && rest
+                                .chars()
+                                .take(digits)
+                                .filter(char::is_ascii_digit)
+                                .count()
+                                == digits
                     })
                     .map(|file| directory.join(file))
                     .collect()
@@ -247,9 +307,11 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
             continue;
         }
         let stops = scene.get_track_names().iter().any(|track| {
-            scene
-                .get_clip_slot(track)
-                .is_some_and(|clip| clip.get_pattern_names().iter().any(|pattern| can_stop(pattern)))
+            scene.get_clip_slot(track).is_some_and(|clip| {
+                clip.get_pattern_names()
+                    .iter()
+                    .any(|pattern| can_stop(pattern))
+            })
         });
         if !stops {
             scenes.push(scene_label(place + 1, scene));
@@ -261,7 +323,10 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
     let mut lines = vec![errors::ERR_LOOP_SCENES_INTRO.to_string()];
     lines.extend(scenes.iter().take(LOOP_ERRORS_SHOWN).cloned());
     if scenes.len() > LOOP_ERRORS_SHOWN {
-        lines.push(named(errors::ERR_AND_MORE, &[(fill::COUNT, (scenes.len() - LOOP_ERRORS_SHOWN).into())]));
+        lines.push(named(
+            errors::ERR_AND_MORE,
+            &[(fill::COUNT, (scenes.len() - LOOP_ERRORS_SHOWN).into())],
+        ));
     }
     lines
 }

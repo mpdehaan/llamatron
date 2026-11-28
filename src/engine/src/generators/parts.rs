@@ -46,7 +46,11 @@ impl Part {
 
     /// The highest pitch that sounds.
     pub fn pitch(&self) -> i64 {
-        self.notes().iter().map(|note| note.midi).max().unwrap_or(-1)
+        self.notes()
+            .iter()
+            .map(|note| note.midi)
+            .max()
+            .unwrap_or(-1)
     }
 
     /// How loud the sound is, the loudest of a chord's notes, or None for one with no loudness of its own.
@@ -68,7 +72,11 @@ impl Part {
 
     /// Move every note of the sound some half steps, or leave it where any note would pass out of the MIDI range.
     pub fn moved_by(&mut self, half_steps: i64) {
-        let moved: Option<Vec<NoteSound>> = self.notes().iter().map(|note| note.half_step(half_steps)).collect();
+        let moved: Option<Vec<NoteSound>> = self
+            .notes()
+            .iter()
+            .map(|note| note.half_step(half_steps))
+            .collect();
         match (&self.sound, moved) {
             (Sound::Chord { .. }, Some(notes)) => self.sound = Sound::chord(notes),
             (Sound::Note(_), Some(notes)) => self.sound = Sound::Note(notes[0]),
@@ -79,7 +87,9 @@ impl Part {
     /// Make the sound louder or softer by steps of velocity, held to what MIDI allows.
     pub fn louder_by(&mut self, steps: i64) {
         self.sound = match &self.sound {
-            Sound::Chord { notes, .. } => Sound::chord(notes.iter().map(|note| louder(note, steps)).collect()),
+            Sound::Chord { notes, .. } => {
+                Sound::chord(notes.iter().map(|note| louder(note, steps)).collect())
+            }
             Sound::Note(note) => Sound::Note(louder(note, steps)),
             other => other.clone(),
         };
@@ -98,7 +108,10 @@ impl Part {
             return vec![Sound::held(self.sound.clone(), self.place)];
         }
         if self.strikes > 1 {
-            let struck = lasting(&self.sound, self.heard / Rational::whole(self.strikes as i128));
+            let struck = lasting(
+                &self.sound,
+                self.heard / Rational::whole(self.strikes as i128),
+            );
             let mut sounds = vec![struck; self.strikes as usize];
             if self.heard < self.place {
                 sounds.push(Sound::Rest(self.place - self.heard));
@@ -130,7 +143,15 @@ pub fn parts_of(sounds: &[Sound]) -> Vec<Part> {
 /// A note or chord heard for a time, every note of a chord that long.
 pub fn lasting(sound: &Sound, heard: Rational) -> Sound {
     match sound {
-        Sound::Chord { notes, .. } => Sound::chord(notes.iter().map(|note| NoteSound { length: Some(heard), ..*note }).collect()),
+        Sound::Chord { notes, .. } => Sound::chord(
+            notes
+                .iter()
+                .map(|note| NoteSound {
+                    length: Some(heard),
+                    ..*note
+                })
+                .collect(),
+        ),
         other => other.with_length(Some(heard)),
     }
 }

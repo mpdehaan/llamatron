@@ -14,7 +14,9 @@ use std::cell::{Cell, RefCell};
 use crate::app::App;
 use crate::drawing::{fit, BoxCharacters, Style as Styles};
 use crate::heard_chords::{beat_chords, HeardNote};
-use crate::scene_notes::{chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes};
+use crate::scene_notes::{
+    chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
+};
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::style::Style;
 use crate::text::Text;
@@ -153,7 +155,10 @@ fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
 
 /// The lane of the drum lanes a drum note goes in, counted from the bottom.
 fn drum_lane(pitch: i64) -> usize {
-    DRUM_LANES.iter().find(|(found, _)| *found == pitch).map_or(OTHER_LANE, |(_, lane)| *lane)
+    DRUM_LANES
+        .iter()
+        .find(|(found, _)| *found == pitch)
+        .map_or(OTHER_LANE, |(_, lane)| *lane)
 }
 
 /// The row a note is drawn on.
@@ -173,15 +178,27 @@ fn sixteenth(time: Rational) -> i64 {
 /// Each track's color by its place: the drum tracks warm and the others cool, in order, a group that needs more taking
 /// the other group's that are left, and past every color going round.
 fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
-    let every: Vec<(u8, u8, u8)> = COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
+    let every: Vec<(u8, u8, u8)> = COOL_COLORS
+        .iter()
+        .chain(WARM_COLORS.iter())
+        .copied()
+        .collect();
     let mut warm: Vec<(u8, u8, u8)> = WARM_COLORS.to_vec();
     let mut cool: Vec<(u8, u8, u8)> = COOL_COLORS.to_vec();
     let mut colors = Vec::new();
     for (places, drum) in [(others, false), (drums, true)] {
         for (count, place) in places.iter().enumerate() {
-            let (own, other) = if drum { (&mut warm, &mut cool) } else { (&mut cool, &mut warm) };
+            let (own, other) = if drum {
+                (&mut warm, &mut cool)
+            } else {
+                (&mut cool, &mut warm)
+            };
             let pool = if own.is_empty() { other } else { own };
-            let color = if pool.is_empty() { every[count % every.len()] } else { pool.remove(0) };
+            let color = if pool.is_empty() {
+                every[count % every.len()]
+            } else {
+                pool.remove(0)
+            };
             colors.push((*place, color));
         }
     }
@@ -190,14 +207,23 @@ fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
 
 /// A track's name with its number, counted from 1, as the legend shows it.
 fn track_label(name: &str, place: usize) -> String {
-    named(marks::MSG_SCENE_VIEW_TRACK, &[(fill::NAME, name.into()), (fill::NUMBER, (place + 1).into())])
+    named(
+        marks::MSG_SCENE_VIEW_TRACK,
+        &[
+            (fill::NAME, name.into()),
+            (fill::NUMBER, (place + 1).into()),
+        ],
+    )
 }
 
 /// A line cut to a width, as Rich's truncate cuts without an ellipsis, padded with spaces where pad says.
 fn cut(line: &Text, width: usize, pad: bool) -> Text {
     let mut result = line.slice_cells(width);
     if pad && result.cell_len() < width {
-        result.append(&SPACE.to_string().repeat(width - result.cell_len()), Styles::PLAIN);
+        result.append(
+            &SPACE.to_string().repeat(width - result.cell_len()),
+            Styles::PLAIN,
+        );
     }
     result
 }
@@ -258,7 +284,12 @@ impl SceneView {
 
     /// Move the cursor to the start of the next bar, or back to the start of its bar or the one before.
     pub fn jump_bar(&mut self, app: &App, direction: i64) {
-        let bar = self.notes(app).ok().map_or(COLUMNS_PER_WHOLE as i64, |notes| sixteenth(notes.bar).max(1));
+        let bar = self
+            .notes(app)
+            .ok()
+            .map_or(COLUMNS_PER_WHOLE as i64, |notes| {
+                sixteenth(notes.bar).max(1)
+            });
         if direction > 0 {
             self.column = ((self.column / bar + 1) * bar).min(self.columns(app) - 1);
         } else {
@@ -269,12 +300,14 @@ impl SceneView {
 
     /// Draw each sixteenth a cell narrower or wider.
     pub fn zoom_by(&mut self, direction: i64) {
-        self.zoom = (self.zoom as i64 + direction).clamp(FEWEST_CELLS as i64, MOST_CELLS as i64) as usize;
+        self.zoom =
+            (self.zoom as i64 + direction).clamp(FEWEST_CELLS as i64, MOST_CELLS as i64) as usize;
     }
 
     /// Scroll the sidebar of the tracks' details up or down.
     pub fn scroll_sidebar(&mut self, direction: i64) {
-        self.side_top.set((self.side_top.get() as i64 + direction * SIDEBAR_SCROLL).max(0) as usize);
+        self.side_top
+            .set((self.side_top.get() as i64 + direction * SIDEBAR_SCROLL).max(0) as usize);
     }
 
     /// Move the cursor a sixteenth left or right, or a row up or down, stopping at the edges.
@@ -285,7 +318,8 @@ impl SceneView {
             keys::UP => self.row.set(self.row.get().saturating_sub(1)),
             _ => {
                 let count = self.rows(app).len();
-                self.row.set((self.row.get() + 1).min(count.saturating_sub(1)));
+                self.row
+                    .set((self.row.get() + 1).min(count.saturating_sub(1)));
             }
         }
     }
@@ -306,7 +340,14 @@ impl SceneView {
             return found.clone();
         }
         let song = app.document.get_current_song_name();
-        let found = scene_notes(app.document.get_setlist(), song, self.index, self.written, None).map(std::rc::Rc::new);
+        let found = scene_notes(
+            app.document.get_setlist(),
+            song,
+            self.index,
+            self.written,
+            None,
+        )
+        .map(std::rc::Rc::new);
         self.cached.borrow_mut()[place] = Some(found.clone());
         found
     }
@@ -321,8 +362,10 @@ impl SceneView {
             .filter(|note| !note.drum)
             .map(|note| note.pitch)
             .collect();
-        let mut high = (pitches.iter().copied().max().unwrap_or(MIDDLE_C) + MARGIN_KEYS).min(HIGHEST_PITCH);
-        let mut low = (pitches.iter().copied().min().unwrap_or(MIDDLE_C) - MARGIN_KEYS).max(LOWEST_PITCH);
+        let mut high =
+            (pitches.iter().copied().max().unwrap_or(MIDDLE_C) + MARGIN_KEYS).min(HIGHEST_PITCH);
+        let mut low =
+            (pitches.iter().copied().min().unwrap_or(MIDDLE_C) - MARGIN_KEYS).max(LOWEST_PITCH);
         while high - low + 1 < FEWEST_KEYS {
             high = (high + 1).min(HIGHEST_PITCH);
             low = (low - 1).max(LOWEST_PITCH);
@@ -334,16 +377,24 @@ impl SceneView {
 
     /// The drum lanes, top first, when a drum plays in the scene.
     fn lanes(&self, app: &App) -> Vec<RollRow> {
-        let drums = self.notes(app).ok().is_some_and(|notes| notes.notes.iter().any(|note| note.drum));
+        let drums = self
+            .notes(app)
+            .ok()
+            .is_some_and(|notes| notes.notes.iter().any(|note| note.drum));
         if !drums {
             return Vec::new();
         }
-        (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len()).rev().map(RollRow::Lane).collect()
+        (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len())
+            .rev()
+            .map(RollRow::Lane)
+            .collect()
     }
 
     /// How many columns of sixteenths the scene lasts.
     fn columns(&self, app: &App) -> i64 {
-        self.notes(app).ok().map_or(1, |notes| sixteenth(notes.length).max(1))
+        self.notes(app)
+            .ok()
+            .map_or(1, |notes| sixteenth(notes.length).max(1))
     }
 
     /// Put the cursor on the scene's first note, its row on that note's key.
@@ -357,7 +408,11 @@ impl SceneView {
         }
         let Some(first) = first else { return };
         self.column = sixteenth(first.start);
-        let row = self.rows(app).iter().position(|row| *row == RollRow::Key(first.pitch)).unwrap_or(0);
+        let row = self
+            .rows(app)
+            .iter()
+            .position(|row| *row == RollRow::Key(first.pitch))
+            .unwrap_or(0);
         self.row.set(row);
     }
 
@@ -372,10 +427,22 @@ impl SceneView {
             let scene = &song.scenes()[self.index];
             places.retain(|each| scene.get_clip_slot(&tracks[*each].0).is_some());
         }
-        let drums: Vec<usize> = places.iter().copied().filter(|each| tracks[*each].1.is_drum()).collect();
-        let others: Vec<usize> = places.iter().copied().filter(|each| !drums.contains(each)).collect();
+        let drums: Vec<usize> = places
+            .iter()
+            .copied()
+            .filter(|each| tracks[*each].1.is_drum())
+            .collect();
+        let others: Vec<usize> = places
+            .iter()
+            .copied()
+            .filter(|each| !drums.contains(each))
+            .collect();
         let colors = colored(&drums, &others);
-        let fallback: Vec<(u8, u8, u8)> = COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
+        let fallback: Vec<(u8, u8, u8)> = COOL_COLORS
+            .iter()
+            .chain(WARM_COLORS.iter())
+            .copied()
+            .collect();
         colors
             .iter()
             .find(|(found, _)| *found == place)
@@ -394,21 +461,32 @@ impl SceneView {
     /// The window's lines: the caption, the effective values and the legend across, then the chords and the roll beside
     /// the sidebar, then the line under the cursor.
     fn lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let mut lines = vec![Text::styled(&cut_text(&format!("{:<width$}", self.caption()), width), CAPTION_STYLE)];
+        let mut lines = vec![Text::styled(
+            &cut_text(&format!("{:<width$}", self.caption()), width),
+            CAPTION_STYLE,
+        )];
         let notes = match self.notes(app) {
             Ok(notes) => notes,
             Err(problem) => {
-                let said = named(marks::MSG_SCENE_VIEW_CANT_SHOW, &[(fill::PROBLEM, problem.as_str().into())]);
+                let said = named(
+                    marks::MSG_SCENE_VIEW_CANT_SHOW,
+                    &[(fill::PROBLEM, problem.as_str().into())],
+                );
                 lines.push(Text::plain(&cut_text(&said, width)));
                 return lines;
             }
         };
         let song = app.document.song();
-        let Some(effective) = effective_values(song, self.index) else { return lines };
+        let Some(effective) = effective_values(song, self.index) else {
+            return lines;
+        };
         let signature = song.get_time_signature();
         let shown_signature = named(
             marks::MSG_SCENE_VIEW_SIGNATURE,
-            &[(fill::BEATS, signature.get_beats().into()), (fill::UNIT, signature.get_unit().into())],
+            &[
+                (fill::BEATS, signature.get_beats().into()),
+                (fill::UNIT, signature.get_unit().into()),
+            ],
         );
         let values = named(
             marks::MSG_SCENE_VIEW_EFFECTIVE,
@@ -416,7 +494,10 @@ impl SceneView {
                 (fill::TEMPO, effective.tempo.as_str().into()),
                 (fill::TEMPO_SOURCE, effective.tempo_source.into()),
                 (fill::SIGNATURE, shown_signature.as_str().into()),
-                (fill::SCALE, effective.scale.clone().unwrap_or_default().as_str().into()),
+                (
+                    fill::SCALE,
+                    effective.scale.clone().unwrap_or_default().as_str().into(),
+                ),
                 (fill::SCALE_SOURCE, effective.scale_source.into()),
                 (fill::GROOVE, effective.groove.as_str().into()),
                 (fill::GROOVE_SOURCE, effective.groove_source.into()),
@@ -424,12 +505,19 @@ impl SceneView {
         );
         lines.push(Text::styled(&cut_text(&values, width), Styles::DIM));
         lines.push(self.legend(app, &notes, &effective, width));
-        let body_height = height.saturating_sub(LINES_ABOVE + LINES_BELOW).max(CHORD_LINES + 1);
-        let body_width = width.saturating_sub(SIDEBAR_COLUMNS + 1).max(LABEL_COLUMNS + 1);
+        let body_height = height
+            .saturating_sub(LINES_ABOVE + LINES_BELOW)
+            .max(CHORD_LINES + 1);
+        let body_width = width
+            .saturating_sub(SIDEBAR_COLUMNS + 1)
+            .max(LABEL_COLUMNS + 1);
         let sixteenths = ((body_width - LABEL_COLUMNS) / self.zoom).max(1) as i64;
         let roll_height = body_height.saturating_sub(CHORD_LINES).max(1);
         self.scroll(app, sixteenths, roll_height);
-        let scale = effective.scale.as_deref().and_then(|name| chord_scale(app.document.get_setlist(), name));
+        let scale = effective
+            .scale
+            .as_deref()
+            .and_then(|name| chord_scale(app.document.get_setlist(), name));
         let mut body = self.chord_lines(&notes, scale.as_ref(), sixteenths);
         body.extend(self.roll_lines(app, &notes, sixteenths, roll_height));
         let sidebar = self.sidebar(app, body.len());
@@ -440,13 +528,21 @@ impl SceneView {
             *line = joined;
         }
         lines.extend(body);
-        lines.push(Text::plain(&cut_text(&self.under_cursor(app, &notes), width)));
+        lines.push(Text::plain(&cut_text(
+            &self.under_cursor(app, &notes),
+            width,
+        )));
         lines
     }
 
     /// Keep the cursor's column and row in the window of the roll that shows, the drum lanes always at its foot.
     fn scroll(&self, app: &App, sixteenths: i64, roll_height: usize) {
-        self.left.set(self.left.get().max(self.column - sixteenths + 1).min(self.column));
+        self.left.set(
+            self.left
+                .get()
+                .max(self.column - sixteenths + 1)
+                .min(self.column),
+        );
         let lanes = self.lanes(app).len();
         let keys = self.rows(app).len() - lanes;
         let key_rows = roll_height.saturating_sub(lanes).max(1);
@@ -468,9 +564,20 @@ impl SceneView {
         tracks.dedup();
         for track in tracks {
             let name = &notes.names[track];
-            let mut entry = format!("{}{}", marks::MSG_SCENE_VIEW_LEGEND_MARK, track_label(name, track));
-            if let Some((_, scale)) = effective.clip_scales.iter().find(|(found, _)| found == name) {
-                entry.push_str(&named(marks::MSG_SCENE_VIEW_CLIP_SCALE, &[(fill::SCALE, scale.as_str().into())]));
+            let mut entry = format!(
+                "{}{}",
+                marks::MSG_SCENE_VIEW_LEGEND_MARK,
+                track_label(name, track)
+            );
+            if let Some((_, scale)) = effective
+                .clip_scales
+                .iter()
+                .find(|(found, _)| found == name)
+            {
+                entry.push_str(&named(
+                    marks::MSG_SCENE_VIEW_CLIP_SCALE,
+                    &[(fill::SCALE, scale.as_str().into())],
+                ));
             }
             text.append_style(&entry, color_style(self.track_color(app, track), None));
             text.append(marks::MSG_SCENE_VIEW_LEGEND_GAP, Styles::PLAIN);
@@ -488,7 +595,12 @@ impl SceneView {
 
     /// The chord heard on each beat and its numeral, each written at its beat's column where it differs from the beat's
     /// before and there is room.
-    fn chord_lines(&self, notes: &SceneNotes, scale: Option<&crate::chord_text::ChordScale>, sixteenths: i64) -> Vec<Text> {
+    fn chord_lines(
+        &self,
+        notes: &SceneNotes,
+        scale: Option<&crate::chord_text::ChordScale>,
+        sixteenths: i64,
+    ) -> Vec<Text> {
         let cells = sixteenths as usize * self.zoom;
         let mut names = vec![SPACE; cells];
         let mut numerals = vec![SPACE; cells];
@@ -511,7 +623,13 @@ impl SceneView {
             if same || x < 0 || x >= cells as i64 || x < free {
                 continue;
             }
-            free = x + chord.name.chars().count().max(chord.numeral.chars().count()) as i64 + 1;
+            free = x
+                + chord
+                    .name
+                    .chars()
+                    .count()
+                    .max(chord.numeral.chars().count()) as i64
+                + 1;
             for (place, character) in chord.name.chars().enumerate() {
                 if let Some(cell) = names.get_mut(x as usize + place) {
                     *cell = character;
@@ -526,13 +644,28 @@ impl SceneView {
         let names: String = names.into_iter().collect();
         let numerals: String = numerals.into_iter().collect();
         vec![
-            Text::plain(&format!("{:<LABEL_COLUMNS$}{names}", marks::MSG_SCENE_VIEW_CHORD_LABEL)),
-            Text::styled(&format!("{:<LABEL_COLUMNS$}{numerals}", marks::MSG_SCENE_VIEW_NUMERAL_LABEL), Styles::DIM),
+            Text::plain(&format!(
+                "{:<LABEL_COLUMNS$}{names}",
+                marks::MSG_SCENE_VIEW_CHORD_LABEL
+            )),
+            Text::styled(
+                &format!(
+                    "{:<LABEL_COLUMNS$}{numerals}",
+                    marks::MSG_SCENE_VIEW_NUMERAL_LABEL
+                ),
+                Styles::DIM,
+            ),
         ]
     }
 
     /// The roll's rows that show: the labels, then each sixteenth's cells, the cursor's cells reversed.
-    fn roll_lines(&self, app: &App, notes: &SceneNotes, sixteenths: i64, roll_height: usize) -> Vec<Text> {
+    fn roll_lines(
+        &self,
+        app: &App,
+        notes: &SceneNotes,
+        sixteenths: i64,
+        roll_height: usize,
+    ) -> Vec<Text> {
         let rows = self.rows(app);
         let lanes = self.lanes(app);
         let keys = &rows[..rows.len() - lanes.len()];
@@ -541,7 +674,12 @@ impl SceneView {
         let mut shown: Vec<RollRow> = keys.iter().skip(top).take(key_rows).copied().collect();
         shown.extend(lanes.iter().copied());
         let first = self.left.get();
-        let played: Vec<i64> = notes.notes.iter().filter(|note| !note.drum).map(|note| note.pitch).collect();
+        let played: Vec<i64> = notes
+            .notes
+            .iter()
+            .filter(|note| !note.drum)
+            .map(|note| note.pitch)
+            .collect();
         let bar_columns = sixteenth(notes.bar).max(1);
         let cursor_row = rows.get(self.row.get()).copied();
         let mut lines = Vec::new();
@@ -570,7 +708,8 @@ impl SceneView {
                 tracks.sort_unstable();
                 tracks.dedup();
                 let shared = tracks.len() > 1;
-                let middle = (self.zoom - if ends && self.zoom > 1 { NOTE_ENDS } else { 1 }) / HALVES;
+                let middle =
+                    (self.zoom - if ends && self.zoom > 1 { NOTE_ENDS } else { 1 }) / HALVES;
                 for cell in 0..self.zoom {
                     if ends && self.zoom > 1 && cell == self.zoom - 1 {
                         line.append(&SPACE.to_string(), Styles::PLAIN);
@@ -584,7 +723,9 @@ impl SceneView {
                         shown_character = SPACE;
                     }
                     match &style {
-                        Some(style) => line.append_style(&shown_character.to_string(), style.clone()),
+                        Some(style) => {
+                            line.append_style(&shown_character.to_string(), style.clone())
+                        }
                         None => line.append(&shown_character.to_string(), Styles::PLAIN),
                     };
                 }
@@ -599,22 +740,36 @@ impl SceneView {
         let label = color_style(LABEL_COLOR, None);
         let pitch = match key {
             RollRow::Lane(lane) => {
-                let name: String = visualizers::MSG_PIANO_ROLL_DRUM_LANES[lane].chars().take(LABEL_COLUMNS - 1).collect();
+                let name: String = visualizers::MSG_PIANO_ROLL_DRUM_LANES[lane]
+                    .chars()
+                    .take(LABEL_COLUMNS - 1)
+                    .collect();
                 return Text::with_style(&format!("{name:<LABEL_COLUMNS$}"), label);
             }
             RollRow::Key(pitch) => pitch,
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(SPACE, None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
-            let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch / HALF_STEPS_PER_OCTAVE);
-            let shown = named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
+            let octave = crate::settings::shown_octave(
+                app.document.get_setlist(),
+                pitch / HALF_STEPS_PER_OCTAVE,
+            );
+            let shown = named(
+                visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
+                &[(fill::OCTAVE, octave.into())],
+            );
             for (place, character) in shown.chars().take(NOTE_LABEL_COLUMN).enumerate() {
                 cells[place] = (character, Some(label.clone()));
             }
         }
         if played.contains(&pitch) {
             let name_style = color_style(NOTE_LABEL_COLOR, None);
-            for (place, character) in self.note_name(app, pitch).chars().take(LABEL_COLUMNS - NOTE_LABEL_COLUMN).enumerate() {
+            for (place, character) in self
+                .note_name(app, pitch)
+                .chars()
+                .take(LABEL_COLUMNS - NOTE_LABEL_COLUMN)
+                .enumerate()
+            {
                 cells[NOTE_LABEL_COLUMN + place] = (character, Some(name_style.clone()));
             }
         }
@@ -630,7 +785,14 @@ impl SceneView {
 
     /// A cell's character and style: its note's; for tracks at once the first's color behind the second's bold X, or for
     /// more the count in black; a line along a C, a mark at a bar, or a blank.
-    fn cell(&self, app: &App, key: RollRow, column: i64, found: &[(&SceneNote, bool)], bar_columns: i64) -> (char, Option<Style>) {
+    fn cell(
+        &self,
+        app: &App,
+        key: RollRow,
+        column: i64,
+        found: &[(&SceneNote, bool)],
+        bar_columns: i64,
+    ) -> (char, Option<Style>) {
         if let Some((note, _)) = found.first() {
             let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
             tracks.sort_unstable();
@@ -639,14 +801,25 @@ impl SceneView {
                 let background = self.track_color(app, tracks[0]);
                 let bold = Style::parse(words::BOLD);
                 if tracks.len() == PAIR {
-                    let style = color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);
+                    let style =
+                        color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);
                     return (OVERLAP_CHARACTER, Some(style));
                 }
                 let count = char::from_digit(tracks.len() as u32, DECIMAL).unwrap_or('+');
-                return (count, Some(color_style(COUNT_COLOR, Some(background)).and(&bold)));
+                return (
+                    count,
+                    Some(color_style(COUNT_COLOR, Some(background)).and(&bold)),
+                );
             }
-            let character = if note.marked { READING_CHARACTER } else { NOTE_CHARACTER };
-            return (character, Some(color_style(self.track_color(app, note.track), None)));
+            let character = if note.marked {
+                READING_CHARACTER
+            } else {
+                NOTE_CHARACTER
+            };
+            return (
+                character,
+                Some(color_style(self.track_color(app, note.track), None)),
+            );
         }
         if matches!(key, RollRow::Key(pitch) if pitch % HALF_STEPS_PER_OCTAVE == 0) {
             return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
@@ -665,18 +838,29 @@ impl SceneView {
         let scene = &song.scenes()[self.index];
         let mut lines = Vec::new();
         for (place, (name, track)) in song.tracks().iter().enumerate() {
-            let Some(clip) = scene.get_clip_slot(name) else { continue };
-            let heading = color_style(self.track_color(app, place), None).and(&Style::parse(words::BOLD));
+            let Some(clip) = scene.get_clip_slot(name) else {
+                continue;
+            };
+            let heading =
+                color_style(self.track_color(app, place), None).and(&Style::parse(words::BOLD));
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));
             // Scene View only shows, so the + that adds a chain on Arrange is left out, and stock stands for nothing.
-            details.retain(|detail| detail.target.as_ref().is_none_or(|target| target.kind != ADD_CHAIN));
+            details.retain(|detail| {
+                detail
+                    .target
+                    .as_ref()
+                    .is_none_or(|target| target.kind != ADD_CHAIN)
+            });
             if details.is_empty() {
                 details = or_stock(Vec::new());
             }
             for detail in details {
-                let style = detail.color().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
+                let style = detail.color().map_or_else(
+                    || detail.kind.style().to_string(),
+                    crate::themes::text_style,
+                );
                 lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
             }
             lines.push(Text::default());
@@ -687,12 +871,20 @@ impl SceneView {
     /// The sidebar's lines that show, from where it has been scrolled, each SIDEBAR_COLUMNS wide.
     fn sidebar(&self, app: &App, height: usize) -> Vec<Text> {
         let lines = self.sidebar_lines(app);
-        self.side_top.set(self.side_top.get().min(lines.len().saturating_sub(height)));
-        let mut shown: Vec<Text> = lines.into_iter().skip(self.side_top.get()).take(height).collect();
+        self.side_top
+            .set(self.side_top.get().min(lines.len().saturating_sub(height)));
+        let mut shown: Vec<Text> = lines
+            .into_iter()
+            .skip(self.side_top.get())
+            .take(height)
+            .collect();
         while shown.len() < height {
             shown.push(Text::default());
         }
-        shown.iter().map(|line| cut(line, SIDEBAR_COLUMNS, true)).collect()
+        shown
+            .iter()
+            .map(|line| cut(line, SIDEBAR_COLUMNS, true))
+            .collect()
     }
 
     /// The line under the roll: every note sounding at the cursor's cell, by its track and number, name and length, or
@@ -710,7 +902,10 @@ impl SceneView {
                         (fill::TRACK, notes.names[note.track].as_str().into()),
                         (fill::NUMBER, (note.track + 1).into()),
                         (fill::NOTE, self.note_name(app, note.pitch).as_str().into()),
-                        (fill::LENGTH, length_text(note.end - note.start).as_str().into()),
+                        (
+                            fill::LENGTH,
+                            length_text(note.end - note.start).as_str().into(),
+                        ),
                     ],
                 );
                 if note.marked {
@@ -723,21 +918,47 @@ impl SceneView {
             return found.join(marks::MSG_SCENE_VIEW_NOTE_SEPARATOR);
         }
         let bar_columns = sixteenth(notes.bar).max(1);
-        let (bar, within) = (self.column.div_euclid(bar_columns), self.column.rem_euclid(bar_columns));
+        let (bar, within) = (
+            self.column.div_euclid(bar_columns),
+            self.column.rem_euclid(bar_columns),
+        );
         let beat = within / sixteenth(notes.beat).max(1);
-        let place = named(marks::MSG_SCENE_VIEW_PLACE, &[(fill::BAR, (bar + 1).into()), (fill::BEAT, (beat + 1).into())]);
-        named(marks::MSG_SCENE_VIEW_NOTHING_HERE, &[(fill::PLACE, place.as_str().into())])
+        let place = named(
+            marks::MSG_SCENE_VIEW_PLACE,
+            &[
+                (fill::BAR, (bar + 1).into()),
+                (fill::BEAT, (beat + 1).into()),
+            ],
+        );
+        named(
+            marks::MSG_SCENE_VIEW_NOTHING_HERE,
+            &[(fill::PLACE, place.as_str().into())],
+        )
     }
 
     /// A pitch's name with its octave in the set's octave labels.
     fn note_name(&self, app: &App, pitch: i64) -> String {
-        let octave = crate::settings::shown_octave(app.document.get_setlist(), pitch.div_euclid(HALF_STEPS_PER_OCTAVE));
-        format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
+        let octave = crate::settings::shown_octave(
+            app.document.get_setlist(),
+            pitch.div_euclid(HALF_STEPS_PER_OCTAVE),
+        );
+        format!(
+            "{}{octave}",
+            SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]
+        )
     }
 
     /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
     /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
-    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, width: usize, height: usize, title: &str, closing: &str) -> Vec<Text> {
+    pub fn drawn_over(
+        &self,
+        app: &App,
+        screen: Vec<Text>,
+        width: usize,
+        height: usize,
+        title: &str,
+        closing: &str,
+    ) -> Vec<Text> {
         let edge = INSET + BORDER + PADDING;
         let view_width = width.saturating_sub(SIDES * edge);
         let view_height = height.saturating_sub(SIDES * edge + TITLE_LINES);
@@ -755,13 +976,34 @@ impl SceneView {
         let bottom = top + band_height - 1;
         let inner_width = band_width - SIDES * BORDER;
         let rule = BoxCharacters::RULE.repeat(band_width);
-        let top_edge = Text::styled(&format!("{}{rule}{}", BoxCharacters::TOP_LEFT, BoxCharacters::TOP_RIGHT), OUTLINE);
-        let bottom_edge = Text::styled(&format!("{}{rule}{}", BoxCharacters::BOTTOM_LEFT, BoxCharacters::BOTTOM_RIGHT), OUTLINE);
+        let top_edge = Text::styled(
+            &format!(
+                "{}{rule}{}",
+                BoxCharacters::TOP_LEFT,
+                BoxCharacters::TOP_RIGHT
+            ),
+            OUTLINE,
+        );
+        let bottom_edge = Text::styled(
+            &format!(
+                "{}{rule}{}",
+                BoxCharacters::BOTTOM_LEFT,
+                BoxCharacters::BOTTOM_RIGHT
+            ),
+            OUTLINE,
+        );
         lines[top - 1] = laid_over(&lines[top - 1], INSET - 1, &top_edge);
         lines[bottom + 1] = laid_over(&lines[bottom + 1], INSET - 1, &bottom_edge);
         let mut contents = vec![Text::default(); PADDING];
-        contents.push(Text::styled(fit(title, view_width).trim_end(), Styles::REVERSE));
-        contents.extend(self.lines(app, view_width, view_height).into_iter().take(view_height));
+        contents.push(Text::styled(
+            fit(title, view_width).trim_end(),
+            Styles::REVERSE,
+        ));
+        contents.extend(
+            self.lines(app, view_width, view_height)
+                .into_iter()
+                .take(view_height),
+        );
         for (row, line) in lines.iter_mut().enumerate().take(bottom + 1).skip(top) {
             let mut piece = Text::default();
             piece.append(BoxCharacters::BAR, OUTLINE);
@@ -780,7 +1022,11 @@ impl SceneView {
             *line = laid_over(line, INSET - 1, &piece);
         }
         let closing_start = INSET + band_width - LABEL_GAP - closing.chars().count();
-        lines[bottom] = laid_over(&lines[bottom], closing_start, &Text::styled(closing, Styles::REVERSE));
+        lines[bottom] = laid_over(
+            &lines[bottom],
+            closing_start,
+            &Text::styled(closing, Styles::REVERSE),
+        );
         lines
     }
 }
@@ -804,7 +1050,10 @@ pub fn laid_over(line: &Text, start: usize, piece: &Text) -> Text {
     let mut under = line.clone();
     let end = start + piece.cell_len();
     if under.cell_len() < end {
-        under.append(&SPACE.to_string().repeat(end - under.cell_len()), Styles::PLAIN);
+        under.append(
+            &SPACE.to_string().repeat(end - under.cell_len()),
+            Styles::PLAIN,
+        );
     }
     let mut result = under.slice(0, start);
     result.append_text(piece);

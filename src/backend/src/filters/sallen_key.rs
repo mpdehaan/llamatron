@@ -163,8 +163,14 @@ mod tests {
     #[test]
     fn the_low_pass_cuts_above_its_cutoff_and_rings_without_oscillating() {
         let (no_resonance, cut) = (0.0, 0.05);
-        assert!(settled_level(Form::Low, LOW_HERTZ, no_resonance) > PASSED, "a low sine passes");
-        assert!(settled_level(Form::Low, HIGH_HERTZ, no_resonance) < cut, "a high sine is cut");
+        assert!(
+            settled_level(Form::Low, LOW_HERTZ, no_resonance) > PASSED,
+            "a low sine passes"
+        );
+        assert!(
+            settled_level(Form::Low, HIGH_HERTZ, no_resonance) < cut,
+            "a high sine is cut"
+        );
         let ringing = |from: f64, to: f64| {
             let mut state = SallenKeyState::default();
             state.prepare(Form::Low, CUTOFF, 1.0, RATE);
@@ -179,15 +185,27 @@ mod tests {
         };
         let (soon, later, long_after, last_tenth) = (0.01, 0.02, 1.0, 0.9);
         let (still_ringing, silent) = (0.001, 1e-6);
-        assert!(ringing(soon, later) > still_ringing, "full resonance still rings 10 ms after a click");
-        assert!(ringing(last_tenth, long_after) < silent, "and is silent a second later");
+        assert!(
+            ringing(soon, later) > still_ringing,
+            "full resonance still rings 10 ms after a click"
+        );
+        assert!(
+            ringing(last_tenth, long_after) < silent,
+            "and is silent a second later"
+        );
     }
 
     /// The high-pass cuts a low sine and passes a high one.
     #[test]
     fn the_high_pass_cuts_below_its_cutoff() {
         let (lowest_hertz, no_resonance, cut) = (50.0, 0.0, 0.1);
-        assert!(settled_level(Form::High, lowest_hertz, no_resonance) < cut, "a low sine is cut");
-        assert!(settled_level(Form::High, HIGH_HERTZ, no_resonance) > PASSED, "a high sine passes");
+        assert!(
+            settled_level(Form::High, lowest_hertz, no_resonance) < cut,
+            "a low sine is cut"
+        );
+        assert!(
+            settled_level(Form::High, HIGH_HERTZ, no_resonance) > PASSED,
+            "a high sine passes"
+        );
     }
 }

@@ -18,7 +18,11 @@ const DRAWS_A_CASE: usize = 3;
 const FEWEST_CASES: usize = 100;
 
 fn joined<T: ToString>(items: impl IntoIterator<Item = T>) -> String {
-    items.into_iter().map(|item| item.to_string()).collect::<Vec<_>>().join(",")
+    items
+        .into_iter()
+        .map(|item| item.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 /// A float as Python's repr writes it: the shortest text that reads back exactly, with a point.
@@ -37,7 +41,9 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
         file_format::Direction::RANDOM => python_float(generator.random()),
         scenario::GETRANDBITS => generator.getrandbits(whole(0) as u32).to_string(),
         scenario::RANDRANGE if arguments.len() == 1 => generator.randrange_to(whole(0)).to_string(),
-        scenario::RANDRANGE => generator.randrange(whole(0), whole(1), whole(STEP_PLACE)).to_string(),
+        scenario::RANDRANGE => generator
+            .randrange(whole(0), whole(1), whole(STEP_PLACE))
+            .to_string(),
         scenario::RANDINT => generator.randint(whole(0), whole(1)).to_string(),
         scenario::CHOICE => generator.choice_place(whole(0) as usize).to_string(),
         file_format::ReadyBar::SHUFFLE => {
@@ -46,8 +52,12 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
             joined(items)
         }
         scenario::UNIFORM => python_float(generator.uniform(arguments[0], arguments[1])),
-        scenario::CHOICES => joined(generator.choices_places(whole(0) as usize, None, whole(1) as usize)),
-        scenario::WEIGHTED => joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize)),
+        scenario::CHOICES => {
+            joined(generator.choices_places(whole(0) as usize, None, whole(1) as usize))
+        }
+        scenario::WEIGHTED => {
+            joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
+        }
         scenario::SAMPLE => joined(generator.sample_places(whole(0) as usize, whole(1) as usize)),
         scenario::GAUSS => python_float(generator.gauss(arguments[0], arguments[1])),
         other => panic!("a call the cases name that the test does not know: {other}"),
@@ -71,8 +81,14 @@ fn every_call_draws_what_cpython_drew() {
             scenario::WHOLE => PythonRandom::new(Seed::Whole(seed.parse().expect("a whole seed"))),
             _ => PythonRandom::new(Seed::Text(seed)),
         };
-        let results: Vec<String> = (0..DRAWS_A_CASE).map(|_| drawn(&mut generator, call, &arguments)).collect();
-        assert_eq!(results.join(";"), expected, "{kind} seed {seed:?}, {call}({arguments:?})");
+        let results: Vec<String> = (0..DRAWS_A_CASE)
+            .map(|_| drawn(&mut generator, call, &arguments))
+            .collect();
+        assert_eq!(
+            results.join(";"),
+            expected,
+            "{kind} seed {seed:?}, {call}({arguments:?})"
+        );
         checked += 1;
     }
     assert!(checked > FEWEST_CASES);

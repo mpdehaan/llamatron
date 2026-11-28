@@ -11,11 +11,16 @@
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{triad_above, NoteSound, Sound};
-use crate::units::{milliseconds_as_whole_notes, HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT, PERFECT_FIFTH, PERFECT_FOURTH};
+use crate::units::{
+    milliseconds_as_whole_notes, HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD,
+    PERCENT, PERFECT_FIFTH, PERFECT_FOURTH,
+};
 use llamatron_math::{Number, PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_model::schema::generated::file_format::{Approach, ChordColor, GuitarifySetting, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED};
+use llamatron_model::schema::generated::file_format::{
+    Approach, ChordColor, GuitarifySetting, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
+};
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format;
@@ -100,7 +105,9 @@ fn open_strings(tuning: &str) -> [i64; STRINGS] {
 fn short_stroke(stroke: &str) -> Option<Rational> {
     match stroke {
         Stroke::MUTE => Some(Rational::new(1, MUTE_RING_DIVISOR)),
-        Stroke::STAB | Stroke::MUTED_BASS | Stroke::SQUEAL => Some(Rational::new(1, STAB_RING_DIVISOR)),
+        Stroke::STAB | Stroke::MUTED_BASS | Stroke::SQUEAL => {
+            Some(Rational::new(1, STAB_RING_DIVISOR))
+        }
         _ => None,
     }
 }
@@ -146,7 +153,13 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
 
 impl Guitarify {
     /// A Guitarify from its settings at a clip's place, or what is not ported yet.
-    pub fn of(settings: &Data, bar_length: Rational, tempo: Number, seed: Option<i128>, offset: Rational) -> Rendered<Guitarify> {
+    pub fn of(
+        settings: &Data,
+        bar_length: Rational,
+        tempo: Number,
+        seed: Option<i128>,
+        offset: Rational,
+    ) -> Rendered<Guitarify> {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| {
             written(name)
@@ -154,37 +167,58 @@ impl Guitarify {
                 .filter(|value| !value.is_empty())
                 .unwrap_or(default.to_string())
         };
-        let whole = |name: &str, default: i64| written(name).and_then(Data::as_whole).map(|value| value as i64).unwrap_or(default);
+        let whole = |name: &str, default: i64| {
+            written(name)
+                .and_then(Data::as_whole)
+                .map(|value| value as i64)
+                .unwrap_or(default)
+        };
         let _ = GENERATOR_ENABLED;
-        let bar_written = written(GuitarifySetting::BAR).and_then(Data::as_list).filter(|bar| !bar.is_empty());
+        let bar_written = written(GuitarifySetting::BAR)
+            .and_then(Data::as_list)
+            .filter(|bar| !bar.is_empty());
         let bar: Vec<String> = match bar_written {
             Some(bar) => bar.iter().map(Data::python_str).collect(),
-            None => DEFAULT_BAR.iter().map(|stroke| stroke.to_string()).collect(),
-        };
-        let accents: Vec<bool> = if bar_written.is_none() && written(GuitarifySetting::ACCENTS).is_none() {
-            DEFAULT_ACCENTS.to_vec()
-        } else {
-            let listed: Vec<bool> = written(GuitarifySetting::ACCENTS)
-                .and_then(Data::as_list)
-                .unwrap_or(&[])
+            None => DEFAULT_BAR
                 .iter()
-                .map(|accent| *accent == Data::Bool(true))
-                .collect();
-            (0..bar.len()).map(|place| listed.get(place).copied().unwrap_or(false)).collect()
+                .map(|stroke| stroke.to_string())
+                .collect(),
         };
+        let accents: Vec<bool> =
+            if bar_written.is_none() && written(GuitarifySetting::ACCENTS).is_none() {
+                DEFAULT_ACCENTS.to_vec()
+            } else {
+                let listed: Vec<bool> = written(GuitarifySetting::ACCENTS)
+                    .and_then(Data::as_list)
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|accent| *accent == Data::Bool(true))
+                    .collect();
+                (0..bar.len())
+                    .map(|place| listed.get(place).copied().unwrap_or(false))
+                    .collect()
+            };
         let cell_text = written(GuitarifySetting::CELL)
             .filter(|cell| cell.as_str() != Some(""))
             .cloned()
             .unwrap_or(Data::text(DEFAULT_CELL));
-        let cell = match time_length(&cell_text).map_err(|problem| RenderError::Refused(problem.message))? {
+        let cell = match time_length(&cell_text)
+            .map_err(|problem| RenderError::Refused(problem.message))?
+        {
             TimeLength::Bars(count) => bar_length * Rational::whole(count as i128),
             TimeLength::Length(length) => length,
         };
         let strings = whole(GuitarifySetting::STRINGS, STRINGS as i64) as usize;
         let capo = whole(GuitarifySetting::CAPO, 0);
         let tuned = open_strings(&text(GuitarifySetting::TUNING, Tuning::STANDARD));
-        let open: Vec<i64> = tuned[STRINGS - strings.min(STRINGS)..].iter().map(|pitch| pitch + capo).collect();
-        let gap = milliseconds_as_whole_notes(whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD), tempo.to_rational());
+        let open: Vec<i64> = tuned[STRINGS - strings.min(STRINGS)..]
+            .iter()
+            .map(|pitch| pitch + capo)
+            .collect();
+        let gap = milliseconds_as_whole_notes(
+            whole(GuitarifySetting::SPREAD, DEFAULT_SPREAD),
+            tempo.to_rational(),
+        );
         let upstroke = whole(GuitarifySetting::UPSTROKE, DEFAULT_UPSTROKE);
         Ok(Guitarify {
             shape: written(GuitarifySetting::SHAPE) != Some(&Data::Bool(false)),
@@ -193,7 +227,8 @@ impl Guitarify {
             single_notes: text(GuitarifySetting::SINGLE_NOTES, SingleNotes::LEAVE),
             color: text(GuitarifySetting::COLOR, ChordColor::AS_WRITTEN),
             approach: text(GuitarifySetting::APPROACH, Approach::OFF),
-            strokes: written(GuitarifySetting::STROKES) != Some(&Data::Bool(false)) && !bar.is_empty(),
+            strokes: written(GuitarifySetting::STROKES) != Some(&Data::Bool(false))
+                && !bar.is_empty(),
             bar,
             accents,
             cell,
@@ -231,7 +266,9 @@ impl Guitarify {
                 length: *length,
                 sound: Box::new(self.shaped(sound, scale)?),
             },
-            Sound::Note(_) | Sound::Chord { .. } | Sound::Degree { .. } => self.shaped(sound, scale)?,
+            Sound::Note(_) | Sound::Chord { .. } | Sound::Degree { .. } => {
+                self.shaped(sound, scale)?
+            }
             other => other.clone(),
         })
     }
@@ -247,8 +284,16 @@ impl Guitarify {
             } => match scale {
                 None => return Ok(sound.clone()),
                 Some(scale) => Sound::Note(
-                    crate::sound::scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
-                        .map_err(|problem| RenderError::Refused(problem.0))?,
+                    crate::sound::scale_sound(
+                        scale,
+                        *number,
+                        *scale_notes,
+                        octave * HALF_STEPS_PER_OCTAVE + half_steps,
+                        *length,
+                        None,
+                        false,
+                    )
+                    .map_err(|problem| RenderError::Refused(problem.0))?,
                 ),
             },
             other => other.clone(),
@@ -266,7 +311,9 @@ impl Guitarify {
             Sound::Note(note) => *note,
             _ => return Ok(sound),
         };
-        let chord_above = |above: &[i64]| Sound::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0));
+        let chord_above = |above: &[i64]| {
+            Sound::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
+        };
         match self.single_notes.as_str() {
             SingleNotes::POWER_CHORD => return self.power_chord(&note),
             SingleNotes::SCALE_CHORD => {
@@ -274,7 +321,9 @@ impl Guitarify {
                     return self.voiced(&chord_above(&above)?);
                 }
             }
-            SingleNotes::OCTAVE if note.midi + HALF_STEPS_PER_OCTAVE <= MAX_MIDI_NUMBER => return chord_above(&[HALF_STEPS_PER_OCTAVE]),
+            SingleNotes::OCTAVE if note.midi + HALF_STEPS_PER_OCTAVE <= MAX_MIDI_NUMBER => {
+                return chord_above(&[HALF_STEPS_PER_OCTAVE])
+            }
             SingleNotes::THIRD_ABOVE => {
                 if let Some(above) = scale.and_then(|scale| triad_above(&note, scale)) {
                     if note.midi + above[0] <= MAX_MIDI_NUMBER {
@@ -282,7 +331,12 @@ impl Guitarify {
                     }
                 }
             }
-            SingleNotes::DOUBLE_STOP if note.midi >= FOURTH_BELOW => return Ok(Sound::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note])),
+            SingleNotes::DOUBLE_STOP if note.midi >= FOURTH_BELOW => {
+                return Ok(Sound::chord(vec![
+                    moved(&note, note.midi - FOURTH_BELOW)?,
+                    note,
+                ]))
+            }
             _ => {}
         }
         Ok(sound)
@@ -333,11 +387,16 @@ impl Guitarify {
 
     /// A chord as a hand holds it on the strings, from the lowest string up, each note the chord's own nearest of its class.
     fn voiced(&self, chord: &Sound) -> Rendered<Sound> {
-        let Sound::Chord { notes, .. } = chord else { return Ok(chord.clone()) };
+        let Sound::Chord { notes, .. } = chord else {
+            return Ok(chord.clone());
+        };
         let mut sorted = notes.clone();
         sorted.sort_by_key(|note| note.midi);
         let notes = self.colored(sorted)?;
-        let mut classes: Vec<i64> = notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+        let mut classes: Vec<i64> = notes
+            .iter()
+            .map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE))
+            .collect();
         classes.sort();
         classes.dedup();
         let root = notes[0].midi.rem_euclid(HALF_STEPS_PER_OCTAVE);
@@ -347,10 +406,10 @@ impl Guitarify {
         }
         let mut voiced = Vec::new();
         for pitch in pitches {
-            let Some(note) = notes
-                .iter()
-                .find(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE) == pitch.rem_euclid(HALF_STEPS_PER_OCTAVE))
-            else {
+            let Some(note) = notes.iter().find(|note| {
+                note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)
+                    == pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)
+            }) else {
                 return refused("a voicing holds a note the chord has not");
             };
             voiced.push(moved(note, pitch)?);
@@ -374,7 +433,9 @@ impl Guitarify {
                     let end = time + self.sounding_length(sound, played, length);
                     let mut strokes = self.strokes_on(played, time, end, place)?;
                     let pitches = pitches_of(played);
-                    if self.approach != Approach::OFF && before.as_ref().is_some_and(|before| *before != pitches) {
+                    if self.approach != Approach::OFF
+                        && before.as_ref().is_some_and(|before| *before != pitches)
+                    {
                         strokes = self.approached(played, strokes, time, end)?;
                     }
                     before = Some(pitches);
@@ -389,10 +450,21 @@ impl Guitarify {
     }
 
     /// A new chord's strokes with the chord first played a fret away for a moment, whatever was struck then struck after.
-    fn approached(&self, played: &Sound, strokes: Vec<Timed>, start: Rational, end: Rational) -> Rendered<Vec<Timed>> {
-        let moment = Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
+    fn approached(
+        &self,
+        played: &Sound,
+        strokes: Vec<Timed>,
+        start: Rational,
+        end: Rational,
+    ) -> Rendered<Vec<Timed>> {
+        let moment =
+            Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
-        let from_fret = if self.approach == Approach::FROM_BELOW { -1 } else { 1 };
+        let from_fret = if self.approach == Approach::FROM_BELOW {
+            -1
+        } else {
+            1
+        };
         let strings = crate::positions::notes_of(played);
         if !strings
             .iter()
@@ -438,21 +510,36 @@ impl Guitarify {
     }
 
     /// The events of the strokes that fall while one note or chord sounds, from start to end.
-    fn strokes_on(&self, played: &Sound, start: Rational, end: Rational, place: usize) -> Rendered<Vec<Timed>> {
+    fn strokes_on(
+        &self,
+        played: &Sound,
+        start: Rational,
+        end: Rational,
+        place: usize,
+    ) -> Rendered<Vec<Timed>> {
         let mut strings = crate::positions::notes_of(played);
         strings.sort_by_key(|note| note.midi);
         let mut struck: Vec<(Rational, &str, bool, Vec<NoteSound>)> = Vec::new();
         for (time, cell) in self.cells(start, end) {
             let stroke = self.bar[cell].as_str();
             if stroke != Stroke::NOTHING {
-                struck.push((time, stroke, self.accents[cell], self.strings_of(stroke, &strings)?));
+                struck.push((
+                    time,
+                    stroke,
+                    self.accents[cell],
+                    self.strings_of(stroke, &strings)?,
+                ));
             }
         }
         let any_accent = self.accents.iter().any(|accent| *accent);
         let mut events = Vec::new();
         for (index, (time, stroke, accent, chosen)) in struck.iter().enumerate() {
             let following = struck.get(index + 1).map(|(time, ..)| *time).unwrap_or(end);
-            let delays = self.delays(chosen.len(), following - *time, (place * self.bar.len() + index) as i128);
+            let delays = self.delays(
+                chosen.len(),
+                following - *time,
+                (place * self.bar.len() + index) as i128,
+            );
             for (string, (note, delay)) in chosen.iter().zip(delays).enumerate() {
                 let mut stops = self.stops(note, index, &struck, end, following);
                 if let Some(share) = short_stroke(stroke) {
@@ -463,7 +550,13 @@ impl Guitarify {
                     continue;
                 }
                 let accented = any_accent.then_some(*accent);
-                let share = stroke_share(stroke, accented, self.fade, string as i64, chosen.len() as i64);
+                let share = stroke_share(
+                    stroke,
+                    accented,
+                    self.fade,
+                    string as i64,
+                    chosen.len() as i64,
+                );
                 events.push((
                     begins,
                     Event::Struck(softened(
@@ -522,9 +615,16 @@ impl Guitarify {
             }
             Stroke::ALT_BASS => {
                 let fifth = (strings[0].midi + PERFECT_FIFTH).rem_euclid(HALF_STEPS_PER_OCTAVE);
-                match strings[1..].iter().find(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE) == fifth) {
+                match strings[1..]
+                    .iter()
+                    .find(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE) == fifth)
+                {
                     Some(note) => vec![*note],
-                    None => strings.get(1).or(strings.first()).map(|note| vec![*note]).unwrap_or_default(),
+                    None => strings
+                        .get(1)
+                        .or(strings.first())
+                        .map(|note| vec![*note])
+                        .unwrap_or_default(),
                 }
             }
             other => {
@@ -549,7 +649,10 @@ impl Guitarify {
             let mut loose = Rational::ZERO;
             if self.loose_timing != 0 {
                 let spread = self.loose_timing as f64;
-                loose = Rational::new(chooser.uniform(-spread, spread).round_ties_even() as i128, PERCENT);
+                loose = Rational::new(
+                    chooser.uniform(-spread, spread).round_ties_even() as i128,
+                    PERCENT,
+                );
             }
             let last = delays[delays.len() - 1];
             delays.push(last + self.gap * (Rational::whole(1) + loose));
@@ -561,12 +664,21 @@ impl Guitarify {
         }
         delays
             .iter()
-            .map(|delay| Rational::new((*delay * Rational::whole(STRUM_TICKS)).round(), STRUM_TICKS))
+            .map(|delay| {
+                Rational::new((*delay * Rational::whole(STRUM_TICKS)).round(), STRUM_TICKS)
+            })
             .collect()
     }
 
     /// When a struck string stops: with Let ring, when a later stroke strikes its pitch or the chord ends; else at the next.
-    fn stops(&self, note: &NoteSound, index: usize, struck: &[(Rational, &str, bool, Vec<NoteSound>)], end: Rational, following: Rational) -> Rational {
+    fn stops(
+        &self,
+        note: &NoteSound,
+        index: usize,
+        struck: &[(Rational, &str, bool, Vec<NoteSound>)],
+        end: Rational,
+        following: Rational,
+    ) -> Rational {
         if !self.let_ring {
             return following;
         }
@@ -580,7 +692,10 @@ impl Guitarify {
 }
 
 fn pitches_of(played: &Sound) -> Vec<i64> {
-    let mut pitches: Vec<i64> = crate::positions::notes_of(played).iter().map(|note| note.midi).collect();
+    let mut pitches: Vec<i64> = crate::positions::notes_of(played)
+        .iter()
+        .map(|note| note.midi)
+        .collect();
     pitches.sort();
     pitches
 }
@@ -600,7 +715,13 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
 
 /// The share of its velocity a note of a stroke keeps: a mute and an unaccented muted bass quieter, an unaccented stroke
 /// quieter in a bar with accents, and each string after the first faded by a further share of fade.
-fn stroke_share(stroke: &str, accented: Option<bool>, fade: i64, string: i64, count: i64) -> Rational {
+fn stroke_share(
+    stroke: &str,
+    accented: Option<bool>,
+    fade: i64,
+    string: i64,
+    count: i64,
+) -> Rational {
     let mut share = Rational::whole(1);
     if stroke == Stroke::MUTE {
         share = share * Rational::new(1, MUTE_SHARE_DIVISOR);
@@ -614,7 +735,9 @@ fn stroke_share(stroke: &str, accented: Option<bool>, fade: i64, string: i64, co
         share = share * Rational::new(kept, of);
     }
     if fade != 0 && count > 1 {
-        share = share * (Rational::whole(1) - Rational::new((fade * string) as i128, PERCENT * (count as i128 - 1)));
+        share = share
+            * (Rational::whole(1)
+                - Rational::new((fade * string) as i128, PERCENT * (count as i128 - 1)));
     }
     share
 }
@@ -637,7 +760,10 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
             options.extend(
                 frets
                     .iter()
-                    .filter(|fret| classes.contains(&(open + *fret).rem_euclid(HALF_STEPS_PER_OCTAVE)) && open + *fret <= MAX_MIDI_NUMBER)
+                    .filter(|fret| {
+                        classes.contains(&(open + *fret).rem_euclid(HALF_STEPS_PER_OCTAVE))
+                            && open + *fret <= MAX_MIDI_NUMBER
+                    })
                     .map(|fret| Some(*fret)),
             );
             options
@@ -647,7 +773,11 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
     for options in &choices {
         ways = ways
             .iter()
-            .flat_map(|way| options.iter().map(move |option| [way.clone(), vec![*option]].concat()))
+            .flat_map(|way| {
+                options
+                    .iter()
+                    .map(move |option| [way.clone(), vec![*option]].concat())
+            })
             .collect();
     }
     let mut best: Option<ScoredHold> = None;
@@ -662,7 +792,11 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
     }
     let pitches: Vec<i64> = match best {
         None => Vec::new(),
-        Some((_, held)) => strings.iter().zip(held).filter_map(|(open, fret)| fret.map(|fret| open + fret)).collect(),
+        Some((_, held)) => strings
+            .iter()
+            .zip(held)
+            .filter_map(|(open, fret)| fret.map(|fret| open + fret))
+            .collect(),
     };
     VOICINGS.with(|voicings| voicings.borrow_mut().insert(key, pitches.clone()));
     pitches
@@ -671,9 +805,17 @@ fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> V
 /// How poor a way of holding a chord is, lower being better, with the way itself last so that two equal ways always choose
 /// the same.
 fn cost(strings: &[i64], held: &[Option<i64>], classes: &[i64], root: i64) -> (i64, Vec<i64>) {
-    let sounding: Vec<usize> = (0..held.len()).filter(|place| held[*place].is_some()).collect();
-    let pitches: Vec<i64> = sounding.iter().map(|place| strings[*place] + held[*place].unwrap_or(0)).collect();
-    let played: Vec<i64> = pitches.iter().map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+    let sounding: Vec<usize> = (0..held.len())
+        .filter(|place| held[*place].is_some())
+        .collect();
+    let pitches: Vec<i64> = sounding
+        .iter()
+        .map(|place| strings[*place] + held[*place].unwrap_or(0))
+        .collect();
+    let played: Vec<i64> = pitches
+        .iter()
+        .map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE))
+        .collect();
     let mut total: i64 = classes
         .iter()
         .filter(|class| !played.contains(class))
@@ -682,9 +824,13 @@ fn cost(strings: &[i64], held: &[Option<i64>], classes: &[i64], root: i64) -> (i
     if pitches[0].rem_euclid(HALF_STEPS_PER_OCTAVE) != root {
         total += WRONG_BASS_COST;
     }
-    total += INSIDE_MUTE_COST * (sounding[sounding.len() - 1] as i64 - sounding[0] as i64 + 1 - sounding.len() as i64);
+    total += INSIDE_MUTE_COST
+        * (sounding[sounding.len() - 1] as i64 - sounding[0] as i64 + 1 - sounding.len() as i64);
     total += MUTED_STRING_COST * (held.len() - sounding.len()) as i64;
-    total += sounding.iter().map(|place| held[*place].unwrap_or(0)).sum::<i64>();
+    total += sounding
+        .iter()
+        .map(|place| held[*place].unwrap_or(0))
+        .sum::<i64>();
     (total, held.iter().map(|fret| fret.unwrap_or(-1)).collect())
 }
 
@@ -715,8 +861,14 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
         if *start > time {
             positions.push(Sound::Rest(*start - time));
         }
-        let following = groups.get(place + 1).map(|(start, _)| *start).unwrap_or(total);
-        if let Some((Event::PassedOn(sound), end)) = group.iter().find(|(event, _)| matches!(event, Event::PassedOn(_))) {
+        let following = groups
+            .get(place + 1)
+            .map(|(start, _)| *start)
+            .unwrap_or(total);
+        if let Some((Event::PassedOn(sound), end)) = group
+            .iter()
+            .find(|(event, _)| matches!(event, Event::PassedOn(_)))
+        {
             let end = (*end).min(following);
             positions.push(sound.with_length(Some(end - *start)));
             time = end;
@@ -729,7 +881,11 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
                 Event::PassedOn(_) => None,
             })
             .collect();
-        let played = if notes.len() > 1 { Sound::chord(notes) } else { Sound::Note(notes[0]) };
+        let played = if notes.len() > 1 {
+            Sound::chord(notes)
+        } else {
+            Sound::Note(notes[0])
+        };
         positions.push(Sound::held(played, following - *start));
         time = following;
     }
@@ -743,10 +899,19 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
 /// how many top strings an upstroke catches, None for every string; or None for one in Guitar mode.
 pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i64>)> {
     let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-    if written(GuitarifySetting::MODE).map(Data::python_str).as_deref() != Some(words::STRUM) {
+    if written(GuitarifySetting::MODE)
+        .map(Data::python_str)
+        .as_deref()
+        != Some(words::STRUM)
+    {
         return None;
     }
-    let whole = |name: &str, default: i64| written(name).and_then(Data::as_whole).map(|value| value as i64).unwrap_or(default);
+    let whole = |name: &str, default: i64| {
+        written(name)
+            .and_then(Data::as_whole)
+            .map(|value| value as i64)
+            .unwrap_or(default)
+    };
     let direction = written(GuitarifySetting::DIRECTION)
         .map(Data::python_str)
         .filter(|direction| !direction.is_empty())

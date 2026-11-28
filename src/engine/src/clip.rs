@@ -101,14 +101,22 @@ impl Clip {
         Ok(match sound {
             Sound::Phrase { length, parts } => Sound::Phrase {
                 length: *length,
-                parts: parts.iter().map(|part| self.filled(part)).collect::<Rendered<_>>()?,
+                parts: parts
+                    .iter()
+                    .map(|part| self.filled(part))
+                    .collect::<Rendered<_>>()?,
             },
             Sound::Held { length, sound } => Sound::Held {
                 length: *length,
                 sound: Box::new(self.filled(sound)?),
             },
             other if other.length().is_some() => other.clone(),
-            Sound::Chord { notes, .. } => Sound::chord(notes.iter().map(|note| self.filled_note(note)).collect::<Rendered<_>>()?),
+            Sound::Chord { notes, .. } => Sound::chord(
+                notes
+                    .iter()
+                    .map(|note| self.filled_note(note))
+                    .collect::<Rendered<_>>()?,
+            ),
             other => other.with_length(Some(self.missing_length()?)),
         })
     }
@@ -124,8 +132,9 @@ impl Clip {
     }
 
     fn missing_length(&self) -> Rendered<Rational> {
-        self.note_length
-            .ok_or_else(|| RenderError::Refused("a position has no length and the clip no note length".to_string()))
+        self.note_length.ok_or_else(|| {
+            RenderError::Refused("a position has no length and the clip no note length".to_string())
+        })
     }
 
     /// The resolved sounds, filling the clip's own length where it has one.
@@ -170,7 +179,11 @@ impl Clip {
                 let piece_start = start.max(sound_start);
                 let piece_end = end.min(sound_end);
                 if piece_start < piece_end {
-                    sounds.push(piece_of(&sound, piece_start - sound_start, piece_end - piece_start));
+                    sounds.push(piece_of(
+                        &sound,
+                        piece_start - sound_start,
+                        piece_end - piece_start,
+                    ));
                 }
             }
             sound_start = sound_end;
@@ -209,7 +222,11 @@ impl Clip {
         let mut controls = Vec::new();
         for place in 0..times {
             sounds.extend(played.iter().cloned());
-            controls.extend(self.controls.iter().map(|control| control.moved_by(length * Rational::whole(place))));
+            controls.extend(
+                self.controls
+                    .iter()
+                    .map(|control| control.moved_by(length * Rational::whole(place))),
+            );
         }
         Ok(Clip {
             sounds,

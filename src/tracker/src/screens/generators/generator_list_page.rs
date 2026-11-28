@@ -17,7 +17,9 @@ use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::schema::generated::file_format::{ClipSlotSetting, SceneSetting, Section, TrackSetting};
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, SceneSetting, Section, TrackSetting,
+};
 use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_strings::{errors, labels, messages};
 
@@ -45,8 +47,13 @@ impl GeneratorListPage {
     fn names(&self, app: &App) -> Vec<String> {
         let song = app.document.song();
         let chains = match &self.holder {
-            Holder::Track(name) => song.get_track(name).and_then(|track| track.get_written(TrackSetting::CHAINS)),
-            Holder::Scene(index) => song.scenes().get(*index).and_then(|scene| scene.get_written(SceneSetting::CHAINS)),
+            Holder::Track(name) => song
+                .get_track(name)
+                .and_then(|track| track.get_written(TrackSetting::CHAINS)),
+            Holder::Scene(index) => song
+                .scenes()
+                .get(*index)
+                .and_then(|scene| scene.get_written(SceneSetting::CHAINS)),
             Holder::Clip(index, track) => song
                 .scenes()
                 .get(*index)
@@ -63,7 +70,8 @@ impl GeneratorListPage {
             Holder::Scene(_) => SceneSetting::CHAINS,
             Holder::Clip(..) => ClipSlotSetting::CHAINS,
         };
-        let value = (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
+        let value =
+            (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         let song_name = app.document.get_current_song_name().to_string();
         let holder = &self.holder;
         app.document.change_set(|setlist| {
@@ -92,13 +100,21 @@ pub fn ask_to_add(app: &mut App, holder: Holder, puts_cursor: bool) {
         let offered = generators_to_add(setlist);
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
-            app.show_page(Box::new(MessageDialog::new(errors::ERR_NOTHING_TO_ADD_TITLE, lines)));
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_NOTHING_TO_ADD_TITLE,
+                lines,
+            )));
             return;
         }
-        let shown = offered.iter().map(|name| listed_generator(setlist, name)).collect();
+        let shown = offered
+            .iter()
+            .map(|name| listed_generator(setlist, name))
+            .collect();
         let mut dialog = ChoiceDialog::new(messages::MSG_ADD_GENERATOR_TITLE, shown, FIRST_CHOICE);
         dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else { return };
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
             let page = GeneratorListPage {
                 holder: holder.clone(),
                 opener_crumbs: Vec::new(),
@@ -193,7 +209,13 @@ impl Listing for GeneratorListPage {
     }
 
     /// A adds a generator, and Bksp takes the selected one out of the list.
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, _key: &str, row: Option<&str>) -> Option<String> {
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        _key: &str,
+        row: Option<&str>,
+    ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             self.add(app);
         } else if item.is(&Keys::REMOVE) {

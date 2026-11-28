@@ -6,7 +6,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{
-    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, OPERATORS, PARITY_OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
+    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, OPERATORS, PARITY_OPERATORS,
+    RESULT_COMPARISONS, VALUE_NAMES,
 };
 use llamatron_model::schema::generated::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
@@ -18,10 +19,23 @@ pub const STATEMENT_PARTS: usize = 5;
 /// The widths of a statement's parts: its register, its operator, a value, a comparison and what is compared with.
 pub fn part_widths() -> [usize; STATEMENT_PARTS] {
     let register = labels::MSG_STATEMENT_IGNORED.chars().count();
-    let operator = OPERATORS.iter().map(|each| each.chars().count()).max().unwrap_or(0);
+    let operator = OPERATORS
+        .iter()
+        .map(|each| each.chars().count())
+        .max()
+        .unwrap_or(0);
     let number = format!("{}", -MAX_STATEMENT_NUMBER).len();
-    let value = VALUE_NAMES.iter().map(|each| each.len()).max().unwrap_or(0).max(number);
-    let comparison = RESULT_COMPARISONS.iter().map(|each| each.chars().count()).max().unwrap_or(0);
+    let value = VALUE_NAMES
+        .iter()
+        .map(|each| each.len())
+        .max()
+        .unwrap_or(0)
+        .max(number);
+    let comparison = RESULT_COMPARISONS
+        .iter()
+        .map(|each| each.chars().count())
+        .max()
+        .unwrap_or(0);
     [register, operator, value, comparison, value]
 }
 
@@ -58,7 +72,10 @@ pub fn new_statement(register: &str) -> Data {
 
 /// A statement with one part changed, the others kept in their order.
 pub fn with_part(statement: &Data, part: &str, value: Data) -> Data {
-    let mut pairs: Vec<(Data, Data)> = statement.as_map().map(<[(Data, Data)]>::to_vec).unwrap_or_default();
+    let mut pairs: Vec<(Data, Data)> = statement
+        .as_map()
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
     match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(part)) {
         Some(pair) => pair.1 = value,
         None => pairs.push((Data::text(part), value)),
@@ -72,7 +89,10 @@ pub fn with_operator(statement: &Data, operator: &str) -> Data {
     let divides = DIVIDING_OPERATORS.contains(&operator);
     let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };
     let mut pairs = vec![
-        (Data::text(REGISTER), statement.get(REGISTER).cloned().unwrap_or(Data::Null)),
+        (
+            Data::text(REGISTER),
+            statement.get(REGISTER).cloned().unwrap_or(Data::Null),
+        ),
         (Data::text(OPERATOR), Data::text(operator)),
     ];
     for part in parts_of(operator) {

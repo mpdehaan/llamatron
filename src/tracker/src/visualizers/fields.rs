@@ -79,7 +79,9 @@ fn disc_kernel(radius: usize) -> Vec<Vec<i32>> {
         .map(|down| {
             (0..span)
                 .map(|across| {
-                    let distance = (squared(down as f64 - radius as f64) + squared(across as f64 - radius as f64)).sqrt();
+                    let distance = (squared(down as f64 - radius as f64)
+                        + squared(across as f64 - radius as f64))
+                    .sqrt();
                     let falling = (1.0 - distance / (radius as f64 + 1.0)).clamp(0.0, 1.0);
                     (falling * falling * FULL_WEIGHT) as i32
                 })
@@ -89,7 +91,13 @@ fn disc_kernel(radius: usize) -> Vec<Vec<i32>> {
 }
 
 /// The places a disc of a radius at a place covers inside a grid, each with its weight.
-fn disc_places(rows: usize, columns: usize, row: i64, column: i64, radius: usize) -> Vec<(usize, i32)> {
+fn disc_places(
+    rows: usize,
+    columns: usize,
+    row: i64,
+    column: i64,
+    radius: usize,
+) -> Vec<(usize, i32)> {
     let kernel = disc_kernel(radius);
     let mut places = Vec::new();
     for (down, weights) in kernel.iter().enumerate() {
@@ -128,7 +136,12 @@ pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usiz
 /// repeating.
 pub fn blurred(picture: &Picture) -> Picture {
     let (rows, columns) = (picture.rows as i64, picture.columns as i64);
-    let at = |row: i64, column: i64| picture.get(row.clamp(0, rows - 1) as usize, column.clamp(0, columns - 1) as usize);
+    let at = |row: i64, column: i64| {
+        picture.get(
+            row.clamp(0, rows - 1) as usize,
+            column.clamp(0, columns - 1) as usize,
+        )
+    };
     let mut cells = Vec::with_capacity(picture.cells.len());
     for row in 0..rows {
         for column in 0..columns {
@@ -141,7 +154,12 @@ pub fn blurred(picture: &Picture) -> Picture {
             );
             let mut color = [0; CHANNELS];
             for channel in 0..CHANNELS {
-                color[channel] = (here[channel] * OWN_WEIGHT + up[channel] + down[channel] + left[channel] + right[channel]) >> BLUR_SHIFT;
+                color[channel] = (here[channel] * OWN_WEIGHT
+                    + up[channel]
+                    + down[channel]
+                    + left[channel]
+                    + right[channel])
+                    >> BLUR_SHIFT;
             }
             cells.push(color);
         }
@@ -171,7 +189,14 @@ mod tests {
             let next = ripple_step(&water, &before, damping);
             before = std::mem::replace(&mut water, next);
             if step > late {
-                largest_late = largest_late.max(water.cells.iter().map(|value| value.abs()).max().unwrap_or(0));
+                largest_late = largest_late.max(
+                    water
+                        .cells
+                        .iter()
+                        .map(|value| value.abs())
+                        .max()
+                        .unwrap_or(0),
+                );
             }
         }
         assert!(largest_late < depth / settled_share, "{largest_late}");

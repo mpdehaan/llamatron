@@ -51,21 +51,32 @@ pub struct Draw {
 
 impl Draw {
     pub fn of(data: Option<&Data>) -> Draw {
-        let written = |name: &str| data.and_then(|data| data.get(name)).filter(|value| !value.is_null());
+        let written = |name: &str| {
+            data.and_then(|data| data.get(name))
+                .filter(|value| !value.is_null())
+        };
         Draw {
             direction: written(file_format::ClipSlotSetting::DIRECTION)
                 .map(Data::python_str)
                 .unwrap_or(file_format::Direction::FORWARD.to_string()),
             slots: written(file_format::DrawSetting::SLOTS)
                 .and_then(Data::as_list)
-                .map(|slots| slots.iter().map(|slot| slot.as_whole().map(|slot| slot as i64)).collect())
+                .map(|slots| {
+                    slots
+                        .iter()
+                        .map(|slot| slot.as_whole().map(|slot| slot as i64))
+                        .collect()
+                })
                 .unwrap_or_default(),
-            redraws_in_conditions: written(file_format::DrawSetting::CONDITIONS_REDRAW) == Some(&Data::Bool(true)),
+            redraws_in_conditions: written(file_format::DrawSetting::CONDITIONS_REDRAW)
+                == Some(&Data::Bool(true)),
         }
     }
 
     pub fn filled_places(&self) -> Vec<usize> {
-        (0..self.slots.len()).filter(|place| self.slots[*place].is_some()).collect()
+        (0..self.slots.len())
+            .filter(|place| self.slots[*place].is_some())
+            .collect()
     }
 }
 
@@ -110,12 +121,23 @@ impl DrawPlay {
         draw.slots[place].unwrap_or(0)
     }
 
-    fn next_of(&mut self, name: usize, count: usize, direction: &str, chooser: &mut PythonRandom) -> usize {
-        if direction == file_format::DrawDirection::ANY || direction == file_format::Direction::RANDOM {
+    fn next_of(
+        &mut self,
+        name: usize,
+        count: usize,
+        direction: &str,
+        chooser: &mut PythonRandom,
+    ) -> usize {
+        if direction == file_format::DrawDirection::ANY
+            || direction == file_format::Direction::RANDOM
+        {
             return chooser.randrange_to(count as i128) as usize;
         }
         if direction == file_format::DrawDirection::SERIAL {
-            let mut left = self.rounds[name].take().filter(|left| !left.is_empty()).unwrap_or((0..count).collect());
+            let mut left = self.rounds[name]
+                .take()
+                .filter(|left| !left.is_empty())
+                .unwrap_or((0..count).collect());
             let taken = left.remove(chooser.randrange_to(left.len() as i128) as usize);
             self.rounds[name] = Some(left);
             return taken;
@@ -135,7 +157,11 @@ impl DrawPlay {
 
     /// Each draw's last value, 0 for one that has drawn nothing yet.
     pub fn values(&self) -> Values {
-        std::array::from_fn(|name| self.last[name].and_then(|place| self.draws[name].slots[place]).unwrap_or(0))
+        std::array::from_fn(|name| {
+            self.last[name]
+                .and_then(|place| self.draws[name].slots[place])
+                .unwrap_or(0)
+        })
     }
 
     fn places(&self) -> [Option<usize>; DRAW_COUNT] {
@@ -160,7 +186,12 @@ pub type DrawPlaces = [Option<usize>; DRAW_COUNT];
 impl Timeline {
     /// The timeline the changes make from the values the scene starts with and where its draws stand, None in a song whose
     /// draws hold no value, drawn in time order and at the same time in track order.
-    pub fn new(start: Values, changes: &[Change], chooser: &mut PythonRandom, draws: Option<&DrawPlay>) -> Timeline {
+    pub fn new(
+        start: Values,
+        changes: &[Change],
+        chooser: &mut PythonRandom,
+        draws: Option<&DrawPlay>,
+    ) -> Timeline {
         let mut sorted: Vec<&Change> = changes.iter().collect();
         sorted.sort_by_key(|change| (change.time, change.place));
         let mut values = start;
@@ -193,7 +224,9 @@ impl Timeline {
 
     /// Every draw's value as a track at a place sees it at a time, after any draw it takes then.
     pub fn values_at(&self, time: Rational, place: Rational) -> Values {
-        let found = self.moments.partition_point(|moment| *moment <= (time, place));
+        let found = self
+            .moments
+            .partition_point(|moment| *moment <= (time, place));
         if found == 0 {
             return self.start;
         }
@@ -237,9 +270,15 @@ fn reads_place(first: bool) -> Rational {
 pub enum Registers {
     /// Played to note what its steps draw: every step sees no value, which doesn't matter, since what a step draws never
     /// depends on a value.
-    Recorder { place: Rational, changes: RefCell<Vec<Change>> },
+    Recorder {
+        place: Rational,
+        changes: RefCell<Vec<Change>>,
+    },
     /// A finished clip, reading its scene's timeline.
-    Reader { place: Rational, timeline: Rc<Timeline> },
+    Reader {
+        place: Rational,
+        timeline: Rc<Timeline>,
+    },
     /// The first guess for a clip a statement can end: played as if no other track drew, keeping the values itself.
     Solo {
         place: Rational,
@@ -270,20 +309,27 @@ impl Registers {
 
     fn place(&self) -> Rational {
         match self {
-            Registers::Recorder { place, .. } | Registers::Reader { place, .. } | Registers::Solo { place, .. } | Registers::Trial { place, .. } => *place,
+            Registers::Recorder { place, .. }
+            | Registers::Reader { place, .. }
+            | Registers::Solo { place, .. }
+            | Registers::Trial { place, .. } => *place,
         }
     }
 
     fn changes(&self) -> Option<&RefCell<Vec<Change>>> {
         match self {
-            Registers::Recorder { changes, .. } | Registers::Solo { changes, .. } | Registers::Trial { changes, .. } => Some(changes),
+            Registers::Recorder { changes, .. }
+            | Registers::Solo { changes, .. }
+            | Registers::Trial { changes, .. } => Some(changes),
             Registers::Reader { .. } => None,
         }
     }
 
     /// Every change noted, for a clip played to count them.
     pub fn get_changes(&self) -> Vec<Change> {
-        self.changes().map(|changes| changes.borrow().clone()).unwrap_or_default()
+        self.changes()
+            .map(|changes| changes.borrow().clone())
+            .unwrap_or_default()
     }
 
     /// The values a step sees at a time in the scene.
@@ -299,14 +345,19 @@ impl Registers {
     pub fn before_step(&self, time: Rational, first: bool) -> Option<Values> {
         match self {
             Registers::Recorder { .. } => None,
-            Registers::Reader { timeline, place } | Registers::Trial { timeline, place, .. } => Some(timeline.values_at(time, *place - reads_place(first))),
+            Registers::Reader { timeline, place }
+            | Registers::Trial {
+                timeline, place, ..
+            } => Some(timeline.values_at(time, *place - reads_place(first))),
             Registers::Solo { values, .. } => Some(*values.borrow()),
         }
     }
 
     /// Note the draws a clip resets as it starts.
     pub fn as_clip_starts(&self, resets: &[usize]) {
-        let Some(changes) = self.changes() else { return };
+        let Some(changes) = self.changes() else {
+            return;
+        };
         changes.borrow_mut().push(Change {
             time: Rational::ZERO,
             place: self.place() - Rational::new(CLIP_START_PLACE.0, CLIP_START_PLACE.1),
@@ -323,15 +374,29 @@ impl Registers {
     }
 
     /// Note the draws a step resets and then takes at a time in the scene, just before its statements read the values.
-    pub fn before_statements(&self, time: Rational, drawn: &[usize], resets: &[usize], first: bool) {
-        let Some(changes) = self.changes() else { return };
+    pub fn before_statements(
+        &self,
+        time: Rational,
+        drawn: &[usize],
+        resets: &[usize],
+        first: bool,
+    ) {
+        let Some(changes) = self.changes() else {
+            return;
+        };
         changes.borrow_mut().push(Change {
             time,
             place: self.place() - draws_place(first),
             draws: drawn.to_vec(),
             resets: resets.to_vec(),
         });
-        if let Registers::Solo { draws, values, chooser, .. } = self {
+        if let Registers::Solo {
+            draws,
+            values,
+            chooser,
+            ..
+        } = self
+        {
             if let Some(draws) = draws.borrow_mut().as_mut() {
                 for name in resets {
                     draws.reset(*name);

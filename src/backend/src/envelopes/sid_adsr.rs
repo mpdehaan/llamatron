@@ -18,9 +18,12 @@ const TOP_SUSTAIN_STEP: f64 = 15.0;
 const DEFAULT_RATE_STEP: f64 = 9.0;
 
 pub fn sid_adsr(spec: &Value) -> EnvelopePart {
-    let rate = |name: &str, default: f64| SID_PERIODS[(number(spec, name, default) as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK;
+    let rate = |name: &str, default: f64| {
+        SID_PERIODS[(number(spec, name, default) as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
+    };
     let attack_step = rate(spec::ATTACK, 0.0);
-    let sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN_STEP).clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
+    let sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN_STEP).clamp(0.0, TOP_SUSTAIN_STEP)
+        * SID_SUSTAIN_STEP;
     let rise = SID_TOP * attack_step;
     let mut held = vec![(0.0, 0.0)];
     for (time, level) in sid_fall(SID_TOP, sustain, rate(spec::DECAY, DEFAULT_RATE_STEP)) {
@@ -42,7 +45,8 @@ pub(super) fn sid_fall(start: f64, floor: f64, step: f64) -> Vec<(f64, f64)> {
         if level <= lowest {
             continue;
         }
-        let time = points.last().map(|point| point.0).unwrap_or(0.0) + (level - lowest) * step * division;
+        let time =
+            points.last().map(|point| point.0).unwrap_or(0.0) + (level - lowest) * step * division;
         points.push((time, lowest));
         level = lowest;
         if level <= floor {
@@ -67,10 +71,17 @@ pub(super) fn along(points: &[(f64, f64)], time: f64) -> f64 {
     points[points.len() - 1].1
 }
 
-pub(super) fn sid_level(held: &[(f64, f64)], release_step: f64, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+pub(super) fn sid_level(
+    held: &[(f64, f64)],
+    release_step: f64,
+    state: &mut EnvelopeState,
+    note: NoteTime,
+) -> f64 {
     let mut counter = along(held, note.age);
     if let Some(released) = note.released {
-        let from = *state.released_from.get_or_insert_with(|| along(held, released).floor());
+        let from = *state
+            .released_from
+            .get_or_insert_with(|| along(held, released).floor());
         if note.age >= released {
             counter = along(&sid_fall(from, 0.0, release_step), note.age - released);
             if counter < 1.0 {

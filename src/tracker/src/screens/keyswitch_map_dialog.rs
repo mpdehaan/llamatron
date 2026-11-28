@@ -15,7 +15,10 @@ use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page::Page;
-use crate::screens::dialogs::{box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN, FLYOUT_SHIFT};
+use crate::screens::dialogs::{
+    box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN,
+    FLYOUT_SHIFT,
+};
 use crate::text::Text;
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
@@ -55,14 +58,22 @@ pub struct KeyswitchMapDialog {
 /// The note the picker opens on for a slot with none: a half step above the map's highest note, or the lowest C for an
 /// empty map.
 fn first_note_offered(keyswitches: &[Keyswitch]) -> i64 {
-    match keyswitches.iter().filter_map(|keyswitch| keyswitch.note).max() {
+    match keyswitches
+        .iter()
+        .filter_map(|keyswitch| keyswitch.note)
+        .max()
+    {
         Some(highest) => (highest + 1).min(MAX_MIDI_NUMBER),
         None => MIN_MIDI_NUMBER,
     }
 }
 
 impl KeyswitchMapDialog {
-    pub fn new(title: &str, keyswitches: Vec<Keyswitch>, then: Box<SlotsMapped>) -> KeyswitchMapDialog {
+    pub fn new(
+        title: &str,
+        keyswitches: Vec<Keyswitch>,
+        then: Box<SlotsMapped>,
+    ) -> KeyswitchMapDialog {
         KeyswitchMapDialog {
             title: title.to_string(),
             keyswitches: Rc::new(RefCell::new(keyswitches)),
@@ -85,7 +96,10 @@ impl KeyswitchMapDialog {
     /// Ask for the slot's name over the map, an empty answer leaving the slot without one.
     fn rename(&self, app: &mut App) {
         let place = self.cursor;
-        let title = named(messages::MSG_KEYSWITCH_NAME_PROMPT, &[(fill::SLOT, place.into())]);
+        let title = named(
+            messages::MSG_KEYSWITCH_NAME_PROMPT,
+            &[(fill::SLOT, place.into())],
+        );
         let mut prompt = PromptDialog::new(&title, &self.current().name.unwrap_or_default());
         prompt.max_length = Some(MAX_NAME_LENGTH as usize);
         let keyswitches = self.keyswitches.clone();
@@ -100,7 +114,9 @@ impl KeyswitchMapDialog {
 
     /// A note as the map writes it, (none) for none.
     fn note_text(app: &App, note: Option<i64>) -> String {
-        note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| crate::keyswitches::note_text(app, note))
+        note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| {
+            crate::keyswitches::note_text(app, note)
+        })
     }
 
     /// One slot's line: its number, the name's cursor mark and name, dim where it has none, then the note's cursor mark
@@ -109,19 +125,50 @@ impl KeyswitchMapDialog {
         let keyswitch = self.keyswitches.borrow()[slot].clone();
         let here = slot == self.cursor;
         let start = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]);
-        let (name_mark, note_mark) = (cursor_mark(here && self.cell == NAME_CELL), cursor_mark(here && self.cell == NOTE_CELL));
-        let room = width.saturating_sub(start.chars().count() + name_mark.chars().count() + note_mark.chars().count() + KEYSWITCH_NOTE_WIDTH);
-        let shown_name = keyswitch.name.clone().unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
+        let (name_mark, note_mark) = (
+            cursor_mark(here && self.cell == NAME_CELL),
+            cursor_mark(here && self.cell == NOTE_CELL),
+        );
+        let room = width.saturating_sub(
+            start.chars().count()
+                + name_mark.chars().count()
+                + note_mark.chars().count()
+                + KEYSWITCH_NOTE_WIDTH,
+        );
+        let shown_name = keyswitch
+            .name
+            .clone()
+            .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
         let note_cell = named(
             marks::MSG_KEYSWITCH_NOTE_CELL,
-            &[(fill::NOTE, Self::note_text(app, keyswitch.note).as_str().into())],
+            &[(
+                fill::NOTE,
+                Self::note_text(app, keyswitch.note).as_str().into(),
+            )],
         );
-        let note = fit(&note_cell, KEYSWITCH_NOTE_WIDTH - marks::MSG_PICKER_MARK.chars().count());
+        let note = fit(
+            &note_cell,
+            KEYSWITCH_NOTE_WIDTH - marks::MSG_PICKER_MARK.chars().count(),
+        );
         let mut line = Text::default();
         line.append(&format!("{start}{name_mark}"), Style::PLAIN);
-        line.append(&fit(&shown_name, room), if keyswitch.name.is_none() { Style::DIM } else { Style::PLAIN });
+        line.append(
+            &fit(&shown_name, room),
+            if keyswitch.name.is_none() {
+                Style::DIM
+            } else {
+                Style::PLAIN
+            },
+        );
         line.append(note_mark, Style::PLAIN);
-        line.append(&note, if keyswitch.note.is_none() { Style::DIM } else { Style::PLAIN });
+        line.append(
+            &note,
+            if keyswitch.note.is_none() {
+                Style::DIM
+            } else {
+                Style::PLAIN
+            },
+        );
         line.append(marks::MSG_PICKER_MARK, Style::DIM);
         line
     }
@@ -129,7 +176,10 @@ impl KeyswitchMapDialog {
     /// The headings over the slots' two cells, each over the place its cell starts.
     fn heading_line(width: usize) -> Text {
         let mark = cursor_mark(false);
-        let gap = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, 0.into())]).chars().count() + mark.chars().count();
+        let gap = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, 0.into())])
+            .chars()
+            .count()
+            + mark.chars().count();
         let room = width.saturating_sub(gap + mark.chars().count() + KEYSWITCH_NOTE_WIDTH);
         let mut line = Text::default();
         line.append(&" ".repeat(gap), Style::PLAIN);
@@ -149,8 +199,14 @@ impl KeyswitchMapDialog {
         let mut lines = vec![Self::heading_line(width)];
         lines.extend((0..SLOT_COUNT).map(|slot| self.slot_line(app, slot, width)));
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS.iter().map(|label| (String::new(), label.to_string())).collect();
-        lines.extend(crate::forms::drawing::button_row(&buttons, self.on_buttons().then_some(self.button)));
+        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS
+            .iter()
+            .map(|label| (String::new(), label.to_string()))
+            .collect();
+        lines.extend(crate::forms::drawing::button_row(
+            &buttons,
+            self.on_buttons().then_some(self.button),
+        ));
         lines
     }
 
@@ -160,10 +216,16 @@ impl KeyswitchMapDialog {
         let picking = self.picking?;
         let keyswitch = self.current();
         let title = match &keyswitch.name {
-            None => named(messages::MSG_KEYSWITCH_NOTE_TITLE, &[(fill::SLOT, self.cursor.into())]),
+            None => named(
+                messages::MSG_KEYSWITCH_NOTE_TITLE,
+                &[(fill::SLOT, self.cursor.into())],
+            ),
             Some(name) => named(
                 messages::MSG_KEYSWITCH_NOTE_NAMED_TITLE,
-                &[(fill::SLOT, self.cursor.into()), (fill::NAME, name.as_str().into())],
+                &[
+                    (fill::SLOT, self.cursor.into()),
+                    (fill::NAME, name.as_str().into()),
+                ],
             ),
         };
         let style_of = |kind: Option<KeyKind>| match kind {
@@ -171,15 +233,27 @@ impl KeyswitchMapDialog {
             Some(KeyKind::Outside) => Style::DIM,
             _ => Style::PLAIN,
         };
-        let octave = crate::settings::shown_octave(app.document.get_setlist(), picking.div_euclid(HALF_STEPS_PER_OCTAVE));
+        let octave = crate::settings::shown_octave(
+            app.document.get_setlist(),
+            picking.div_euclid(HALF_STEPS_PER_OCTAVE),
+        );
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
-        lines.extend(keyboard_lines(&one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)), &style_of));
+        lines.extend(keyboard_lines(
+            &one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)),
+            &style_of,
+        ));
         lines.push(Text::default());
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_NOTE,
-            &[(fill::NOTE, Self::note_text(app, Some(picking)).as_str().into())],
+            &[(
+                fill::NOTE,
+                Self::note_text(app, Some(picking)).as_str().into(),
+            )],
         )));
-        lines.push(Text::plain(&named(messages::MSG_KEYSWITCH_PICKED_OCTAVE, &[(fill::OCTAVE, octave.into())])));
+        lines.push(Text::plain(&named(
+            messages::MSG_KEYSWITCH_PICKED_OCTAVE,
+            &[(fill::OCTAVE, octave.into())],
+        )));
         lines.push(Text::default());
         lines.extend(legend(&self.keys(app), width));
         Some(lines)
@@ -212,13 +286,27 @@ impl Page for KeyswitchMapDialog {
                 Self::bind(&Keys::TAKE_NOTE),
             ];
         }
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::MOVE).wanting_key()];
+        let mut keys = vec![
+            Self::bind(&Keys::CANCEL),
+            Self::bind(&Keys::MOVE).wanting_key(),
+        ];
         if self.on_buttons() {
-            keys.extend([Self::bind(&Keys::ALONG_BUTTONS).wanting_key(), Self::bind(&Keys::PRESS)]);
+            keys.extend([
+                Self::bind(&Keys::ALONG_BUTTONS).wanting_key(),
+                Self::bind(&Keys::PRESS),
+            ]);
             return keys;
         }
-        keys.push(Self::bind(if self.cell == NAME_CELL { &Keys::TO_NOTE } else { &Keys::TO_NAME }));
-        keys.extend([Self::bind(&Keys::RENAME), Self::bind(&Keys::NOTE), Self::bind(&Keys::CLEAR)]);
+        keys.push(Self::bind(if self.cell == NAME_CELL {
+            &Keys::TO_NOTE
+        } else {
+            &Keys::TO_NAME
+        }));
+        keys.extend([
+            Self::bind(&Keys::RENAME),
+            Self::bind(&Keys::NOTE),
+            Self::bind(&Keys::CLEAR),
+        ]);
         keys
     }
 
@@ -280,7 +368,8 @@ impl Page for KeyswitchMapDialog {
             self.rename(app);
         } else if item.is(&Keys::NOTE) {
             let note = self.current().note;
-            self.picking = Some(note.unwrap_or_else(|| first_note_offered(&self.keyswitches.borrow())));
+            self.picking =
+                Some(note.unwrap_or_else(|| first_note_offered(&self.keyswitches.borrow())));
         } else if item.is(&Keys::CLEAR) {
             self.keyswitches.borrow_mut()[self.cursor] = Keyswitch::default();
         }
@@ -289,7 +378,12 @@ impl Page for KeyswitchMapDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let title = self.title.clone();
-        let (held, width_of_box) = sized_contents(&|inner| heading_lines(&title, false, inner), &|inner| self.lines(app, inner), &keys, width);
+        let (held, width_of_box) = sized_contents(
+            &|inner| heading_lines(&title, false, inner),
+            &|inner| self.lines(app, inner),
+            &keys,
+            width,
+        );
         let boxed = box_lines(&held, width_of_box);
         let Some(mut over) = self.flyout_lines(app, width_of_box - DIALOG_MARGIN) else {
             return boxed;

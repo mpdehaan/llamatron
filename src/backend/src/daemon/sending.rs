@@ -12,7 +12,9 @@
 //! `["closed", started, recordings, statistics]`.
 
 use crate::audio::player::{Command, Player};
-use crate::daemon::{item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer};
+use crate::daemon::{
+    item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer,
+};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::protocol::values::{as_number, field, list, truth, word};
@@ -61,8 +63,15 @@ fn ports_of(opened: &Value) -> Vec<Port> {
         .filter_map(|port| {
             let items = port.as_array()?;
             let name = items.first()?.as_str()?.to_string();
-            let kind = items.get(1).and_then(Value::as_str).unwrap_or(MIDI).to_string();
-            let group = items.get(PORT_GROUP_PLACE).and_then(as_number).unwrap_or(0.0) as usize;
+            let kind = items
+                .get(1)
+                .and_then(Value::as_str)
+                .unwrap_or(MIDI)
+                .to_string();
+            let group = items
+                .get(PORT_GROUP_PLACE)
+                .and_then(as_number)
+                .unwrap_or(0.0) as usize;
             Some(Port { name, kind, group })
         })
         .collect()
@@ -85,19 +94,26 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     let recording = truth(opened, wire::RECORDING, false);
     // The tracker chooses the driver, as before: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != IMMEDIATE;
-    let wants_sound = !recording && ports.iter().any(|port| port.kind == BUILT_IN || port.kind == FLUIDSYNTH);
+    let wants_sound = !recording
+        && ports
+            .iter()
+            .any(|port| port.kind == BUILT_IN || port.kind == FLUIDSYNTH);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = None;
     let (mut rate, mut delay) = (0.0, 0.0);
     if wants_sound {
         let block = crate::protocol::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
         let device = field(opened, wire::DEVICE).and_then(Value::as_str);
-        let started = Player::start(block, device).map_err(|problem| Failed(problem.code(), problem.to_string()))?;
+        let started = Player::start(block, device)
+            .map_err(|problem| Failed(problem.code(), problem.to_string()))?;
         rate = started.rate;
         delay = started.delay;
         player = Some(started);
     }
-    if let (Some(player), true) = (&mut player, ports.iter().any(|port| port.kind == FLUIDSYNTH)) {
+    if let (Some(player), true) = (
+        &mut player,
+        ports.iter().any(|port| port.kind == FLUIDSYNTH),
+    ) {
         load_fluid(opened, player, rate)?;
     }
     let shared = player.as_ref().map(|player| Shared {
@@ -111,18 +127,29 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     let mut client = None;
     for port in &ports {
         let output = match (recording, port.kind.as_str(), &shared) {
-            (true, _, _) => Output::Recording { sent: Vec::new(), scheduled },
+            (true, _, _) => Output::Recording {
+                sent: Vec::new(),
+                scheduled,
+            },
             (false, BUILT_IN, Some(shared)) => Output::BuiltIn {
                 first: port.group * INSTRUMENTS_PER_PORT,
                 shared: shared.clone(),
             },
-            (false, FLUIDSYNTH, Some(shared)) => Output::Fluid { shared: shared.clone() },
+            (false, FLUIDSYNTH, Some(shared)) => Output::Fluid {
+                shared: shared.clone(),
+            },
             #[cfg(target_os = "macos")]
             _ => {
                 if client.is_none() {
-                    client = Some(crate::sender::coremidi::client().map_err(|problem| Failed(wire::PORT, problem.to_string()))?);
+                    client = Some(
+                        crate::sender::coremidi::client()
+                            .map_err(|problem| Failed(wire::PORT, problem.to_string()))?,
+                    );
                 }
-                let opened = crate::sender::coremidi::CoreMidiOutput::open(client.clone().expect("made just above"), &port.name);
+                let opened = crate::sender::coremidi::CoreMidiOutput::open(
+                    client.clone().expect("made just above"),
+                    &port.name,
+                );
                 Output::CoreMidi(opened.map_err(|problem| Failed(wire::PORT, problem.to_string()))?)
             }
             #[cfg(not(target_os = "macos"))]
@@ -141,11 +168,16 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
 
 #[cfg(not(target_os = "macos"))]
 fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
-    let output = midir::MidiOutput::new(wire::LLAMATRON).map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
+    let output = midir::MidiOutput::new(wire::LLAMATRON)
+        .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
     let found = output
         .ports()
         .into_iter()
-        .find(|port| output.port_name(port).is_ok_and(|found| found == name || found.starts_with(name)))
+        .find(|port| {
+            output
+                .port_name(port)
+                .is_ok_and(|found| found == name || found.starts_with(name))
+        })
         .ok_or_else(|| Failed(wire::PORT, format!("no MIDI destination is called {name}")))?;
     output
         .connect(&found, wire::LLAMATRON)
@@ -157,8 +189,12 @@ fn load_fluid(opened: &Value, player: &mut Player, rate: f64) -> Result<(), Fail
         return Ok(());
     };
     let text = |place: usize| given.get(place).and_then(Value::as_str).unwrap_or("");
-    let gain = given.get(FLUID_GAIN_PLACE).and_then(as_number).unwrap_or(super::FLUID_GAIN);
-    let fluid = Fluid::load(text(0), text(1), rate, gain).map_err(|problem| Failed(wire::FLUIDSYNTH, problem.to_string()))?;
+    let gain = given
+        .get(FLUID_GAIN_PLACE)
+        .and_then(as_number)
+        .unwrap_or(super::FLUID_GAIN);
+    let fluid = Fluid::load(text(0), text(1), rate, gain)
+        .map_err(|problem| Failed(wire::FLUIDSYNTH, problem.to_string()))?;
     log::info!("FluidSynth ready with {}", text(1));
     player.send(Command::Fluid(Box::new(fluid)));
     Ok(())
@@ -178,7 +214,10 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         Ok(opened) => opened,
         Err(Failed(problem, detail)) => {
             log::error!("the sender could not open: {detail}");
-            tell(&answer, &message(protocol::FAILED, vec![problem.into(), detail.into()]));
+            tell(
+                &answer,
+                &message(protocol::FAILED, vec![problem.into(), detail.into()]),
+            );
             return 1;
         }
     };
@@ -187,7 +226,13 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         ports.len(),
         opened.delay * crate::dsp::MILLISECONDS_A_SECOND
     );
-    tell(&answer, &message(protocol::READY, vec![opened.rate.into(), opened.delay.into()]));
+    tell(
+        &answer,
+        &message(
+            protocol::READY,
+            vec![opened.rate.into(), opened.delay.into()],
+        ),
+    );
     let Opened {
         mut player,
         hits,
@@ -196,7 +241,9 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
         delay,
     } = opened;
     let reporting = Arc::new(AtomicBool::new(true));
-    let reporter = player.as_ref().map(|player| start_reporter(player, answer.clone(), reporting.clone()));
+    let reporter = player
+        .as_ref()
+        .map(|player| start_reporter(player, answer.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, inbox, delay));
     let mut closed = None;
@@ -235,12 +282,20 @@ pub fn serve(answer: Answer, input: &mut dyn protocol::Inbox) -> i32 {
     0
 }
 
-fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, ports: &[Port], player: &mut Option<Player>, hits: &Arc<Mutex<HitStore>>, rate: f64) {
+fn take(
+    received: &Value,
+    commands: &mpsc::Sender<SenderCommand>,
+    ports: &[Port],
+    player: &mut Option<Player>,
+    hits: &Arc<Mutex<HitStore>>,
+    rate: f64,
+) {
     let number = |place: usize| item(received, place).and_then(as_number);
     let command = match kind_of(received) {
         START => SenderCommand::Start(number(1)),
         ADD => {
-            let events = sender::events_of(item(received, 1).and_then(Value::as_slice).unwrap_or(&[]));
+            let events =
+                sender::events_of(item(received, 1).and_then(Value::as_slice).unwrap_or(&[]));
             warm_hits(&events, ports, hits, rate);
             SenderCommand::Add(events)
         }
@@ -265,10 +320,17 @@ fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, ports: &[Port]
 
 /// Render now, on the reader, the drum hits a batch's notes on built-in ports will need, so that the sender's thread finds
 /// each kept and never waits for one.
-fn warm_hits(events: &[sender::engine::Sent], ports: &[Port], hits: &Arc<Mutex<HitStore>>, rate: f64) {
+fn warm_hits(
+    events: &[sender::engine::Sent],
+    ports: &[Port],
+    hits: &Arc<Mutex<HitStore>>,
+    rate: f64,
+) {
     let Ok(mut hits) = hits.lock() else { return };
     for event in events {
-        let Some(port) = ports.get(event.port) else { continue };
+        let Some(port) = ports.get(event.port) else {
+            continue;
+        };
         if port.kind == BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
             let instrument = port.group * INSTRUMENTS_PER_PORT + event.channel as usize;
             hits.hit(instrument, event.number as f64, event.value as f64, rate);
@@ -277,17 +339,35 @@ fn warm_hits(events: &[sender::engine::Sent], ports: &[Port], hits: &Arc<Mutex<H
 }
 
 /// Give built-in ports' channels their sounds, each (port's place, channel, spec), compiled here and handed to the player.
-fn set_sounds(given: Option<&Value>, ports: &[Port], player: &mut Option<Player>, hits: &Arc<Mutex<HitStore>>, rate: f64) {
+fn set_sounds(
+    given: Option<&Value>,
+    ports: &[Port],
+    player: &mut Option<Player>,
+    hits: &Arc<Mutex<HitStore>>,
+    rate: f64,
+) {
     let Some(player) = player else { return };
-    for sound in given.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]) {
-        let Some(items) = sound.as_array() else { continue };
+    for sound in given
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+    {
+        let Some(items) = sound.as_array() else {
+            continue;
+        };
         let place = items.first().and_then(as_number).unwrap_or(-1.0);
         let channel = items.get(1).and_then(as_number).unwrap_or(0.0) as usize;
-        let Some(port) = ports.get(place as usize).filter(|port| port.kind == BUILT_IN && place >= 0.0) else {
+        let Some(port) = ports
+            .get(place as usize)
+            .filter(|port| port.kind == BUILT_IN && place >= 0.0)
+        else {
             continue;
         };
         let number = port.group * INSTRUMENTS_PER_PORT + channel;
-        let patch = Box::new(Patch::compiled(items.get(SOUND_PLACE).unwrap_or(&Value::Nil), rate));
+        let patch = Box::new(Patch::compiled(
+            items.get(SOUND_PLACE).unwrap_or(&Value::Nil),
+            rate,
+        ));
         if let Ok(mut hits) = hits.lock() {
             hits.set_instrument(number, &patch);
         }
@@ -303,7 +383,10 @@ fn pairs_of(value: Option<&Value>) -> Vec<(usize, u8)> {
         .iter()
         .filter_map(|pair| {
             let items = pair.as_array()?;
-            Some((as_number(items.first()?)? as usize, as_number(items.get(1)?)? as u8))
+            Some((
+                as_number(items.first()?)? as usize,
+                as_number(items.get(1)?)? as u8,
+            ))
         })
         .collect()
 }
@@ -316,7 +399,12 @@ fn closed_message(closed: &Closed, ports: &[Port], statistics: Value) -> Value {
         .map(|(port, sent)| {
             let items = sent
                 .iter()
-                .map(|(moment, data)| Value::Array(vec![Value::from(*moment), Value::Array(data.iter().map(|byte| Value::from(*byte)).collect())]))
+                .map(|(moment, data)| {
+                    Value::Array(vec![
+                        Value::from(*moment),
+                        Value::Array(data.iter().map(|byte| Value::from(*byte)).collect()),
+                    ])
+                })
                 .collect();
             (Value::from(port.name.as_str()), Value::Array(items))
         })

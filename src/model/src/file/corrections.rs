@@ -20,7 +20,10 @@ use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::checking::{check, NearestValue};
 use crate::schema::generated::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
 use crate::schema::generated::plugins::PLUGINS;
-use crate::schema::generated::settings::{Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST, SONG, TRACK};
+use crate::schema::generated::settings::{
+    Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
+    SONG, TRACK,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -80,7 +83,13 @@ pub fn corrected(data: &Data) -> (Data, Vec<Correction>) {
     let mut data = data.clone();
     let mut corrections = Vec::new();
     correct_settings(&mut data, SETLIST, names::MSG_THE_FILE, &mut corrections);
-    let mut sections: Vec<&str> = vec![Section::SCALES, Section::PATTERNS, Section::CHAINS, Section::GROOVES, Section::INSTRUMENTS];
+    let mut sections: Vec<&str> = vec![
+        Section::SCALES,
+        Section::PATTERNS,
+        Section::CHAINS,
+        Section::GROOVES,
+        Section::INSTRUMENTS,
+    ];
     sections.extend(PLUGINS.iter().map(|plugin| plugin.section));
     for section in sections {
         let table = table_of(section);
@@ -121,13 +130,19 @@ fn placed(section: &str, name: &str) -> String {
 
 /// A place inside another, as a refusal joins them.
 fn within(place: &str, part: &str) -> String {
-    named(errors::ERR_WHERE_IN_ROW, &[(fill::WHERE, place.into()), (fill::ROW, part.into())])
+    named(
+        errors::ERR_WHERE_IN_ROW,
+        &[(fill::WHERE, place.into()), (fill::ROW, part.into())],
+    )
 }
 
 /// Each item of a part of the data that keeps its items by name, changed in place.
 fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data)) {
     let Data::Map(pairs) = data else { return };
-    let Some((_, Data::Map(items))) = pairs.iter_mut().find(|(found, _)| found.as_str() == Some(key)) else {
+    let Some((_, Data::Map(items))) = pairs
+        .iter_mut()
+        .find(|(found, _)| found.as_str() == Some(key))
+    else {
         return;
     };
     for (name, item) in items.iter_mut() {
@@ -139,38 +154,69 @@ fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data
 fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<Correction>) {
     correct_settings(song, SONG, place, corrections);
     each_named(song, Section::TRACKS, |name, track| {
-        correct_settings(track, TRACK, &within(place, &placed(Section::TRACKS, name)), corrections)
+        correct_settings(
+            track,
+            TRACK,
+            &within(place, &placed(Section::TRACKS, name)),
+            corrections,
+        )
     });
     each_named(song, Section::DRAWS, |name, draw| {
-        correct_settings(draw, DRAW, &within(place, &placed(Section::DRAWS, name)), corrections)
+        correct_settings(
+            draw,
+            DRAW,
+            &within(place, &placed(Section::DRAWS, name)),
+            corrections,
+        )
     });
     let Data::Map(pairs) = song else { return };
-    let Some((_, Data::List(scenes))) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(Section::SCENES)) else {
+    let Some((_, Data::List(scenes))) = pairs
+        .iter_mut()
+        .find(|(key, _)| key.as_str() == Some(Section::SCENES))
+    else {
         return;
     };
     for scene in scenes.iter_mut() {
-        let name = scene.get(FileLayout::NAME).map(Data::python_str).unwrap_or_default();
+        let name = scene
+            .get(FileLayout::NAME)
+            .map(Data::python_str)
+            .unwrap_or_default();
         let scene_place = within(place, &placed(Section::SCENES, &name));
         correct_settings(scene, SCENE, &scene_place, corrections);
         each_named(scene, OBJECT_SCENE_TRACKS, |track, clip| {
-            correct_settings(clip, CLIP_SLOT, &within(&scene_place, &placed(Section::TRACKS, track)), corrections);
+            correct_settings(
+                clip,
+                CLIP_SLOT,
+                &within(&scene_place, &placed(Section::TRACKS, track)),
+                corrections,
+            );
         });
     }
 }
 
 /// The settings of one part of the data with each that cannot be used changed to its nearest allowed value, or taken out
 /// for its default.
-fn correct_settings(item: &mut Data, table: &'static [Setting], place: &str, corrections: &mut Vec<Correction>) {
+fn correct_settings(
+    item: &mut Data,
+    table: &'static [Setting],
+    place: &str,
+    corrections: &mut Vec<Correction>,
+) {
     let Data::Map(pairs) = item else { return };
     let mut left_out = Vec::new();
     for (key, value) in pairs.iter_mut() {
-        let Some(setting) = table.iter().find(|setting| key.as_str() == Some(setting.name)) else {
+        let Some(setting) = table
+            .iter()
+            .find(|setting| key.as_str() == Some(setting.name))
+        else {
             continue;
         };
         if value.is_null() {
             continue;
         }
-        let Err(refusal) = check(setting, value, None) else { continue };
+        let Err(refusal) = check(setting, value, None) else {
+            continue;
+        };
         let used = match refusal.nearest {
             NearestValue::None => continue,
             NearestValue::LeftOut => None,
@@ -201,7 +247,10 @@ fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Correctio
             continue;
         };
         let Data::List(steps) = values else { continue };
-        if steps.iter().all(|value| check_step(row, value, drum).is_ok()) {
+        if steps
+            .iter()
+            .all(|value| check_step(row, value, drum).is_ok())
+        {
             continue;
         }
         let used: Option<Vec<Data>> = steps
@@ -215,7 +264,11 @@ fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Correctio
             })
             .collect();
         let Some(used) = used else { continue };
-        let count = steps.iter().zip(&used).filter(|(before, after)| before != after).count();
+        let count = steps
+            .iter()
+            .zip(&used)
+            .filter(|(before, after)| before != after)
+            .count();
         corrections.push(Correction {
             place: place.to_string(),
             name: row.to_string(),

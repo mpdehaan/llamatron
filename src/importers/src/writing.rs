@@ -35,8 +35,17 @@ const NOTE_ROWS: [&str; 11] = [
     file_format::Row::GATE,
     file_format::Row::VELOCITY,
 ];
-const SWITCH_ROWS: [&str; 3] = [file_format::Row::TIE, file_format::Row::GLIDE, file_format::Row::BASS_OCTAVE];
-const CC_ROWS: [&str; 4] = [file_format::Row::CC1, file_format::Row::CC2, file_format::Row::CC3, file_format::Row::CC4];
+const SWITCH_ROWS: [&str; 3] = [
+    file_format::Row::TIE,
+    file_format::Row::GLIDE,
+    file_format::Row::BASS_OCTAVE,
+];
+const CC_ROWS: [&str; 4] = [
+    file_format::Row::CC1,
+    file_format::Row::CC2,
+    file_format::Row::CC3,
+    file_format::Row::CC4,
+];
 const DEFAULT_VELOCITY: i64 = 127;
 const MIN_TEMPO_PERCENT: i128 = 10;
 const MAX_TEMPO_PERCENT: i128 = 400;
@@ -64,7 +73,12 @@ fn text(value: &str) -> Data {
 }
 
 fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(pairs.into_iter().map(|(key, value)| (text(key), value)).collect())
+    Data::Map(
+        pairs
+            .into_iter()
+            .map(|(key, value)| (text(key), value))
+            .collect(),
+    )
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
@@ -83,8 +97,15 @@ fn optional(value: Option<&str>) -> Data {
 fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
     let (drum, step_size, steps, controls) = pattern;
     let count = steps.len();
-    let mut rows: Vec<(&str, Vec<Data>)> = NOTE_ROWS.iter().map(|row| (*row, vec![Data::Null; count])).collect();
-    rows.extend(SWITCH_ROWS.iter().map(|row| (*row, vec![Data::Bool(false); count])));
+    let mut rows: Vec<(&str, Vec<Data>)> = NOTE_ROWS
+        .iter()
+        .map(|row| (*row, vec![Data::Null; count]))
+        .collect();
+    rows.extend(
+        SWITCH_ROWS
+            .iter()
+            .map(|row| (*row, vec![Data::Bool(false); count])),
+    );
     let mut put = |row: &str, place: usize, value: Data| {
         if let Some((_, values)) = rows.iter_mut().find(|(found, _)| *found == row) {
             values[place] = value;
@@ -99,13 +120,23 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
                     StepDegree::Letter(letter) => text(letter),
                 };
                 put(file_format::Row::DEGREE, place, degree);
-                put(file_format::Row::ACCIDENTAL, place, optional(step.accidental));
-                put(file_format::Row::OCTAVE, place, Data::Whole(step.octave as i128));
+                put(
+                    file_format::Row::ACCIDENTAL,
+                    place,
+                    optional(step.accidental),
+                );
+                put(
+                    file_format::Row::OCTAVE,
+                    place,
+                    Data::Whole(step.octave as i128),
+                );
                 put(file_format::Row::CHORD, place, optional(step.chord));
                 put(
                     file_format::Row::TENSION,
                     place,
-                    step.tension.map(|tension| Data::List(vec![text(tension)])).unwrap_or(Data::Null),
+                    step.tension
+                        .map(|tension| Data::List(vec![text(tension)]))
+                        .unwrap_or(Data::Null),
                 );
                 put(
                     file_format::Row::INVERSION,
@@ -119,7 +150,11 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
                 put(file_format::Row::DOUBLE, place, optional(step.doubling));
                 put(file_format::Row::OMIT, place, optional(step.omission));
                 put(file_format::Row::BASS, place, optional(step.bass));
-                put(file_format::Row::GATE, place, step.gate.map(fraction_text).unwrap_or(Data::Null));
+                put(
+                    file_format::Row::GATE,
+                    place,
+                    step.gate.map(fraction_text).unwrap_or(Data::Null),
+                );
                 put(
                     file_format::TrackSetting::VELOCITY,
                     place,
@@ -130,14 +165,24 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
                     },
                 );
                 put(file_format::Row::GLIDE, place, Data::Bool(step.glide));
-                put(file_format::Row::BASS_OCTAVE, place, Data::Bool(step.bass_octave));
+                put(
+                    file_format::Row::BASS_OCTAVE,
+                    place,
+                    Data::Bool(step.bass_octave),
+                );
             }
             None => {}
         }
     }
-    let mut data = vec![(text(file_format::PatternSetting::STEPS), Data::Whole(count as i128))];
+    let mut data = vec![(
+        text(file_format::PatternSetting::STEPS),
+        Data::Whole(count as i128),
+    )];
     if *step_size != set_step_size {
-        data.push((text(file_format::SetlistSetting::STEP_SIZE), fraction_text(*step_size)));
+        data.push((
+            text(file_format::SetlistSetting::STEP_SIZE),
+            fraction_text(*step_size),
+        ));
     }
     if *drum {
         data.push((text(file_format::TrackSetting::DRUM), Data::Bool(true)));
@@ -175,7 +220,10 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
             rows.push((text(row), Data::List(values)));
         }
     }
-    let slides: Vec<Data> = controls.iter().map(|step| Data::Bool(step.as_ref().is_some_and(|step| step.slide))).collect();
+    let slides: Vec<Data> = controls
+        .iter()
+        .map(|step| Data::Bool(step.as_ref().is_some_and(|step| step.slide)))
+        .collect();
     if slides.contains(&Data::Bool(true)) {
         rows.push((text(file_format::Row::SLIDE), Data::List(slides)));
     }
@@ -184,7 +232,11 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
 
 fn tempo_percent_of(microseconds: i64, song_microseconds: i64) -> Data {
     let percent = Rational::new(song_microseconds as i128 * PERCENT, microseconds as i128);
-    fraction_text(percent.max(Rational::whole(MIN_TEMPO_PERCENT)).min(Rational::whole(MAX_TEMPO_PERCENT)))
+    fraction_text(
+        percent
+            .max(Rational::whole(MIN_TEMPO_PERCENT))
+            .min(Rational::whole(MAX_TEMPO_PERCENT)),
+    )
 }
 
 /// A pattern's data without its group.
@@ -220,13 +272,19 @@ fn suggested_word(text: &str) -> String {
 fn instrument_name(voice: &Voice) -> String {
     match voice.sound {
         None => spec::DRUMS.to_string(),
-        Some(sound) => suggested_word(&labels::MSG_GM_SOUNDS[(sound - 1) as usize].replace(['(', ')'], "")),
+        Some(sound) => {
+            suggested_word(&labels::MSG_GM_SOUNDS[(sound - 1) as usize].replace(['(', ')'], ""))
+        }
     }
 }
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
 pub fn default_scale_name(key: &MusicalKey) -> String {
-    format!("{}_{}", key.root, suggested_word(&key.kind.replace('_', " ")))
+    format!(
+        "{}_{}",
+        key.root,
+        suggested_word(&key.kind.replace('_', " "))
+    )
 }
 
 fn title(text: &str) -> String {
@@ -234,7 +292,9 @@ fn title(text: &str) -> String {
         .map(|word| {
             let mut characters = word.chars();
             match characters.next() {
-                Some(first) => first.to_uppercase().collect::<String>() + &characters.as_str().to_lowercase(),
+                Some(first) => {
+                    first.to_uppercase().collect::<String>() + &characters.as_str().to_lowercase()
+                }
                 None => String::new(),
             }
         })
@@ -244,7 +304,8 @@ fn title(text: &str) -> String {
 
 fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
     let legacy = format!("{} {}", key.root, title(&key.kind.replace('_', " ")));
-    name.to_lowercase() == default_scale_name(key).to_lowercase() || name.to_lowercase() == legacy.to_lowercase()
+    name.to_lowercase() == default_scale_name(key).to_lowercase()
+        || name.to_lowercase() == legacy.to_lowercase()
 }
 
 pub struct SongWriter<'w> {
@@ -270,7 +331,10 @@ impl SongWriter<'_> {
         let track_names = self.track_names();
         let (patterns, shared, pattern_names) = self.patterns(&track_names);
         let (scales, scale_names) = self.scales();
-        let mut song = vec![(file_format::SongSetting::TEMPO, tempo_of(self.song_microseconds()))];
+        let mut song = vec![(
+            file_format::SongSetting::TEMPO,
+            tempo_of(self.song_microseconds()),
+        )];
         if let Some(signature) = time_signature {
             song.push((file_format::SongSetting::TIME_SIGNATURE, text(&signature)));
         }
@@ -286,11 +350,22 @@ impl SongWriter<'_> {
             .scenes
             .iter()
             .enumerate()
-            .map(|(place, scene)| self.scene_data(scene, &scale_names[0], &pattern_names, &scale_names[place], &track_names))
+            .map(|(place, scene)| {
+                self.scene_data(
+                    scene,
+                    &scale_names[0],
+                    &pattern_names,
+                    &scale_names[place],
+                    &track_names,
+                )
+            })
             .collect();
         song.push((file_format::Section::SCENES, Data::List(scenes)));
         let song_names: Vec<&str> = self.setlist.song_names();
-        let song_name = if song_names.iter().any(|found| found.to_lowercase() == name.to_lowercase()) {
+        let song_name = if song_names
+            .iter()
+            .any(|found| found.to_lowercase() == name.to_lowercase())
+        {
             copy_name(name, &song_names)
         } else {
             name.to_string()
@@ -306,12 +381,19 @@ impl SongWriter<'_> {
     }
 
     fn track_data(&self, voice: &Voice) -> Data {
-        let mut data = vec![(file_format::TrackSetting::INSTRUMENT, text(&instrument_name(voice)))];
+        let mut data = vec![(
+            file_format::TrackSetting::INSTRUMENT,
+            text(&instrument_name(voice)),
+        )];
         if voice.drum {
             data.push((file_format::TrackSetting::DRUM, Data::Bool(true)));
         }
         if !voice.lanes.is_empty() {
-            let mut lanes: Vec<Data> = voice.lanes.iter().map(|number| Data::Whole(*number as i128)).collect();
+            let mut lanes: Vec<Data> = voice
+                .lanes
+                .iter()
+                .map(|number| Data::Whole(*number as i128))
+                .collect();
             lanes.resize(CC_ROWS.len(), Data::Null);
             data.push((file_format::TrackSetting::CC, Data::List(lanes)));
         }
@@ -325,9 +407,15 @@ impl SongWriter<'_> {
             if self.setlist.get_instrument(&name).is_some() {
                 continue;
             }
-            let mut data = vec![(file_format::InstrumentSetting::DEVICE, text(FLUIDSYNTH_DEVICE))];
+            let mut data = vec![(
+                file_format::InstrumentSetting::DEVICE,
+                text(FLUIDSYNTH_DEVICE),
+            )];
             if let Some(sound) = voice.sound {
-                data.push((file_format::InstrumentSetting::GM_SOUND, Data::Whole(sound as i128)));
+                data.push((
+                    file_format::InstrumentSetting::GM_SOUND,
+                    Data::Whole(sound as i128),
+                ));
             }
             match made.iter_mut().find(|(found, _)| *found == name) {
                 Some((_, found)) => *found = map(data),
@@ -360,7 +448,12 @@ impl SongWriter<'_> {
         let set_step_size = self.setlist.get_step_size();
         let existing = self.existing_patterns();
         let mut shared = 0;
-        let mut taken: Vec<String> = self.setlist.items(Section::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+        let mut taken: Vec<String> = self
+            .setlist
+            .items(Section::PATTERNS)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
         let mut first_track: Vec<(CutPattern, String)> = Vec::new();
         for scene in &self.cut.scenes {
             for clip in &scene.clips {
@@ -375,8 +468,13 @@ impl SongWriter<'_> {
         let mut names = Vec::new();
         for pattern in &self.cut.patterns {
             let data = pattern_data(pattern, set_step_size);
-            let written = llamatron_model::objects::pattern::Pattern::from_data(&data).ok().map(|read| read.to_data());
-            if let Some((_, same)) = existing.iter().find(|(found, _)| Some(found) == written.as_ref()) {
+            let written = llamatron_model::objects::pattern::Pattern::from_data(&data)
+                .ok()
+                .map(|read| read.to_data());
+            if let Some((_, same)) = existing
+                .iter()
+                .find(|(found, _)| Some(found) == written.as_ref())
+            {
                 names.push((pattern.clone(), same.clone()));
                 shared += 1;
                 continue;
@@ -395,7 +493,12 @@ impl SongWriter<'_> {
     }
 
     fn scales(&self) -> (Vec<(String, Data)>, Vec<String>) {
-        let mut taken: Vec<String> = self.setlist.items(Section::SCALES).iter().map(|(name, _)| name.clone()).collect();
+        let mut taken: Vec<String> = self
+            .setlist
+            .items(Section::SCALES)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
         let mut added = Vec::new();
         let mut names: Vec<(MusicalKey, String)> = Vec::new();
         for scene in &self.cut.scenes {
@@ -438,7 +541,10 @@ impl SongWriter<'_> {
     fn scale_already_named(&self, key: &MusicalKey) -> Option<String> {
         for (name, item) in self.setlist.items(Section::SCALES) {
             let Item::Scale(scale) = item else { continue };
-            if scale.get_root().python_str() == key.root && scale.get_kind().python_str() == key.kind && is_default_scale_name(name, key) {
+            if scale.get_root().python_str() == key.root
+                && scale.get_kind().python_str() == key.kind
+                && is_default_scale_name(name, key)
+            {
                 return Some(name.clone());
             }
         }
@@ -451,10 +557,20 @@ impl SongWriter<'_> {
         tempos[0].min(lowest * MAX_TEMPO_PERCENT as i64 / PERCENT as i64)
     }
 
-    fn scene_data(&self, scene: &CutScene, song_scale: &str, pattern_names: &[(CutPattern, String)], scale_name: &str, track_names: &[String]) -> Data {
+    fn scene_data(
+        &self,
+        scene: &CutScene,
+        song_scale: &str,
+        pattern_names: &[(CutPattern, String)],
+        scale_name: &str,
+        track_names: &[String],
+    ) -> Data {
         let mut data = vec![(fill::NAME, text(&self.bars_named(scene)))];
         if scene.repeat > 1 {
-            data.push((file_format::SceneSetting::REPEAT, Data::Whole(scene.repeat as i128)));
+            data.push((
+                file_format::SceneSetting::REPEAT,
+                Data::Whole(scene.repeat as i128),
+            ));
         }
         if scale_name != song_scale {
             data.push((file_format::SongSetting::SCALE, text(scale_name)));
@@ -477,12 +593,18 @@ impl SongWriter<'_> {
                 })
                 .collect();
             let mut clip_data = if names.len() > 1 {
-                vec![(file_format::Section::PATTERNS, Data::List(names.iter().map(|name| text(name)).collect()))]
+                vec![(
+                    file_format::Section::PATTERNS,
+                    Data::List(names.iter().map(|name| text(name)).collect()),
+                )]
             } else {
                 vec![(file_format::ClipSlotSetting::PATTERN, text(&names[0]))]
             };
             if clip.repeats > 1 {
-                clip_data.push((file_format::SceneSetting::REPEAT, Data::Whole(clip.repeats as i128)));
+                clip_data.push((
+                    file_format::SceneSetting::REPEAT,
+                    Data::Whole(clip.repeats as i128),
+                ));
             }
             let track = text(&track_names[clip.voice]);
             match clips.iter_mut().find(|(found, _)| *found == track) {
@@ -496,7 +618,8 @@ impl SongWriter<'_> {
 
     fn bars_named(&self, scene: &CutScene) -> String {
         let start = self.step_size * Rational::whole(scene.start as i128);
-        let last = self.step_size * Rational::whole((scene.start + (scene.end - scene.start) * scene.repeat - 1) as i128);
+        let last = self.step_size
+            * Rational::whole((scene.start + (scene.end - scene.start) * scene.repeat - 1) as i128);
         let (first_bar, last_bar) = (self.bar_number(start), self.bar_number(last));
         if first_bar == last_bar {
             format!("bar {first_bar}")
@@ -506,7 +629,10 @@ impl SongWriter<'_> {
     }
 
     fn bar_number(&self, time: Rational) -> usize {
-        self.bars[..self.bars.len() - 1].iter().filter(|line| **line <= time).count()
+        self.bars[..self.bars.len() - 1]
+            .iter()
+            .filter(|line| **line <= time)
+            .count()
     }
 }
 
@@ -542,7 +668,9 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
         let grouped = patterns
             .into_iter()
             .map(|(name, mut pattern)| {
-                let group = name.as_str().and_then(|name| groups.iter().find(|(found, _)| found == name));
+                let group = name
+                    .as_str()
+                    .and_then(|name| groups.iter().find(|(found, _)| found == name));
                 if let Some((_, track)) = group {
                     pattern.set(file_format::PatternSetting::GROUP, text(track));
                 }
@@ -557,10 +685,14 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
 /// Every pattern of no group a song plays, with the first track that plays it, scene by scene in the song's track order.
 fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
     let mut groups: Vec<(String, String)> = Vec::new();
-    let Some(song) = setlist.get_song(song_name) else { return groups };
+    let Some(song) = setlist.get_song(song_name) else {
+        return groups;
+    };
     for scene in song.scenes() {
         for track in song.get_track_names() {
-            let Some(clip) = scene.get_clip_slot(track) else { continue };
+            let Some(clip) = scene.get_clip_slot(track) else {
+                continue;
+            };
             for name in clip.get_pattern_names() {
                 let ungrouped = matches!(setlist.get_item(Section::PATTERNS, &name), Some(Item::Pattern(pattern)) if pattern.get_written(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
                 if ungrouped && !groups.iter().any(|(found, _)| *found == name) {

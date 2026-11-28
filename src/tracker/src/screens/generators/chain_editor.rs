@@ -10,7 +10,9 @@ use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::dialogs::{Answer, ChoiceDialog};
 use crate::screens::generators::generators_page::label_of;
-use crate::screens::generators::generators_page::{editor_of, listed_kinds, new_generator, GeneratorChosen};
+use crate::screens::generators::generators_page::{
+    editor_of, listed_kinds, new_generator, GeneratorChosen,
+};
 use crate::screens::list_page::{ListColumn, Listing, Row};
 use crate::settings::named_in;
 use crate::themes::{self, Color};
@@ -49,7 +51,11 @@ pub fn steps_shown(steps: &[(String, String)]) -> Vec<String> {
             }
         };
         let (kind, name) = step;
-        shown.push(step_shown(kind, name, (count >= FIRST_REPEAT).then_some(count)));
+        shown.push(step_shown(
+            kind,
+            name,
+            (count >= FIRST_REPEAT).then_some(count),
+        ));
     }
     shown
 }
@@ -64,14 +70,22 @@ impl ChainEditor {
 
     /// The chain's steps, each (kind of generator, its name).
     fn steps(&self, app: &App) -> Vec<(String, String)> {
-        match app.document.get_setlist().get_item(Section::CHAINS, &self.name) {
+        match app
+            .document
+            .get_setlist()
+            .get_item(Section::CHAINS, &self.name)
+        {
             Some(Item::Chain(chain)) => chain.get_steps().to_vec(),
             _ => Vec::new(),
         }
     }
 
     /// Change the chain, as one edit of the set.
-    fn change_chain(&self, app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::named::Chain)) {
+    fn change_chain(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut llamatron_model::objects::named::Chain),
+    ) {
         change_chain(app, &self.name, change);
     }
 
@@ -87,13 +101,22 @@ impl ChainEditor {
         }
         offered.sort_by_key(|(_, name)| llamatron_model::objects::naming::name_order(name));
         let mut shown = vec![messages::MSG_NEW_GENERATOR_CHOICE.to_string()];
-        shown.extend(offered.iter().map(|(kind, name)| step_shown(kind, name, None)));
+        shown.extend(
+            offered
+                .iter()
+                .map(|(kind, name)| step_shown(kind, name, None)),
+        );
         let mut dialog = ChoiceDialog::new(title, shown, NEW_GENERATOR_PLACE);
         dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else { return };
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
             if *place == NEW_GENERATOR_PLACE {
                 let then = then.clone();
-                let kinds = listed_kinds().into_iter().filter(|(kind, _, _)| *kind != CHAIN_KIND).collect();
+                let kinds = listed_kinds()
+                    .into_iter()
+                    .filter(|(kind, _, _)| *kind != CHAIN_KIND)
+                    .collect();
                 new_generator(
                     app,
                     kinds,
@@ -112,7 +135,11 @@ impl ChainEditor {
 }
 
 /// Change a chain by its name, as one edit of the set.
-fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut llamatron_model::objects::named::Chain)) {
+fn change_chain(
+    app: &mut App,
+    name: &str,
+    change: impl FnOnce(&mut llamatron_model::objects::named::Chain),
+) {
     app.document.change_set(|setlist| {
         if let Some(Item::Chain(chain)) = setlist.get_item_mut(Section::CHAINS, name) {
             change(chain);
@@ -127,9 +154,16 @@ fn step_shown(kind: &str, name: &str, count: Option<usize>) -> String {
     match count {
         Some(count) => named(
             marks::MSG_CHAIN_STEP_AGAIN,
-            &[(fill::NAME, name.into()), (fill::NUMBER, count.into()), (fill::KIND, label.into())],
+            &[
+                (fill::NAME, name.into()),
+                (fill::NUMBER, count.into()),
+                (fill::KIND, label.into()),
+            ],
         ),
-        None => named(marks::MSG_CHAIN_STEP_SHOWN, &[(fill::NAME, name.into()), (fill::KIND, label.into())]),
+        None => named(
+            marks::MSG_CHAIN_STEP_SHOWN,
+            &[(fill::NAME, name.into()), (fill::KIND, label.into())],
+        ),
     }
 }
 
@@ -154,7 +188,10 @@ impl Listing for ChainEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
+            named(
+                labels::MSG_ITEM_CRUMB,
+                &[(fill::NAME, self.name.as_str().into())],
+            ),
         ]
     }
 
@@ -162,7 +199,10 @@ impl Listing for ChainEditor {
         let what = named_in(labels::MSG_CAPTION_WORDS, Section::CHAINS).to_uppercase();
         Some(named(
             labels::MSG_EDITING_CAPTION,
-            &[(fill::WHAT, what.as_str().into()), (fill::NAME, self.name.as_str().into())],
+            &[
+                (fill::WHAT, what.as_str().into()),
+                (fill::NAME, self.name.as_str().into()),
+            ],
         ))
     }
 
@@ -175,7 +215,11 @@ impl Listing for ChainEditor {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let Some(Item::Chain(chain)) = app.document.get_setlist().get_item(Section::CHAINS, &self.name) else {
+        let Some(Item::Chain(chain)) = app
+            .document
+            .get_setlist()
+            .get_item(Section::CHAINS, &self.name)
+        else {
             return Vec::new();
         };
         steps_shown(chain.get_steps())
@@ -186,7 +230,10 @@ impl Listing for ChainEditor {
     }
 
     fn item_keys(&self, _app: &App) -> Vec<KeyItem> {
-        [&Keys::CHANGE, &Keys::COPY, &Keys::REMOVE, &Keys::MOVE].into_iter().map(Self::bind).collect()
+        [&Keys::CHANGE, &Keys::COPY, &Keys::REMOVE, &Keys::MOVE]
+            .into_iter()
+            .map(Self::bind)
+            .collect()
     }
 
     fn always_keys(&self, _app: &App) -> Vec<KeyItem> {
@@ -213,16 +260,26 @@ impl Listing for ChainEditor {
 
     /// A adds a step at the end, ENTER changes the selected one's generator, C runs it again after itself, Bksp takes it
     /// out, N renames the chain and W opens its statements.
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, _key: &str, row: Option<&str>) -> Option<String> {
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        _key: &str,
+        row: Option<&str>,
+    ) -> Option<String> {
         let place: Option<usize> = row.and_then(|row| row.parse().ok());
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             let chain = self.name.clone();
             let added = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
                 change_chain(app, &chain, |held| held.add_step(kind, name));
-                let steps = app.document.get_setlist().get_item(Section::CHAINS, &chain).map_or(0, |item| match item {
-                    Item::Chain(held) => held.get_steps().len(),
-                    _ => 0,
-                });
+                let steps = app
+                    .document
+                    .get_setlist()
+                    .get_item(Section::CHAINS, &chain)
+                    .map_or(0, |item| match item {
+                        Item::Chain(held) => held.get_steps().len(),
+                        _ => 0,
+                    });
                 app.cursor_to(&steps.saturating_sub(1).to_string());
             });
             self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);
@@ -241,7 +298,12 @@ impl Listing for ChainEditor {
             let place = place?;
             self.change_chain(app, |chain| chain.remove_step(place));
         } else if item.is(&Keys::RENAME) {
-            crate::screens::rename::ask_rename(app, Section::CHAINS, &self.name, messages::MSG_RENAME_CHAIN_PROMPT);
+            crate::screens::rename::ask_rename(
+                app,
+                Section::CHAINS,
+                &self.name,
+                messages::MSG_RENAME_CHAIN_PROMPT,
+            );
         }
         None
     }

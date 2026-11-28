@@ -127,7 +127,13 @@ impl LavaLamp {
             color: Picture::filled(0, 0, [0; CHANNELS]),
             blobs: BTreeMap::new(),
             motion: 0.0,
-            limiter: Limiter::new(MEAN_LEVEL, CEILING, MEAN_RISE_PER_SECOND, MEAN_FALL_PER_SECOND, MOST_GAIN),
+            limiter: Limiter::new(
+                MEAN_LEVEL,
+                CEILING,
+                MEAN_RISE_PER_SECOND,
+                MEAN_FALL_PER_SECOND,
+                MOST_GAIN,
+            ),
         }
     }
 
@@ -140,10 +146,14 @@ impl LavaLamp {
     fn blob_place(&self, track: usize) -> (i64, i64) {
         let speeds = DRIFT_SPEEDS;
         let phase = track as f64 * DRIFT_PHASE;
-        let across = HALF + DRIFT_REACH * (self.motion * speeds[track % speeds.len()] + phase).sin();
+        let across =
+            HALF + DRIFT_REACH * (self.motion * speeds[track % speeds.len()] + phase).sin();
         let down_speed = speeds[(track + DOWN_SPEEDS_AFTER) % speeds.len()] * DOWN_SPEED_SHARE;
         let down = HALF + DRIFT_REACH * (self.motion * down_speed + phase * DOWN_PHASE_SHARE).sin();
-        ((down * (self.rows as f64 - 1.0)) as i64, (across * (self.columns as f64 - 1.0)) as i64)
+        (
+            (down * (self.rows as f64 - 1.0)) as i64,
+            (across * (self.columns as f64 - 1.0)) as i64,
+        )
     }
 
     /// Let each note heard splash or push at its track's blob, and raise the blob's energy for a note that started.
@@ -159,7 +169,8 @@ impl LavaLamp {
             blob.color = color;
             let velocity = note.velocity as i32;
             if note.started {
-                blob.target = (blob.target + ENERGY_PER_NOTE * note.velocity as f64 / FULL_VELOCITY).min(1.0);
+                blob.target =
+                    (blob.target + ENERGY_PER_NOTE * note.velocity as f64 / FULL_VELOCITY).min(1.0);
                 let (share, depth) = if note.drum {
                     (DRUM_RADIUS_SHARE, DRUM_SPLASH_PER_VELOCITY)
                 } else {
@@ -169,7 +180,13 @@ impl LavaLamp {
                 add_disc(&mut self.water, place.0, place.1, radius, depth * velocity);
             } else {
                 let radius = self.radius(HELD_RADIUS_SHARE);
-                add_disc(&mut self.water, place.0, place.1, radius, HELD_PUSH_PER_VELOCITY * velocity);
+                add_disc(
+                    &mut self.water,
+                    place.0,
+                    place.1,
+                    radius,
+                    HELD_PUSH_PER_VELOCITY * velocity,
+                );
             }
         }
     }
@@ -198,7 +215,9 @@ impl LavaLamp {
             .iter()
             .map(|(track, blob)| {
                 let strength = (GLOW_RESTING + GLOW_PLAYING * blob.energy) * share;
-                let amount = blob.color.map(|channel| (channel as f64 * COLOR_SCALE as f64 * strength) as i32);
+                let amount = blob
+                    .color
+                    .map(|channel| (channel as f64 * COLOR_SCALE as f64 * strength) as i32);
                 (self.blob_place(*track), amount)
             })
             .collect();
@@ -213,10 +232,16 @@ impl LavaLamp {
         let mut cells = Vec::with_capacity(self.rows * self.columns);
         for row in 0..self.rows as i64 {
             for column in 0..self.columns as i64 {
-                let across = self.water.at_edge(row, column + 1) - self.water.at_edge(row, column - 1);
-                let down = self.water.at_edge(row + 1, column) - self.water.at_edge(row - 1, column);
-                let source_row = (row + (down >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64).clamp(0, self.rows as i64 - 1);
-                let source_column = (column + (across >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64).clamp(0, self.columns as i64 - 1);
+                let across =
+                    self.water.at_edge(row, column + 1) - self.water.at_edge(row, column - 1);
+                let down =
+                    self.water.at_edge(row + 1, column) - self.water.at_edge(row - 1, column);
+                let source_row = (row
+                    + (down >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64)
+                    .clamp(0, self.rows as i64 - 1);
+                let source_column = (column
+                    + (across >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64)
+                    .clamp(0, self.columns as i64 - 1);
                 let seen = self.color.get(source_row as usize, source_column as usize);
                 let highlight = (-down >> HIGHLIGHT_SHIFT).clamp(-HIGHLIGHT_MOST, HIGHLIGHT_MOST);
                 let mut color = [0; 3];
@@ -262,12 +287,18 @@ impl Painter for LavaLamp {
         }
         self.glow(seconds);
         let picture = self.seen_through_water();
-        let energy = self.blobs.values().map(|blob| blob.energy).fold(0.0, f64::max);
+        let energy = self
+            .blobs
+            .values()
+            .map(|blob| blob.energy)
+            .fold(0.0, f64::max);
         let pulse = (HALF + HALF * (TAU * heard.beats.rem_euclid(1.0)).cos()).powi(PULSE_SHARPNESS);
         let angle = SWING * (TAU * self.motion / SWING_PERIOD).sin();
         let zoom = REST_ZOOM + BEAT_PULSE * pulse + ENERGY_SWELL * energy;
         let turned = rotozoomed(&picture, angle, zoom);
         let small = turned.derezzed(SUPERSAMPLE);
-        self.limiter.limited(small, seconds).stepped(COLOR_STEP_SHIFT)
+        self.limiter
+            .limited(small, seconds)
+            .stepped(COLOR_STEP_SHIFT)
     }
 }

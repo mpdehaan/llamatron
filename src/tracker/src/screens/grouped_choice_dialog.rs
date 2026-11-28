@@ -36,8 +36,16 @@ type GroupRow = (usize, Option<usize>);
 
 impl GroupedChoiceDialog {
     /// Take the groups in the order shown, each a heading and its choices, the headings open, and what takes the answer.
-    pub fn new(title: &str, groups: Vec<(String, Vec<String>)>, opened: std::collections::HashSet<String>, then: Then) -> GroupedChoiceDialog {
-        let options = groups.iter().flat_map(|(_, options)| options.iter().cloned()).collect();
+    pub fn new(
+        title: &str,
+        groups: Vec<(String, Vec<String>)>,
+        opened: std::collections::HashSet<String>,
+        then: Then,
+    ) -> GroupedChoiceDialog {
+        let options = groups
+            .iter()
+            .flat_map(|(_, options)| options.iter().cloned())
+            .collect();
         let mut choices = ChoiceDialog::new(title, options, 0);
         choices.then = Some(then);
         GroupedChoiceDialog {
@@ -103,7 +111,10 @@ impl GroupedChoiceDialog {
         let mut first = 0;
         for (number, size) in self.sizes.iter().enumerate() {
             if place < first + size {
-                return rows.iter().position(|row| *row == (number, None)).unwrap_or(0);
+                return rows
+                    .iter()
+                    .position(|row| *row == (number, None))
+                    .unwrap_or(0);
             }
             first += size;
         }
@@ -129,12 +140,21 @@ impl GroupedChoiceDialog {
                     };
                     named(
                         marks::MSG_GROUP_OF_CHOICES,
-                        &[(fill::MARK, mark.into()), (fill::NAME, self.headings[number].as_str().into())],
+                        &[
+                            (fill::MARK, mark.into()),
+                            (fill::NAME, self.headings[number].as_str().into()),
+                        ],
                     )
                 }
-                Some(place) => named(marks::MSG_GROUPED_CHOICE, &[(fill::NAME, self.choices.options[place].as_str().into())]),
+                Some(place) => named(
+                    marks::MSG_GROUPED_CHOICE,
+                    &[(fill::NAME, self.choices.options[place].as_str().into())],
+                ),
             };
-            lines.push(Text::styled(&fit(&format!("{}{shown}", cursor_mark(row == self.row)), width), Style::PLAIN));
+            lines.push(Text::styled(
+                &fit(&format!("{}{shown}", cursor_mark(row == self.row)), width),
+                Style::PLAIN,
+            ));
         }
         lines
     }
@@ -159,7 +179,12 @@ impl Page for GroupedChoiceDialog {
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.searching() {
-            return self.choices.keys(app).iter().map(|item| Self::bind(item.binding)).collect();
+            return self
+                .choices
+                .keys(app)
+                .iter()
+                .map(|item| Self::bind(item.binding))
+                .collect();
         }
         let enter = if !self.on_heading() {
             &Keys::CHOOSE
@@ -217,7 +242,13 @@ impl Page for GroupedChoiceDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(&self.choices.title, false, &|inner| self.lines(inner), &keys, width)
+        dialog_box(
+            &self.choices.title,
+            false,
+            &|inner| self.lines(inner),
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

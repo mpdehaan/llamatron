@@ -123,7 +123,11 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             } else {
                 (Style::DETAILS_DIVIDER, Style::GRID_FRAME)
             };
-            canvas.write(*double_at as i64, if *faint { Box::BAR } else { Box::DOUBLE_BAR }, frame);
+            canvas.write(
+                *double_at as i64,
+                if *faint { Box::BAR } else { Box::DOUBLE_BAR },
+                frame,
+            );
             for column in columns {
                 if Some(*column) == *drums_at {
                     canvas.write(*column as i64, Box::DOUBLE_BAR, frame);
@@ -139,7 +143,11 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             drums_at,
             framing,
         } => {
-            let style = if *framing { Style::GRID_FRAME } else { Style::DETAILS_DIVIDER };
+            let style = if *framing {
+                Style::GRID_FRAME
+            } else {
+                Style::DETAILS_DIVIDER
+            };
             canvas.write(0, &Box::RULE.repeat(*end), style);
             canvas.write(*double_at as i64, Box::DOUBLE_CROSS, Style::GRID_FRAME);
             for column in crosses {
@@ -164,13 +172,19 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             room,
         } => {
             let text = match room {
-                Some(room) if text.chars().count() > *room => crate::drawing::fit(text, *room).trim_end().to_string(),
+                Some(room) if text.chars().count() > *room => {
+                    crate::drawing::fit(text, *room).trim_end().to_string()
+                }
                 _ => text.clone(),
             };
             canvas.write(*column as i64, &text, style);
             if *picked {
                 canvas.write(*column as i64 - 1, marks::MSG_PICKED_OPEN, Style::BOLD);
-                canvas.write((*column + text.chars().count()) as i64, marks::MSG_PICKED_CLOSE, Style::BOLD);
+                canvas.write(
+                    (*column + text.chars().count()) as i64,
+                    marks::MSG_PICKED_CLOSE,
+                    Style::BOLD,
+                );
             }
         }
         Piece::PlayButton { column, playing } => {
@@ -188,7 +202,12 @@ fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
     let (left, right) = (frame.left as i64, frame.right as i64);
     canvases[frame.top].write(
         left,
-        &format!("{}{}{}", Box::DOUBLE_TOP_LEFT, Box::DOUBLE_RULE.repeat(inner), Box::DOUBLE_TOP_RIGHT),
+        &format!(
+            "{}{}{}",
+            Box::DOUBLE_TOP_LEFT,
+            Box::DOUBLE_RULE.repeat(inner),
+            Box::DOUBLE_TOP_RIGHT
+        ),
         frame.style,
     );
     for line in canvases.iter_mut().skip(frame.top + 1).take(frame.inside) {
@@ -197,7 +216,12 @@ fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
     }
     canvases[frame.top + 1 + frame.inside].write(
         left,
-        &format!("{}{}{}", Box::DOUBLE_BOTTOM_LEFT, Box::DOUBLE_RULE.repeat(inner), Box::DOUBLE_BOTTOM_RIGHT),
+        &format!(
+            "{}{}{}",
+            Box::DOUBLE_BOTTOM_LEFT,
+            Box::DOUBLE_RULE.repeat(inner),
+            Box::DOUBLE_BOTTOM_RIGHT
+        ),
         frame.style,
     );
 }
@@ -226,7 +250,12 @@ impl LengthBar {
 
     /// The bar for an amount of a total; with played, the seconds of the amount played so far, a read head: full up to
     /// where play has reached, and the rest of the amount shaded, so that a playing bar fills from the left.
-    pub fn draw_played(&self, amount: Option<f64>, total: Option<f64>, played: Option<f64>) -> String {
+    pub fn draw_played(
+        &self,
+        amount: Option<f64>,
+        total: Option<f64>,
+        played: Option<f64>,
+    ) -> String {
         let (Some(amount), Some(total)) = (amount, total) else {
             return " ".repeat(self.width);
         };
@@ -247,7 +276,9 @@ impl LengthBar {
 
     /// The blocks for an amount of the total, the last one partial.
     fn filled(&self, amount: f64, total: f64) -> String {
-        let eighths = ((amount * self.width as f64 * EIGHTHS as f64 / total).round_ties_even() as usize).min(self.width * EIGHTHS);
+        let eighths = ((amount * self.width as f64 * EIGHTHS as f64 / total).round_ties_even()
+            as usize)
+            .min(self.width * EIGHTHS);
         let (whole, part) = (eighths / EIGHTHS, eighths % EIGHTHS);
         let mut bar = FULL_BLOCK.to_string().repeat(whole);
         if part > 0 {

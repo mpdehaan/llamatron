@@ -13,7 +13,9 @@ use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
 use llamatron_backend::oscillators;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES};
+use llamatron_model::schema::generated::file_format::{
+    DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+};
 use llamatron_names::scenario;
 use llamatron_names::spec;
 use llamatron_tracker::generated::sounds::PART_TYPES;
@@ -37,18 +39,27 @@ fn written_type(spec: &Data, part: &str) -> String {
             .and_then(|envelope| envelope.get(spec::TYPE))
             .cloned()
     } else {
-        spec.get(part).and_then(|written| written.get(spec::TYPE)).cloned()
+        spec.get(part)
+            .and_then(|written| written.get(spec::TYPE))
+            .cloned()
     };
-    found.and_then(|name| name.as_str().map(str::to_string)).unwrap_or_else(|| NOTHING.to_string())
+    found
+        .and_then(|name| name.as_str().map(str::to_string))
+        .unwrap_or_else(|| NOTHING.to_string())
 }
 
 /// The names a backend registry holds for a part of a voice.
 fn registered(part: &str) -> BTreeSet<&'static str> {
     match part {
-        spec::OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
+        spec::OSCILLATORS => oscillators::REGISTRY
+            .iter()
+            .map(|entry| entry.name)
+            .collect(),
         spec::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::TYPES.iter().map(|choice| choice.name).collect(),
-        envelope if envelope.starts_with(scenario::ENV) => envelopes::REGISTRY.iter().map(|entry| entry.name).collect(),
+        envelope if envelope.starts_with(scenario::ENV) => {
+            envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
+        }
         other => panic!("the part {other} has no registry these tests know of"),
     }
 }
@@ -80,7 +91,8 @@ fn registry_of(part: &str) -> &str {
 /// type is written for some choice the page offers in a part that registry serves.
 #[test]
 fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() {
-    let mut written: std::collections::BTreeMap<&str, BTreeSet<String>> = std::collections::BTreeMap::new();
+    let mut written: std::collections::BTreeMap<&str, BTreeSet<String>> =
+        std::collections::BTreeMap::new();
     for (part, kinds, _) in PART_TYPES {
         let registry = registered(part);
         for kind in kinds.iter() {
@@ -95,7 +107,10 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
     for (part, _, _) in PART_TYPES {
         let written = &written[registry_of(part)];
         for name in registered(part) {
-            assert!(written.contains(name), "{part}'s registry holds {name}, which the page never writes");
+            assert!(
+                written.contains(name),
+                "{part}'s registry holds {name}, which the page never writes"
+            );
         }
     }
 }
@@ -103,19 +118,30 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
 /// Every effect the file names is registered, and every registered effect is one the file names.
 #[test]
 fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
-    let offered: BTreeSet<&str> = EFFECTS.iter().copied().filter(|name| *name != NOTHING).collect();
+    let offered: BTreeSet<&str> = EFFECTS
+        .iter()
+        .copied()
+        .filter(|name| *name != NOTHING)
+        .collect();
     let registered: BTreeSet<&str> = effects::REGISTRY.iter().map(|entry| entry.name).collect();
     assert_eq!(offered, registered);
     for name in &offered {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
-        let written_spec = spec_of(settings(&[(spec::ENGINE, Data::text(spec::BASIC)), (spec::EFFECTS, list(vec![effect]))]));
+        let written_spec = spec_of(settings(&[
+            (spec::ENGINE, Data::text(spec::BASIC)),
+            (spec::EFFECTS, list(vec![effect])),
+        ]));
         let written = written_spec
             .get(spec::EFFECTS)
             .and_then(Data::as_list)
             .and_then(|blocks| blocks.first())
             .and_then(|block| block.get(spec::EFFECT))
             .and_then(Data::as_str);
-        assert_eq!(written, Some(*name), "the effect {name} is written as itself");
+        assert_eq!(
+            written,
+            Some(*name),
+            "the effect {name} is written as itself"
+        );
     }
 }
 
@@ -131,10 +157,19 @@ fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered()
 /// names.
 #[test]
 fn every_matrix_source_and_destination_offered_is_registered_and_every_registered_one_is_offered() {
-    let sources: BTreeSet<&str> = MATRIX_SOURCES.iter().copied().filter(|name| *name != NOTHING).collect();
-    let registered_sources: BTreeSet<&str> = matrix::SOURCES.iter().map(|choice| choice.name).collect();
+    let sources: BTreeSet<&str> = MATRIX_SOURCES
+        .iter()
+        .copied()
+        .filter(|name| *name != NOTHING)
+        .collect();
+    let registered_sources: BTreeSet<&str> =
+        matrix::SOURCES.iter().map(|choice| choice.name).collect();
     assert_eq!(sources, registered_sources);
-    let destinations: BTreeSet<&str> = MATRIX_DESTINATIONS.iter().copied().filter(|name| *name != NOTHING).collect();
+    let destinations: BTreeSet<&str> = MATRIX_DESTINATIONS
+        .iter()
+        .copied()
+        .filter(|name| *name != NOTHING)
+        .collect();
     let registered_destinations: BTreeSet<&str> = matrix::DESTINATIONS
         .iter()
         .map(|choice| choice.name)
@@ -148,6 +183,9 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
 #[test]
 fn every_drum_machine_offered_is_registered_and_every_registered_one_is_offered() {
     let offered: BTreeSet<&str> = DRUM_MACHINES.iter().copied().collect();
-    let registered: BTreeSet<&str> = llamatron_backend::drums::REGISTRY.iter().map(|entry| entry.name).collect();
+    let registered: BTreeSet<&str> = llamatron_backend::drums::REGISTRY
+        .iter()
+        .map(|entry| entry.name)
+        .collect();
     assert_eq!(offered, registered);
 }

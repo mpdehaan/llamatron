@@ -19,7 +19,9 @@
 
 use crate::realtime::clip_notes;
 use crate::realtime::score::Score;
-use crate::realtime::timeline::{ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED};
+use crate::realtime::timeline::{
+    ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
+};
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::schema::generated::file_format::{FollowAction, LiveResponsiveness};
@@ -237,7 +239,14 @@ impl Player {
 
     /// Launch clips of one scene on their own, cutting whatever their tracks play; with forever they loop, as a listening
     /// page wants. When they start.
-    pub fn play_clips(&mut self, sender: &mut dyn Sender, now: f64, scene: usize, tracks: Vec<String>, forever: bool) -> f64 {
+    pub fn play_clips(
+        &mut self,
+        sender: &mut dyn Sender,
+        now: f64,
+        scene: usize,
+        tracks: Vec<String>,
+        forever: bool,
+    ) -> f64 {
         let at = self.next_bar(now).unwrap_or(now + self.lead);
         self.plan(at, MomentKind::ClipByHand, scene, tracks, forever);
         self.tick(sender, now);
@@ -287,12 +296,25 @@ impl Player {
             }
             let moment = self.moments.remove(place);
             match moment.kind {
-                MomentKind::ClipDone => self.clip_done(moment.scene, &moment.tracks[0], moment.time),
+                MomentKind::ClipDone => {
+                    self.clip_done(moment.scene, &moment.tracks[0], moment.time)
+                }
                 MomentKind::SceneDone => self.scene_done(sender, now, moment.scene, moment.time),
-                MomentKind::LaunchScene => self.launch_scene(sender, now, moment.scene, moment.time),
+                MomentKind::LaunchScene => {
+                    self.launch_scene(sender, now, moment.scene, moment.time)
+                }
                 MomentKind::LaunchClips => {
                     for track in &moment.tracks {
-                        self.start_play(sender, now, moment.scene, track, moment.time, true, false, false);
+                        self.start_play(
+                            sender,
+                            now,
+                            moment.scene,
+                            track,
+                            moment.time,
+                            true,
+                            false,
+                            false,
+                        );
                     }
                 }
                 MomentKind::SceneByHand => {
@@ -301,13 +323,23 @@ impl Player {
                 }
                 MomentKind::ClipByHand => {
                     for track in &moment.tracks {
-                        self.start_play(sender, now, moment.scene, track, moment.time, true, moment.forever, moment.forever);
+                        self.start_play(
+                            sender,
+                            now,
+                            moment.scene,
+                            track,
+                            moment.time,
+                            true,
+                            moment.forever,
+                            moment.forever,
+                        );
                     }
                 }
             }
         }
         self.send_windows(sender, now);
-        self.plays.retain(|play| play.end > now || !(play.done || play.cut));
+        self.plays
+            .retain(|play| play.end > now || !(play.done || play.cut));
         if self.plays.is_empty() && self.moments.is_empty() {
             self.stop_running(sender, now);
         }
@@ -359,13 +391,18 @@ impl Player {
                     sender.add(earlier);
                 }
                 sender.forget(&self.plays[place].tag, at);
-                let notes = clip_notes::sounding_across(old.clip_events(old_scene, &old_track), at - play_start);
+                let notes = clip_notes::sounding_across(
+                    old.clip_events(old_scene, &old_track),
+                    at - play_start,
+                );
                 Self::send_note_offs(sender, notes, at, &self.plays[place].tag);
                 let whole = old.whole_at(old_scene, at - play_start);
                 at - self.score.seconds_at(new_scene, whole)
             };
             let tag = self.plays[place].tag.clone();
-            let events = self.score.events_from(new_scene, &new_track, start, &tag, at.max(start));
+            let events = self
+                .score
+                .events_from(new_scene, &new_track, start, &tag, at.max(start));
             let scene_seconds = self.score.get_scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, &new_track);
             let play = &mut self.plays[place];
@@ -380,9 +417,19 @@ impl Player {
         }
         let mut moments = Vec::new();
         for moment in std::mem::take(&mut self.moments) {
-            let Some(scene) = scene_map(moment.scene) else { continue };
-            let tracks = moment.tracks.iter().filter_map(|track| track_map(track)).collect();
-            moments.push(Moment { scene, tracks, ..moment });
+            let Some(scene) = scene_map(moment.scene) else {
+                continue;
+            };
+            let tracks = moment
+                .tracks
+                .iter()
+                .filter_map(|track| track_map(track))
+                .collect();
+            moments.push(Moment {
+                scene,
+                tracks,
+                ..moment
+            });
         }
         self.moments = moments;
         self.plan_ends_again(now);
@@ -391,12 +438,18 @@ impl Player {
 
     /// Whether anything plays now or is still to come.
     pub fn is_playing(&self, now: f64) -> bool {
-        self.plays.iter().any(|play| play.end > now) || self.moments.iter().any(|moment| self.can_act(moment))
+        self.plays.iter().any(|play| play.end > now)
+            || self.moments.iter().any(|moment| self.can_act(moment))
     }
 
     /// The scenes with a clip playing now, in order.
     pub fn playing_scenes(&self, now: f64) -> Vec<usize> {
-        let mut scenes: Vec<usize> = self.plays.iter().filter(|play| play.is_running(now)).map(|play| play.scene).collect();
+        let mut scenes: Vec<usize> = self
+            .plays
+            .iter()
+            .filter(|play| play.is_running(now))
+            .map(|play| play.scene)
+            .collect();
         scenes.sort_unstable();
         scenes.dedup();
         scenes
@@ -404,7 +457,8 @@ impl Player {
 
     /// Whether a scene's clip on a track plays now.
     pub fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
-        self.running_on(now, track).is_some_and(|place| self.plays[place].scene == scene)
+        self.running_on(now, track)
+            .is_some_and(|place| self.plays[place].scene == scene)
     }
 
     /// Whether a note sounds on a track now, read from the score.
@@ -461,10 +515,22 @@ impl Player {
 
     /// The notes heard on each track with a clip running, those started after since and those still sounding, for the
     /// visualizer.
-    pub fn heard(&self, now: f64, since: f64) -> Vec<(String, Vec<clip_notes::HeardClipNote>, Vec<clip_notes::HeardClipNote>)> {
+    pub fn heard(
+        &self,
+        now: f64,
+        since: f64,
+    ) -> Vec<(
+        String,
+        Vec<clip_notes::HeardClipNote>,
+        Vec<clip_notes::HeardClipNote>,
+    )> {
         let mut heard = Vec::new();
         for play in self.plays.iter().filter(|play| play.is_running(now)) {
-            let (started, held) = clip_notes::heard(self.score.clip_events(play.scene, &play.track), since - play.start, now - play.start);
+            let (started, held) = clip_notes::heard(
+                self.score.clip_events(play.scene, &play.track),
+                since - play.start,
+                now - play.start,
+            );
             if !started.is_empty() || !held.is_empty() {
                 heard.push((play.track.clone(), started, held));
             }
@@ -474,12 +540,20 @@ impl Player {
 
     /// When an edit is heard on a play: at once, at the next bar of what plays, or at the play's next pass by the old
     /// score, never before LIVE_LATENCY_SECONDS from now.
-    fn switch_time(play: &Play, score: &Score, responsiveness: &str, now: f64, bar: Option<f64>) -> f64 {
+    fn switch_time(
+        play: &Play,
+        score: &Score,
+        responsiveness: &str,
+        now: f64,
+        bar: Option<f64>,
+    ) -> f64 {
         let soonest = now + LIVE_LATENCY_SECONDS;
         let at = if responsiveness == LiveResponsiveness::NEXT_BAR {
             bar
         } else if responsiveness == LiveResponsiveness::CLIP_RESTART && play.start < now {
-            score.next_pass_start(play.scene, &play.track, now - play.start).map(|into| play.start + into)
+            score
+                .next_pass_start(play.scene, &play.track, now - play.start)
+                .map(|into| play.start + into)
         } else {
             Some(soonest)
         };
@@ -487,7 +561,12 @@ impl Player {
     }
 
     /// A note off at a moment for each note given, tagged with a play's tag.
-    fn send_note_offs(sender: &mut dyn Sender, notes: Vec<(String, i64, i64)>, at: f64, tag: &ClipTag) {
+    fn send_note_offs(
+        sender: &mut dyn Sender,
+        notes: Vec<(String, i64, i64)>,
+        at: f64,
+        tag: &ClipTag,
+    ) {
         let offs = notes
             .into_iter()
             .map(|(port, channel, number)| Playing {
@@ -507,8 +586,10 @@ impl Player {
 
     /// Plan again when each playing clip's scene and repeats end, by the score as it is now.
     fn plan_ends_again(&mut self, now: f64) {
-        self.moments
-            .retain(|moment| !matches!(moment.kind, MomentKind::SceneDone | MomentKind::ClipDone) || moment.time <= now);
+        self.moments.retain(|moment| {
+            !matches!(moment.kind, MomentKind::SceneDone | MomentKind::ClipDone)
+                || moment.time <= now
+        });
         let mut planned: Vec<(i64, usize)> = Vec::new();
         let plays: Vec<(f64, f64, usize, String)> = self
             .plays
@@ -523,8 +604,16 @@ impl Player {
                 self.plan(end, MomentKind::SceneDone, scene, Vec::new(), false);
             }
             if let Some(clip_end) = self.score.clip_end(scene, &track) {
-                if self.score.get_follow_action(scene, &track) == FollowAction::NEXT && start + clip_end > now {
-                    self.plan(start + clip_end, MomentKind::ClipDone, scene, vec![track], false);
+                if self.score.get_follow_action(scene, &track) == FollowAction::NEXT
+                    && start + clip_end > now
+                {
+                    self.plan(
+                        start + clip_end,
+                        MomentKind::ClipDone,
+                        scene,
+                        vec![track],
+                        false,
+                    );
                 }
             }
         }
@@ -548,14 +637,16 @@ impl Player {
         if !matches!(moment.kind, MomentKind::SceneDone | MomentKind::ClipDone) {
             return true;
         }
-        self.plays
-            .iter()
-            .any(|play| play.scene == moment.scene && !play.cut && !play.done && play.start < moment.time)
+        self.plays.iter().any(|play| {
+            play.scene == moment.scene && !play.cut && !play.done && play.start < moment.time
+        })
     }
 
     /// The place of the play running on a track now, or None.
     fn running_on(&self, now: f64, track: &str) -> Option<usize> {
-        self.plays.iter().position(|play| play.is_running(now) && play.track == track)
+        self.plays
+            .iter()
+            .position(|play| play.is_running(now) && play.track == track)
     }
 
     /// The place of the moment due first.
@@ -569,7 +660,14 @@ impl Player {
         first
     }
 
-    fn plan(&mut self, time: f64, kind: MomentKind, scene: usize, tracks: Vec<String>, forever: bool) {
+    fn plan(
+        &mut self,
+        time: f64,
+        kind: MomentKind,
+        scene: usize,
+        tracks: Vec<String>,
+        forever: bool,
+    ) {
         self.count += 1;
         self.moments.push(Moment {
             time,
@@ -587,13 +685,29 @@ impl Player {
             self.start_play(sender, now, scene, track, at, false, false, false);
         }
         let seconds = self.score.get_scene_seconds(scene);
-        self.plan(at + seconds, MomentKind::SceneDone, scene, Vec::new(), false);
+        self.plan(
+            at + seconds,
+            MomentKind::SceneDone,
+            scene,
+            Vec::new(),
+            false,
+        );
     }
 
     /// Queue one clip's events from a moment on its track, cutting what the track plays then, and cut where a play
     /// already queued ahead on the track starts.
     #[allow(clippy::too_many_arguments)]
-    fn start_play(&mut self, sender: &mut dyn Sender, now: f64, scene: usize, track: &str, at: f64, alone: bool, forever: bool, preview: bool) {
+    fn start_play(
+        &mut self,
+        sender: &mut dyn Sender,
+        now: f64,
+        scene: usize,
+        track: &str,
+        at: f64,
+        alone: bool,
+        forever: bool,
+        preview: bool,
+    ) {
         let mut next_start: Option<f64> = None;
         let mut place = 0;
         while place < self.plays.len() {
@@ -653,17 +767,27 @@ impl Player {
         }
         if let Some(clip_end) = self.score.clip_end(scene, track) {
             if self.score.get_follow_action(scene, track) == FollowAction::NEXT {
-                self.plan(at + clip_end, MomentKind::ClipDone, scene, vec![track.to_string()], false);
+                self.plan(
+                    at + clip_end,
+                    MomentKind::ClipDone,
+                    scene,
+                    vec![track.to_string()],
+                    false,
+                );
             }
         }
     }
 
     /// When a clip whose follow action is Next ends its repeats, uncut and not yet done, send its start to the clip below.
     fn clip_done(&mut self, scene: usize, track: &str, at: f64) {
-        let found = self
-            .plays
-            .iter()
-            .position(|play| play.scene == scene && play.track == track && play.start < at && at <= play.end && !play.cut && !play.done);
+        let found = self.plays.iter().position(|play| {
+            play.scene == scene
+                && play.track == track
+                && play.start < at
+                && at <= play.end
+                && !play.cut
+                && !play.done
+        });
         if let Some(place) = found {
             self.plays[place].done = true;
             self.send_starts(scene, at, vec![track.to_string()]);
@@ -695,7 +819,9 @@ impl Player {
             })
             .collect();
         for (track, loops, alone, preview) in &plays {
-            let ends_here = done && last_scene && self.score.get_follow_action(scene, track) != FollowAction::OFF;
+            let ends_here = done
+                && last_scene
+                && self.score.get_follow_action(scene, track) != FollowAction::OFF;
             if *loops && !ends_here {
                 self.start_play(sender, now, scene, track, at, *alone, true, *preview);
             }
@@ -703,7 +829,9 @@ impl Player {
         if done {
             let starts: Vec<String> = plays
                 .iter()
-                .filter(|(track, ..)| self.score.get_follow_action(scene, track) != FollowAction::OFF)
+                .filter(|(track, ..)| {
+                    self.score.get_follow_action(scene, track) != FollowAction::OFF
+                })
                 .map(|(track, ..)| track.clone())
                 .collect();
             self.send_starts(scene, at, starts);
@@ -734,7 +862,10 @@ impl Player {
 
     fn is_planned(&self, time: f64, kind: MomentKind, scene: usize, track: Option<&str>) -> bool {
         self.moments.iter().any(|moment| {
-            moment.time == time && moment.kind == kind && moment.scene == scene && track.is_none_or(|track| moment.tracks.iter().any(|held| held == track))
+            moment.time == time
+                && moment.kind == kind
+                && moment.scene == scene
+                && track.is_none_or(|track| moment.tracks.iter().any(|held| held == track))
         })
     }
 
@@ -757,14 +888,24 @@ impl Player {
 
     /// End a play at a moment: now, by stopping its tag, or later, by dropping its events from then and ending the notes
     /// sounding across it, by the score it was queued from.
-    fn cut(&mut self, sender: &mut dyn Sender, now: f64, place: usize, at: f64, score: Option<&Score>) {
+    fn cut(
+        &mut self,
+        sender: &mut dyn Sender,
+        now: f64,
+        place: usize,
+        at: f64,
+        score: Option<&Score>,
+    ) {
         let play = &self.plays[place];
         if at <= now {
             sender.stop_tag(&play.tag);
         } else {
             sender.forget(&play.tag, at);
             let score = score.unwrap_or(&self.score);
-            let notes = clip_notes::sounding_across(score.clip_events(play.scene, &play.track), at - play.start);
+            let notes = clip_notes::sounding_across(
+                score.clip_events(play.scene, &play.track),
+                at - play.start,
+            );
             Self::send_note_offs(sender, notes, at, &play.tag);
         }
         let play = &mut self.plays[place];

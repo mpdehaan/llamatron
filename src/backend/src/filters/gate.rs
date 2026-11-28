@@ -16,7 +16,9 @@
 
 use crate::dsp::{flushed, HIGHEST_SHARE};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::envelopes::{self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT};
+use crate::envelopes::{
+    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
+};
 use crate::protocol::values::{number, word};
 use llamatron_names::spec;
 use rmpv::Value;
@@ -150,7 +152,13 @@ impl GatePart {
     }
 
     /// Start a note on the gate: its cell struck from what the instrument's gate remembers, its filter left as it was.
-    pub fn start(&self, state: &mut GateState, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) {
+    pub fn start(
+        &self,
+        state: &mut GateState,
+        memory: &mut EnvelopeMemory,
+        velocity: f64,
+        seconds: f64,
+    ) {
         if self.trigger == GateTrigger::Cell {
             let (cell, ..) = self.cell.start(memory, velocity, seconds);
             state.cell = cell;
@@ -161,12 +169,21 @@ impl GatePart {
     /// The gate's light at a time into its note: its cell's, or the lighting envelope's level smoothed by the cell, the
     /// envelopes' levels given with velocity.
     #[inline]
-    pub fn light(&self, state: &mut GateState, note: NoteTime, envelopes: &[f64; ENVELOPE_COUNT]) -> f64 {
+    pub fn light(
+        &self,
+        state: &mut GateState,
+        note: NoteTime,
+        envelopes: &[f64; ENVELOPE_COUNT],
+    ) -> f64 {
         match self.trigger {
             GateTrigger::Cell => self.cell.level(&mut state.cell, note, None),
             GateTrigger::Envelope(place) => {
                 let target = envelopes[place];
-                let share = if target > state.light { self.rise_share } else { self.fall_share };
+                let share = if target > state.light {
+                    self.rise_share
+                } else {
+                    self.fall_share
+                };
                 state.light += (target - state.light) * share;
                 state.light
             }
@@ -193,8 +210,10 @@ impl GatePart {
             return source * gain(conductance);
         }
         if state.countdown == 0 {
-            let opened = self.open * OCTAVE.powf(self.key_track * (note.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE);
-            let cutoff = (opened * conductance * LIT_OHMS * OCTAVE.powf(note.octaves)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
+            let opened = self.open
+                * OCTAVE.powf(self.key_track * (note.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE);
+            let cutoff = (opened * conductance * LIT_OHMS * OCTAVE.powf(note.octaves))
+                .clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
             state.g = (PI * cutoff / self.rate).tan();
             state.countdown = COEFFICIENT_STEP;
         }
@@ -208,7 +227,8 @@ impl GatePart {
             out * gain(conductance)
         } else {
             let [first, second] = state.stages;
-            let high = (source - (self.damping + g) * first - second) / (1.0 + self.damping * g + g * g);
+            let high =
+                (source - (self.damping + g) * first - second) / (1.0 + self.damping * g + g * g);
             let band = g * high + first;
             let low = g * band + second;
             state.stages[0] = g * high + band;
@@ -228,11 +248,23 @@ fn cell_spec(spec: &Value, held: bool) -> Value {
     Value::Map(vec![
         (spec::TYPE.into(), spec::VACTROL.into()),
         (spec::DRIVE.into(), drive.into()),
-        (spec::STRIKE_WIDTH.into(), number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS).into()),
-        (spec::RESPONSE.into(), number(spec, spec::RESPONSE, envelopes::SLOW_RESPONSE).into()),
-        (spec::MEMORY.into(), number(spec, spec::MEMORY, DEFAULT_MEMORY).into()),
+        (
+            spec::STRIKE_WIDTH.into(),
+            number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS).into(),
+        ),
+        (
+            spec::RESPONSE.into(),
+            number(spec, spec::RESPONSE, envelopes::SLOW_RESPONSE).into(),
+        ),
+        (
+            spec::MEMORY.into(),
+            number(spec, spec::MEMORY, DEFAULT_MEMORY).into(),
+        ),
         (spec::AGE.into(), number(spec, spec::AGE, 0.0).into()),
-        (spec::STABILITY.into(), number(spec, spec::STABILITY, 1.0).into()),
+        (
+            spec::STABILITY.into(),
+            number(spec, spec::STABILITY, 1.0).into(),
+        ),
     ])
 }
 
@@ -256,14 +288,21 @@ mod tests {
 
     fn gate(pairs: &[(&str, Value)]) -> GatePart {
         let mut all = vec![(spec::TYPE.into(), LOW_PASS_GATE.into())];
-        all.extend(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())));
+        all.extend(
+            pairs
+                .iter()
+                .map(|(key, value)| (Value::from(*key), value.clone())),
+        );
         GatePart::compiled(&Value::Map(all), RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.
     #[test]
     fn a_gate_on_its_own_trigger_opens_then_closes() {
-        let struck = gate(&[(spec::TRIGGER, spec::TRIGGER.into()), (spec::MODE, spec::VCA.into())]);
+        let struck = gate(&[
+            (spec::TRIGGER, spec::TRIGGER.into()),
+            (spec::MODE, spec::VCA.into()),
+        ]);
         let (mut state, mut memory) = (GateState::default(), EnvelopeMemory::default());
         struck.start(&mut state, &mut memory, 1.0, 0.0);
         let mut loudest: f64 = 0.0;
@@ -284,9 +323,15 @@ mod tests {
     /// is done and its light has faded after it.
     #[test]
     fn a_gate_lit_by_an_envelope_follows_it_smoothed() {
-        let lit = gate(&[(spec::TRIGGER, spec::ENV1.into()), (spec::RESPONSE, 1.0.into())]);
+        let lit = gate(&[
+            (spec::TRIGGER, spec::ENV1.into()),
+            (spec::RESPONSE, 1.0.into()),
+        ]);
         let mut state = GateState::default();
-        let note = NoteTime { age: 0.0, released: None };
+        let note = NoteTime {
+            age: 0.0,
+            released: None,
+        };
         let lagging = 0.1;
         let first = lit.light(&mut state, note, &ENV1_FULL);
         assert!(first > 0.0 && first < lagging, "{first}");

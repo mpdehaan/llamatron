@@ -30,20 +30,25 @@ pub enum ListenKey {
 /// The key that listens to a pattern, or stops it while it is the one playing, or none when nothing could sound: the
 /// song names no Preview instrument and FluidSynth is not installed.
 pub fn pattern_listen_key(app: &App, pattern: &str) -> Option<ListenKey> {
-    if let Some(instrument) = llamatron_model::objects::instrument_previews::preview_instrument(pattern) {
+    if let Some(instrument) =
+        llamatron_model::objects::instrument_previews::preview_instrument(pattern)
+    {
         // An instrument's preview pattern is listened to through its instrument.
         return Some(instrument_listen_key(app, instrument));
     }
     if app.preview.playing_pattern() == Some(pattern) {
         return Some(ListenKey::Stop);
     }
-    let sounds = PatternPreview::instrument_of(&app.document, pattern).is_some() || app.fluidsynth_installed;
+    let sounds =
+        PatternPreview::instrument_of(&app.document, pattern).is_some() || app.fluidsynth_installed;
     sounds.then_some(ListenKey::Listen)
 }
 
 /// Play a pattern at once, again and again, beside whatever the song plays, and say the scale it plays in.
 pub fn listen_to_pattern(app: &mut App, pattern: &str) {
-    if let Some(instrument) = llamatron_model::objects::instrument_previews::preview_instrument(pattern) {
+    if let Some(instrument) =
+        llamatron_model::objects::instrument_previews::preview_instrument(pattern)
+    {
         let instrument = instrument.to_string();
         listen_to_instrument(app, &instrument);
         return;
@@ -54,12 +59,21 @@ pub fn listen_to_pattern(app: &mut App, pattern: &str) {
     }
     let started = app.preview.play_pattern(&app.document, pattern);
     if let Err(problem) = started {
-        app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
+        app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_CANT_PLAY_TITLE,
+            vec![problem],
+        )));
         return;
     }
     let said = match app.preview.scale() {
-        None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
-        Some(scale) => named(messages::MSG_LISTENING_IN_SCALE, &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())]),
+        None => named(
+            messages::MSG_LISTENING_TO_PATTERN,
+            &[(fill::NAME, pattern.into())],
+        ),
+        Some(scale) => named(
+            messages::MSG_LISTENING_IN_SCALE,
+            &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
+        ),
     };
     app.say(&said);
 }
@@ -80,10 +94,16 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
         return;
     }
     if let Err(problem) = app.preview.play_instrument(&app.document, instrument) {
-        app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
+        app.show_page(Box::new(MessageDialog::new(
+            errors::ERR_CANT_PLAY_TITLE,
+            vec![problem],
+        )));
         return;
     }
-    app.say(&named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, instrument.into())]));
+    app.say(&named(
+        messages::MSG_LISTENING_TO_INSTRUMENT,
+        &[(fill::NAME, instrument.into())],
+    ));
 }
 
 /// Stop the pattern's preview alone, leaving a song played from Arrange playing.
@@ -94,16 +114,26 @@ pub fn stop_listening_to_pattern(app: &mut App) {
 
 /// Whether a clip plays on its own: through its track's instrument, or through General MIDI while Real Time is off.
 pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
-    app.transport.is_clip_playing(index, track) || app.preview.playing() == Some(&Previewing::Clip(index, track.to_string()))
+    app.transport.is_clip_playing(index, track)
+        || app.preview.playing() == Some(&Previewing::Clip(index, track.to_string()))
 }
 
 /// Play one clip of the current song on its own and again and again, asking for an instrument when its track has none.
 pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
-    let real_time = app.document.song().plays_in_real_time(app.document.get_setlist());
+    let real_time = app
+        .document
+        .song()
+        .plays_in_real_time(app.document.get_setlist());
     if !real_time && app.fluidsynth_installed {
         match app.preview.play_clip_of_song(&app.document, index, track) {
-            Ok(()) => app.say(&named(messages::MSG_LISTENING_GENERAL_MIDI, &[(fill::NAME, name.into())])),
-            Err(problem) => app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
+            Ok(()) => app.say(&named(
+                messages::MSG_LISTENING_GENERAL_MIDI,
+                &[(fill::NAME, name.into())],
+            )),
+            Err(problem) => app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_PLAY_TITLE,
+                vec![problem],
+            ))),
         }
         return;
     }
@@ -111,8 +141,14 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         app.show_page(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
-    let said = named(messages::MSG_LISTENING, &[(fill::NAME, name.into()), (fill::TRACK, track.into())]);
-    let what = named(messages::MSG_CLIP_ON_TRACK, &[(fill::NAME, name.into()), (fill::TRACK, track.into())]);
+    let said = named(
+        messages::MSG_LISTENING,
+        &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
+    );
+    let what = named(
+        messages::MSG_CLIP_ON_TRACK,
+        &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
+    );
     let instrument = app
         .document
         .song()
@@ -123,18 +159,28 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     let has_device = instrument
         .as_deref()
         .and_then(|name| crate::realtime::transport::instrument(&app.document, name))
-        .is_some_and(|held| crate::realtime::transport::device_of(held).is_some() || crate::realtime::transport::is_built_in(held));
+        .is_some_and(|held| {
+            crate::realtime::transport::device_of(held).is_some()
+                || crate::realtime::transport::is_built_in(held)
+        });
     if listens_through_drum_kit(app, track) {
         match app.preview.play_clip_of_song(&app.document, index, track) {
-            Ok(()) => app.say(&named(messages::MSG_LISTENING_GENERAL_MIDI, &[(fill::NAME, name.into())])),
-            Err(problem) => app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
+            Ok(()) => app.say(&named(
+                messages::MSG_LISTENING_GENERAL_MIDI,
+                &[(fill::NAME, name.into())],
+            )),
+            Err(problem) => app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_PLAY_TITLE,
+                vec![problem],
+            ))),
         }
         return;
     }
     let track = track.to_string();
     if has_device {
         crate::screens::arrange::arrange_page::play_through(app, &what, &said, |app| {
-            app.transport.play_clips(&app.document, index, vec![track.clone()], &[], true)
+            app.transport
+                .play_clips(&app.document, index, vec![track.clone()], &[], true)
         });
         return;
     }
@@ -148,11 +194,16 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     choices.sort_by_key(|name| name.to_lowercase());
     let mut dialog = ChoiceDialog::new(messages::MSG_LISTEN_INSTRUMENT_TITLE, choices.clone(), 0);
     dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Chosen(place) = answer else { return };
-        let Some(chosen) = choices.get(*place).cloned() else { return };
+        let Answer::Chosen(place) = answer else {
+            return;
+        };
+        let Some(chosen) = choices.get(*place).cloned() else {
+            return;
+        };
         let instead = vec![(track.clone(), chosen)];
         crate::screens::arrange::arrange_page::play_through(app, &what, &said, |app| {
-            app.transport.play_clips(&app.document, index, vec![track.clone()], &instead, true)
+            app.transport
+                .play_clips(&app.document, index, vec![track.clone()], &instead, true)
         });
     }));
     app.show_page(Box::new(dialog));
@@ -166,8 +217,12 @@ pub fn is_previewing(app: &App) -> bool {
 /// Whether a clip of a track is listened to through FluidSynth's drum kit without asking for an instrument: a drum track
 /// with no instrument of its own, where FluidSynth is installed, as it is heard with Real Time off.
 pub fn listens_through_drum_kit(app: &App, track: &str) -> bool {
-    let Some(held) = app.document.song().get_track(track) else { return false };
-    held.is_drum() && held.get_written(TrackSetting::INSTRUMENT).is_none() && app.fluidsynth_installed
+    let Some(held) = app.document.song().get_track(track) else {
+        return false;
+    };
+    held.is_drum()
+        && held.get_written(TrackSetting::INSTRUMENT).is_none()
+        && app.fluidsynth_installed
 }
 
 /// Stop every listening page's preview, a pattern's, an instrument's or a clip played on its own again and again, so that
@@ -207,7 +262,8 @@ mod tests {
     /// a notes track, a drum track with an instrument of its own, or no FluidSynth, still go the usual way.
     #[test]
     fn a_drum_track_with_no_instrument_listens_through_the_drum_kit() {
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(TRACKS_SET).expect("the scenario's set is valid");
+        let setlist = llamatron_model::objects::setlist::Setlist::read_text(TRACKS_SET)
+            .expect("the scenario's set is valid");
         let mut app = App::new(crate::document::Document::new(setlist, None));
         app.fluidsynth_installed = true;
         assert!(listens_through_drum_kit(&app, spec::DRUMS));

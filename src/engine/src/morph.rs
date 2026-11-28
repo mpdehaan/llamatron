@@ -29,7 +29,8 @@ impl Blend<'_> {
     /// Where the target plays in the result, from start to end.
     pub fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
         let total = clip.total_length()?;
-        let share = total * self.amount.limit_denominator(AMOUNT_PRECISION) / Rational::whole(ALL_OF_THE_TARGET);
+        let share = total * self.amount.limit_denominator(AMOUNT_PRECISION)
+            / Rational::whole(ALL_OF_THE_TARGET);
         let half = Rational::whole(HALVES);
         let (start, end) = match self.mode.as_str() {
             LEFT => (Rational::ZERO, share),
@@ -94,13 +95,28 @@ fn closest(edges: &[Rational], time: Rational) -> Rational {
 
 /// The CC values of a morph: the target's from start to end and the source's elsewhere, each side's lanes holding across
 /// the edges what they would hold there.
-pub fn morph_controls(source: &Clip, target: &Clip, start: Rational, end: Rational) -> Rendered<Vec<Control>> {
+pub fn morph_controls(
+    source: &Clip,
+    target: &Clip,
+    start: Rational,
+    end: Rational,
+) -> Rendered<Vec<Control>> {
     if end <= start {
         return Ok(source.controls.clone());
     }
-    let mut result: Vec<Control> = source.controls.iter().filter(|control| control.time < start).copied().collect();
+    let mut result: Vec<Control> = source
+        .controls
+        .iter()
+        .filter(|control| control.time < start)
+        .copied()
+        .collect();
     result.extend(carried_to(target, start));
-    result.extend(target.controls.iter().filter(|control| start <= control.time && control.time < end));
+    result.extend(
+        target
+            .controls
+            .iter()
+            .filter(|control| start <= control.time && control.time < end),
+    );
     if end < source.total_length()? {
         result.extend(carried_to(source, end));
         result.extend(source.controls.iter().filter(|control| control.time >= end));
@@ -112,7 +128,10 @@ pub fn morph_controls(source: &Clip, target: &Clip, start: Rational, end: Ration
 fn carried_to(clip: &Clip, time: Rational) -> Vec<Control> {
     let mut latest: Vec<Control> = Vec::new();
     for control in clip.controls.iter().filter(|control| control.time <= time) {
-        match latest.iter_mut().find(|found| found.number == control.number) {
+        match latest
+            .iter_mut()
+            .find(|found| found.number == control.number)
+        {
             Some(found) => *found = *control,
             None => latest.push(*control),
         }

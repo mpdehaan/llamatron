@@ -65,7 +65,11 @@ impl Picture {
                 cells.push(sum.map(|channel| channel / count));
             }
         }
-        Picture { rows, columns, cells }
+        Picture {
+            rows,
+            columns,
+            cells,
+        }
     }
 
     /// The picture with every channel rounded down to a step of a power of two, so that runs of one color are longer and

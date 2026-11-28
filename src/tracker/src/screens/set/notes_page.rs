@@ -60,7 +60,12 @@ fn stored_lines(app: &App) -> Vec<String> {
 }
 
 fn is_protected(app: &App) -> bool {
-    matches!(app.document.get_setlist().get_written(SetlistSetting::PROTECTED), Some(Data::Bool(true)))
+    matches!(
+        app.document
+            .get_setlist()
+            .get_written(SetlistSetting::PROTECTED),
+        Some(Data::Bool(true))
+    )
 }
 
 fn chars(line: &str) -> usize {
@@ -68,7 +73,10 @@ fn chars(line: &str) -> usize {
 }
 
 fn slice(line: &str, start: usize, end: usize) -> String {
-    line.chars().skip(start).take(end.saturating_sub(start)).collect()
+    line.chars()
+        .skip(start)
+        .take(end.saturating_sub(start))
+        .collect()
 }
 
 impl NotesPage {
@@ -109,8 +117,9 @@ impl NotesPage {
             return;
         }
         let text = format!("{}\n", lines.join("\n"));
-        app.document
-            .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, Some(Data::Text(text))));
+        app.document.change_set(|setlist| {
+            setlist.set_written(SetlistSetting::NOTES, Some(Data::Text(text)))
+        });
     }
 
     fn lines(&self, app: &App) -> Vec<String> {
@@ -121,7 +130,11 @@ impl NotesPage {
         let lines = self.lines(app);
         match key {
             llamatron_names::keys::UP | llamatron_names::keys::DOWN => {
-                let step: i64 = if key == llamatron_names::keys::UP { -1 } else { 1 };
+                let step: i64 = if key == llamatron_names::keys::UP {
+                    -1
+                } else {
+                    1
+                };
                 self.row = (self.row as i64 + step).clamp(0, lines.len() as i64 - 1) as usize;
                 self.column = self.column.min(chars(&lines[self.row]));
             }
@@ -158,7 +171,11 @@ impl NotesPage {
         let mut lines = self.lines(app);
         if self.column > 0 {
             let line = lines[self.row].clone();
-            lines[self.row] = format!("{}{}", slice(&line, 0, self.column - 1), slice(&line, self.column, chars(&line)));
+            lines[self.row] = format!(
+                "{}{}",
+                slice(&line, 0, self.column - 1),
+                slice(&line, self.column, chars(&line))
+            );
             self.column -= 1;
         } else if self.row > 0 {
             self.column = chars(&lines[self.row - 1]);
@@ -176,7 +193,14 @@ impl NotesPage {
         for (place, label) in labels::MSG_NOTES_BUTTONS.iter().enumerate() {
             let selected = self.on_buttons && place == self.button;
             line.append(cursor_mark(selected), Style::PLAIN);
-            line.append(&padded(label), if selected { Style::REVERSE } else { Style::BOLD });
+            line.append(
+                &padded(label),
+                if selected {
+                    Style::REVERSE
+                } else {
+                    Style::BOLD
+                },
+            );
             line.append(marks::MSG_CONFIRM_BUTTON_GAP, Style::PLAIN);
         }
         line
@@ -197,7 +221,10 @@ impl Page for NotesPage {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![labels::Crumb::FILE.to_string(), labels::Crumb::NOTES.to_string()]
+        vec![
+            labels::Crumb::FILE.to_string(),
+            labels::Crumb::NOTES.to_string(),
+        ]
     }
 
     fn theme(&self) -> Option<Color> {
@@ -270,8 +297,17 @@ impl Page for NotesPage {
             app.say(messages::MSG_EDITING);
         } else if item.is(&Keys::CLEAR) && !stored_text(app).is_empty() {
             // Clearing all of the notes asks first.
-            let dialog = crate::screens::dialogs::ConfirmDialog::new(messages::MSG_CLEAR_NOTES_TITLE, Vec::new(), true, true).then(Box::new(
-                |app: &mut App, _: &crate::screens::dialogs::Answer| app.document.change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None)),
+            let dialog = crate::screens::dialogs::ConfirmDialog::new(
+                messages::MSG_CLEAR_NOTES_TITLE,
+                Vec::new(),
+                true,
+                true,
+            )
+            .then(Box::new(
+                |app: &mut App, _: &crate::screens::dialogs::Answer| {
+                    app.document
+                        .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None))
+                },
             ));
             app.show_page(Box::new(dialog));
         }
@@ -284,7 +320,11 @@ impl Page for NotesPage {
     fn type_text(&mut self, app: &mut App, character: char) {
         let mut lines = self.lines(app);
         let line = lines[self.row].clone();
-        lines[self.row] = format!("{}{character}{}", slice(&line, 0, self.column), slice(&line, self.column, chars(&line)));
+        lines[self.row] = format!(
+            "{}{character}{}",
+            slice(&line, 0, self.column),
+            slice(&line, self.column, chars(&line))
+        );
         self.store(app, lines);
         self.column += 1;
     }
@@ -293,7 +333,11 @@ impl Page for NotesPage {
         let room = height.max(1);
         if let Some(lines) = &self.draft {
             let room = room.saturating_sub(BUTTON_LINES).max(1);
-            let top = self.top.get().min(self.row).max((self.row + 1).saturating_sub(room));
+            let top = self
+                .top
+                .get()
+                .min(self.row)
+                .max((self.row + 1).saturating_sub(room));
             self.top.set(top);
             let mut shown = Vec::new();
             for (number, line) in lines.iter().enumerate().skip(top).take(room) {
@@ -301,7 +345,9 @@ impl Page for NotesPage {
                     shown.push(Text::plain(&format!("{INDENT}{line}")));
                     continue;
                 }
-                let start = self.column.saturating_sub(width.saturating_sub(EDIT_MARGIN));
+                let start = self
+                    .column
+                    .saturating_sub(width.saturating_sub(EDIT_MARGIN));
                 let mut text = Text::plain(&format!("{INDENT}{}", slice(line, start, self.column)));
                 let under = slice(line, self.column, self.column + 1);
                 text.append(if under.is_empty() { " " } else { &under }, Style::REVERSE);
@@ -351,9 +397,13 @@ mod tests {
     /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
     #[test]
     fn clearing_the_notes_asks_first() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/grab_into_a_circle.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/grab_into_a_circle.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let mut tracker = Tracker::new(crate::document::Document::new(Setlist::read_text(&text).expect(words::VALID), None));
+        let mut tracker = Tracker::new(crate::document::Document::new(
+            Setlist::read_text(&text).expect(words::VALID),
+            None,
+        ));
         let page = NotesPage::new(&tracker.app, false);
         tracker.app.show_page(Box::new(page));
         tracker.settle();
@@ -363,8 +413,13 @@ mod tests {
             .iter()
             .map(|line| line.text())
             .collect();
-        assert!(screen.iter().any(|line| line.contains(messages::MSG_CLEAR_NOTES_TITLE)));
-        assert!(!stored_text(&tracker.app).is_empty(), "nothing cleared before the answer");
+        assert!(screen
+            .iter()
+            .any(|line| line.contains(messages::MSG_CLEAR_NOTES_TITLE)));
+        assert!(
+            !stored_text(&tracker.app).is_empty(),
+            "nothing cleared before the answer"
+        );
         tracker.press(first_key(&ConfirmKeys::SELECT));
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert!(stored_text(&tracker.app).is_empty());

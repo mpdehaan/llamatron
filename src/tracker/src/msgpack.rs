@@ -75,10 +75,14 @@ pub fn first_word(message: &[u8]) -> Option<String> {
     let (length, start) = match *rest.first()? {
         byte if byte & FIXSTR_MASK == FIXSTR => ((byte & FIXSTR_LENGTH) as usize, 1),
         STR8 => (*rest.get(1)? as usize, STR8_HEADER),
-        STR16 => (u16::from_be_bytes([*rest.get(1)?, *rest.get(STR8_HEADER)?]) as usize, STR16_HEADER),
+        STR16 => (
+            u16::from_be_bytes([*rest.get(1)?, *rest.get(STR8_HEADER)?]) as usize,
+            STR16_HEADER,
+        ),
         _ => return None,
     };
-    rest.get(start..start + length).map(|text| String::from_utf8_lossy(text).to_string())
+    rest.get(start..start + length)
+        .map(|text| String::from_utf8_lossy(text).to_string())
 }
 
 /// Data as MessagePack.
@@ -126,6 +130,11 @@ pub fn value_of(data: &Data) -> rmpv::Value {
         Data::Float(value) => rmpv::Value::F64(*value),
         Data::Text(text) => rmpv::Value::from(text.as_str()),
         Data::List(items) => rmpv::Value::Array(items.iter().map(value_of).collect()),
-        Data::Map(pairs) => rmpv::Value::Map(pairs.iter().map(|(key, value)| (value_of(key), value_of(value))).collect()),
+        Data::Map(pairs) => rmpv::Value::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (value_of(key), value_of(value)))
+                .collect(),
+        ),
     }
 }

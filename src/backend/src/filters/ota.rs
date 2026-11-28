@@ -45,7 +45,8 @@ impl FilterPart {
         let [s1, s2, s3, s4] = state.stages;
         let [g1, g2, g3, g4] = shares;
         let [rest1, rest2, rest3, rest4] = rests;
-        let carried = g4 * g3 * g2 * rest1 * s1 + g4 * g3 * rest2 * s2 + g4 * rest3 * s3 + rest4 * s4;
+        let carried =
+            g4 * g3 * g2 * rest1 * s1 + g4 * g3 * rest2 * s2 + g4 * rest3 * s3 + rest4 * s4;
         let all = g1 * g2 * g3 * g4;
         let k = state.feedback;
         let solved = (input - k * carried) / (1.0 + k * all);

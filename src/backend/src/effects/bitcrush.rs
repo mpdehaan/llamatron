@@ -56,10 +56,18 @@ impl Bitcrush {
         let bits = number(spec, spec::BITS, DEFAULT_BITS);
         let hold_rate = number(spec, spec::RATE, 0.0);
         Bitcrush {
-            levels: if bits < MOST_CRUSHED_BITS { OCTAVE.powf(bits - 1.0) } else { 0.0 },
+            levels: if bits < MOST_CRUSHED_BITS {
+                OCTAVE.powf(bits - 1.0)
+            } else {
+                0.0
+            },
             dither: truth(spec, spec::DITHER, false),
             noise: DITHER_SEED,
-            step: if hold_rate > 0.0 && hold_rate < rate { hold_rate / rate } else { 0.0 },
+            step: if hold_rate > 0.0 && hold_rate < rate {
+                hold_rate / rate
+            } else {
+                0.0
+            },
             phase: 0.0,
             held: 0.0,
             previous: 0.0,

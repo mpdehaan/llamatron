@@ -30,34 +30,58 @@ fn refusals() -> Vec<(&'static str, String)> {
     vec![
         (
             "morph_with_one_repeat.yml",
-            named(errors::ERR_MORPH_TOO_FEW_REPEATS, &[(fill::LOWEST, MIN_MORPH_REPEAT.into())]),
+            named(
+                errors::ERR_MORPH_TOO_FEW_REPEATS,
+                &[(fill::LOWEST, MIN_MORPH_REPEAT.into())],
+            ),
         ),
-        ("morph_without_its_style.yml", errors::ERR_MORPH_NEEDS_BOTH.to_string()),
+        (
+            "morph_without_its_style.yml",
+            errors::ERR_MORPH_NEEDS_BOTH.to_string(),
+        ),
         (
             "degree_not_a_degree.yml",
-            named(errors::ERR_NOT_DEGREE, &[(fill::LOWEST, limits::MIN_DEGREE.into())]),
+            named(
+                errors::ERR_NOT_DEGREE,
+                &[(fill::LOWEST, limits::MIN_DEGREE.into())],
+            ),
         ),
         (
             "velocity_out_of_range.yml",
             named(
                 errors::ERR_NOT_IN_RANGE,
-                &[(spec::LOWEST, midi::MIN_VELOCITY.into()), (spec::HIGHEST, midi::MAX_VELOCITY.into())],
+                &[
+                    (spec::LOWEST, midi::MIN_VELOCITY.into()),
+                    (spec::HIGHEST, midi::MAX_VELOCITY.into()),
+                ],
             ),
         ),
-        ("chord_on_a_drum_pattern.yml", errors::ERR_CHORD_ON_DRUMS.to_string()),
-        ("tie_on_a_note.yml", named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, TIED_STEP.into())])),
+        (
+            "chord_on_a_drum_pattern.yml",
+            errors::ERR_CHORD_ON_DRUMS.to_string(),
+        ),
+        (
+            "tie_on_a_note.yml",
+            named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, TIED_STEP.into())]),
+        ),
         (
             "track_octaves_backwards.yml",
             named(
                 errors::ERR_OCTAVE_RANGE_BACKWARDS,
-                &[(fill::LOWEST, TRACK_LOWEST_OCTAVE.into()), (fill::HIGHEST, TRACK_HIGHEST_OCTAVE.into())],
+                &[
+                    (fill::LOWEST, TRACK_LOWEST_OCTAVE.into()),
+                    (fill::HIGHEST, TRACK_HIGHEST_OCTAVE.into()),
+                ],
             ),
         ),
         (
             "chords_octaves_backwards.yml",
             named(
                 errors::ERR_VOICE_LEADING_RANGE,
-                &[(fill::LOWEST, CHORDS_LOWEST_OCTAVE.into()), (fill::HIGHEST, CHORDS_HIGHEST_OCTAVE.into())],
+                &[
+                    (fill::LOWEST, CHORDS_LOWEST_OCTAVE.into()),
+                    (fill::HIGHEST, CHORDS_HIGHEST_OCTAVE.into()),
+                ],
             ),
         ),
         (
@@ -71,7 +95,10 @@ fn refusals() -> Vec<(&'static str, String)> {
                 ],
             ),
         ),
-        ("groove_named_as_a_factory_groove.yml", "(swing 54)".to_string()),
+        (
+            "groove_named_as_a_factory_groove.yml",
+            "(swing 54)".to_string(),
+        ),
     ]
 }
 
@@ -83,7 +110,11 @@ fn each_refused_set_says_why_it_does_not_open() {
         let text = std::fs::read_to_string(folder.join(file)).expect("the refused set is there");
         match Setlist::read_text(&text) {
             Ok(_) => panic!("{file} opened"),
-            Err(problem) => assert!(problem.message.contains(&message), "{file}: {}", problem.message),
+            Err(problem) => assert!(
+                problem.message.contains(&message),
+                "{file}: {}",
+                problem.message
+            ),
         }
     }
 }
@@ -93,15 +124,22 @@ fn each_refused_set_says_why_it_does_not_open() {
 #[test]
 fn a_set_with_values_out_of_range_opens_corrected() {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/refused");
-    let text = std::fs::read_to_string(folder.join("velocity_out_of_range.yml")).expect("the set is there");
+    let text = std::fs::read_to_string(folder.join("velocity_out_of_range.yml"))
+        .expect("the set is there");
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
     let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
     let loudest = llamatron_model::file::data::Data::Whole(midi::MAX_VELOCITY as i128);
-    assert_eq!(pattern.row(file_format::TrackSetting::VELOCITY).and_then(|steps| steps.first()), Some(&loudest));
+    assert_eq!(
+        pattern
+            .row(file_format::TrackSetting::VELOCITY)
+            .and_then(|steps| steps.first()),
+        Some(&loudest)
+    );
     let changed_steps = 1;
     assert_eq!(corrections.len(), 1);
     assert_eq!(corrections[0].count, Some(changed_steps));
-    let unfixable = std::fs::read_to_string(folder.join("degree_not_a_degree.yml")).expect("the set is there");
+    let unfixable =
+        std::fs::read_to_string(folder.join("degree_not_a_degree.yml")).expect("the set is there");
     assert!(Setlist::read_text_corrected(&unfixable).is_err());
 }

@@ -13,7 +13,9 @@ use crate::screens::field_page::{Form, Node};
 use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
-use llamatron_model::schema::generated::limits::{MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE};
+use llamatron_model::schema::generated::limits::{
+    MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
+};
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
@@ -34,28 +36,50 @@ pub struct DrawsPage;
 type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
 
 fn whole(value: Option<&Data>) -> Option<i64> {
-    value.filter(|value| !value.is_null()).and_then(Data::as_whole).map(|whole| whole as i64)
+    value
+        .filter(|value| !value.is_null())
+        .and_then(Data::as_whole)
+        .map(|whole| whole as i64)
 }
 
 impl DrawsPage {
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
         let song = app.document.song();
-        let draw = song.draws().iter().find(|(found, _)| found == name).map(|(_, draw)| draw);
-        let written = |setting: &str| draw.and_then(|draw| draw.get_written(setting)).filter(|value| !value.is_null());
+        let draw = song
+            .draws()
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, draw)| draw);
+        let written = |setting: &str| {
+            draw.and_then(|draw| draw.get_written(setting))
+                .filter(|value| !value.is_null())
+        };
         let base = IDS_PER_DRAW * (place + 1);
-        let direction = written(DrawSetting::DIRECTION).and_then(Data::as_str).unwrap_or(DRAW_DIRECTIONS[0]).to_string();
+        let direction = written(DrawSetting::DIRECTION)
+            .and_then(Data::as_str)
+            .unwrap_or(DRAW_DIRECTIONS[0])
+            .to_string();
         let slots: Vec<Option<i64>> = written(DrawSetting::SLOTS)
             .and_then(Data::as_list)
-            .map_or(vec![None; DEFAULT_SLOT_COUNT], |slots| slots.iter().map(|slot| whole(Some(slot))).collect());
+            .map_or(vec![None; DEFAULT_SLOT_COUNT], |slots| {
+                slots.iter().map(|slot| whole(Some(slot))).collect()
+            });
         let lowest = whole(written(DrawSetting::VALUE_MIN)).unwrap_or(MIN_DRAW_VALUE);
         let highest = whole(written(DrawSetting::VALUE_MAX)).unwrap_or(MAX_DRAW_VALUE);
-        let redraws = matches!(written(DrawSetting::CONDITIONS_REDRAW), Some(Data::Bool(true)));
+        let redraws = matches!(
+            written(DrawSetting::CONDITIONS_REDRAW),
+            Some(Data::Bool(true))
+        );
         let start = lowest.max(0.min(highest));
         let cells = slots
             .iter()
             .enumerate()
             .map(|(slot, value)| {
-                let shown = if value.is_none() { Some(String::new()) } else { None };
+                let shown = if value.is_none() {
+                    Some(String::new())
+                } else {
+                    None
+                };
                 Field::number(
                     base + FIRST_SLOT + slot,
                     labels::MSG_DRAW_STRIP_LABEL,
@@ -79,13 +103,19 @@ impl DrawsPage {
             .collect();
         let mut strip = Field::cells(base + STRIP, labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
         // The slot this draw last took its value from lights while the song plays.
-        let lit = app.transport.draw_places().and_then(|places| places.get(place).copied().flatten());
+        let lit = app
+            .transport
+            .draw_places()
+            .and_then(|places| places.get(place).copied().flatten());
         strip.drawn = Drawn::Strip { lit };
         vec![
             Field::choice(
                 base + DIRECTION,
                 labels::MSG_DRAW_DIRECTION_LABEL,
-                DRAW_DIRECTIONS.iter().map(|each| each.to_string()).collect(),
+                DRAW_DIRECTIONS
+                    .iter()
+                    .map(|each| each.to_string())
+                    .collect(),
                 &direction,
                 None,
             ),
@@ -118,7 +148,11 @@ impl DrawsPage {
                 None,
             )
             .with_clear(&MAX_DRAW_VALUE.to_string()),
-            Field::toggle(base + CONDITIONS_REDRAW, labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, redraws),
+            Field::toggle(
+                base + CONDITIONS_REDRAW,
+                labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL,
+                redraws,
+            ),
             strip,
         ]
     }
@@ -126,9 +160,13 @@ impl DrawsPage {
     /// Whether a draw's file holds anything of it.
     fn is_set(app: &App, name: &str) -> bool {
         let song = app.document.song();
-        song.draws()
-            .iter()
-            .any(|(found, draw)| found == name && draw.to_data().as_map().is_some_and(|pairs| !pairs.is_empty()))
+        song.draws().iter().any(|(found, draw)| {
+            found == name
+                && draw
+                    .to_data()
+                    .as_map()
+                    .is_some_and(|pairs| !pairs.is_empty())
+        })
     }
 }
 
@@ -159,7 +197,11 @@ impl Form for DrawsPage {
                 None,
                 false,
             ))));
-            nodes.extend(Self::draw_fields(app, place, name).into_iter().map(|field| Node::Field(Box::new(field))));
+            nodes.extend(
+                Self::draw_fields(app, place, name)
+                    .into_iter()
+                    .map(|field| Node::Field(Box::new(field))),
+            );
         }
         nodes
     }
@@ -178,7 +220,8 @@ impl Form for DrawsPage {
     }
 
     fn page_keys(&self, _app: &App, row: Option<&Field>) -> Vec<KeyItem> {
-        if row.is_some_and(|row| matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty()) {
+        if row.is_some_and(|row| matches!(row.drawn, Drawn::Strip { .. }) && !row.cells.is_empty())
+        {
             return vec![KeyItem::of(&Keys::CLASS, &Keys::TYPE_SLOT).wanting_key()];
         }
         Vec::new()
@@ -213,7 +256,9 @@ impl Form for DrawsPage {
                 Box::new(move |pairs| set(pairs, DrawSetting::DIRECTION, value))
             }
             (SLOTS, edit) => {
-                let Some(Data::Whole(count)) = number(&edit) else { return };
+                let Some(Data::Whole(count)) = number(&edit) else {
+                    return;
+                };
                 Box::new(move |pairs| {
                     let mut slots = slots_of(pairs);
                     slots.resize(count as usize, Data::Null);
@@ -227,13 +272,21 @@ impl Form for DrawsPage {
                     (DrawSetting::VALUE_MAX, MAX_DRAW_VALUE)
                 };
                 let value = match edit {
-                    Edit::Number(number) => (number != default).then_some(Data::Whole(number as i128)),
+                    Edit::Number(number) => {
+                        (number != default).then_some(Data::Whole(number as i128))
+                    }
                     Edit::Clear => None,
                     _ => return,
                 };
                 Box::new(move |pairs| set(pairs, setting, value))
             }
-            (CONDITIONS_REDRAW, Edit::Toggle(on)) => Box::new(move |pairs| set(pairs, DrawSetting::CONDITIONS_REDRAW, on.then_some(Data::Bool(true)))),
+            (CONDITIONS_REDRAW, Edit::Toggle(on)) => Box::new(move |pairs| {
+                set(
+                    pairs,
+                    DrawSetting::CONDITIONS_REDRAW,
+                    on.then_some(Data::Bool(true)),
+                )
+            }),
             (slot, edit) if slot >= FIRST_SLOT => {
                 let value = match edit {
                     Edit::Number(number) => Data::Whole(number as i128),
@@ -254,9 +307,10 @@ impl Form for DrawsPage {
         let song = app.document.get_current_song_name().to_string();
         let mut refusal = None;
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(llamatron_model::schema::generated::file_format::Section::SONGS, &song)
-            {
+            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
+                llamatron_model::schema::generated::file_format::Section::SONGS,
+                &song,
+            ) {
                 refusal = song.change_draw(name, change).err();
             }
         });
@@ -278,13 +332,20 @@ mod tests {
     /// On a slot of the strip, Space opens the typing prompt as ENTER does.
     #[test]
     fn space_types_into_a_slot_as_enter_does() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_draw_stepping.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/one_draw_stepping.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.app.show_page(Box::new(FieldPage::new(DrawsPage)));
         tracker.settle();
-        let on_strip = |tracker: &Tracker| tracker.top().keys(&tracker.app).iter().any(|key| key.is(&Keys::TYPE_SLOT));
+        let on_strip = |tracker: &Tracker| {
+            tracker
+                .top()
+                .keys(&tracker.app)
+                .iter()
+                .any(|key| key.is(&Keys::TYPE_SLOT))
+        };
         let most_presses = 60;
         for _ in 0..most_presses {
             if on_strip(&tracker) {
@@ -296,7 +357,11 @@ mod tests {
                 .iter()
                 .map(|line| line.text())
                 .any(|line| line.starts_with(&format!("{}+", crate::drawing::SELECTED_MARK)));
-            tracker.press(if heading { first_key(&FieldKeys::ENTER) } else { llamatron_names::keys::DOWN });
+            tracker.press(if heading {
+                first_key(&FieldKeys::ENTER)
+            } else {
+                llamatron_names::keys::DOWN
+            });
         }
         assert!(on_strip(&tracker), "the cursor reaches the strip");
         let pages = tracker.depth();

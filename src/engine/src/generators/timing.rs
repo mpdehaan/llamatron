@@ -34,7 +34,12 @@ struct StepRow {
 }
 
 impl StepRow {
-    fn of(settings: &Data, part: &str, pattern_step: Rational, bar: Rational) -> Rendered<Option<StepRow>> {
+    fn of(
+        settings: &Data,
+        part: &str,
+        pattern_step: Rational,
+        bar: Rational,
+    ) -> Rendered<Option<StepRow>> {
         let steps: Vec<bool> = settings
             .get(&format!("{part}_steps"))
             .and_then(Data::as_list)
@@ -45,9 +50,14 @@ impl StepRow {
         if !steps.iter().any(|step| *step) {
             return Ok(None);
         }
-        let step = match settings.get(&format!("{part}_step")).filter(|step| !step.is_null()) {
+        let step = match settings
+            .get(&format!("{part}_step"))
+            .filter(|step| !step.is_null())
+        {
             None => pattern_step,
-            Some(written) => match time_length(written).map_err(|problem| RenderError::Refused(problem.message))? {
+            Some(written) => match time_length(written)
+                .map_err(|problem| RenderError::Refused(problem.message))?
+            {
                 TimeLength::Bars(count) => bar * Rational::whole(count as i128),
                 TimeLength::Length(length) => length,
             },
@@ -57,12 +67,16 @@ impl StepRow {
 
     /// Whether the step a time from the clip's start falls in is on, the row carried on from offset into its run.
     fn is_on(&self, time: Rational, offset: Rational) -> bool {
-        self.steps[((time + offset) / self.step).floor().rem_euclid(self.steps.len() as i128) as usize]
+        self.steps[((time + offset) / self.step)
+            .floor()
+            .rem_euclid(self.steps.len() as i128) as usize]
     }
 }
 
 fn amount<'a>(settings: &'a Data, part: &str) -> Option<&'a Data> {
-    settings.get(&format!("{part}_amount")).filter(|amount| !amount.is_null())
+    settings
+        .get(&format!("{part}_amount"))
+        .filter(|amount| !amount.is_null())
 }
 
 enum Change {
@@ -77,17 +91,26 @@ pub struct TimingGenerator {
 }
 
 impl TimingGenerator {
-    pub fn of(settings: &Data, pattern_step: Rational, bar: Rational, offset: Rational) -> Rendered<TimingGenerator> {
+    pub fn of(
+        settings: &Data,
+        pattern_step: Rational,
+        bar: Rational,
+        offset: Rational,
+    ) -> Rendered<TimingGenerator> {
         let mut rows = Vec::new();
         if let Some(row) = StepRow::of(settings, GLIDE, pattern_step, bar)? {
             let glide = match amount(settings, GLIDE) {
-                Some(written) => number(written).map_err(|problem| RenderError::Refused(problem.message))?,
+                Some(written) => {
+                    number(written).map_err(|problem| RenderError::Refused(problem.message))?
+                }
                 None => Rational::new(1, DEFAULT_GLIDE_DIVISOR),
             };
             rows.push((row, Change::Glide(glide)));
         }
         if let Some(row) = StepRow::of(settings, SHORTEN, pattern_step, bar)? {
-            let shorten = amount(settings, SHORTEN).and_then(Data::as_whole).unwrap_or(DEFAULT_SHORTEN);
+            let shorten = amount(settings, SHORTEN)
+                .and_then(Data::as_whole)
+                .unwrap_or(DEFAULT_SHORTEN);
             rows.push((row, Change::Shorten(Rational::new(shorten, PERCENT))));
         }
         Ok(TimingGenerator { rows, offset })
@@ -100,7 +123,9 @@ impl TimingGenerator {
             let mut now = Rational::ZERO;
             for (place, sound) in sounds.iter().enumerate() {
                 match sound {
-                    Sound::Note(note) if row.is_on(now, self.offset) => result.extend(changed(note, change, &sounds[place + 1..])),
+                    Sound::Note(note) if row.is_on(now, self.offset) => {
+                        result.extend(changed(note, change, &sounds[place + 1..]))
+                    }
                     other => result.push(other.clone()),
                 }
                 now = now + sound.place();
@@ -139,7 +164,13 @@ fn changed(note: &NoteSound, change: &Change, following: &[Sound]) -> Vec<Sound>
         }
         Change::Shorten(share) => {
             let short = length * *share;
-            vec![Sound::Note(NoteSound { length: Some(short), ..*note }), Sound::Rest(length - short)]
+            vec![
+                Sound::Note(NoteSound {
+                    length: Some(short),
+                    ..*note
+                }),
+                Sound::Rest(length - short),
+            ]
         }
     }
 }
@@ -155,13 +186,23 @@ pub struct MovingRow {
 
 impl MovingRow {
     /// A Timing generator's lit Rush and Drag rows, carried on from offset into their run.
-    pub fn of(settings: &Data, pattern_step: Rational, bar: Rational, offset: Rational) -> Rendered<Vec<MovingRow>> {
+    pub fn of(
+        settings: &Data,
+        pattern_step: Rational,
+        bar: Rational,
+        offset: Rational,
+    ) -> Rendered<Vec<MovingRow>> {
         let mut rows = Vec::new();
         for (part, default, later) in [(RUSH, DEFAULT_RUSH, false), (DRAG, DEFAULT_DRAG, true)] {
             let Some(row) = StepRow::of(settings, part, pattern_step, bar)? else {
                 continue;
             };
-            let share = Rational::new(amount(settings, part).and_then(Data::as_whole).unwrap_or(default), PERCENT);
+            let share = Rational::new(
+                amount(settings, part)
+                    .and_then(Data::as_whole)
+                    .unwrap_or(default),
+                PERCENT,
+            );
             let amount = if later { share } else { Rational::ZERO - share };
             rows.push(MovingRow {
                 steps: row.steps,
@@ -174,7 +215,9 @@ impl MovingRow {
     }
 
     fn moved(&self, time: Rational) -> Rational {
-        let place = ((time + self.offset) / self.step).floor().rem_euclid(self.steps.len() as i128) as usize;
+        let place = ((time + self.offset) / self.step)
+            .floor()
+            .rem_euclid(self.steps.len() as i128) as usize;
         if !self.steps[place] {
             return Rational::ZERO;
         }
@@ -191,6 +234,8 @@ pub struct NudgePlan {
 impl NudgePlan {
     /// How much later a note starting at a time from the clip's start plays, early being less than nothing.
     pub fn moved(&self, time: Rational) -> Rational {
-        self.rows.iter().fold(Rational::ZERO, |total, row| total + row.moved(time))
+        self.rows
+            .iter()
+            .fold(Rational::ZERO, |total, row| total + row.moved(time))
     }
 }

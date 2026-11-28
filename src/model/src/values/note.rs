@@ -8,8 +8,12 @@
 //! glide, by their MIDI number and length alone. A degree is a place in whatever scale applies when it is played.
 
 use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
-use crate::schema::generated::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
-use crate::values::generated::note::{FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES};
+use crate::schema::generated::midi::{
+    MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY,
+};
+use crate::values::generated::note::{
+    FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES,
+};
 use crate::ValueError;
 use llamatron_math::Number;
 use llamatron_names::file_format;
@@ -24,7 +28,11 @@ pub fn number_value(number: &Number) -> Value {
     match number {
         Number::Whole(whole) => Value::Whole(*whole as i64),
         Number::Float(float) => Value::Float(*float),
-        Number::Exact(rational) => Value::Text(format!("Rational({}, {})", rational.numerator(), rational.denominator())),
+        Number::Exact(rational) => Value::Text(format!(
+            "Rational({}, {})",
+            rational.numerator(),
+            rational.denominator()
+        )),
     }
 }
 
@@ -33,17 +41,26 @@ pub fn checked_length(length: Number) -> Result<Number, ValueError> {
     if length.is_finite() && length > Number::Whole(0) {
         return Ok(length);
     }
-    Err(ValueError(named(errors::ERR_BAD_LENGTH, &[(fill::VALUE, number_value(&length))])))
+    Err(ValueError(named(
+        errors::ERR_BAD_LENGTH,
+        &[(fill::VALUE, number_value(&length))],
+    )))
 }
 
 /// The half steps a spelling is above C, or None for a name the program does not know.
 pub fn semitones_above_c(name: &str) -> Option<i64> {
-    SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(_, semitones)| *semitones)
+    SEMITONES_ABOVE_C
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, semitones)| *semitones)
 }
 
 /// The static spelling a name is, so that a note holds no text of its own.
 fn known_name(name: &str) -> Option<&'static str> {
-    SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(known, _)| *known)
+    SEMITONES_ABOVE_C
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|(known, _)| *known)
 }
 
 /// A silence of a length.
@@ -76,11 +93,20 @@ pub struct Degree {
 }
 
 impl Degree {
-    pub fn new(number: i64, length: Option<Number>, octave: i64, scale_notes: i64, half_steps: i64) -> Result<Degree, ValueError> {
+    pub fn new(
+        number: i64,
+        length: Option<Number>,
+        octave: i64,
+        scale_notes: i64,
+        half_steps: i64,
+    ) -> Result<Degree, ValueError> {
         if number < FIRST_DEGREE {
             return Err(ValueError(named(
                 errors::ERR_BAD_DEGREE,
-                &[(file_format::StatementPart::VALUE, number.into()), (spec::LOWEST, FIRST_DEGREE.into())],
+                &[
+                    (file_format::StatementPart::VALUE, number.into()),
+                    (spec::LOWEST, FIRST_DEGREE.into()),
+                ],
             )));
         }
         let length = length.map(checked_length).transpose()?;
@@ -114,7 +140,13 @@ impl Degree {
     }
 
     pub fn with_length(&self, length: Option<Number>) -> Result<Degree, ValueError> {
-        Degree::new(self.number, length, self.octave, self.scale_notes, self.half_steps)
+        Degree::new(
+            self.number,
+            length,
+            self.octave,
+            self.scale_notes,
+            self.half_steps,
+        )
     }
 
     /// The note this degree plays in a scale, spelled as the root spells its half steps.
@@ -163,11 +195,20 @@ fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
 }
 
 impl Note {
-    pub fn new(name: &str, octave_number: i64, length: Option<Number>, velocity: Option<i64>, glide: bool) -> Result<Note, ValueError> {
+    pub fn new(
+        name: &str,
+        octave_number: i64,
+        length: Option<Number>,
+        velocity: Option<i64>,
+        glide: bool,
+    ) -> Result<Note, ValueError> {
         let length = length.map(checked_length).transpose()?;
         let velocity = checked_velocity(velocity)?;
         let Some(name) = known_name(name) else {
-            return Err(ValueError(named(errors::ERR_BAD_NOTE_NAME, &[(fill::VALUE, name.into())])));
+            return Err(ValueError(named(
+                errors::ERR_BAD_NOTE_NAME,
+                &[(fill::VALUE, name.into())],
+            )));
         };
         if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&octave_number) {
             return Err(ValueError(named(
@@ -179,7 +220,8 @@ impl Note {
                 ],
             )));
         }
-        let midi_number = octave_number * HALF_STEPS_PER_OCTAVE + semitones_above_c(name).unwrap_or(0);
+        let midi_number =
+            octave_number * HALF_STEPS_PER_OCTAVE + semitones_above_c(name).unwrap_or(0);
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {
             return Err(ValueError(named(
                 errors::ERR_OUTSIDE_MIDI,
@@ -201,10 +243,20 @@ impl Note {
     }
 
     /// The note of a MIDI number, spelled with sharps, or flats where asked.
-    pub fn of_midi(midi_number: i64, flats: bool, length: Option<Number>) -> Result<Note, ValueError> {
+    pub fn of_midi(
+        midi_number: i64,
+        flats: bool,
+        length: Option<Number>,
+    ) -> Result<Note, ValueError> {
         let names = if flats { FLAT_NAMES } else { SHARP_NAMES };
         let octave = midi_number.div_euclid(HALF_STEPS_PER_OCTAVE);
-        Note::new(names[midi_number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize], octave, length, None, false)
+        Note::new(
+            names[midi_number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
+            octave,
+            length,
+            None,
+            false,
+        )
     }
 
     pub fn get_name(&self) -> &'static str {
@@ -233,9 +285,16 @@ impl Note {
 
     /// The name and octave of the note some half steps away, spelled with flats if this note's name has one, else sharps.
     pub fn spelled_half_step(&self, steps: i64) -> (&'static str, i64) {
-        let names = if self.name.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
+        let names = if self.name.ends_with(FLAT_SIGN) {
+            FLAT_NAMES
+        } else {
+            SHARP_NAMES
+        };
         let moved = self.midi_number + steps;
-        (names[moved.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize], moved.div_euclid(HALF_STEPS_PER_OCTAVE))
+        (
+            names[moved.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
+            moved.div_euclid(HALF_STEPS_PER_OCTAVE),
+        )
     }
 
     /// The note some half steps higher, or lower for a negative count, spelled as spelled_half_step spells it.
@@ -268,7 +327,10 @@ impl Note {
     }
 
     pub fn with_glide(&self) -> Note {
-        Note { glide: true, ..*self }
+        Note {
+            glide: true,
+            ..*self
+        }
     }
 }
 
@@ -283,7 +345,10 @@ mod tests {
         let d_flat = Note::new("Db", middle_octave, None, None, false).unwrap();
         assert_eq!(d_flat.get_midi_number(), d_flat_number);
         assert_eq!(d_flat.half_step(whole_step).unwrap().get_name(), "Eb");
-        assert_eq!(Note::new("C#", middle_octave, None, None, false).unwrap(), d_flat);
+        assert_eq!(
+            Note::new("C#", middle_octave, None, None, false).unwrap(),
+            d_flat
+        );
         let b_sharp = Note::new("B#", lower_octave, None, None, false).unwrap();
         assert_eq!(b_sharp.get_midi_number(), b_sharp_number);
         assert!(Note::new("H", middle_octave, None, None, false).is_err());

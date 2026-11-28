@@ -93,7 +93,10 @@ fn whitened(color: Color, share: f64) -> Color {
 
 /// The lane a drum note goes in, counted from the bottom.
 fn drum_lane(pitch: i64) -> usize {
-    DRUM_LANES.iter().find(|(note, _)| *note == pitch).map_or(OTHER_LANE, |(_, lane)| *lane)
+    DRUM_LANES
+        .iter()
+        .find(|(note, _)| *note == pitch)
+        .map_or(OTHER_LANE, |(_, lane)| *lane)
 }
 
 /// One cell of the roll: a character in a color, and whether the color fills the cell, as a note's bar does.
@@ -151,14 +154,22 @@ impl PianoRoll {
 
     /// A track's color, by the order it was first heard in.
     fn track_color(&self, track: usize) -> Color {
-        let place = self.heard_tracks.iter().position(|each| *each == track).unwrap_or(0);
+        let place = self
+            .heard_tracks
+            .iter()
+            .position(|each| *each == track)
+            .unwrap_or(0);
         TRACK_COLORS[place % TRACK_COLORS.len()]
     }
 
     /// Start a note for each one heard starting, and end each that is no longer heard.
     fn hear(&mut self, heard: &Hearing, now: f64) {
         for note in self.notes.iter_mut().filter(|note| note.end.is_none()) {
-            if !heard.notes.iter().any(|each| each.track == note.track && each.pitch == note.pitch) {
+            if !heard
+                .notes
+                .iter()
+                .any(|each| each.track == note.track && each.pitch == note.pitch)
+            {
                 note.end = Some(now);
             }
         }
@@ -179,8 +190,14 @@ impl PianoRoll {
                 self.heard_tracks.push(note.track);
             }
             if !note.drum {
-                self.lowest = Some(self.lowest.map_or(note.pitch, |lowest| lowest.min(note.pitch)));
-                self.highest = Some(self.highest.map_or(note.pitch, |highest| highest.max(note.pitch)));
+                self.lowest = Some(
+                    self.lowest
+                        .map_or(note.pitch, |lowest| lowest.min(note.pitch)),
+                );
+                self.highest = Some(
+                    self.highest
+                        .map_or(note.pitch, |highest| highest.max(note.pitch)),
+                );
             }
         }
     }
@@ -188,7 +205,9 @@ impl PianoRoll {
     /// Keep the rows still where they can be: on the middle of every pitch heard while those fit the rows, otherwise easing
     /// slowly toward the middle of the notes that sound now; the first notes heard place the rows at once.
     fn follow(&mut self, elapsed: f64, pitch_rows: usize) {
-        let (Some(lowest), Some(highest)) = (self.lowest, self.highest) else { return };
+        let (Some(lowest), Some(highest)) = (self.lowest, self.highest) else {
+            return;
+        };
         let wanted = if ((highest - lowest) as usize) < pitch_rows {
             (lowest + highest) as f64 / HALVES
         } else {
@@ -219,7 +238,8 @@ impl PianoRoll {
             return drums.then(|| LEGEND_ROWS + pitch_rows + lanes - 1 - drum_lane(note.pitch));
         }
         let row = LEGEND_ROWS as i64 + top - note.pitch;
-        (row >= LEGEND_ROWS as i64 && row < (LEGEND_ROWS + pitch_rows) as i64).then_some(row as usize)
+        (row >= LEGEND_ROWS as i64 && row < (LEGEND_ROWS + pitch_rows) as i64)
+            .then_some(row as usize)
     }
 
     /// Draw a line along each C with its label at the left, and the drum lanes' labels.
@@ -231,10 +251,17 @@ impl PianoRoll {
                 continue;
             }
             let octave = pitch.div_euclid(HALF_STEPS_PER_OCTAVE) - LIVE_OCTAVE_OFFSET;
-            let label: Vec<char> = llamatron_strings::named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())])
-                .chars()
-                .collect();
-            for (column, cell) in cells[LEGEND_ROWS + offset].iter_mut().enumerate().take(width) {
+            let label: Vec<char> = llamatron_strings::named(
+                visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL,
+                &[(fill::OCTAVE, octave.into())],
+            )
+            .chars()
+            .collect();
+            for (column, cell) in cells[LEGEND_ROWS + offset]
+                .iter_mut()
+                .enumerate()
+                .take(width)
+            {
                 *cell = match label.get(column) {
                     Some(character) => Cell {
                         character: *character,
@@ -272,8 +299,12 @@ impl PianoRoll {
         tracks.dedup();
         let mut column = LABEL_COLUMNS;
         for track in tracks {
-            let Some(name) = self.names.get(track) else { continue };
-            let text: Vec<char> = format!("{}{name}", visualizers::MSG_PIANO_ROLL_LEGEND_MARK).chars().collect();
+            let Some(name) = self.names.get(track) else {
+                continue;
+            };
+            let text: Vec<char> = format!("{}{name}", visualizers::MSG_PIANO_ROLL_LEGEND_MARK)
+                .chars()
+                .collect();
             if column + text.len() > width {
                 break;
             }
@@ -342,25 +373,35 @@ impl Mode for PianoRoll {
         };
         let columns_per_second = COLUMNS_PER_BEAT / seconds_per_beat;
         let oldest = now - (width - LABEL_COLUMNS) as f64 / columns_per_second;
-        self.notes.retain(|note| note.end.is_none_or(|end| end >= oldest));
+        self.notes
+            .retain(|note| note.end.is_none_or(|end| end >= oldest));
         let drums = self.notes.iter().any(|note| note.drum);
         let lanes = visualizers::MSG_PIANO_ROLL_DRUM_LANES.len();
         let pitch_rows = height.saturating_sub(LEGEND_ROWS + if drums { lanes } else { 0 });
         self.follow(elapsed, pitch_rows);
-        let top = ((self.center + pitch_rows as f64 / HALVES).round() as i64).clamp(LOWEST_PITCH + pitch_rows as i64 - 1, HIGHEST_PITCH);
+        let top = ((self.center + pitch_rows as f64 / HALVES).round() as i64)
+            .clamp(LOWEST_PITCH + pitch_rows as i64 - 1, HIGHEST_PITCH);
         let mut cells = vec![vec![BLANK; width]; height];
         Self::draw_grid(&mut cells, top, pitch_rows, drums);
         let right = width - 1;
         for note in &self.notes {
-            let Some(row) = Self::row_of(note, top, pitch_rows, drums) else { continue };
+            let Some(row) = Self::row_of(note, top, pitch_rows, drums) else {
+                continue;
+            };
             let start = right as i64 - ((now - note.start) * columns_per_second) as i64;
             let end = note
                 .end
-                .map_or(right as i64, |end| right as i64 - ((now - end) * columns_per_second) as i64 - 1)
+                .map_or(right as i64, |end| {
+                    right as i64 - ((now - end) * columns_per_second) as i64 - 1
+                })
                 .max(start);
             let color = self.track_color(note.track);
             for column in start.max(LABEL_COLUMNS as i64)..=end.min(right as i64) {
-                let shade = if column == start { whitened(color, ATTACK_WHITENING) } else { color };
+                let shade = if column == start {
+                    whitened(color, ATTACK_WHITENING)
+                } else {
+                    color
+                };
                 cells[row][column as usize] = Cell {
                     character: SPACE,
                     color: shade,

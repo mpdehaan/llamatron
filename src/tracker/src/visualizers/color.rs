@@ -51,7 +51,8 @@ pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
     let brightness = DIMMEST + (BRIGHTEST - DIMMEST) * height;
     let mut color = [0; 3];
     for channel in 0..CHANNELS {
-        let mixed = base[channel] as f64 + (lean[channel] - base[channel]) as f64 * PITCH_LEAN * in_octave;
+        let mixed =
+            base[channel] as f64 + (lean[channel] - base[channel]) as f64 * PITCH_LEAN * in_octave;
         color[channel] = (mixed * brightness) as i32;
     }
     color
@@ -109,7 +110,13 @@ pub struct Limiter {
 }
 
 impl Limiter {
-    pub fn new(mean_level: f64, ceiling: i32, rise_per_second: f64, fall_per_second: f64, most_gain: f64) -> Limiter {
+    pub fn new(
+        mean_level: f64,
+        ceiling: i32,
+        rise_per_second: f64,
+        fall_per_second: f64,
+        most_gain: f64,
+    ) -> Limiter {
         Limiter {
             shown: None,
             mean_level,
@@ -124,12 +131,25 @@ impl Limiter {
     /// the last, every channel under the ceiling.
     pub fn limited(&mut self, mut picture: Picture, seconds: f64) -> Picture {
         let channels = (picture.cells.len() * CHANNELS).max(1) as f64;
-        let mean = picture.cells.iter().flatten().map(|channel| *channel as f64).sum::<f64>() / channels;
+        let mean = picture
+            .cells
+            .iter()
+            .flatten()
+            .map(|channel| *channel as f64)
+            .sum::<f64>()
+            / channels;
         let mut wanted = mean.min(self.mean_level);
         if let Some(shown) = self.shown {
-            wanted = wanted.clamp(shown - self.fall_per_second * seconds, shown + self.rise_per_second * seconds);
+            wanted = wanted.clamp(
+                shown - self.fall_per_second * seconds,
+                shown + self.rise_per_second * seconds,
+            );
         }
-        let gain = if mean > 0.0 { (wanted / mean).min(self.most_gain) } else { 1.0 };
+        let gain = if mean > 0.0 {
+            (wanted / mean).min(self.most_gain)
+        } else {
+            1.0
+        };
         for cell in &mut picture.cells {
             *cell = cell.map(|channel| ((channel as f64 * gain) as i32).clamp(0, self.ceiling));
         }
@@ -155,6 +175,9 @@ mod tests {
         let white = Picture::filled(size, size, white);
         let shown = limiter.limited(white, frame_seconds);
         let brightest = shown.cells.iter().flatten().max().copied().unwrap_or(0);
-        assert!(f64::from(brightest) <= f64::from(dark_level) + rise * frame_seconds + 1.0, "{brightest}");
+        assert!(
+            f64::from(brightest) <= f64::from(dark_level) + rise * frame_seconds + 1.0,
+            "{brightest}"
+        );
     }
 }

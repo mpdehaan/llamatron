@@ -30,9 +30,13 @@ impl NamedScale {
     pub fn from_data(data: &Data) -> Result<NamedScale, InvalidValue> {
         let pairs = data.as_map().unwrap_or(&[]);
         let names: Vec<&str> = pairs.iter().filter_map(|(key, _)| key.as_str()).collect();
-        let exact = names.len() == SCALE_KEYS.len() && SCALE_KEYS.iter().all(|key| names.contains(key));
+        let exact =
+            names.len() == SCALE_KEYS.len() && SCALE_KEYS.iter().all(|key| names.contains(key));
         if !exact {
-            return Err(InvalidValue::new(named(errors::ERR_EXPECTED_ROOT_AND_TYPE, &[(spec::DATA, data.into())])));
+            return Err(InvalidValue::new(named(
+                errors::ERR_EXPECTED_ROOT_AND_TYPE,
+                &[(spec::DATA, data.into())],
+            )));
         }
         for setting in tables::NAMED_SCALE {
             if let Some(value) = data.get(setting.name) {
@@ -79,10 +83,16 @@ pub struct Groove {
 impl Groove {
     pub fn from_data(data: &Data) -> Result<Groove, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(errors::ERR_GROOVE_EXPECTED_SETTINGS, &[(spec::DATA, data.into())])));
+            return Err(InvalidValue::new(named(
+                errors::ERR_GROOVE_EXPECTED_SETTINGS,
+                &[(spec::DATA, data.into())],
+            )));
         }
         let data = passed_over(data, &|name| in_table(tables::GROOVE, name));
-        let cells = data.get(GrooveSetting::CELLS).cloned().unwrap_or(Data::Null);
+        let cells = data
+            .get(GrooveSetting::CELLS)
+            .cloned()
+            .unwrap_or(Data::Null);
         for setting in tables::GROOVE {
             let value = data.get(setting.name);
             if setting.name == GrooveSetting::CELLS || value.is_some() {
@@ -105,7 +115,9 @@ impl Groove {
 
     /// Set how long a cell is, as the file writes it, such as 1/8; the default length is left out of the file.
     pub fn set_cell_length(&mut self, length: &str) {
-        self.cell_length = (length != crate::schema::generated::defaults::DEFAULT_GROOVE_CELL_LENGTH).then(|| Data::text(length));
+        self.cell_length = (length
+            != crate::schema::generated::defaults::DEFAULT_GROOVE_CELL_LENGTH)
+            .then(|| Data::text(length));
     }
 
     pub fn to_data(&self) -> Data {
@@ -136,8 +148,15 @@ impl Chain {
         let mut steps = Vec::new();
         for step in listed {
             match step.as_map() {
-                Some([(Data::Text(kind), Data::Text(name))]) => steps.push((kind.clone(), name.clone())),
-                _ => return Err(InvalidValue::new(named(errors::ERR_ONE_GENERATOR_PER_STEP, &[(fill::STEP, step.into())]))),
+                Some([(Data::Text(kind), Data::Text(name))]) => {
+                    steps.push((kind.clone(), name.clone()))
+                }
+                _ => {
+                    return Err(InvalidValue::new(named(
+                        errors::ERR_ONE_GENERATOR_PER_STEP,
+                        &[(fill::STEP, step.into())],
+                    )))
+                }
             }
         }
         Ok(Chain { steps })
@@ -226,27 +245,47 @@ const VOICING_HIGHEST_OCTAVE: &str = file_format::TrackSetting::HIGHEST_OCTAVE;
 
 /// Refuse a Chords generator voicing from an octave above the one it voices up to, once each is checked on its own.
 fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
-    let octave = |name: &str, default: i64| data.get(name).and_then(Data::as_whole).map_or(default, |octave| octave as i64);
+    let octave = |name: &str, default: i64| {
+        data.get(name)
+            .and_then(Data::as_whole)
+            .map_or(default, |octave| octave as i64)
+    };
     let lowest = octave(VOICING_LOWEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE);
     let highest = octave(VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE);
     if lowest > highest {
         return Err(InvalidValue::new(named(
             errors::ERR_VOICE_LEADING_RANGE,
-            &[(spec::LOWEST, lowest.into()), (spec::HIGHEST, highest.into())],
+            &[
+                (spec::LOWEST, lowest.into()),
+                (spec::HIGHEST, highest.into()),
+            ],
         )));
     }
     Ok(())
 }
 
 impl GeneratorSettings {
-    pub fn from_data(table: &'static [Setting], data: &Data) -> Result<GeneratorSettings, InvalidValue> {
-        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
+    pub fn from_data(
+        table: &'static [Setting],
+        data: &Data,
+    ) -> Result<GeneratorSettings, InvalidValue> {
+        let data = if data.is_null() {
+            Data::Map(Vec::new())
+        } else {
+            data.clone()
+        };
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(errors::ERR_NOT_SETTINGS, &[(fill::VALUE, (&data).into())])));
+            return Err(InvalidValue::new(named(
+                errors::ERR_NOT_SETTINGS,
+                &[(fill::VALUE, (&data).into())],
+            )));
         }
         let data = passed_over(&data, &|name| in_table(table, name));
         for (key, value) in data.as_map().unwrap_or(&[]) {
-            if let Some(setting) = table.iter().find(|setting| Some(setting.name) == key.as_str()) {
+            if let Some(setting) = table
+                .iter()
+                .find(|setting| Some(setting.name) == key.as_str())
+            {
                 check(setting, value, None)?;
             }
         }

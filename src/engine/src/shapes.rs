@@ -64,17 +64,23 @@ fn percent(value: Option<&Data>) -> Option<Rational> {
 
 /// A shape's values from an object's settings, the over a length in whole notes of a bar, or None where both its start and
 /// end are blank.
-pub fn shape_values(written: &dyn Fn(&str) -> Option<Data>, shape: &str, accent: i64, bar: Rational) -> Option<ShapeValues> {
+pub fn shape_values(
+    written: &dyn Fn(&str) -> Option<Data>,
+    shape: &str,
+    accent: i64,
+    bar: Rational,
+) -> Option<ShapeValues> {
     let part = |name: &str| written(&format!("{shape}_{name}")).filter(|value| !value.is_null());
     let start = part(file_format::RampPart::START);
     let end = part(file_format::RampPart::END);
     if start.is_none() && end.is_none() {
         return None;
     }
-    let over = part(file_format::RampPart::OVER).and_then(|over| match time_length(&over).ok()? {
-        TimeLength::Bars(count) => Some(bar * Rational::whole(count as i128)),
-        TimeLength::Length(length) => Some(length),
-    });
+    let over =
+        part(file_format::RampPart::OVER).and_then(|over| match time_length(&over).ok()? {
+            TimeLength::Bars(count) => Some(bar * Rational::whole(count as i128)),
+            TimeLength::Length(length) => Some(length),
+        });
     Some(ShapeValues {
         start: percent(start.as_ref()).unwrap_or(Rational::whole(UNCHANGED)),
         end: percent(end.as_ref()).unwrap_or(Rational::whole(UNCHANGED)),
@@ -98,7 +104,10 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
     let share = match values.then.as_str() {
         REPEAT => place - Rational::whole(place.floor()),
         BOUNCE => {
-            let lap = place - Rational::whole(THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor());
+            let lap = place
+                - Rational::whole(
+                    THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor(),
+                );
             if lap > Rational::whole(1) {
                 Rational::whole(THERE_AND_BACK) - lap
             } else {
@@ -147,7 +156,11 @@ pub struct Velocity {
 impl Velocity {
     /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
     /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
-    pub fn of(scene: &dyn Fn(&str) -> Option<Data>, clip: &dyn Fn(&str) -> Option<Data>, outer: &[Option<Rational>]) -> Velocity {
+    pub fn of(
+        scene: &dyn Fn(&str) -> Option<Data>,
+        clip: &dyn Fn(&str) -> Option<Data>,
+        outer: &[Option<Rational>],
+    ) -> Velocity {
         let mut level = Rational::whole(UNCHANGED);
         let scaled = |level: Rational, percent: Option<Rational>| match percent {
             None => level,
@@ -172,7 +185,8 @@ impl Velocity {
             if start.is_none() && end.is_none() {
                 return None;
             }
-            let of_clip = clip(&format!("velocity_{way}_over")).is_some_and(|value| !value.is_null());
+            let of_clip =
+                clip(&format!("velocity_{way}_over")).is_some_and(|value| !value.is_null());
             Some(VelocityRamp {
                 start: scaled(level, start),
                 end: scaled(level, end),
@@ -188,7 +202,9 @@ impl Velocity {
     }
 
     pub fn changes_nothing(&self) -> bool {
-        self.level == Rational::whole(UNCHANGED) && self.ramp_in.is_none() && self.ramp_out.is_none()
+        self.level == Rational::whole(UNCHANGED)
+            && self.ramp_in.is_none()
+            && self.ramp_out.is_none()
     }
 }
 
@@ -203,7 +219,8 @@ fn velocity_percent_at(velocity: &PlacedVelocity, time: Rational) -> Rational {
     if let Some(ramp) = &velocity.ramp_out {
         let place = time - ramp.begins;
         if place >= Rational::ZERO {
-            return ramp.start + (ramp.end - ramp.start) * (place / ramp.span).min(Rational::whole(1));
+            return ramp.start
+                + (ramp.end - ramp.start) * (place / ramp.span).min(Rational::whole(1));
         }
     }
     velocity.level
@@ -290,7 +307,8 @@ impl Reshaping {
             if let Some((values, span, offset)) = &self.swell {
                 let mut scale = percent_at(values, time + *offset, *span);
                 if level <= ACCENTED {
-                    scale = scale + Rational::whole(values.accent as i128) * scale / Rational::whole(FULL);
+                    scale = scale
+                        + Rational::whole(values.accent as i128) * scale / Rational::whole(FULL);
                 }
                 sound = with_velocity(&sound, scale);
             }
@@ -299,7 +317,11 @@ impl Reshaping {
             }
             if let Some((values, span, offset)) = &self.articulate {
                 let room = following[place] - starts[place];
-                result.extend(with_length(&sound, percent_at(values, time + *offset, *span), room));
+                result.extend(with_length(
+                    &sound,
+                    percent_at(values, time + *offset, *span),
+                    room,
+                ));
                 continue;
             }
             result.push(sound);
@@ -333,7 +355,10 @@ fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
         },
         Sound::Phrase { length, parts } => Sound::Phrase {
             length: *length,
-            parts: parts.iter().map(|part| with_velocity(part, scale)).collect(),
+            parts: parts
+                .iter()
+                .map(|part| with_velocity(part, scale))
+                .collect(),
         },
         other => other.clone(),
     }
@@ -350,12 +375,20 @@ fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
         other => other,
     };
     let written = match played {
-        Sound::Chord { notes, .. } => notes.iter().filter_map(|note| note.length).max().unwrap_or(Rational::ZERO),
+        Sound::Chord { notes, .. } => notes
+            .iter()
+            .filter_map(|note| note.length)
+            .max()
+            .unwrap_or(Rational::ZERO),
         other => other.place(),
     };
     let place = sound.place();
     let wanted = written * (share / Rational::whole(FULL));
-    let lasting = if room > Rational::ZERO { wanted.min(room) } else { wanted };
+    let lasting = if room > Rational::ZERO {
+        wanted.min(room)
+    } else {
+        wanted
+    };
     if lasting == place {
         return vec![played.lasting(Some(lasting))];
     }

@@ -20,15 +20,17 @@ pub const DEFAULT_SPEED: &str = spec::MEDIUM;
 pub const AUDIO_SPEED: &str = words::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
-pub const RATIOS: &[&str] = &["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];
+pub const RATIOS: &[&str] = &[
+    "1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1",
+];
 pub const DEFAULT_RATIO: &str = "1:1";
 /// The LFO+'s own Speed, which follows the song's tempo, and the Speeds an LFO+ offers, the Tempo last.
 /// The divisions of the beat a Tempo LFO's cycle lasts, as the file writes them, longest first: a note value, dotted
 /// (half as long again) or a triplet (two thirds as long), from sixteen bars down to a sixty-fourth; and the one a synced
 /// LFO starts on.
 pub const DIVISIONS: &[&str] = &[
-    "16/1", "8/1", "4/1", "2/1", "1/1", "1/2", "1/2d", "1/2t", "1/4", "1/4d", "1/4t", "1/8", "1/8d", "1/8t", "1/16", "1/16d", "1/16t", "1/32", "1/32d",
-    "1/32t", "1/64", "1/64d", "1/64t",
+    "16/1", "8/1", "4/1", "2/1", "1/1", "1/2", "1/2d", "1/2t", "1/4", "1/4d", "1/4t", "1/8",
+    "1/8d", "1/8t", "1/16", "1/16d", "1/16t", "1/32", "1/32d", "1/32t", "1/64", "1/64d", "1/64t",
 ];
 pub const DEFAULT_DIVISION: &str = "1/4";
 /// The quarter notes in a whole, and how much longer a dotted and a triplet division last than their note.
@@ -46,7 +48,9 @@ pub fn quarters_of(division: &str) -> f64 {
             None => (division, 1.0),
         },
     };
-    let Some((above, below)) = note.split_once('/') else { return 1.0 };
+    let Some((above, below)) = note.split_once('/') else {
+        return 1.0;
+    };
     match (above.parse::<f64>(), below.parse::<f64>()) {
         (Ok(above), Ok(below)) if below > 0.0 => QUARTERS_PER_WHOLE * above / below * length,
         _ => 1.0,
@@ -55,8 +59,15 @@ pub fn quarters_of(division: &str) -> f64 {
 
 /// A Speed's span, Medium's for a name it does not know.
 fn span(speed: &str) -> (f64, f64) {
-    let named = |wanted: &str| SPEEDS.iter().find(|(name, ..)| *name == wanted).map(|(_, low, high)| (*low, *high));
-    named(speed).or_else(|| named(DEFAULT_SPEED)).expect("Medium is a Speed")
+    let named = |wanted: &str| {
+        SPEEDS
+            .iter()
+            .find(|(name, ..)| *name == wanted)
+            .map(|(_, low, high)| (*low, *high))
+    };
+    named(speed)
+        .or_else(|| named(DEFAULT_SPEED))
+        .expect("Medium is a Speed")
 }
 
 /// The hertz a Rate percent gives at a Speed.
@@ -69,7 +80,9 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 use llamatron_names::spec;
 use llamatron_names::words;
 pub fn ratio_multiple(ratio: &str) -> f64 {
-    let Some((above, below)) = ratio.split_once(':') else { return 1.0 };
+    let Some((above, below)) = ratio.split_once(':') else {
+        return 1.0;
+    };
     match (above.trim().parse::<f64>(), below.trim().parse::<f64>()) {
         (Ok(above), Ok(below)) if below > 0.0 => above / below,
         _ => 1.0,

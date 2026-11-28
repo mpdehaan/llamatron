@@ -72,7 +72,10 @@ pub fn label_of(kind: &str) -> &'static str {
 
 /// Each kind of generator with its section and its label, the chains among them.
 pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
-    let mut kinds: Vec<(&str, &str, &str)> = PLUGINS.iter().map(|plugin| (plugin.name, plugin.section, label_of(plugin.name))).collect();
+    let mut kinds: Vec<(&str, &str, &str)> = PLUGINS
+        .iter()
+        .map(|plugin| (plugin.name, plugin.section, label_of(plugin.name)))
+        .collect();
     kinds.push((CHAIN_KIND, Section::CHAINS, labels::MSG_CHAIN_LABEL));
     kinds.sort_by_key(|(_, _, label)| label.to_lowercase());
     kinds
@@ -97,7 +100,9 @@ pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
             },
         )),
         None => Box::new(crate::screens::list_page::ListPage::new(
-            crate::screens::generators::chain_editor::ChainEditor { name: name.to_string() },
+            crate::screens::generators::chain_editor::ChainEditor {
+                name: name.to_string(),
+            },
         )),
     }
 }
@@ -112,18 +117,33 @@ pub type GeneratorChosen = dyn Fn(&mut App, &str, &str);
 
 /// Ask which of some kinds of generator to make, each (kind, section, label), make one named after the kind and numbered,
 /// and hand its kind and name on.
-pub fn new_generator(app: &mut App, kinds: Vec<(&'static str, &'static str, &'static str)>, then: Box<GeneratorChosen>) {
-    let options = kinds.iter().map(|(_, _, label)| label.to_string()).collect();
-    let mut dialog = crate::screens::dialogs::ChoiceDialog::new(messages::MSG_NEW_GENERATOR_KIND_TITLE, options, 0);
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-        let crate::screens::dialogs::Answer::Chosen(place) = answer else { return };
-        let (kind, section, label) = kinds[*place];
-        let name = app.document.new_name(section, &suggested_word(label));
-        match app.document.add_generator(section, &name) {
-            Ok(()) => then(app, kind, &name),
-            Err(problem) => app.refuse(&problem),
-        }
-    }));
+pub fn new_generator(
+    app: &mut App,
+    kinds: Vec<(&'static str, &'static str, &'static str)>,
+    then: Box<GeneratorChosen>,
+) {
+    let options = kinds
+        .iter()
+        .map(|(_, _, label)| label.to_string())
+        .collect();
+    let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
+        messages::MSG_NEW_GENERATOR_KIND_TITLE,
+        options,
+        0,
+    );
+    dialog.then = Some(Box::new(
+        move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
+            let crate::screens::dialogs::Answer::Chosen(place) = answer else {
+                return;
+            };
+            let (kind, section, label) = kinds[*place];
+            let name = app.document.new_name(section, &suggested_word(label));
+            match app.document.add_generator(section, &name) {
+                Ok(()) => then(app, kind, &name),
+                Err(problem) => app.refuse(&problem),
+            }
+        },
+    ));
     app.show_page(Box::new(dialog));
 }
 
@@ -145,16 +165,23 @@ impl GeneratorsPage {
     /// Rename, copy or delete the selected generator: a copy says what it is called and takes the cursor, and a delete asks
     /// first, saying which chains and lists it is taken out of.
     fn edit_generator(&self, app: &mut App, item: &KeyItem, kind: &str, name: &str) {
-        let Some(&(_, section, label)) = listed_kinds().iter().find(|(found, _, _)| *found == kind) else {
+        let Some(&(_, section, label)) = listed_kinds().iter().find(|(found, _, _)| *found == kind)
+        else {
             return;
         };
         if item.is(&Keys::RENAME) {
-            let prompt = named(messages::MSG_RENAME_GENERATOR_PROMPT, &[(fill::LABEL, label.into())]);
+            let prompt = named(
+                messages::MSG_RENAME_GENERATOR_PROMPT,
+                &[(fill::LABEL, label.into())],
+            );
             crate::screens::rename::ask_rename(app, section, name, &prompt);
         } else if item.is(&Keys::COPY) {
             match app.document.copy_named(section, name) {
                 Ok(new) => {
-                    app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
+                    app.say(&named(
+                        messages::MSG_COPIED_TO,
+                        &[(fill::NAME, new.as_str().into())],
+                    ));
                     *self.going_to.borrow_mut() = Some((kind.to_string(), new));
                 }
                 Err(problem) => app.refuse(&problem),
@@ -176,15 +203,19 @@ impl GeneratorsPage {
                     ));
                 }
             }
-            let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
+            let question = named(
+                messages::MSG_DELETE_QUESTION,
+                &[(fill::WHAT, what.as_str().into())],
+            );
             let name = name.to_string();
-            let confirm = crate::screens::dialogs::ConfirmDialog::new(&question, lines, false, true).then(Box::new(
-                move |app: &mut App, _: &crate::screens::dialogs::Answer| {
-                    if let Err(problem) = app.document.delete_named(section, &name) {
-                        app.refuse(&problem);
-                    }
-                },
-            ));
+            let confirm =
+                crate::screens::dialogs::ConfirmDialog::new(&question, lines, false, true).then(
+                    Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
+                        if let Err(problem) = app.document.delete_named(section, &name) {
+                            app.refuse(&problem);
+                        }
+                    }),
+                );
             app.show_page(Box::new(confirm));
         }
     }
@@ -224,14 +255,21 @@ impl GeneratorsPage {
                 (Listed::Generator(kind.to_string(), name), cells)
             })
             .collect();
-        rows.push((Listed::New, vec![marks::MSG_NEW_ROW.to_string(), String::new(), String::new()]));
+        rows.push((
+            Listed::New,
+            vec![marks::MSG_NEW_ROW.to_string(), String::new(), String::new()],
+        ));
         rows
     }
 
     fn place(&self, app: &App) -> usize {
         if let Some((kind, name)) = self.going_to.borrow_mut().take() {
             let wanted = Listed::Generator(kind, name);
-            if let Some(found) = self.rows(app).iter().position(|(listed, _)| *listed == wanted) {
+            if let Some(found) = self
+                .rows(app)
+                .iter()
+                .position(|(listed, _)| *listed == wanted)
+            {
                 self.cursor.set(found);
             }
         }
@@ -251,7 +289,10 @@ impl GeneratorsPage {
         if !matches.is_empty() && !matches.contains(&self.cursor.get()) {
             self.cursor.set(matches[0]);
         }
-        app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, self.typed.as_str().into())]));
+        app.say(&named(
+            messages::MSG_SEARCH_STATUS,
+            &[(fill::TEXT, self.typed.as_str().into())],
+        ));
     }
 
     fn matches(&self, app: &App) -> Vec<usize> {
@@ -291,12 +332,20 @@ impl GeneratorsPage {
         match places.iter().position(|each| *each == place) {
             None => self.cursor.set(places[0]),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP { -1 } else { 1 };
-                self.cursor.set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
+                let step: i64 = if key == llamatron_names::keys::UP {
+                    -1
+                } else {
+                    1
+                };
+                self.cursor
+                    .set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
             }
         }
         if self.searching {
-            app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, self.typed.as_str().into())]));
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, self.typed.as_str().into())],
+            ));
         }
     }
 }
@@ -323,7 +372,10 @@ impl Page for GeneratorsPage {
             return;
         }
         for (section, _, new) in &renames.named {
-            if let Some((kind, _, _)) = listed_kinds().into_iter().find(|(_, found, _)| found == section) {
+            if let Some((kind, _, _)) = listed_kinds()
+                .into_iter()
+                .find(|(_, found, _)| found == section)
+            {
                 *self.going_to.borrow_mut() = Some((kind.to_string(), new.clone()));
             }
         }
@@ -338,12 +390,21 @@ impl Page for GeneratorsPage {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT).wanting_key()];
+        let mut keys = vec![
+            self.bind(&Keys::BACK),
+            self.bind(&Keys::SELECT).wanting_key(),
+        ];
         match self.listed(app) {
             Listed::Generator(..) => keys.extend(
-                [&Keys::EDIT, &Keys::ADD, &Keys::RENAME, &Keys::COPY, &Keys::DELETE]
-                    .into_iter()
-                    .map(|binding| self.bind(binding)),
+                [
+                    &Keys::EDIT,
+                    &Keys::ADD,
+                    &Keys::RENAME,
+                    &Keys::COPY,
+                    &Keys::DELETE,
+                ]
+                .into_iter()
+                .map(|binding| self.bind(binding)),
             ),
             Listed::New => keys.extend([self.bind(&Keys::ADD_HERE), self.bind(&Keys::ADD)]),
         }
@@ -378,7 +439,10 @@ impl Page for GeneratorsPage {
             self.searching = true;
             self.typed.clear();
             self.place_before_search = self.cursor.get();
-            app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, "".into())]));
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, "".into())],
+            ));
         } else if item.is(&Keys::SEARCH_CANCEL) {
             self.searching = false;
             self.cursor.set(self.place_before_search);
@@ -420,18 +484,34 @@ impl Page for GeneratorsPage {
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let place = self.place(app);
         let sizes = column_sizes(&COLUMNS, Some(MAX_NAME_LENGTH as usize), width);
-        let headings: Vec<String> = COLUMNS.iter().map(|column| column.heading.to_string()).collect();
-        let mut lines = vec![row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false), Text::default()];
+        let headings: Vec<String> = COLUMNS
+            .iter()
+            .map(|column| column.heading.to_string())
+            .collect();
+        let mut lines = vec![
+            row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false),
+            Text::default(),
+        ];
         let rows = self.rows(app);
         let matches = self.matches(app);
         if matches.is_empty() {
             return lines;
         }
         let at = matches.iter().position(|each| *each == place).unwrap_or(0);
-        for index in shown_around(matches.len(), at, height.saturating_sub(HEADING_LINES).max(1)) {
+        for index in shown_around(
+            matches.len(),
+            at,
+            height.saturating_sub(HEADING_LINES).max(1),
+        ) {
             let row = matches[index];
             let (_, cells) = &rows[row];
-            lines.push(row_line(&COLUMNS, cells, &sizes, Style::PLAIN, row == place));
+            lines.push(row_line(
+                &COLUMNS,
+                cells,
+                &sizes,
+                Style::PLAIN,
+                row == place,
+            ));
         }
         lines
     }
@@ -464,7 +544,10 @@ mod tests {
         let app = mixed_kinds_app();
         let page = GeneratorsPage::new(&app);
         let rows = page.rows(&app);
-        let shown: Vec<(&str, &str)> = rows.iter().map(|(_, cells)| (cells[0].as_str(), cells[1].as_str())).collect();
+        let shown: Vec<(&str, &str)> = rows
+            .iter()
+            .map(|(_, cells)| (cells[0].as_str(), cells[1].as_str()))
+            .collect();
         let arpeggiator = label_of(words::ARP);
         let expected = vec![
             (words::ALPHA, labels::MSG_CHAIN_LABEL),

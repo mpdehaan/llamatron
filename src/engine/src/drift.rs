@@ -72,12 +72,18 @@ impl DriftPlay {
     }
 
     fn written(&self, name: &str, setting: &str) -> Option<&Data> {
-        self.settings.get(name)?.get(setting).filter(|value| !value.is_null())
+        self.settings
+            .get(name)?
+            .get(setting)
+            .filter(|value| !value.is_null())
     }
 
     /// How long one of a drift's triggers lasts.
     pub fn every(&self, name: &str) -> Rational {
-        match self.written(name, words::EVERY).and_then(|every| time_length(every).ok()) {
+        match self
+            .written(name, words::EVERY)
+            .and_then(|every| time_length(every).ok())
+        {
             Some(TimeLength::Bars(count)) => self.bar * Rational::whole(count as i128),
             Some(TimeLength::Length(length)) => length,
             None => self.bar,
@@ -86,7 +92,12 @@ impl DriftPlay {
 
     /// What the drifts named do to a step at a song time, their numbers added and the last one's overrides winning; origins
     /// gives where each drift's clock starts.
-    pub fn effects(&mut self, names: &[String], time: Rational, origins: &[(String, Rational)]) -> StepEffects {
+    pub fn effects(
+        &mut self,
+        names: &[String],
+        time: Rational,
+        origins: &[(String, Rational)],
+    ) -> StepEffects {
         let mut effects = StepEffects::default();
         for name in names {
             let origin = origins
@@ -117,10 +128,12 @@ impl DriftPlay {
 
     fn chooser(&mut self, name: &str) -> &mut PythonRandom {
         let seed = self.seed;
-        self.choosers.entry(name.to_string()).or_insert_with(|| match seed {
-            Some(seed) => PythonRandom::new(Seed::Text(&format!("{seed}/drift/{name}"))),
-            None => PythonRandom::unseeded(),
-        })
+        self.choosers
+            .entry(name.to_string())
+            .or_insert_with(|| match seed {
+                Some(seed) => PythonRandom::new(Seed::Text(&format!("{seed}/drift/{name}"))),
+                None => PythonRandom::unseeded(),
+            })
     }
 
     /// How far a drift is from A toward B at a trigger, by its direction.
@@ -167,9 +180,20 @@ impl DriftPlay {
         let position = self.position(name, trigger);
         let mut numbers = HashMap::new();
         for value in NUMBERS {
-            let version = |letter: &str| self.written(name, &format!("{letter}_{value}")).and_then(Data::as_whole).unwrap_or(0);
-            let (first, second) = (version(file_format::DriftVersion::A), version(file_format::DriftVersion::B));
-            numbers.insert(*value, (Rational::whole(first) + Rational::whole(second - first) * position).round() as i64);
+            let version = |letter: &str| {
+                self.written(name, &format!("{letter}_{value}"))
+                    .and_then(Data::as_whole)
+                    .unwrap_or(0)
+            };
+            let (first, second) = (
+                version(file_format::DriftVersion::A),
+                version(file_format::DriftVersion::B),
+            );
+            numbers.insert(
+                *value,
+                (Rational::whole(first) + Rational::whole(second - first) * position).round()
+                    as i64,
+            );
         }
         let spread = numbers[file_format::DriftValue::DEGREE_RANDOM];
         let random_degree = if spread != 0 {
@@ -199,9 +223,19 @@ impl DriftPlay {
 
     /// The scale or root a trigger overrides with, or None: B's with a chance of the position, else A's, and only with the
     /// override's chance.
-    fn overridden(&mut self, name: &str, value: &str, chance: i64, position: Rational) -> Option<String> {
-        let first = self.written(name, &format!("a_{value}")).map(Data::python_str);
-        let second = self.written(name, &format!("b_{value}")).map(Data::python_str);
+    fn overridden(
+        &mut self,
+        name: &str,
+        value: &str,
+        chance: i64,
+        position: Rational,
+    ) -> Option<String> {
+        let first = self
+            .written(name, &format!("a_{value}"))
+            .map(Data::python_str);
+        let second = self
+            .written(name, &format!("b_{value}"))
+            .map(Data::python_str);
         if first.is_none() && second.is_none() {
             return None;
         }

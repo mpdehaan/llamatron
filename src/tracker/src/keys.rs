@@ -35,7 +35,10 @@ impl KeyItem {
             label: binding.name.to_string(),
             what: binding.what.to_string(),
             wants_key: false,
-            shown: owner.in_legend.iter().any(|listed| std::ptr::eq(*listed, binding)),
+            shown: owner
+                .in_legend
+                .iter()
+                .any(|listed| std::ptr::eq(*listed, binding)),
         }
     }
 
@@ -115,8 +118,12 @@ pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
 
 /// A legend's keys with Up and Down and Left and Right shown as one entry of all four arrows where both do the same.
 pub fn arrows_joined(items: Vec<KeyItem>) -> Vec<KeyItem> {
-    let up_down = items.iter().position(|item| item.label == legends::KeyName::UP_DOWN);
-    let left_right = items.iter().position(|item| item.label == legends::KeyName::LEFT_RIGHT);
+    let up_down = items
+        .iter()
+        .position(|item| item.label == legends::KeyName::UP_DOWN);
+    let left_right = items
+        .iter()
+        .position(|item| item.label == legends::KeyName::LEFT_RIGHT);
     let (Some(up_down), Some(left_right)) = (up_down, left_right) else {
         return items;
     };

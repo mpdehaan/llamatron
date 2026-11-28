@@ -51,9 +51,19 @@ fn arguments() -> Arguments {
             wire::SEND => found.sending = true,
             wire::PORTS => found.listing = true,
             wire::PLAY => found.rendering = false,
-            "--block" => found.block = given.next().and_then(|value| value.parse().ok()).unwrap_or(DEFAULT_BLOCK),
+            "--block" => {
+                found.block = given
+                    .next()
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(DEFAULT_BLOCK)
+            }
             "--device" => found.device = given.next(),
-            "--rate" => found.rate = given.next().and_then(|value| value.parse().ok()).unwrap_or(DEFAULT_RATE),
+            "--rate" => {
+                found.rate = given
+                    .next()
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(DEFAULT_RATE)
+            }
             other => eprintln!("llamatron-backend: an argument it does not know: {other}"),
         }
     }
@@ -65,7 +75,10 @@ fn arguments() -> Arguments {
 fn start_logging() -> Option<flexi_logger::LoggerHandle> {
     let home = std::env::var_os("HOME")?;
     let folder = std::path::Path::new(&home).join(LOG_FOLDER);
-    let file = flexi_logger::FileSpec::default().directory(folder).basename(LOG_NAME).suppress_timestamp();
+    let file = flexi_logger::FileSpec::default()
+        .directory(folder)
+        .basename(LOG_NAME)
+        .suppress_timestamp();
     flexi_logger::Logger::try_with_str(wire::INFO)
         .ok()?
         .log_to_file(file)
@@ -84,7 +97,11 @@ fn main() {
     let logger = start_logging();
     panic::set_hook(Box::new(|information| log::error!("panic: {information}")));
     let found = arguments();
-    log::info!("started, version {}, process {}", env!("CARGO_PKG_VERSION"), std::process::id());
+    log::info!(
+        "started, version {}, process {}",
+        env!("CARGO_PKG_VERSION"),
+        std::process::id()
+    );
     daemon::watch_parent();
     let output = daemon::standard_output();
     let mut input = Piped(io::stdin().lock());
@@ -99,7 +116,12 @@ fn main() {
         } else if found.rendering {
             daemon::render(found.rate, output.clone(), &mut input)
         } else {
-            daemon::play(found.block, found.device.as_deref(), output.clone(), &mut input)
+            daemon::play(
+                found.block,
+                found.device.as_deref(),
+                output.clone(),
+                &mut input,
+            )
         }
     }))
     .unwrap_or_else(|_| {
@@ -107,7 +129,10 @@ fn main() {
             &output,
             &protocol::message(
                 protocol::FAILED,
-                vec![wire::PANIC.into(), "the daemon stopped on an internal error; its log says where".into()],
+                vec![
+                    wire::PANIC.into(),
+                    "the daemon stopped on an internal error; its log says where".into(),
+                ],
             ),
         );
         PANICKED

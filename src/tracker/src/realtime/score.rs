@@ -11,7 +11,9 @@
 use std::collections::HashMap;
 
 use crate::realtime::row_clock::RowClock;
-use crate::realtime::timeline::{clip_timeline, clock_of, row_length, ClipTag, Playing, Route, NOTE_OFF, NOTE_ON};
+use crate::realtime::timeline::{
+    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, NOTE_OFF, NOTE_ON,
+};
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
@@ -19,8 +21,12 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::defaults::{DEFAULT_FOLLOW_ACTION, DEFAULT_LAUNCH_TOGETHER};
-use llamatron_model::schema::generated::file_format::{ClipSlotSetting, FollowAction, SceneSetting, SetlistSetting};
+use llamatron_model::schema::generated::defaults::{
+    DEFAULT_FOLLOW_ACTION, DEFAULT_LAUNCH_TOGETHER,
+};
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, FollowAction, SceneSetting, SetlistSetting,
+};
 #[cfg(test)]
 use llamatron_names::spec;
 
@@ -68,10 +74,19 @@ impl Score {
         found.checked_sub(1).map(|place| moments[place].1)
     }
 
-    pub fn new(setlist: &Setlist, song: &Song, routes: &[(String, Route)], seed: Option<i64>) -> Rendered<Score> {
+    pub fn new(
+        setlist: &Setlist,
+        song: &Song,
+        routes: &[(String, Route)],
+        seed: Option<i64>,
+    ) -> Rendered<Score> {
         let realizer = SongRealizer::new(setlist, song, seed).looping_scenes_go_round();
         let grid = realizer.render()?;
-        let tracks: Vec<String> = song.get_track_names().into_iter().map(str::to_string).collect();
+        let tracks: Vec<String> = song
+            .get_track_names()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
         let mut score = Score {
             tracks: tracks.clone(),
             scene_seconds: Vec::new(),
@@ -109,11 +124,16 @@ impl Score {
                 let key = (index, track.clone());
                 score.events.insert(key.clone(), Vec::new());
                 let clip_slot = scene.get_clip_slot(track);
-                score.loops.insert(key.clone(), clip_slot.is_some() && realizer.loops_through(index, track));
+                score.loops.insert(
+                    key.clone(),
+                    clip_slot.is_some() && realizer.loops_through(index, track),
+                );
                 let Some(clip_slot) = clip_slot else {
                     // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                     // the export has it start.
-                    score.follow_actions.insert(key.clone(), FollowAction::WITH_SCENE.to_string());
+                    score
+                        .follow_actions
+                        .insert(key.clone(), FollowAction::WITH_SCENE.to_string());
                     score.repeats.insert(key, None);
                     continue;
                 };
@@ -122,7 +142,9 @@ impl Score {
                     .and_then(Data::as_str)
                     .map_or(default_action.clone(), str::to_string);
                 score.follow_actions.insert(key.clone(), action);
-                score.repeats.insert(key, (!clip_slot.loops()).then(|| clip_slot.get_repeat()));
+                score
+                    .repeats
+                    .insert(key, (!clip_slot.loops()).then(|| clip_slot.get_repeat()));
             }
             let mut scene_start = 0.0;
             for place in realizer.rows_of_scene(index) {
@@ -131,7 +153,8 @@ impl Score {
                 let row_seconds = clock.seconds_at_exact(row_length(row)?);
                 let row_place = score.rows[index].len();
                 for (time, places) in realizer.draw_moments(place)? {
-                    score.draw_lights[index].push((scene_start + clock.seconds_at_exact(time), places));
+                    score.draw_lights[index]
+                        .push((scene_start + clock.seconds_at_exact(time), places));
                 }
                 score.rows[index].push(ScoreRow {
                     start: scene_start,
@@ -139,13 +162,16 @@ impl Score {
                     clock: clock.clone(),
                 });
                 for column in &grid.columns {
-                    let Some((_, clip)) = row.clips.iter().find(|(name, _)| *name == column.name) else {
+                    let Some((_, clip)) = row.clips.iter().find(|(name, _)| *name == column.name)
+                    else {
                         continue;
                     };
-                    score
-                        .clip_seconds
-                        .insert((index, row_place, column.name.clone()), clock.seconds_at_exact(clip.total_length()?));
-                    let Some((_, route)) = routes.iter().find(|(name, _)| *name == column.name) else {
+                    score.clip_seconds.insert(
+                        (index, row_place, column.name.clone()),
+                        clock.seconds_at_exact(clip.total_length()?),
+                    );
+                    let Some((_, route)) = routes.iter().find(|(name, _)| *name == column.name)
+                    else {
                         continue;
                     };
                     if column.mute {
@@ -158,18 +184,25 @@ impl Score {
                     };
                     // Each row's events are put in time order within the row, and the rows follow one another, so that a
                     // clip's events are in time order across every repeat of its scene.
-                    let mut events = clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
+                    let mut events =
+                        clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
                     events.sort_by_key(|event| {
                         (
                             event.whole,
-                            if event.kind == NOTE_OFF || event.kind == crate::realtime::timeline::PROGRAM_CHANGE {
+                            if event.kind == NOTE_OFF
+                                || event.kind == crate::realtime::timeline::PROGRAM_CHANGE
+                            {
                                 0
                             } else {
                                 1
                             },
                         )
                     });
-                    score.events.entry((index, column.name.clone())).or_default().extend(events);
+                    score
+                        .events
+                        .entry((index, column.name.clone()))
+                        .or_default()
+                        .extend(events);
                 }
                 scene_start += row_seconds;
             }
@@ -221,7 +254,10 @@ impl Score {
 
     /// Whether a clip loops for as long as its scene lasts.
     pub fn loops(&self, scene: usize, track: &str) -> bool {
-        self.loops.get(&(scene, track.to_string())).copied().unwrap_or(false)
+        self.loops
+            .get(&(scene, track.to_string()))
+            .copied()
+            .unwrap_or(false)
     }
 
     /// When a clip's own repeats end, in seconds from its scene's start, on the scene's first play, or None for a looping
@@ -230,17 +266,28 @@ impl Score {
         if self.loops(scene, track) {
             return None;
         }
-        self.clip_seconds.get(&(scene, FIRST_ROW, track.to_string())).copied()
+        self.clip_seconds
+            .get(&(scene, FIRST_ROW, track.to_string()))
+            .copied()
     }
 
     /// A clip's events in time order, counted from its scene's start, tagged with play 0.
     pub fn clip_events(&self, scene: usize, track: &str) -> &[Playing] {
-        self.events.get(&(scene, track.to_string())).map_or(&[], Vec::as_slice)
+        self.events
+            .get(&(scene, track.to_string()))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// A clip's events played from a moment, start, tagged with tag, leaving out those before after and the note offs of
     /// notes that started before it, for a clip whose notes change while it plays.
-    pub fn events_from(&self, scene: usize, track: &str, start: f64, tag: &ClipTag, after: f64) -> Vec<Playing> {
+    pub fn events_from(
+        &self,
+        scene: usize,
+        track: &str,
+        start: f64,
+        tag: &ClipTag,
+        after: f64,
+    ) -> Vec<Playing> {
         let mut events = Vec::new();
         let mut started_before: Vec<(String, i64, i64)> = Vec::new();
         for event in self.clip_events(scene, track) {
@@ -269,7 +316,10 @@ impl Score {
     /// The scene's row playing at a moment counted from the scene's start, and its place among the scene's rows.
     pub fn row_at(&self, scene: usize, elapsed: f64) -> (usize, &ScoreRow) {
         let rows = &self.rows[scene];
-        let place = rows.iter().rposition(|row| row.start <= elapsed).unwrap_or(0);
+        let place = rows
+            .iter()
+            .rposition(|row| row.start <= elapsed)
+            .unwrap_or(0);
         (place, &rows[place])
     }
 
@@ -284,7 +334,12 @@ impl Score {
         if clip_seconds == 0.0 {
             return None;
         }
-        let pass_seconds = match self.repeats.get(&(scene, track.to_string())).copied().flatten() {
+        let pass_seconds = match self
+            .repeats
+            .get(&(scene, track.to_string()))
+            .copied()
+            .flatten()
+        {
             Some(repeat) if repeat != 0 => clip_seconds / repeat as f64,
             _ => clip_seconds,
         };
@@ -355,7 +410,11 @@ impl Score {
     /// How many of a clip's repeats are still to play at a moment counted from the scene's start, or None for a clip that
     /// loops or has none.
     pub fn repeats_left(&self, scene: usize, track: &str, elapsed: f64) -> Option<i64> {
-        let repeat = self.repeats.get(&(scene, track.to_string())).copied().flatten()?;
+        let repeat = self
+            .repeats
+            .get(&(scene, track.to_string()))
+            .copied()
+            .flatten()?;
         if self.rows[scene].is_empty() {
             return None;
         }
@@ -376,7 +435,8 @@ mod tests {
     /// Each step that draws lights the slot it took, from the step's time on, and nothing is lit before the first draw.
     #[test]
     fn draw_places_follow_each_step_that_draws() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_draw_stepping.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/one_draw_stepping.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let song = setlist.get_song(spec::SONG).expect("the song");
@@ -385,7 +445,11 @@ mod tests {
         // At 120 a minute a sixteenth lasts 0.125 s, so the middle of the third step is 0.3125 s in.
         let third_step_middle = 0.3125;
         let third_slot = 2;
-        let at = |seconds: f64| score.draw_places_at(0, seconds).and_then(|places| places[first_draw]);
+        let at = |seconds: f64| {
+            score
+                .draw_places_at(0, seconds)
+                .and_then(|places| places[first_draw])
+        };
         assert_eq!(at(third_step_middle), Some(third_slot));
         assert_eq!(score.draw_places_at(0, -1.0), None);
     }

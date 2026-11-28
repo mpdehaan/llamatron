@@ -22,9 +22,26 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
         _ => ChipVoice::Pulse,
     };
     let (tables, noise) = match voice {
-        ChipVoice::Pulse => (Some(tables::duty_tables(number(spec, spec::DUTY, DEFAULT_DUTY), rate)), None),
-        ChipVoice::Wave => (Some(tables::shape_tables(word(spec, spec::WAVE_SHAPE, spec::TRIANGLE), rate)), None),
-        ChipVoice::Noise => (None, Some(tables::shift_register_noise(word(spec, spec::NOISE, spec::LONG) == spec::SHORT))),
+        ChipVoice::Pulse => (
+            Some(tables::duty_tables(
+                number(spec, spec::DUTY, DEFAULT_DUTY),
+                rate,
+            )),
+            None,
+        ),
+        ChipVoice::Wave => (
+            Some(tables::shape_tables(
+                word(spec, spec::WAVE_SHAPE, spec::TRIANGLE),
+                rate,
+            )),
+            None,
+        ),
+        ChipVoice::Noise => (
+            None,
+            Some(tables::shift_register_noise(
+                word(spec, spec::NOISE, spec::LONG) == spec::SHORT,
+            )),
+        ),
     };
     OscillatorPart::Pocket {
         tables,
@@ -36,7 +53,13 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 }
 
 impl OscillatorPart {
-    pub(super) fn pocket_sample(&self, state: &mut OscillatorState, seconds: f64, moves: Moves, rate: f64) -> (f64, bool) {
+    pub(super) fn pocket_sample(
+        &self,
+        state: &mut OscillatorState,
+        seconds: f64,
+        moves: Moves,
+        rate: f64,
+    ) -> (f64, bool) {
         let OscillatorPart::Pocket {
             tables,
             noise,
@@ -53,7 +76,11 @@ impl OscillatorPart {
             let due = (seconds * SWEEP_TICKS / *sweep_pace as f64) as i64;
             while state.ticks < due {
                 let change = state.period >> sweep_step;
-                let period = if *sweep_up { state.period + change } else { state.period - change };
+                let period = if *sweep_up {
+                    state.period + change
+                } else {
+                    state.period - change
+                };
                 state.ticks += 1;
                 if period > LONGEST_PERIOD {
                     silent = true;
@@ -62,13 +89,16 @@ impl OscillatorPart {
                 state.period = period.max(0);
             }
         }
-        let unheld = CHIP_CLOCK / (PERIODS - state.period as f64) * OCTAVE.powf(moves.pitch / SEMITONES_AN_OCTAVE);
+        let unheld = CHIP_CLOCK / (PERIODS - state.period as f64)
+            * OCTAVE.powf(moves.pitch / SEMITONES_AN_OCTAVE);
         let frequency = unheld.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH));
         if let Some(noise) = noise {
             state.phases[0] += frequency * NOISE_STEPS_PER_CYCLE / rate;
             return (noise[state.phases[0] as usize % noise.len()] as f64, silent);
         }
-        let Some(tables) = tables else { return (0.0, silent) };
+        let Some(tables) = tables else {
+            return (0.0, silent);
+        };
         let position = state.phases[0];
         state.phases[0] = wrapped(position + frequency * TABLE_SIZE as f64 / rate);
         (read(&tables[state.band], position), silent)

@@ -15,7 +15,9 @@ use crate::objects::named::{plugin_table, Chain, GeneratorSettings, Groove, Name
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::schema::checking::{Context, InvalidValue};
-use crate::schema::generated::file_format::{InstrumentSetting, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES};
+use crate::schema::generated::file_format::{
+    InstrumentSetting, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+};
 use crate::schema::generated::plugins::PLUGINS;
 use crate::schema::generated::settings::{INSTRUMENT, SETLIST};
 use crate::values::generated::lists::FACTORY_GROOVE_NAMES;
@@ -35,11 +37,17 @@ pub struct Instrument {
 impl Instrument {
     pub fn from_data(data: &Data) -> Result<Instrument, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(named(errors::ERR_INSTRUMENT_EXPECTED_SETTINGS, &[(spec::DATA, data.into())])));
+            return Err(InvalidValue::new(named(
+                errors::ERR_INSTRUMENT_EXPECTED_SETTINGS,
+                &[(spec::DATA, data.into())],
+            )));
         }
         let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
         let settings = Holder::read(INSTRUMENT, &data, None, &[InstrumentSetting::PREVIEW])?;
-        let preview = match data.get(InstrumentSetting::PREVIEW).filter(|preview| !preview.is_null()) {
+        let preview = match data
+            .get(InstrumentSetting::PREVIEW)
+            .filter(|preview| !preview.is_null())
+        {
             Some(preview) => Some(Pattern::from_data(preview)?),
             None => None,
         };
@@ -68,7 +76,8 @@ impl Instrument {
     pub fn make_preview(&mut self, drum: bool) {
         if self.preview.is_none() {
             let data = crate::objects::instrument_previews::starting_preview(drum);
-            self.preview = Some(Pattern::from_data(&data).expect("a starting preview is a pattern"));
+            self.preview =
+                Some(Pattern::from_data(&data).expect("a starting preview is a pattern"));
         }
     }
 
@@ -122,11 +131,17 @@ pub struct NamedItems {
 
 impl NamedItems {
     fn has(&self, name: &str) -> bool {
-        self.items.as_ref().is_some_and(|items| items.iter().any(|(found, _)| found == name))
+        self.items
+            .as_ref()
+            .is_some_and(|items| items.iter().any(|(found, _)| found == name))
     }
 
     fn get(&self, name: &str) -> Option<&Item> {
-        self.items.as_ref()?.iter().find(|(found, _)| found == name).map(|(_, item)| item)
+        self.items
+            .as_ref()?
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, item)| item)
     }
 }
 
@@ -140,17 +155,29 @@ pub struct Setlist {
 pub fn setlist_sections() -> Vec<&'static str> {
     let mut sections = vec![Section::SCALES, Section::PATTERNS];
     sections.extend(PLUGINS.iter().map(|plugin| plugin.section));
-    sections.extend([Section::CHAINS, Section::GROOVES, Section::INSTRUMENTS, Section::SONGS]);
+    sections.extend([
+        Section::CHAINS,
+        Section::GROOVES,
+        Section::INSTRUMENTS,
+        Section::SONGS,
+    ]);
     sections
 }
 
 fn plugin_of_section(section: &str) -> Option<&'static str> {
-    PLUGINS.iter().find(|plugin| plugin.section == section).map(|plugin| plugin.name)
+    PLUGINS
+        .iter()
+        .find(|plugin| plugin.section == section)
+        .map(|plugin| plugin.name)
 }
 
 /// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.
 fn sensible_hidden_visualizers(value: Option<Data>) -> Option<Data> {
-    let names = value.as_ref().and_then(Data::as_list).unwrap_or(&[]).to_vec();
+    let names = value
+        .as_ref()
+        .and_then(Data::as_list)
+        .unwrap_or(&[])
+        .to_vec();
     let kept: Vec<Data> = VISUALIZER_NAMES
         .iter()
         .map(|name| Data::text(name))
@@ -161,11 +188,18 @@ fn sensible_hidden_visualizers(value: Option<Data>) -> Option<Data> {
 
 /// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
 fn sensible_generator_order(value: Option<Data>) -> Option<Data> {
-    let entries = value.as_ref().and_then(Data::as_list).unwrap_or(&[]).to_vec();
+    let entries = value
+        .as_ref()
+        .and_then(Data::as_list)
+        .unwrap_or(&[])
+        .to_vec();
     let kept: Vec<Data> = entries
         .into_iter()
         .filter(|entry| match entry.as_map() {
-            Some([(Data::Text(kind), Data::Text(_))]) => kind == file_format::FileLayout::CHAIN || PLUGINS.iter().any(|plugin| plugin.name == kind),
+            Some([(Data::Text(kind), Data::Text(_))]) => {
+                kind == file_format::FileLayout::CHAIN
+                    || PLUGINS.iter().any(|plugin| plugin.name == kind)
+            }
             _ => false,
         })
         .collect();
@@ -176,14 +210,16 @@ impl Setlist {
     /// The set a file's text holds, read as the Python reads it: loaded, migrated, laid out as the objects read it, and every
     /// part checked in the order the file is read.
     pub fn read_text(text: &str) -> Result<Setlist, SongFileError> {
-        let data = crate::file::data::load(text).map_err(|problem| SongFileError::plain(problem.0))?;
+        let data =
+            crate::file::data::load(text).map_err(|problem| SongFileError::plain(problem.0))?;
         Setlist::read_data(data)
     }
 
     /// A set from data laid out as a set file is, as a file's text reads to: migrated, then laid out as the objects are.
     pub fn read_data(data: Data) -> Result<Setlist, SongFileError> {
         let (moved, _) = migrated(data);
-        let laid_out = as_object_layout(&moved).map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
+        let laid_out = as_object_layout(&moved)
+            .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
         Setlist::from_data(&laid_out)
     }
 
@@ -191,9 +227,11 @@ impl Setlist {
     /// and the corrections made: none where the file reads as it is. A problem with no allowed value near it still refuses
     /// the file. The file itself is not changed.
     pub fn read_text_corrected(text: &str) -> Result<ReadSet, SongFileError> {
-        let data = crate::file::data::load(text).map_err(|problem| SongFileError::plain(problem.0))?;
+        let data =
+            crate::file::data::load(text).map_err(|problem| SongFileError::plain(problem.0))?;
         let (moved, conversion) = migrated(data);
-        let laid_out = as_object_layout(&moved).map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
+        let laid_out = as_object_layout(&moved)
+            .map_err(|problem| SongFileError::at(&problem.section, problem.problem))?;
         let refusal = match Setlist::from_data(&laid_out) {
             Ok(setlist) => {
                 return Ok(ReadSet {
@@ -217,15 +255,23 @@ impl Setlist {
     }
 
     pub fn from_data(data: &Data) -> Result<Setlist, SongFileError> {
-        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
+        let data = if data.is_null() {
+            Data::Map(Vec::new())
+        } else {
+            data.clone()
+        };
         if !matches!(data, Data::Map(_)) {
             return Err(SongFileError::plain(errors::ERR_NOT_A_SETLIST.to_string()));
         }
         let sections = setlist_sections();
         let data = passed_over(&data, &|name| {
-            in_table(SETLIST, name) || sections.contains(&name) || name == OPEN_GENERATOR_TYPES || name == GENERATORS_WITHOUT_PLUGIN
+            in_table(SETLIST, name)
+                || sections.contains(&name)
+                || name == OPEN_GENERATOR_TYPES
+                || name == GENERATORS_WITHOUT_PLUGIN
         });
-        let mut settings = Holder::read(SETLIST, &data, None, &[]).map_err(|problem| SongFileError::plain(problem.message))?;
+        let mut settings = Holder::read(SETLIST, &data, None, &[])
+            .map_err(|problem| SongFileError::plain(problem.message))?;
         settings.put(
             SetlistSetting::VISUALIZER,
             sensible_visualizer(settings.get(SetlistSetting::VISUALIZER).cloned()),
@@ -240,20 +286,30 @@ impl Setlist {
         );
         let mut setlist = Setlist {
             settings,
-            sections: sections.iter().map(|section| NamedItems { section, items: None }).collect(),
+            sections: sections
+                .iter()
+                .map(|section| NamedItems {
+                    section,
+                    items: None,
+                })
+                .collect(),
         };
         for place in 0..sections.len() {
             let section = sections[place];
-            let Some(held) = data.get(section) else { continue };
+            let Some(held) = data.get(section) else {
+                continue;
+            };
             if section == Section::GROOVES {
-                checked_groove_names(held).map_err(|(name, problem)| SongFileError::at(&setlist.place(section, &name), problem))?;
+                checked_groove_names(held).map_err(|(name, problem)| {
+                    SongFileError::at(&setlist.place(section, &name), problem)
+                })?;
             }
             let mut items = Vec::new();
             for (name, item) in held.as_map().unwrap_or(&[]) {
                 let name = name.python_str();
-                let read = setlist
-                    .read_item(section, item)
-                    .map_err(|problem| SongFileError::at(&setlist.place(section, &name), problem))?;
+                let read = setlist.read_item(section, item).map_err(|problem| {
+                    SongFileError::at(&setlist.place(section, &name), problem)
+                })?;
                 items.push((name, read));
             }
             setlist.sections[place].items = Some(items);
@@ -274,7 +330,9 @@ impl Setlist {
             Section::INSTRUMENTS => Item::Instrument(Instrument::from_data(data)?),
             Section::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
-                let table = plugin_of_section(other).and_then(plugin_table).unwrap_or(&[]);
+                let table = plugin_of_section(other)
+                    .and_then(plugin_table)
+                    .unwrap_or(&[]);
                 Item::Generator(GeneratorSettings::from_data(table, data)?)
             }
         })
@@ -290,7 +348,9 @@ impl Setlist {
 
     /// A section's items by name, in order; none for a section the file left out.
     pub fn items(&self, section: &str) -> &[(String, Item)] {
-        self.section(section).and_then(|items| items.items.as_deref()).unwrap_or(&[])
+        self.section(section)
+            .and_then(|items| items.items.as_deref())
+            .unwrap_or(&[])
     }
 
     pub fn get_item(&self, section: &str, name: &str) -> Option<&Item> {
@@ -312,14 +372,27 @@ impl Setlist {
     }
 
     pub fn get_item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
-        let held = self.sections.iter_mut().find(|held| held.section == section)?;
-        held.items.as_mut()?.iter_mut().find(|(found, _)| found == name).map(|(_, item)| item)
+        let held = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section)?;
+        held.items
+            .as_mut()?
+            .iter_mut()
+            .find(|(found, _)| found == name)
+            .map(|(_, item)| item)
     }
 
     /// Add an item at the end of its section, which the set then holds even where its file left the section out.
     pub fn add_item(&mut self, section: &str, name: &str, item: Item) {
-        if let Some(held) = self.sections.iter_mut().find(|held| held.section == section) {
-            held.items.get_or_insert_with(Vec::new).push((name.to_string(), item));
+        if let Some(held) = self
+            .sections
+            .iter_mut()
+            .find(|held| held.section == section)
+        {
+            held.items
+                .get_or_insert_with(Vec::new)
+                .push((name.to_string(), item));
         }
     }
 
@@ -335,7 +408,12 @@ impl Setlist {
             if let Some(items) = &section.items {
                 pairs.push((
                     Data::text(section.section),
-                    Data::Map(items.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect()),
+                    Data::Map(
+                        items
+                            .iter()
+                            .map(|(name, item)| (Data::text(name), item.to_data()))
+                            .collect(),
+                    ),
                 ));
             }
         }
@@ -351,7 +429,10 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
             let names = crate::schema::checking::listed(FACTORY_GROOVE_NAMES);
             let problem = named(
                 errors::ERR_FACTORY_GROOVE_NAME,
-                &[(fill::NAME, name.as_str().into()), (fill::NAMES, names.into())],
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::NAMES, names.into()),
+                ],
             );
             return Err((name, InvalidValue::new(problem)));
         }
@@ -368,10 +449,12 @@ pub struct ReadSet {
 
 impl Context for Setlist {
     fn has_scale(&self, name: &str) -> bool {
-        self.section(Section::SCALES).is_some_and(|items| items.has(name))
+        self.section(Section::SCALES)
+            .is_some_and(|items| items.has(name))
     }
     fn has_pattern(&self, name: &str) -> bool {
-        self.section(Section::PATTERNS).is_some_and(|items| items.has(name))
+        self.section(Section::PATTERNS)
+            .is_some_and(|items| items.has(name))
     }
     fn is_drum_pattern(&self, name: &str) -> bool {
         matches!(self.get_item(Section::PATTERNS, name), Some(Item::Pattern(pattern)) if pattern.is_drum())
@@ -380,10 +463,14 @@ impl Context for Setlist {
         false
     }
     fn has_instrument(&self, name: &str) -> bool {
-        self.section(Section::INSTRUMENTS).is_some_and(|items| items.has(name))
+        self.section(Section::INSTRUMENTS)
+            .is_some_and(|items| items.has(name))
     }
     fn has_groove(&self, name: &str) -> bool {
-        FACTORY_GROOVE_NAMES.contains(&name) || self.section(Section::GROOVES).is_some_and(|items| items.has(name))
+        FACTORY_GROOVE_NAMES.contains(&name)
+            || self
+                .section(Section::GROOVES)
+                .is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {
         PLUGINS

@@ -49,7 +49,9 @@ impl ArrangePage {
         } else if item.is(&Keys::ADD_CLIP) {
             self.add_clip(app);
         } else if item.is(&Keys::BLANK_PATTERN) {
-            let Some(track) = self.cursor_track(app) else { return true };
+            let Some(track) = self.cursor_track(app) else {
+                return true;
+            };
             let row = self.row.get().max(0) as usize;
             let crumbs = self.crumbs(app);
             blank_pattern(app, row, &track, crumbs);
@@ -58,13 +60,19 @@ impl ArrangePage {
         } else if item.is(&Keys::DELETE_CLIP) {
             self.delete_clip(app);
         } else if item.is(&Keys::FRACTURE) {
-            let dialog = ConfirmDialog::new(messages::MSG_FRACTURE_TITLE, Vec::new(), false, false).then(Box::new(|app: &mut App, _: &Answer| {
-                match app.document.fracture() {
-                    Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
-                    Ok(copies) => app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())])),
-                    Err(problem) => app.refuse(&problem),
-                }
-            }));
+            let dialog = ConfirmDialog::new(messages::MSG_FRACTURE_TITLE, Vec::new(), false, false)
+                .then(Box::new(|app: &mut App, _: &Answer| {
+                    match app.document.fracture() {
+                        Ok(copies) if copies.is_empty() => {
+                            app.say(messages::MSG_NOTHING_TO_FRACTURE)
+                        }
+                        Ok(copies) => app.say(&named(
+                            messages::MSG_FRACTURED,
+                            &[(fill::COUNT, copies.len().into())],
+                        )),
+                        Err(problem) => app.refuse(&problem),
+                    }
+                }));
             app.show_page(Box::new(dialog));
         } else {
             return false;
@@ -74,7 +82,9 @@ impl ArrangePage {
 
     /// Put the cursor where a dialog's answer said, as cursor_row wrote it.
     pub(super) fn put_cursor_at(&self, row: &str) {
-        let Some((scene, column)) = row.split_once(':') else { return };
+        let Some((scene, column)) = row.split_once(':') else {
+            return;
+        };
         if let (Ok(scene), Ok(column)) = (scene.parse(), column.parse()) {
             self.row.set(scene);
             self.column.set(column);
@@ -82,7 +92,10 @@ impl ArrangePage {
     }
 
     /// Make an edit of the set, refusing with why where it could not be made, and say whether it was made.
-    fn edited(app: &mut App, edit: impl FnOnce(&mut crate::document::Document) -> Result<(), String>) -> bool {
+    fn edited(
+        app: &mut App,
+        edit: impl FnOnce(&mut crate::document::Document) -> Result<(), String>,
+    ) -> bool {
         match edit(&mut app.document) {
             Ok(()) => true,
             Err(problem) => {
@@ -99,7 +112,12 @@ impl ArrangePage {
             .song()
             .scenes()
             .iter()
-            .filter_map(|scene| scene.get_written(file_format::FileLayout::NAME).and_then(Data::as_str).map(str::to_string))
+            .filter_map(|scene| {
+                scene
+                    .get_written(file_format::FileLayout::NAME)
+                    .and_then(Data::as_str)
+                    .map(str::to_string)
+            })
             .collect();
         new_name(names::MSG_NEW_SCENE_WORD, &taken)
     }
@@ -130,14 +148,26 @@ impl ArrangePage {
         let (drum, place) = match (self.plus_here(app), self.cursor_track(app)) {
             (Some(drum), _) => (drum, None),
             (None, Some(track)) => {
-                let after = app.document.song().tracks().iter().position(|(name, _)| *name == track).map(|at| at + 1);
+                let after = app
+                    .document
+                    .song()
+                    .tracks()
+                    .iter()
+                    .position(|(name, _)| *name == track)
+                    .map(|at| at + 1);
                 (Self::is_drum_track(app, &track), after)
             }
             (None, None) => return,
         };
         let name = Self::new_track_name(app, drum);
-        let instrument = crate::track_instrument::for_new_track(&app.preferences, app.fluidsynth_installed, drum);
-        let added = app.document.add_track_with_instrument(&name, place, drum, instrument);
+        let instrument = crate::track_instrument::for_new_track(
+            &app.preferences,
+            app.fluidsynth_installed,
+            drum,
+        );
+        let added = app
+            .document
+            .add_track_with_instrument(&name, place, drum, instrument);
         if let Err(problem) = added {
             app.refuse(&problem);
             return;
@@ -153,7 +183,10 @@ impl ArrangePage {
     fn copy_scene(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
         let name = super::scene_name(&app.document.song().scenes()[row], row);
-        let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
+        let title = named(
+            messages::MSG_COPY_SCENE_TITLE,
+            &[(fill::NAME, name.as_str().into())],
+        );
         let column = self.column.get();
         ask_how_patterns_copy(
             app,
@@ -179,7 +212,10 @@ impl ArrangePage {
     fn delete_scene(&self, app: &mut App) {
         if Self::scene_count(app) <= 1 {
             let lines = vec![errors::ERR_LAST_SCENE_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_DELETE_TITLE,
+                lines,
+            )));
             return;
         }
         let row = self.row.get().max(0) as usize;
@@ -188,7 +224,10 @@ impl ArrangePage {
         // A scene with clips is never deleted from under the song playing it.
         if count > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_SCENE_PLAYING_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_DELETE_TITLE,
+                lines,
+            )));
             return;
         }
         let question = named(
@@ -197,21 +236,31 @@ impl ArrangePage {
         );
         let mut lines = Vec::new();
         if count > 0 {
-            lines.push(named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, count.into())]));
+            lines.push(named(
+                messages::MSG_ALSO_DELETES_CLIPS,
+                &[(fill::COUNT, count.into())],
+            ));
         }
         confirm_delete(
             app,
             &question,
             lines,
-            Box::new(move |app: &mut App| ArrangePage::edited(app, |document| document.remove_scene(row))),
+            Box::new(move |app: &mut App| {
+                ArrangePage::edited(app, |document| document.remove_scene(row))
+            }),
         );
     }
 
     /// Ask whether a copy of the cursor's track shares its patterns or gets copies of them, then put the copy to its right
     /// with its clips and move onto it.
     fn copy_track(&self, app: &mut App) {
-        let Some(name) = self.cursor_track(app) else { return };
-        let title = named(messages::MSG_COPY_TRACK_TITLE, &[(fill::NAME, name.as_str().into())]);
+        let Some(name) = self.cursor_track(app) else {
+            return;
+        };
+        let title = named(
+            messages::MSG_COPY_TRACK_TITLE,
+            &[(fill::NAME, name.as_str().into())],
+        );
         let (row, column) = (self.row.get(), self.column.get());
         ask_how_patterns_copy(
             app,
@@ -245,48 +294,84 @@ impl ArrangePage {
     /// Delete the cursor's track after asking, saying how many clips go with it and how many clips grabbing from it stop;
     /// never the last main track or the last drum track.
     fn delete_track(&self, app: &mut App) {
-        let Some(name) = self.cursor_track(app) else { return };
+        let Some(name) = self.cursor_track(app) else {
+            return;
+        };
         // A song keeps a main track and a drum track, so that each kind always has a track to insert after.
         let drum = Self::is_drum_track(app, &name);
-        if Self::tracks(app).iter().filter(|track| Self::is_drum_track(app, track) == drum).count() <= 1 {
+        if Self::tracks(app)
+            .iter()
+            .filter(|track| Self::is_drum_track(app, track) == drum)
+            .count()
+            <= 1
+        {
             let lines = vec![errors::ERR_LAST_TRACK_OF_KIND_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_DELETE_TITLE,
+                lines,
+            )));
             return;
         }
         let song = app.document.song();
-        let clips = song.scenes().iter().filter(|scene| scene.get_clip_slot(&name).is_some()).count();
+        let clips = song
+            .scenes()
+            .iter()
+            .filter(|scene| scene.get_clip_slot(&name).is_some())
+            .count();
         // A track with clips is never deleted from under the song playing it.
         if clips > 0 && app.transport.is_playing() {
             let lines = vec![errors::ERR_TRACK_PLAYING_SHOWN.to_string()];
-            app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_CANT_DELETE_TITLE,
+                lines,
+            )));
             return;
         }
         let grabbing = song
             .scenes()
             .iter()
             .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| clip.get_written(ClipSlotSetting::GRAB_TRACK).and_then(Data::as_str) == Some(name.as_str()))
+            .filter(|(_, clip)| {
+                clip.get_written(ClipSlotSetting::GRAB_TRACK)
+                    .and_then(Data::as_str)
+                    == Some(name.as_str())
+            })
             .count();
-        let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.as_str().into())]);
+        let question = named(
+            messages::MSG_DELETE_TRACK_QUESTION,
+            &[(fill::NAME, name.as_str().into())],
+        );
         let mut lines = Vec::new();
         if clips > 0 {
-            lines.push(named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, clips.into())]));
+            lines.push(named(
+                messages::MSG_ALSO_DELETES_CLIPS,
+                &[(fill::COUNT, clips.into())],
+            ));
         }
         if grabbing > 0 {
-            lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
+            lines.push(named(
+                messages::MSG_GRABBERS_STOP,
+                &[(fill::COUNT, grabbing.into())],
+            ));
         }
         confirm_delete(
             app,
             &question,
             lines,
-            Box::new(move |app: &mut App| ArrangePage::edited(app, |document| document.delete_named(Section::TRACKS, &name))),
+            Box::new(move |app: &mut App| {
+                ArrangePage::edited(app, |document| {
+                    document.delete_named(Section::TRACKS, &name)
+                })
+            }),
         );
     }
 
     /// Ask what the empty cell's clip plays: a new blank pattern first, or one of the set's patterns.
     fn add_clip(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
-        let Some(track) = self.cursor_track(app) else { return };
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
         // A clip holds only a pattern of its track's kind.
         let drum = Self::is_drum_track(app, &track);
         let patterns = sorted_names(
@@ -301,9 +386,15 @@ impl ArrangePage {
         let mut options = vec![messages::MSG_NEW_PATTERN_CHOICE.to_string()];
         options.extend(patterns.iter().cloned());
         let crumbs = self.crumbs(app);
-        let mut dialog = ChoiceDialog::new(messages::MSG_PATTERN_FOR_CLIP_TITLE, options, NEW_PATTERN_PLACE);
+        let mut dialog = ChoiceDialog::new(
+            messages::MSG_PATTERN_FOR_CLIP_TITLE,
+            options,
+            NEW_PATTERN_PLACE,
+        );
         dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else { return };
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
             if *place == NEW_PATTERN_PLACE {
                 blank_pattern(app, row, &track, crumbs.clone());
                 return;
@@ -319,10 +410,17 @@ impl ArrangePage {
     fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
         let row = self.row.get().max(0) as usize;
-        let Some(track) = self.cursor_track(app) else { return };
-        let copied_drum = app.document.get_setlist().get_item(Section::PATTERNS, &copied.get_pattern_name());
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let copied_drum = app
+            .document
+            .get_setlist()
+            .get_item(Section::PATTERNS, &copied.get_pattern_name());
         let fits = match copied_drum {
-            Some(llamatron_model::objects::setlist::Item::Pattern(pattern)) => pattern.is_drum() == Self::is_drum_track(app, &track),
+            Some(llamatron_model::objects::setlist::Item::Pattern(pattern)) => {
+                pattern.is_drum() == Self::is_drum_track(app, &track)
+            }
             _ => true,
         };
         if !fits {
@@ -330,14 +428,23 @@ impl ArrangePage {
             return;
         }
         let mut clip = copied.clone();
-        let grab = clip.get_written(ClipSlotSetting::GRAB_TRACK).and_then(Data::as_str).map(str::to_string);
-        let dropped = grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
+        let grab = clip
+            .get_written(ClipSlotSetting::GRAB_TRACK)
+            .and_then(Data::as_str)
+            .map(str::to_string);
+        let dropped =
+            grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
             clip.set_written(ClipSlotSetting::GRAB_TRACK, None);
         }
-        if Self::edited(app, |document| document.put_clip(row, &track, &clip.to_data())) {
+        if Self::edited(app, |document| {
+            document.put_clip(row, &track, &clip.to_data())
+        }) {
             if let Some(other) = dropped {
-                app.say(&named(messages::MSG_PASTED_WITHOUT_GRAB, &[(fill::TRACK, other.as_str().into())]));
+                app.say(&named(
+                    messages::MSG_PASTED_WITHOUT_GRAB,
+                    &[(fill::TRACK, other.as_str().into())],
+                ));
             }
         }
     }
@@ -345,13 +452,20 @@ impl ArrangePage {
     /// Delete the cursor's clip after asking.
     fn delete_clip(&self, app: &mut App) {
         let row = self.row.get().max(0) as usize;
-        let Some(track) = self.cursor_track(app) else { return };
-        let question = named(messages::MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, track.as_str().into())]);
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let question = named(
+            messages::MSG_DELETE_CLIP_QUESTION,
+            &[(fill::TRACK, track.as_str().into())],
+        );
         confirm_delete(
             app,
             &question,
             Vec::new(),
-            Box::new(move |app: &mut App| ArrangePage::edited(app, |document| document.remove_clip(row, &track))),
+            Box::new(move |app: &mut App| {
+                ArrangePage::edited(app, |document| document.remove_clip(row, &track))
+            }),
         );
     }
 }
@@ -361,7 +475,10 @@ type PatternsChosen = dyn Fn(&mut App, bool);
 
 /// Ask whether a copy shares the patterns its clips play or gets copies of them, and hand on whether it gets copies.
 fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsChosen>) {
-    let options = labels::MSG_COPY_PATTERNS_CHOICES.iter().map(|choice| choice.to_string()).collect();
+    let options = labels::MSG_COPY_PATTERNS_CHOICES
+        .iter()
+        .map(|choice| choice.to_string())
+        .collect();
     let mut dialog = ChoiceDialog::new(title, options, 0);
     dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
         if let Answer::Chosen(place) = answer {
@@ -373,10 +490,17 @@ fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsChosen>) 
 
 /// Ask whether to delete something, the question as the title in red and what else goes with it under it, and delete it on
 /// YES alone.
-fn confirm_delete(app: &mut App, question: &str, lines: Vec<String>, then: Box<dyn Fn(&mut App) -> bool>) {
-    let dialog = ConfirmDialog::new(question, lines, false, true).then(Box::new(move |app: &mut App, _: &Answer| {
-        then(app);
-    }));
+fn confirm_delete(
+    app: &mut App,
+    question: &str,
+    lines: Vec<String>,
+    then: Box<dyn Fn(&mut App) -> bool>,
+) {
+    let dialog = ConfirmDialog::new(question, lines, false, true).then(Box::new(
+        move |app: &mut App, _: &Answer| {
+            then(app);
+        },
+    ));
     app.show_page(Box::new(dialog));
 }
 
@@ -385,7 +509,8 @@ fn confirm_delete(app: &mut App, question: &str, lines: Vec<String>, then: Box<d
 /// How many steps a new blank pattern has: a bar of the song at the set's step size, or 16 where a bar is no whole number
 /// of steps.
 pub fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.document.song().get_time_signature().bar_length() / app.document.get_setlist().get_step_size();
+    let bar = app.document.song().get_time_signature().bar_length()
+        / app.document.get_setlist().get_step_size();
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {
@@ -398,10 +523,18 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     let song = app.document.song();
     let drum = song.get_track(track).is_some_and(|held| held.is_drum());
     let steps = new_pattern_steps(app);
-    if !ArrangePage::edited(app, |document| document.add_blank_pattern(&name, steps, Some(track), drum, None)) {
+    if !ArrangePage::edited(app, |document| {
+        document.add_blank_pattern(&name, steps, Some(track), drum, None)
+    }) {
         return;
     }
-    if !ArrangePage::edited(app, |document| document.put_clip(row, track, &llamatron_model::objects::edits::new_clip(&name))) {
+    if !ArrangePage::edited(app, |document| {
+        document.put_clip(
+            row,
+            track,
+            &llamatron_model::objects::edits::new_clip(&name),
+        )
+    }) {
         return;
     }
     if !drum {
@@ -413,11 +546,18 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
         if let Some(length) = length {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
-                if let Some(llamatron_model::objects::setlist::Item::Pattern(held)) = setlist.get_item_mut(Section::PATTERNS, &pattern) {
-                    held.set_written(file_format::PatternSetting::SCALE_LENGTH, Some(Data::Whole(length as i128)));
+                if let Some(llamatron_model::objects::setlist::Item::Pattern(held)) =
+                    setlist.get_item_mut(Section::PATTERNS, &pattern)
+                {
+                    held.set_written(
+                        file_format::PatternSetting::SCALE_LENGTH,
+                        Some(Data::Whole(length as i128)),
+                    );
                 }
             });
         }
     }
-    app.show_page(crate::screens::pattern::open_clip_pattern(&name, crumbs, track));
+    app.show_page(crate::screens::pattern::open_clip_pattern(
+        &name, crumbs, track,
+    ));
 }

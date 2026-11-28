@@ -96,7 +96,11 @@ impl Ord for Pending {
     // Reversed, so that the heap's top is the next event to send.
     fn cmp(&self, other: &Self) -> Ordering {
         let (mine, theirs) = (self.key(), other.key());
-        theirs.0.total_cmp(&mine.0).then(theirs.1.cmp(&mine.1)).then(theirs.2.cmp(&mine.2))
+        theirs
+            .0
+            .total_cmp(&mine.0)
+            .then(theirs.1.cmp(&mine.1))
+            .then(theirs.2.cmp(&mine.2))
     }
 }
 
@@ -185,22 +189,33 @@ impl SenderEngine {
             self.send_until(now);
             return;
         }
-        if self.handed.first().is_some_and(|handed| handed.event.seconds < now - GUARD_SECONDS) {
+        if self
+            .handed
+            .first()
+            .is_some_and(|handed| handed.event.seconds < now - GUARD_SECONDS)
+        {
             self.let_go_before(now);
         }
         self.send_until(now + HORIZON_SECONDS);
     }
 
     fn send_until(&mut self, seconds: f64) {
-        while self.pending.peek().is_some_and(|pending| pending.event.seconds <= seconds) {
-            let Some(pending) = self.pending.pop() else { break };
+        while self
+            .pending
+            .peek()
+            .is_some_and(|pending| pending.event.seconds <= seconds)
+        {
+            let Some(pending) = self.pending.pop() else {
+                break;
+            };
             self.send(pending.event);
         }
     }
 
     /// Forget a tag's queued events from a time on, leaving what sounds alone.
     pub fn forget(&mut self, tag: u32, after: f64) {
-        self.pending.retain(|pending| !(pending.event.tag == tag && pending.event.seconds >= after));
+        self.pending
+            .retain(|pending| !(pending.event.tag == tag && pending.event.seconds >= after));
         if self.scheduled {
             self.take_back(|event| event.tag == tag && event.seconds >= after);
         }
@@ -212,7 +227,12 @@ impl SenderEngine {
             self.take_back(|event| event.tag == tag);
         }
         self.pending.retain(|pending| pending.event.tag != tag);
-        let keys: Vec<(usize, u8, u8)> = self.sounding.iter().filter(|(_, sounding)| **sounding == tag).map(|(key, _)| *key).collect();
+        let keys: Vec<(usize, u8, u8)> = self
+            .sounding
+            .iter()
+            .filter(|(_, sounding)| **sounding == tag)
+            .map(|(key, _)| *key)
+            .collect();
         for key in keys {
             self.note_off(key);
         }
@@ -229,7 +249,11 @@ impl SenderEngine {
                 .filter(|handed| handed.event.seconds <= now)
                 .map(|handed| (handed.event.port, handed.event.channel))
                 .collect();
-            self.channels_used = self.heard_channels.union(&handed_channels).copied().collect();
+            self.channels_used = self
+                .heard_channels
+                .union(&handed_channels)
+                .copied()
+                .collect();
             self.take_back(|_| true);
             self.heard_channels.clear();
         }
@@ -264,7 +288,10 @@ impl SenderEngine {
             let later: Vec<Sent> = self
                 .handed
                 .iter()
-                .filter(|handed| handed.event.seconds > now && channels.contains(&(handed.event.port, handed.event.channel)))
+                .filter(|handed| {
+                    handed.event.seconds > now
+                        && channels.contains(&(handed.event.port, handed.event.channel))
+                })
                 .map(|handed| handed.event)
                 .collect();
             for event in later {
@@ -323,7 +350,8 @@ impl SenderEngine {
             if handed.event.seconds >= now - GUARD_SECONDS {
                 kept.push(handed);
             } else {
-                self.heard_channels.insert((handed.event.port, handed.event.channel));
+                self.heard_channels
+                    .insert((handed.event.port, handed.event.channel));
             }
         }
         self.handed = kept;
@@ -334,7 +362,10 @@ impl SenderEngine {
     fn take_back(&mut self, drops: impl Fn(&Sent) -> bool) {
         let now = self.elapsed();
         self.let_go_before(now);
-        let (dropped, kept): (Vec<Handed>, Vec<Handed>) = self.handed.drain(..).partition(|handed| drops(&handed.event));
+        let (dropped, kept): (Vec<Handed>, Vec<Handed>) = self
+            .handed
+            .drain(..)
+            .partition(|handed| drops(&handed.event));
         self.handed = kept;
         if dropped.is_empty() {
             return;
@@ -346,7 +377,9 @@ impl SenderEngine {
         let started = self.started.unwrap_or(0.0);
         for handed in &self.handed {
             let event = handed.event;
-            if ports.contains(&event.port) && (event.seconds > now + GUARD_SECONDS || event.kind == NOTE_OFF) {
+            if ports.contains(&event.port)
+                && (event.seconds > now + GUARD_SECONDS || event.kind == NOTE_OFF)
+            {
                 self.outputs[event.port].send_at(&event.data(), started + event.seconds);
             }
         }
@@ -363,11 +396,14 @@ impl SenderEngine {
         // A forgotten note on that still counts as sounding, or a forgotten note off whose note no longer does and whose moment
         // is surely still to come, gives the note back the tag it had before.
         let started_it = event.kind == NOTE_ON && self.sounding.get(&key) == Some(&event.tag);
-        let ended_it = event.kind == NOTE_OFF && !self.sounding.contains_key(&key) && event.seconds > now + GUARD_SECONDS;
+        let ended_it = event.kind == NOTE_OFF
+            && !self.sounding.contains_key(&key)
+            && event.seconds > now + GUARD_SECONDS;
         if started_it || ended_it {
             self.restore_sounding(key, handed.before);
         }
-        if (event.kind == NOTE_ON || event.kind == NOTE_OFF) && event.seconds <= now + GUARD_SECONDS {
+        if (event.kind == NOTE_ON || event.kind == NOTE_OFF) && event.seconds <= now + GUARD_SECONDS
+        {
             self.outputs[event.port].send(&[NOTE_OFF | event.channel, event.number, NO_VELOCITY]);
         }
     }

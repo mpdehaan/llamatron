@@ -23,7 +23,12 @@ const GRID_MARGIN: usize = 4;
 /// A line of the grid an editor draws.
 pub enum GridLine {
     /// The line over the grid, drawn dim or bold, with which steps are on screen at its right.
-    Heading { text: String, dim: bool, bold: bool, steps_shown: String },
+    Heading {
+        text: String,
+        dim: bool,
+        bold: bool,
+        steps_shown: String,
+    },
     /// A rule along or across the grid: top, across or bottom, crossing so many steps' cells.
     Rule { edge: Edge, count: usize },
     /// A row: its label, a cell per step on screen, the selected step's cell, and whether it is bold.
@@ -46,7 +51,10 @@ pub enum Edge {
 
 /// A grid's lines drawn with a cell width at a width.
 pub fn grid_lines(lines: Vec<GridLine>, cell_width: usize, width: usize) -> Vec<Text> {
-    lines.into_iter().map(|line| grid_line(line, cell_width, width)).collect()
+    lines
+        .into_iter()
+        .map(|line| grid_line(line, cell_width, width))
+        .collect()
 }
 
 fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
@@ -59,10 +67,26 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
                 Edge::Bottom => (Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT),
             };
             let cells = vec![Box::RULE.repeat(cell_width); count].join(middle);
-            Text::styled(&format!("{left}{}{middle}{cells}{right}", Box::RULE.repeat(LABEL_WIDTH)), Style::DIM)
+            Text::styled(
+                &format!(
+                    "{left}{}{middle}{cells}{right}",
+                    Box::RULE.repeat(LABEL_WIDTH)
+                ),
+                Style::DIM,
+            )
         }
-        GridLine::Row { label, cells, selected, bold } => {
-            let mut line = Text::plain(&format!("{}{}{}", Box::BAR, fit(&label, LABEL_WIDTH), Box::BAR));
+        GridLine::Row {
+            label,
+            cells,
+            selected,
+            bold,
+        } => {
+            let mut line = Text::plain(&format!(
+                "{}{}{}",
+                Box::BAR,
+                fit(&label, LABEL_WIDTH),
+                Box::BAR
+            ));
             for (place, text) in cells {
                 let style = if Some(place) == selected {
                     Style::REVERSE
@@ -76,7 +100,12 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
             }
             line
         }
-        GridLine::Heading { text, dim, bold, steps_shown } => {
+        GridLine::Heading {
+            text,
+            dim,
+            bold,
+            steps_shown,
+        } => {
             let style = if dim {
                 Style::DIM
             } else if bold {
@@ -87,7 +116,13 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
             if steps_shown.is_empty() {
                 return Text::styled(&text, style);
             }
-            let mut line = Text::styled(&format!("{} ", fit(&text, width.saturating_sub(steps_shown.chars().count() + 1))), style);
+            let mut line = Text::styled(
+                &format!(
+                    "{} ",
+                    fit(&text, width.saturating_sub(steps_shown.chars().count() + 1))
+                ),
+                style,
+            );
             line.append(&steps_shown, Style::DIM);
             line
         }
@@ -152,7 +187,13 @@ pub trait OneRow {
         String::new()
     }
     /// The grid's lines, from the first step on screen to the last (excluded), the cursor on a step.
-    fn lines(&self, app: &App, heading: &dyn Fn(String, bool, bool) -> GridLine, window: (usize, usize, usize), step: usize) -> Vec<GridLine>;
+    fn lines(
+        &self,
+        app: &App,
+        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        window: (usize, usize, usize),
+        step: usize,
+    ) -> Vec<GridLine>;
 }
 
 pub struct OneRowEditor<R: OneRow> {
@@ -207,7 +248,11 @@ impl<R: OneRow> OneRowEditor<R> {
                 self.typed.clear();
                 return true;
             };
-            let signed = if here.is_some_and(|value| value < 0) { -number } else { number };
+            let signed = if here.is_some_and(|value| value < 0) {
+                -number
+            } else {
+                number
+            };
             self.row.set_value(app, step, Some(signed));
         } else if item.is(self.row.insert()) {
             self.row.add_step(app, step);
@@ -248,8 +293,16 @@ impl<R: OneRow> OneRowEditor<R> {
         if last - first >= count {
             return String::new();
         }
-        let before = if first > 0 { marks::MSG_MORE_BEFORE } else { "" };
-        let after = if last < count { marks::MSG_MORE_AFTER } else { "" };
+        let before = if first > 0 {
+            marks::MSG_MORE_BEFORE
+        } else {
+            ""
+        };
+        let after = if last < count {
+            marks::MSG_MORE_AFTER
+        } else {
+            ""
+        };
         named(
             self.row.steps_shown(),
             &[
@@ -293,7 +346,10 @@ impl<R: OneRow> Page for OneRowEditor<R> {
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.keep_step(app);
-        let mut keys = vec![self.bind(&Keys::BACK), self.bind(self.row.move_binding()).wanting_key()];
+        let mut keys = vec![
+            self.bind(&Keys::BACK),
+            self.bind(self.row.move_binding()).wanting_key(),
+        ];
         if self.row.can_edit(app) {
             if self.row.steps_values() {
                 keys.push(self.bind(&Keys::LESS));
@@ -316,16 +372,23 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         let count = self.row.values(app).len();
         if item.is(&Keys::BACK) {
             app.go_back();
-        } else if item.is(self.row.move_binding()) && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN) {
+        } else if item.is(self.row.move_binding())
+            && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN)
+        {
             let step = self.keep_step(app);
             self.row.press_more(app, item, key, step);
         } else if self.row.steps_values() && self.press_values(app, item, key) {
         } else if item.is(self.row.move_binding()) {
             self.typed.clear();
-            let step: i64 = if key == llamatron_names::keys::LEFT { STEP_BACK } else { STEP_FORWARD };
+            let step: i64 = if key == llamatron_names::keys::LEFT {
+                STEP_BACK
+            } else {
+                STEP_FORWARD
+            };
             // A row with no steps left has nowhere to move to.
             let last = count.saturating_sub(1) as i64;
-            self.step.set((self.step.get() as i64 + step).clamp(0, last) as usize);
+            self.step
+                .set((self.step.get() as i64 + step).clamp(0, last) as usize);
         } else {
             let step = self.keep_step(app);
             self.row.press_more(app, item, key, step);
@@ -335,7 +398,9 @@ impl<R: OneRow> Page for OneRowEditor<R> {
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let step = self.keep_step(app);
         let count = self.row.values(app).len();
-        let shown = ((width.saturating_sub(LABEL_WIDTH + GRID_MARGIN)) / (self.row.cell_width() + 1)).max(1);
+        let shown = ((width.saturating_sub(LABEL_WIDTH + GRID_MARGIN))
+            / (self.row.cell_width() + 1))
+            .max(1);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_shown = self.steps_shown_text(count, first, last);
         let heading = |text: String, dim: bool, bold: bool| GridLine::Heading {
@@ -344,7 +409,11 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             bold,
             steps_shown: steps_shown.clone(),
         };
-        grid_lines(self.row.lines(app, &heading, (first, last, height), step), self.row.cell_width(), width)
+        grid_lines(
+            self.row.lines(app, &heading, (first, last, height), step),
+            self.row.cell_width(),
+            width,
+        )
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

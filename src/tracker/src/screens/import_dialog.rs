@@ -56,7 +56,11 @@ const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
 /// The step sizes the Step size field offers, auto (None) first.
 fn step_sizes() -> Vec<Option<Rational>> {
     std::iter::once(None)
-        .chain(STEP_SIZES.iter().map(|(numerator, denominator)| Some(Rational::new(*numerator, *denominator))))
+        .chain(
+            STEP_SIZES
+                .iter()
+                .map(|(numerator, denominator)| Some(Rational::new(*numerator, *denominator))),
+        )
         .collect()
 }
 
@@ -103,11 +107,21 @@ impl ImportDialog {
 
     /// What the import makes with the choices as they are now, worked out once for each set of choices.
     fn made(&self, app: &App) -> Rc<Imported> {
-        if let Some((_, made)) = self.cached.borrow().iter().find(|(choices, _)| *choices == self.choices) {
+        if let Some((_, made)) = self
+            .cached
+            .borrow()
+            .iter()
+            .find(|(choices, _)| *choices == self.choices)
+        {
             return made.clone();
         }
-        let made = Rc::new(self.import.imported(app.document.get_setlist(), &self.choices));
-        self.cached.borrow_mut().push((self.choices.clone(), made.clone()));
+        let made = Rc::new(
+            self.import
+                .imported(app.document.get_setlist(), &self.choices),
+        );
+        self.cached
+            .borrow_mut()
+            .push((self.choices.clone(), made.clone()));
         made
     }
 
@@ -118,11 +132,15 @@ impl ImportDialog {
                 .iter()
                 .position(|steps| *steps == self.choices.longest_pattern)
                 .unwrap_or(0) as i64;
-            let moved = (place + direction).clamp(0, LONGEST_PATTERN_CHOICES.len() as i64 - 1) as usize;
+            let moved =
+                (place + direction).clamp(0, LONGEST_PATTERN_CHOICES.len() as i64 - 1) as usize;
             self.choices.longest_pattern = LONGEST_PATTERN_CHOICES[moved];
         } else {
             let sizes = step_sizes();
-            let place = sizes.iter().position(|size| *size == self.choices.step_size).unwrap_or(0) as i64;
+            let place = sizes
+                .iter()
+                .position(|size| *size == self.choices.step_size)
+                .unwrap_or(0) as i64;
             let moved = (place + direction).clamp(0, sizes.len() as i64 - 1) as usize;
             self.choices.step_size = sizes[moved];
         }
@@ -141,19 +159,31 @@ impl ImportDialog {
     fn values(&self, app: &App) -> Vec<String> {
         let made = self.made(app);
         let choices = &self.choices;
-        let toggle = |on: bool| if on { marks::MSG_TOGGLE_ON.to_string() } else { String::new() };
+        let toggle = |on: bool| {
+            if on {
+                marks::MSG_TOGGLE_ON.to_string()
+            } else {
+                String::new()
+            }
+        };
         let chords = if choices.chords {
             importing::MSG_IMPORT_AS_CHORDS
         } else {
             importing::MSG_IMPORT_AS_TRACKS
         };
         let step = match choices.step_size {
-            None => named(importing::MSG_IMPORT_AUTO_STEP, &[(fill::SIZE, fraction_text(made.step_size).as_str().into())]),
+            None => named(
+                importing::MSG_IMPORT_AUTO_STEP,
+                &[(fill::SIZE, fraction_text(made.step_size).as_str().into())],
+            ),
             Some(size) => fraction_text(size),
         };
         vec![
             made.song.name.clone(),
-            named(importing::MSG_IMPORT_STEPS, &[(fill::COUNT, choices.longest_pattern.into())]),
+            named(
+                importing::MSG_IMPORT_STEPS,
+                &[(fill::COUNT, choices.longest_pattern.into())],
+            ),
             toggle(choices.unique_names),
             chords.to_string(),
             toggle(choices.controls),
@@ -176,7 +206,10 @@ impl ImportDialog {
         } else {
             named(
                 importing::MSG_IMPORT_MORE_KEYS,
-                &[(fill::FIRST, names[0].as_str().into()), (fill::COUNT, (names.len() - 1).into())],
+                &[
+                    (fill::FIRST, names[0].as_str().into()),
+                    (fill::COUNT, (names.len() - 1).into()),
+                ],
             )
         };
         let signature = found.time_signature.unwrap_or_else(|| "None".to_string());
@@ -218,10 +251,20 @@ impl ImportDialog {
 
     /// What the file holds, dim, the choices, what the import makes and its warnings, and the Import and CANCEL buttons.
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let dim = |text: &str| -> Vec<Text> { wrapped(text, width).iter().map(|line| Text::styled(&line.text(), Style::DIM)).collect() };
+        let dim = |text: &str| -> Vec<Text> {
+            wrapped(text, width)
+                .iter()
+                .map(|line| Text::styled(&line.text(), Style::DIM))
+                .collect()
+        };
         let mut lines = dim(&self.found_text());
         lines.push(Text::default());
-        let label_width = LABELS.iter().map(|label| label.chars().count()).max().unwrap_or(0) + LABEL_GAP;
+        let label_width = LABELS
+            .iter()
+            .map(|label| label.chars().count())
+            .max()
+            .unwrap_or(0)
+            + LABEL_GAP;
         for (row, (label, value)) in LABELS.iter().zip(self.values(app)).enumerate() {
             let under = row == self.row;
             let mut line = Text::plain(&format!("{}{label:<label_width$}", cursor_mark(under)));
@@ -232,14 +275,24 @@ impl ImportDialog {
         lines.push(Text::default());
         lines.extend(wrapped(&self.makes_text(&made), width));
         if made.song.shared != 0 {
-            lines.extend(dim(&named(importing::MSG_IMPORT_SHARED, &[(fill::COUNT, made.song.shared.into())])));
+            lines.extend(dim(&named(
+                importing::MSG_IMPORT_SHARED,
+                &[(fill::COUNT, made.song.shared.into())],
+            )));
         }
         for warning in &made.warnings {
             lines.extend(dim(warning));
         }
         lines.push(Text::default());
-        let selected = if self.row == BUTTONS { Some(self.button) } else { None };
-        let buttons: Vec<(String, String)> = importing::MSG_IMPORT_BUTTONS.iter().map(|label| (String::new(), label.to_string())).collect();
+        let selected = if self.row == BUTTONS {
+            Some(self.button)
+        } else {
+            None
+        };
+        let buttons: Vec<(String, String)> = importing::MSG_IMPORT_BUTTONS
+            .iter()
+            .map(|label| (String::new(), label.to_string()))
+            .collect();
         lines.extend(crate::forms::drawing::button_row(&buttons, selected));
         lines
     }
@@ -282,12 +335,18 @@ impl Page for ImportDialog {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::SELECT).wanting_key()];
+        let mut keys = vec![
+            Self::bind(&Keys::CANCEL),
+            Self::bind(&Keys::SELECT).wanting_key(),
+        ];
         match self.row {
             SONG_NAME => keys.push(Self::bind(&Keys::RENAME)),
             LONGEST | STEP_SIZE => keys.extend([Self::bind(&Keys::LESS), Self::bind(&Keys::MORE)]),
             UNIQUE_NAMES | CHORDS | CONTROLS => keys.push(Self::bind(&Keys::TOGGLE)),
-            _ => keys.extend([Self::bind(&Keys::CHOOSE_BUTTON).wanting_key(), Self::bind(&Keys::PRESS)]),
+            _ => keys.extend([
+                Self::bind(&Keys::CHOOSE_BUTTON).wanting_key(),
+                Self::bind(&Keys::PRESS),
+            ]),
         }
         crate::keys::in_order(&Keys::CLASS, keys)
     }
@@ -315,8 +374,10 @@ impl Page for ImportDialog {
         } else if item.is(&Keys::TOGGLE) {
             self.toggle();
         } else if item.is(&Keys::RENAME) {
-            let mut prompt = PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
-            prompt.max_length = Some(llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize);
+            let mut prompt =
+                PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
+            prompt.max_length =
+                Some(llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize);
             app.show_page(Box::new(prompt));
         } else if item.is(&Keys::PRESS) {
             if self.button == IMPORT_BUTTON {
@@ -338,7 +399,13 @@ impl Page for ImportDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        dialog_box(importing::MSG_IMPORT_TITLE, false, &|inner| self.lines(app, inner), &keys, width)
+        dialog_box(
+            importing::MSG_IMPORT_TITLE,
+            false,
+            &|inner| self.lines(app, inner),
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
@@ -407,7 +474,11 @@ impl Page for ImportedDialog {
 
     fn dialog_lines(&self, _app: &App, width: usize) -> Vec<Text> {
         let lines = |inner: usize| {
-            let mut lines: Vec<Text> = self.messages.iter().flat_map(|message| wrapped(message, inner)).collect();
+            let mut lines: Vec<Text> = self
+                .messages
+                .iter()
+                .flat_map(|message| wrapped(message, inner))
+                .collect();
             for warning in &self.warnings {
                 lines.push(Text::default());
                 lines.extend(wrapped(warning, inner));

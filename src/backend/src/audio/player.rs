@@ -76,7 +76,9 @@ pub type Commands = Arc<Mutex<rtrb::Producer<Command>>>;
 
 /// Hand the callback a command, waiting while its queue is full, which only a flood of notes could cause.
 pub fn send(commands: &Commands, mut command: Command) {
-    let Ok(mut queue) = commands.lock() else { return };
+    let Ok(mut queue) = commands.lock() else {
+        return;
+    };
     loop {
         match queue.push(command) {
             Ok(()) => return,
@@ -156,20 +158,26 @@ impl Statistics {
     fn took(&self, nanoseconds: u64) {
         self.busy_ns.fetch_add(nanoseconds, Ordering::Relaxed);
         self.longest_ns.fetch_max(nanoseconds, Ordering::Relaxed);
-        self.window_longest_ns.fetch_max(nanoseconds, Ordering::Relaxed);
+        self.window_longest_ns
+            .fetch_max(nanoseconds, Ordering::Relaxed);
         let bin = ((nanoseconds / HISTOGRAM_STEP_NS) as usize).min(HISTOGRAM_BINS - 1);
         self.histogram[bin].fetch_add(1, Ordering::Relaxed);
     }
 
     /// The callback's time at the 99th percentile, in milliseconds, to the histogram's step.
     pub fn p99_ms(&self) -> f64 {
-        let counts: Vec<u64> = self.histogram.iter().map(|bin| bin.load(Ordering::Relaxed)).collect();
+        let counts: Vec<u64> = self
+            .histogram
+            .iter()
+            .map(|bin| bin.load(Ordering::Relaxed))
+            .collect();
         let total: u64 = counts.iter().sum();
         let mut seen = 0;
         for (bin, count) in counts.iter().enumerate() {
             seen += count;
             if total > 0 && seen * PERCENT >= total * PERCENTILE {
-                return ((bin as u64 + 1) * HISTOGRAM_STEP_NS) as f64 / crate::dsp::NANOSECONDS_A_MILLISECOND;
+                return ((bin as u64 + 1) * HISTOGRAM_STEP_NS) as f64
+                    / crate::dsp::NANOSECONDS_A_MILLISECOND;
             }
         }
         0.0
@@ -200,7 +208,9 @@ impl Player {
             None => host.default_output_device(),
         }
         .ok_or(StartProblem::NoDevice)?;
-        let supported = device.default_output_config().map_err(|problem| StartProblem::Settings(problem.to_string()))?;
+        let supported = device
+            .default_output_config()
+            .map_err(|problem| StartProblem::Settings(problem.to_string()))?;
         let rate = supported.sample_rate().0 as f64;
         let channels = supported.channels() as usize;
         let format = supported.sample_format();
@@ -221,7 +231,9 @@ impl Player {
             channels,
         };
         let stream = open_stream(&device, &config, format, callback, statistics.clone())?;
-        stream.play().map_err(|problem| StartProblem::Stream(problem.to_string()))?;
+        stream
+            .play()
+            .map_err(|problem| StartProblem::Stream(problem.to_string()))?;
         let latency = wait_for_first_chunk(&statistics)?;
         let running = Arc::new(AtomicBool::new(true));
         let housekeeper = Some(start_housekeeper(trash, running.clone()));
@@ -259,11 +271,16 @@ fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StartProblem> {
         }
         std::thread::sleep(Duration::from_millis(IDLE_MILLISECONDS));
     }
-    Ok(f64::from_bits(statistics.latency_bits.load(Ordering::Acquire)))
+    Ok(f64::from_bits(
+        statistics.latency_bits.load(Ordering::Acquire),
+    ))
 }
 
 /// The housekeeper frees what the callback lets go of, so that the callback never frees.
-fn start_housekeeper(mut trash: rtrb::Consumer<Trash>, running: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
+fn start_housekeeper(
+    mut trash: rtrb::Consumer<Trash>,
+    running: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         while running.load(Ordering::Relaxed) {
             while let Ok(thrown) = trash.pop() {
@@ -288,19 +305,25 @@ fn open_stream(
     let stream = match format {
         cpal::SampleFormat::F32 => device.build_output_stream(
             config,
-            move |out: &mut [f32], info: &cpal::OutputCallbackInfo| callback.play(out, info, |sample| sample),
+            move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
+                callback.play(out, info, |sample| sample)
+            },
             on_error,
             None,
         ),
         cpal::SampleFormat::I16 => device.build_output_stream(
             config,
-            move |out: &mut [i16], info: &cpal::OutputCallbackInfo| callback.play(out, info, |sample| (sample * i16::MAX as f32) as i16),
+            move |out: &mut [i16], info: &cpal::OutputCallbackInfo| {
+                callback.play(out, info, |sample| (sample * i16::MAX as f32) as i16)
+            },
             on_error,
             None,
         ),
         cpal::SampleFormat::I32 => device.build_output_stream(
             config,
-            move |out: &mut [i32], info: &cpal::OutputCallbackInfo| callback.play(out, info, |sample| (sample as f64 * i32::MAX as f64) as i32),
+            move |out: &mut [i32], info: &cpal::OutputCallbackInfo| {
+                callback.play(out, info, |sample| (sample as f64 * i32::MAX as f64) as i32)
+            },
             on_error,
             None,
         ),
@@ -326,12 +349,23 @@ struct Callback {
 }
 
 impl Callback {
-    fn play<T: Copy>(&mut self, out: &mut [T], info: &cpal::OutputCallbackInfo, convert: impl Fn(f32) -> T) {
+    fn play<T: Copy>(
+        &mut self,
+        out: &mut [T],
+        info: &cpal::OutputCallbackInfo,
+        convert: impl Fn(f32) -> T,
+    ) {
         let began = clock::now();
         let stamps = info.timestamp();
-        let latency = stamps.playback.duration_since(&stamps.callback).map(|span| span.as_secs_f64()).unwrap_or(0.0);
+        let latency = stamps
+            .playback
+            .duration_since(&stamps.callback)
+            .map(|span| span.as_secs_f64())
+            .unwrap_or(0.0);
         if !self.statistics.started.load(Ordering::Relaxed) {
-            self.statistics.latency_bits.store(latency.to_bits(), Ordering::Release);
+            self.statistics
+                .latency_bits
+                .store(latency.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
             // The delay every note is held back by is fixed now, the stream's latency and one chunk.
             self.delay += latency;
@@ -343,7 +377,11 @@ impl Callback {
             let mut done = 0;
             while done < frames {
                 let piece = PIECE.min(frames - done);
-                self.engine.render(self.played + done as i64, &mut self.left[..piece], &mut self.right[..piece]);
+                self.engine.render(
+                    self.played + done as i64,
+                    &mut self.left[..piece],
+                    &mut self.right[..piece],
+                );
                 for place in 0..piece {
                     let frame = (done + place) * self.channels;
                     // Left and right go to the first two channels; a mono device takes the left, and any further channel
@@ -376,7 +414,9 @@ impl Callback {
 
     fn take_commands(&mut self, dac: f64) {
         let rate = self.engine.rate;
-        let sample_of = |when: f64, played: i64, delay: f64| played + ((when + delay - dac) * rate).round() as i64;
+        let sample_of = |when: f64, played: i64, delay: f64| {
+            played + ((when + delay - dac) * rate).round() as i64
+        };
         while let Ok(command) = self.inbox.pop() {
             match command {
                 Command::Note {
@@ -404,7 +444,12 @@ impl Callback {
                 }
                 Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
                 Command::Fluid(fluid) => self.engine.set_fluid(fluid),
-                Command::Midi { when, status, first, second } => {
+                Command::Midi {
+                    when,
+                    status,
+                    first,
+                    second,
+                } => {
                     let sample = sample_of(when, self.played, self.delay);
                     self.engine.schedule_midi(MidiEvent {
                         sample,
@@ -428,12 +473,19 @@ impl Callback {
         let statistics = &self.statistics;
         statistics.chunks.fetch_add(1, Ordering::Relaxed);
         statistics.late.store(counts.late, Ordering::Relaxed);
-        statistics.runaways.store(counts.runaways, Ordering::Relaxed);
-        statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
-        statistics.voices.store(counts.voices, Ordering::Relaxed);
-        statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
         statistics
-            .muted
-            .store(self.engine.guard.is_muted() || self.engine.right_guard.is_muted(), Ordering::Relaxed);
+            .runaways
+            .store(counts.runaways, Ordering::Relaxed);
+        statistics
+            .dropped
+            .store(counts.dropped_notes, Ordering::Relaxed);
+        statistics.voices.store(counts.voices, Ordering::Relaxed);
+        statistics
+            .faults
+            .store(self.engine.guard.faults, Ordering::Relaxed);
+        statistics.muted.store(
+            self.engine.guard.is_muted() || self.engine.right_guard.is_muted(),
+            Ordering::Relaxed,
+        );
     }
 }

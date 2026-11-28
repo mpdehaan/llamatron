@@ -128,7 +128,9 @@ struct Note {
 }
 
 fn notes_of(value: Option<&Value>) -> Vec<Note> {
-    let Some(list) = value.and_then(Value::as_array) else { return Vec::new() };
+    let Some(list) = value.and_then(Value::as_array) else {
+        return Vec::new();
+    };
     list.iter()
         .filter_map(|note| {
             let items = note.as_array()?;
@@ -145,7 +147,11 @@ fn notes_of(value: Option<&Value>) -> Vec<Note> {
 }
 
 pub(crate) fn kind_of(message: &Value) -> &str {
-    message.as_array().and_then(|items| items.first()).and_then(Value::as_str).unwrap_or("")
+    message
+        .as_array()
+        .and_then(|items| items.first())
+        .and_then(Value::as_str)
+        .unwrap_or("")
 }
 
 pub(crate) fn item(message: &Value, place: usize) -> Option<&Value> {
@@ -153,12 +159,23 @@ pub(crate) fn item(message: &Value, place: usize) -> Option<&Value> {
 }
 
 /// Play through the sound card until told to close or the input ends.
-pub fn play(block: usize, device: Option<&str>, output: Output, input: &mut dyn protocol::Inbox) -> i32 {
+pub fn play(
+    block: usize,
+    device: Option<&str>,
+    output: Output,
+    input: &mut dyn protocol::Inbox,
+) -> i32 {
     let mut player = match Player::start(block, device) {
         Ok(player) => player,
         Err(problem) => {
             log::error!("could not start: {problem}");
-            tell(&output, &message(protocol::FAILED, vec![problem.code().into(), problem.to_string().into()]));
+            tell(
+                &output,
+                &message(
+                    protocol::FAILED,
+                    vec![problem.code().into(), problem.to_string().into()],
+                ),
+            );
             return 1;
         }
     };
@@ -168,7 +185,13 @@ pub fn play(block: usize, device: Option<&str>, output: Output, input: &mut dyn 
         player.block,
         player.delay * MILLISECONDS_A_SECOND
     );
-    tell(&output, &message(protocol::READY, vec![player.rate.into(), player.delay.into()]));
+    tell(
+        &output,
+        &message(
+            protocol::READY,
+            vec![player.rate.into(), player.delay.into()],
+        ),
+    );
     let reporting = Arc::new(AtomicBool::new(true));
     let reporter = start_reporter(&player, output.clone(), reporting.clone());
     let mut hits = HitStore::default();
@@ -196,7 +219,12 @@ pub fn play(block: usize, device: Option<&str>, output: Output, input: &mut dyn 
 }
 
 /// Act on one message while playing, and return whether to go on.
-fn take_message(received: &Value, player: &mut Player, hits: &mut HitStore, output: &Output) -> bool {
+fn take_message(
+    received: &Value,
+    player: &mut Player,
+    hits: &mut HitStore,
+    output: &Output,
+) -> bool {
     match kind_of(received) {
         protocol::CLOSE => return false,
         protocol::INSTRUMENT => {
@@ -204,7 +232,10 @@ fn take_message(received: &Value, player: &mut Player, hits: &mut HitStore, outp
             if number < 0.0 {
                 return true;
             }
-            let patch = Box::new(Patch::compiled(item(received, SOUND_PLACE).unwrap_or(&Value::Nil), player.rate));
+            let patch = Box::new(Patch::compiled(
+                item(received, SOUND_PLACE).unwrap_or(&Value::Nil),
+                player.rate,
+            ));
             hits.set_instrument(number as usize, &patch);
             player.send(Command::Instrument {
                 number: number as usize,
@@ -275,7 +306,9 @@ struct Midi {
 }
 
 fn midi_of(value: Option<&Value>) -> Vec<Midi> {
-    let Some(list) = value.and_then(Value::as_array) else { return Vec::new() };
+    let Some(list) = value.and_then(Value::as_array) else {
+        return Vec::new();
+    };
     list.iter()
         .filter_map(|midi| {
             let items = midi.as_array()?;
@@ -294,8 +327,12 @@ fn midi_of(value: Option<&Value>) -> Vec<Midi> {
 /// FluidSynth made ready from a soundfont message: its library, its SoundFont and its gain.
 fn fluid_of(received: &Value, rate: f64) -> Result<Box<Fluid>, FluidProblem> {
     let library = item(received, 1).and_then(Value::as_str).unwrap_or("");
-    let soundfont = item(received, SOUNDFONT_PLACE).and_then(Value::as_str).unwrap_or("");
-    let gain = item(received, FLUID_GAIN_PLACE).and_then(as_number).unwrap_or(FLUID_GAIN);
+    let soundfont = item(received, SOUNDFONT_PLACE)
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let gain = item(received, FLUID_GAIN_PLACE)
+        .and_then(as_number)
+        .unwrap_or(FLUID_GAIN);
     let fluid = Fluid::load(library, soundfont, rate, gain)?;
     log::info!("FluidSynth ready with {soundfont}");
     Ok(Box::new(fluid))
@@ -303,12 +340,19 @@ fn fluid_of(received: &Value, rate: f64) -> Result<Box<Fluid>, FluidProblem> {
 
 fn failed_fluid(problem: &FluidProblem) -> Value {
     log::error!("{problem}");
-    message(protocol::FAILED, vec![wire::FLUIDSYNTH.into(), problem.to_string().into()])
+    message(
+        protocol::FAILED,
+        vec![wire::FLUIDSYNTH.into(), problem.to_string().into()],
+    )
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
 /// and what the tracker's screen shows of dropouts.
-pub(crate) fn start_reporter(player: &Player, output: Output, reporting: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
+pub(crate) fn start_reporter(
+    player: &Player,
+    output: Output,
+    reporting: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
     let budget = player.block as f64 / player.rate;
     std::thread::spawn(move || {
@@ -318,16 +362,29 @@ pub(crate) fn start_reporter(player: &Player, output: Output, reporting: Arc<Ato
             std::thread::sleep(REPORT_EVERY);
             let now = crate::audio::clock::now();
             let busy = statistics.busy_ns.load(Ordering::Relaxed);
-            let load = (busy - last_busy) as f64 / NANOSECONDS_A_SECOND / (now - last_time).max(SHORTEST_LOOK_SECONDS);
-            let peak = statistics.window_longest_ns.swap(0, Ordering::Relaxed) as f64 / NANOSECONDS_A_SECOND / budget;
+            let load = (busy - last_busy) as f64
+                / NANOSECONDS_A_SECOND
+                / (now - last_time).max(SHORTEST_LOOK_SECONDS);
+            let peak = statistics.window_longest_ns.swap(0, Ordering::Relaxed) as f64
+                / NANOSECONDS_A_SECOND
+                / budget;
             last_busy = busy;
             last_time = now;
             let report = mapping(vec![
                 (wire::LOAD, load.into()),
                 (wire::PEAK, peak.into()),
-                (wire::VOICES, statistics.voices.load(Ordering::Relaxed).into()),
-                (wire::DROPOUTS, statistics.stream_errors.load(Ordering::Relaxed).into()),
-                (wire::LATE_NOTES, statistics.late.load(Ordering::Relaxed).into()),
+                (
+                    wire::VOICES,
+                    statistics.voices.load(Ordering::Relaxed).into(),
+                ),
+                (
+                    wire::DROPOUTS,
+                    statistics.stream_errors.load(Ordering::Relaxed).into(),
+                ),
+                (
+                    wire::LATE_NOTES,
+                    statistics.late.load(Ordering::Relaxed).into(),
+                ),
                 (wire::MUTED, statistics.muted.load(Ordering::Relaxed).into()),
             ]);
             tell(&output, &message(protocol::LOAD, vec![report]));
@@ -337,20 +394,28 @@ pub(crate) fn start_reporter(player: &Player, output: Output, reporting: Arc<Ato
 
 pub(crate) fn statistics_of(player: &Player) -> Value {
     let statistics = &player.statistics;
-    let count = |counter: &std::sync::atomic::AtomicU64| Value::from(counter.load(Ordering::Relaxed));
+    let count =
+        |counter: &std::sync::atomic::AtomicU64| Value::from(counter.load(Ordering::Relaxed));
     mapping(vec![
         (wire::RATE, player.rate.into()),
         (wire::BLOCK, (player.block as u64).into()),
-        (wire::DELAY_MS, (player.delay * MILLISECONDS_A_SECOND).into()),
+        (
+            wire::DELAY_MS,
+            (player.delay * MILLISECONDS_A_SECOND).into(),
+        ),
         (wire::CHUNKS, count(&statistics.chunks)),
         (wire::UNDERFLOWS, count(&statistics.stream_errors)),
         (wire::LATE_NOTES, count(&statistics.late)),
         (
             wire::LONGEST_CALLBACK_MS,
-            (statistics.longest_ns.load(Ordering::Relaxed) as f64 / NANOSECONDS_A_MILLISECOND).into(),
+            (statistics.longest_ns.load(Ordering::Relaxed) as f64 / NANOSECONDS_A_MILLISECOND)
+                .into(),
         ),
         (wire::P99_CALLBACK_MS, statistics.p99_ms().into()),
-        (wire::BUDGET_MS, (player.block as f64 / player.rate * MILLISECONDS_A_SECOND).into()),
+        (
+            wire::BUDGET_MS,
+            (player.block as f64 / player.rate * MILLISECONDS_A_SECOND).into(),
+        ),
         (wire::FAILURES, count(&statistics.failures)),
         (wire::RUNAWAYS, count(&statistics.runaways)),
         (wire::FAULTS, count(&statistics.faults)),
@@ -377,7 +442,10 @@ pub fn render(rate: f64, output: Output, input: &mut dyn protocol::Inbox) -> i32
             protocol::INSTRUMENT => {
                 let number = item(&received, 1).and_then(as_number).unwrap_or(-1.0);
                 if number >= 0.0 {
-                    let patch = Box::new(Patch::compiled(item(&received, SOUND_PLACE).unwrap_or(&Value::Nil), rate));
+                    let patch = Box::new(Patch::compiled(
+                        item(&received, SOUND_PLACE).unwrap_or(&Value::Nil),
+                        rate,
+                    ));
                     hits.set_instrument(number as usize, &patch);
                     engine.set_instrument(number as usize, patch);
                 }
@@ -424,8 +492,13 @@ pub fn render(rate: f64, output: Output, input: &mut dyn protocol::Inbox) -> i32
                 }
             }
             protocol::RENDER => {
-                let path = item(&received, 1).and_then(Value::as_str).unwrap_or("").to_string();
-                let seconds = item(&received, RENDER_SECONDS_PLACE).and_then(as_number).unwrap_or(0.0);
+                let path = item(&received, 1)
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                let seconds = item(&received, RENDER_SECONDS_PLACE)
+                    .and_then(as_number)
+                    .unwrap_or(0.0);
                 let answer = render_file(&mut engine, &path, seconds);
                 tell(&output, &answer);
                 engine = Engine::new(rate, None);
@@ -447,10 +520,16 @@ fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> Value {
         right.extend_from_slice(&chunk_right[..take]);
         start += OFFLINE_CHUNK;
     }
-    let peak = left.iter().chain(right.iter()).fold(0.0_f32, |most, sample| most.max(sample.abs()));
+    let peak = left
+        .iter()
+        .chain(right.iter())
+        .fold(0.0_f32, |most, sample| most.max(sample.abs()));
     if let Err(problem) = wav::write_stereo(path, engine.rate as u32, &left, &right) {
         log::error!("could not write the rendered file: {problem}");
-        return message(protocol::FAILED, vec![wire::WRITE.into(), problem.to_string().into()]);
+        return message(
+            protocol::FAILED,
+            vec![wire::WRITE.into(), problem.to_string().into()],
+        );
     }
     let counts = engine.counts;
     message(

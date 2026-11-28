@@ -103,7 +103,8 @@ impl Drive {
             // Leaning before the curve and taking the lean's own level away again leaves silence silent; the scale is the
             // larger of the two extremes, so that the curve reaches full scale on one side and stays under it on the other.
             offset = WARM_LEAN.tanh();
-            scale = 1.0 / ((gain + WARM_LEAN).tanh() - offset).max(offset - (WARM_LEAN - gain).tanh());
+            scale =
+                1.0 / ((gain + WARM_LEAN).tanh() - offset).max(offset - (WARM_LEAN - gain).tanh());
         }
         let stages = if matches!(curve, Curve::Fold | Curve::Wrap) {
             FOLDING_STAGES
@@ -140,7 +141,9 @@ impl Drive {
         if shaped_power <= 0.0 {
             return 1.0;
         }
-        (sine_power / shaped_power).sqrt().clamp(LEAST_LEVEL, MOST_LEVEL)
+        (sine_power / shaped_power)
+            .sqrt()
+            .clamp(LEAST_LEVEL, MOST_LEVEL)
     }
 
     /// The curve at a driven input.
@@ -210,7 +213,10 @@ impl Drive {
     fn oversampled(&mut self, stage: usize, dry: f64, mix: f64) -> f64 {
         let (first, second) = self.halfbands[stage].up(dry);
         let (first, second) = if stage + 1 < self.stages {
-            (self.oversampled(stage + 1, first, mix), self.oversampled(stage + 1, second, mix))
+            (
+                self.oversampled(stage + 1, first, mix),
+                self.oversampled(stage + 1, second, mix),
+            )
         } else {
             (self.blended(first, mix), self.blended(second, mix))
         };
@@ -256,7 +262,13 @@ mod tests {
     const NOTE: usize = 220;
     const LOUD: f64 = 0.9;
     const PUSHED: f64 = 0.8;
-    const CURVES: [Curve; 5] = [Curve::Soft, Curve::Warm, Curve::Hard, Curve::Fold, Curve::Wrap];
+    const CURVES: [Curve; 5] = [
+        Curve::Soft,
+        Curve::Warm,
+        Curve::Hard,
+        Curve::Fold,
+        Curve::Wrap,
+    ];
 
     /// Two seconds of a loud sine at a whole number of hertz.
     fn sine(hertz: usize, amplitude: f64) -> Vec<f64> {
@@ -267,7 +279,10 @@ mod tests {
 
     fn driven(curve: Curve, input: &[f64]) -> Vec<f32> {
         let mut drive = Drive::new(curve, 1.0);
-        input.iter().map(|sample| drive.process(*sample, 1.0) as f32).collect()
+        input
+            .iter()
+            .map(|sample| drive.process(*sample, 1.0) as f32)
+            .collect()
     }
 
     /// Every curve pushed hard on a high note stays clean where it is heard: on a 5 kHz note at full Amount, its stray
@@ -286,7 +301,12 @@ mod tests {
 
     /// The loudness of a second of sound, as the root of its mean square.
     fn loudness(samples: &[f32]) -> f64 {
-        (samples.iter().map(|sample| (*sample as f64).powi(SQUARED)).sum::<f64>() / samples.len() as f64).sqrt()
+        (samples
+            .iter()
+            .map(|sample| (*sample as f64).powi(SQUARED))
+            .sum::<f64>()
+            / samples.len() as f64)
+            .sqrt()
     }
 
     /// Every curve at every Amount keeps a sine at the reference level as loud as it went in, within a decibel, so that
@@ -295,13 +315,26 @@ mod tests {
     fn every_curve_keeps_the_reference_level() {
         let input = sine(NOTE, REFERENCE_LEVEL);
         let (light, half) = (0.1, 0.5);
-        let kept = loudness(&input.iter().map(|sample| *sample as f32).collect::<Vec<f32>>());
+        let kept = loudness(
+            &input
+                .iter()
+                .map(|sample| *sample as f32)
+                .collect::<Vec<f32>>(),
+        );
         for curve in CURVES {
             for amount in [light, half, 1.0] {
                 let mut drive = Drive::new(curve, amount);
-                let out: Vec<f32> = input.iter().map(|sample| drive.process(*sample, 1.0) as f32).collect();
-                let decibels = crate::dsp::DECIBELS_A_DECADE * (loudness(&out[RATE..]) / kept).log10();
-                assert!(decibels.abs() < 1.0, "curve {:?} at {amount}: {decibels:.2} dB", curve as u8);
+                let out: Vec<f32> = input
+                    .iter()
+                    .map(|sample| drive.process(*sample, 1.0) as f32)
+                    .collect();
+                let decibels =
+                    crate::dsp::DECIBELS_A_DECADE * (loudness(&out[RATE..]) / kept).log10();
+                assert!(
+                    decibels.abs() < 1.0,
+                    "curve {:?} at {amount}: {decibels:.2} dB",
+                    curve as u8
+                );
             }
         }
     }
@@ -313,17 +346,34 @@ mod tests {
         let input = sine(NOTE, LOUD);
         for curve in CURVES {
             let mut untouched = Drive::new(curve, 0.0);
-            assert!(input.iter().all(|sample| untouched.process(*sample, 1.0) == *sample), "curve {:?}", curve as u8);
+            assert!(
+                input
+                    .iter()
+                    .all(|sample| untouched.process(*sample, 1.0) == *sample),
+                "curve {:?}",
+                curve as u8
+            );
             let mut quiet = Drive::new(curve, 1.0);
-            let loudest_silence = (0..RATE).map(|_| quiet.process(0.0, 1.0)).fold(0.0f64, |most, sample| most.max(sample.abs()));
+            let loudest_silence = (0..RATE)
+                .map(|_| quiet.process(0.0, 1.0))
+                .fold(0.0f64, |most, sample| most.max(sample.abs()));
             let silent = 1e-9;
-            assert!(loudest_silence < silent, "curve {:?}: {loudest_silence}", curve as u8);
+            assert!(
+                loudest_silence < silent,
+                "curve {:?}: {loudest_silence}",
+                curve as u8
+            );
         }
         let mut dry = Drive::new(Curve::Hard, 1.0);
         let level = 0.5;
         let (other_note, near) = (200, 0.01);
-        let out: Vec<f64> = sine(other_note, level).iter().map(|sample| dry.process(*sample, 0.0)).collect();
-        let loudest = out[RATE..].iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
+        let out: Vec<f64> = sine(other_note, level)
+            .iter()
+            .map(|sample| dry.process(*sample, 0.0))
+            .collect();
+        let loudest = out[RATE..]
+            .iter()
+            .fold(0.0f64, |most, sample| most.max(sample.abs()));
         assert!((loudest - level).abs() < near, "{loudest}");
     }
 
@@ -335,7 +385,10 @@ mod tests {
             .iter()
             .map(|curve| {
                 let mut drive = Drive::new(*curve, PUSHED);
-                input.iter().map(|sample| drive.process(*sample, 1.0)).collect()
+                input
+                    .iter()
+                    .map(|sample| drive.process(*sample, 1.0))
+                    .collect()
             })
             .collect();
         for (place, shape) in shapes.iter().enumerate() {
@@ -350,7 +403,10 @@ mod tests {
     fn warm_leaves_no_offset() {
         let input = sine(NOTE, LOUD);
         let mut drive = Drive::new(Curve::Warm, 1.0);
-        let out: Vec<f64> = input.iter().map(|sample| drive.process(*sample, 1.0)).collect();
+        let out: Vec<f64> = input
+            .iter()
+            .map(|sample| drive.process(*sample, 1.0))
+            .collect();
         let late = &out[RATE..];
         let offset = late.iter().sum::<f64>() / late.len() as f64;
         let no_offset = 1e-3;

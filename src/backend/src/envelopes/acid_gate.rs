@@ -28,7 +28,14 @@ pub fn compiled(spec: &Value, resonance: f64) -> EnvelopePart {
     }
 }
 
-pub(super) fn acid_level(state: &mut EnvelopeState, note: NoteTime, accent: f64, accent_decay: f64, amp_decay: f64, soft_attack: f64) -> f64 {
+pub(super) fn acid_level(
+    state: &mut EnvelopeState,
+    note: NoteTime,
+    accent: f64,
+    accent_decay: f64,
+    amp_decay: f64,
+    soft_attack: f64,
+) -> f64 {
     let age = note.age;
     let mut level = if state.accented {
         let swell = 1.0 + ACCENT_LOUDER * accent * (-age * (T60 / accent_decay)).exp();

@@ -55,7 +55,10 @@ impl Pattern {
 
     /// The rows that make a step's note, which a rest holds none of.
     fn sound_rows() -> impl Iterator<Item = &'static str> {
-        PATTERN_ROWS.iter().copied().filter(|row| !REST_ROWS.contains(row))
+        PATTERN_ROWS
+            .iter()
+            .copied()
+            .filter(|row| !REST_ROWS.contains(row))
     }
 
     /// What a step plays, apart from how long and how loud: its degree, octave, sharp or flat and chord.
@@ -65,7 +68,9 @@ impl Pattern {
 
     /// The steps that hold a note of their own, leaving out a step that only grabs one.
     fn written_notes(&self) -> Vec<usize> {
-        (0..self.steps as usize).filter(|step| !self.held(DEGREE, *step).is_null()).collect()
+        (0..self.steps as usize)
+            .filter(|step| !self.held(DEGREE, *step).is_null())
+            .collect()
     }
 
     /// Give the steps that hold a note new pitches, one each, in order.
@@ -96,7 +101,8 @@ impl Pattern {
             }
             if self.held(DEGREE, step).is_null() || self.is_on(GRAB, step) {
                 start = None;
-            } else if let Some(first) = start.filter(|first| self.pitch(step) == self.pitch(*first)) {
+            } else if let Some(first) = start.filter(|first| self.pitch(step) == self.pitch(*first))
+            {
                 for row in Self::sound_rows() {
                     self.hold(row, step, blank(row));
                 }
@@ -118,7 +124,11 @@ impl Pattern {
                 continue;
             }
             for row in Self::sound_rows() {
-                let value = if LENGTH_ROWS.contains(&row) { blank(row) } else { self.held(row, start) };
+                let value = if LENGTH_ROWS.contains(&row) {
+                    blank(row)
+                } else {
+                    self.held(row, start)
+                };
                 self.hold(row, step, value);
             }
             self.hold(GATE, start, blank(GATE));
@@ -132,7 +142,11 @@ impl Pattern {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
-            let end = if self.has_sound(step) { self.tied_end(step) } else { step + 1 };
+            let end = if self.has_sound(step) {
+                self.tied_end(step)
+            } else {
+                step + 1
+            };
             if self.has_sound(step) {
                 notes.push((step..end).collect::<Vec<_>>());
             } else {
@@ -140,12 +154,18 @@ impl Pattern {
             }
             step = end;
         }
-        let mut is_note: Vec<bool> = std::iter::repeat_n(true, notes.len()).chain(std::iter::repeat_n(false, rests.len())).collect();
+        let mut is_note: Vec<bool> = std::iter::repeat_n(true, notes.len())
+            .chain(std::iter::repeat_n(false, rests.len()))
+            .collect();
         random.shuffle(&mut is_note);
         let (mut notes_left, mut rests_left) = (notes.into_iter(), rests.into_iter());
         let mut order = Vec::new();
         for note in is_note {
-            let steps = if note { notes_left.next() } else { rests_left.next() };
+            let steps = if note {
+                notes_left.next()
+            } else {
+                rests_left.next()
+            };
             order.extend(steps.unwrap_or_default());
         }
         self.rearrange(&order)
@@ -153,14 +173,23 @@ impl Pattern {
 
     /// Shuffle which pitch each note plays, leaving the rhythm, the lengths and the loudness where they are.
     pub fn randomize_pitches(&mut self, random: &mut PythonRandom) {
-        let mut pitches: Vec<Vec<Data>> = self.written_notes().into_iter().map(|step| self.pitch(step)).collect();
+        let mut pitches: Vec<Vec<Data>> = self
+            .written_notes()
+            .into_iter()
+            .map(|step| self.pitch(step))
+            .collect();
         random.shuffle(&mut pitches);
         self.repitch(pitches);
     }
 
     /// Play the pitches in backwards order on the same rhythm.
     pub fn reverse_pitches(&mut self) {
-        let pitches = self.written_notes().into_iter().rev().map(|step| self.pitch(step)).collect();
+        let pitches = self
+            .written_notes()
+            .into_iter()
+            .rev()
+            .map(|step| self.pitch(step))
+            .collect();
         self.repitch(pitches);
     }
 
@@ -184,8 +213,12 @@ impl Pattern {
     /// Move each typed velocity by a random amount, at most so much up or down, kept to what a velocity may be; a blank
     /// velocity stays blank.
     pub fn humanize_velocity(&mut self, most: i64, random: &mut PythonRandom) {
-        let Some(place) = Self::place_of(VELOCITY) else { return };
-        let Some(velocities) = self.rows[place].as_mut() else { return };
+        let Some(place) = Self::place_of(VELOCITY) else {
+            return;
+        };
+        let Some(velocities) = self.rows[place].as_mut() else {
+            return;
+        };
         for velocity in velocities.iter_mut() {
             if let Data::Whole(held) = velocity {
                 let moved = *held + random.randint(-(most as i128), most as i128);
@@ -198,20 +231,37 @@ impl Pattern {
     /// above ends two below. A note that leaves the scale's degrees is written in the octave it lands in, counted from the
     /// default octave where its step had none; nothing changes when a drum pattern, a step with no note or an octave out
     /// of range refuses it.
-    pub fn invert_melody(&mut self, step: usize, scale_size: i64, default_octave: i64) -> Result<(), InvalidValue> {
+    pub fn invert_melody(
+        &mut self,
+        step: usize,
+        scale_size: i64,
+        default_octave: i64,
+    ) -> Result<(), InvalidValue> {
         if self.is_drum() || self.held(DEGREE, step).is_null() {
-            return Err(InvalidValue::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
+            return Err(InvalidValue::new(
+                errors::ERR_INVERT_NEEDS_A_NOTE.to_string(),
+            ));
         }
-        let octave_of = |pattern: &Pattern, note: usize| pattern.held(OCTAVE, note).as_whole().map_or(default_octave, |octave| octave as i64);
-        let place =
-            |pattern: &Pattern, note: usize| octave_of(pattern, note) * scale_size + pattern.held(DEGREE, note).as_whole().unwrap_or(0) as i64 - MIN_DEGREE;
+        let octave_of = |pattern: &Pattern, note: usize| {
+            pattern
+                .held(OCTAVE, note)
+                .as_whole()
+                .map_or(default_octave, |octave| octave as i64)
+        };
+        let place = |pattern: &Pattern, note: usize| {
+            octave_of(pattern, note) * scale_size
+                + pattern.held(DEGREE, note).as_whole().unwrap_or(0) as i64
+                - MIN_DEGREE
+        };
         let mut mirrored = Vec::new();
         for note in self.written_notes() {
             let mirror = place(self, step);
             let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
-                return Err(InvalidValue::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
+                return Err(InvalidValue::new(
+                    errors::ERR_INVERT_OUT_OF_RANGE.to_string(),
+                ));
             }
             mirrored.push((note, degree + MIN_DEGREE, octaves));
         }
@@ -233,19 +283,32 @@ impl Pattern {
     }
 
     /// Put a step and every step after it in a random order among themselves.
-    pub fn shuffle_from(&mut self, step: usize, random: &mut PythonRandom) -> Result<(), InvalidValue> {
+    pub fn shuffle_from(
+        &mut self,
+        step: usize,
+        random: &mut PythonRandom,
+    ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         self.shuffle_part(step, self.steps as usize - 1, random)
     }
 
     /// Put a step and every step before it in a random order among themselves.
-    pub fn shuffle_through(&mut self, step: usize, random: &mut PythonRandom) -> Result<(), InvalidValue> {
+    pub fn shuffle_through(
+        &mut self,
+        step: usize,
+        random: &mut PythonRandom,
+    ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         self.shuffle_part(0, step, random)
     }
 
     /// Put the steps from one to another in a random order among themselves.
-    fn shuffle_part(&mut self, first: usize, last: usize, random: &mut PythonRandom) -> Result<(), InvalidValue> {
+    fn shuffle_part(
+        &mut self,
+        first: usize,
+        last: usize,
+        random: &mut PythonRandom,
+    ) -> Result<(), InvalidValue> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order[first..=last]);
         self.rearrange(&order)

@@ -27,12 +27,18 @@ impl ScaleType {
     pub fn named(name: &str) -> Option<ScaleType> {
         let upper = name.to_ascii_uppercase();
         let (_, member, shape) = SCALE_TYPES.iter().find(|(known, _, _)| *known == upper)?;
-        Some(ScaleType { name: member, shape })
+        Some(ScaleType {
+            name: member,
+            shape,
+        })
     }
 
     /// Every name a file may write a scale type as, aliases included, in Python's order.
     pub fn file_names() -> Vec<String> {
-        SCALE_TYPES.iter().map(|(name, _, _)| name.to_ascii_lowercase()).collect()
+        SCALE_TYPES
+            .iter()
+            .map(|(name, _, _)| name.to_ascii_lowercase())
+            .collect()
     }
 
     /// The name a file writes, lowercase, the member's own, so that an alias is written as its member.
@@ -77,14 +83,19 @@ impl Scale {
         if degree < FIRST_DEGREE {
             return Err(ValueError(named(
                 errors::ERR_BAD_DEGREE,
-                &[(file_format::StatementPart::VALUE, degree.into()), (spec::LOWEST, FIRST_DEGREE.into())],
+                &[
+                    (file_format::StatementPart::VALUE, degree.into()),
+                    (spec::LOWEST, FIRST_DEGREE.into()),
+                ],
             )));
         }
         let shape = self.kind.get_shape();
         let place = degree - FIRST_DEGREE + scale_notes;
         let octaves = place.div_euclid(shape.len() as i64);
         let index = place.rem_euclid(shape.len() as i64) as usize;
-        let (name, octave) = self.root.spelled_half_step(octaves * HALF_STEPS_PER_OCTAVE + shape[index] + half_steps);
+        let (name, octave) = self
+            .root
+            .spelled_half_step(octaves * HALF_STEPS_PER_OCTAVE + shape[index] + half_steps);
         Note::new(name, octave, length, velocity, glide)
     }
 }

@@ -29,8 +29,18 @@ impl Bax {
     /// Bax from its spec: its Bass and Treble in decibels, at a sample rate.
     pub fn compiled(spec: &Value, rate: f64) -> Bax {
         Bax {
-            bass: Shelf::new(number(spec, spec::BASS, 0.0), BASS_TURNOVER_HERTZ, End::Under, rate),
-            treble: Shelf::new(number(spec, spec::TREBLE, 0.0), TREBLE_TURNOVER_HERTZ, End::Over, rate),
+            bass: Shelf::new(
+                number(spec, spec::BASS, 0.0),
+                BASS_TURNOVER_HERTZ,
+                End::Under,
+                rate,
+            ),
+            treble: Shelf::new(
+                number(spec, spec::TREBLE, 0.0),
+                TREBLE_TURNOVER_HERTZ,
+                End::Over,
+                rate,
+            ),
         }
     }
 
@@ -107,7 +117,9 @@ impl Shelf {
         let back = if outer.abs() < FLAT_SHELF {
             0.0
         } else {
-            let root = (inner * inner - QUADRATIC_FOUR * outer * outer).max(0.0).sqrt();
+            let root = (inner * inner - QUADRATIC_FOUR * outer * outer)
+                .max(0.0)
+                .sqrt();
             let first = (-inner + root) / (HALVES * outer);
             if first.abs() <= 1.0 {
                 first
@@ -129,7 +141,8 @@ impl Shelf {
     /// One sample through the shelf.
     #[inline]
     fn process(&mut self, input: f64) -> f64 {
-        let out = self.forward * input + self.forward_last * self.last_in - self.back * self.last_out;
+        let out =
+            self.forward * input + self.forward_last * self.last_in - self.back * self.last_out;
         self.last_in = input;
         self.last_out = flushed(out);
         out
@@ -156,13 +169,22 @@ mod tests {
 
     /// The level of a steady sine at some hertz through a Bax, once its shelves have settled, against the sine's own.
     fn through_bax(bass: f64, treble: f64, hertz: f64) -> f64 {
-        let spec = Value::Map(vec![(spec::BASS.into(), bass.into()), (spec::TREBLE.into(), treble.into())]);
+        let spec = Value::Map(vec![
+            (spec::BASS.into(), bass.into()),
+            (spec::TREBLE.into(), treble.into()),
+        ]);
         let mut bax = Bax::compiled(&spec, RATE);
         let level = 0.5;
         let input: Vec<f64> = (0..SECOND).map(|place| sine(hertz, level, place)).collect();
         let output: Vec<f64> = input.iter().map(|sample| bax.process(*sample)).collect();
-        let before: f64 = input[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
-        let after: f64 = output[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
+        let before: f64 = input[HALF_SECOND..]
+            .iter()
+            .map(|sample| sample * sample)
+            .sum();
+        let after: f64 = output[HALF_SECOND..]
+            .iter()
+            .map(|sample| sample * sample)
+            .sum();
         DECIBELS_A_POWER_DECADE * (after / before).log10()
     }
 
@@ -172,22 +194,41 @@ mod tests {
     fn bax_follows_the_circuits_level_to_the_top_of_the_band() {
         let middle = 1_000.0;
         let unchanged = 0.01;
-        assert!(through_bax(0.0, 0.0, middle).abs() < unchanged, "Bax at 0 dB leaves the sound alone");
+        assert!(
+            through_bax(0.0, 0.0, middle).abs() < unchanged,
+            "Bax at 0 dB leaves the sound alone"
+        );
         let near = 0.35;
         for decibels in SHELF_DECIBELS {
             for hertz in TREBLE_HEARD_HERTZ {
                 let gain = DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE);
-                let cutoff = if gain < 1.0 { TREBLE_TURNOVER_HERTZ * gain } else { TREBLE_TURNOVER_HERTZ };
-                let circuit = DECIBELS_A_POWER_DECADE * circuit_power(hertz, gain, cutoff, End::Over).log10();
+                let cutoff = if gain < 1.0 {
+                    TREBLE_TURNOVER_HERTZ * gain
+                } else {
+                    TREBLE_TURNOVER_HERTZ
+                };
+                let circuit =
+                    DECIBELS_A_POWER_DECADE * circuit_power(hertz, gain, cutoff, End::Over).log10();
                 let heard = through_bax(0.0, decibels, hertz);
-                assert!((heard - circuit).abs() < near, "treble {decibels} at {hertz}: {heard} against {circuit}");
+                assert!(
+                    (heard - circuit).abs() < near,
+                    "treble {decibels} at {hertz}: {heard} against {circuit}"
+                );
             }
             for hertz in BASS_HEARD_HERTZ {
                 let gain = DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE);
-                let cutoff = if gain < 1.0 { BASS_TURNOVER_HERTZ / gain } else { BASS_TURNOVER_HERTZ };
-                let circuit = DECIBELS_A_POWER_DECADE * circuit_power(hertz, gain, cutoff, End::Under).log10();
+                let cutoff = if gain < 1.0 {
+                    BASS_TURNOVER_HERTZ / gain
+                } else {
+                    BASS_TURNOVER_HERTZ
+                };
+                let circuit = DECIBELS_A_POWER_DECADE
+                    * circuit_power(hertz, gain, cutoff, End::Under).log10();
                 let heard = through_bax(decibels, 0.0, hertz);
-                assert!((heard - circuit).abs() < near, "bass {decibels} at {hertz}: {heard} against {circuit}");
+                assert!(
+                    (heard - circuit).abs() < near,
+                    "bass {decibels} at {hertz}: {heard} against {circuit}"
+                );
             }
         }
     }

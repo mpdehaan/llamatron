@@ -33,7 +33,10 @@ impl Element {
     pub fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
         Element {
             tag: tag.to_string(),
-            attributes: attributes.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
+            attributes: attributes
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
             text: None,
             tail: None,
             children: Vec::new(),
@@ -41,7 +44,10 @@ impl Element {
     }
 
     pub fn get(&self, name: &str) -> Option<&str> {
-        self.attributes.iter().find(|(found, _)| found == name).map(|(_, value)| value.as_str())
+        self.attributes
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, value)| value.as_str())
     }
 
     /// Set an attribute, in its place where the element has it, else after the others.
@@ -166,8 +172,15 @@ fn unescaped(text: &str) -> String {
             words::GT => Some('>'),
             words::QUOT => Some('"'),
             words::APOS => Some('\''),
-            number if number.starts_with(HEX_REFERENCE) => u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX).ok().and_then(char::from_u32),
-            number if number.starts_with(DECIMAL_REFERENCE) => number[DECIMAL_REFERENCE.len()..].parse().ok().and_then(char::from_u32),
+            number if number.starts_with(HEX_REFERENCE) => {
+                u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX)
+                    .ok()
+                    .and_then(char::from_u32)
+            }
+            number if number.starts_with(DECIMAL_REFERENCE) => number[DECIMAL_REFERENCE.len()..]
+                .parse()
+                .ok()
+                .and_then(char::from_u32),
             _ => None,
         };
         match character {
@@ -213,9 +226,13 @@ impl Reader {
             let skipped = self.rest().len() - trimmed.len();
             self.place += skipped;
             let end = if self.rest().starts_with(INSTRUCTION_START) {
-                self.rest().find(INSTRUCTION_END).map(|end| end + INSTRUCTION_END.len())
+                self.rest()
+                    .find(INSTRUCTION_END)
+                    .map(|end| end + INSTRUCTION_END.len())
             } else if self.rest().starts_with(COMMENT_START) {
-                self.rest().find(COMMENT_END).map(|end| end + COMMENT_END.len())
+                self.rest()
+                    .find(COMMENT_END)
+                    .map(|end| end + COMMENT_END.len())
             } else if self.rest().starts_with(DECLARATION_START) {
                 self.rest().find('>').map(|end| end + 1)
             } else {
@@ -242,7 +259,9 @@ impl Reader {
         self.place += 1;
         let name_end = self
             .rest()
-            .find(|character: char| character.is_whitespace() || character == '>' || character == '/')
+            .find(|character: char| {
+                character.is_whitespace() || character == '>' || character == '/'
+            })
             .unwrap_or(0);
         let mut element = Element::new(&self.rest()[..name_end], &[]);
         self.place += name_end;
@@ -260,13 +279,23 @@ impl Reader {
             }
             let name = self.until('=').trim().to_string();
             self.place += 1;
-            let quote = self.rest().chars().next().ok_or_else(|| NotXml("an attribute has no value".to_string()))?;
+            let quote = self
+                .rest()
+                .chars()
+                .next()
+                .ok_or_else(|| NotXml("an attribute has no value".to_string()))?;
             self.place += 1;
             let value = self.until(quote);
             self.place += 1;
             let normalized: String = value
                 .chars()
-                .map(|character| if matches!(character, '\n' | '\t' | '\r') { ' ' } else { character })
+                .map(|character| {
+                    if matches!(character, '\n' | '\t' | '\r') {
+                        ' '
+                    } else {
+                        character
+                    }
+                })
                 .collect();
             element.attributes.push((name, unescaped(&normalized)));
         }
@@ -279,7 +308,11 @@ impl Reader {
                 return Ok(element);
             }
             if self.rest().starts_with(COMMENT_START) {
-                let end = self.rest().find(COMMENT_END).map(|end| end + COMMENT_END.len()).unwrap_or(self.rest().len());
+                let end = self
+                    .rest()
+                    .find(COMMENT_END)
+                    .map(|end| end + COMMENT_END.len())
+                    .unwrap_or(self.rest().len());
                 self.place += end;
                 let more = self.text_until_tag();
                 match element.children.last_mut() {

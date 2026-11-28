@@ -33,7 +33,9 @@ pub struct Segment {
 }
 
 pub fn cell_width(text: &str) -> usize {
-    text.chars().map(|character| character.width().unwrap_or(0)).sum()
+    text.chars()
+        .map(|character| character.width().unwrap_or(0))
+        .sum()
 }
 
 impl Text {
@@ -79,7 +81,8 @@ impl Text {
         let start = self.characters.len();
         self.characters.extend(other.characters.iter());
         if !other.style.is_null() && !other.characters.is_empty() {
-            self.spans.push((start, self.characters.len(), other.style.clone()));
+            self.spans
+                .push((start, self.characters.len(), other.style.clone()));
         }
         for (from, to, style) in &other.spans {
             self.spans.push((start + from, start + to, style.clone()));
@@ -100,7 +103,10 @@ impl Text {
     }
 
     pub fn cell_len(&self) -> usize {
-        self.characters.iter().map(|character| character.width().unwrap_or(0)).sum()
+        self.characters
+            .iter()
+            .map(|character| character.width().unwrap_or(0))
+            .sum()
     }
 
     /// The line cut to a width of cells, its last cell an ellipsis where it was longer, as Rich truncates with overflow
@@ -166,7 +172,13 @@ impl Text {
             .spans
             .iter()
             .filter(|(from, to, _)| *to > start && *from < end)
-            .map(|(from, to, style)| ((*from).max(start) - start, (*to).min(end) - start, style.clone()))
+            .map(|(from, to, style)| {
+                (
+                    (*from).max(start) - start,
+                    (*to).min(end) - start,
+                    style.clone(),
+                )
+            })
             .collect();
         Text {
             characters: self.characters[start..end].to_vec(),

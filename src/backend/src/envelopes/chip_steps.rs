@@ -18,11 +18,21 @@ pub fn compiled(spec: &Value) -> EnvelopePart {
     }
 }
 
-pub(super) fn chip_level(state: &mut EnvelopeState, note: NoteTime, start_level: f64, pace: f64, up: bool) -> f64 {
+pub(super) fn chip_level(
+    state: &mut EnvelopeState,
+    note: NoteTime,
+    start_level: f64,
+    pace: f64,
+    up: bool,
+) -> f64 {
     let mut level = start_level;
     if pace > 0.0 {
         let moved = (note.age * CHIP_TICKS / pace).floor();
-        level = if up { (level + moved).min(CHIP_LEVELS) } else { (level - moved).max(0.0) };
+        level = if up {
+            (level + moved).min(CHIP_LEVELS)
+        } else {
+            (level - moved).max(0.0)
+        };
     }
     if level == 0.0 && (pace > 0.0 || start_level == 0.0) && !up {
         state.done = true;

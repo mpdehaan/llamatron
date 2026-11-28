@@ -20,10 +20,18 @@ pub fn rotozoomed(picture: &Picture, angle: f64, zoom: f64) -> Picture {
         let down = row as f64 - middle_row;
         for column in 0..columns {
             let across = column as f64 - middle_column;
-            let source_row = (down * cosine - across * sine + middle_row).round().clamp(0.0, rows as f64 - 1.0) as usize;
-            let source_column = (down * sine + across * cosine + middle_column).round().clamp(0.0, columns as f64 - 1.0) as usize;
+            let source_row = (down * cosine - across * sine + middle_row)
+                .round()
+                .clamp(0.0, rows as f64 - 1.0) as usize;
+            let source_column = (down * sine + across * cosine + middle_column)
+                .round()
+                .clamp(0.0, columns as f64 - 1.0) as usize;
             cells.push(picture.get(source_row, source_column));
         }
     }
-    Picture { rows, columns, cells }
+    Picture {
+        rows,
+        columns,
+        cells,
+    }
 }

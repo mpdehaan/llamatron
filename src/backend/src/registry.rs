@@ -21,7 +21,10 @@ pub struct Named<Value: 'static> {
 
 /// What a registry of choices holds under a name, if any.
 pub fn named<Value: Copy>(choices: &'static [Named<Value>], name: &str) -> Option<Value> {
-    choices.iter().find(|choice| choice.name == name).map(|choice| choice.value)
+    choices
+        .iter()
+        .find(|choice| choice.name == name)
+        .map(|choice| choice.value)
 }
 
 /// The entry a registry holds under a name, if any.
@@ -37,27 +40,42 @@ pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str
     vec![
         (
             spec::DRUMS,
-            crate::drums::REGISTRY.iter().map(|entry| entry.file).collect(),
+            crate::drums::REGISTRY
+                .iter()
+                .map(|entry| entry.file)
+                .collect(),
             crate::drums::HELPERS,
         ),
         (
             spec::EFFECTS,
-            crate::effects::REGISTRY.iter().map(|entry| entry.file).collect(),
+            crate::effects::REGISTRY
+                .iter()
+                .map(|entry| entry.file)
+                .collect(),
             crate::effects::HELPERS,
         ),
         (
             spec::ENVELOPES,
-            crate::envelopes::REGISTRY.iter().map(|entry| entry.file).collect(),
+            crate::envelopes::REGISTRY
+                .iter()
+                .map(|entry| entry.file)
+                .collect(),
             crate::envelopes::HELPERS,
         ),
         (
             spec::FILTERS,
-            crate::filters::REGISTRY.iter().map(|entry| entry.file).collect(),
+            crate::filters::REGISTRY
+                .iter()
+                .map(|entry| entry.file)
+                .collect(),
             crate::filters::HELPERS,
         ),
         (
             spec::OSCILLATORS,
-            crate::oscillators::REGISTRY.iter().map(|entry| entry.file).collect(),
+            crate::oscillators::REGISTRY
+                .iter()
+                .map(|entry| entry.file)
+                .collect(),
             crate::oscillators::HELPERS,
         ),
     ]
@@ -76,13 +94,20 @@ mod tests {
         for (folder, registered, helpers) in folders() {
             let mut files: Vec<String> = std::fs::read_dir(source.join(folder))
                 .unwrap_or_else(|problem| panic!("the {folder} folder: {problem}"))
-                .filter_map(|entry| entry.ok().map(|entry| entry.file_name().to_string_lossy().to_string()))
+                .filter_map(|entry| {
+                    entry
+                        .ok()
+                        .map(|entry| entry.file_name().to_string_lossy().to_string())
+                })
                 .filter(|name| name.ends_with(".rs") && name != shared)
                 .collect();
             files.sort();
             for file in &files {
                 let known = registered.contains(&file.as_str()) || helpers.contains(&file.as_str());
-                assert!(known, "{folder}/{file} is in no registry and is no declared helper");
+                assert!(
+                    known,
+                    "{folder}/{file} is in no registry and is no declared helper"
+                );
             }
             for file in &registered {
                 assert!(

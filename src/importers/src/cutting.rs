@@ -9,7 +9,10 @@
 
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, Change, MidiPart, PartNote};
-use crate::steps::{control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps, SceneSteps, Step, Steps};
+use crate::steps::{
+    control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps, SceneSteps,
+    Step, Steps,
+};
 use crate::voices::Voice;
 use llamatron_math::Rational;
 use std::collections::{HashMap, HashSet};
@@ -24,7 +27,10 @@ const PERCENT: i128 = 100;
 const PAIR: usize = 2;
 
 pub fn auto_step_sizes() -> Vec<Rational> {
-    AUTO_STEP_DENOMINATORS.iter().map(|denominator| Rational::new(1, *denominator)).collect()
+    AUTO_STEP_DENOMINATORS
+        .iter()
+        .map(|denominator| Rational::new(1, *denominator))
+        .collect()
 }
 
 pub fn finest_step_size() -> Rational {
@@ -69,7 +75,10 @@ pub struct CutScene {
 
 impl CutScene {
     fn same_music(&self, other: &CutScene) -> bool {
-        self.end - self.start == other.end - other.start && self.key == other.key && self.tempo == other.tempo && self.clips == other.clips
+        self.end - self.start == other.end - other.start
+            && self.key == other.key
+            && self.tempo == other.tempo
+            && self.clips == other.clips
     }
 }
 
@@ -87,7 +96,10 @@ pub struct Cut {
 /// The step size a file's notes ask for, and whether every note starts on it: the longest step every note starts on, or else
 /// the longest nearly all start near, or else the finest allowed.
 pub fn step_size_for(parts: &[MidiPart], finest: Rational) -> (Rational, bool) {
-    let starts: Vec<Rational> = parts.iter().flat_map(|part| part.notes.iter().map(|note| note.start)).collect();
+    let starts: Vec<Rational> = parts
+        .iter()
+        .flat_map(|part| part.notes.iter().map(|note| note.start))
+        .collect();
     let unique: HashSet<Rational> = starts.iter().copied().collect();
     if let Some(size) = longest_step_for(&unique.into_iter().collect::<Vec<_>>()) {
         return (size, true);
@@ -104,7 +116,9 @@ fn nearest_step_for(times: &[Rational], finest: Rational) -> Rational {
             .iter()
             .filter(|time| distance_to_grid(**time, size) <= Rational::new(1, NEAR_SHARE) * size)
             .count();
-        if Rational::whole(near as i128) >= Rational::new(ON_THE_GRID_PERCENT, PERCENT) * Rational::whole(times.len() as i128) {
+        if Rational::whole(near as i128)
+            >= Rational::new(ON_THE_GRID_PERCENT, PERCENT) * Rational::whole(times.len() as i128)
+        {
             return size;
         }
     }
@@ -116,7 +130,9 @@ fn distance_to_grid(time: Rational, step_size: Rational) -> Rational {
 }
 
 fn longest_step_for(times: &[Rational]) -> Option<Rational> {
-    auto_step_sizes().into_iter().find(|size| times.iter().all(|time| (*time / *size).is_whole()))
+    auto_step_sizes()
+        .into_iter()
+        .find(|size| times.iter().all(|time| (*time / *size).is_whole()))
 }
 
 /// The grid the cut works on: the step size, or a finer one every CC message falls on, or keeps every lane near the file.
@@ -159,7 +175,14 @@ fn most_off(voices: &[Voice], step_size: Rational) -> i64 {
             if control.time == start {
                 at_start.insert(control.number, control.value);
             }
-            error = error.max((control.value - at_start.get(&control.number).copied().unwrap_or(control.value)).abs());
+            error = error.max(
+                (control.value
+                    - at_start
+                        .get(&control.number)
+                        .copied()
+                        .unwrap_or(control.value))
+                .abs(),
+            );
             held.insert(control.number, control.value);
         }
     }
@@ -187,13 +210,20 @@ pub fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) 
             })
             .collect();
         notes.sort();
-        snapped_parts.push(MidiPart { notes, ..part.clone() });
+        snapped_parts.push(MidiPart {
+            notes,
+            ..part.clone()
+        });
     }
     (snapped_parts, moved)
 }
 
 /// Where each bar starts, to the end of the bar the last note ends in, and past holding, the last CC message's time.
-pub fn bar_lines(time_signatures: &[Change<(i64, i64)>], end: Rational, holding: Option<Rational>) -> Vec<Rational> {
+pub fn bar_lines(
+    time_signatures: &[Change<(i64, i64)>],
+    end: Rational,
+    holding: Option<Rational>,
+) -> Vec<Rational> {
     let mut lines = Vec::new();
     let mut time = Rational::ZERO;
     while lines.is_empty() || time < end || holding.is_some_and(|holding| time <= holding) {
@@ -217,7 +247,9 @@ impl Longest {
     fn is_passed_by(&self, steps: usize, size: Rational) -> bool {
         match self.bars {
             None => steps as i64 > self.steps,
-            Some(bars) => Rational::whole(steps as i128) * size > Rational::whole(bars as i128) * self.bar,
+            Some(bars) => {
+                Rational::whole(steps as i128) * size > Rational::whole(bars as i128) * self.bar
+            }
         }
     }
 
@@ -252,7 +284,11 @@ impl<'v> Cutter<'v> {
         tempos: Vec<Change<i64>>,
         longest: Longest,
     ) -> Cutter<'v> {
-        let mut sizes: Vec<Rational> = clip_step_sizes.iter().copied().filter(|size| (*size / step_size).is_whole()).collect();
+        let mut sizes: Vec<Rational> = clip_step_sizes
+            .iter()
+            .copied()
+            .filter(|size| (*size / step_size).is_whole())
+            .collect();
         if sizes.is_empty() {
             sizes = vec![step_size];
         }
@@ -298,7 +334,11 @@ impl<'v> Cutter<'v> {
 
     fn boundaries(&self) -> Vec<i64> {
         let mut changes: Vec<i64> = vec![0, self.end];
-        let times = self.keys.iter().map(|change| change.time).chain(self.tempos.iter().map(|change| change.time));
+        let times = self
+            .keys
+            .iter()
+            .map(|change| change.time)
+            .chain(self.tempos.iter().map(|change| change.time));
         for time in times {
             if time > Rational::ZERO {
                 changes.push(self.cut_after((time / self.step_size).ceil() as i64));
@@ -347,7 +387,8 @@ impl<'v> Cutter<'v> {
                         off += 1;
                     }
                 }
-                line = start + ((cuts[cuts.len() - 1].max(line) - start).div_euclid(length) + 1) * length;
+                line = start
+                    + ((cuts[cuts.len() - 1].max(line) - start).div_euclid(length) + 1) * length;
             }
         }
         cuts.push(self.end);
@@ -374,12 +415,27 @@ impl<'v> Cutter<'v> {
             .find(|clip| clip.controls_moved == 0)
             .or_else(|| clips.iter().find(|clip| clip.error <= CONTROL_TOLERANCE))
             .cloned()
-            .unwrap_or_else(|| clips.iter().min_by_key(|clip| clip.error).cloned().expect("a clip has a step size"));
-        self.clips.borrow_mut().insert((voice, start, end), chosen.clone());
+            .unwrap_or_else(|| {
+                clips
+                    .iter()
+                    .min_by_key(|clip| clip.error)
+                    .cloned()
+                    .expect("a clip has a step size")
+            });
+        self.clips
+            .borrow_mut()
+            .insert((voice, start, end), chosen.clone());
         chosen
     }
 
-    fn clip_at(&self, voice: usize, start: i64, end: i64, key: &MusicalKey, size: Rational) -> VoiceClip {
+    fn clip_at(
+        &self,
+        voice: usize,
+        start: i64,
+        end: i64,
+        key: &MusicalKey,
+        size: Rational,
+    ) -> VoiceClip {
         let ratio = size / self.step_size;
         let first = (Rational::whole(start as i128) / ratio).floor() as i64;
         let last = (Rational::whole(end as i128) / ratio).floor() as i64;
@@ -405,7 +461,11 @@ impl<'v> Cutter<'v> {
     fn voice_step_sizes(&self, voice: usize, start: i64, end: i64) -> Vec<Rational> {
         let begin = self.time_of(start);
         let played = &self.voices[voice];
-        let mut starts: Vec<Rational> = played.played_between(begin, self.time_of(end)).iter().map(|each| each.start - begin).collect();
+        let mut starts: Vec<Rational> = played
+            .played_between(begin, self.time_of(end))
+            .iter()
+            .map(|each| each.start - begin)
+            .collect();
         if let Some(carried) = played.carried_into(begin) {
             if carried.end < self.time_of(end) {
                 starts.push(carried.end - begin);
@@ -415,7 +475,11 @@ impl<'v> Cutter<'v> {
             .clip_step_sizes
             .iter()
             .copied()
-            .filter(|size| (begin / *size).is_whole() && (self.time_of(end - start) / *size).is_whole() && starts.iter().all(|time| (*time / *size).is_whole()))
+            .filter(|size| {
+                (begin / *size).is_whole()
+                    && (self.time_of(end - start) / *size).is_whole()
+                    && starts.iter().all(|time| (*time / *size).is_whole())
+            })
             .collect();
         if sizes.is_empty() {
             vec![self.step_size]
@@ -435,7 +499,13 @@ impl<'v> Cutter<'v> {
                 let clip = self.voice_clip(voice, start, end, &key);
                 lengths_changed += clip.found.lengths_changed;
                 too_low += clip.found.too_low;
-                if clip.found.changes || clip.found.steps.iter().any(|step| matches!(step, Some(Step::Note(_)))) {
+                if clip.found.changes
+                    || clip
+                        .found
+                        .steps
+                        .iter()
+                        .any(|step| matches!(step, Some(Step::Note(_))))
+                {
                     let (sounds, controls) = clip.pattern.clone();
                     clips.push(SceneClip {
                         voice,
@@ -480,7 +550,9 @@ impl<'v> Cutter<'v> {
             .count() as i64;
         let cost = (
             long_patterns,
-            patterns.len() as f64 + SCENE_COST * scenes.len() as f64 + OFF_THE_BAR_COST * off as f64,
+            patterns.len() as f64
+                + SCENE_COST * scenes.len() as f64
+                + OFF_THE_BAR_COST * off as f64,
         );
         Cut {
             scenes,
@@ -498,10 +570,10 @@ impl<'v> Cutter<'v> {
         let mut best: Option<Cut> = None;
         for length in self.phrase_lengths() {
             let cut = self.cut(length);
-            if best
-                .as_ref()
-                .is_none_or(|found| cut.cost.0 < found.cost.0 || (cut.cost.0 == found.cost.0 && cut.cost.1 < found.cost.1))
-            {
+            if best.as_ref().is_none_or(|found| {
+                cut.cost.0 < found.cost.0
+                    || (cut.cost.0 == found.cost.0 && cut.cost.1 < found.cost.1)
+            }) {
                 best = Some(cut);
             }
         }

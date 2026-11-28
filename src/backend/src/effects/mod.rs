@@ -169,7 +169,12 @@ mod tests {
     const PAIR: usize = 2;
 
     fn effect(pairs: &[(&str, Value)]) -> Effect {
-        let spec = Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        let spec = Value::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (Value::from(*key), value.clone()))
+                .collect(),
+        );
         compiled(&[spec], RATE).remove(0)
     }
 
@@ -177,7 +182,9 @@ mod tests {
 
     /// A tenth of a second of the tests' tone at an amplitude.
     fn sine(amplitude: f64) -> Vec<f32> {
-        (0..TENTH_SECOND).map(|place| testing::sine(TONE_HERTZ, amplitude, place) as f32).collect()
+        (0..TENTH_SECOND)
+            .map(|place| testing::sine(TONE_HERTZ, amplitude, place) as f32)
+            .collect()
     }
 
     /// MultiTap keeps the sound whole and adds its echoes by Mix: a click comes through at full level, and its first echo
@@ -186,7 +193,10 @@ mod tests {
     fn multitap_adds_its_echoes_under_the_whole_sound() {
         let mix = 0.35;
         let level = 0.7;
-        let tap = Value::Map(vec![(spec::QUARTERS.into(), ECHO_QUARTERS.into()), (spec::LEVEL.into(), level.into())]);
+        let tap = Value::Map(vec![
+            (spec::QUARTERS.into(), ECHO_QUARTERS.into()),
+            (spec::LEVEL.into(), level.into()),
+        ]);
         let mut delay = effect(&[
             (spec::EFFECT, spec::MULTITAP.into()),
             (spec::TAPS, Value::Array(vec![tap])),
@@ -197,7 +207,11 @@ mod tests {
         delay.apply(&mut buffer);
         let echo = (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * RATE).round() as usize;
         assert_eq!(buffer[0], 1.0);
-        assert!((buffer[echo] as f64 - level * mix).abs() < EXACT, "{}", buffer[echo]);
+        assert!(
+            (buffer[echo] as f64 - level * mix).abs() < EXACT,
+            "{}",
+            buffer[echo]
+        );
     }
 
     /// Bitcrush's Bits gives a converter's codes, two to the bits: one bit gives two levels, three bits eight.
@@ -205,10 +219,16 @@ mod tests {
     fn bitcrush_bits_give_two_to_the_bits_levels() {
         let one_bit_and_three = [(1.0, 2), (3.0, 8)];
         for (bits, codes) in one_bit_and_three {
-            let mut crush = effect(&[(spec::EFFECT, spec::BITCRUSH.into()), (spec::BITS, bits.into())]);
+            let mut crush = effect(&[
+                (spec::EFFECT, spec::BITCRUSH.into()),
+                (spec::BITS, bits.into()),
+            ]);
             let mut buffer = sine(1.0);
             crush.apply(&mut buffer);
-            let mut levels: Vec<i64> = buffer.iter().map(|sample| (*sample as f64 / EXACT).round() as i64).collect();
+            let mut levels: Vec<i64> = buffer
+                .iter()
+                .map(|sample| (*sample as f64 / EXACT).round() as i64)
+                .collect();
             levels.sort();
             levels.dedup();
             assert_eq!(levels.len(), codes, "{bits} bits");
@@ -222,12 +242,23 @@ mod tests {
         let (quiet_decibels, bits) = (-56.0, 8.0);
         let quiet = DECIBEL_BASE.powf(quiet_decibels / DECIBELS_A_DECADE);
         let heard = |dither: bool| {
-            let mut crush = effect(&[(spec::EFFECT, spec::BITCRUSH.into()), (spec::BITS, bits.into()), (spec::DITHER, dither.into())]);
+            let mut crush = effect(&[
+                (spec::EFFECT, spec::BITCRUSH.into()),
+                (spec::BITS, bits.into()),
+                (spec::DITHER, dither.into()),
+            ]);
             let mut buffer = sine(quiet);
             let original = buffer.clone();
             crush.apply(&mut buffer);
-            let along: f64 = buffer.iter().zip(&original).map(|(out, sine)| *out as f64 * *sine as f64).sum();
-            let energy: f64 = original.iter().map(|sine| *sine as f64 * *sine as f64).sum();
+            let along: f64 = buffer
+                .iter()
+                .zip(&original)
+                .map(|(out, sine)| *out as f64 * *sine as f64)
+                .sum();
+            let energy: f64 = original
+                .iter()
+                .map(|sine| *sine as f64 * *sine as f64)
+                .sum();
             along / energy
         };
         assert_eq!(heard(false), 0.0, "rounded to silence");
@@ -247,14 +278,25 @@ mod tests {
             (spec::BITS, uncrushed_bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
-        let mut buffer: Vec<f32> = (0..SECOND).map(|place| place as f32 / SECOND as f32).collect();
+        let mut buffer: Vec<f32> = (0..SECOND)
+            .map(|place| place as f32 / SECOND as f32)
+            .collect();
         crush.apply(&mut buffer);
         // Each hold is a step up, smoothed over two samples: count each run of rising samples once.
         let flat = 1e-7;
-        let rises: Vec<bool> = buffer.windows(PAIR).map(|pair| (pair[1] - pair[0]) as f64 > flat).collect();
-        let steps = rises.windows(PAIR).filter(|pair| pair[1] && !pair[0]).count();
+        let rises: Vec<bool> = buffer
+            .windows(PAIR)
+            .map(|pair| (pair[1] - pair[0]) as f64 > flat)
+            .collect();
+        let steps = rises
+            .windows(PAIR)
+            .filter(|pair| pair[1] && !pair[0])
+            .count();
         let share_off = 0.02;
-        assert!((steps as f64 - hold_rate).abs() < hold_rate * share_off, "{steps}");
+        assert!(
+            (steps as f64 - hold_rate).abs() < hold_rate * share_off,
+            "{steps}"
+        );
         // And each step of the ramp is as high as the next, as a hold every 1/7000 s makes it; holds landing only on
         // whole samples, six or seven apart, would make steps a seventh apart.
         // A step is smoothed over two samples, one of which may be nearly flat, so rises fewer than two flat samples apart
@@ -277,7 +319,11 @@ mod tests {
         }
         // The first and last steps are cut by the stretch's ends.
         let whole = &heights[1..heights.len() - 1];
-        let (lowest, highest) = whole.iter().fold((f64::MAX, f64::MIN), |(low, high), each| (low.min(*each), high.max(*each)));
+        let (lowest, highest) = whole
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(low, high), each| {
+                (low.min(*each), high.max(*each))
+            });
         let even = 1.05;
         assert!(highest / lowest < even, "{highest} against {lowest}");
     }

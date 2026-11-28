@@ -45,7 +45,9 @@ impl Lengths {
     }
 
     pub fn longest_scene_seconds(&self) -> Option<f64> {
-        (0..self.scene_plays.len()).filter_map(|index| self.scene_seconds(index)).reduce(f64::max)
+        (0..self.scene_plays.len())
+            .filter_map(|index| self.scene_seconds(index))
+            .reduce(f64::max)
     }
 
     /// How long one play of a scene lasts, its first, which its clips are measured against.
@@ -68,7 +70,9 @@ impl Lengths {
     /// What stops a scene from playing, from the first of its plays that cannot be worked out, or None.
     pub fn scene_problem(&self, index: usize) -> Option<String> {
         let places = self.scene_plays.get(index)?.clone();
-        places.filter_map(|place| self.plays.get(place)).find_map(|play| play.problem.clone())
+        places
+            .filter_map(|place| self.plays.get(place))
+            .find_map(|play| play.problem.clone())
     }
 
     pub fn song_seconds(&self) -> Option<f64> {

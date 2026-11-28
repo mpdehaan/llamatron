@@ -13,7 +13,10 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration, Page};
-use crate::screens::arrange::details::{detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target, ADD_CHAIN, DETAIL_WIDTH};
+use crate::screens::arrange::details::{
+    detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
+    ADD_CHAIN, DETAIL_WIDTH,
+};
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_view::SceneView;
 use crate::text::Text;
@@ -22,7 +25,9 @@ use crate::visualizers::{self, showing::Showing};
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene};
-use llamatron_model::schema::generated::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, SceneSetting, TrackSetting,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -145,10 +150,16 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if clip.get_direction().is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
     }
-    if clip.get_written(ClipSlotSetting::GRAB_TRACK).is_some_and(|value| !value.is_null()) {
+    if clip
+        .get_written(ClipSlotSetting::GRAB_TRACK)
+        .is_some_and(|value| !value.is_null())
+    {
         shown.push_str(marks::MSG_GRAB_MARK);
     }
-    if clip.get_written(ClipSlotSetting::MORPH_TO).is_some_and(|value| !value.is_null()) {
+    if clip
+        .get_written(ClipSlotSetting::MORPH_TO)
+        .is_some_and(|value| !value.is_null())
+    {
         shown.push_str(marks::MSG_MORPH_MARK);
     }
     if clip.loops() {
@@ -157,23 +168,33 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if clip.get_repeat() > DEFAULT_REPEAT {
         shown.push_str(&named(
             marks::MSG_REPEAT_MARK,
-            &[(fill::REPEAT, repeats_left.unwrap_or_else(|| clip.get_repeat()).into())],
+            &[(
+                fill::REPEAT,
+                repeats_left.unwrap_or_else(|| clip.get_repeat()).into(),
+            )],
         ));
     }
     if shown.is_empty() {
         return name;
     }
-    let room = (CELL_WIDTH as i64 - shown.chars().count() as i64 - FRAME_SIDES as i64).max(1) as usize;
+    let room =
+        (CELL_WIDTH as i64 - shown.chars().count() as i64 - FRAME_SIDES as i64).max(1) as usize;
     named(
         marks::MSG_CLIP_WITH_MARKS,
-        &[(fill::NAME, fit(&name, room).trim_end().into()), (fill::MARKS, shown.as_str().into())],
+        &[
+            (fill::NAME, fit(&name, room).trim_end().into()),
+            (fill::MARKS, shown.as_str().into()),
+        ],
     )
 }
 
 pub fn scene_name(scene: &Scene, index: usize) -> String {
-    scene
-        .get_name()
-        .unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
+    scene.get_name().unwrap_or_else(|| {
+        named(
+            names::MSG_NEW_SCENE_NAME,
+            &[(fill::NUMBER, (index + 1).into())],
+        )
+    })
 }
 
 impl ArrangePage {
@@ -232,7 +253,11 @@ impl ArrangePage {
         let showing = self.visualizer.borrow().as_ref().map(Showing::option);
         let next = match showing {
             None => Self::first_mode(app, &shown),
-            Some(option) => shown.iter().position(|mode| *mode == option).and_then(|place| shown.get(place + 1)).copied(),
+            Some(option) => shown
+                .iter()
+                .position(|mode| *mode == option)
+                .and_then(|place| shown.get(place + 1))
+                .copied(),
         };
         match next {
             Some(mode) => self.show_visualizer(app, mode),
@@ -247,7 +272,9 @@ impl ArrangePage {
             return;
         }
         let showing = self.visualizer.borrow().as_ref().map(Showing::option);
-        let place = showing.and_then(|option| shown.iter().position(|mode| *mode == option)).unwrap_or(0) as i64;
+        let place = showing
+            .and_then(|option| shown.iter().position(|mode| *mode == option))
+            .unwrap_or(0) as i64;
         let next = (place + direction).rem_euclid(shown.len() as i64) as usize;
         self.show_visualizer(app, shown[next]);
     }
@@ -259,9 +286,18 @@ impl ArrangePage {
 
     /// The page's lines with the visualizer's frame over the clip area, from below the track names to the last line, and
     /// the mode's name over it for a while when it changes.
-    fn visualized(&self, app: &App, mut lines: Vec<Text>, header: usize, width: usize, height: usize) -> Vec<Text> {
+    fn visualized(
+        &self,
+        app: &App,
+        mut lines: Vec<Text>,
+        header: usize,
+        width: usize,
+        height: usize,
+    ) -> Vec<Text> {
         let mut held = self.visualizer.borrow_mut();
-        let Some(showing) = held.as_mut() else { return lines };
+        let Some(showing) = held.as_mut() else {
+            return lines;
+        };
         while lines.len() < height {
             lines.push(Text::default());
         }
@@ -275,8 +311,10 @@ impl ArrangePage {
         if let Some(name) = showing.name_to_show() {
             if lines.len() > header + NAME_ROWS_UP {
                 let row = lines.len() - 1 - NAME_ROWS_UP;
-                let start = CLIP_AREA_LEFT + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / HALVES;
-                lines[row] = crate::screens::arrange::scene_view::laid_over(&lines[row], start, &name);
+                let start = CLIP_AREA_LEFT
+                    + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / HALVES;
+                lines[row] =
+                    crate::screens::arrange::scene_view::laid_over(&lines[row], start, &name);
             }
         }
         lines
@@ -284,7 +322,12 @@ impl ArrangePage {
 
     /// The tracks' names as Arrange shows them, the melodic tracks first and then the drum tracks.
     fn tracks(app: &App) -> Vec<String> {
-        app.document.song().shown_tracks().into_iter().map(|(name, _)| name.clone()).collect()
+        app.document
+            .song()
+            .shown_tracks()
+            .into_iter()
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     /// What each column after the scene names holds: the melodic tracks, then beyond the double line the drum tracks; a
@@ -319,7 +362,9 @@ impl ArrangePage {
 
     /// The column a track is in.
     fn place_of(app: &App, track: &str) -> Option<usize> {
-        Self::places(app).iter().position(|place| *place == Place::Track(track.to_string()))
+        Self::places(app)
+            .iter()
+            .position(|place| *place == Place::Track(track.to_string()))
     }
 
     /// The first column of the drum group, at the double line's right: after the main tracks, or after the melodic +.
@@ -341,7 +386,9 @@ impl ArrangePage {
     /// Whether the song plays in real time, which the play marks show: whether a track plays through an instrument that
     /// can sound.
     fn real_time_on(app: &App) -> bool {
-        app.document.song().plays_in_real_time(app.document.get_setlist())
+        app.document
+            .song()
+            .plays_in_real_time(app.document.get_setlist())
     }
 
     fn scene_count(app: &App) -> i64 {
@@ -377,15 +424,22 @@ impl ArrangePage {
         self.row.set(row);
         let last_column = Self::places(app).len() - 1 + FIRST_TRACK_COLUMN;
         if self.on_header() {
-            let first = if Self::real_time_on(app) { SCENE_COLUMN } else { FIRST_TRACK_COLUMN };
+            let first = if Self::real_time_on(app) {
+                SCENE_COLUMN
+            } else {
+                FIRST_TRACK_COLUMN
+            };
             self.column.set(self.column.get().clamp(first, last_column));
             return;
         }
         // Under the header a + column holds nothing, so the cursor stops on the nearest track, or the scene's name.
         let mut column = self.column.get().min(last_column);
         if column != SCENE_COLUMN && !Self::column_holds_track(app, column) {
-            let left = (FIRST_TRACK_COLUMN..column).rev().find(|each| Self::column_holds_track(app, *each));
-            let right = (column + 1..=last_column).find(|each| Self::column_holds_track(app, *each));
+            let left = (FIRST_TRACK_COLUMN..column)
+                .rev()
+                .find(|each| Self::column_holds_track(app, *each));
+            let right =
+                (column + 1..=last_column).find(|each| Self::column_holds_track(app, *each));
             column = left.or(right).unwrap_or(SCENE_COLUMN);
         }
         self.column.set(column);
@@ -399,7 +453,10 @@ impl ArrangePage {
     /// Under the header a + column holds nothing, so Left and Right pass over it onto the track beyond, or the scene's
     /// name, staying put where there is nothing beyond.
     fn step_over_plus(&self, app: &App, key: &str, from: usize) {
-        if self.on_header() || !self.in_a_track_column() || Self::column_holds_track(app, self.column.get()) {
+        if self.on_header()
+            || !self.in_a_track_column()
+            || Self::column_holds_track(app, self.column.get())
+        {
             return;
         }
         let last_column = Self::places(app).len() - 1 + FIRST_TRACK_COLUMN;
@@ -414,7 +471,11 @@ impl ArrangePage {
     }
 
     fn clip<'a>(app: &'a App, index: usize, track: &str) -> Option<&'a ClipSlot> {
-        app.document.song().scenes().get(index)?.get_clip_slot(track)
+        app.document
+            .song()
+            .scenes()
+            .get(index)?
+            .get_clip_slot(track)
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -429,7 +490,10 @@ impl ArrangePage {
             return vec![Self::bind(&Keys::PLAY_SONG)];
         }
         if self.on_track_plus(app) {
-            return [Self::bind(&Keys::INSERT_TRACK)].into_iter().chain(self.paste_key()).collect();
+            return [Self::bind(&Keys::INSERT_TRACK)]
+                .into_iter()
+                .chain(self.paste_key())
+                .collect();
         }
         [
             &Keys::TRACK_SETTINGS,
@@ -471,19 +535,31 @@ impl ArrangePage {
         } else if let Some(track) = self.cursor_track(app) {
             let track = &track;
             match Self::clip(app, self.row.get() as usize, track) {
-                None => keys.extend([Self::bind(&Keys::ADD_CLIP), Self::bind(&Keys::BLANK_PATTERN)]),
+                None => keys.extend([
+                    Self::bind(&Keys::ADD_CLIP),
+                    Self::bind(&Keys::BLANK_PATTERN),
+                ]),
                 Some(_) => {
                     if real_time {
-                        if app.transport.is_clip_playing(self.row.get().max(0) as usize, track) {
+                        if app
+                            .transport
+                            .is_clip_playing(self.row.get().max(0) as usize, track)
+                        {
                             keys.push(Self::bind(&Keys::STOP_CLIP));
                         } else {
                             keys.push(Self::bind(&Keys::PLAY_CLIP));
                         }
                     }
                     keys.extend(
-                        [&Keys::EDIT_CLIP, &Keys::OPEN_PATTERN, &Keys::CUT_CLIP, &Keys::COPY_CLIP, &Keys::DELETE_CLIP]
-                            .into_iter()
-                            .map(Self::bind),
+                        [
+                            &Keys::EDIT_CLIP,
+                            &Keys::OPEN_PATTERN,
+                            &Keys::CUT_CLIP,
+                            &Keys::COPY_CLIP,
+                            &Keys::DELETE_CLIP,
+                        ]
+                        .into_iter()
+                        .map(Self::bind),
                     );
                 }
             }
@@ -510,9 +586,10 @@ impl ArrangePage {
     fn change_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
         let name = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(llamatron_model::schema::generated::file_format::Section::SONGS, &name)
-            {
+            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
+                llamatron_model::schema::generated::file_format::Section::SONGS,
+                &name,
+            ) {
                 change(song);
             }
         });
@@ -526,12 +603,24 @@ impl ArrangePage {
         let name = match what {
             Moving::Scene => named(
                 messages::MSG_CUT_SCENE,
-                &[(fill::NAME, scene_name(&app.document.song().scenes()[row], row).as_str().into())],
+                &[(
+                    fill::NAME,
+                    scene_name(&app.document.song().scenes()[row], row)
+                        .as_str()
+                        .into(),
+                )],
             ),
-            Moving::Track => named(messages::MSG_CUT_TRACK, &[(fill::NAME, track.as_str().into())]),
+            Moving::Track => named(
+                messages::MSG_CUT_TRACK,
+                &[(fill::NAME, track.as_str().into())],
+            ),
             Moving::Clip => {
-                let clip = Self::clip(app, row, &track).map_or(String::new(), ClipSlot::get_display_name);
-                named(messages::MSG_CUT_CLIP, &[(fill::NAME, clip.as_str().into())])
+                let clip =
+                    Self::clip(app, row, &track).map_or(String::new(), ClipSlot::get_display_name);
+                named(
+                    messages::MSG_CUT_CLIP,
+                    &[(fill::NAME, clip.as_str().into())],
+                )
             }
         };
         self.cut = Some(Cut { what, row, track });
@@ -546,7 +635,11 @@ impl ArrangePage {
         match cut.what {
             Moving::Scene => {
                 // After the scene under the cursor, as I inserts one.
-                let to = if to_row >= cut.row { to_row } else { to_row + 1 };
+                let to = if to_row >= cut.row {
+                    to_row
+                } else {
+                    to_row + 1
+                };
                 Self::change_song(app, |song| {
                     let mut at = cut.row;
                     while at != to {
@@ -561,7 +654,9 @@ impl ArrangePage {
                 // A track pastes only among its own kind, after the track under the cursor, as I inserts one.
                 let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
-                    Some(Place::Track(name)) if Self::is_drum_track(app, &name) == drum => Some(name),
+                    Some(Place::Track(name)) if Self::is_drum_track(app, &name) == drum => {
+                        Some(name)
+                    }
                     _ => None,
                 };
                 let Some(after) = after else {
@@ -609,7 +704,8 @@ impl ArrangePage {
     /// circle, and saying so.
     fn move_clip(&mut self, app: &mut App, from: (usize, &str), to: (usize, &str)) {
         let ((from_row, from_track), (to_row, to_track)) = (from, to);
-        let circles = |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
+        let circles =
+            |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
         let grab = Self::clip(app, from_row, from_track)
             .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
             .and_then(Data::as_str)
@@ -626,7 +722,10 @@ impl ArrangePage {
             }
         });
         if let Some(track) = dropped {
-            app.say(&named(messages::MSG_PASTED_WITHOUT_GRAB, &[(fill::TRACK, track.as_str().into())]));
+            app.say(&named(
+                messages::MSG_PASTED_WITHOUT_GRAB,
+                &[(fill::TRACK, track.as_str().into())],
+            ));
         }
     }
 
@@ -640,7 +739,10 @@ impl ArrangePage {
 
     /// Whether a track is a drum track.
     fn is_drum_track(app: &App, track: &str) -> bool {
-        app.document.song().get_track(track).is_some_and(|held| held.is_drum())
+        app.document
+            .song()
+            .get_track(track)
+            .is_some_and(|held| held.is_drum())
     }
 
     /// Whether a track is muted, or soloed.
@@ -653,8 +755,11 @@ impl ArrangePage {
 
     /// Whether a track is silent: muted, or another track soloed.
     fn is_silenced(app: &App, track: &str) -> bool {
-        let soloing = Self::tracks(app).iter().any(|name| Self::track_flag(app, name, TrackSetting::SOLO));
-        Self::track_flag(app, track, TrackSetting::MUTE) || (soloing && !Self::track_flag(app, track, TrackSetting::SOLO))
+        let soloing = Self::tracks(app)
+            .iter()
+            .any(|name| Self::track_flag(app, name, TrackSetting::SOLO));
+        Self::track_flag(app, track, TrackSetting::MUTE)
+            || (soloing && !Self::track_flag(app, track, TrackSetting::SOLO))
     }
 
     /// Mute or unmute the track of the cursor's column, the same Mute as its track editor's.
@@ -662,7 +767,11 @@ impl ArrangePage {
         let muted = Self::track_flag(app, track, TrackSetting::MUTE);
         let track = track.to_string();
         Self::change_song(app, |song| {
-            song.set_track_written(&track, TrackSetting::MUTE, (!muted).then_some(Data::Bool(true)))
+            song.set_track_written(
+                &track,
+                TrackSetting::MUTE,
+                (!muted).then_some(Data::Bool(true)),
+            )
         });
     }
 
@@ -682,7 +791,9 @@ impl ArrangePage {
 
     /// The mute and solo keys for the track of the cursor's column, saying what each would do.
     fn mute_keys(&self, app: &App) -> Vec<KeyItem> {
-        let Some(track) = self.column_track(app) else { return Vec::new() };
+        let Some(track) = self.column_track(app) else {
+            return Vec::new();
+        };
         let mute = if Self::track_flag(app, &track, TrackSetting::MUTE) {
             &Keys::UNMUTE_TRACK
         } else {
@@ -748,12 +859,16 @@ impl ArrangePage {
             Section::SCALES => app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
                 crate::screens::set::scale_page::ScalePage { name: target.name },
             ))),
-            Section::GROOVES => app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                crate::screens::set::groove_editor::GrooveEditor { name: target.name },
-            ))),
-            Section::INSTRUMENTS => app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::set::instrument_editor::InstrumentEditor { name: target.name },
-            ))),
+            Section::GROOVES => {
+                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
+                    crate::screens::set::groove_editor::GrooveEditor { name: target.name },
+                )))
+            }
+            Section::INSTRUMENTS => {
+                app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
+                    crate::screens::set::instrument_editor::InstrumentEditor { name: target.name },
+                )))
+            }
             // The Add chain line is answered by its own key, so no other kind of line comes here.
             _ => {}
         }
@@ -762,7 +877,9 @@ impl ArrangePage {
     /// Ask for one of the set's generators and add it to the cursor's cell alone, after the ones it runs.
     fn add_cell_chain(&self, app: &mut App) {
         use crate::screens::generators::generator_list_page::{ask_to_add, Holder};
-        let Some(cell) = self.cursor_cell(app) else { return };
+        let Some(cell) = self.cursor_cell(app) else {
+            return;
+        };
         let holder = match cell {
             CellPlace::Track(name) => Holder::Track(name),
             CellPlace::Scene(index) => Holder::Scene(index),
@@ -774,7 +891,9 @@ impl ArrangePage {
     /// Take a chain out of the cursor's cell alone, the chain staying in the set.
     fn remove_cell_chain(&self, app: &mut App, place: usize) {
         use llamatron_model::schema::generated::file_format::TrackSetting;
-        let Some(cell) = self.cursor_cell(app) else { return };
+        let Some(cell) = self.cursor_cell(app) else {
+            return;
+        };
         let setting = match cell {
             CellPlace::Track(_) => TrackSetting::CHAINS,
             CellPlace::Scene(_) => SceneSetting::CHAINS,
@@ -783,24 +902,35 @@ impl ArrangePage {
         let song_name = app.document.get_current_song_name().to_string();
         let song = app.document.song();
         let written = match &cell {
-            CellPlace::Track(name) => song.get_track(name).and_then(|track| track.get_written(setting)),
-            CellPlace::Scene(index) => song.scenes().get(*index).and_then(|scene| scene.get_written(setting)),
-            CellPlace::Clip(index, track) => Self::clip(app, *index, track).and_then(|clip| clip.get_written(setting)),
+            CellPlace::Track(name) => song
+                .get_track(name)
+                .and_then(|track| track.get_written(setting)),
+            CellPlace::Scene(index) => song
+                .scenes()
+                .get(*index)
+                .and_then(|scene| scene.get_written(setting)),
+            CellPlace::Clip(index, track) => {
+                Self::clip(app, *index, track).and_then(|clip| clip.get_written(setting))
+            }
         };
         let mut names = crate::screens::arrange::arrange_tabs::chain_names(written);
         if place >= names.len() {
             return;
         }
         names.remove(place);
-        let value = (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
+        let value =
+            (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(llamatron_model::schema::generated::file_format::Section::SONGS, &song_name)
-            {
+            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
+                llamatron_model::schema::generated::file_format::Section::SONGS,
+                &song_name,
+            ) {
                 match &cell {
                     CellPlace::Track(name) => song.set_track_written(name, setting, value),
                     CellPlace::Scene(index) => song.set_scene_written(*index, setting, value),
-                    CellPlace::Clip(index, track) => song.set_clip_written(*index, track, setting, value),
+                    CellPlace::Clip(index, track) => {
+                        song.set_clip_written(*index, track, setting, value)
+                    }
                 }
             }
         });
@@ -851,7 +981,11 @@ impl ArrangePage {
                 .position(|track| *track == name)
                 .map_or(Vec::new(), |place| layout.track_details[place].clone()),
             Some(CellPlace::Scene(index)) => layout.scene_details[index].clone(),
-            Some(CellPlace::Clip(index, track)) => layout.clip_details.get(&(index, track)).cloned().unwrap_or_default(),
+            Some(CellPlace::Clip(index, track)) => layout
+                .clip_details
+                .get(&(index, track))
+                .cloned()
+                .unwrap_or_default(),
             None => Vec::new(),
         }
     }
@@ -885,27 +1019,44 @@ impl ArrangePage {
     fn picked_target(&self, app: &App) -> Option<Target> {
         let place = self.picked_line(app)?;
         let layout = details_layout(app, &ROOMS);
-        self.details_at_cursor(app, &layout).get(place).and_then(|line| line.target.clone())
+        self.details_at_cursor(app, &layout)
+            .get(place)
+            .and_then(|line| line.target.clone())
     }
 
     fn track_width(&self, app: &App, layout: Option<&DetailsLayout>, place: usize) -> usize {
-        let Some(layout) = layout else { return CELL_WIDTH };
-        let Some(track) = Self::track_at(app, place) else { return CELL_WIDTH };
+        let Some(layout) = layout else {
+            return CELL_WIDTH;
+        };
+        let Some(track) = Self::track_at(app, place) else {
+            return CELL_WIDTH;
+        };
         if Self::shows_details(app) {
-            let shown = Self::tracks(app).iter().position(|name| *name == track).unwrap_or(0);
+            let shown = Self::tracks(app)
+                .iter()
+                .position(|name| *name == track)
+                .unwrap_or(0);
             return layout.track_widths[shown];
         }
         match &self.opened {
-            Some(CellPlace::Track(name)) if *name == track => layout.cell_widths.get(&CellPlace::Track(name.clone())).copied().unwrap_or(CELL_WIDTH),
-            Some(CellPlace::Clip(index, name)) if *name == track => {
-                layout.cell_widths.get(&CellPlace::Clip(*index, name.clone())).copied().unwrap_or(CELL_WIDTH)
-            }
+            Some(CellPlace::Track(name)) if *name == track => layout
+                .cell_widths
+                .get(&CellPlace::Track(name.clone()))
+                .copied()
+                .unwrap_or(CELL_WIDTH),
+            Some(CellPlace::Clip(index, name)) if *name == track => layout
+                .cell_widths
+                .get(&CellPlace::Clip(*index, name.clone()))
+                .copied()
+                .unwrap_or(CELL_WIDTH),
             _ => CELL_WIDTH,
         }
     }
 
     fn header_lines(&self, app: &App, layout: Option<&DetailsLayout>) -> usize {
-        let Some(layout) = layout else { return HEADER_LINES };
+        let Some(layout) = layout else {
+            return HEADER_LINES;
+        };
         if Self::shows_details(app) {
             return HEADER_LINES + layout.header_extra_lines;
         }
@@ -918,20 +1069,40 @@ impl ArrangePage {
     }
 
     fn scene_lines(&self, app: &App, layout: Option<&DetailsLayout>, index: usize) -> usize {
-        let Some(layout) = layout else { return SCENE_LINES };
+        let Some(layout) = layout else {
+            return SCENE_LINES;
+        };
         if Self::shows_details(app) {
             return SCENE_LINES + layout.scene_extra_lines[index];
         }
         match &self.opened {
-            Some(CellPlace::Scene(opened)) if *opened == index => SCENE_LINES + layout.scene_details[index].len(),
-            Some(CellPlace::Clip(opened, track)) if *opened == index => SCENE_LINES + layout.clip_details.get(&(index, track.clone())).map_or(0, Vec::len),
+            Some(CellPlace::Scene(opened)) if *opened == index => {
+                SCENE_LINES + layout.scene_details[index].len()
+            }
+            Some(CellPlace::Clip(opened, track)) if *opened == index => {
+                SCENE_LINES
+                    + layout
+                        .clip_details
+                        .get(&(index, track.clone()))
+                        .map_or(0, Vec::len)
+            }
             _ => SCENE_LINES,
         }
     }
 
     /// Whether the scenes from first to last fit in room lines.
-    fn rows_fit(&self, app: &App, layout: Option<&DetailsLayout>, first: usize, last: usize, room: usize) -> bool {
-        (first..=last).map(|index| self.scene_lines(app, layout, index)).sum::<usize>() <= room
+    fn rows_fit(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        first: usize,
+        last: usize,
+        room: usize,
+    ) -> bool {
+        (first..=last)
+            .map(|index| self.scene_lines(app, layout, index))
+            .sum::<usize>()
+            <= room
     }
 
     fn cell_column(&self, app: &App, layout: Option<&DetailsLayout>, place: usize) -> usize {
@@ -941,7 +1112,12 @@ impl ArrangePage {
                 .sum::<usize>()
     }
 
-    fn visible_tracks(&self, app: &App, layout: Option<&DetailsLayout>, width: usize) -> (usize, usize) {
+    fn visible_tracks(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        width: usize,
+    ) -> (usize, usize) {
         let total = Self::places(app).len();
         if layout.is_some() {
             let room = width.saturating_sub(SCENE_WIDTH + 1);
@@ -977,11 +1153,17 @@ impl ArrangePage {
                 self.left.set(place + 1 - count);
             }
         }
-        self.left.set(self.left.get().min(total.saturating_sub(count)));
+        self.left
+            .set(self.left.get().min(total.saturating_sub(count)));
         (self.left.get(), (self.left.get() + count).min(total))
     }
 
-    fn visible_scenes(&self, app: &App, layout: Option<&DetailsLayout>, height: usize) -> std::ops::Range<usize> {
+    fn visible_scenes(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        height: usize,
+    ) -> std::ops::Range<usize> {
         let count = Self::scene_count(app) as usize;
         let room = height.saturating_sub(self.header_lines(app, layout));
         let wanted = (self.row.get().max(0) as usize).min(count - 1);
@@ -997,21 +1179,38 @@ impl ArrangePage {
         top..(stop.min(count))
     }
 
-    fn dividers(&self, app: &App, layout: Option<&DetailsLayout>, first: usize, last: usize) -> Piece {
+    fn dividers(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        first: usize,
+        last: usize,
+    ) -> Piece {
         Piece::Dividers {
             double_at: SCENE_WIDTH,
-            columns: (first + 1..=last).map(|place| self.cell_column(app, layout, place)).collect(),
+            columns: (first + 1..=last)
+                .map(|place| self.cell_column(app, layout, place))
+                .collect(),
             drums_at: self.drums_column(app, layout, first, last),
             faint: false,
         }
     }
 
     /// The rule under the headings, in the frame's green, or under a scene.
-    fn grid_rule(&self, app: &App, layout: Option<&DetailsLayout>, first: usize, last: usize, framing: bool) -> Piece {
+    fn grid_rule(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        first: usize,
+        last: usize,
+        framing: bool,
+    ) -> Piece {
         Piece::Rule {
             end: self.cell_column(app, layout, last),
             double_at: SCENE_WIDTH,
-            crosses: (first + 1..last).map(|place| self.cell_column(app, layout, place)).collect(),
+            crosses: (first + 1..last)
+                .map(|place| self.cell_column(app, layout, place))
+                .collect(),
             drums_at: self.drums_column(app, layout, first, last),
             framing,
         }
@@ -1019,16 +1218,33 @@ impl ArrangePage {
 
     /// Where the double line between the main tracks and the drum tracks falls, the left of the first drum column, when it
     /// is on screen.
-    fn drums_column(&self, app: &App, layout: Option<&DetailsLayout>, first: usize, last: usize) -> Option<usize> {
+    fn drums_column(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        first: usize,
+        last: usize,
+    ) -> Option<usize> {
         let place = Self::drum_start(app);
         (first < place && place <= last).then(|| self.cell_column(app, layout, place))
     }
 
     /// Lay lines of details from a column, each cut to room when given, the picked one in brackets when here is true.
-    fn draw_details(&self, app: &App, lines: &mut [Vec<Piece>], details: &[DetailLine], column: usize, here: bool, room: Option<usize>) {
+    fn draw_details(
+        &self,
+        app: &App,
+        lines: &mut [Vec<Piece>],
+        details: &[DetailLine],
+        column: usize,
+        here: bool,
+        room: Option<usize>,
+    ) {
         let picked = if here { self.picked_line(app) } else { None };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
-            let style = detail.color().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
+            let style = detail.color().map_or_else(
+                || detail.kind.style().to_string(),
+                crate::themes::text_style,
+            );
             line.push(Piece::Detail {
                 column,
                 text: detail.text.clone(),
@@ -1044,18 +1260,40 @@ impl ArrangePage {
         let mut name = scene_name(scene, index);
         if scene.get_repeat() > DEFAULT_REPEAT {
             name.push(' ');
-            name.push_str(&named(marks::MSG_REPEAT_MARK, &[(fill::REPEAT, scene.get_repeat().into())]));
+            name.push_str(&named(
+                marks::MSG_REPEAT_MARK,
+                &[(fill::REPEAT, scene.get_repeat().into())],
+            ));
         }
-        if matches!(scene.get_written(SceneSetting::LAUNCH_TOGETHER), Some(Data::Bool(false))) {
+        if matches!(
+            scene.get_written(SceneSetting::LAUNCH_TOGETHER),
+            Some(Data::Bool(false))
+        ) {
             name.push(' ');
             name.push_str(marks::MSG_LAUNCH_APART_MARK);
         }
         let length = clock(lengths.scene_seconds(index));
-        let row = named(marks::MSG_SCENE_ROW, &[(fill::NUMBER, (index + 1).into()), (fill::NAME, name.as_str().into())]);
-        format!("{}{length}", fit(&row, SCENE_LABEL_WIDTH - length.chars().count() - 1))
+        let row = named(
+            marks::MSG_SCENE_ROW,
+            &[
+                (fill::NUMBER, (index + 1).into()),
+                (fill::NAME, name.as_str().into()),
+            ],
+        );
+        format!(
+            "{}{length}",
+            fit(&row, SCENE_LABEL_WIDTH - length.chars().count() - 1)
+        )
     }
 
-    fn draw_header(&self, app: &App, layout: Option<&DetailsLayout>, lines: &mut [Vec<Piece>], first: usize, last: usize) {
+    fn draw_header(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        lines: &mut [Vec<Piece>],
+        first: usize,
+        last: usize,
+    ) {
         let places = Self::places(app);
         let shown_tracks = Self::tracks(app);
         let count = lines.len();
@@ -1065,7 +1303,11 @@ impl ArrangePage {
         }
         if Self::real_time_on(app) {
             let playing = app.transport.is_playing();
-            let mark = if playing { marks::MSG_STOP_MARK } else { marks::MSG_PLAY_MARK };
+            let mark = if playing {
+                marks::MSG_STOP_MARK
+            } else {
+                marks::MSG_PLAY_MARK
+            };
             let button = named(marks::MSG_SONG_BUTTON, &[(fill::MARK, mark.into())]);
             lines[1].push(Piece::Text {
                 column: SCENE_LABEL_COLUMN,
@@ -1082,7 +1324,11 @@ impl ArrangePage {
                 } else {
                     name.clone()
                 };
-                let mut room = if Self::real_time_on(app) { width - SOUNDING_MARK_WIDTH } else { width };
+                let mut room = if Self::real_time_on(app) {
+                    width - SOUNDING_MARK_WIDTH
+                } else {
+                    width
+                };
                 // A muted or soloed track says so with an M or an S at the end of its heading, and a silent track's
                 // heading is dim.
                 let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
@@ -1103,7 +1349,11 @@ impl ArrangePage {
                 lines[1].push(Piece::Text {
                     column,
                     text: fit(&format!(" {shown}"), room),
-                    kind: if Self::is_silenced(app, name) { Kind::Faint } else { Kind::Name },
+                    kind: if Self::is_silenced(app, name) {
+                        Kind::Faint
+                    } else {
+                        Kind::Name
+                    },
                 });
                 if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
                     lines[1].push(Piece::Text {
@@ -1116,7 +1366,10 @@ impl ArrangePage {
                 if let (Some(layout), true) = (layout, self.cell_open(app, &cell)) {
                     let here = self.on_header() && !self.on_corner() && self.track_place() == place;
                     let end = count - LINES_UNDER_A_TRACK;
-                    let shown = shown_tracks.iter().position(|track| track == name).unwrap_or(0);
+                    let shown = shown_tracks
+                        .iter()
+                        .position(|track| track == name)
+                        .unwrap_or(0);
                     self.draw_details(
                         app,
                         &mut lines[FIRST_TRACK_DETAIL_LINE..end],
@@ -1142,7 +1395,15 @@ impl ArrangePage {
         lines[count - 1].push(self.grid_rule(app, layout, first, last, true));
     }
 
-    fn draw_scene(&self, app: &App, layout: Option<&DetailsLayout>, lengths: &Lengths, lines: &mut [Vec<Piece>], index: usize, window: (usize, usize)) {
+    fn draw_scene(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        lengths: &Lengths,
+        lines: &mut [Vec<Piece>],
+        index: usize,
+        window: (usize, usize),
+    ) {
         let (first, last) = window;
         let places = Self::places(app);
         let count = lines.len();
@@ -1177,7 +1438,11 @@ impl ArrangePage {
             text: scene_bar.draw_played(
                 lengths.scene_seconds(index),
                 lengths.longest_scene_seconds(),
-                if Self::real_time_on(app) { app.transport.scene_elapsed(index) } else { None },
+                if Self::real_time_on(app) {
+                    app.transport.scene_elapsed(index)
+                } else {
+                    None
+                },
             ),
             kind: Kind::Plain,
         });
@@ -1194,7 +1459,11 @@ impl ArrangePage {
             let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
             let width = self.track_width(app, layout, place);
             let Some(clip) = Self::clip(app, index, track) else {
-                if self.row.get() == index as i64 && self.in_a_track_column() && !self.on_header() && self.track_place() == place {
+                if self.row.get() == index as i64
+                    && self.in_a_track_column()
+                    && !self.on_header()
+                    && self.track_place() == place
+                {
                     lines[1].push(Piece::Text {
                         column,
                         text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
@@ -1211,11 +1480,27 @@ impl ArrangePage {
             let cell = CellPlace::Clip(index, track.clone());
             let open = layout.is_some() && self.cell_open(app, &cell);
             let playing = real_time && app.transport.is_clip_playing(index, track);
-            let repeats_left = if playing { app.transport.repeats_left(index, track) } else { None };
-            let clip_played = if playing { app.transport.clip_elapsed(index, track) } else { None };
-            let shown = if open { detailed_clip_text(clip) } else { clip_text(clip, repeats_left) };
+            let repeats_left = if playing {
+                app.transport.repeats_left(index, track)
+            } else {
+                None
+            };
+            let clip_played = if playing {
+                app.transport.clip_elapsed(index, track)
+            } else {
+                None
+            };
+            let shown = if open {
+                detailed_clip_text(clip)
+            } else {
+                clip_text(clip, repeats_left)
+            };
             // A silent track's clips are dim: muted, or another track soloed.
-            let ink = if Self::is_silenced(app, track) { Kind::Faint } else { Kind::Plain };
+            let ink = if Self::is_silenced(app, track) {
+                Kind::Faint
+            } else {
+                Kind::Plain
+            };
             lines[1].push(Piece::Text {
                 column,
                 text: fit(&format!(" {shown}"), width),
@@ -1255,15 +1540,35 @@ impl ArrangePage {
             });
             if let (Some(layout), true) = (layout, open) {
                 let indent = if real_time { DETAIL_INDENT } else { 1 };
-                let here = !self.on_header() && !self.on_scene_name() && self.row.get() == index as i64 && self.track_place() == place;
-                let details = layout.clip_details.get(&(index, track.clone())).cloned().unwrap_or_default();
+                let here = !self.on_header()
+                    && !self.on_scene_name()
+                    && self.row.get() == index as i64
+                    && self.track_place() == place;
+                let details = layout
+                    .clip_details
+                    .get(&(index, track.clone()))
+                    .cloned()
+                    .unwrap_or_default();
                 let end = count - LINES_UNDER_A_SCENE;
-                self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], &details, column + indent, here, None);
+                self.draw_details(
+                    app,
+                    &mut lines[FIRST_DETAIL_LINE..end],
+                    &details,
+                    column + indent,
+                    here,
+                    None,
+                );
             }
         }
     }
 
-    fn frame(&self, app: &App, layout: Option<&DetailsLayout>, shown: &std::ops::Range<usize>, window: (usize, usize)) -> Option<CellFrame> {
+    fn frame(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        shown: &std::ops::Range<usize>,
+        window: (usize, usize),
+    ) -> Option<CellFrame> {
         let (first, last) = window;
         let header = self.header_lines(app, layout);
         let names = header - LINES_UNDER_THE_NAMES;
@@ -1299,7 +1604,10 @@ impl ArrangePage {
         if !shown.contains(&row) {
             return None;
         }
-        let line = header + (shown.start..row).map(|index| self.scene_lines(app, layout, index)).sum::<usize>();
+        let line = header
+            + (shown.start..row)
+                .map(|index| self.scene_lines(app, layout, index))
+                .sum::<usize>();
         let inside = self.scene_lines(app, layout, row) - 1 - LINES_UNDER_A_SCENE;
         if self.on_scene_name() {
             return Some(CellFrame {
@@ -1331,7 +1639,14 @@ impl Page for ArrangePage {
         } else {
             let has_clip = self
                 .cursor_track(app)
-                .and_then(|track| app.document.song().scenes().get(self.row.get() as usize)?.get_clip_slot(&track).cloned())
+                .and_then(|track| {
+                    app.document
+                        .song()
+                        .scenes()
+                        .get(self.row.get() as usize)?
+                        .get_clip_slot(&track)
+                        .cloned()
+                })
                 .is_some();
             if has_clip {
                 words::CLIP
@@ -1361,10 +1676,18 @@ impl Page for ArrangePage {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         self.clamp(app);
         if self.shows_visualizer() {
-            return vec![Self::bind(&Keys::TO_CLIPS), Self::bind(&Keys::STEP_VISUALIZER), Self::bind(&Keys::VISUALIZER)];
+            return vec![
+                Self::bind(&Keys::TO_CLIPS),
+                Self::bind(&Keys::STEP_VISUALIZER),
+                Self::bind(&Keys::VISUALIZER),
+            ];
         }
         if let Some(inset) = &self.inset {
-            let switch = if inset.is_written() { &Keys::TO_PLAYED } else { &Keys::TO_WRITTEN };
+            let switch = if inset.is_written() {
+                &Keys::TO_PLAYED
+            } else {
+                &Keys::TO_WRITTEN
+            };
             return vec![
                 Self::bind(&Keys::ESCAPE_INSET),
                 Self::bind(&Keys::INSET_MOVE).wanting_key(),
@@ -1375,26 +1698,34 @@ impl Page for ArrangePage {
             ];
         }
         if self.picking(app) {
-            let mut keys = vec![Self::bind(&Keys::ESCAPE_CELL), Self::bind(&Keys::OUT_OF_DETAILS)];
+            let mut keys = vec![
+                Self::bind(&Keys::ESCAPE_CELL),
+                Self::bind(&Keys::OUT_OF_DETAILS),
+            ];
             if !self.pickable(app).is_empty() {
                 keys.push(Self::bind(&Keys::PICK_DETAIL).wanting_key());
                 let target = self.picked_target(app);
-                if target.as_ref().is_some_and(|target| target.kind == ADD_CHAIN) {
+                if target
+                    .as_ref()
+                    .is_some_and(|target| target.kind == ADD_CHAIN)
+                {
                     keys.push(Self::bind(&Keys::ADD_CHAIN));
                 } else {
                     keys.push(Self::bind(&Keys::OPEN_DETAIL));
                 }
-                if target
-                    .as_ref()
-                    .is_some_and(|target| target.kind == llamatron_model::schema::generated::file_format::Section::CHAINS)
-                {
+                if target.as_ref().is_some_and(|target| {
+                    target.kind == llamatron_model::schema::generated::file_format::Section::CHAINS
+                }) {
                     keys.push(Self::bind(&Keys::REMOVE_CHAIN));
                 }
             }
             keys.push(Self::bind(&Keys::CLOSE_DETAILS));
             return keys;
         }
-        let mut keys = vec![Self::bind(&Keys::BACK), Self::bind(&Keys::MOVE).wanting_key()];
+        let mut keys = vec![
+            Self::bind(&Keys::BACK),
+            Self::bind(&Keys::MOVE).wanting_key(),
+        ];
         if self.on_header() {
             keys.extend(self.header_keys(app));
         } else {
@@ -1480,32 +1811,61 @@ impl Page for ArrangePage {
             }
         } else if item.is(&Keys::PLAY_SONG) {
             let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
-            let said = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-            play_through(app, &scene, &said, |app| app.transport.play_scene(&app.document, 0));
+            let said = named(
+                messages::MSG_PLAYING_FROM,
+                &[(fill::SCENE, scene.as_str().into())],
+            );
+            play_through(app, &scene, &said, |app| {
+                app.transport.play_scene(&app.document, 0)
+            });
         } else if item.is(&Keys::PLAY_SCENE) {
             let index = self.row.get().max(0) as usize;
-            let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, (index + 1).into())]);
-            let said = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-            play_through(app, &scene, &said, |app| app.transport.play_scene(&app.document, index));
+            let scene = named(
+                messages::MSG_SCENE_NUMBER,
+                &[(fill::NUMBER, (index + 1).into())],
+            );
+            let said = named(
+                messages::MSG_PLAYING_FROM,
+                &[(fill::SCENE, scene.as_str().into())],
+            );
+            play_through(app, &scene, &said, |app| {
+                app.transport.play_scene(&app.document, index)
+            });
         } else if item.is(&Keys::PLAY_CLIP) {
             let index = self.row.get().max(0) as usize;
-            let Some(track) = self.cursor_track(app) else { return };
-            let name = Self::clip(app, index, &track).map(|clip| clip.get_display_name()).unwrap_or_default();
+            let Some(track) = self.cursor_track(app) else {
+                return;
+            };
+            let name = Self::clip(app, index, &track)
+                .map(|clip| clip.get_display_name())
+                .unwrap_or_default();
             let clip = named(
                 messages::MSG_CLIP_ON_TRACK,
-                &[(fill::NAME, name.as_str().into()), (fill::TRACK, track.as_str().into())],
+                &[
+                    (fill::NAME, name.as_str().into()),
+                    (fill::TRACK, track.as_str().into()),
+                ],
             );
-            let said = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
+            let said = named(
+                messages::MSG_PLAYING_CLIP,
+                &[(fill::CLIP, clip.as_str().into())],
+            );
             play_through(app, &clip, &said, |app| {
-                app.transport.play_clips(&app.document, index, vec![track.clone()], &[], false)
+                app.transport
+                    .play_clips(&app.document, index, vec![track.clone()], &[], false)
             });
         } else if item.is(&Keys::STOP_PLAYING) {
             app.transport.stop_all();
             app.say(messages::MSG_STOPPED);
         } else if item.is(&Keys::STOP_CLIP) {
-            let Some(track) = self.cursor_track(app) else { return };
+            let Some(track) = self.cursor_track(app) else {
+                return;
+            };
             app.transport.stop_clip(&track);
-            app.say(&named(messages::MSG_STOPPED_TRACK, &[(fill::TRACK, track.as_str().into())]));
+            app.say(&named(
+                messages::MSG_STOPPED_TRACK,
+                &[(fill::TRACK, track.as_str().into())],
+            ));
         } else if item.is(&Keys::SCENE_VIEW) {
             self.inset = Some(SceneView::new(app, self.row.get().max(0) as usize));
         } else if item.is(&Keys::INTO_DETAILS) {
@@ -1517,8 +1877,14 @@ impl Page for ArrangePage {
             app.session.shows_arrange_details = false;
         } else if item.is(&Keys::PICK_DETAIL) {
             let count = self.pickable(app).len() as i64;
-            let step: i64 = if key == llamatron_names::keys::UP { -1 } else { 1 };
-            self.picked = Some((self.picked.unwrap_or(0) as i64 + step).clamp(0, (count - 1).max(0)) as usize);
+            let step: i64 = if key == llamatron_names::keys::UP {
+                -1
+            } else {
+                1
+            };
+            self.picked = Some(
+                (self.picked.unwrap_or(0) as i64 + step).clamp(0, (count - 1).max(0)) as usize,
+            );
         } else if item.is(&Keys::OPEN_DETAIL) {
             if let Some(target) = self.picked_target(app) {
                 self.open_target(app, target);
@@ -1526,15 +1892,22 @@ impl Page for ArrangePage {
         } else if item.is(&Keys::ADD_CHAIN) {
             self.add_cell_chain(app);
         } else if item.is(&Keys::REMOVE_CHAIN) {
-            if let Some(Target { place: Some(place), .. }) = self.picked_target(app) {
+            if let Some(Target {
+                place: Some(place), ..
+            }) = self.picked_target(app)
+            {
                 self.remove_cell_chain(app, place);
             }
         } else if item.is(&Keys::OPEN_PATTERN) {
-            let Some(track) = self.cursor_track(app) else { return };
+            let Some(track) = self.cursor_track(app) else {
+                return;
+            };
             if let Some(clip) = Self::clip(app, self.row.get() as usize, &track) {
                 let name = clip.get_pattern_name();
                 let crumbs = self.crumbs(app);
-                app.show_page(crate::screens::pattern::open_clip_pattern(&name, crumbs, &track));
+                app.show_page(crate::screens::pattern::open_clip_pattern(
+                    &name, crumbs, &track,
+                ));
             }
         } else if item.is(&Keys::SHOW_DETAILS) || item.is(&Keys::HIDE_DETAILS) {
             // The other view starts from the top left, as its rows and columns are other sizes.
@@ -1543,11 +1916,15 @@ impl Page for ArrangePage {
             self.top.set(0);
             self.left.set(0);
         } else if item.is(&Keys::COPY_CLIP) {
-            let Some(track) = self.cursor_track(app) else { return };
+            let Some(track) = self.cursor_track(app) else {
+                return;
+            };
             self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
             app.say(llamatron_strings::messages::MSG_COPIED_CLIP);
         } else if item.is(&Keys::EDIT_CLIP) {
-            let Some(track) = self.cursor_track(app) else { return };
+            let Some(track) = self.cursor_track(app) else {
+                return;
+            };
             let index = self.row.get().max(0) as usize;
             app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
                 crate::screens::arrange::clip_page::ClipPage::new(index, track),
@@ -1559,7 +1936,9 @@ impl Page for ArrangePage {
             )));
         } else if self.press_edit(app, item) {
         } else if item.is(&Keys::TRACK_SETTINGS) {
-            let Some(name) = self.cursor_track(app) else { return };
+            let Some(name) = self.cursor_track(app) else {
+                return;
+            };
             app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
                 crate::screens::arrange::track_editor::TrackEditor { name },
             )));
@@ -1574,21 +1953,33 @@ impl Page for ArrangePage {
         let window = self.visible_tracks(app, layout, width);
         let shown = self.visible_scenes(app, layout, height);
         let header = self.header_lines(app, layout);
-        let scenes: usize = shown.clone().map(|index| self.scene_lines(app, layout, index)).sum();
+        let scenes: usize = shown
+            .clone()
+            .map(|index| self.scene_lines(app, layout, index))
+            .sum();
         let total = header + scenes;
         let mut lines: Vec<Vec<Piece>> = (0..total).map(|_| Vec::new()).collect();
         self.draw_header(app, layout, &mut lines[..header], window.0, window.1);
         let mut start = header;
         for index in shown.clone() {
             let rows = self.scene_lines(app, layout, index);
-            self.draw_scene(app, layout, &lengths, &mut lines[start..start + rows], index, window);
+            self.draw_scene(
+                app,
+                layout,
+                &lengths,
+                &mut lines[start..start + rows],
+                index,
+                window,
+            );
             start += rows;
         }
         // Under a visualizer the cursor has no frame, since the clips it would box are covered.
         let frames: Vec<CellFrame> = if self.shows_visualizer() {
             Vec::new()
         } else {
-            self.frame(app, layout, &shown, window).into_iter().collect()
+            self.frame(app, layout, &shown, window)
+                .into_iter()
+                .collect()
         };
         let drawn = arrange_lines(&lines, width, &frames);
         self.visualized(app, drawn, header, width, height)
@@ -1599,7 +1990,8 @@ impl Page for ArrangePage {
     }
 
     fn frame_interval(&self) -> Option<std::time::Duration> {
-        self.shows_visualizer().then_some(visualizers::showing::FRAME_INTERVAL)
+        self.shows_visualizer()
+            .then_some(visualizers::showing::FRAME_INTERVAL)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -1607,15 +1999,25 @@ impl Page for ArrangePage {
     }
 
     fn over_screen(&self, app: &App, screen: Vec<Text>, width: usize, height: usize) -> Vec<Text> {
-        let Some(inset) = &self.inset else { return screen };
+        let Some(inset) = &self.inset else {
+            return screen;
+        };
         let index = inset.get_index();
         let title = named(
             marks::MSG_SCENE_VIEW_TITLE,
-            &[(fill::SCENE, scene_name(&app.document.song().scenes()[index], index).as_str().into())],
+            &[(
+                fill::SCENE,
+                scene_name(&app.document.song().scenes()[index], index)
+                    .as_str()
+                    .into(),
+            )],
         );
         let closing = named(
             marks::MSG_SCENE_VIEW_CLOSING,
-            &[(fill::KEY, Keys::ESCAPE_INSET.name.into()), (fill::WHAT, Keys::ESCAPE_INSET.what.into())],
+            &[
+                (fill::KEY, Keys::ESCAPE_INSET.name.into()),
+                (fill::WHAT, Keys::ESCAPE_INSET.what.into()),
+            ],
         );
         inset.drawn_over(app, screen, width, height, &title, &closing)
     }
@@ -1628,20 +2030,33 @@ impl Page for ArrangePage {
         if let Some(playing) = app.transport.playing_clock() {
             return Duration::Clock(playing);
         }
-        Duration::Seconds(Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds())
+        Duration::Seconds(
+            Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds(),
+        )
     }
 }
 
 /// Start real-time playback: tell why nothing can play if so, and otherwise stop every listening preview and play, saying
 /// on the status line what started, or that what (a scene or a clip, named) starts at the next bar.
-pub fn play_through(app: &mut App, what: &str, said: &str, play: impl FnOnce(&mut App) -> Result<bool, String>) {
+pub fn play_through(
+    app: &mut App,
+    what: &str,
+    said: &str,
+    play: impl FnOnce(&mut App) -> Result<bool, String>,
+) {
     if let Some(refusal) = app.transport.refusal(app, None) {
-        app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(&refusal.title, refusal.lines)));
+        app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+            &refusal.title,
+            refusal.lines,
+        )));
         return;
     }
     crate::screens::listening::stop_every_preview(app);
     match play(app) {
-        Ok(true) => app.say(&named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
+        Ok(true) => app.say(&named(
+            messages::MSG_STARTS_AT_NEXT_BAR,
+            &[(fill::WHAT, what.into())],
+        )),
         Ok(false) => app.say(said),
         Err(problem) => app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
             llamatron_strings::errors::ERR_CANT_PLAY_TITLE,
@@ -1661,7 +2076,10 @@ mod tests {
 
     fn arranged() -> (App, ArrangePage) {
         let setlist = Setlist::read_text(TWO_BY_TWO_SET).expect("the scenario's set is valid");
-        (App::new(crate::document::Document::new(setlist, None)), ArrangePage::new())
+        (
+            App::new(crate::document::Document::new(setlist, None)),
+            ArrangePage::new(),
+        )
     }
 
     /// Put Arrange's cursor on a scene's row and a track's column by their names.
@@ -1687,7 +2105,12 @@ mod tests {
     }
 
     /// Press one of a binding's keys, such as Right of the arrows that move.
-    fn press_key(app: &mut App, page: &mut ArrangePage, binding: &'static crate::keybindings::Binding, key: &str) {
+    fn press_key(
+        app: &mut App,
+        page: &mut ArrangePage,
+        binding: &'static crate::keybindings::Binding,
+        key: &str,
+    ) {
         let item = KeyItem::of(&Keys::CLASS, binding);
         page.press(app, &item, key);
         app.document.record_edit();
@@ -1703,12 +2126,20 @@ mod tests {
 
     fn drums_first() -> (App, ArrangePage) {
         let setlist = Setlist::read_text(DRUMS_FIRST_SET).expect("the scenario's set is valid");
-        (App::new(crate::document::Document::new(setlist, None)), ArrangePage::new())
+        (
+            App::new(crate::document::Document::new(setlist, None)),
+            ArrangePage::new(),
+        )
     }
 
     /// The names of the tracks in the file's order.
     fn file_order(app: &App) -> Vec<String> {
-        app.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
+        app.document
+            .song()
+            .tracks()
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     /// A song of drum tracks alone, kick and hat, and one scene, verse.
@@ -1716,7 +2147,10 @@ mod tests {
 
     fn drums_only() -> (App, ArrangePage) {
         let setlist = Setlist::read_text(DRUMS_ONLY_SET).expect("the scenario's set is valid");
-        (App::new(crate::document::Document::new(setlist, None)), ArrangePage::new())
+        (
+            App::new(crate::document::Document::new(setlist, None)),
+            ArrangePage::new(),
+        )
     }
 
     /// Press Right on the header until the cursor is on what a place's kind names, at most a column a press.
@@ -1738,18 +2172,37 @@ mod tests {
         let track = |name: &str| Place::Track(name.to_string());
         assert_eq!(
             ArrangePage::places(&app),
-            vec![track(words::LEAD), track(file_format::Row::BASS), track(file_format::DrumMachine::KICK)]
+            vec![
+                track(words::LEAD),
+                track(file_format::Row::BASS),
+                track(file_format::DrumMachine::KICK)
+            ]
         );
-        assert_eq!(file_order(&app), [file_format::DrumMachine::KICK, words::LEAD, file_format::Row::BASS]);
+        assert_eq!(
+            file_order(&app),
+            [
+                file_format::DrumMachine::KICK,
+                words::LEAD,
+                file_format::Row::BASS
+            ]
+        );
         let (app, _) = arranged();
         assert_eq!(
             ArrangePage::places(&app),
-            vec![track(words::LEAD), track(file_format::Row::BASS), Place::Add { drum: true }]
+            vec![
+                track(words::LEAD),
+                track(file_format::Row::BASS),
+                Place::Add { drum: true }
+            ]
         );
         let (app, _) = drums_only();
         assert_eq!(
             ArrangePage::places(&app),
-            vec![Place::Add { drum: false }, track(file_format::DrumMachine::KICK), track(words::HAT)]
+            vec![
+                Place::Add { drum: false },
+                track(file_format::DrumMachine::KICK),
+                track(words::HAT)
+            ]
         );
     }
 
@@ -1765,7 +2218,11 @@ mod tests {
         let tracks_shown = 3;
         assert_eq!(
             ArrangePage::tracks(&app)[..tracks_shown],
-            [words::LEAD.to_string(), inserted.clone(), file_format::Row::BASS.to_string()]
+            [
+                words::LEAD.to_string(),
+                inserted.clone(),
+                file_format::Row::BASS.to_string()
+            ]
         );
         assert!(!ArrangePage::is_drum_track(&app, &inserted));
         page.column.set(FIRST_TRACK_COLUMN);
@@ -1796,11 +2253,10 @@ mod tests {
             .get_track(track)
             .and_then(|held| held.get_instrument_name())
             .expect("an instrument");
-        let instrument = match app
-            .document
-            .get_setlist()
-            .get_item(llamatron_model::schema::generated::file_format::Section::INSTRUMENTS, &name)
-        {
+        let instrument = match app.document.get_setlist().get_item(
+            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
+            &name,
+        ) {
             Some(Item::Instrument(held)) => held.to_data(),
             _ => panic!("the instrument {name}"),
         };
@@ -1814,13 +2270,21 @@ mod tests {
     fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
         use llamatron_model::schema::generated::file_format::InstrumentSetting;
         let (mut app, mut page) = arranged();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::Row::BASS,
+        );
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::INSERT_TRACK);
         let melodic = page.cursor_track(&app).expect("the new track");
         let (name, instrument) = instrument_of(&app, &melodic);
         assert_eq!(name, melodic);
-        assert_eq!(instrument.get(InstrumentSetting::ROLE), Some(&Data::text(file_format::InstrumentRole::NORMAL)));
+        assert_eq!(
+            instrument.get(InstrumentSetting::ROLE),
+            Some(&Data::text(file_format::InstrumentRole::NORMAL))
+        );
         assert_eq!(
             instrument
                 .get(InstrumentSetting::SOUND)
@@ -1839,32 +2303,55 @@ mod tests {
         );
         // When the next track's name is an instrument's already, its instrument counts up from the name.
         let taken = ArrangePage::tracks(&app);
-        let next = llamatron_model::objects::naming::new_track_name(llamatron_strings::names::MSG_NEW_MAIN_TRACK_WORD, &taken);
+        let next = llamatron_model::objects::naming::new_track_name(
+            llamatron_strings::names::MSG_NEW_MAIN_TRACK_WORD,
+            &taken,
+        );
         let instruments = llamatron_model::schema::generated::file_format::Section::INSTRUMENTS;
         let (held, _) = instrument_of(&app, &drum);
-        app.document.rename_named(instruments, &held, &next).expect("the rename");
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::Row::BASS);
+        app.document
+            .rename_named(instruments, &held, &next)
+            .expect("the rename");
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::Row::BASS,
+        );
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::INSERT_TRACK);
         let third = page.cursor_track(&app).expect("the third track");
         assert_eq!(third, next);
         let (counted, _) = instrument_of(&app, &third);
-        assert_eq!(counted, llamatron_model::objects::naming::copy_name(&next, std::slice::from_ref(&next)));
+        assert_eq!(
+            counted,
+            llamatron_model::objects::naming::copy_name(&next, std::slice::from_ref(&next))
+        );
     }
 
     /// A copied track plays a copy of its instrument, named after the copy, so that the two can be changed apart.
     #[test]
     fn a_copied_track_plays_a_copy_of_its_instrument() {
         let (mut app, mut page) = arranged();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::Row::BASS,
+        );
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::INSERT_TRACK);
         let original = page.cursor_track(&app).expect("the new track");
         let copy = app
             .document
-            .copy_named(llamatron_model::schema::generated::file_format::Section::TRACKS, &original)
+            .copy_named(
+                llamatron_model::schema::generated::file_format::Section::TRACKS,
+                &original,
+            )
             .expect("the copy");
-        app.document.give_track_own_instrument(&copy).expect("its own instrument");
+        app.document
+            .give_track_own_instrument(&copy)
+            .expect("its own instrument");
         let (copied_name, copied) = instrument_of(&app, &copy);
         let (original_name, held) = instrument_of(&app, &original);
         assert_ne!(copied_name, original_name);
@@ -1878,7 +2365,10 @@ mod tests {
         let (mut app, mut page) = drums_first();
         for name in [words::LEAD, file_format::Row::BASS] {
             app.document
-                .delete_named(llamatron_model::schema::generated::file_format::Section::TRACKS, name)
+                .delete_named(
+                    llamatron_model::schema::generated::file_format::Section::TRACKS,
+                    name,
+                )
                 .expect("the track deletes");
         }
         assert_eq!(ArrangePage::places(&app)[0], Place::Add { drum: false });
@@ -1894,15 +2384,28 @@ mod tests {
     #[test]
     fn a_track_pastes_only_among_its_kind_after_the_cursor() {
         let (mut app, mut page) = drums_only();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::DrumMachine::KICK);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::DrumMachine::KICK,
+        );
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::CUT_TRACK);
         at(&app, &page, file_format::SectionKind::VERSE, words::HAT);
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::PASTE);
-        assert_eq!(file_order(&app), [words::HAT, file_format::DrumMachine::KICK]);
+        assert_eq!(
+            file_order(&app),
+            [words::HAT, file_format::DrumMachine::KICK]
+        );
         let (mut app, mut page) = drums_first();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::DrumMachine::KICK);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::DrumMachine::KICK,
+        );
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::CUT_TRACK);
         at(&app, &page, file_format::SectionKind::VERSE, words::LEAD);
@@ -1910,18 +2413,40 @@ mod tests {
         press(&mut app, &mut page, &Keys::PASTE);
         assert!(page.cut.is_some());
         assert_eq!(app.status.text(), messages::MSG_PASTE_TRACK_AMONG_ITS_KIND);
-        assert_eq!(file_order(&app), [file_format::DrumMachine::KICK, words::LEAD, file_format::Row::BASS]);
+        assert_eq!(
+            file_order(&app),
+            [
+                file_format::DrumMachine::KICK,
+                words::LEAD,
+                file_format::Row::BASS
+            ]
+        );
     }
 
     /// Under the header Left passes over a group's + onto the scene's name, and Right from the last track stays put.
     #[test]
     fn left_and_right_pass_over_a_plus_under_the_header() {
         let (mut app, mut page) = drums_only();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::DrumMachine::KICK);
-        press_key(&mut app, &mut page, &Keys::MOVE, llamatron_names::keys::LEFT);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::DrumMachine::KICK,
+        );
+        press_key(
+            &mut app,
+            &mut page,
+            &Keys::MOVE,
+            llamatron_names::keys::LEFT,
+        );
         assert!(page.on_scene_name());
         at(&app, &page, file_format::SectionKind::VERSE, words::HAT);
-        press_key(&mut app, &mut page, &Keys::MOVE, llamatron_names::keys::RIGHT);
+        press_key(
+            &mut app,
+            &mut page,
+            &Keys::MOVE,
+            llamatron_names::keys::RIGHT,
+        );
         assert_eq!(page.cursor_track(&app).as_deref(), Some(words::HAT));
     }
 
@@ -1929,13 +2454,28 @@ mod tests {
     #[test]
     fn a_clip_pastes_only_onto_its_patterns_kind() {
         let (mut app, mut page) = drums_first();
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::DrumMachine::KICK);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::DrumMachine::KICK,
+        );
         press(&mut app, &mut page, &Keys::COPY_CLIP);
-        at(&app, &page, file_format::SectionKind::CHORUS, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::CHORUS,
+            file_format::Row::BASS,
+        );
         press(&mut app, &mut page, &Keys::PASTE);
         assert_eq!(app.status.text(), messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
         assert!(ArrangePage::clip(&app, 1, file_format::Row::BASS).is_none());
-        at(&app, &page, file_format::SectionKind::CHORUS, file_format::DrumMachine::KICK);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::CHORUS,
+            file_format::DrumMachine::KICK,
+        );
         press(&mut app, &mut page, &Keys::PASTE);
         assert!(ArrangePage::clip(&app, 1, file_format::DrumMachine::KICK).is_some());
     }
@@ -1944,10 +2484,18 @@ mod tests {
     #[test]
     fn m_mutes_the_track_of_the_cursors_column() {
         let (mut app, mut page) = arranged();
-        at(&app, &page, file_format::SectionKind::CHORUS, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::CHORUS,
+            file_format::Row::BASS,
+        );
         press(&mut app, &mut page, &Keys::MUTE_TRACK);
         assert!(flag(&app, file_format::Row::BASS, TrackSetting::MUTE));
-        assert!(ArrangePage::is_silenced(&app, file_format::Row::BASS) && !ArrangePage::is_silenced(&app, words::LEAD));
+        assert!(
+            ArrangePage::is_silenced(&app, file_format::Row::BASS)
+                && !ArrangePage::is_silenced(&app, words::LEAD)
+        );
         press(&mut app, &mut page, &Keys::UNMUTE_TRACK);
         assert!(!flag(&app, file_format::Row::BASS, TrackSetting::MUTE));
     }
@@ -1959,16 +2507,35 @@ mod tests {
         at(&app, &page, file_format::SectionKind::VERSE, words::LEAD);
         press(&mut app, &mut page, &Keys::SOLO_TRACK);
         assert!(flag(&app, words::LEAD, TrackSetting::SOLO));
-        assert!(ArrangePage::is_silenced(&app, file_format::Row::BASS) && !ArrangePage::is_silenced(&app, words::LEAD));
-        at(&app, &page, file_format::SectionKind::VERSE, file_format::Row::BASS);
+        assert!(
+            ArrangePage::is_silenced(&app, file_format::Row::BASS)
+                && !ArrangePage::is_silenced(&app, words::LEAD)
+        );
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::VERSE,
+            file_format::Row::BASS,
+        );
         press(&mut app, &mut page, &Keys::SOLO_TRACK);
-        assert!(flag(&app, file_format::Row::BASS, TrackSetting::SOLO) && !flag(&app, words::LEAD, TrackSetting::SOLO));
+        assert!(
+            flag(&app, file_format::Row::BASS, TrackSetting::SOLO)
+                && !flag(&app, words::LEAD, TrackSetting::SOLO)
+        );
         press(&mut app, &mut page, &Keys::UNSOLO_TRACK);
-        assert!(!ArrangePage::is_silenced(&app, words::LEAD) && !ArrangePage::is_silenced(&app, file_format::Row::BASS));
+        assert!(
+            !ArrangePage::is_silenced(&app, words::LEAD)
+                && !ArrangePage::is_silenced(&app, file_format::Row::BASS)
+        );
     }
 
     fn scene_names(app: &App) -> Vec<String> {
-        app.document.song().scenes().iter().filter_map(Scene::get_name).collect()
+        app.document
+            .song()
+            .scenes()
+            .iter()
+            .filter_map(Scene::get_name)
+            .collect()
     }
 
     /// T cuts and P pastes: a scene goes after the scene under the cursor, a clip into the empty cell under it, each as
@@ -1982,12 +2549,29 @@ mod tests {
         at(&app, &page, file_format::SectionKind::CHORUS, words::LEAD);
         page.column.set(SCENE_COLUMN);
         press(&mut app, &mut page, &Keys::PASTE);
-        assert_eq!(scene_names(&app), [file_format::SectionKind::CHORUS, file_format::SectionKind::VERSE]);
+        assert_eq!(
+            scene_names(&app),
+            [
+                file_format::SectionKind::CHORUS,
+                file_format::SectionKind::VERSE
+            ]
+        );
         app.document.undo();
-        assert_eq!(scene_names(&app), [file_format::SectionKind::VERSE, file_format::SectionKind::CHORUS]);
+        assert_eq!(
+            scene_names(&app),
+            [
+                file_format::SectionKind::VERSE,
+                file_format::SectionKind::CHORUS
+            ]
+        );
         at(&app, &page, file_format::SectionKind::VERSE, words::LEAD);
         press(&mut app, &mut page, &Keys::CUT_CLIP);
-        at(&app, &page, file_format::SectionKind::CHORUS, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::CHORUS,
+            file_format::Row::BASS,
+        );
         press(&mut app, &mut page, &Keys::PASTE);
         let chorus = app
             .document
@@ -1998,7 +2582,12 @@ mod tests {
             .expect(file_format::SectionKind::CHORUS);
         assert!(ArrangePage::clip(&app, chorus, file_format::Row::BASS).is_some());
         assert!(ArrangePage::clip(&app, 0, words::LEAD).is_none());
-        at(&app, &page, file_format::SectionKind::CHORUS, file_format::Row::BASS);
+        at(
+            &app,
+            &page,
+            file_format::SectionKind::CHORUS,
+            file_format::Row::BASS,
+        );
         press(&mut app, &mut page, &Keys::CUT_CLIP);
         press(&mut app, &mut page, &Keys::BACK);
         assert!(page.cut.is_none());
@@ -2010,9 +2599,11 @@ mod tests {
     #[test]
     fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         use crate::keys::first_key;
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/clip_and_a_generator.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/clip_and_a_generator.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(&text).expect("the scenario's set is valid");
+        let setlist = llamatron_model::objects::setlist::Setlist::read_text(&text)
+            .expect("the scenario's set is valid");
         let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker.press(first_key(&crate::keybindings::MainPage::ARRANGE));
         // Arrange opens on the scene's name; the clip is the cell to its right.
@@ -2021,7 +2612,12 @@ mod tests {
         tracker.press(first_key(&Keys::SHOW_DETAILS));
         tracker.press(first_key(&Keys::INTO_DETAILS));
         for _ in 0..most_presses {
-            if tracker.top().keys(&tracker.app).iter().any(|key| key.is(&Keys::ADD_CHAIN)) {
+            if tracker
+                .top()
+                .keys(&tracker.app)
+                .iter()
+                .any(|key| key.is(&Keys::ADD_CHAIN))
+            {
                 break;
             }
             tracker.press(llamatron_names::keys::DOWN);
@@ -2037,8 +2633,13 @@ mod tests {
             "the picker lists the set's generator: {screen:#?}"
         );
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
-        let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD).expect("the clip").clone();
-        let chains = crate::screens::arrange::arrange_tabs::chain_names(clip.get_written(ClipSlotSetting::CHAINS));
+        let clip = tracker.app.document.song().scenes()[0]
+            .get_clip_slot(words::LEAD)
+            .expect("the clip")
+            .clone();
+        let chains = crate::screens::arrange::arrange_tabs::chain_names(
+            clip.get_written(ClipSlotSetting::CHAINS),
+        );
         assert_eq!(chains, [words::LIFT]);
     }
 }

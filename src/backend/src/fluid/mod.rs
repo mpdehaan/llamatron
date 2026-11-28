@@ -22,7 +22,9 @@ const SAMPLE_RATE: &str = "synth.sample-rate";
 const GAIN: &str = "synth.gain";
 const THREAD_SAFE: &str = "synth.threadsafe-api";
 const FAILED: c_int = -1;
-use llamatron_names::midi::{CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE};
+use llamatron_names::midi::{
+    CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
+};
 const KIND_MASK: u8 = 0xF0;
 const CHANNEL_MASK: u8 = 0x0F;
 
@@ -47,7 +49,16 @@ type LoadSoundFont = unsafe extern "C" fn(*mut c_void, *const c_char, c_int) -> 
 type ThreeWholes = unsafe extern "C" fn(*mut c_void, c_int, c_int, c_int) -> c_int;
 type TwoWholes = unsafe extern "C" fn(*mut c_void, c_int, c_int) -> c_int;
 type OneWhole = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
-type WriteFloat = unsafe extern "C" fn(*mut c_void, c_int, *mut c_void, c_int, c_int, *mut c_void, c_int, c_int) -> c_int;
+type WriteFloat = unsafe extern "C" fn(
+    *mut c_void,
+    c_int,
+    *mut c_void,
+    c_int,
+    c_int,
+    *mut c_void,
+    c_int,
+    c_int,
+) -> c_int;
 type Delete = unsafe extern "C" fn(*mut c_void);
 
 /// The calls the daemon makes, looked up once when the library loads.
@@ -123,12 +134,18 @@ fn text(value: &str) -> CString {
 
 impl Fluid {
     /// Load the library, make a synth at a sample rate and gain, and load a SoundFont into it.
-    pub fn load(library_path: &str, soundfont: &str, rate: f64, gain: f64) -> Result<Fluid, FluidProblem> {
+    pub fn load(
+        library_path: &str,
+        soundfont: &str,
+        rate: f64,
+        gain: f64,
+    ) -> Result<Fluid, FluidProblem> {
         // SAFETY: loading a library runs its initializers; FluidSynth's do nothing but set up its own tables.
-        let library = unsafe { Library::new(library_path) }.map_err(|problem| FluidProblem::Library {
-            path: library_path.to_string(),
-            reason: problem.to_string(),
-        })?;
+        let library =
+            unsafe { Library::new(library_path) }.map_err(|problem| FluidProblem::Library {
+                path: library_path.to_string(),
+                reason: problem.to_string(),
+            })?;
         let calls = calls_of(&library)?;
         // SAFETY: every call below is made with the pointers FluidSynth itself returned, checked for null, and with C strings
         // that live until the call returns.
@@ -152,7 +169,9 @@ impl Fluid {
                 _library: library,
             };
             if (fluid.calls.load_soundfont)(synth, text(soundfont).as_ptr(), 1) == FAILED {
-                return Err(FluidProblem::SoundFont { path: soundfont.to_string() });
+                return Err(FluidProblem::SoundFont {
+                    path: soundfont.to_string(),
+                });
             }
             Ok(fluid)
         }
@@ -171,7 +190,9 @@ impl Fluid {
                 CONTROL_CHANGE => (calls.control_change)(self.synth, channel, first, second),
                 PROGRAM_CHANGE => (calls.program_change)(self.synth, channel, first),
                 CHANNEL_PRESSURE => (calls.channel_pressure)(self.synth, channel, first),
-                PITCH_BEND => (calls.pitch_bend)(self.synth, channel, first | (second << SEVEN_BITS)),
+                PITCH_BEND => {
+                    (calls.pitch_bend)(self.synth, channel, first | (second << SEVEN_BITS))
+                }
                 _ => 0,
             };
         }

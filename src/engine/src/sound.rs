@@ -9,7 +9,9 @@
 use llamatron_math::{Number, Rational};
 use llamatron_model::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::values::generated::note::{FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, NOTE_NAMES, SHARP_NAMES};
+use llamatron_model::values::generated::note::{
+    FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, NOTE_NAMES, SHARP_NAMES,
+};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::note::Note;
 
@@ -67,10 +69,19 @@ pub enum Sound {
 
 impl Sound {
     /// The note a name and an octave spell, or what a Note says is wrong with one outside the octaves or the MIDI range.
-    pub fn named_note(name: &str, octave: i64, length: Option<Rational>, velocity: Option<i64>, glide: bool) -> Result<NoteSound, OutOfRange> {
-        let semitones = semitones_above_c(name).ok_or_else(|| OutOfRange(format!("no note called {name}")))?;
+    pub fn named_note(
+        name: &str,
+        octave: i64,
+        length: Option<Rational>,
+        velocity: Option<i64>,
+        glide: bool,
+    ) -> Result<NoteSound, OutOfRange> {
+        let semitones =
+            semitones_above_c(name).ok_or_else(|| OutOfRange(format!("no note called {name}")))?;
         let midi = octave * HALF_STEPS_PER_OCTAVE + semitones;
-        if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave) && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
+        if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
+            && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
+        {
             return Ok(NoteSound {
                 length,
                 midi,
@@ -90,10 +101,12 @@ impl Sound {
     pub fn chord_above(root: NoteSound, half_steps: &[i64]) -> Result<Sound, OutOfRange> {
         let mut notes = vec![root];
         for above in half_steps {
-            notes.push(
-                root.half_step(*above)
-                    .ok_or_else(|| OutOfRange(format!("a note {above} half steps above {} leaves the MIDI range", root.midi)))?,
-            );
+            notes.push(root.half_step(*above).ok_or_else(|| {
+                OutOfRange(format!(
+                    "a note {above} half steps above {} leaves the MIDI range",
+                    root.midi
+                ))
+            })?);
         }
         Ok(Sound::chord(notes))
     }
@@ -150,7 +163,10 @@ impl Sound {
         match self {
             Sound::Rest(_) => Sound::Rest(length.unwrap_or(Rational::ZERO)),
             Sound::Note(note) => Sound::Note(NoteSound { length, ..*note }),
-            Sound::Chord { notes, .. } => Sound::Chord { length, notes: notes.clone() },
+            Sound::Chord { notes, .. } => Sound::Chord {
+                length,
+                notes: notes.clone(),
+            },
             Sound::Degree {
                 number,
                 octave,
@@ -180,7 +196,10 @@ impl Sound {
         match self {
             Sound::Chord { notes, .. } => Sound::Chord {
                 length,
-                notes: notes.iter().map(|note| NoteSound { length, ..*note }).collect(),
+                notes: notes
+                    .iter()
+                    .map(|note| NoteSound { length, ..*note })
+                    .collect(),
             },
             other => other.with_length(length),
         }
@@ -195,7 +214,11 @@ impl NoteSound {
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
             return None;
         }
-        let names = if self.name.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
+        let names = if self.name.ends_with(FLAT_SIGN) {
+            FLAT_NAMES
+        } else {
+            SHARP_NAMES
+        };
         Some(NoteSound {
             midi,
             name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
@@ -206,7 +229,11 @@ impl NoteSound {
 
 /// A note name as one of the names the program spells with, for a sound to keep.
 fn spelled(name: &str) -> &'static str {
-    NOTE_NAMES.iter().copied().find(|known| *known == name).unwrap_or("C")
+    NOTE_NAMES
+        .iter()
+        .copied()
+        .find(|known| *known == name)
+        .unwrap_or("C")
 }
 
 /// The note a degree of a scale plays, as the render makes it (the Python Scale.sound_at): its root's MIDI number, moved by
@@ -226,11 +253,20 @@ pub fn scale_sound(
     let moved = degree - llamatron_model::values::generated::note::FIRST_DEGREE + scale_notes;
     let (octaves, index) = (moved.div_euclid(size), moved.rem_euclid(size));
     let root = scale.get_root();
-    let midi = root.get_midi_number() + octaves * HALF_STEPS_PER_OCTAVE + steps[index as usize] + half_steps;
+    let midi = root.get_midi_number()
+        + octaves * HALF_STEPS_PER_OCTAVE
+        + steps[index as usize]
+        + half_steps;
     if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
-        return Err(OutOfRange(format!("degree {degree} of the scale leaves the MIDI range")));
+        return Err(OutOfRange(format!(
+            "degree {degree} of the scale leaves the MIDI range"
+        )));
     }
-    let names = if root.get_name().ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
+    let names = if root.get_name().ends_with(FLAT_SIGN) {
+        FLAT_NAMES
+    } else {
+        SHARP_NAMES
+    };
     Ok(NoteSound {
         length,
         midi,
@@ -244,7 +280,9 @@ impl Sound {
     /// A chord with its lowest notes, as many as its inversion says but never all of them, moved up an octave; anything but
     /// a chord, or no inversion, as it is. A note that would leave the MIDI range stays where it is.
     pub fn inverted(&self, inversion: Option<i64>) -> Sound {
-        let (Some(inversion), Sound::Chord { notes, .. }) = (inversion.filter(|inversion| *inversion != 0), self) else {
+        let (Some(inversion), Sound::Chord { notes, .. }) =
+            (inversion.filter(|inversion| *inversion != 0), self)
+        else {
             return self.clone();
         };
         let mut notes = notes.clone();
@@ -262,18 +300,30 @@ impl Sound {
 
 /// A note moved a number of notes along a scale, or by half steps without one; a note not in the scale keeps its distance
 /// from the scale note below it (the Python engine/parts/scale_moves.py).
-pub fn along_scale(note: NoteSound, steps: i64, scale: Option<&llamatron_model::values::scale::Scale>) -> Result<NoteSound, OutOfRange> {
+pub fn along_scale(
+    note: NoteSound,
+    steps: i64,
+    scale: Option<&llamatron_model::values::scale::Scale>,
+) -> Result<NoteSound, OutOfRange> {
     if steps == 0 {
         return Ok(note);
     }
     let moved = |half_steps: i64| {
-        note.half_step(half_steps)
-            .ok_or_else(|| OutOfRange(format!("a note moved {half_steps} half steps leaves the MIDI range")))
+        note.half_step(half_steps).ok_or_else(|| {
+            OutOfRange(format!(
+                "a note moved {half_steps} half steps leaves the MIDI range"
+            ))
+        })
     };
-    let Some(scale) = scale else { return moved(steps) };
+    let Some(scale) = scale else {
+        return moved(steps);
+    };
     let shape = scale.get_type().get_shape();
     let above_root = note.midi - scale.get_root().get_midi_number();
-    let (octaves, within) = (above_root.div_euclid(HALF_STEPS_PER_OCTAVE), above_root.rem_euclid(HALF_STEPS_PER_OCTAVE));
+    let (octaves, within) = (
+        above_root.div_euclid(HALF_STEPS_PER_OCTAVE),
+        above_root.rem_euclid(HALF_STEPS_PER_OCTAVE),
+    );
     let place = scale_place(shape, within);
     let extra = within - shape[place];
     let size = shape.len() as i64;
@@ -284,7 +334,10 @@ pub fn along_scale(note: NoteSound, steps: i64, scale: Option<&llamatron_model::
 
 /// Which note of a scale's octave, counted from 0, is at or just below some half steps above its root.
 pub fn scale_place(shape: &[i64], half_steps: i64) -> usize {
-    shape.iter().rposition(|step| *step <= half_steps).unwrap_or(0)
+    shape
+        .iter()
+        .rposition(|step| *step <= half_steps)
+        .unwrap_or(0)
 }
 
 /// The steps of the scale a triad's third and fifth stand above its root.
@@ -292,7 +345,10 @@ const TRIAD_STEPS_ABOVE: [i64; 2] = [2, 4];
 
 /// The half steps above a note to the third and fifth its place in the scale builds, or None for a note not in the scale:
 /// the triad Guitarify's Scale chord and the Chords generator's Auto chord build on a single note.
-pub fn triad_above(note: &NoteSound, scale: &llamatron_model::values::scale::Scale) -> Option<Vec<i64>> {
+pub fn triad_above(
+    note: &NoteSound,
+    scale: &llamatron_model::values::scale::Scale,
+) -> Option<Vec<i64>> {
     let steps = scale.get_type().get_shape();
     let place = (note.midi - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let index = steps.iter().position(|step| *step == place)? as i64;
@@ -300,7 +356,11 @@ pub fn triad_above(note: &NoteSound, scale: &llamatron_model::values::scale::Sca
     Some(
         TRIAD_STEPS_ABOVE
             .iter()
-            .map(|along| (index + along).div_euclid(size) * HALF_STEPS_PER_OCTAVE + steps[(index + along).rem_euclid(size) as usize] - place)
+            .map(|along| {
+                (index + along).div_euclid(size) * HALF_STEPS_PER_OCTAVE
+                    + steps[(index + along).rem_euclid(size) as usize]
+                    - place
+            })
             .collect(),
     )
 }

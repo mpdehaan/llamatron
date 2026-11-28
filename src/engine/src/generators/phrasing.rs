@@ -52,7 +52,10 @@ impl Phrasing {
                 .map(Data::python_str)
                 .unwrap_or(default.to_string())
         };
-        let line_bars = settings.get(words::LINE_BARS).and_then(Data::as_whole).unwrap_or(DEFAULT_LINE_BARS);
+        let line_bars = settings
+            .get(words::LINE_BARS)
+            .and_then(Data::as_whole)
+            .unwrap_or(DEFAULT_LINE_BARS);
         let breath = match written(words::BREATH, words::QUICK).as_str() {
             words::NONE => Rational::ZERO,
             words::DEEP => Rational::new(1, DEEP_BREATH_DIVISOR),
@@ -64,7 +67,9 @@ impl Phrasing {
             _ => GENTLE_RISE,
         };
         if line_bars <= 0 {
-            return Err(RenderError::Refused("a Phrasing's lines must last a bar or more".to_string()));
+            return Err(RenderError::Refused(
+                "a Phrasing's lines must last a bar or more".to_string(),
+            ));
         }
         Ok(Phrasing {
             line: bar * Rational::whole(line_bars),
@@ -175,10 +180,19 @@ impl Phrasing {
     /// The note a line grows toward: its longest note starting on a bar's start or middle in the line's second half, the
     /// higher and then the later of two as long; or the longest in the second half; or the longest of all.
     fn main_note(&self, parts: &[Part], line: &[usize]) -> usize {
-        let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line + self.line / Rational::whole(HALVES);
-        let late: Vec<usize> = line.iter().copied().filter(|place| parts[*place].start >= middle).collect();
+        let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line
+            + self.line / Rational::whole(HALVES);
+        let late: Vec<usize> = line
+            .iter()
+            .copied()
+            .filter(|place| parts[*place].start >= middle)
+            .collect();
         let half_bar = self.bar / Rational::whole(HALVES);
-        let strong: Vec<usize> = late.iter().copied().filter(|place| (parts[*place].start / half_bar).is_whole()).collect();
+        let strong: Vec<usize> = late
+            .iter()
+            .copied()
+            .filter(|place| (parts[*place].start / half_bar).is_whole())
+            .collect();
         let chosen = if !strong.is_empty() {
             strong
         } else if !late.is_empty() {
@@ -186,7 +200,13 @@ impl Phrasing {
         } else {
             line.to_vec()
         };
-        let weight = |place: &usize| (parts[*place].heard, parts[*place].pitch(), parts[*place].start);
+        let weight = |place: &usize| {
+            (
+                parts[*place].heard,
+                parts[*place].pitch(),
+                parts[*place].start,
+            )
+        };
         // The first of the heaviest, as Python's max takes it.
         let mut best = chosen[0];
         for place in &chosen[1..] {

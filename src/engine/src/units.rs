@@ -9,7 +9,10 @@ pub use llamatron_model::fundamentals::generated::intervals::HALF_STEPS_PER_OCTA
 /// A hundred percent, by which a percentage becomes a share.
 pub const PERCENT: i128 = 100;
 /// A percentage of a value, such as a scene's tempo of its song's.
-pub fn percent_of(value: llamatron_math::Rational, percent: llamatron_math::Rational) -> llamatron_math::Rational {
+pub fn percent_of(
+    value: llamatron_math::Rational,
+    percent: llamatron_math::Rational,
+) -> llamatron_math::Rational {
     value * percent / llamatron_math::Rational::whole(PERCENT)
 }
 
@@ -19,7 +22,10 @@ pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::generated::defaults::DE
 pub const WHOLE_NOTE_SECONDS_AT_ONE: i128 = 240;
 
 /// The seconds a length in whole notes lasts at a tempo in quarter notes a minute.
-pub fn seconds_at(length: llamatron_math::Rational, tempo: llamatron_math::Rational) -> llamatron_math::Rational {
+pub fn seconds_at(
+    length: llamatron_math::Rational,
+    tempo: llamatron_math::Rational,
+) -> llamatron_math::Rational {
     length * llamatron_math::Rational::whole(WHOLE_NOTE_SECONDS_AT_ONE) / tempo
 }
 /// The milliseconds a whole note lasts at one beat a minute, four beats of sixty thousand; a tempo is read to a thousandth
@@ -28,9 +34,13 @@ const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;
 const TEMPO_DENOMINATOR: i128 = 1000;
 
 /// A time in milliseconds as a share of a whole note at a tempo, a whole note lasting four beats.
-pub fn milliseconds_as_whole_notes(milliseconds: i64, tempo: llamatron_math::Rational) -> llamatron_math::Rational {
+pub fn milliseconds_as_whole_notes(
+    milliseconds: i64,
+    tempo: llamatron_math::Rational,
+) -> llamatron_math::Rational {
     use llamatron_math::Rational;
-    Rational::whole(milliseconds as i128) * tempo.limit_denominator(TEMPO_DENOMINATOR) / Rational::whole(MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE)
+    Rational::whole(milliseconds as i128) * tempo.limit_denominator(TEMPO_DENOMINATOR)
+        / Rational::whole(MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE)
 }
 
 /// The intervals above a root, in half steps, by the names a musician gives them.

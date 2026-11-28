@@ -14,8 +14,12 @@ use crate::settings::named_in;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::generated::file_format::GENERATOR_ENABLED;
-use llamatron_model::schema::generated::file_format::{DrawSetting, DRAW_NAMES, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS};
-use llamatron_model::schema::generated::limits::{MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+use llamatron_model::schema::generated::file_format::{
+    DrawSetting, DRAW_NAMES, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
+};
+use llamatron_model::schema::generated::limits::{
+    MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT,
+};
 use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_names::file_format;
 use llamatron_names::fill;
@@ -37,7 +41,10 @@ pub const RESET_IDS: usize = 400;
 pub const GENERATORS: usize = 500;
 
 pub fn whole(value: Option<&Data>) -> Option<i64> {
-    value.filter(|value| !value.is_null()).and_then(Data::as_whole).map(|whole| whole as i64)
+    value
+        .filter(|value| !value.is_null())
+        .and_then(Data::as_whole)
+        .map(|whole| whole as i64)
 }
 
 /// A percentage as a field shows it.
@@ -55,8 +62,15 @@ pub fn bars_shown(bars: i64) -> String {
 }
 
 /// What a table keyed by a ramp's way and part holds for one, such as velocity_in_start.
-pub fn labelled(table: &'static [(&'static [&'static str], &'static str)], way: &str, part: &str) -> &'static str {
-    table.iter().find(|(key, _)| key[0] == way && key[1] == part).map_or("", |(_, label)| label)
+pub fn labelled(
+    table: &'static [(&'static [&'static str], &'static str)],
+    way: &str,
+    part: &str,
+) -> &'static str {
+    table
+        .iter()
+        .find(|(key, _)| key[0] == way && key[1] == part)
+        .map_or("", |(_, label)| label)
 }
 
 fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
@@ -81,19 +95,35 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
     let mut fields = Vec::new();
     let mut id = VELOCITY_IDS;
     for way in RAMP_WAYS {
-        let names: Vec<&str> = [file_format::RampPart::START, file_format::RampPart::END, file_format::RampPart::OVER]
-            .iter()
-            .map(|part| velocity_ramp_setting(way, part))
-            .collect();
+        let names: Vec<&str> = [
+            file_format::RampPart::START,
+            file_format::RampPart::END,
+            file_format::RampPart::OVER,
+        ]
+        .iter()
+        .map(|part| velocity_ramp_setting(way, part))
+        .collect();
         id += 1;
         let is_set = names.iter().any(|name| own(name).is_some());
-        fields.push(Field::heading(id, &named_in(labels::MSG_RAMP_HEADINGS, way), is_set, None, false));
-        for (part, name) in [file_format::RampPart::START, file_format::RampPart::END].iter().zip(&names) {
+        fields.push(Field::heading(
+            id,
+            &named_in(labels::MSG_RAMP_HEADINGS, way),
+            is_set,
+            None,
+            false,
+        ));
+        for (part, name) in [file_format::RampPart::START, file_format::RampPart::END]
+            .iter()
+            .zip(&names)
+        {
             id += 1;
             let taken = above(name);
             let shown = match (own(name), taken) {
                 (Some(value), _) => percent_shown(value),
-                (None, Some(value)) => named(marks::MSG_FROM_SCENE_SHOWN, &[(fill::VALUE, percent_shown(value).as_str().into())]),
+                (None, Some(value)) => named(
+                    marks::MSG_FROM_SCENE_SHOWN,
+                    &[(fill::VALUE, percent_shown(value).as_str().into())],
+                ),
                 (None, None) => percent_shown(AS_WRITTEN),
             };
             let cleared = if taken.is_some() {
@@ -121,7 +151,10 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         let taken = above(over);
         let shown = match (own(over), taken) {
             (Some(bars), _) => bars_shown(bars),
-            (None, Some(bars)) => named(marks::MSG_FROM_SCENE_SHOWN, &[(fill::VALUE, bars_shown(bars).as_str().into())]),
+            (None, Some(bars)) => named(
+                marks::MSG_FROM_SCENE_SHOWN,
+                &[(fill::VALUE, bars_shown(bars).as_str().into())],
+            ),
             (None, None) => marks::MSG_NONE_SHOWN.to_string(),
         };
         let cleared = if taken.is_some() {
@@ -132,7 +165,11 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         fields.push(
             Field::number(
                 id,
-                labelled(labels::MSG_VELOCITY_RAMP_LABELS, way, file_format::RampPart::OVER),
+                labelled(
+                    labels::MSG_VELOCITY_RAMP_LABELS,
+                    way,
+                    file_format::RampPart::OVER,
+                ),
                 own(over),
                 Some(MIN_RAMP_BARS),
                 Some(MAX_RAMP_BARS),
@@ -140,7 +177,10 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
                 Some(shown),
             )
             .with_clear(cleared)
-            .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, file_format::RampPart::OVER))
+            .with_shown_label(&named_in(
+                labels::MSG_RAMP_PART_LABELS,
+                file_format::RampPart::OVER,
+            ))
             .writing(over),
         );
     }
@@ -178,9 +218,9 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
 
 /// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts.
 pub fn reset_draws_tab(song: &Song, reset: Option<&Data>) -> Tab {
-    let resets: Vec<&str> = reset
-        .and_then(Data::as_list)
-        .map_or(Vec::new(), |names| names.iter().filter_map(Data::as_str).collect());
+    let resets: Vec<&str> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
+        names.iter().filter_map(Data::as_str).collect()
+    });
     let names = draws_with_values(song);
     let toggles = names
         .iter()
@@ -193,7 +233,10 @@ pub fn reset_draws_tab(song: &Song, reset: Option<&Data>) -> Tab {
             )
         })
         .collect();
-    let mut tab = Tab::new(labels::MSG_RESET_DRAWS_TAB, vec![TabColumn::new(None, toggles)]);
+    let mut tab = Tab::new(
+        labels::MSG_RESET_DRAWS_TAB,
+        vec![TabColumn::new(None, toggles)],
+    );
     if names.is_empty() {
         tab.remarks = vec![labels::MSG_NO_DRAWS_CONFIGURED.to_string()];
     }
@@ -203,7 +246,10 @@ pub fn reset_draws_tab(song: &Song, reset: Option<&Data>) -> Tab {
 /// The tab of other generators: one field listing each, its kind before its name.
 pub fn generators_tab(app: &App, chains: Option<&Data>) -> Tab {
     let setlist = app.document.get_setlist();
-    let listed: Vec<String> = chain_names(chains).iter().map(|name| listed_generator(setlist, name)).collect();
+    let listed: Vec<String> = chain_names(chains)
+        .iter()
+        .map(|name| listed_generator(setlist, name))
+        .collect();
     let shown = if listed.is_empty() {
         marks::MSG_NONE_SHOWN.to_string()
     } else {
@@ -212,23 +258,35 @@ pub fn generators_tab(app: &App, chains: Option<&Data>) -> Tab {
     let field = Field::custom(GENERATORS, labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_enter(legends::What::EDIT)
         .with_clear(marks::MSG_NONE_SHOWN);
-    Tab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])
+    Tab::new(
+        labels::MSG_USER_TAB,
+        vec![TabColumn::new(None, vec![field])],
+    )
 }
 
 /// A generator of a list as a page shows it, its kind before its name, as Chain (fills).
-pub fn listed_generator(setlist: &llamatron_model::objects::setlist::Setlist, name: &str) -> String {
+pub fn listed_generator(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    name: &str,
+) -> String {
     let kind = PLUGINS
         .iter()
         .find(|plugin| setlist.get_item(plugin.section, name).is_some())
         .map_or(labels::MSG_CHAIN_LABEL, |plugin| label_of(plugin.name));
-    named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
+    named(
+        labels::MSG_LISTED_GENERATOR,
+        &[(fill::KIND, kind.into()), (fill::NAME, name.into())],
+    )
 }
 
 /// The names a list of generators holds, as written.
 pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
-    chains
-        .and_then(Data::as_list)
-        .map_or(Vec::new(), |names| names.iter().filter_map(|name| name.as_str().map(str::to_string)).collect())
+    chains.and_then(Data::as_list).map_or(Vec::new(), |names| {
+        names
+            .iter()
+            .filter_map(|name| name.as_str().map(str::to_string))
+            .collect()
+    })
 }
 
 /// Whether a built-in generator's data says it is switched on, which it is not until enabled.
@@ -238,16 +296,30 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
 }
 
 /// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from first_id.
-pub fn built_in_tab(app: &App, built_ins: Option<&Data>, kind: &'static str, first_id: usize) -> Tab {
+pub fn built_in_tab(
+    app: &App,
+    built_ins: Option<&Data>,
+    kind: &'static str,
+    first_id: usize,
+) -> Tab {
     let empty = Data::Map(Vec::new());
-    let data = built_ins.and_then(|built_ins| built_ins.get(kind)).unwrap_or(&empty);
+    let data = built_ins
+        .and_then(|built_ins| built_ins.get(kind))
+        .unwrap_or(&empty);
     let mut made = Made::of(app, kind, data, true).counting_from(first_id);
     made.tab(&tab_label_of(kind))
 }
 
 /// The setting an edit of a built-in generator's tab writes and its value, None leaving it out of the file: its Enabled
 /// toggle, which a built-in generator writes only while on, or a field its plugin's view shows.
-pub fn built_in_edit(app: &App, built_ins: Option<&Data>, kind: &'static str, first_id: usize, id: usize, edit: &Edit) -> Option<(&'static str, Option<Data>)> {
+pub fn built_in_edit(
+    app: &App,
+    built_ins: Option<&Data>,
+    kind: &'static str,
+    first_id: usize,
+    id: usize,
+    edit: &Edit,
+) -> Option<(&'static str, Option<Data>)> {
     if id == first_id + 1 {
         return match edit {
             Edit::Toggle(on) => Some((GENERATOR_ENABLED, on.then_some(Data::Bool(true)))),
@@ -255,17 +327,31 @@ pub fn built_in_edit(app: &App, built_ins: Option<&Data>, kind: &'static str, fi
         };
     }
     let empty = Data::Map(Vec::new());
-    let data = built_ins.and_then(|built_ins| built_ins.get(kind)).unwrap_or(&empty);
+    let data = built_ins
+        .and_then(|built_ins| built_ins.get(kind))
+        .unwrap_or(&empty);
     let mut made = Made::of(app, kind, data, true).counting_from(first_id);
     let _ = made.tab(&tab_label_of(kind));
-    let view = made.views().iter().find(|(found, _)| *found == id).map(|(_, view)| *view)?;
+    let view = made
+        .views()
+        .iter()
+        .find(|(found, _)| *found == id)
+        .map(|(_, view)| *view)?;
     view_write(view, edit, made.mode().as_deref())
 }
 
 /// A track's or a clip's built-in generators with one setting of one kind written, or taken out with None; None where none
 /// is left.
-pub fn with_built_in(built_ins: Option<&Data>, kind: &str, setting: &str, value: Option<Data>) -> Option<Data> {
-    let mut kinds: Vec<(Data, Data)> = built_ins.and_then(Data::as_map).map(<[(Data, Data)]>::to_vec).unwrap_or_default();
+pub fn with_built_in(
+    built_ins: Option<&Data>,
+    kind: &str,
+    setting: &str,
+    value: Option<Data>,
+) -> Option<Data> {
+    let mut kinds: Vec<(Data, Data)> = built_ins
+        .and_then(Data::as_map)
+        .map(<[(Data, Data)]>::to_vec)
+        .unwrap_or_default();
     let mut settings: Vec<(Data, Data)> = kinds
         .iter()
         .find(|(found, _)| found.as_str() == Some(kind))
@@ -275,7 +361,10 @@ pub fn with_built_in(built_ins: Option<&Data>, kind: &str, setting: &str, value:
     if let Some(value) = value {
         settings.push((Data::text(setting), value));
     }
-    match kinds.iter_mut().find(|(found, _)| found.as_str() == Some(kind)) {
+    match kinds
+        .iter_mut()
+        .find(|(found, _)| found.as_str() == Some(kind))
+    {
         Some((_, held)) => *held = Data::Map(settings.clone()),
         None => kinds.push((Data::text(kind), Data::Map(settings.clone()))),
     }
@@ -307,12 +396,16 @@ pub fn built_in_kinds() -> Vec<&'static str> {
 }
 
 /// Change the current song, as one edit of the set.
-pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
+pub fn write_in_song(
+    app: &mut App,
+    change: impl FnOnce(&mut llamatron_model::objects::song::Song),
+) {
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-            setlist.get_item_mut(llamatron_model::schema::generated::file_format::Section::SONGS, &name)
-        {
+        if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
+            llamatron_model::schema::generated::file_format::Section::SONGS,
+            &name,
+        ) {
             change(song);
         }
     });
@@ -323,10 +416,11 @@ pub fn field_of(nodes: &[crate::screens::field_page::Node], id: usize) -> Option
     use crate::screens::field_page::Node;
     nodes.iter().find_map(|node| match node {
         Node::Field(field) => field.find(id).cloned(),
-        Node::TabBox(tab_box) => tab_box
-            .tabs
-            .iter()
-            .find_map(|tab| tab.every_field().into_iter().find_map(|field| field.find(id).cloned())),
+        Node::TabBox(tab_box) => tab_box.tabs.iter().find_map(|tab| {
+            tab.every_field()
+                .into_iter()
+                .find_map(|field| field.find(id).cloned())
+        }),
     })
 }
 
@@ -336,8 +430,17 @@ pub const FROM_ABOVE: &str = "";
 const GROOVE_OFF: &str = "\0off";
 
 /// Ask the page's picker for one of a list, opening on the current answer: the options as shown, the answers they give.
-pub fn ask_choice(app: &mut App, title: &str, options: Vec<String>, choices: Vec<String>, current: &str) {
-    let place = choices.iter().position(|choice| choice == current).unwrap_or(0);
+pub fn ask_choice(
+    app: &mut App,
+    title: &str,
+    options: Vec<String>,
+    choices: Vec<String>,
+    current: &str,
+) {
+    let place = choices
+        .iter()
+        .position(|choice| choice == current)
+        .unwrap_or(0);
     app.asking = Some(Edit::AskChoice {
         title: title.to_string(),
         options,
@@ -347,7 +450,13 @@ pub fn ask_choice(app: &mut App, title: &str, options: Vec<String>, choices: Vec
 }
 
 /// Ask for a value taken from above, shown first as `above`, or one of a list of names, opening on the current one.
-pub fn ask_name_or_above(app: &mut App, title: &str, above: &str, names: Vec<String>, current: Option<&str>) {
+pub fn ask_name_or_above(
+    app: &mut App,
+    title: &str,
+    above: &str,
+    names: Vec<String>,
+    current: Option<&str>,
+) {
     let mut options = vec![above.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string()];
@@ -369,7 +478,8 @@ pub fn chosen_name(chosen: &str) -> Option<Data> {
 
 /// Ask for a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
 pub fn ask_groove(app: &mut App, title: &str, above: &str, current: Option<&Data>) {
-    let names = crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let names =
+        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string(), GROOVE_OFF.to_string()];
@@ -393,19 +503,27 @@ pub fn groove_answer(chosen: &str) -> Option<Data> {
 
 /// A groove choice a step along: from above first, then off, then each groove by name, stopping at both ends.
 pub fn groove_choice_after(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
-    let names = crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let names =
+        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
     let mut choices = vec![None, Some(Data::Bool(false))];
     choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
     let current = current.filter(|value| !value.is_null()).cloned();
-    let place = choices.iter().position(|choice| *choice == current).unwrap_or(0) as i64;
+    let place = choices
+        .iter()
+        .position(|choice| *choice == current)
+        .unwrap_or(0) as i64;
     choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
 }
 
 /// The draws a scene or a clip resets with one switched on or off, in the draws' order, or None where it resets none.
 pub fn resets_after(reset: Option<&Data>, draw: &str, on: bool) -> Option<Data> {
-    let mut names: Vec<String> = reset
-        .and_then(Data::as_list)
-        .map_or(Vec::new(), |names| names.iter().filter_map(Data::as_str).map(str::to_string).collect());
+    let mut names: Vec<String> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
+        names
+            .iter()
+            .filter_map(Data::as_str)
+            .map(str::to_string)
+            .collect()
+    });
     names.retain(|name| name != draw);
     if on {
         names.push(draw.to_string());

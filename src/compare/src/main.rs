@@ -70,10 +70,18 @@ fn json(data: &Data) -> String {
         Data::Bool(flag) => if *flag { words::TRUE } else { words::FALSE }.into(),
         Data::Whole(whole) => whole.to_string(),
         Data::Float(float) if float.is_nan() => "NaN".into(),
-        Data::Float(float) if float.is_infinite() => if *float > 0.0 { "Infinity" } else { "-Infinity" }.into(),
+        Data::Float(float) if float.is_infinite() => if *float > 0.0 {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }
+        .into(),
         Data::Float(float) => llamatron_math::number::python_float_text(*float),
         Data::Text(text) => json_text(text),
-        Data::List(items) => format!("[{}]", items.iter().map(json).collect::<Vec<_>>().join(", ")),
+        Data::List(items) => format!(
+            "[{}]",
+            items.iter().map(json).collect::<Vec<_>>().join(", ")
+        ),
         Data::Map(pairs) => format!(
             "{{{}}}",
             pairs
@@ -126,7 +134,11 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
         },
         words::LAYOUT => match load(&text) {
             Ok(data) => {
-                let _ = write!(out, "{}", llamatron_model::file::writing::dump_file_layout(&data));
+                let _ = write!(
+                    out,
+                    "{}",
+                    llamatron_model::file::writing::dump_file_layout(&data)
+                );
                 0
             }
             Err(problem) => {
@@ -140,11 +152,19 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
                 match llamatron_model::file::layout::as_object_layout(&moved) {
                     Ok(objects) => {
                         let file = llamatron_model::file::layout::as_file_layout(&objects);
-                        let _ = write!(out, "{}", llamatron_model::file::writing::dump_file_layout(&file));
+                        let _ = write!(
+                            out,
+                            "{}",
+                            llamatron_model::file::writing::dump_file_layout(&file)
+                        );
                         0
                     }
                     Err(problem) => {
-                        let _ = writeln!(err, "{path}: {}: {}", problem.section, problem.problem.message);
+                        let _ = writeln!(
+                            err,
+                            "{path}: {}: {}",
+                            problem.section, problem.problem.message
+                        );
                         1
                     }
                 }
@@ -154,16 +174,18 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
                 1
             }
         },
-        words::PATTERN_EDITS => match llamatron_model::objects::setlist::Setlist::read_text(&text) {
-            Ok(setlist) => {
-                let _ = writeln!(out, "{}", pattern_edits_of(&setlist));
-                0
+        words::PATTERN_EDITS => {
+            match llamatron_model::objects::setlist::Setlist::read_text(&text) {
+                Ok(setlist) => {
+                    let _ = writeln!(out, "{}", pattern_edits_of(&setlist));
+                    0
+                }
+                Err(problem) => {
+                    let _ = writeln!(err, "{path}: {}", problem.message);
+                    1
+                }
             }
-            Err(problem) => {
-                let _ = writeln!(err, "{path}: {}", problem.message);
-                1
-            }
-        },
+        }
         words::EDITS => match llamatron_model::objects::setlist::Setlist::read_text(&text) {
             Ok(setlist) => {
                 let _ = writeln!(out, "{}", edits_of(&setlist));
@@ -177,7 +199,11 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
         words::SAVE => match llamatron_model::objects::setlist::Setlist::read_text(&text) {
             Ok(setlist) => {
                 let file = llamatron_model::file::layout::as_file_layout(&setlist.to_data());
-                let _ = write!(out, "{}", llamatron_model::file::writing::dump_file_layout(&file));
+                let _ = write!(
+                    out,
+                    "{}",
+                    llamatron_model::file::writing::dump_file_layout(&file)
+                );
                 0
             }
             Err(problem) => {
@@ -296,7 +322,9 @@ fn serve() -> ExitCode {
     let mut stdout = std::io::stdout().lock();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
-        let Some((command, path)) = line.split_once('\t') else { continue };
+        let Some((command, path)) = line.split_once('\t') else {
+            continue;
+        };
         let (mut out, mut err) = (String::new(), String::new());
         let code = run_step(command, path, &mut out, &mut err);
         let _ = write!(stdout, "{code}\t{}\t{}\n{out}{err}", out.len(), err.len());
@@ -308,13 +336,19 @@ fn serve() -> ExitCode {
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.first().map(String::as_str) == Some(words::KEYMAP) {
-        return keymap(arguments.get(1).map(String::as_str), arguments.get(OUT_PLACE).map(String::as_str));
+        return keymap(
+            arguments.get(1).map(String::as_str),
+            arguments.get(OUT_PLACE).map(String::as_str),
+        );
     }
     if arguments.first().map(String::as_str) == Some(words::EXPLORE) {
         return explore(arguments.get(1).map(String::as_str));
     }
     if arguments.first().map(String::as_str) == Some(words::SHOT_CHANGES) {
-        return shot_changes(arguments.get(1).map(String::as_str), arguments.get(OUT_PLACE).map(String::as_str));
+        return shot_changes(
+            arguments.get(1).map(String::as_str),
+            arguments.get(OUT_PLACE).map(String::as_str),
+        );
     }
     if arguments.first().map(String::as_str) == Some(words::SCREENSHOTS) {
         return screenshots(arguments.get(1).map(String::as_str));
@@ -340,18 +374,23 @@ fn main() -> ExitCode {
         words::PLAY => {
             // The current song's first scene played in real time through its instruments for a few seconds, for checking
             // the sender with a loopback audio device (LLAMATRON_AUDIO_DEVICE) that a check records.
-            let seconds: f64 = arguments.get(SECONDS_PLACE).and_then(|text| text.parse().ok()).unwrap_or(PLAYED_SECONDS);
-            let played = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(|document| {
-                let mut transport = llamatron_tracker::realtime::transport::Transport::default();
-                transport.play_scene(&document, 0)?;
-                let started = std::time::Instant::now();
-                while started.elapsed().as_secs_f64() < seconds {
-                    transport.tick(&document);
-                    std::thread::sleep(std::time::Duration::from_millis(TICK_MILLISECONDS));
-                }
-                transport.close();
-                Ok(())
-            });
+            let seconds: f64 = arguments
+                .get(SECONDS_PLACE)
+                .and_then(|text| text.parse().ok())
+                .unwrap_or(PLAYED_SECONDS);
+            let played = llamatron_tracker::document::Document::open(std::path::Path::new(path))
+                .and_then(|document| {
+                    let mut transport =
+                        llamatron_tracker::realtime::transport::Transport::default();
+                    transport.play_scene(&document, 0)?;
+                    let started = std::time::Instant::now();
+                    while started.elapsed().as_secs_f64() < seconds {
+                        transport.tick(&document);
+                        std::thread::sleep(std::time::Duration::from_millis(TICK_MILLISECONDS));
+                    }
+                    transport.close();
+                    Ok(())
+                });
             match played {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(problem) => {
@@ -366,12 +405,17 @@ fn main() -> ExitCode {
                 eprintln!("usage: llamatron-compare wav SET OUT.wav");
                 return ExitCode::from(MISUSED);
             };
-            let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(|document| {
-                let grid = llamatron_engine::realizer::SongRealizer::new(document.get_setlist(), document.song(), Some(RENDER_SEED))
+            let exported = llamatron_tracker::document::Document::open(std::path::Path::new(path))
+                .and_then(|document| {
+                    let grid = llamatron_engine::realizer::SongRealizer::new(
+                        document.get_setlist(),
+                        document.song(),
+                        Some(RENDER_SEED),
+                    )
                     .render()
                     .map_err(|problem| format!("{problem:?}"))?;
-                llamatron_tracker::wav::export(&document, &grid, std::path::Path::new(out))
-            });
+                    llamatron_tracker::wav::export(&document, &grid, std::path::Path::new(out))
+                });
             match exported {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(problem) => {
@@ -381,11 +425,20 @@ fn main() -> ExitCode {
             }
         }
         words::SCREENS => {
-            let (Some(keys), Some(width), Some(height)) = (arguments.get(KEYS_PLACE), arguments.get(WIDTH_PLACE), arguments.get(HEIGHT_PLACE)) else {
+            let (Some(keys), Some(width), Some(height)) = (
+                arguments.get(KEYS_PLACE),
+                arguments.get(WIDTH_PLACE),
+                arguments.get(HEIGHT_PLACE),
+            ) else {
                 eprintln!("usage: llamatron-compare screens SET KEYS WIDTH HEIGHT");
                 return ExitCode::from(MISUSED);
             };
-            match toured(path, keys, width.parse().unwrap_or(SMALL_WIDTH), height.parse().unwrap_or(SMALL_HEIGHT)) {
+            match toured(
+                path,
+                keys,
+                width.parse().unwrap_or(SMALL_WIDTH),
+                height.parse().unwrap_or(SMALL_HEIGHT),
+            ) {
                 Ok(text) => {
                     println!("{text}");
                     ExitCode::SUCCESS
@@ -410,7 +463,9 @@ const RENDER_SEED: i64 = 1;
 /// and its notes, each start, end, MIDI number and velocity.
 /// A route for every track, made up so that every kind of route is tried: three ports, channels in turn, a program on every
 /// other track, a built-in sound on every fourth and a device's latency on every fifth.
-fn made_up_routes(track_names: &[&str]) -> Vec<(String, llamatron_tracker::realtime::timeline::Route)> {
+fn made_up_routes(
+    track_names: &[&str],
+) -> Vec<(String, llamatron_tracker::realtime::timeline::Route)> {
     track_names
         .iter()
         .enumerate()
@@ -422,7 +477,11 @@ fn made_up_routes(track_names: &[&str]) -> Vec<(String, llamatron_tracker::realt
                 pan: None,
                 keyswitches: true,
                 sound: (place % SYNTH_EVERY == 0).then(|| words::SYNTH.to_string()),
-                early: if place % LATENCY_EVERY == 0 { MADE_UP_LATENCY } else { 0.0 },
+                early: if place % LATENCY_EVERY == 0 {
+                    MADE_UP_LATENCY
+                } else {
+                    0.0
+                },
             };
             (name.to_string(), route)
         })
@@ -432,7 +491,9 @@ fn made_up_routes(track_names: &[&str]) -> Vec<(String, llamatron_tracker::realt
 /// Whether an event is the song's tempo or playback starting or stopping, told to a built-in instrument for its
 /// modulators beyond what the retired Python sent, and so left out of what the timeline and player steps hold to it.
 fn is_tempo_message(event: &llamatron_tracker::realtime::timeline::Playing) -> bool {
-    use llamatron_tracker::realtime::timeline::{CONTROL_CHANGE, PLAY_STARTED, PLAY_STOPPED, TEMPO_COARSE, TEMPO_FINE};
+    use llamatron_tracker::realtime::timeline::{
+        CONTROL_CHANGE, PLAY_STARTED, PLAY_STOPPED, TEMPO_COARSE, TEMPO_FINE,
+    };
     let beyond_python = [TEMPO_COARSE, TEMPO_FINE, PLAY_STARTED, PLAY_STOPPED];
     event.kind == CONTROL_CHANGE && beyond_python.contains(&event.number)
 }
@@ -467,11 +528,15 @@ impl llamatron_tracker::realtime::player::Sender for RecordingSender {
         } else {
             llamatron_math::number::python_float_text(after)
         };
-        self.lines.push(format!("forget {} {} {} {after}", tag.scene, tag.track, tag.play));
+        self.lines.push(format!(
+            "forget {} {} {} {after}",
+            tag.scene, tag.track, tag.play
+        ));
     }
 
     fn stop_tag(&mut self, tag: &llamatron_tracker::realtime::timeline::ClipTag) {
-        self.lines.push(format!("stop {} {} {}", tag.scene, tag.track, tag.play));
+        self.lines
+            .push(format!("stop {} {} {}", tag.scene, tag.track, tag.play));
     }
 
     fn stop_all(&mut self) {
@@ -489,14 +554,23 @@ const PLAYER_STOP_STEP: usize = 20;
 /// What the real-time player hands its sender for every song of a set, every track on a made-up route: played from the
 /// top to its end on a clock stepped a tenth of a second at a time, then the second scene launched by hand, the first
 /// track's first clip launched alone a second later and the second track stopped a second after that, for six seconds.
-fn players(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_engine::error::Rendered<String> {
+fn players(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+) -> llamatron_engine::error::Rendered<String> {
     use llamatron_tracker::realtime::player::Player;
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else { continue };
+        let Some(song) = setlist.get_song(name) else {
+            continue;
+        };
         texts.push(format!("song {name}"));
         let routes = made_up_routes(&song.get_track_names());
-        let score = llamatron_tracker::realtime::score::Score::new(setlist, song, &routes, Some(RENDER_SEED))?;
+        let score = llamatron_tracker::realtime::score::Score::new(
+            setlist,
+            song,
+            &routes,
+            Some(RENDER_SEED),
+        )?;
         let steps = (score.song_seconds() / PLAYER_STEP) as usize + PLAYER_STEPS_PAST_THE_END;
         let scenes = score.scene_count();
         if scenes == 0 {
@@ -514,8 +588,15 @@ fn players(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_en
             now += PLAYER_STEP;
             player.tick(&mut sender, now);
         }
-        sender.lines.push(format!("ended {}", llamatron_math::number::python_float_text(now)));
-        let tracks: Vec<String> = song.get_track_names().into_iter().map(str::to_string).collect();
+        sender.lines.push(format!(
+            "ended {}",
+            llamatron_math::number::python_float_text(now)
+        ));
+        let tracks: Vec<String> = song
+            .get_track_names()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
         player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
         for step in 0..PLAYER_SCENARIO_STEPS {
             now += PLAYER_STEP;
@@ -542,7 +623,10 @@ fn players(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_en
 /// afresh with the play's seed and taken at a live response of its own: two seconds in, the tempo set to LIVE_EDIT_TEMPO
 /// at once; a second later a scene inserted at the top, at the next bar; a second later the last track removed, where
 /// there are two or more, at the clip's restart; then two seconds more.
-fn live_edit_lines(setlist: &llamatron_model::objects::setlist::Setlist, name: &str) -> llamatron_engine::error::Rendered<Vec<String>> {
+fn live_edit_lines(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    name: &str,
+) -> llamatron_engine::error::Rendered<Vec<String>> {
     use llamatron_model::schema::generated::file_format::{Section, SongSetting};
     use llamatron_tracker::realtime::player::Player;
     use llamatron_tracker::realtime::score::Score;
@@ -554,7 +638,12 @@ fn live_edit_lines(setlist: &llamatron_model::objects::setlist::Setlist, name: &
     }
     let score_now = |document: &llamatron_tracker::document::Document| {
         let routes = made_up_routes(&document.song().get_track_names());
-        Score::new(document.get_setlist(), document.song(), &routes, Some(RENDER_SEED))
+        Score::new(
+            document.get_setlist(),
+            document.song(),
+            &routes,
+            Some(RENDER_SEED),
+        )
     };
     let mut player = Player::new(score_now(&document)?, 0.0);
     let mut now = 0.0;
@@ -567,10 +656,20 @@ fn live_edit_lines(setlist: &llamatron_model::objects::setlist::Setlist, name: &
     };
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_FIRST_SECONDS);
     let scenes = document.song().scenes().len();
-    let tracks: Vec<String> = document.song().get_track_names().into_iter().map(str::to_string).collect();
+    let tracks: Vec<String> = document
+        .song()
+        .get_track_names()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     document.change_set(|setlist| {
-        if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(Section::SONGS, name) {
-            song.set_written(SongSetting::TEMPO, Some(llamatron_model::file::data::Data::Whole(LIVE_EDIT_TEMPO)));
+        if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
+            setlist.get_item_mut(Section::SONGS, name)
+        {
+            song.set_written(
+                SongSetting::TEMPO,
+                Some(llamatron_model::file::data::Data::Whole(LIVE_EDIT_TEMPO)),
+            );
         }
     });
     sender.lines.push("edit asap".to_string());
@@ -621,12 +720,17 @@ const LIVE_EDIT_GAP_SECONDS: f64 = 1.0;
 const LIVE_EDIT_LAST_SECONDS: f64 = 2.0;
 
 /// Every song of a set rendered from one seed and laid out as real-time playback's timeline, an event a line.
-fn timelines(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_engine::error::Rendered<String> {
+fn timelines(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+) -> llamatron_engine::error::Rendered<String> {
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else { continue };
+        let Some(song) = setlist.get_song(name) else {
+            continue;
+        };
         texts.push(format!("song {name}"));
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED)).render()?;
+        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
+            .render()?;
         let routes = made_up_routes(&song.get_track_names());
         for event in llamatron_tracker::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
@@ -649,31 +753,49 @@ fn timelines(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_
     Ok(texts.join("\n").trim_end_matches('\n').to_string())
 }
 
-fn rendered_songs(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_engine::error::Rendered<String> {
+fn rendered_songs(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+) -> llamatron_engine::error::Rendered<String> {
     let mut texts = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else { continue };
+        let Some(song) = setlist.get_song(name) else {
+            continue;
+        };
         texts.push(format!("song {name}"));
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED)).render()?;
+        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
+            .render()?;
         let mut lines = Vec::new();
         for (place, row) in grid.rows.iter().enumerate() {
-            let tempo = row.tempo.map(llamatron_math::number::python_float_text).unwrap_or("None".to_string());
+            let tempo = row
+                .tempo
+                .map(llamatron_math::number::python_float_text)
+                .unwrap_or("None".to_string());
             lines.push(format!("scene {place} tempo {tempo}"));
             for (time, tempo) in &row.tempo_changes {
-                lines.push(format!("  tempo {time} {}", llamatron_math::number::python_float_text(*tempo)));
+                lines.push(format!(
+                    "  tempo {time} {}",
+                    llamatron_math::number::python_float_text(*tempo)
+                ));
             }
             for track in &grid.tracks {
                 let Some((_, clip)) = row.clips.iter().find(|(found, _)| found == track) else {
                     continue;
                 };
-                let (notes, length) = llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
+                let (notes, length) =
+                    llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
                 lines.push(format!("  {track} length {length}"));
                 for note in notes {
-                    lines.push(format!("    {} {} {} {}", note.start, note.end, note.midi_number, note.velocity));
+                    lines.push(format!(
+                        "    {} {} {} {}",
+                        note.start, note.end, note.midi_number, note.velocity
+                    ));
                 }
                 for control in &clip.controls {
                     let slide = if control.slide { "True" } else { "False" };
-                    lines.push(format!("    cc {} {} {} {slide}", control.time, control.number, control.value));
+                    lines.push(format!(
+                        "    cc {} {} {} {slide}",
+                        control.time, control.number, control.value
+                    ));
                 }
             }
         }
@@ -683,19 +805,28 @@ fn rendered_songs(setlist: &llamatron_model::objects::setlist::Setlist) -> llama
 }
 
 /// Every MIDI file each song of a set exports from one seed, one line a file with its name and its SHA-512.
-fn exported_midi(setlist: &llamatron_model::objects::setlist::Setlist, stem: &str) -> llamatron_engine::error::Rendered<String> {
+fn exported_midi(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    stem: &str,
+) -> llamatron_engine::error::Rendered<String> {
     use llamatron_exporters::midi;
     let mut lines = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else { continue };
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED)).render()?;
+        let Some(song) = setlist.get_song(name) else {
+            continue;
+        };
+        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
+            .render()?;
         let base = format!("{stem}_{name}");
         let mut files = midi::clip_tree(&grid, &base)?;
         files.push(midi::song_file(&grid, &base, false)?);
         files.extend(midi::stems(&grid, &base)?);
         files.push(midi::song_file(&grid, &base, true)?);
         for (filename, bytes) in files {
-            let digest: String = llamatron_math::sha512::sha512(&bytes).iter().map(|byte| format!("{byte:02x}")).collect();
+            let digest: String = llamatron_math::sha512::sha512(&bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
             lines.push(format!("{filename} {digest}"));
         }
     }
@@ -703,17 +834,30 @@ fn exported_midi(setlist: &llamatron_model::objects::setlist::Setlist, stem: &st
 }
 
 /// Each song of a set as a Live set from one seed, the SHA-512 of its XML before it is zipped, or that it is refused.
-fn exported_live(setlist: &llamatron_model::objects::setlist::Setlist) -> llamatron_engine::error::Rendered<String> {
+fn exported_live(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+) -> llamatron_engine::error::Rendered<String> {
     let mut lines = Vec::new();
     for name in setlist.song_names() {
-        let Some(song) = setlist.get_song(name) else { continue };
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED)).render()?;
-        match llamatron_exporters::live::live_set(&grid, llamatron_exporters::live::DEFAULT_TEMPLATE) {
+        let Some(song) = setlist.get_song(name) else {
+            continue;
+        };
+        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
+            .render()?;
+        match llamatron_exporters::live::live_set(
+            &grid,
+            llamatron_exporters::live::DEFAULT_TEMPLATE,
+        ) {
             Ok(xml) => {
-                let digest: String = llamatron_math::sha512::sha512(&xml).iter().map(|byte| format!("{byte:02x}")).collect();
+                let digest: String = llamatron_math::sha512::sha512(&xml)
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect();
                 lines.push(format!("{name} {digest}"));
             }
-            Err(llamatron_engine::error::RenderError::Refused(_)) => lines.push(format!("{name} refused")),
+            Err(llamatron_engine::error::RenderError::Refused(_)) => {
+                lines.push(format!("{name} refused"))
+            }
         }
     }
     Ok(lines.join("\n"))
@@ -736,7 +880,9 @@ fn json_written(data: &Data, out: &mut String) {
                     '"' => out.push_str("\\\""),
                     '\\' => out.push_str("\\\\"),
                     '\n' => out.push_str("\\n"),
-                    character if (character as u32) < FIRST_PRINTABLE => out.push_str(&format!("\\u{:04x}", character as u32)),
+                    character if (character as u32) < FIRST_PRINTABLE => {
+                        out.push_str(&format!("\\u{:04x}", character as u32))
+                    }
                     character => out.push(character),
                 }
             }
@@ -772,13 +918,20 @@ fn json_written(data: &Data, out: &mut String) {
 /// What the import dialog shows of one MIDI file under each of its choices changed in turn: what the file holds, and for
 /// each choice the song's data and what the import makes and warns; and the import with unique names off into a set that
 /// holds the file's song already, so that its patterns are shared.
-fn import_choices(import: &llamatron_importers::import::MidiImport, name: &str, new_set: &llamatron_model::objects::setlist::Setlist) -> Result<Data, String> {
+fn import_choices(
+    import: &llamatron_importers::import::MidiImport,
+    name: &str,
+    new_set: &llamatron_model::objects::setlist::Setlist,
+) -> Result<Data, String> {
     use llamatron_importers::import::ImportChoices;
     let found = import.found();
     let shown = Data::List(vec![
         Data::Whole(found.tracks as i128),
         Data::Whole(found.bars as i128),
-        found.time_signature.as_deref().map_or(Data::Null, Data::text),
+        found
+            .time_signature
+            .as_deref()
+            .map_or(Data::Null, Data::text),
         Data::text(&found.tempo.python_str()),
         Data::List(
             found
@@ -824,7 +977,12 @@ fn import_choices(import: &llamatron_importers::import::MidiImport, name: &str, 
             Data::Whole(made.patterns as i128),
             Data::Whole(made.scenes as i128),
             Data::Whole(made.long_patterns as i128),
-            Data::List(made.warnings.iter().map(|warning| Data::text(warning)).collect()),
+            Data::List(
+                made.warnings
+                    .iter()
+                    .map(|warning| Data::text(warning))
+                    .collect(),
+            ),
             Data::text(&rational_text(made.step_size)),
             Data::Whole(made.song.shared as i128),
         ]));
@@ -838,7 +996,11 @@ fn import_choices(import: &llamatron_importers::import::MidiImport, name: &str, 
             ..start.clone()
         },
     );
-    let mut names: Vec<String> = holding.items(file_format::Section::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+    let mut names: Vec<String> = holding
+        .items(file_format::Section::PATTERNS)
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect();
     names.sort();
     tried.push(Data::List(vec![
         Data::text(&again.song.name),
@@ -855,42 +1017,72 @@ fn import_choices(import: &llamatron_importers::import::MidiImport, name: &str, 
 
 fn imported(path: &str, text: &str) -> Result<String, String> {
     let file = std::path::Path::new(path);
-    let stem = file.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
+    let stem = file
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().to_string())
+        .unwrap_or_default();
     let mut inputs: Vec<(String, Vec<u8>)> = Vec::new();
     if path.ends_with(".mid") {
-        inputs.push((stem, std::fs::read(file).map_err(|problem| problem.to_string())?));
+        inputs.push((
+            stem,
+            std::fs::read(file).map_err(|problem| problem.to_string())?,
+        ));
     } else {
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(text).map_err(|problem| problem.message)?;
+        let setlist = llamatron_model::objects::setlist::Setlist::read_text(text)
+            .map_err(|problem| problem.message)?;
         for name in setlist.song_names() {
-            let Some(song) = setlist.get_song(name) else { continue };
-            let grid = llamatron_engine::realizer::SongRealizer::new(&setlist, song, Some(RENDER_SEED))
-                .render()
-                .map_err(|problem| format!("{problem:?}"))?;
+            let Some(song) = setlist.get_song(name) else {
+                continue;
+            };
+            let grid =
+                llamatron_engine::realizer::SongRealizer::new(&setlist, song, Some(RENDER_SEED))
+                    .render()
+                    .map_err(|problem| format!("{problem:?}"))?;
             let base = format!("{stem}_{name}");
-            let (_, bytes) = llamatron_exporters::midi::song_file(&grid, &base, false).map_err(|problem| format!("{problem:?}"))?;
+            let (_, bytes) = llamatron_exporters::midi::song_file(&grid, &base, false)
+                .map_err(|problem| format!("{problem:?}"))?;
             inputs.push((base, bytes));
         }
     }
-    let new_set = llamatron_model::objects::setlist::Setlist::read_text(NEW_SET).map_err(|problem| problem.message)?;
+    let new_set = llamatron_model::objects::setlist::Setlist::read_text(NEW_SET)
+        .map_err(|problem| problem.message)?;
     let mut made = Vec::new();
     let first_input = inputs.first().cloned();
     for (name, bytes) in inputs {
         let entry = match llamatron_importers::import::imported(&bytes, &new_set, &name) {
             Err(_) => Data::Map(vec![(Data::text(words::REFUSED), Data::text(&name))]),
             Ok(song) => Data::Map(vec![
-                (Data::text(file_format::FileLayout::NAME), Data::text(&song.name)),
+                (
+                    Data::text(file_format::FileLayout::NAME),
+                    Data::text(&song.name),
+                ),
                 (Data::text(spec::SONG), song.song),
                 (
                     Data::text(file_format::Section::PATTERNS),
-                    Data::Map(song.patterns.into_iter().map(|(name, data)| (Data::text(&name), data)).collect()),
+                    Data::Map(
+                        song.patterns
+                            .into_iter()
+                            .map(|(name, data)| (Data::text(&name), data))
+                            .collect(),
+                    ),
                 ),
                 (
                     Data::text(file_format::Section::SCALES),
-                    Data::Map(song.scales.into_iter().map(|(name, data)| (Data::text(&name), data)).collect()),
+                    Data::Map(
+                        song.scales
+                            .into_iter()
+                            .map(|(name, data)| (Data::text(&name), data))
+                            .collect(),
+                    ),
                 ),
                 (
                     Data::text(file_format::Section::INSTRUMENTS),
-                    Data::Map(song.instruments.into_iter().map(|(name, data)| (Data::text(&name), data)).collect()),
+                    Data::Map(
+                        song.instruments
+                            .into_iter()
+                            .map(|(name, data)| (Data::text(&name), data))
+                            .collect(),
+                    ),
                 ),
             ]),
         };
@@ -907,7 +1099,10 @@ fn imported(path: &str, text: &str) -> Result<String, String> {
 }
 
 fn folder_of(path: &str) -> std::path::PathBuf {
-    std::path::Path::new(path).parent().map(std::path::Path::to_path_buf).unwrap_or_default()
+    std::path::Path::new(path)
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_default()
 }
 
 /// The screen tour played on a set: the keys file holds a line for each stop, its keys between tabs; the answer is every
@@ -926,7 +1121,10 @@ fn toured(path: &str, keys: &str, width: usize, height: usize) -> Result<String,
                 .filter(|name| !name.is_empty())
                 .map(str::to_string)
                 .collect();
-            let set = parts.next().filter(|name| !name.is_empty()).map(|name| folder_of(path).join(name));
+            let set = parts
+                .next()
+                .filter(|name| !name.is_empty())
+                .map(|name| folder_of(path).join(name));
             let dirty = parts.next() == Some("True");
             let song = parts.next().unwrap_or("").to_string();
             let open_types = parts
@@ -949,10 +1147,18 @@ fn toured(path: &str, keys: &str, width: usize, height: usize) -> Result<String,
                         .map(str::to_string)
                         .collect();
                     let set = match (parts.next(), parts.next(), parts.next()) {
-                        (Some(file), Some(dirty), Some(song)) => Some((folder_of(path).join(file), dirty == "True", song.to_string())),
+                        (Some(file), Some(dirty), Some(song)) => Some((
+                            folder_of(path).join(file),
+                            dirty == "True",
+                            song.to_string(),
+                        )),
                         _ => None,
                     };
-                    llamatron_tracker::tour::TourKey { key: name, stack, set }
+                    llamatron_tracker::tour::TourKey {
+                        key: name,
+                        stack,
+                        set,
+                    }
                 })
                 .collect();
             llamatron_tracker::tour::TourStop {
@@ -968,7 +1174,10 @@ fn toured(path: &str, keys: &str, width: usize, height: usize) -> Result<String,
     let mut tracker = llamatron_tracker::app::Tracker::new(document);
     // The folder by every name it goes by, the longer first, so that a resolved name such as /private/tmp is not left half
     // written.
-    let parent = std::path::Path::new(path).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+    let parent = std::path::Path::new(path)
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_default();
     let mut folders: Vec<String> = vec![parent.to_string_lossy().to_string()];
     if let Ok(resolved) = parent.canonicalize() {
         folders.push(resolved.to_string_lossy().to_string());
@@ -994,7 +1203,9 @@ fn toured(path: &str, keys: &str, width: usize, height: usize) -> Result<String,
                     out.push(',');
                 }
                 out.push('[');
-                let shown = folders.iter().fold(text.clone(), |shown, folder| shown.replace(folder.as_str(), "FOLDER"));
+                let shown = folders.iter().fold(text.clone(), |shown, folder| {
+                    shown.replace(folder.as_str(), "FOLDER")
+                });
                 json_written(&Data::Text(shown), &mut out);
                 out.push(',');
                 json_written(&Data::Text(style.clone()), &mut out);
@@ -1049,19 +1260,35 @@ fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
         .chain([file_format::Section::CHAINS])
         .collect();
     let names_in = |section: &str| -> Vec<String> {
-        data.get(section).and_then(Data::as_map).map_or(Vec::new(), |pairs| {
-            pairs.iter().filter_map(|(name, _)| name.as_str().map(str::to_string)).collect()
-        })
+        data.get(section)
+            .and_then(Data::as_map)
+            .map_or(Vec::new(), |pairs| {
+                pairs
+                    .iter()
+                    .filter_map(|(name, _)| name.as_str().map(str::to_string))
+                    .collect()
+            })
     };
-    let every_generator: Vec<String> = generator_sections.iter().flat_map(|section| names_in(section)).collect();
+    let every_generator: Vec<String> = generator_sections
+        .iter()
+        .flat_map(|section| names_in(section))
+        .collect();
     let mut results: Vec<Data> = Vec::new();
     let mut add = |kind: &str, place: &str, name: &str, edited: Data| {
-        results.push(Data::List(vec![Data::text(kind), Data::text(place), Data::text(name), edited]));
+        results.push(Data::List(vec![
+            Data::text(kind),
+            Data::text(place),
+            Data::text(name),
+            edited,
+        ]));
     };
     let with_section = |section: &str, items: Option<Data>| -> Data {
         let mut edited = data.clone();
         if let (Data::Map(pairs), Some(items)) = (&mut edited, items) {
-            if let Some(pair) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(section)) {
+            if let Some(pair) = pairs
+                .iter_mut()
+                .find(|(key, _)| key.as_str() == Some(section))
+            {
                 pair.1 = items;
             }
         }
@@ -1082,13 +1309,33 @@ fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
             first,
             renamed_in_set(&data, section, first, &format!("{first}{RENAMED}")),
         );
-        add(fill::COPY, section, first, copied_in_set(&data, section, first, &new));
-        add(keys::DELETE, section, first, removed_from_set(&data, section, first));
+        add(
+            fill::COPY,
+            section,
+            first,
+            copied_in_set(&data, section, first, &new),
+        );
+        add(
+            keys::DELETE,
+            section,
+            first,
+            removed_from_set(&data, section, first),
+        );
         let items = data.get(section).cloned().unwrap_or(Data::Null);
         if held.len() > 1 {
-            add(words::MOVE, section, first, with_section(section, moved_in_section(&items, 0, 1)));
+            add(
+                words::MOVE,
+                section,
+                first,
+                with_section(section, moved_in_section(&items, 0, 1)),
+            );
         }
-        add(words::SORT, section, first, with_section(section, Some(sorted_section(&items))));
+        add(
+            words::SORT,
+            section,
+            first,
+            with_section(section, Some(sorted_section(&items))),
+        );
     }
     for song in setlist.song_names() {
         let Some(tracks) = data
@@ -1100,16 +1347,27 @@ fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
             continue;
         };
         let names: Vec<String> = tracks.as_map().map_or(Vec::new(), |pairs| {
-            pairs.iter().filter_map(|(name, _)| name.as_str().map(str::to_string)).collect()
+            pairs
+                .iter()
+                .filter_map(|(name, _)| name.as_str().map(str::to_string))
+                .collect()
         });
         let Some(first) = names.first() else { continue };
         let new = copy_name(first, &names);
         let with_tracks = |items: Option<Data>| -> Data {
             let mut edited = data.clone();
             if let (Some(items), Data::Map(pairs)) = (items, &mut edited) {
-                if let Some((_, Data::Map(songs))) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(file_format::Section::SONGS)) {
-                    if let Some((_, Data::Map(settings))) = songs.iter_mut().find(|(key, _)| key.as_str() == Some(song)) {
-                        if let Some(pair) = settings.iter_mut().find(|(key, _)| key.as_str() == Some(file_format::Section::TRACKS)) {
+                if let Some((_, Data::Map(songs))) = pairs
+                    .iter_mut()
+                    .find(|(key, _)| key.as_str() == Some(file_format::Section::SONGS))
+                {
+                    if let Some((_, Data::Map(settings))) =
+                        songs.iter_mut().find(|(key, _)| key.as_str() == Some(song))
+                    {
+                        if let Some(pair) = settings
+                            .iter_mut()
+                            .find(|(key, _)| key.as_str() == Some(file_format::Section::TRACKS))
+                        {
                             pair.1 = items;
                         }
                     }
@@ -1117,23 +1375,72 @@ fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
             }
             edited
         };
-        add(words::RENAME, song, first, renamed_track(&data, song, first, &format!("{first}{RENAMED}")));
-        add(fill::COPY, song, first, copied_track(&data, song, first, &new));
+        add(
+            words::RENAME,
+            song,
+            first,
+            renamed_track(&data, song, first, &format!("{first}{RENAMED}")),
+        );
+        add(
+            fill::COPY,
+            song,
+            first,
+            copied_track(&data, song, first, &new),
+        );
         add(keys::DELETE, song, first, removed_track(&data, song, first));
         if names.len() > 1 {
-            add(words::MOVE, song, first, with_tracks(moved_in_section(&tracks, 0, 1)));
+            add(
+                words::MOVE,
+                song,
+                first,
+                with_tracks(moved_in_section(&tracks, 0, 1)),
+            );
         }
-        add(words::SORT, song, first, with_tracks(Some(sorted_section(&tracks))));
-        add(words::ADD_TRACK, song, ADDED, added_track(&data, song, ADDED, None, false, None));
-        add(words::ADD_TRACK, song, ADDED, added_track(&data, song, ADDED, Some(0), false, None));
+        add(
+            words::SORT,
+            song,
+            first,
+            with_tracks(Some(sorted_section(&tracks))),
+        );
+        add(
+            words::ADD_TRACK,
+            song,
+            ADDED,
+            added_track(&data, song, ADDED, None, false, None),
+        );
+        add(
+            words::ADD_TRACK,
+            song,
+            ADDED,
+            added_track(&data, song, ADDED, Some(0), false, None),
+        );
         add(words::FRACTURE, song, "", fractured(&data, song).0);
-        let scenes = setlist.get_song(song).map_or(Vec::new(), |held| held.scenes().to_vec());
-        let Some(scene) = scenes.first() else { continue };
-        add(words::ADD_SCENE, song, ADDED, added_scene(&data, song, 0, ADDED));
-        add(words::COPY_SCENE, song, ADDED, copied_scene(&data, song, 0, ADDED));
+        let scenes = setlist
+            .get_song(song)
+            .map_or(Vec::new(), |held| held.scenes().to_vec());
+        let Some(scene) = scenes.first() else {
+            continue;
+        };
+        add(
+            words::ADD_SCENE,
+            song,
+            ADDED,
+            added_scene(&data, song, 0, ADDED),
+        );
+        add(
+            words::COPY_SCENE,
+            song,
+            ADDED,
+            copied_scene(&data, song, 0, ADDED),
+        );
         add(words::REMOVE_SCENE, song, "", removed_scene(&data, song, 0));
         if let Some((track, _)) = scene.clip_slots().first() {
-            add(words::REMOVE_CLIP, song, track, removed_clip(&data, song, 0, track));
+            add(
+                words::REMOVE_CLIP,
+                song,
+                track,
+                removed_clip(&data, song, 0, track),
+            );
         }
     }
     json(&Data::List(results))
@@ -1160,9 +1467,13 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
     let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
         return results;
     };
-    let Some(song) = setlist.get_song(&song_name) else { return results };
+    let Some(song) = setlist.get_song(&song_name) else {
+        return results;
+    };
     for index in 0..song.scenes().len() {
-        let Some(effective) = effective_values(song, index) else { continue };
+        let Some(effective) = effective_values(song, index) else {
+            continue;
+        };
         let mut clip_scales = effective.clip_scales.clone();
         clip_scales.sort();
         let values = Data::List(vec![
@@ -1182,7 +1493,10 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
         let shown = match scene_notes(setlist, &song_name, index, true, Some(SCENE_VIEW_SEED)) {
             Err(_) => Data::List(vec![Data::text(words::REFUSED), values]),
             Ok(notes) => {
-                let scale = effective.scale.as_deref().and_then(|name| chord_scale(setlist, name));
+                let scale = effective
+                    .scale
+                    .as_deref()
+                    .and_then(|name| chord_scale(setlist, name));
                 let heard: Vec<llamatron_tracker::heard_chords::HeardNote> = notes
                     .notes
                     .iter()
@@ -1193,23 +1507,51 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
                         drum: note.drum,
                     })
                     .collect();
-                let chords = llamatron_tracker::heard_chords::beat_chords(&heard, notes.length, notes.beat, scale.as_ref())
-                    .into_iter()
-                    .map(|chord| {
-                        Data::List(vec![
-                            Data::text(&rational_text(chord.start)),
-                            Data::text(&chord.name),
-                            Data::text(&chord.numeral),
-                        ])
-                    })
-                    .collect();
-                let mut rows: Vec<(usize, llamatron_math::Rational, llamatron_math::Rational, i64, bool, bool)> = notes
+                let chords = llamatron_tracker::heard_chords::beat_chords(
+                    &heard,
+                    notes.length,
+                    notes.beat,
+                    scale.as_ref(),
+                )
+                .into_iter()
+                .map(|chord| {
+                    Data::List(vec![
+                        Data::text(&rational_text(chord.start)),
+                        Data::text(&chord.name),
+                        Data::text(&chord.numeral),
+                    ])
+                })
+                .collect();
+                let mut rows: Vec<(
+                    usize,
+                    llamatron_math::Rational,
+                    llamatron_math::Rational,
+                    i64,
+                    bool,
+                    bool,
+                )> = notes
                     .notes
                     .iter()
-                    .map(|note| (note.track, note.start, note.end, note.pitch, note.drum, note.marked))
+                    .map(|note| {
+                        (
+                            note.track,
+                            note.start,
+                            note.end,
+                            note.pitch,
+                            note.drum,
+                            note.marked,
+                        )
+                    })
                     .collect();
                 rows.sort_by(|a, b| {
-                    (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(b.0, rational_text(b.1), rational_text(b.2), b.3, b.4, b.5))
+                    (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(
+                        b.0,
+                        rational_text(b.1),
+                        rational_text(b.2),
+                        b.3,
+                        b.4,
+                        b.5,
+                    ))
                 });
                 let shown = rows
                     .into_iter()
@@ -1224,10 +1566,19 @@ fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data
                         ])
                     })
                     .collect();
-                Data::List(vec![Data::List(shown), Data::text(&rational_text(notes.length)), Data::List(chords), values])
+                Data::List(vec![
+                    Data::List(shown),
+                    Data::text(&rational_text(notes.length)),
+                    Data::List(chords),
+                    values,
+                ])
             }
         };
-        results.push(Data::List(vec![Data::text(words::SCENE_VIEW), Data::text(&index.to_string()), shown]));
+        results.push(Data::List(vec![
+            Data::text(words::SCENE_VIEW),
+            Data::text(&index.to_string()),
+            shown,
+        ]));
     }
     results
 }
@@ -1245,31 +1596,52 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
     use llamatron_model::objects::pattern::Pattern;
     let mut results = Vec::new();
     // Every chord's name and numeral, each root with each chord a beat can be heard as, in the set's first scale and in none.
-    let first_scale = setlist.items(file_format::Section::SCALES).first().and_then(|(scale, item)| match item {
-        llamatron_model::objects::setlist::Item::Scale(held) => {
-            llamatron_tracker::chord_text::ChordScale::new(&llamatron_tracker::patterns::scale_root(setlist, scale), held.get_kind().as_str()?)
-        }
-        _ => None,
-    });
+    let first_scale = setlist
+        .items(file_format::Section::SCALES)
+        .first()
+        .and_then(|(scale, item)| match item {
+            llamatron_model::objects::setlist::Item::Scale(held) => {
+                llamatron_tracker::chord_text::ChordScale::new(
+                    &llamatron_tracker::patterns::scale_root(setlist, scale),
+                    held.get_kind().as_str()?,
+                )
+            }
+            _ => None,
+        });
     let symbols: Vec<&str> = llamatron_engine::tables::FIXED_CHORDS
         .iter()
         .map(|(symbol, _)| *symbol)
-        .filter(|symbol| !llamatron_model::schema::generated::file_format::INTERVAL_CHORDS.contains(symbol))
+        .filter(|symbol| {
+            !llamatron_model::schema::generated::file_format::INTERVAL_CHORDS.contains(symbol)
+        })
         .collect();
     for scale in first_scale.into_iter().map(Some).chain([None]) {
         let mut texts = Vec::new();
         for root in 0..PITCH_CLASSES {
             for symbol in &symbols {
                 for bass in [None, Some((root + MAJOR_THIRD) % PITCH_CLASSES)] {
-                    let (name, numeral) = llamatron_tracker::heard_chords::chord_texts(root, symbol, scale.as_ref(), bass);
+                    let (name, numeral) = llamatron_tracker::heard_chords::chord_texts(
+                        root,
+                        symbol,
+                        scale.as_ref(),
+                        bass,
+                    );
                     texts.push(Data::List(vec![Data::text(&name), Data::text(&numeral)]));
                 }
             }
         }
-        results.push(Data::List(vec![Data::text(words::CHORD_TEXTS), Data::text(""), Data::List(texts)]));
+        results.push(Data::List(vec![
+            Data::text(words::CHORD_TEXTS),
+            Data::text(""),
+            Data::List(texts),
+        ]));
     }
     results.extend(scene_views(setlist));
-    for (name, item) in setlist.items(file_format::Section::PATTERNS).iter().take(EDITED_PATTERNS) {
+    for (name, item) in setlist
+        .items(file_format::Section::PATTERNS)
+        .iter()
+        .take(EDITED_PATTERNS)
+    {
         let llamatron_model::objects::setlist::Item::Pattern(original) = item else {
             continue;
         };
@@ -1277,7 +1649,10 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
         let middle = steps / HALVES;
         type Edit<'a> = (
             &'a str,
-            Box<dyn Fn(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue> + 'a>,
+            Box<
+                dyn Fn(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue>
+                    + 'a,
+            >,
         );
         let mut edits: Vec<Edit> = vec![
             (
@@ -1294,12 +1669,30 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
             ),
             (
                 words::SET_VALUE,
-                Box::new(move |pattern| pattern.set_value(file_format::TrackSetting::VELOCITY, steps - 1, Some(Data::Whole(EDITED_VELOCITY)))),
+                Box::new(move |pattern| {
+                    pattern.set_value(
+                        file_format::TrackSetting::VELOCITY,
+                        steps - 1,
+                        Some(Data::Whole(EDITED_VELOCITY)),
+                    )
+                }),
             ),
-            (words::CLEAR_SOUND, Box::new(|pattern| pattern.clear_sound(0))),
-            (words::SET_STEPS, Box::new(move |pattern| pattern.set_steps(steps as i128 + ADDED_STEPS))),
-            (words::INSERT_STEP, Box::new(|pattern| pattern.insert_step(0))),
-            (words::INSERT_STEP, Box::new(move |pattern| pattern.insert_step(steps))),
+            (
+                words::CLEAR_SOUND,
+                Box::new(|pattern| pattern.clear_sound(0)),
+            ),
+            (
+                words::SET_STEPS,
+                Box::new(move |pattern| pattern.set_steps(steps as i128 + ADDED_STEPS)),
+            ),
+            (
+                words::INSERT_STEP,
+                Box::new(|pattern| pattern.insert_step(0)),
+            ),
+            (
+                words::INSERT_STEP,
+                Box::new(move |pattern| pattern.insert_step(steps)),
+            ),
             (
                 words::SET_GROUP,
                 Box::new(|pattern| {
@@ -1317,13 +1710,34 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
             (words::REVERSE, Box::new(|pattern| pattern.reverse())),
             (words::ROLL, Box::new(|pattern| pattern.roll(1))),
             (words::ROLL, Box::new(|pattern| pattern.roll(-1))),
-            (words::ROLL_THROUGH, Box::new(move |pattern| pattern.roll_through(middle))),
-            (words::ROLL_FROM, Box::new(move |pattern| pattern.roll_from(middle))),
-            (words::REVERSE_AFTER, Box::new(|pattern| pattern.reverse_after(0))),
-            (words::REVERSE_BEFORE, Box::new(move |pattern| pattern.reverse_before(steps - 1))),
-            (words::PIVOT_AROUND, Box::new(move |pattern| pattern.pivot_around(middle).map(|_| ()))),
-            (words::REPEAT_AT_END, Box::new(move |pattern| pattern.repeat_at_end(0, steps - 1))),
-            (words::REPEAT_AT_START, Box::new(|pattern| pattern.repeat_at_start(0, 0))),
+            (
+                words::ROLL_THROUGH,
+                Box::new(move |pattern| pattern.roll_through(middle)),
+            ),
+            (
+                words::ROLL_FROM,
+                Box::new(move |pattern| pattern.roll_from(middle)),
+            ),
+            (
+                words::REVERSE_AFTER,
+                Box::new(|pattern| pattern.reverse_after(0)),
+            ),
+            (
+                words::REVERSE_BEFORE,
+                Box::new(move |pattern| pattern.reverse_before(steps - 1)),
+            ),
+            (
+                words::PIVOT_AROUND,
+                Box::new(move |pattern| pattern.pivot_around(middle).map(|_| ())),
+            ),
+            (
+                words::REPEAT_AT_END,
+                Box::new(move |pattern| pattern.repeat_at_end(0, steps - 1)),
+            ),
+            (
+                words::REPEAT_AT_START,
+                Box::new(|pattern| pattern.repeat_at_start(0, 0)),
+            ),
             (
                 words::CLEAR_ALL_BUT_PITCH,
                 Box::new(|pattern| {
@@ -1360,9 +1774,18 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
                 }),
             ),
             (words::MIRROR, Box::new(|pattern| pattern.mirror())),
-            (words::INTERLEAVE, Box::new(|pattern| pattern.interleave(original))),
-            (words::SPLICE, Box::new(|pattern| pattern.splice(original, Some(0)))),
-            (words::SPLICE, Box::new(|pattern| pattern.splice(original, None))),
+            (
+                words::INTERLEAVE,
+                Box::new(|pattern| pattern.interleave(original)),
+            ),
+            (
+                words::SPLICE,
+                Box::new(|pattern| pattern.splice(original, Some(0))),
+            ),
+            (
+                words::SPLICE,
+                Box::new(|pattern| pattern.splice(original, None)),
+            ),
             (
                 words::SET_DRUM,
                 Box::new(|pattern| {
@@ -1380,7 +1803,10 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
             (
                 words::DIVIDE_LONG_NOTES,
                 Box::new(|pattern| {
-                    let covering = llamatron_tracker::patterns::covering_notes(pattern, llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS));
+                    let covering = llamatron_tracker::patterns::covering_notes(
+                        pattern,
+                        llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS),
+                    );
                     pattern.divide_long_notes(&covering);
                     Ok(())
                 }),
@@ -1392,15 +1818,24 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
                     Ok(())
                 }),
             ),
-            (words::CLEAR_EVERY, Box::new(|pattern| pattern.clear_every(EVERY_OTHER))),
+            (
+                words::CLEAR_EVERY,
+                Box::new(|pattern| pattern.clear_every(EVERY_OTHER)),
+            ),
             (
                 words::INVERT_MELODY,
                 Box::new(|pattern| pattern.invert_melody(0, INVERTED_SCALE, INVERTED_OCTAVE)),
             ),
         ];
         if steps > 1 {
-            edits.push((words::SET_STEPS, Box::new(move |pattern| pattern.set_steps(steps as i128 - 1))));
-            edits.push((words::REMOVE_STEP, Box::new(|pattern| pattern.remove_step(0))));
+            edits.push((
+                words::SET_STEPS,
+                Box::new(move |pattern| pattern.set_steps(steps as i128 - 1)),
+            ));
+            edits.push((
+                words::REMOVE_STEP,
+                Box::new(|pattern| pattern.remove_step(0)),
+            ));
         }
         for (edit, change) in edits {
             let mut pattern = original.clone();
@@ -1408,20 +1843,36 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
                 Ok(()) => pattern.to_data(),
                 Err(problem) => Data::text(&format!("refused: {}", problem.message)),
             };
-            results.push(Data::List(vec![Data::text(edit), Data::text(name), outcome]));
+            results.push(Data::List(vec![
+                Data::text(edit),
+                Data::text(name),
+                outcome,
+            ]));
         }
         // Every step's chord tones, in the set's first scale and with no scale known, as the roll draws them.
-        let first_scale = setlist.items(file_format::Section::SCALES).first().and_then(|(scale, item)| match item {
-            llamatron_model::objects::setlist::Item::Scale(held) => {
-                llamatron_tracker::chord_text::ChordScale::new(&llamatron_tracker::patterns::scale_root(setlist, scale), held.get_kind().as_str()?)
-            }
-            _ => None,
-        });
-        let scales: Vec<Option<llamatron_tracker::chord_text::ChordScale>> = first_scale.into_iter().map(Some).chain([None]).collect();
+        let first_scale = setlist
+            .items(file_format::Section::SCALES)
+            .first()
+            .and_then(|(scale, item)| match item {
+                llamatron_model::objects::setlist::Item::Scale(held) => {
+                    llamatron_tracker::chord_text::ChordScale::new(
+                        &llamatron_tracker::patterns::scale_root(setlist, scale),
+                        held.get_kind().as_str()?,
+                    )
+                }
+                _ => None,
+            });
+        let scales: Vec<Option<llamatron_tracker::chord_text::ChordScale>> =
+            first_scale.into_iter().map(Some).chain([None]).collect();
         for scale in scales {
             let tones = (0..steps)
                 .map(|step| {
-                    let tones = llamatron_tracker::chord_tones::chord_tones(original, step, TONES_OCTAVE, scale.as_ref());
+                    let tones = llamatron_tracker::chord_tones::chord_tones(
+                        original,
+                        step,
+                        TONES_OCTAVE,
+                        scale.as_ref(),
+                    );
                     Data::List(
                         tones
                             .into_iter()
@@ -1429,22 +1880,36 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
                                 Data::List(vec![
                                     Data::Whole(degree as i128),
                                     Data::Whole(octave as i128),
-                                    accidental.map_or(Data::Null, |accidental| Data::text(&accidental)),
+                                    accidental
+                                        .map_or(Data::Null, |accidental| Data::text(&accidental)),
                                 ])
                             })
                             .collect(),
                     )
                 })
                 .collect();
-            results.push(Data::List(vec![Data::text(words::CHORD_TONES), Data::text(name), Data::List(tones)]));
+            results.push(Data::List(vec![
+                Data::text(words::CHORD_TONES),
+                Data::text(name),
+                Data::List(tones),
+            ]));
             if let Some(scale) = &scale {
                 for octaves in [false, true] {
                     let mut pattern = original.clone();
-                    let outcome = match llamatron_tracker::voice_leading::apply_voice_leading(&mut pattern, scale, TONES_OCTAVE, octaves) {
+                    let outcome = match llamatron_tracker::voice_leading::apply_voice_leading(
+                        &mut pattern,
+                        scale,
+                        TONES_OCTAVE,
+                        octaves,
+                    ) {
                         Ok(()) => pattern.to_data(),
                         Err(problem) => Data::text(&format!("refused: {}", problem.message)),
                     };
-                    results.push(Data::List(vec![Data::text(words::APPLY_VOICE_LEADING), Data::text(name), outcome]));
+                    results.push(Data::List(vec![
+                        Data::text(words::APPLY_VOICE_LEADING),
+                        Data::text(name),
+                        outcome,
+                    ]));
                 }
             }
         }
@@ -1503,7 +1968,10 @@ const LFOS_FIELD: &str = "LFO 1 type";
 
 /// Turn a settings page, its cursor on the row of tabs, to the tab whose first field is the one named: Down goes into the
 /// tab under the cursor and the page says which field it reached; Up comes back to the row and Right moves along it.
-fn turn_to_tab(tracker: &mut llamatron_tracker::app::Tracker, first_field: &str) -> Result<(), String> {
+fn turn_to_tab(
+    tracker: &mut llamatron_tracker::app::Tracker,
+    first_field: &str,
+) -> Result<(), String> {
     let press = |tracker: &mut llamatron_tracker::app::Tracker, key: &str| {
         tracker.press(&llamatron_tracker::keys::pressed_key(key));
         llamatron_tracker::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
@@ -1534,7 +2002,11 @@ fn go_to_field(tracker: &mut llamatron_tracker::app::Tracker, label: &str) -> Re
 
 /// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
 fn shots() -> Vec<Shot> {
-    let keys = |list: &[&str]| list.iter().map(|key| key.to_string()).collect::<Vec<String>>();
+    let keys = |list: &[&str]| {
+        list.iter()
+            .map(|key| key.to_string())
+            .collect::<Vec<String>>()
+    };
     let repeated = |key: &str, times: usize| vec![key.to_string(); times];
     let joined = |parts: Vec<Vec<String>>| parts.into_iter().flatten().collect::<Vec<String>>();
     // The bass line the pattern editor's shots show, found by the Patterns page's search.
@@ -1550,12 +2022,25 @@ fn shots() -> Vec<Shot> {
     let to_generator = |name: &str, before: usize| {
         joined(vec![
             keys(&[words::G, "/"]),
-            name.chars().map(|c| if c == ' ' { keys::SPACE.to_string() } else { c.to_string() }).collect(),
+            name.chars()
+                .map(|c| {
+                    if c == ' ' {
+                        keys::SPACE.to_string()
+                    } else {
+                        c.to_string()
+                    }
+                })
+                .collect(),
             repeated(keys::DOWN, before),
             keys(&[keys::ENTER, keys::ENTER]),
         ])
     };
-    let shot = |name: &'static str, set: &'static str, keys: Vec<String>| Shot { name, set, keys, reach: None };
+    let shot = |name: &'static str, set: &'static str, keys: Vec<String>| Shot {
+        name,
+        set,
+        keys,
+        reach: None,
+    };
     // An instrument of the synths' set found by the Instruments page's search and opened, its cursor then taken to the row
     // of tabs, and the tab whose first field is named turned to.
     let to_instrument = |instrument: &str| {
@@ -1563,7 +2048,13 @@ fn shots() -> Vec<Shot> {
             keys(&[words::I, "/"]),
             instrument
                 .chars()
-                .map(|c| if c == ' ' { keys::SPACE.to_string() } else { c.to_string() })
+                .map(|c| {
+                    if c == ' ' {
+                        keys::SPACE.to_string()
+                    } else {
+                        c.to_string()
+                    }
+                })
                 .collect(),
             keys(&[keys::ENTER, keys::ENTER]),
         ])
@@ -1580,10 +2071,18 @@ fn shots() -> Vec<Shot> {
         shot(file_format::Section::SONGS, SHOT_SET, keys(&[words::S])),
         shot(spec::SONG, SHOT_SET, keys(&[words::S, keys::ENTER])),
         shot(file_format::Section::SCALES, SHOT_SET, keys(&[words::Z])),
-        shot(file_format::SongSetting::SCALE, SHOT_SET, keys(&[words::Z, keys::ENTER])),
+        shot(
+            file_format::SongSetting::SCALE,
+            SHOT_SET,
+            keys(&[words::Z, keys::ENTER]),
+        ),
         shot(file_format::Section::PATTERNS, SHOT_SET, keys(&[words::P])),
         shot(words::PATTERN_EDITOR, SHOT_SET, to_bass_line()),
-        shot(words::PATTERN_EDITOR_ROWS, SHOT_SET, joined(vec![to_bass_line(), keys(&[keys::TAB])])),
+        shot(
+            words::PATTERN_EDITOR_ROWS,
+            SHOT_SET,
+            joined(vec![to_bass_line(), keys(&[keys::TAB])]),
+        ),
         // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
         shot(
             words::PATTERN_EDITOR_ADVANCED,
@@ -1602,7 +2101,14 @@ fn shots() -> Vec<Shot> {
             SHOT_SET,
             joined(vec![
                 to_bass_line(),
-                keys(&[keys::TAB, keys::PAGEDOWN, keys::PAGEDOWN, keys::SPACE, keys::DOWN, keys::ENTER]),
+                keys(&[
+                    keys::TAB,
+                    keys::PAGEDOWN,
+                    keys::PAGEDOWN,
+                    keys::SPACE,
+                    keys::DOWN,
+                    keys::ENTER,
+                ]),
                 repeated(keys::RIGHT, FOUR_TIMES),
                 keys(&[keys::DOWN, keys::ENTER]),
             ]),
@@ -1618,9 +2124,21 @@ fn shots() -> Vec<Shot> {
             ]),
         ),
         // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
-        shot(words::TRACK_EDITOR, SHOT_SET, keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER])),
-        shot(file_format::FileLayout::GENERATORS, ARP_SET, keys(&[words::G])),
-        shot(words::ARP_EDITOR, ARP_SET, to_generator(words::TRILL_IN_THIRDS, 0)),
+        shot(
+            words::TRACK_EDITOR,
+            SHOT_SET,
+            keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER]),
+        ),
+        shot(
+            file_format::FileLayout::GENERATORS,
+            ARP_SET,
+            keys(&[words::G]),
+        ),
+        shot(
+            words::ARP_EDITOR,
+            ARP_SET,
+            to_generator(words::TRILL_IN_THIRDS, 0),
+        ),
         // Offsets is the sixth setting of an arpeggiator after its Name.
         shot(
             words::OFFSETS_EDITOR,
@@ -1633,27 +2151,65 @@ fn shots() -> Vec<Shot> {
         ),
         shot(words::CHAIN_EDITOR, ARP_SET, to_generator(words::SHRED, 1)),
         shot(file_format::Section::GROOVES, SHOT_SET, keys(&[words::V])),
-        shot(words::GROOVE_EDITOR, SHOT_SET, keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER])),
+        shot(
+            words::GROOVE_EDITOR,
+            SHOT_SET,
+            keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER]),
+        ),
         shot(words::ARRANGE, SHOT_SET, keys(&[keys::A])),
         shot(words::ARRANGE_DETAILS, DRIFT_SET, keys(&[keys::A, keys::D])),
         shot(
             words::ARRANGE_DETAILS_LOCKED,
             DRIFT_SET,
-            keys(&[keys::A, file_format::GateModifier::DOTTED, keys::RIGHT, keys::DOWN, keys::TAB]),
+            keys(&[
+                keys::A,
+                file_format::GateModifier::DOTTED,
+                keys::RIGHT,
+                keys::DOWN,
+                keys::TAB,
+            ]),
         ),
         shot(words::SCENE_VIEW, DENSITY_SET, keys(&[keys::A, words::P])),
-        shot(words::SCENE_VIEW_PLAYED, DENSITY_SET, keys(&[keys::A, words::P, words::V])),
+        shot(
+            words::SCENE_VIEW_PLAYED,
+            DENSITY_SET,
+            keys(&[keys::A, words::P, words::V]),
+        ),
         shot(words::SCENE, SHOT_SET, keys(&[keys::A, keys::ENTER])),
-        shot(words::CLIP, SHOT_SET, keys(&[keys::A, keys::RIGHT, keys::ENTER])),
+        shot(
+            words::CLIP,
+            SHOT_SET,
+            keys(&[keys::A, keys::RIGHT, keys::ENTER]),
+        ),
         // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
-        shot(words::SCENE_SWELL, SWELL_SET, keys(&[keys::A, keys::ENTER, keys::TAB, keys::RIGHT, keys::DOWN])),
+        shot(
+            words::SCENE_SWELL,
+            SWELL_SET,
+            keys(&[keys::A, keys::ENTER, keys::TAB, keys::RIGHT, keys::DOWN]),
+        ),
         shot(
             words::SCENE_DENSITY,
             DENSITY_SET,
-            keys(&[keys::A, keys::ENTER, keys::TAB, keys::RIGHT, keys::RIGHT, keys::RIGHT, keys::DOWN]),
+            keys(&[
+                keys::A,
+                keys::ENTER,
+                keys::TAB,
+                keys::RIGHT,
+                keys::RIGHT,
+                keys::RIGHT,
+                keys::DOWN,
+            ]),
         ),
-        shot(file_format::Section::INSTRUMENTS, SHOT_SET, keys(&[words::I])),
-        shot(words::INSTRUMENT_EDITOR, SHOT_SET, keys(&[words::I, keys::ENTER])),
+        shot(
+            file_format::Section::INSTRUMENTS,
+            SHOT_SET,
+            keys(&[words::I]),
+        ),
+        shot(
+            words::INSTRUMENT_EDITOR,
+            SHOT_SET,
+            keys(&[words::I, keys::ENTER]),
+        ),
         // The instrument page with the cursor on Engine, the field that chooses a built-in synth.
         Shot {
             name: words::SYNTH_ENGINE_FIELD,
@@ -1661,11 +2217,31 @@ fn shots() -> Vec<Shot> {
             keys: to_instrument(file_format::OscillatorType::BASIC),
             reach: Some(Reach::Field("Engine")),
         },
-        synth(words::SYNTH_BASIC, file_format::OscillatorType::BASIC, OSCILLATORS_FIELD),
-        synth(words::SYNTH_SID, file_format::OscillatorType::SID, OSCILLATORS_FIELD),
-        synth(words::SYNTH_POCKET, file_format::OscillatorType::POCKET, OSCILLATORS_FIELD),
-        synth(words::SYNTH_OH3, file_format::SoundEngine::OH3, OSCILLATORS_FIELD),
-        synth(words::SYNTH_ASHEVILLE, file_format::OscillatorType::ASHEVILLE, OSCILLATORS_FIELD),
+        synth(
+            words::SYNTH_BASIC,
+            file_format::OscillatorType::BASIC,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_SID,
+            file_format::OscillatorType::SID,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_POCKET,
+            file_format::OscillatorType::POCKET,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_OH3,
+            file_format::SoundEngine::OH3,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_ASHEVILLE,
+            file_format::OscillatorType::ASHEVILLE,
+            OSCILLATORS_FIELD,
+        ),
         synth(words::SYNTH_MECHADRUM, words::MECHADRUM, OSCILLATORS_FIELD),
         synth(words::SYNTH_OSCILLATORS, "wobble lead", OSCILLATORS_FIELD),
         synth(words::SYNTH_ENVELOPES, "wobble lead", ENVELOPES_FIELD),
@@ -1675,18 +2251,30 @@ fn shots() -> Vec<Shot> {
         synth(words::ENVELOPE_SID_ADSR, "env sid adsr", ENVELOPES_FIELD),
         synth(words::ENVELOPE_VACTROL, "env vactrol", ENVELOPES_FIELD),
         synth(words::ENVELOPE_ACID_GATE, "env acid gate", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_CHIP_STEPS, "env chip steps", ENVELOPES_FIELD),
+        synth(
+            words::ENVELOPE_CHIP_STEPS,
+            "env chip steps",
+            ENVELOPES_FIELD,
+        ),
         synth(words::FILTER_LADDER, "filter ladder", FILTER_FIELD),
         synth(words::FILTER_MULTIMODE, "filter multimode", FILTER_FIELD),
         synth(words::FILTER_SALLEN_KEY, "filter sallen key", FILTER_FIELD),
         synth(words::FILTER_DIODE, "filter diode", FILTER_FIELD),
         synth(words::FILTER_OTA, "filter ota", FILTER_FIELD),
-        synth(words::FILTER_LOW_PASS_GATE, "filter low pass gate", FILTER_FIELD),
+        synth(
+            words::FILTER_LOW_PASS_GATE,
+            "filter low pass gate",
+            FILTER_FIELD,
+        ),
         synth(words::SYNTH_LFOS, "wobble lead", LFOS_FIELD),
         synth(words::SYNTH_FILTER, "wobble lead", FILTER_FIELD),
         synth(words::SYNTH_EFFECTS, "wobble lead", "FX 1"),
         synth(words::SYNTH_MATRIX, "wobble lead", "Slot 1 source"),
-        shot(words::CHORDS_GENERATOR, PROGRESSION_SET, to_generator(file_format::NamedProgression::POP, 1)),
+        shot(
+            words::CHORDS_GENERATOR,
+            PROGRESSION_SET,
+            to_generator(file_format::NamedProgression::POP, 1),
+        ),
         // The fourth setting after the Name opens the chords editor.
         shot(
             words::CHORDS_EDITOR,
@@ -1697,9 +2285,21 @@ fn shots() -> Vec<Shot> {
                 keys(&[keys::ENTER]),
             ]),
         ),
-        shot(words::DRIFT_EDITOR, DRIFT_SET, to_generator(words::CLIMB, 0)),
-        shot(words::HOCKET_EDITOR, HOCKET_SET, to_generator(words::TRADE, 1)),
-        shot(words::SHAPES_EDITOR, SWELL_SET, to_generator(words::HITS, 1)),
+        shot(
+            words::DRIFT_EDITOR,
+            DRIFT_SET,
+            to_generator(words::CLIMB, 0),
+        ),
+        shot(
+            words::HOCKET_EDITOR,
+            HOCKET_SET,
+            to_generator(words::TRADE, 1),
+        ),
+        shot(
+            words::SHAPES_EDITOR,
+            SWELL_SET,
+            to_generator(words::HITS, 1),
+        ),
         // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
         shot(
             words::TIMING_EDITOR,
@@ -1740,8 +2340,14 @@ fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
     let mut found = Vec::new();
     root.each(&mut found);
     let mut lines: Vec<(f64, String)> = Vec::new();
-    for element in found.iter().filter(|element| element.tag.ends_with(TEXT_ELEMENT)) {
-        let Some(height) = element.get(LINE_PLACE).and_then(|place| place.parse::<f64>().ok()) else {
+    for element in found
+        .iter()
+        .filter(|element| element.tag.ends_with(TEXT_ELEMENT))
+    {
+        let Some(height) = element
+            .get(LINE_PLACE)
+            .and_then(|place| place.parse::<f64>().ok())
+        else {
             continue;
         };
         let drawn = element.text.clone().unwrap_or_default();
@@ -1751,7 +2357,12 @@ fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
         }
     }
     lines.sort_by(|first, second| first.0.total_cmp(&second.0));
-    Some(lines.into_iter().map(|(_, line)| line.replace('\u{a0}', " ").trim_end().to_string()).collect())
+    Some(
+        lines
+            .into_iter()
+            .map(|(_, line)| line.replace('\u{a0}', " ").trim_end().to_string())
+            .collect(),
+    )
 }
 
 /// Print, for every screenshot in the folder after that differs from its copy in the folder before, the lines a person
@@ -1772,7 +2383,10 @@ fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
         .collect();
     names.sort();
     for name in names {
-        let (old, new) = (std::path::Path::new(before).join(&name), std::path::Path::new(after).join(&name));
+        let (old, new) = (
+            std::path::Path::new(before).join(&name),
+            std::path::Path::new(after).join(&name),
+        );
         if std::fs::read(&old).ok() == std::fs::read(&new).ok() {
             continue;
         }
@@ -1783,9 +2397,13 @@ fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
             continue;
         };
         let longest = old_lines.len().max(new_lines.len());
-        let changed: Vec<usize> = (0..longest).filter(|line| old_lines.get(*line) != new_lines.get(*line)).collect();
+        let changed: Vec<usize> = (0..longest)
+            .filter(|line| old_lines.get(*line) != new_lines.get(*line))
+            .collect();
         if changed.is_empty() {
-            println!("{name}: no line a person sees changed; only the drawing's styles or places did");
+            println!(
+                "{name}: no line a person sees changed; only the drawing's styles or places did"
+            );
             continue;
         }
         println!("{name}: {} lines changed", changed.len());
@@ -1800,10 +2418,12 @@ fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
 
 fn screenshots(folder: Option<&str>) -> ExitCode {
     let folder = std::path::PathBuf::from(folder.unwrap_or("docs/screenshots"));
-    llamatron_tracker::realtime::backend::SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
+    llamatron_tracker::realtime::backend::SENDING_ALLOWED
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     for shot in shots() {
         // The set is opened by its whole path, as a person opens one, which the File page shows.
-        let path = std::fs::canonicalize(shot.set).unwrap_or_else(|_| std::path::PathBuf::from(shot.set));
+        let path =
+            std::fs::canonicalize(shot.set).unwrap_or_else(|_| std::path::PathBuf::from(shot.set));
         let document = match llamatron_tracker::document::Document::open(&path) {
             Ok(document) => document,
             Err(problem) => {
@@ -1832,7 +2452,10 @@ fn screenshots(folder: Option<&str>) -> ExitCode {
         let screen = llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
         let unique_id = format!("terminal-{}", shot.name);
         let svg = llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SHOT_TITLE, &unique_id)
-            .replace(llamatron_tracker::version::PROGRAM_VERSION, VERSION_PLACEHOLDER);
+            .replace(
+                llamatron_tracker::version::PROGRAM_VERSION,
+                VERSION_PLACEHOLDER,
+            );
         let path = folder.join(format!("{}.svg", shot.name));
         if let Err(problem) = std::fs::write(&path, svg) {
             eprintln!("{}: {problem}", path.display());
@@ -1868,7 +2491,12 @@ fn explore(set: Option<&str>) -> ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let mut explored = Vec::new();
     for set in sets {
-        match llamatron_tracker::tour::explore(std::path::Path::new(set), &folder, EXPLORE_COLUMNS, EXPLORE_ROWS) {
+        match llamatron_tracker::tour::explore(
+            std::path::Path::new(set),
+            &folder,
+            EXPLORE_COLUMNS,
+            EXPLORE_ROWS,
+        ) {
             Ok(places) => explored.extend(places),
             Err(problem) => {
                 eprintln!("{set}: {problem}");
@@ -1883,8 +2511,16 @@ fn explore(set: Option<&str>) -> ExitCode {
             None => pages.push((place.page.clone(), 1)),
         }
     }
-    let panics: Vec<&llamatron_tracker::tour::Explored> = explored.iter().filter(|place| place.panic.is_some()).collect();
-    println!("{} places on {} pages, {} panics", explored.len(), pages.len(), panics.len());
+    let panics: Vec<&llamatron_tracker::tour::Explored> = explored
+        .iter()
+        .filter(|place| place.panic.is_some())
+        .collect();
+    println!(
+        "{} places on {} pages, {} panics",
+        explored.len(),
+        pages.len(),
+        panics.len()
+    );
     for (page, count) in &pages {
         println!("  {page}: {count}");
     }
@@ -1895,7 +2531,11 @@ fn explore(set: Option<&str>) -> ExitCode {
         }
     }
     for place in &panics {
-        println!("panic after {}: {}", place.keys.join(" "), place.panic.clone().unwrap_or_default());
+        println!(
+            "panic after {}: {}",
+            place.keys.join(" "),
+            place.panic.clone().unwrap_or_default()
+        );
     }
     if panics.is_empty() {
         ExitCode::SUCCESS
@@ -1936,16 +2576,25 @@ fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     let _ = std::fs::create_dir_all(&folder);
     std::panic::set_hook(Box::new(|_| {}));
     // Each page's kinds of place in the order the walk first reached them, each with the keys it offered there.
-    let mut pages: std::collections::BTreeMap<String, Vec<PlaceKeys>> = std::collections::BTreeMap::new();
+    let mut pages: std::collections::BTreeMap<String, Vec<PlaceKeys>> =
+        std::collections::BTreeMap::new();
     for set in sets.split(',') {
-        let explored = match llamatron_tracker::tour::explore(std::path::Path::new(set), &folder, EXPLORE_COLUMNS, EXPLORE_ROWS) {
+        let explored = match llamatron_tracker::tour::explore(
+            std::path::Path::new(set),
+            &folder,
+            EXPLORE_COLUMNS,
+            EXPLORE_ROWS,
+        ) {
             Ok(explored) => explored,
             Err(problem) => {
                 eprintln!("{set}: {problem}");
                 return ExitCode::from(1);
             }
         };
-        for place in explored.into_iter().filter(|place| !place.offered.is_empty() && place.page != "(not ported)") {
+        for place in explored
+            .into_iter()
+            .filter(|place| !place.offered.is_empty() && place.page != "(not ported)")
+        {
             let kinds = pages.entry(place.page).or_default();
             let kind = if place.kind.trim().is_empty() {
                 ANY_PLACE.to_string()
@@ -1961,7 +2610,10 @@ fn keymap(sets: Option<&str>, out: Option<&str>) -> ExitCode {
     for (page, kinds) in &pages {
         let _ = write!(text, "\n\n## {page}\n\n");
         for (kind, keys) in kinds {
-            let shown: Vec<String> = keys.iter().map(|(key, what)| format!("`{key}` {what}")).collect();
+            let shown: Vec<String> = keys
+                .iter()
+                .map(|(key, what)| format!("`{key}` {what}"))
+                .collect();
             let _ = writeln!(text, "- **{kind}**: {}", shown.join(" · "));
         }
     }

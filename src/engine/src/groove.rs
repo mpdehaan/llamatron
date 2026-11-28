@@ -21,13 +21,43 @@ const DEFAULT_CELL_LENGTH: &str = "1/16";
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
 pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
     (words::NONE, [0; 16], (1, 16)),
-    ("swing 54", [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8], (1, 16)),
-    ("swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 16)),
-    ("swing 62", [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24], (1, 16)),
-    ("swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 16)),
-    ("8th swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 8)),
-    ("8th swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 8)),
-    (words::PUSH, [0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16], (1, 16)),
+    (
+        "swing 54",
+        [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8],
+        (1, 16),
+    ),
+    (
+        "swing 58",
+        [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16],
+        (1, 16),
+    ),
+    (
+        "swing 62",
+        [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24],
+        (1, 16),
+    ),
+    (
+        "swing 66",
+        [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32],
+        (1, 16),
+    ),
+    (
+        "8th swing 58",
+        [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16],
+        (1, 8),
+    ),
+    (
+        "8th swing 66",
+        [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32],
+        (1, 8),
+    ),
+    (
+        words::PUSH,
+        [
+            0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16,
+        ],
+        (1, 16),
+    ),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -40,13 +70,18 @@ impl Groove {
     fn of(cells: &[i64], cell_length: Rational) -> Groove {
         Groove {
             cell_length,
-            offsets: cells.iter().map(|amount| cell_length * Rational::new(*amount as i128, PERCENT)).collect(),
+            offsets: cells
+                .iter()
+                .map(|amount| cell_length * Rational::new(*amount as i128, PERCENT))
+                .collect(),
         }
     }
 
     /// A groove by name: a factory groove, or one of the set's own.
     pub fn named(setlist: &Setlist, name: &str) -> Rendered<Groove> {
-        if let Some((_, cells, (numerator, denominator))) = FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name) {
+        if let Some((_, cells, (numerator, denominator))) =
+            FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
+        {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
         let Some(Item::Groove(written)) = setlist.get_item(Section::GROOVES, name) else {
@@ -56,8 +91,12 @@ impl Groove {
     }
 
     fn written(written: &WrittenGroove) -> Rendered<Groove> {
-        let text = written.get_cell_length().cloned().unwrap_or(Data::text(DEFAULT_CELL_LENGTH));
-        let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128)).map_err(|problem| RenderError::Refused(problem.message))?;
+        let text = written
+            .get_cell_length()
+            .cloned()
+            .unwrap_or(Data::text(DEFAULT_CELL_LENGTH));
+        let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
+            .map_err(|problem| RenderError::Refused(problem.message))?;
         let cells: Vec<i64> = written
             .get_cells()
             .as_list()
@@ -75,7 +114,9 @@ impl Groove {
 
     /// When something at a time plays once the groove has moved it, never before the clip's start.
     pub fn moved(&self, time: Rational) -> Rational {
-        let cell = (time / self.cell_length).floor().rem_euclid(self.offsets.len() as i128) as usize;
+        let cell = (time / self.cell_length)
+            .floor()
+            .rem_euclid(self.offsets.len() as i128) as usize;
         (time + self.offsets[cell]).max(Rational::ZERO)
     }
 }

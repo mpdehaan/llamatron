@@ -42,37 +42,64 @@ fn ljust(text: &str, width: usize) -> String {
 }
 
 /// The lines a field is drawn as, the cursor on it where here is true, its label as wide as label_width.
-pub fn field_lines(field: &Field, looks: &Looks, here: bool, label_width: usize, width: usize) -> Vec<Text> {
+pub fn field_lines(
+    field: &Field,
+    looks: &Looks,
+    here: bool,
+    label_width: usize,
+    width: usize,
+) -> Vec<Text> {
     match &field.drawn {
         Drawn::Button => {
-            let row = button_row(&[(field.key_name.clone(), field.label.clone())], if here { Some(0) } else { None });
+            let row = button_row(
+                &[(field.key_name.clone(), field.label.clone())],
+                if here { Some(0) } else { None },
+            );
             row.into_iter().map(|line| indented(&line)).collect()
         }
         Drawn::Heading => {
             let mut line = Text::default();
             line.append(cursor_mark(here), Style::PLAIN);
-            line.append(&ljust(&field.drawn_label((looks.open)(field)), label_width), Style::BOLD);
+            line.append(
+                &ljust(&field.drawn_label((looks.open)(field)), label_width),
+                Style::BOLD,
+            );
             line.append(&padded(&field.heading_value()), Style::DIM);
             vec![line]
         }
         Drawn::Cells => vec![cells_line(field, looks, here, label_width)],
         Drawn::TableRow { widths } => vec![table_row_line(field, looks, here, label_width, widths)],
-        Drawn::CaptionedTableRow { widths, caption, headings } => {
+        Drawn::CaptionedTableRow {
+            widths,
+            caption,
+            headings,
+        } => {
             let mut line = Text::default();
             line.append(cursor_mark(false), Style::PLAIN);
             line.append(&ljust(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
-                line.append(&ljust(&padded(heading), widths[place] + PADDING), Style::BOLD);
+                line.append(
+                    &ljust(&padded(heading), widths[place] + PADDING),
+                    Style::BOLD,
+                );
                 line.append(CELL_GAP, Style::PLAIN);
             }
-            vec![line, table_row_line(field, looks, here, label_width, widths)]
+            vec![
+                line,
+                table_row_line(field, looks, here, label_width, widths),
+            ]
         }
         Drawn::Strip { lit } => strip_lines(field, looks, here, width, *lit),
-        Drawn::StatementRow { first, last } => statement_row_lines(field, looks, here, *first, *last),
+        Drawn::StatementRow { first, last } => {
+            statement_row_lines(field, looks, here, *first, *last)
+        }
         Drawn::SettingLine | Drawn::TabRow => {
             let mut line = Text::default();
             line.append(cursor_mark(here), Style::PLAIN);
-            line.append(&ljust(&field.drawn_label(false), label_width), if here { Style::BOLD } else { Style::PLAIN });
+            line.append(
+                &ljust(&field.drawn_label(false), label_width),
+                if here { Style::BOLD } else { Style::PLAIN },
+            );
             line.append(&padded(field.value()), Style::PLAIN);
             if field.enter_what == legends::What::CHOOSE {
                 line.append(marks::MSG_PICKER_MARK, Style::DIM);
@@ -85,16 +112,28 @@ pub fn field_lines(field: &Field, looks: &Looks, here: bool, label_width: usize,
 /// Each column's width in a table of statements: its widest value, padded, with room for the picker's mark.
 fn statement_cell_widths() -> Vec<usize> {
     let room = padded("").chars().count() + padded(marks::MSG_PICKER_MARK).chars().count() - 1;
-    crate::forms::statements::part_widths().iter().map(|width| room + width).collect()
+    crate::forms::statements::part_widths()
+        .iter()
+        .map(|width| room + width)
+        .collect()
 }
 
 fn statement_rule(left: &str, joint: &str, right: &str) -> Text {
     let widths = statement_cell_widths();
-    let parts: Vec<String> = widths.iter().map(|width| Box::RULE.repeat(*width)).collect();
+    let parts: Vec<String> = widths
+        .iter()
+        .map(|width| Box::RULE.repeat(*width))
+        .collect();
     Text::plain(&format!("{INDENT}{left}{}{right}", parts.join(joint)))
 }
 
-fn statement_row_lines(row: &Field, looks: &Looks, here: bool, first: bool, last: bool) -> Vec<Text> {
+fn statement_row_lines(
+    row: &Field,
+    looks: &Looks,
+    here: bool,
+    first: bool,
+    last: bool,
+) -> Vec<Text> {
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
     line.append(Box::BAR, Style::PLAIN);
@@ -102,7 +141,14 @@ fn statement_row_lines(row: &Field, looks: &Looks, here: bool, first: bool, last
         let mut cell = Text::default();
         if let Some(field) = row.cells.get(place) {
             let on_cell = here && place == looks.cell.min(row.cells.len() - 1);
-            cell.append(&padded(field.value().trim_end()), if on_cell { Style::REVERSE } else { Style::PLAIN });
+            cell.append(
+                &padded(field.value().trim_end()),
+                if on_cell {
+                    Style::REVERSE
+                } else {
+                    Style::PLAIN
+                },
+            );
             if field.enter_what == legends::What::CHOOSE {
                 cell.append(marks::MSG_PICKER_MARK, Style::DIM);
             }
@@ -118,7 +164,11 @@ fn statement_row_lines(row: &Field, looks: &Looks, here: bool, first: bool, last
         statement_rule(Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE)
     };
     if first {
-        vec![statement_rule(Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT), line, under]
+        vec![
+            statement_rule(Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT),
+            line,
+            under,
+        ]
     } else {
         vec![line, under]
     }
@@ -133,10 +183,20 @@ fn indented(line: &Text) -> Text {
 fn cells_line(row: &Field, looks: &Looks, here: bool, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
-    line.append(&ljust(&row.drawn_label(false), label_width), if here { Style::BOLD } else { Style::PLAIN });
+    line.append(
+        &ljust(&row.drawn_label(false), label_width),
+        if here { Style::BOLD } else { Style::PLAIN },
+    );
     for (place, cell) in row.cells.iter().enumerate() {
         let on_cell = here && place == looks.cell.min(row.cells.len() - 1);
-        line.append(&padded(cell.value()), if on_cell { Style::REVERSE } else { Style::PLAIN });
+        line.append(
+            &padded(cell.value()),
+            if on_cell {
+                Style::REVERSE
+            } else {
+                Style::PLAIN
+            },
+        );
         if cell.enter_what == legends::What::CHOOSE {
             line.append(marks::MSG_PICKER_MARK, Style::DIM);
         }
@@ -145,15 +205,28 @@ fn cells_line(row: &Field, looks: &Looks, here: bool, label_width: usize) -> Tex
     line
 }
 
-fn table_row_line(row: &Field, looks: &Looks, here: bool, label_width: usize, widths: &[usize]) -> Text {
+fn table_row_line(
+    row: &Field,
+    looks: &Looks,
+    here: bool,
+    label_width: usize,
+    widths: &[usize],
+) -> Text {
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
-    line.append(&ljust(&row.drawn_label(false), label_width), if here { Style::BOLD } else { Style::PLAIN });
+    line.append(
+        &ljust(&row.drawn_label(false), label_width),
+        if here { Style::BOLD } else { Style::PLAIN },
+    );
     for (place, cell) in row.cells.iter().enumerate() {
         let on_cell = here && place == looks.cell.min(row.cells.len() - 1);
         line.append(
             &ljust(&padded(cell.value()), widths[place] + PADDING),
-            if on_cell { Style::REVERSE } else { Style::PLAIN },
+            if on_cell {
+                Style::REVERSE
+            } else {
+                Style::PLAIN
+            },
         );
         line.append(CELL_GAP, Style::PLAIN);
     }
@@ -164,13 +237,22 @@ fn slot_text(value: &str) -> String {
     named(marks::MSG_DRAW_STRIP_CELL, &[(fill::VALUE, value.into())])
 }
 
-fn strip_lines(strip: &Field, looks: &Looks, here: bool, width: usize, lit: Option<usize>) -> Vec<Text> {
+fn strip_lines(
+    strip: &Field,
+    looks: &Looks,
+    here: bool,
+    width: usize,
+    lit: Option<usize>,
+) -> Vec<Text> {
     let count = strip.cells.len();
-    let room = width.saturating_sub(STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES) / (STRIP_CELL_WIDTH + 1);
+    let room = width.saturating_sub(STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES)
+        / (STRIP_CELL_WIDTH + 1);
     let shown = room.min(count).max(1);
     let cell = looks.cell.min(count.saturating_sub(1));
     let first = if here {
-        (cell as i64 - (shown / crate::text::HALVES) as i64).min(count as i64 - shown as i64).max(0) as usize
+        (cell as i64 - (shown / crate::text::HALVES) as i64)
+            .min(count as i64 - shown as i64)
+            .max(0) as usize
     } else {
         0
     };
@@ -178,7 +260,10 @@ fn strip_lines(strip: &Field, looks: &Looks, here: bool, width: usize, lit: Opti
     let edge = |left: &str, tee: &str, right: &str| {
         let joined = vec![cells.clone(); shown].join(tee);
         Text::styled(
-            &format!("{STRIP_PAD}{left}{}{tee}{joined}{right}", Box::RULE.repeat(STRIP_LABEL_WIDTH)),
+            &format!(
+                "{STRIP_PAD}{left}{}{tee}{joined}{right}",
+                Box::RULE.repeat(STRIP_LABEL_WIDTH)
+            ),
             Style::DIM,
         )
     };
@@ -187,13 +272,24 @@ fn strip_lines(strip: &Field, looks: &Looks, here: bool, width: usize, lit: Opti
     let bottom = edge(Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT);
     let mut numbers = Text::plain(STRIP_PAD);
     numbers.append(
-        &format!("{}{}", Box::BAR, ljust(&padded(labels::MSG_DRAW_STRIP_SLOT_ROW), STRIP_LABEL_WIDTH)),
+        &format!(
+            "{}{}",
+            Box::BAR,
+            ljust(&padded(labels::MSG_DRAW_STRIP_SLOT_ROW), STRIP_LABEL_WIDTH)
+        ),
         Style::DIM,
     );
     let mark = cursor_mark(here);
-    let mut values = Text::plain(&format!("{mark}{}", &STRIP_PAD[mark.chars().count().min(STRIP_PAD.len())..]));
+    let mut values = Text::plain(&format!(
+        "{mark}{}",
+        &STRIP_PAD[mark.chars().count().min(STRIP_PAD.len())..]
+    ));
     values.append(
-        &format!("{}{}", Box::BAR, ljust(&padded(labels::MSG_DRAW_STRIP_VALUE_ROW), STRIP_LABEL_WIDTH)),
+        &format!(
+            "{}{}",
+            Box::BAR,
+            ljust(&padded(labels::MSG_DRAW_STRIP_VALUE_ROW), STRIP_LABEL_WIDTH)
+        ),
         Style::DIM,
     );
     for (place, slot) in strip.cells.iter().enumerate().skip(first).take(shown) {
@@ -230,9 +326,20 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
                 Box::DOUBLE_BAR,
             )
         } else {
-            (Box::TOP_LEFT, Box::TOP_RIGHT, Box::BOTTOM_LEFT, Box::BOTTOM_RIGHT, Box::RULE, Box::BAR)
+            (
+                Box::TOP_LEFT,
+                Box::TOP_RIGHT,
+                Box::BOTTOM_LEFT,
+                Box::BOTTOM_RIGHT,
+                Box::RULE,
+                Box::BAR,
+            )
         };
-        let key = if key_name.is_empty() { String::new() } else { padded(key_name) };
+        let key = if key_name.is_empty() {
+            String::new()
+        } else {
+            padded(key_name)
+        };
         let key_length = key.chars().count();
         let inner = 1 + key_length + usize::from(!key.is_empty()) + label.chars().count() + 1;
         if place > 0 {
@@ -240,7 +347,10 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
                 line.append(SPACE, Style::PLAIN);
             }
         }
-        lines[0].append(&format!("{top_left}{}{top_right}", rule.repeat(inner)), Style::PLAIN);
+        lines[0].append(
+            &format!("{top_left}{}{top_right}", rule.repeat(inner)),
+            Style::PLAIN,
+        );
         lines[1].append(&format!("{bar} "), Style::PLAIN);
         if !key.is_empty() {
             lines[1].append(&key, Style::REVERSE);
@@ -248,7 +358,10 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
         }
         lines[1].append(label, if double { Style::BOLD } else { Style::PLAIN });
         lines[1].append(&format!(" {bar}"), Style::PLAIN);
-        lines[BOTTOM_LINE].append(&format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)), Style::PLAIN);
+        lines[BOTTOM_LINE].append(
+            &format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)),
+            Style::PLAIN,
+        );
     }
     lines
 }
@@ -269,7 +382,13 @@ pub struct BoxWindow {
 /// The rows inside a tab box, the tallest tab's, so that changing tab never moves what is under the box.
 pub fn box_rows(looks: &Looks, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
-    tab_box.tabs.iter().map(|tab| tab_contents(looks, tab, inner, None).0.len()).max().unwrap_or(0) + SPACE_UNDER
+    tab_box
+        .tabs
+        .iter()
+        .map(|tab| tab_contents(looks, tab, inner, None).0.len())
+        .max()
+        .unwrap_or(0)
+        + SPACE_UNDER
 }
 
 /// The lines a tab box draws over and under its rows: the row of tabs and the bottom edge.
@@ -300,16 +419,30 @@ pub fn box_lines(
         lines.push(Text::default());
     }
     let (shown, first) = windowed_rows(lines, selected, window);
-    let result = boxed_tabs(&tab_box.tabs, chosen, width, cursor == Some(ON_TAB_ROW), &shown);
+    let result = boxed_tabs(
+        &tab_box.tabs,
+        chosen,
+        width,
+        cursor == Some(ON_TAB_ROW),
+        &shown,
+    );
     if cursor == Some(ON_TAB_ROW) {
         return (result, Some(NAME_LINE), first);
     }
-    (result, selected.map(|line| TAB_ROW_LINES + line - first), first)
+    (
+        result,
+        selected.map(|line| TAB_ROW_LINES + line - first),
+        first,
+    )
 }
 
 /// A box's rows cut to a window, where given and smaller than they are: from the window's first row, moved on as little
 /// as keeps the selected row in sight; and the first row shown.
-fn windowed_rows(lines: Vec<Text>, selected: Option<usize>, window: Option<BoxWindow>) -> (Vec<Text>, usize) {
+fn windowed_rows(
+    lines: Vec<Text>,
+    selected: Option<usize>,
+    window: Option<BoxWindow>,
+) -> (Vec<Text>, usize) {
     let Some(window) = window.filter(|window| window.most_rows < lines.len()) else {
         return (lines, 0);
     };
@@ -322,7 +455,13 @@ fn windowed_rows(lines: Vec<Text>, selected: Option<usize>, window: Option<BoxWi
 }
 
 /// A row of tabs over a box of a width holding lines, the chosen tab open into the box.
-pub fn boxed_tabs(tabs: &[Tab], chosen: usize, width: usize, here: bool, lines: &[Text]) -> Vec<Text> {
+pub fn boxed_tabs(
+    tabs: &[Tab],
+    chosen: usize,
+    width: usize,
+    here: bool,
+    lines: &[Text],
+) -> Vec<Text> {
     let inner = inner_width(width);
     let mut result = tab_row(tabs, chosen, width, here);
     for line in lines {
@@ -330,7 +469,10 @@ pub fn boxed_tabs(tabs: &[Tab], chosen: usize, width: usize, here: bool, lines: 
         let shown = line.slice_cells(inner);
         let used = shown.cell_len();
         boxed.append_text(&shown);
-        boxed.append(&format!("{}{INSET}{}", SPACE.repeat(inner - used), Box::BAR), Style::PLAIN);
+        boxed.append(
+            &format!("{}{INSET}{}", SPACE.repeat(inner - used), Box::BAR),
+            Style::PLAIN,
+        );
         result.push(boxed);
     }
     result.push(Text::plain(&format!(
@@ -354,7 +496,10 @@ pub fn spots_of(looks: &Looks, tab: &Tab, width: usize) -> Vec<Spot> {
         .collect();
     let drawn = drawn_columns(looks, tab, inner, None);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
-    for (band_place, band) in bands_of(&widths, &footer_columns(tab)).into_iter().enumerate() {
+    for (band_place, band) in bands_of(&widths, &footer_columns(tab))
+        .into_iter()
+        .enumerate()
+    {
         // A column with fields beside its own takes two places in its band, so that Left and Right reach them.
         let mut column_place = 0i64;
         for place in band {
@@ -386,7 +531,12 @@ pub fn spots_of(looks: &Looks, tab: &Tab, width: usize) -> Vec<Spot> {
     spots
 }
 
-fn tab_contents(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> (Vec<Text>, Option<usize>) {
+fn tab_contents(
+    looks: &Looks,
+    tab: &Tab,
+    inner: usize,
+    cursor: Option<i64>,
+) -> (Vec<Text>, Option<usize>) {
     let mut lines = vec![Text::default()];
     let mut selected = None;
     let top_width = tab
@@ -406,7 +556,9 @@ fn tab_contents(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> 
     if !tab.top.is_empty() && !tab.columns.is_empty() {
         lines.push(Text::default());
     }
-    let after_top = cursor.filter(|place| *place >= tab.top.len() as i64).map(|place| place - tab.top.len() as i64);
+    let after_top = cursor
+        .filter(|place| *place >= tab.top.len() as i64)
+        .map(|place| place - tab.top.len() as i64);
     let (bands, band_selected) = bands(looks, tab, inner, after_top);
     if let Some(line) = band_selected {
         selected = Some(lines.len() + line);
@@ -421,19 +573,31 @@ fn tab_contents(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> 
     (lines, selected)
 }
 
-fn bands(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> (Vec<Text>, Option<usize>) {
+fn bands(
+    looks: &Looks,
+    tab: &Tab,
+    inner: usize,
+    cursor: Option<i64>,
+) -> (Vec<Text>, Option<usize>) {
     let drawn = drawn_columns(looks, tab, inner, cursor);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
     let mut lines: Vec<Text> = Vec::new();
     let mut selected = None;
-    for (band_place, band) in bands_of(&widths, &footer_columns(tab)).into_iter().enumerate() {
+    for (band_place, band) in bands_of(&widths, &footer_columns(tab))
+        .into_iter()
+        .enumerate()
+    {
         if !lines.is_empty() {
             lines.push(Text::default());
         }
         // The row of columns shows as many as fit, always the cursor's, with a line saying how many are hidden each side.
         let band = if band_place == 0 {
             let cursor_place = band.iter().position(|place| drawn[*place].1.is_some());
-            let (start, end) = shown_window(&band.iter().map(|place| widths[*place]).collect::<Vec<_>>(), inner, cursor_place);
+            let (start, end) = shown_window(
+                &band.iter().map(|place| widths[*place]).collect::<Vec<_>>(),
+                inner,
+                cursor_place,
+            );
             if start > 0 || end + 1 < band.len() {
                 lines.push(hidden_line(start, band.len() - 1 - end, inner));
             }
@@ -441,9 +605,17 @@ fn bands(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> (Vec<Te
         } else {
             band
         };
-        let parts: Vec<&(Vec<Text>, Option<usize>)> = band.iter().map(|place| &drawn[*place]).collect();
-        let widths: Vec<usize> = parts.iter().map(|(column, _)| column_width(column)).collect();
-        let height = parts.iter().map(|(column, _)| column.len()).max().unwrap_or(0);
+        let parts: Vec<&(Vec<Text>, Option<usize>)> =
+            band.iter().map(|place| &drawn[*place]).collect();
+        let widths: Vec<usize> = parts
+            .iter()
+            .map(|(column, _)| column_width(column))
+            .collect();
+        let height = parts
+            .iter()
+            .map(|(column, _)| column.len())
+            .max()
+            .unwrap_or(0);
         let start = lines.len();
         for row in 0..height {
             let mut line = Text::default();
@@ -467,7 +639,12 @@ fn bands(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> (Vec<Te
     (lines, selected)
 }
 
-fn drawn_columns(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) -> Vec<(Vec<Text>, Option<usize>)> {
+fn drawn_columns(
+    looks: &Looks,
+    tab: &Tab,
+    inner: usize,
+    cursor: Option<i64>,
+) -> Vec<(Vec<Text>, Option<usize>)> {
     let mut drawn = Vec::new();
     let mut first = 0i64;
     for column in &tab.columns {
@@ -478,12 +655,22 @@ fn drawn_columns(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) ->
         drawn.push(column_lines(looks, column, inner, within));
         first += count;
     }
-    let boxed: Vec<usize> = (0..tab.columns.len()).filter(|place| tab.columns[*place].boxed).collect();
+    let boxed: Vec<usize> = (0..tab.columns.len())
+        .filter(|place| tab.columns[*place].boxed)
+        .collect();
     if boxed.is_empty() {
         return drawn;
     }
-    let width = boxed.iter().map(|place| column_width(&drawn[*place].0)).max().unwrap_or(0);
-    let height = boxed.iter().map(|place| drawn[*place].0.len()).max().unwrap_or(0);
+    let width = boxed
+        .iter()
+        .map(|place| column_width(&drawn[*place].0))
+        .max()
+        .unwrap_or(0);
+    let height = boxed
+        .iter()
+        .map(|place| drawn[*place].0.len())
+        .max()
+        .unwrap_or(0);
     for place in boxed {
         let (lines, selected) = drawn[place].clone();
         drawn[place] = in_a_box(&lines, selected, width, height);
@@ -491,9 +678,17 @@ fn drawn_columns(looks: &Looks, tab: &Tab, inner: usize, cursor: Option<i64>) ->
     drawn
 }
 
-fn in_a_box(lines: &[Text], selected: Option<usize>, width: usize, height: usize) -> (Vec<Text>, Option<usize>) {
+fn in_a_box(
+    lines: &[Text],
+    selected: Option<usize>,
+    width: usize,
+    height: usize,
+) -> (Vec<Text>, Option<usize>) {
     let edge = Box::RULE.repeat(width + INSET.len() * SIDES);
-    let mut boxed = vec![Text::styled(&format!("{}{edge}{}", Box::TOP_LEFT, Box::TOP_RIGHT), Style::DIM)];
+    let mut boxed = vec![Text::styled(
+        &format!("{}{edge}{}", Box::TOP_LEFT, Box::TOP_RIGHT),
+        Style::DIM,
+    )];
     for row in 0..height {
         // The bar alone is dim: a line made styled would dim everything appended to it, the fields in the box too.
         let mut line = Text::default();
@@ -501,16 +696,24 @@ fn in_a_box(lines: &[Text], selected: Option<usize>, width: usize, height: usize
         let part = lines.get(row).cloned().unwrap_or_default();
         let used = part.cell_len();
         line.append_text(&part);
-        line.append(&format!("{}{INSET}", SPACE.repeat(width - used)), Style::PLAIN);
+        line.append(
+            &format!("{}{INSET}", SPACE.repeat(width - used)),
+            Style::PLAIN,
+        );
         line.append(Box::BAR, Style::DIM);
         boxed.push(line);
     }
-    boxed.push(Text::styled(&format!("{}{edge}{}", Box::BOTTOM_LEFT, Box::BOTTOM_RIGHT), Style::DIM));
+    boxed.push(Text::styled(
+        &format!("{}{edge}{}", Box::BOTTOM_LEFT, Box::BOTTOM_RIGHT),
+        Style::DIM,
+    ));
     (boxed, selected.map(|line| line + 1))
 }
 
 fn footer_columns(tab: &Tab) -> Vec<usize> {
-    (0..tab.columns.len()).filter(|place| tab.columns[*place].footer).collect()
+    (0..tab.columns.len())
+        .filter(|place| tab.columns[*place].footer)
+        .collect()
 }
 
 /// The first and last of a row of columns of widths to show in a box's inner width: every one where all fit; otherwise
@@ -550,7 +753,10 @@ fn hidden_line(left: usize, right: usize, inner: usize) -> Text {
         String::new()
     };
     let gap = inner.saturating_sub(left_text.chars().count() + right_text.chars().count());
-    Text::styled(&format!("{left_text}{}{right_text}", SPACE.repeat(gap)), Style::DIM)
+    Text::styled(
+        &format!("{left_text}{}{right_text}", SPACE.repeat(gap)),
+        Style::DIM,
+    )
 }
 
 fn band_width(widths: &[usize]) -> usize {
@@ -559,7 +765,9 @@ fn band_width(widths: &[usize]) -> usize {
 
 /// The bands a tab's columns stand in: every column in one row, then each footer in a row of its own under it.
 fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
-    let row: Vec<usize> = (0..widths.len()).filter(|place| !footers.contains(place)).collect();
+    let row: Vec<usize> = (0..widths.len())
+        .filter(|place| !footers.contains(place))
+        .collect();
     let mut bands = Vec::new();
     if !row.is_empty() {
         bands.push(row);
@@ -568,7 +776,12 @@ fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
     bands
 }
 
-fn column_lines(looks: &Looks, column: &crate::forms::tab_box::TabColumn, inner: usize, cursor: Option<usize>) -> (Vec<Text>, Option<usize>) {
+fn column_lines(
+    looks: &Looks,
+    column: &crate::forms::tab_box::TabColumn,
+    inner: usize,
+    cursor: Option<usize>,
+) -> (Vec<Text>, Option<usize>) {
     let label_width = column
         .fields
         .iter()
@@ -603,7 +816,9 @@ fn column_lines(looks: &Looks, column: &crate::forms::tab_box::TabColumn, inner:
 /// stands beside it never moves as the value changes.
 fn widest_value(field: &Field) -> usize {
     let shown = match &field.kind {
-        crate::forms::nodes::Kind::Choice { names: Some(names), .. } => names.iter().map(|name| name.chars().count()).max(),
+        crate::forms::nodes::Kind::Choice {
+            names: Some(names), ..
+        } => names.iter().map(|name| name.chars().count()).max(),
         _ => None,
     };
     let mark = if field.enter_what == legends::What::CHOOSE {
@@ -617,19 +832,34 @@ fn widest_value(field: &Field) -> usize {
 /// The fields beside a column's own drawn onto the lines of the fields they stand beside, in a column of their own past
 /// the widest the fields they stand beside can be: each its label and value, or its label over a dash where it has no field.
 /// Gives the line the cursor is on where it is on one of them.
-fn beside_lines(column: &crate::forms::tab_box::TabColumn, lines: &mut [Text], starts: &[usize], label_width: usize, cursor: Option<usize>) -> Option<usize> {
+fn beside_lines(
+    column: &crate::forms::tab_box::TabColumn,
+    lines: &mut [Text],
+    starts: &[usize],
+    label_width: usize,
+    cursor: Option<usize>,
+) -> Option<usize> {
     // Past the widest the fields with something beside them can be; a field with nothing beside it may run under.
     let main_width = column
         .beside
         .iter()
         .filter_map(|beside| column.fields.get(beside.of).map(|field| (beside.of, field)))
         .map(|(of, field)| {
-            let drawn = starts.get(of).and_then(|start| lines.get(*start)).map_or(0, Text::cell_len);
+            let drawn = starts
+                .get(of)
+                .and_then(|start| lines.get(*start))
+                .map_or(0, Text::cell_len);
             drawn.max(cursor_mark(false).chars().count() + label_width + widest_value(field))
         })
         .max()
         .unwrap_or(0);
-    let beside_label = column.beside.iter().map(|beside| beside.label.chars().count()).max().unwrap_or(0) + COLUMN_GAP.len();
+    let beside_label = column
+        .beside
+        .iter()
+        .map(|beside| beside.label.chars().count())
+        .max()
+        .unwrap_or(0)
+        + COLUMN_GAP.len();
     let value_width = column
         .beside
         .iter()
@@ -641,7 +871,10 @@ fn beside_lines(column: &crate::forms::tab_box::TabColumn, lines: &mut [Text], s
     let mut selected = None;
     let mut stopping = 0;
     for beside in &column.beside {
-        let Some(line) = starts.get(beside.of).and_then(|start| lines.get_mut(*start)) else {
+        let Some(line) = starts
+            .get(beside.of)
+            .and_then(|start| lines.get_mut(*start))
+        else {
             continue;
         };
         let here = beside.field.is_some() && cursor == Some(stopping);
@@ -660,7 +893,10 @@ fn beside_lines(column: &crate::forms::tab_box::TabColumn, lines: &mut [Text], s
             }
             None => {
                 line.append(&ljust(&beside.label, beside_label), Style::DIM);
-                line.append(&format!("{:^value_width$}", marks::MSG_NOTHING_BESIDE), Style::DIM);
+                line.append(
+                    &format!("{:^value_width$}", marks::MSG_NOTHING_BESIDE),
+                    Style::DIM,
+                );
             }
         }
     }
@@ -673,11 +909,18 @@ fn column_width(lines: &[Text]) -> usize {
 
 fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
     let (names, shown_chosen) = tabs_shown(tabs, chosen, width);
-    let widths: Vec<usize> = names.iter().map(|(name, _)| padded(name).chars().count()).collect();
+    let widths: Vec<usize> = names
+        .iter()
+        .map(|(name, _)| padded(name).chars().count())
+        .collect();
     let tops = format!(
         "{}{}{}",
         Box::TOP_LEFT,
-        widths.iter().map(|each| Box::RULE.repeat(*each)).collect::<Vec<_>>().join(Box::TOP_TEE),
+        widths
+            .iter()
+            .map(|each| Box::RULE.repeat(*each))
+            .collect::<Vec<_>>()
+            .join(Box::TOP_TEE),
         Box::TOP_RIGHT
     );
     let mut middle = Text::plain(Box::BAR);
@@ -692,7 +935,11 @@ fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
         middle.append(&padded(name), &style);
         middle.append(Box::BAR, Style::PLAIN);
     }
-    vec![Text::plain(&tops), middle, Text::plain(&top_edge(&widths, shown_chosen, width))]
+    vec![
+        Text::plain(&tops),
+        middle,
+        Text::plain(&top_edge(&widths, shown_chosen, width)),
+    ]
 }
 
 fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
@@ -723,7 +970,11 @@ fn joint(place: usize, chosen: usize, last: usize, at_right: bool) -> &'static s
         return if chosen == 0 { Box::BAR } else { Box::LEFT_TEE };
     }
     if place == last && at_right {
-        return if chosen + 1 == last { Box::BAR } else { Box::RIGHT_TEE };
+        return if chosen + 1 == last {
+            Box::BAR
+        } else {
+            Box::RIGHT_TEE
+        };
     }
     if chosen + 1 == place {
         return Box::BOTTOM_LEFT;
@@ -735,9 +986,15 @@ fn joint(place: usize, chosen: usize, last: usize, at_right: bool) -> &'static s
 }
 
 fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>, usize) {
-    let names: Vec<(String, bool)> = tabs.iter().map(|tab| (tab.shown_name(), tab.is_dim())).collect();
+    let names: Vec<(String, bool)> = tabs
+        .iter()
+        .map(|tab| (tab.shown_name(), tab.is_dim()))
+        .collect();
     let row_width = |first: usize, last: usize| {
-        let mut total = 1 + names[first..=last].iter().map(|(name, _)| padded(name).chars().count() + 1).sum::<usize>();
+        let mut total = 1 + names[first..=last]
+            .iter()
+            .map(|(name, _)| padded(name).chars().count() + 1)
+            .sum::<usize>();
         if first > 0 {
             total += padded(marks::MSG_TABS_HIDDEN_BEFORE).chars().count() + 1;
         }
@@ -780,7 +1037,9 @@ mod tests {
 
     /// A tab box of many fields, each a toggle named by its number.
     fn tall_box(fields: usize) -> TabBox {
-        let toggles = (0..fields).map(|place| Field::toggle(place, &format!("Field {place}"), false)).collect();
+        let toggles = (0..fields)
+            .map(|place| Field::toggle(place, &format!("Field {place}"), false))
+            .collect();
         let label = "Many";
         TabBox {
             label: label.to_string(),
@@ -794,11 +1053,18 @@ mod tests {
     fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
         let (fields, most_rows, wide) = (20, 5, 80);
         let tab_box = tall_box(fields);
-        let looks = Looks { cell: 0, open: &|_| false };
+        let looks = Looks {
+            cell: 0,
+            open: &|_| false,
+        };
         let mut first_row = 0;
         for field in 0..fields {
-            let window = BoxWindow { most_rows, first_row };
-            let (lines, selected, first) = box_lines(&looks, &tab_box, 0, Some(field as i64), wide, Some(window));
+            let window = BoxWindow {
+                most_rows,
+                first_row,
+            };
+            let (lines, selected, first) =
+                box_lines(&looks, &tab_box, 0, Some(field as i64), wide, Some(window));
             assert_eq!(lines.len(), BOX_FRAME_LINES + most_rows, "field {field}");
             let bottom = lines.last().expect("a bottom edge").text();
             assert!(
@@ -806,7 +1072,10 @@ mod tests {
                 "field {field}: {bottom}"
             );
             let line = selected.expect("the cursor's line");
-            assert!(lines[line].text().contains(&format!("Field {field}")), "field {field} is in sight");
+            assert!(
+                lines[line].text().contains(&format!("Field {field}")),
+                "field {field} is in sight"
+            );
             first_row = first;
         }
     }
@@ -816,7 +1085,10 @@ mod tests {
     fn a_box_with_room_is_drawn_whole() {
         let (fields, wide) = (4, 80);
         let tab_box = tall_box(fields);
-        let looks = Looks { cell: 0, open: &|_| false };
+        let looks = Looks {
+            cell: 0,
+            open: &|_| false,
+        };
         let whole = box_rows(&looks, &tab_box, wide);
         let window = BoxWindow {
             most_rows: whole + 1,
@@ -833,18 +1105,32 @@ mod tests {
         let mut column = TabColumn::new(None, vec![Field::toggle(1, label, false)]);
         column.boxed = true;
         let tab = Tab::new("LFOs", vec![column]);
-        let looks = Looks { cell: 0, open: &|_| false };
+        let looks = Looks {
+            cell: 0,
+            open: &|_| false,
+        };
         let wide = 80;
         let drawn = drawn_columns(&looks, &tab, wide, None);
-        let line = drawn[0].0.iter().find(|line| line.text().contains(label)).expect("the field's line");
-        let dimmed = |segment: &crate::text::Segment| segment.style.is_on(file_format::ChordSymbol::DIMINISHED);
+        let line = drawn[0]
+            .0
+            .iter()
+            .find(|line| line.text().contains(label))
+            .expect("the field's line");
+        let dimmed = |segment: &crate::text::Segment| {
+            segment.style.is_on(file_format::ChordSymbol::DIMINISHED)
+        };
         let segments = line.segments();
         assert!(
-            segments.iter().filter(|segment| segment.text.contains(label)).all(|segment| !dimmed(segment)),
+            segments
+                .iter()
+                .filter(|segment| segment.text.contains(label))
+                .all(|segment| !dimmed(segment)),
             "the label is not dim"
         );
         assert!(
-            segments.iter().any(|segment| segment.text.contains(Box::BAR) && dimmed(segment)),
+            segments
+                .iter()
+                .any(|segment| segment.text.contains(Box::BAR) && dimmed(segment)),
             "the box's bar is"
         );
     }

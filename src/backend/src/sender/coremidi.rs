@@ -26,7 +26,9 @@ pub enum OpenProblem {
 
 /// The process's one CoreMIDI client.
 pub fn client() -> Result<Arc<Client>, OpenProblem> {
-    Client::new(wire::LLAMATRON).map(Arc::new).map_err(OpenProblem::Client)
+    Client::new(wire::LLAMATRON)
+        .map(Arc::new)
+        .map_err(OpenProblem::Client)
 }
 
 /// Every MIDI destination's shown name, as the tracker lists the computer's ports.
@@ -63,10 +65,12 @@ impl CoreMidiOutput {
                     .any(|found| found == name || found.starts_with(name))
             })
             .ok_or_else(|| OpenProblem::NoDestination(name.to_string()))?;
-        let port = client.output_port(name).map_err(|status| OpenProblem::Port {
-            name: name.to_string(),
-            status,
-        })?;
+        let port = client
+            .output_port(name)
+            .map_err(|status| OpenProblem::Port {
+                name: name.to_string(),
+                status,
+            })?;
         Ok(CoreMidiOutput {
             client,
             name: name.to_string(),
@@ -81,7 +85,11 @@ impl CoreMidiOutput {
 
     /// Hand an event to CoreMIDI now, to be delivered at a reading of the clock, at once when that moment has passed.
     pub fn send_at(&mut self, data: &[u8], at: f64) {
-        let stamp = if at <= clock::now() { NOW } else { clock::host_ticks(at) };
+        let stamp = if at <= clock::now() {
+            NOW
+        } else {
+            clock::host_ticks(at)
+        };
         self.send_stamped(data, stamp);
     }
 
@@ -90,7 +98,10 @@ impl CoreMidiOutput {
         self.port = None;
         match self.client.output_port(&self.name) {
             Ok(port) => self.port = Some(port),
-            Err(status) => log::error!("CoreMIDI would not open a port to {} again: status {status}", self.name),
+            Err(status) => log::error!(
+                "CoreMIDI would not open a port to {} again: status {status}",
+                self.name
+            ),
         }
     }
 

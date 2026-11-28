@@ -7,7 +7,9 @@
 //! and answers the lights' questions.
 
 use crate::document::Document;
-use crate::realtime::backend::{output_port_names, BackendSender, OpenedPort, BUILT_IN, FLUIDSYNTH, MIDI};
+use crate::realtime::backend::{
+    output_port_names, BackendSender, OpenedPort, BUILT_IN, FLUIDSYNTH, MIDI,
+};
 use crate::realtime::player::Player;
 use crate::realtime::score::Score;
 use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
@@ -16,7 +18,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::schema::generated::file_format::{
+    InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{errors, messages, named};
@@ -54,12 +58,19 @@ const FORWARD: &str = llamatron_model::schema::generated::file_format::Direction
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
 /// steps as it goes.
-pub fn step_sounding(elapsed: f64, step_seconds: f64, steps: usize, direction: &str) -> Option<usize> {
+pub fn step_sounding(
+    elapsed: f64,
+    step_seconds: f64,
+    steps: usize,
+    direction: &str,
+) -> Option<usize> {
     let order = llamatron_engine::order::walk_order(steps, direction)?;
     if order.is_empty() || step_seconds <= 0.0 {
         return None;
     }
-    order.get((elapsed / step_seconds) as usize % order.len()).copied()
+    order
+        .get((elapsed / step_seconds) as usize % order.len())
+        .copied()
 }
 
 /// The tracker's side of real-time playback: the sender while open, the player while something has played, and the
@@ -108,7 +119,9 @@ impl Transport {
                 lines: vec![line],
             })
         };
-        if setlist.items(Section::INSTRUMENTS).is_empty() || !document.song().plays_in_real_time(setlist) {
+        if setlist.items(Section::INSTRUMENTS).is_empty()
+            || !document.song().plays_in_real_time(setlist)
+        {
             return Some(Refusal {
                 title: errors::ERR_NO_INSTRUMENTS_TITLE.to_string(),
                 lines: vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()],
@@ -116,7 +129,11 @@ impl Transport {
         }
         let song = document.song();
         let tracks = song.get_track_names();
-        if track.is_none() && !tracks.iter().any(|name| instrument_name(document, name).is_some()) {
+        if track.is_none()
+            && !tracks
+                .iter()
+                .any(|name| instrument_name(document, name).is_some())
+        {
             return cannot(errors::ERR_NO_TRACK_HAS_AN_INSTRUMENT.to_string());
         }
         if track.is_none() && !tracks.iter().any(|name| has_a_device(document, name)) {
@@ -131,14 +148,21 @@ impl Transport {
                     .map(|(instrument, device)| {
                         named(
                             errors::ERR_DEVICE_NOT_CONNECTED,
-                            &[(fill::INSTRUMENT, instrument.as_str().into()), (fill::DEVICE, device.as_str().into())],
+                            &[
+                                (fill::INSTRUMENT, instrument.as_str().into()),
+                                (fill::DEVICE, device.as_str().into()),
+                            ],
                         )
                     })
                     .collect(),
             });
         }
         let routes = routes(document, &[]);
-        if routes.iter().any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX)) && !crate::wav::fluidsynth_installed() {
+        if routes
+            .iter()
+            .any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
+            && !crate::wav::fluidsynth_installed()
+        {
             return cannot(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string());
         }
         let lines = crate::exporting::loop_error_lines(app);
@@ -164,7 +188,14 @@ impl Transport {
 
     /// Play clips of a scene on their own, through their tracks' instruments or those instead names, once as their scene
     /// would or again and again (forever), as a listening page's preview; whether they wait for the next bar.
-    pub fn play_clips(&mut self, document: &Document, index: usize, tracks: Vec<String>, instead: &[(String, String)], forever: bool) -> Result<bool, String> {
+    pub fn play_clips(
+        &mut self,
+        document: &Document,
+        index: usize,
+        tracks: Vec<String>,
+        instead: &[(String, String)],
+        forever: bool,
+    ) -> Result<bool, String> {
         if forever && self.is_playing() && !self.previewing {
             self.stop_all();
         }
@@ -179,7 +210,14 @@ impl Transport {
 
     /// Play clips of a scene of a document through the routes given rather than the tracks' instruments, again and again
     /// with forever, as the pattern preview plays its copy of the set; whether they wait for the next bar.
-    pub fn play_routed(&mut self, document: &Document, index: usize, tracks: Vec<String>, routes: Vec<(String, Route)>, forever: bool) -> Result<bool, String> {
+    pub fn play_routed(
+        &mut self,
+        document: &Document,
+        index: usize,
+        tracks: Vec<String>,
+        routes: Vec<(String, Route)>,
+        forever: bool,
+    ) -> Result<bool, String> {
         self.previewing = forever;
         let now = self.ready_on(document, routes)?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
@@ -191,7 +229,9 @@ impl Transport {
 
     /// Cut what a track plays now.
     pub fn stop_clip(&mut self, track: &str) {
-        let Some(sender) = self.sender.as_mut() else { return };
+        let Some(sender) = self.sender.as_mut() else {
+            return;
+        };
         let now = sender.now();
         if let Some(player) = self.player.as_mut() {
             player.stop_clip(sender, now, track);
@@ -200,7 +240,9 @@ impl Transport {
 
     /// Stop everything playing, silencing what sounded.
     pub fn stop_all(&mut self) {
-        let Some(sender) = self.sender.as_mut() else { return };
+        let Some(sender) = self.sender.as_mut() else {
+            return;
+        };
         if let Some(player) = self.player.as_mut() {
             player.stop_all(sender);
         }
@@ -220,7 +262,10 @@ impl Transport {
         devices.dedup();
         let said = named(
             messages::MSG_SILENCED,
-            &[(fill::CHANNELS, channels.len().into()), (fill::DEVICES, devices.len().into())],
+            &[
+                (fill::CHANNELS, channels.len().into()),
+                (fill::DEVICES, devices.len().into()),
+            ],
         );
         if let Some(sender) = self.sender.as_mut() {
             sender.silence(&channels);
@@ -231,7 +276,11 @@ impl Transport {
     /// Whether the sender ended by itself while something played, which only a bug does: the player and the sender are
     /// let go, so that playing again starts them afresh. True once, for the dialog that says so.
     pub fn take_ended(&mut self) -> bool {
-        let ended = self.player.is_some() && self.sender.as_ref().is_some_and(|sender| !sender.is_running());
+        let ended = self.player.is_some()
+            && self
+                .sender
+                .as_ref()
+                .is_some_and(|sender| !sender.is_running());
         if ended {
             self.sender = None;
             self.player = None;
@@ -252,7 +301,11 @@ impl Transport {
             }
             let revision = document.get_revision();
             if self.edit_settled(revision) {
-                let instead = self.following.as_ref().map(|following| following.instead.clone()).unwrap_or_default();
+                let instead = self
+                    .following
+                    .as_ref()
+                    .map(|following| following.instead.clone())
+                    .unwrap_or_default();
                 said = self.follow(document, revision, routes(document, &instead));
             }
         }
@@ -262,7 +315,9 @@ impl Transport {
 
     /// Whether the set has moved on to a revision this play has not heard, and stayed there long enough to be rendered.
     pub fn edit_settled(&mut self, revision: u64) -> bool {
-        let Some(following) = self.following.as_mut() else { return false };
+        let Some(following) = self.following.as_mut() else {
+            return false;
+        };
         if self.player.is_none() || revision == following.revision {
             return false;
         }
@@ -286,11 +341,19 @@ impl Transport {
     /// Render a document's current song again with this play's seed through the routes given, and hand the score to the
     /// player, which takes it from the moment the song's live response says, keeping each clip's place in the music; what
     /// the status line says where the edit cannot be heard. A track whose route changed hears its instrument's sound at once.
-    pub fn follow(&mut self, document: &Document, revision: u64, new_routes: Vec<(String, Route)>) -> Option<String> {
+    pub fn follow(
+        &mut self,
+        document: &Document,
+        revision: u64,
+        new_routes: Vec<(String, Route)>,
+    ) -> Option<String> {
         let following = self.following.as_mut()?;
         following.revision = revision;
         following.seen = revision;
-        if new_routes.iter().any(|(_, route)| !self.ports.iter().any(|port| port.name == route.port)) {
+        if new_routes
+            .iter()
+            .any(|(_, route)| !self.ports.iter().any(|port| port.name == route.port))
+        {
             return Some(messages::MSG_LIVE_EDIT_NEEDS_A_DEVICE.to_string());
         }
         let song = document.song();
@@ -298,7 +361,10 @@ impl Transport {
             Ok(score) => score,
             Err(problem) => {
                 let problem = format!("{problem:?}");
-                return Some(named(messages::MSG_LIVE_EDIT_NOT_HEARD, &[(fill::PROBLEM, problem.as_str().into())]));
+                return Some(named(
+                    messages::MSG_LIVE_EDIT_NOT_HEARD,
+                    &[(fill::PROBLEM, problem.as_str().into())],
+                ));
             }
         };
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
@@ -356,19 +422,23 @@ impl Transport {
     }
 
     pub fn is_playing(&self) -> bool {
-        self.asking(|player, now| player.is_playing(now)).unwrap_or(false)
+        self.asking(|player, now| player.is_playing(now))
+            .unwrap_or(false)
     }
 
     pub fn playing_scenes(&self) -> Vec<usize> {
-        self.asking(|player, now| player.playing_scenes(now)).unwrap_or_default()
+        self.asking(|player, now| player.playing_scenes(now))
+            .unwrap_or_default()
     }
 
     pub fn is_clip_playing(&self, index: usize, track: &str) -> bool {
-        self.asking(|player, now| player.is_clip_playing(now, index, track)).unwrap_or(false)
+        self.asking(|player, now| player.is_clip_playing(now, index, track))
+            .unwrap_or(false)
     }
 
     pub fn is_track_sounding(&self, track: &str) -> bool {
-        self.asking(|player, now| player.is_track_sounding(now, track)).unwrap_or(false)
+        self.asking(|player, now| player.is_track_sounding(now, track))
+            .unwrap_or(false)
     }
 
     /// Where every draw stands in what plays now, for the Draws page's lights, or None while nothing plays.
@@ -377,11 +447,13 @@ impl Transport {
     }
 
     pub fn scene_elapsed(&self, index: usize) -> Option<f64> {
-        self.asking(|player, now| player.scene_elapsed(now, index)).flatten()
+        self.asking(|player, now| player.scene_elapsed(now, index))
+            .flatten()
     }
 
     pub fn clip_elapsed(&self, index: usize, track: &str) -> Option<f64> {
-        self.asking(|player, now| player.clip_elapsed(now, index, track)).flatten()
+        self.asking(|player, now| player.clip_elapsed(now, index, track))
+            .flatten()
     }
 
     /// The step of a pattern that sounds now, for the pattern editor's read head: the step of the first playing clip that
@@ -396,16 +468,26 @@ impl Transport {
         let held = setlist.get_pattern(pattern)?;
         let whole_notes_a_step = setlist.get_pattern_step_size(held).to_float();
         for index in self.playing_scenes() {
-            let Some(scene) = song.scenes().get(index) else { continue };
+            let Some(scene) = song.scenes().get(index) else {
+                continue;
+            };
             for track in song.get_track_names() {
-                let Some(clip) = scene.get_clip_slot(track) else { continue };
+                let Some(clip) = scene.get_clip_slot(track) else {
+                    continue;
+                };
                 if clip.get_pattern_name() != pattern || !self.is_clip_playing(index, track) {
                     continue;
                 }
-                let Some(elapsed) = self.clip_elapsed(index, track) else { continue };
+                let Some(elapsed) = self.clip_elapsed(index, track) else {
+                    continue;
+                };
                 let tempo = llamatron_engine::realizer::tempo_in(scene, song).to_float();
-                let step_seconds = whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
-                let direction = clip.get_direction().or_else(|| held.get_direction()).unwrap_or_else(|| FORWARD.to_string());
+                let step_seconds =
+                    whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
+                let direction = clip
+                    .get_direction()
+                    .or_else(|| held.get_direction())
+                    .unwrap_or_else(|| FORWARD.to_string());
                 return step_sounding(elapsed, step_seconds, held.get_steps() as usize, &direction);
             }
         }
@@ -413,11 +495,13 @@ impl Transport {
     }
 
     pub fn repeats_left(&self, index: usize, track: &str) -> Option<i64> {
-        self.asking(|player, now| player.repeats_left(now, index, track)).flatten()
+        self.asking(|player, now| player.repeats_left(now, index, track))
+            .flatten()
     }
 
     pub fn song_position(&self) -> Option<f64> {
-        self.asking(|player, now| player.song_position(now)).flatten()
+        self.asking(|player, now| player.song_position(now))
+            .flatten()
     }
 
     /// Where the song is and how long it is while it plays, such as ▶ 0:22 / 3:00, or None while it doesn't.
@@ -427,10 +511,14 @@ impl Transport {
         let total = crate::page::clock(self.song_seconds());
         let shown = named(
             llamatron_strings::marks::MSG_PLAYING_CLOCK,
-            &[(fill::AT, at.as_str().into()), (fill::TOTAL, total.as_str().into())],
+            &[
+                (fill::AT, at.as_str().into()),
+                (fill::TOTAL, total.as_str().into()),
+            ],
         );
         // The synths' load follows the clock, and the dropouts once there are any.
-        let Some((busy, dropouts)) = self.sender.as_ref().and_then(BackendSender::synth_load) else {
+        let Some((busy, dropouts)) = self.sender.as_ref().and_then(BackendSender::synth_load)
+        else {
             return Some(shown);
         };
         let percent = (busy * PERCENT).round() as i64;
@@ -454,7 +542,11 @@ impl Transport {
     /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
     /// still sounds, by its track's place in the song, and the beat, at the playing scene's tempo; silence, and no time,
     /// while nothing plays.
-    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, crate::visualizers::Hearing) {
+    pub fn heard(
+        &self,
+        document: &Document,
+        since: Option<f64>,
+    ) -> (Option<f64>, crate::visualizers::Hearing) {
         use crate::visualizers::{HeardNote, Hearing, REFERENCE_SECONDS_PER_BEAT};
         let (Some(sender), Some(player)) = (self.sender.as_ref(), self.player.as_ref()) else {
             return (None, Hearing::silence());
@@ -464,20 +556,25 @@ impl Transport {
             return (Some(now), Hearing::silence());
         }
         let song = document.song();
-        let names: Vec<String> = song.get_track_names().into_iter().map(str::to_string).collect();
+        let names: Vec<String> = song
+            .get_track_names()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
         let mut notes = Vec::new();
         for (track, started, held) in player.heard(now, since.unwrap_or(now)) {
             let Some(place) = names.iter().position(|name| *name == track) else {
                 continue;
             };
             let drum = song.get_track(&track).is_some_and(|found| found.is_drum());
-            let heard = |note: &crate::realtime::clip_notes::HeardClipNote, started: bool| HeardNote {
-                track: place,
-                pitch: note.number,
-                velocity: note.velocity,
-                started,
-                drum,
-            };
+            let heard =
+                |note: &crate::realtime::clip_notes::HeardClipNote, started: bool| HeardNote {
+                    track: place,
+                    pitch: note.number,
+                    velocity: note.velocity,
+                    started,
+                    drum,
+                };
             notes.extend(started.iter().map(|note| heard(note, true)));
             notes.extend(held.iter().map(|note| heard(note, false)));
         }
@@ -486,7 +583,9 @@ impl Transport {
             .playing_scenes(now)
             .first()
             .and_then(|scene| song.scenes().get(*scene))
-            .map(|scene| seconds_per_minute / llamatron_engine::realizer::tempo_in(scene, song).to_float())
+            .map(|scene| {
+                seconds_per_minute / llamatron_engine::realizer::tempo_in(scene, song).to_float()
+            })
             .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
             .unwrap_or(REFERENCE_SECONDS_PER_BEAT);
         let beats = player.song_position(now).unwrap_or(0.0) / seconds_per_beat;
@@ -503,7 +602,9 @@ impl Transport {
 
     /// How long the song playing lasts, in seconds.
     pub fn song_seconds(&self) -> Option<f64> {
-        self.player.as_ref().map(|player| player.get_score().song_seconds())
+        self.player
+            .as_ref()
+            .map(|player| player.get_score().song_seconds())
     }
 
     /// An answer the player gives on the sender's clock, or None while nothing has played.
@@ -525,7 +626,11 @@ impl Transport {
 
     /// A score of a document's current song through the routes given, with the sender open on their ports and the player
     /// holding it; the sender's clock now.
-    fn ready_on(&mut self, document: &Document, routes: Vec<(String, Route)>) -> Result<f64, String> {
+    fn ready_on(
+        &mut self,
+        document: &Document,
+        routes: Vec<(String, Route)>,
+    ) -> Result<f64, String> {
         let playing = self.is_playing();
         if !playing || self.seed.is_none() {
             self.seed = Some(PythonRandom::unseeded().randrange(0, SEED_RANGE, 1) as i64);
@@ -537,7 +642,12 @@ impl Transport {
             }
         }
         ports.sort_by(|a, b| a.name.cmp(&b.name));
-        if self.sender.as_ref().is_none_or(|sender| !sender.is_running()) || ports.iter().any(|port| !self.ports.contains(port)) {
+        if self
+            .sender
+            .as_ref()
+            .is_none_or(|sender| !sender.is_running())
+            || ports.iter().any(|port| !self.ports.contains(port))
+        {
             if let Some(mut sender) = self.sender.take() {
                 sender.close();
             }
@@ -553,7 +663,8 @@ impl Transport {
         }
         let setlist = document.get_setlist();
         let song = document.song();
-        let score = Score::new(setlist, song, &routes, self.seed).map_err(|problem| format!("{problem:?}"))?;
+        let score = Score::new(setlist, song, &routes, self.seed)
+            .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
         let now = sender.now();
@@ -610,8 +721,17 @@ pub fn fluidsynth_port() -> String {
 
 /// The instrument a track of the current song plays through, by name, where the set has it.
 fn instrument_name(document: &Document, track: &str) -> Option<String> {
-    let name = document.song().get_track(track)?.get_written(TrackSetting::INSTRUMENT)?.as_str()?.to_string();
-    matches!(document.get_setlist().get_item(Section::INSTRUMENTS, &name), Some(Item::Instrument(_))).then_some(name)
+    let name = document
+        .song()
+        .get_track(track)?
+        .get_written(TrackSetting::INSTRUMENT)?
+        .as_str()?
+        .to_string();
+    matches!(
+        document.get_setlist().get_item(Section::INSTRUMENTS, &name),
+        Some(Item::Instrument(_))
+    )
+    .then_some(name)
 }
 
 /// An instrument of the set by name.
@@ -632,7 +752,10 @@ pub fn device_of(instrument: &Instrument) -> Option<String> {
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
-    instrument.get_written(InstrumentSetting::KIND).and_then(Data::as_str) == Some(BUILT_IN_KIND)
+    instrument
+        .get_written(InstrumentSetting::KIND)
+        .and_then(Data::as_str)
+        == Some(BUILT_IN_KIND)
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.
@@ -647,7 +770,9 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
     for (name, item) in document.get_setlist().items(Section::INSTRUMENTS) {
-        let Item::Instrument(instrument) = item else { continue };
+        let Item::Instrument(instrument) = item else {
+            continue;
+        };
         if let Some(device) = device_of(instrument) {
             if device != FLUIDSYNTH_DEVICE && !connected.contains(&device) {
                 missing.push((name.clone(), device));
@@ -666,11 +791,16 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
     let mut built_in: Vec<(String, String)> = Vec::new();
     for track in song.get_track_names() {
-        let chosen = instead.iter().find(|(name, _)| name == track).map(|(_, instrument)| instrument.clone());
+        let chosen = instead
+            .iter()
+            .find(|(name, _)| name == track)
+            .map(|(_, instrument)| instrument.clone());
         let Some(name) = chosen.or_else(|| instrument_name(document, track)) else {
             continue;
         };
-        let Some(held) = instrument(document, &name) else { continue };
+        let Some(held) = instrument(document, &name) else {
+            continue;
+        };
         if is_built_in(held) {
             built_in.push((track.to_string(), name));
         } else if device_of(held).is_some() {
@@ -679,13 +809,16 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     }
     let is_drum = |track: &str| song.get_track(track).is_some_and(|held| held.is_drum());
     let is_muted = |track: &str| {
-        song.get_track(track)
-            .is_some_and(|held| matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true))))
+        song.get_track(track).is_some_and(|held| {
+            matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true)))
+        })
     };
     let mut melodic = 0;
     let mut channels: Vec<(String, i64)> = Vec::new();
     for (track, held) in &midi {
-        if device_of(held).as_deref() == Some(FLUIDSYNTH_DEVICE) && (is_drum(track) || !is_muted(track)) {
+        if device_of(held).as_deref() == Some(FLUIDSYNTH_DEVICE)
+            && (is_drum(track) || !is_muted(track))
+        {
             let channel = if is_drum(track) {
                 DRUM_CHANNEL
             } else {
@@ -721,8 +854,15 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
                 },
             ));
         } else if let Some((_, channel)) = channels.iter().find(|(name, _)| name == track) {
-            let sound = held.get_written(InstrumentSetting::GM_SOUND).and_then(Data::as_whole).map(|sound| sound as i64);
-            let program = if is_drum(track) { None } else { sound.map(|sound| sound - MIN_GM_SOUND) };
+            let sound = held
+                .get_written(InstrumentSetting::GM_SOUND)
+                .and_then(Data::as_whole)
+                .map(|sound| sound as i64);
+            let program = if is_drum(track) {
+                None
+            } else {
+                sound.map(|sound| sound - MIN_GM_SOUND)
+            };
             routes.push((
                 track.clone(),
                 Route {
@@ -739,10 +879,13 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     }
     let mut numbers: Vec<String> = Vec::new();
     for (track, name) in built_in {
-        let number = numbers.iter().position(|held| *held == name).unwrap_or_else(|| {
-            numbers.push(name.clone());
-            numbers.len() - 1
-        });
+        let number = numbers
+            .iter()
+            .position(|held| *held == name)
+            .unwrap_or_else(|| {
+                numbers.push(name.clone());
+                numbers.len() - 1
+            });
         routes.push((track, built_in_route(&name, number)));
     }
     routes
@@ -768,10 +911,21 @@ fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64)
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };
-        let Some(held) = instrument(document, name) else { continue };
+        let Some(held) = instrument(document, name) else {
+            continue;
+        };
         let key = (route.port.clone(), route.channel);
-        if !found.iter().any(|(held_key, _): &((String, i64), Data)| *held_key == key) {
-            found.push((key, crate::sound_spec::synth_spec(&crate::instrument_sound::Sound::of(held), drums_from)));
+        if !found
+            .iter()
+            .any(|(held_key, _): &((String, i64), Data)| *held_key == key)
+        {
+            found.push((
+                key,
+                crate::sound_spec::synth_spec(
+                    &crate::instrument_sound::Sound::of(held),
+                    drums_from,
+                ),
+            ));
         }
     }
     found
@@ -782,8 +936,12 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
     let connected = output_port_names();
     let mut pairs: Vec<(String, i64)> = Vec::new();
     for (_, item) in document.get_setlist().items(Section::INSTRUMENTS) {
-        let Item::Instrument(instrument) = item else { continue };
-        let Some(device) = device_of(instrument) else { continue };
+        let Item::Instrument(instrument) = item else {
+            continue;
+        };
+        let Some(device) = device_of(instrument) else {
+            continue;
+        };
         if device == FLUIDSYNTH_DEVICE || !connected.contains(&device) {
             continue;
         }
@@ -807,17 +965,26 @@ fn scene_names(song: &Song) -> Vec<Option<String>> {
 
 /// The song's tracks' names, in order.
 fn track_names(song: &Song) -> Vec<String> {
-    song.get_track_names().into_iter().map(str::to_string).collect()
+    song.get_track_names()
+        .into_iter()
+        .map(str::to_string)
+        .collect()
 }
 
 /// Where a scene that played at a place is after an edit: the same place while the song has as many scenes, else the
 /// place of the scene of its name, or None where it has gone.
-fn scene_after_edit(old: usize, old_scenes: &[Option<String>], new_scenes: &[Option<String>]) -> Option<usize> {
+fn scene_after_edit(
+    old: usize,
+    old_scenes: &[Option<String>],
+    new_scenes: &[Option<String>],
+) -> Option<usize> {
     if new_scenes.len() == old_scenes.len() {
         return Some(old);
     }
     let name = old_scenes.get(old)?.as_ref()?;
-    new_scenes.iter().position(|found| found.as_ref() == Some(name))
+    new_scenes
+        .iter()
+        .position(|found| found.as_ref() == Some(name))
 }
 
 /// What a track that played is named after an edit: its own name while a track has it, else the name of the track in its
@@ -838,8 +1005,12 @@ fn track_after_edit(old: &str, old_tracks: &[String], new_tracks: &[String]) -> 
 fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f64) -> Vec<Playing> {
     let mut changes = Vec::new();
     for (track, route) in new {
-        let Some(program) = route.program else { continue };
-        let unchanged = old.iter().any(|(name, held)| name == track && held == route);
+        let Some(program) = route.program else {
+            continue;
+        };
+        let unchanged = old
+            .iter()
+            .any(|(name, held)| name == track && held == route);
         if unchanged {
             continue;
         }
@@ -874,10 +1045,19 @@ mod tests {
         let halves = 2.0;
         let a_step_in = |place: f64| place * step_seconds + step_seconds / halves;
         let (third, sixth, first_backward) = (2, 5, 3);
-        assert_eq!(step_sounding(a_step_in(third as f64), step_seconds, steps, FORWARD), Some(third));
-        assert_eq!(step_sounding(a_step_in(sixth as f64), step_seconds, steps, FORWARD), Some(1));
+        assert_eq!(
+            step_sounding(a_step_in(third as f64), step_seconds, steps, FORWARD),
+            Some(third)
+        );
+        assert_eq!(
+            step_sounding(a_step_in(sixth as f64), step_seconds, steps, FORWARD),
+            Some(1)
+        );
         let backward = llamatron_model::schema::generated::file_format::Direction::REVERSE_B;
-        assert_eq!(step_sounding(a_step_in(0.0), step_seconds, steps, backward), Some(first_backward));
+        assert_eq!(
+            step_sounding(a_step_in(0.0), step_seconds, steps, backward),
+            Some(first_backward)
+        );
         assert_eq!(
             step_sounding(
                 a_step_in(0.0),

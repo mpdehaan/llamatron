@@ -44,7 +44,11 @@ pub struct Launch {
 impl Launch {
     /// Whether the tracker plays the song by itself.
     pub fn plays(&self) -> bool {
-        (self.autoplay || self.quit_when_finished || self.visualizer.is_some() || self.for_recording) && !self.interactive
+        (self.autoplay
+            || self.quit_when_finished
+            || self.visualizer.is_some()
+            || self.for_recording)
+            && !self.interactive
     }
 
     /// Whether the tracker opens on Arrange rather than the main screen.
@@ -101,7 +105,11 @@ impl Running {
     /// A launch beginning now: on its opening title when it records, else running.
     pub fn new(launch: Launch) -> Running {
         let now = Instant::now();
-        let phase = if launch.for_recording { Phase::Opening(now) } else { Phase::Running };
+        let phase = if launch.for_recording {
+            Phase::Opening(now)
+        } else {
+            Phase::Running
+        };
         Running {
             launch,
             began: now,
@@ -127,7 +135,11 @@ impl Running {
         match self.phase {
             Phase::Opening(since) if now.duration_since(since) < splash => title(since),
             Phase::Opening(_) => {
-                self.phase = if self.launch.plays() { Phase::LeadIn(now) } else { Phase::Running };
+                self.phase = if self.launch.plays() {
+                    Phase::LeadIn(now)
+                } else {
+                    Phase::Running
+                };
                 Tick::Start
             }
             Phase::LeadIn(since) if now.duration_since(since) < LEAD_IN => Tick::Tracker,
@@ -187,10 +199,22 @@ mod tests {
         };
         let mut running = Running::new(launch);
         running.lead_out = Duration::ZERO;
-        assert_eq!(running.tick(false, true), Tick::Tracker, "nothing has played yet");
+        assert_eq!(
+            running.tick(false, true),
+            Tick::Tracker,
+            "nothing has played yet"
+        );
         assert_eq!(running.tick(true, true), Tick::Tracker, "the song plays");
-        assert_eq!(running.tick(false, true), Tick::Tracker, "the song has stopped and rings out");
-        assert_eq!(running.tick(false, true), Tick::Quit, "its lead-out has passed");
+        assert_eq!(
+            running.tick(false, true),
+            Tick::Tracker,
+            "the song has stopped and rings out"
+        );
+        assert_eq!(
+            running.tick(false, true),
+            Tick::Quit,
+            "its lead-out has passed"
+        );
     }
 
     /// What each way of starting does: a recording opens on the title and plays; an interactive recording opens Arrange
@@ -201,7 +225,10 @@ mod tests {
             for_recording: true,
             ..Launch::default()
         };
-        assert!(matches!(Running::new(recording.clone()).tick(false, false), Tick::Title { .. }));
+        assert!(matches!(
+            Running::new(recording.clone()).tick(false, false),
+            Tick::Title { .. }
+        ));
         let interactive = Launch {
             for_recording: true,
             interactive: true,
@@ -222,7 +249,11 @@ mod tests {
             (visual, true, true),
             (details, false, true),
         ] {
-            assert_eq!((launch.plays(), launch.opens_arrange()), (plays, opens_arrange), "{launch:?}");
+            assert_eq!(
+                (launch.plays(), launch.opens_arrange()),
+                (plays, opens_arrange),
+                "{launch:?}"
+            );
         }
     }
 }

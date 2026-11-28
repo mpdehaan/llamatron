@@ -36,12 +36,18 @@ fn cow_saying(text: &str) -> Vec<String> {
     let mut lines = vec![
         named(
             about::MSG_COW_BUBBLE_TOP,
-            &[(fill::RULE, BUBBLE_TOP_CHARACTER.repeat(rule_width).as_str().into())],
+            &[(
+                fill::RULE,
+                BUBBLE_TOP_CHARACTER.repeat(rule_width).as_str().into(),
+            )],
         ),
         named(about::MSG_COW_BUBBLE_TEXT, &[(fill::TEXT, text.into())]),
         named(
             about::MSG_COW_BUBBLE_BOTTOM,
-            &[(fill::RULE, BUBBLE_BOTTOM_CHARACTER.repeat(rule_width).as_str().into())],
+            &[(
+                fill::RULE,
+                BUBBLE_BOTTOM_CHARACTER.repeat(rule_width).as_str().into(),
+            )],
         ),
     ];
     lines.extend(about::MSG_COW.iter().map(|line| line.to_string()));
@@ -67,13 +73,19 @@ pub struct AboutDialog {
 impl AboutDialog {
     /// The dialog with a quote chosen now.
     pub fn new() -> AboutDialog {
-        AboutDialog { quote: random_quote() }
+        AboutDialog {
+            quote: random_quote(),
+        }
     }
 
     /// The dialog's lines at a width: the cow, the version straight under it, the links, the quote set off by blank lines
     /// where it is short, and the licence.
     fn lines(&self, width: usize) -> Vec<Text> {
-        let quote: Vec<String> = wrapped(&self.quote, width).iter().take(QUOTE_LINES).map(Text::text).collect();
+        let quote: Vec<String> = wrapped(&self.quote, width)
+            .iter()
+            .take(QUOTE_LINES)
+            .map(Text::text)
+            .collect();
         // The dialog is exactly 24 lines with a one-line quote, so the blank line below the quote gives way when the quote
         // wraps onto two lines, and the one above when it wraps onto three.
         let mut words = cow_saying(PROGRAM_NAME);
@@ -88,7 +100,10 @@ impl AboutDialog {
         ));
         words.push(about::MSG_ABOUT_WEB.to_string());
         words.push(about::MSG_ABOUT_BLOG.to_string());
-        words.push(named(about::MSG_ABOUT_MORE, &[(fill::SITE, about::MSG_SITE.into())]));
+        words.push(named(
+            about::MSG_ABOUT_MORE,
+            &[(fill::SITE, about::MSG_SITE.into())],
+        ));
         if quote.len() <= SHORT_QUOTE_LINES {
             words.push(String::new());
         }
@@ -98,8 +113,14 @@ impl AboutDialog {
             words.push(String::new());
         }
         words.push(about::MSG_ABOUT_LICENSE.to_string());
-        let year = crate::version::BUILD_DATE.split('-').next().unwrap_or_default();
-        words.push(named(about::MSG_ABOUT_COPYRIGHT, &[(fill::YEAR, year.into())]));
+        let year = crate::version::BUILD_DATE
+            .split('-')
+            .next()
+            .unwrap_or_default();
+        words.push(named(
+            about::MSG_ABOUT_COPYRIGHT,
+            &[(fill::YEAR, year.into())],
+        ));
         words.iter().map(|line| Text::plain(line)).collect()
     }
 }
@@ -135,7 +156,13 @@ impl Page for AboutDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        dialog_box(about::MSG_ABOUT_TITLE, false, &|inner| self.lines(inner), &keys, width)
+        dialog_box(
+            about::MSG_ABOUT_TITLE,
+            false,
+            &|inner| self.lines(inner),
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

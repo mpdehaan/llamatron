@@ -103,14 +103,20 @@ struct Bytes<'b> {
 
 impl Bytes<'_> {
     fn byte(&mut self) -> Result<u8, NotMidi> {
-        let byte = *self.data.get(self.place).ok_or_else(|| NotMidi("the file ends early".to_string()))?;
+        let byte = *self
+            .data
+            .get(self.place)
+            .ok_or_else(|| NotMidi("the file ends early".to_string()))?;
         self.place += 1;
         Ok(byte)
     }
 
     fn take(&mut self, count: usize) -> Result<&[u8], NotMidi> {
         let end = self.place + count;
-        let taken = self.data.get(self.place..end).ok_or_else(|| NotMidi("the file ends early".to_string()))?;
+        let taken = self
+            .data
+            .get(self.place..end)
+            .ok_or_else(|| NotMidi("the file ends early".to_string()))?;
         self.place = end;
         Ok(taken)
     }
@@ -135,8 +141,13 @@ impl Bytes<'_> {
 }
 
 fn key_name(sharps: i8, minor: u8) -> String {
-    let majors = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
-    let minors = ["Abm", "Ebm", "Bbm", "Fm", "Cm", "Gm", "Dm", "Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m", "A#m"];
+    let majors = [
+        "Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#",
+    ];
+    let minors = [
+        "Abm", "Ebm", "Bbm", "Fm", "Cm", "Gm", "Dm", "Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m",
+        "A#m",
+    ];
     let place = (sharps.clamp(-midi::MOST_SHARPS, midi::MOST_SHARPS) + midi::MOST_SHARPS) as usize;
     if minor == midi::MINOR_KEY {
         minors[place].to_string()
@@ -154,7 +165,8 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
         let delta = bytes.variable()?;
         let mut status = bytes.byte()?;
         if status < midi::STATUS_BIT {
-            status = running.ok_or_else(|| NotMidi("running status with no status before".to_string()))?;
+            status = running
+                .ok_or_else(|| NotMidi("running status with no status before".to_string()))?;
             bytes.place -= 1;
         }
         let clip = |byte: u8| (byte.min(midi::DATA_TOP)) as i64;
@@ -165,13 +177,20 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
                 let payload = bytes.take(length)?.to_vec();
                 running = None;
                 match kind {
-                    midi::TRACK_NAME => Message::TrackName(payload.iter().map(|byte| *byte as char).collect()),
+                    midi::TRACK_NAME => {
+                        Message::TrackName(payload.iter().map(|byte| *byte as char).collect())
+                    }
                     midi::SET_TEMPO if payload.len() >= midi::SET_TEMPO_LENGTH as usize => {
-                        let [high, middle, low] = [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
+                        let [high, middle, low] =
+                            [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
                         Message::Tempo(u32::from_be_bytes([0, high, middle, low]) as i64)
                     }
-                    midi::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => Message::TimeSignature(payload[0] as i64, 1i64 << payload[1]),
-                    midi::KEY_SIGNATURE if payload.len() >= midi::KEY_SIGNATURE_LENGTH => Message::Key(key_name(payload[0] as i8, payload[1])),
+                    midi::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
+                        Message::TimeSignature(payload[0] as i64, 1i64 << payload[1])
+                    }
+                    midi::KEY_SIGNATURE if payload.len() >= midi::KEY_SIGNATURE_LENGTH => {
+                        Message::Key(key_name(payload[0] as i8, payload[1]))
+                    }
                     _ => Message::Other,
                 }
             }
@@ -229,7 +248,10 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
 /// nothing there.
 fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T) -> Vec<Change<T>> {
     changes.sort_by_key(|change| change.time);
-    if changes.first().is_none_or(|change| change.time != Rational::ZERO) {
+    if changes
+        .first()
+        .is_none_or(|change| change.time != Rational::ZERO)
+    {
         changes.insert(
             0,
             Change {
@@ -286,9 +308,17 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
             tick += delta;
             let time = whole_notes(tick);
             match message {
-                Message::TrackName(text) if track_name.is_none() => track_name = Some(text.trim_matches(|character| " \t:".contains(character)).to_string()),
+                Message::TrackName(text) if track_name.is_none() => {
+                    track_name = Some(
+                        text.trim_matches(|character| " \t:".contains(character))
+                            .to_string(),
+                    )
+                }
                 Message::Tempo(tempo) => tempos.push(Change { time, value: tempo }),
-                Message::TimeSignature(beats, unit) => time_signatures.push(Change { time, value: (beats, unit) }),
+                Message::TimeSignature(beats, unit) => time_signatures.push(Change {
+                    time,
+                    value: (beats, unit),
+                }),
                 Message::Key(key) => keys.push(Change { time, value: key }),
                 Message::LeftOut => left_out += 1,
                 Message::Program(channel, program) => {
@@ -299,16 +329,35 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                         programs_in_file.push((channel, program));
                     }
                 }
-                Message::Control(channel, number, value) => match controls_by_channel.iter_mut().find(|(found, _)| *found == channel) {
-                    Some((_, controls)) => controls.push(HeardControl { time, number, value }),
-                    None => controls_by_channel.push((channel, vec![HeardControl { time, number, value }])),
+                Message::Control(channel, number, value) => match controls_by_channel
+                    .iter_mut()
+                    .find(|(found, _)| *found == channel)
+                {
+                    Some((_, controls)) => controls.push(HeardControl {
+                        time,
+                        number,
+                        value,
+                    }),
+                    None => controls_by_channel.push((
+                        channel,
+                        vec![HeardControl {
+                            time,
+                            number,
+                            value,
+                        }],
+                    )),
                 },
-                Message::NoteOn(channel, note, velocity) if velocity > 0 => match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
-                    Some((_, starts)) => starts.push((time, velocity)),
-                    None => held.push(((channel, note), vec![(time, velocity)])),
-                },
+                Message::NoteOn(channel, note, velocity) if velocity > 0 => {
+                    match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
+                        Some((_, starts)) => starts.push((time, velocity)),
+                        None => held.push(((channel, note), vec![(time, velocity)])),
+                    }
+                }
                 Message::NoteOn(channel, note, _) | Message::NoteOff(channel, note) => {
-                    let Some((_, starts)) = held.iter_mut().find(|(key, starts)| *key == (channel, note) && !starts.is_empty()) else {
+                    let Some((_, starts)) = held
+                        .iter_mut()
+                        .find(|(key, starts)| *key == (channel, note) && !starts.is_empty())
+                    else {
                         continue;
                     };
                     let (start, velocity) = starts.remove(0);
@@ -319,7 +368,10 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                             pitch: note,
                             velocity,
                         };
-                        match notes_by_channel.iter_mut().find(|(found, _)| *found == channel) {
+                        match notes_by_channel
+                            .iter_mut()
+                            .find(|(found, _)| *found == channel)
+                        {
                             Some((_, notes)) => notes.push(note),
                             None => notes_by_channel.push((channel, vec![note])),
                         }
@@ -339,7 +391,10 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                         pitch: *pitch,
                         velocity: *velocity,
                     };
-                    match notes_by_channel.iter_mut().find(|(found, _)| found == channel) {
+                    match notes_by_channel
+                        .iter_mut()
+                        .find(|(found, _)| found == channel)
+                    {
                         Some((_, notes)) => notes.push(note),
                         None => notes_by_channel.push((*channel, vec![note])),
                     }
@@ -354,7 +409,9 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         if notes_by_channel.is_empty() {
             continue;
         }
-        let name = track_name.filter(|name| !name.is_empty()).unwrap_or_else(|| format!("track {numbered}"));
+        let name = track_name
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| format!("track {numbered}"));
         numbered += 1;
         notes_by_channel.sort_by_key(|(channel, _)| *channel);
         for (channel, mut notes) in notes_by_channel {
@@ -364,7 +421,10 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                 .find(|(found, _)| *found == channel)
                 .map(|(_, controls)| controls.clone())
                 .unwrap_or_default();
-            let program = programs.iter().find(|(found, _)| *found == channel).map(|(_, program)| *program);
+            let program = programs
+                .iter()
+                .find(|(found, _)| *found == channel)
+                .map(|(_, program)| *program);
             parts.push(MidiPart {
                 name: name.clone(),
                 channel,
@@ -376,7 +436,10 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     }
     for part in &mut parts {
         if part.program.is_none() {
-            part.program = programs_in_file.iter().find(|(found, _)| *found == part.channel).map(|(_, program)| *program);
+            part.program = programs_in_file
+                .iter()
+                .find(|(found, _)| *found == part.channel)
+                .map(|(_, program)| *program);
         }
     }
     keys.sort_by_key(|change: &Change<String>| change.time);

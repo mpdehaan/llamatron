@@ -33,7 +33,11 @@ pub struct Document {
 impl Document {
     /// A set held, saved at a path if it has one; its first song current.
     pub fn new(setlist: Setlist, path: Option<PathBuf>) -> Document {
-        let current = setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default();
+        let current = setlist
+            .song_names()
+            .first()
+            .map(|name| name.to_string())
+            .unwrap_or_default();
         let clean = setlist.to_data();
         let saved = path.as_ref().map(|_| without_version(&clean));
         let history = History::new(Snapshot {
@@ -56,7 +60,10 @@ impl Document {
     /// A new set, as the tracker opens on when no file is named, saved nowhere yet: a song of a main track and a drum
     /// track, each playing the instrument given (`new_set.rs`).
     pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Document, String> {
-        Ok(Document::new(crate::new_set::new_set(main_instrument, drum_instrument)?, None))
+        Ok(Document::new(
+            crate::new_set::new_set(main_instrument, drum_instrument)?,
+            None,
+        ))
     }
 
     /// The text saving writes: the set with the program's version.
@@ -77,10 +84,19 @@ impl Document {
     /// Write the set to a file, making any folders it needs; a protected set's own file is never written over.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
         if self.file_is_protected(Some(path)) {
-            let words = [(llamatron_names::fill::PATH, path.display().to_string().as_str().into())];
-            return Err(llamatron_strings::named(llamatron_strings::errors::ERR_FILE_PROTECTED, &words));
+            let words = [(
+                llamatron_names::fill::PATH,
+                path.display().to_string().as_str().into(),
+            )];
+            return Err(llamatron_strings::named(
+                llamatron_strings::errors::ERR_FILE_PROTECTED,
+                &words,
+            ));
         }
-        if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
+        if let Some(folder) = path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+        {
             std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
         }
         std::fs::write(path, self.file_text()).map_err(|error| error.to_string())?;
@@ -103,13 +119,19 @@ impl Document {
     /// Whether the set is protected, as the demos are.
     fn is_protected(&self) -> bool {
         use llamatron_model::schema::generated::file_format::SetlistSetting;
-        matches!(self.setlist.get_written(SetlistSetting::PROTECTED), Some(Data::Bool(true)))
+        matches!(
+            self.setlist.get_written(SetlistSetting::PROTECTED),
+            Some(Data::Bool(true))
+        )
     }
 
     /// Whether saving to a path, or where the set came from, would write over a protected set's own file.
     pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
         let path = path.or(self.path.as_deref());
-        self.is_protected() && path.is_some() && path == self.path.as_deref() && path.is_some_and(Path::exists)
+        self.is_protected()
+            && path.is_some()
+            && path == self.path.as_deref()
+            && path.is_some_and(Path::exists)
     }
 
     /// What the set's file holds now, the version aside, or None with no file or one that can't be read.
@@ -123,7 +145,9 @@ impl Document {
     /// Whether the set's file already holds exactly what saving would write, in order, so that saving would change nothing;
     /// a set whose file holds it has nothing unsaved.
     pub fn file_holds_this_set(&mut self) -> bool {
-        let holds = self.file_now().is_some_and(|held| held == without_version(&self.setlist.to_data()));
+        let holds = self
+            .file_now()
+            .is_some_and(|held| held == without_version(&self.setlist.to_data()));
         if holds {
             self.dirty = false;
         }
@@ -133,7 +157,9 @@ impl Document {
     /// Whether something else has changed the set's file since it was opened or saved here; a file that can no longer be
     /// read counts as changed, so that saving asks before writing over it.
     pub fn file_changed_elsewhere(&self) -> bool {
-        let Some(path) = self.path.as_ref() else { return false };
+        let Some(path) = self.path.as_ref() else {
+            return false;
+        };
         if !path.exists() {
             return false;
         }
@@ -170,7 +196,9 @@ impl Document {
     }
 
     pub fn song(&self) -> &Song {
-        self.setlist.get_song(&self.current).expect("the current song is always in the set")
+        self.setlist
+            .get_song(&self.current)
+            .expect("the current song is always in the set")
     }
 
     pub fn get_current_song_name(&self) -> &str {
@@ -204,9 +232,12 @@ impl Document {
     /// Take up the set another program's file holds in place of this one's, keeping this one's own file, as the screen tour
     /// does where a page not ported yet changed the set.
     pub fn take_up(&mut self, file: &Path, dirty: bool, song: &str) -> Result<(), String> {
-        let text = std::fs::read_to_string(file).map_err(|error| format!("{}: {error}", file.display()))?;
-        let setlist = Setlist::read_text(&text).map_err(|error| format!("{}: {}", file.display(), error.message))?;
-        self.setlist = with_a_song(setlist).map_err(|problem| format!("{}: {problem}", file.display()))?;
+        let text = std::fs::read_to_string(file)
+            .map_err(|error| format!("{}: {error}", file.display()))?;
+        let setlist = Setlist::read_text(&text)
+            .map_err(|error| format!("{}: {}", file.display(), error.message))?;
+        self.setlist =
+            with_a_song(setlist).map_err(|problem| format!("{}: {problem}", file.display()))?;
         self.dirty = dirty;
         self.current = song.to_string();
         self.record_edit();
@@ -264,7 +295,11 @@ impl Document {
         Some(self.restore(&leaving, arriving))
     }
 
-    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> (String, crate::history::Renames) {
+    fn restore(
+        &mut self,
+        leaving: &Snapshot,
+        arriving: Snapshot,
+    ) -> (String, crate::history::Renames) {
         let words = describe_change(leaving, &arriving);
         let renames = crate::history::renamed_items(leaving, &arriving);
         if let Ok(setlist) = Setlist::from_data(&arriving.data) {
@@ -274,7 +309,11 @@ impl Document {
         self.current = if self.setlist.get_song(&arriving.song).is_some() {
             arriving.song
         } else {
-            self.setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default()
+            self.setlist
+                .song_names()
+                .first()
+                .map(|name| name.to_string())
+                .unwrap_or_default()
         };
         self.dirty = self.setlist.to_data() != self.clean;
         (words, renames)
@@ -286,12 +325,21 @@ impl Document {
         let now = self.setlist.to_data();
         let names = |data: &Data| -> Vec<String> {
             data.as_map().map_or(Vec::new(), |pairs| {
-                pairs.iter().filter_map(|(key, _)| key.as_str().map(str::to_string)).collect()
+                pairs
+                    .iter()
+                    .filter_map(|(key, _)| key.as_str().map(str::to_string))
+                    .collect()
             })
         };
         let mut keys = names(&now);
-        keys.extend(names(&self.clean).into_iter().filter(|key| !names(&now).contains(key)));
-        keys.into_iter().filter(|key| now.get(key) != self.clean.get(key)).collect()
+        keys.extend(
+            names(&self.clean)
+                .into_iter()
+                .filter(|key| !names(&now).contains(key)),
+        );
+        keys.into_iter()
+            .filter(|key| now.get(key) != self.clean.get(key))
+            .collect()
     }
 
     /// Note that the set changed, so that it needs saving.
@@ -304,7 +352,13 @@ impl Document {
 fn without_version(data: &Data) -> Data {
     use llamatron_model::schema::generated::file_format::SetlistSetting;
     match data {
-        Data::Map(pairs) => Data::Map(pairs.iter().filter(|(key, _)| key.as_str() != Some(SetlistSetting::VERSION)).cloned().collect()),
+        Data::Map(pairs) => Data::Map(
+            pairs
+                .iter()
+                .filter(|(key, _)| key.as_str() != Some(SetlistSetting::VERSION))
+                .cloned()
+                .collect(),
+        ),
         other => other.clone(),
     }
 }
@@ -318,14 +372,20 @@ impl Document {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
-            .map_or(UNTITLED.to_string(), |stem| stem.to_string_lossy().to_string())
+            .map_or(UNTITLED.to_string(), |stem| {
+                stem.to_string_lossy().to_string()
+            })
     }
 
     /// The folder the current song's exports go in, the set's file's, or None until the set is saved.
     pub fn export_directory(&self) -> Option<PathBuf> {
         let path = self.path.as_ref()?;
         let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        Some(if folder.as_os_str().is_empty() { PathBuf::from(".") } else { folder })
+        Some(if folder.as_os_str().is_empty() {
+            PathBuf::from(".")
+        } else {
+            folder
+        })
     }
 
     /// What the current song's exports are named after: <set>_<song>.
@@ -362,7 +422,9 @@ fn with_a_song(setlist: Setlist) -> Result<Setlist, String> {
 
 /// What the status line says of a file converted from an older layout, or None for a file read as it is.
 fn conversion_note(conversion: &llamatron_model::file::migrations::Conversion) -> Option<String> {
-    conversion.moved.then(|| llamatron_strings::messages::MSG_CONVERTED.to_string())
+    conversion
+        .moved
+        .then(|| llamatron_strings::messages::MSG_CONVERTED.to_string())
 }
 
 #[cfg(test)]
@@ -374,7 +436,8 @@ mod conversion_tests {
     #[test]
     fn an_older_file_opens_converted_and_unsaved() {
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
-        let older = Document::open_corrected(&folder.join("older_version.yml")).expect("the older set opens");
+        let older = Document::open_corrected(&folder.join("older_version.yml"))
+            .expect("the older set opens");
         assert!(
             older
                 .note
@@ -384,7 +447,8 @@ mod conversion_tests {
             older.note
         );
         assert!(older.document.is_dirty());
-        let current = Document::open_corrected(&folder.join("clip_of_two_patterns.yml")).expect("the set opens");
+        let current = Document::open_corrected(&folder.join("clip_of_two_patterns.yml"))
+            .expect("the set opens");
         assert_eq!(current.note, None);
     }
 }

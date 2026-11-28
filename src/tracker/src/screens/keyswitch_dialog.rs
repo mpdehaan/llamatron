@@ -39,7 +39,14 @@ pub struct KeyswitchDialog {
 }
 
 impl KeyswitchDialog {
-    pub fn new(title: &str, said: &str, names: Vec<String>, notes: Vec<String>, picked: Vec<usize>, then: Box<SlotsChosen>) -> KeyswitchDialog {
+    pub fn new(
+        title: &str,
+        said: &str,
+        names: Vec<String>,
+        notes: Vec<String>,
+        picked: Vec<usize>,
+        then: Box<SlotsChosen>,
+    ) -> KeyswitchDialog {
         KeyswitchDialog {
             title: title.to_string(),
             said: said.to_string(),
@@ -65,26 +72,46 @@ impl KeyswitchDialog {
     /// note and is not picked; and its note, dim.
     fn slot_line(&self, slot: usize, width: usize) -> Text {
         let picked = self.picked.contains(&slot);
-        let toggle = if picked { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF };
+        let toggle = if picked {
+            marks::MSG_TOGGLE_ON
+        } else {
+            marks::MSG_FIELD_TOGGLE_OFF
+        };
         let start = format!(
             "{}{}",
             cursor_mark(slot == self.cursor),
-            named(marks::MSG_KEYSWITCH_SLOT_ROW, &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())])
+            named(
+                marks::MSG_KEYSWITCH_SLOT_ROW,
+                &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())]
+            )
         );
         let room = width.saturating_sub(start.chars().count() + KEYSWITCH_NOTE_WIDTH);
         let name = fit(&self.names[slot], room);
         let mut line = Text::default();
         line.append(&start, if picked { Style::BOLD } else { Style::PLAIN });
-        line.append(&name, if self.notes[slot].is_empty() && !picked { Style::DIM } else { Style::PLAIN });
+        line.append(
+            &name,
+            if self.notes[slot].is_empty() && !picked {
+                Style::DIM
+            } else {
+                Style::PLAIN
+            },
+        );
         line.append(&fit(&self.notes[slot], KEYSWITCH_NOTE_WIDTH), Style::DIM);
         line
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
-        let mut lines = vec![Text::styled(&fit(&self.said, width), Style::DIM), Text::default()];
+        let mut lines = vec![
+            Text::styled(&fit(&self.said, width), Style::DIM),
+            Text::default(),
+        ];
         lines.extend((0..self.names.len()).map(|slot| self.slot_line(slot, width)));
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS.iter().map(|label| (String::new(), label.to_string())).collect();
+        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS
+            .iter()
+            .map(|label| (String::new(), label.to_string()))
+            .collect();
         lines.extend(crate::forms::drawing::button_row(&buttons, Some(OK)));
         lines
     }

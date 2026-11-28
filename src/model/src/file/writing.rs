@@ -7,7 +7,10 @@
 //! a line, every value in braces and brackets.
 
 use crate::file::data::{json_text, load, yaml_float, Data};
-use crate::schema::generated::file_format::{FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES, PATTERN_ROWS};
+use crate::schema::generated::file_format::{
+    FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
+    PATTERN_ROWS,
+};
 use llamatron_names::words;
 
 const INDENT: &str = "  ";
@@ -85,10 +88,15 @@ fn truthy(value: Option<&Data>) -> bool {
 /// the same text inside brackets.
 fn reads_back_as_itself(text: &str) -> bool {
     let mut characters = text.chars();
-    let Some(first) = characters.next() else { return false };
+    let Some(first) = characters.next() else {
+        return false;
+    };
     let plain_first = first.is_ascii_alphanumeric() || first == '_';
-    let plain_rest = characters.all(|character| character.is_ascii_alphanumeric() || "_#./ -".contains(character));
-    plain_first && plain_rest && load(&format!("[{text}]")).is_ok_and(|read| read == Data::List(vec![Data::text(text)]))
+    let plain_rest = characters
+        .all(|character| character.is_ascii_alphanumeric() || "_#./ -".contains(character));
+    plain_first
+        && plain_rest
+        && load(&format!("[{text}]")).is_ok_and(|read| read == Data::List(vec![Data::text(text)]))
 }
 
 /// A value as YAML that is safe inside brackets and braces.
@@ -100,7 +108,10 @@ pub fn text(value: &Data) -> String {
         Data::Float(float) => yaml_float(*float),
         Data::Text(written) if reads_back_as_itself(written) => written.clone(),
         Data::Text(written) => json_text(written),
-        Data::List(items) => format!("[{}]", items.iter().map(text).collect::<Vec<_>>().join(", ")),
+        Data::List(items) => format!(
+            "[{}]",
+            items.iter().map(text).collect::<Vec<_>>().join(", ")
+        ),
         Data::Map(_) => braces(value),
     }
 }
@@ -109,7 +120,10 @@ fn braces(settings: &Data) -> String {
     let Some(pairs) = settings.as_map().filter(|pairs| !pairs.is_empty()) else {
         return EMPTY_MAP.into();
     };
-    let items: Vec<String> = pairs.iter().map(|(key, value)| format!("{}: {}", text(key), text(value))).collect();
+    let items: Vec<String> = pairs
+        .iter()
+        .map(|(key, value)| format!("{}: {}", text(key), text(value)))
+        .collect();
     format!("{{ {} }}", items.join(", "))
 }
 
@@ -128,7 +142,11 @@ fn notes(written: &str) -> Vec<String> {
         return vec![setting(key, &text(&Data::text(written)))];
     }
     // A block whose first line starts with a space says how far it is indented, which YAML can't work out from that line.
-    let indent = if written.trim_start_matches('\n').starts_with(' ') { "2" } else { "" };
+    let indent = if written.trim_start_matches('\n').starts_with(' ') {
+        "2"
+    } else {
+        ""
+    };
     let mut chomp = "-";
     let mut body = written;
     if let Some(trimmed) = written.strip_suffix('\n') {
@@ -136,10 +154,13 @@ fn notes(written: &str) -> Vec<String> {
         body = trimmed;
     }
     let mut lines = vec![format!("{key}: |{indent}{chomp}")];
-    lines.extend(
-        body.split('\n')
-            .map(|line| if line.is_empty() { String::new() } else { format!("{INDENT}{line}") }),
-    );
+    lines.extend(body.split('\n').map(|line| {
+        if line.is_empty() {
+            String::new()
+        } else {
+            format!("{INDENT}{line}")
+        }
+    }));
     lines
 }
 
@@ -152,7 +173,10 @@ fn keyed(section: &str, items: &Data) -> Vec<String> {
 }
 
 fn items(section: &str, listed: Option<&Data>) -> Vec<String> {
-    let Some(listed) = listed.and_then(Data::as_list).filter(|listed| !listed.is_empty()) else {
+    let Some(listed) = listed
+        .and_then(Data::as_list)
+        .filter(|listed| !listed.is_empty())
+    else {
         return vec![setting(section, EMPTY_LIST)];
     };
     let mut lines = vec![heading(section)];
@@ -166,7 +190,10 @@ fn patterns(listed: &[Data]) -> Vec<String> {
     let mut lines = vec![heading(Section::PATTERNS)];
     for pattern in listed {
         let name = pattern.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
-        lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
+        lines.push(format!(
+            "{INDENT}{LIST_ITEM}{}",
+            setting(FileLayout::NAME, &text(&name))
+        ));
         lines.extend(indented(pattern_lines(pattern), ITEM_DEPTH));
     }
     lines
@@ -174,7 +201,10 @@ fn patterns(listed: &[Data]) -> Vec<String> {
 
 /// A pattern's settings and then its rows, one to a line, leaving out the rows it doesn't have.
 fn pattern_lines(pattern: &Data) -> Vec<String> {
-    let steps = pattern.get(PatternSetting::STEPS).cloned().unwrap_or(Data::Null);
+    let steps = pattern
+        .get(PatternSetting::STEPS)
+        .cloned()
+        .unwrap_or(Data::Null);
     // The steps are written with str(), as the Python writes them, not as YAML.
     let mut lines = vec![setting(PatternSetting::STEPS, &python_str(&steps))];
     if truthy(pattern.get(PatternSetting::DRUM)) {
@@ -239,7 +269,11 @@ fn scene_lines(scene: &Data) -> Vec<String> {
         } else {
             lines.push(format!("{prefix}{}", heading(&key_text)));
             for clip in value.as_list().unwrap_or(&[]) {
-                lines.push(format!("{}{LIST_ITEM}{}", INDENT.repeat(CLIP_DEPTH), braces(clip)));
+                lines.push(format!(
+                    "{}{LIST_ITEM}{}",
+                    INDENT.repeat(CLIP_DEPTH),
+                    braces(clip)
+                ));
             }
         }
     }
@@ -247,13 +281,18 @@ fn scene_lines(scene: &Data) -> Vec<String> {
 }
 
 fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
-    keys.iter().filter_map(|key| data.get(key).map(|value| setting(key, &text(value)))).collect()
+    keys.iter()
+        .filter_map(|key| data.get(key).map(|value| setting(key, &text(value))))
+        .collect()
 }
 
 /// The set's settings, with the notes as a block straight after the title, author and description.
 fn settings_lines(setlist: &Data) -> Vec<String> {
     let mut settings = setting_lines(setlist, SETTINGS_ORDER);
-    if let Some(Data::Text(written)) = setlist.get(SetlistSetting::NOTES).filter(|value| truthy(Some(value))) {
+    if let Some(Data::Text(written)) = setlist
+        .get(SetlistSetting::NOTES)
+        .filter(|value| truthy(Some(value)))
+    {
         let place = setting_lines(setlist, BEFORE_NOTES).len();
         let block = notes(written);
         settings.splice(place..place, block);
@@ -272,7 +311,11 @@ fn song_groups(song: &Data) -> Vec<Vec<String>> {
         groups.push(keyed(Section::DRAWS, draws));
     }
     groups.push(items(Section::TRACKS, song.get(Section::TRACKS)));
-    groups.push(scenes(song.get(Section::SCENES).and_then(Data::as_list).unwrap_or(&[])));
+    groups.push(scenes(
+        song.get(Section::SCENES)
+            .and_then(Data::as_list)
+            .unwrap_or(&[]),
+    ));
     groups
 }
 
@@ -286,7 +329,10 @@ fn songs(listed: &[Data]) -> Vec<String> {
             lines.push(String::new());
         }
         let name = song.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
-        lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
+        lines.push(format!(
+            "{INDENT}{LIST_ITEM}{}",
+            setting(FileLayout::NAME, &text(&name))
+        ));
         for (place, group) in song_groups(song).into_iter().enumerate() {
             if place > 0 {
                 lines.push(String::new());
@@ -299,7 +345,10 @@ fn songs(listed: &[Data]) -> Vec<String> {
 
 fn indented(lines: Vec<String>, depth: usize) -> Vec<String> {
     let indent = INDENT.repeat(depth);
-    lines.into_iter().map(|line| format!("{indent}{line}")).collect()
+    lines
+        .into_iter()
+        .map(|line| format!("{indent}{line}"))
+        .collect()
 }
 
 /// A set's data, already laid out as the file is, as the text of a set file.
@@ -308,25 +357,47 @@ pub fn dump_file_layout(setlist: &Data) -> String {
     if truthy(setlist.get(Section::SCALES)) {
         sections.push(items(Section::SCALES, setlist.get(Section::SCALES)));
     }
-    if let Some(listed) = setlist.get(Section::PATTERNS).and_then(Data::as_list).filter(|listed| !listed.is_empty()) {
+    if let Some(listed) = setlist
+        .get(Section::PATTERNS)
+        .and_then(Data::as_list)
+        .filter(|listed| !listed.is_empty())
+    {
         sections.push(patterns(listed));
     }
-    for section in [FileLayout::GENERATORS, Section::GROOVES, Section::INSTRUMENTS] {
+    for section in [
+        FileLayout::GENERATORS,
+        Section::GROOVES,
+        Section::INSTRUMENTS,
+    ] {
         if truthy(setlist.get(section)) {
             sections.push(items(section, setlist.get(section)));
         }
     }
-    sections.push(songs(setlist.get(Section::SONGS).and_then(Data::as_list).unwrap_or(&[])));
-    let written: Vec<Vec<String>> = sections.into_iter().filter(|section| !section.is_empty()).collect();
+    sections.push(songs(
+        setlist
+            .get(Section::SONGS)
+            .and_then(Data::as_list)
+            .unwrap_or(&[]),
+    ));
+    let written: Vec<Vec<String>> = sections
+        .into_iter()
+        .filter(|section| !section.is_empty())
+        .collect();
     joined(&written) + "\n"
 }
 
 /// Sections joined with a blank line between, except after one ending in a blank line, which kept notes' block would absorb.
 fn joined(sections: &[Vec<String>]) -> String {
-    let Some((first, rest)) = sections.split_first() else { return String::new() };
+    let Some((first, rest)) = sections.split_first() else {
+        return String::new();
+    };
     let mut written = first.join("\n");
     for section in rest {
-        written.push_str(if written.ends_with('\n') { "\n" } else { "\n\n" });
+        written.push_str(if written.ends_with('\n') {
+            "\n"
+        } else {
+            "\n\n"
+        });
         written.push_str(&section.join("\n"));
     }
     written

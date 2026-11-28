@@ -20,7 +20,8 @@ fn every_set() -> Vec<PathBuf> {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut sets = Vec::new();
     for folder in SET_FOLDERS {
-        let entries = std::fs::read_dir(crate_folder.join(folder)).unwrap_or_else(|problem| panic!("{folder}: {problem}"));
+        let entries = std::fs::read_dir(crate_folder.join(folder))
+            .unwrap_or_else(|problem| panic!("{folder}: {problem}"));
         for entry in entries.flatten() {
             let path = entry.path();
             if path.extension().and_then(|extension| extension.to_str()) == Some(SET_EXTENSION) {

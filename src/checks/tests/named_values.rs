@@ -24,7 +24,10 @@ fn exactly_the_marked_lines_are_reported() {
         .filter(|(_, line)| line.contains(FLAGGED_MARK))
         .map(|(place, _)| place + 1)
         .collect();
-    let output = Command::new(CHECK).arg(&sample).output().expect("the check runs");
+    let output = Command::new(CHECK)
+        .arg(&sample)
+        .output()
+        .expect("the check runs");
     let reported: Vec<usize> = String::from_utf8_lossy(&output.stdout)
         .lines()
         .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1))

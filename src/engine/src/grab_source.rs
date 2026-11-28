@@ -36,7 +36,13 @@ impl GrabSource {
     }
 }
 
-fn place_root(sound: &Sound, start: Rational, end: Rational, scale: Option<&Scale>, onsets: &mut Vec<(Rational, i64)>) -> Rendered<()> {
+fn place_root(
+    sound: &Sound,
+    start: Rational,
+    end: Rational,
+    scale: Option<&Scale>,
+    onsets: &mut Vec<(Rational, i64)>,
+) -> Rendered<()> {
     match sound {
         Sound::Held { sound, .. } => place_root(sound, start, end, scale, onsets),
         Sound::Phrase { parts, .. } => {
@@ -68,10 +74,19 @@ fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
             half_steps,
             ..
         } => {
-            let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-            scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, None, None, false)
-                .map(|note| note.midi)
-                .map_err(|problem| RenderError::Refused(problem.0))
+            let scale = scale
+                .ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
+            scale_sound(
+                scale,
+                *number,
+                *scale_notes,
+                octave * HALF_STEPS_PER_OCTAVE + half_steps,
+                None,
+                None,
+                false,
+            )
+            .map(|note| note.midi)
+            .map_err(|problem| RenderError::Refused(problem.0))
         }
         _ => Ok(0),
     }

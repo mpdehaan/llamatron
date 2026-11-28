@@ -38,7 +38,14 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 }
 
 impl OscillatorPart {
-    pub(super) fn sid_sample(&self, state: &mut OscillatorState, pitch: f64, seconds: f64, moves: Moves, rate: f64) -> f64 {
+    pub(super) fn sid_sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        seconds: f64,
+        moves: Moves,
+        rate: f64,
+    ) -> f64 {
         let OscillatorPart::Sid {
             wave,
             chip_saw,
@@ -62,7 +69,14 @@ impl OscillatorPart {
         if *sync {
             // A synced wave repeats at its master's period, so the master runs at the note, and the wave heard, reset
             // by it, runs at the note plus the Interval, as the chip's synced oscillator is tuned above its master.
-            let synced = sid_synced(*wave, state, frequency_of(base + interval + moves.interval), frequency, width, rate);
+            let synced = sid_synced(
+                *wave,
+                state,
+                frequency_of(base + interval + moves.interval),
+                frequency,
+                width,
+                rate,
+            );
             // With Ring on as well, the chip rings the synced wave by its master: the sign flips in the master's
             // second half, whose phase the sync keeps.
             if *ring && state.second_phase >= HALF_CYCLE {
@@ -77,9 +91,17 @@ impl OscillatorPart {
         let mut out = match wave {
             SidWave::Saw => read(&chip_saw[band], position),
             SidWave::Triangle => read(&triangle[band], position),
-            SidWave::Noise => noise[(position * SID_NOISE_STEPS_PER_CYCLE / TABLE_SIZE as f64) as usize % noise.len()] as f64 + 0.0 * state.phases[1],
+            SidWave::Noise => {
+                noise[(position * SID_NOISE_STEPS_PER_CYCLE / TABLE_SIZE as f64) as usize
+                    % noise.len()] as f64
+                    + 0.0 * state.phases[1]
+            }
             // The chip's pulse is a comparator on its accumulator, never its DAC: a band-limited pulse of its own.
-            SidWave::Pulse => blep::pulse(position / TABLE_SIZE as f64, (speed / TABLE_SIZE as f64).min(MOST_STEP), width),
+            SidWave::Pulse => blep::pulse(
+                position / TABLE_SIZE as f64,
+                (speed / TABLE_SIZE as f64).min(MOST_STEP),
+                width,
+            ),
         };
         if *wave == SidWave::Noise {
             // Noise steps through the register as the cycle turns, so it must count whole cycles, not wrap at one.
@@ -87,7 +109,8 @@ impl OscillatorPart {
             out = noise[state.phases[1] as usize % noise.len()] as f64;
         }
         if *ring {
-            state.second_phase = (state.second_phase + frequency_of(base + interval + moves.interval) / rate) % 1.0;
+            state.second_phase =
+                (state.second_phase + frequency_of(base + interval + moves.interval) / rate) % 1.0;
             if state.second_phase >= HALF_CYCLE {
                 out = -out;
             }
@@ -101,7 +124,14 @@ impl OscillatorPart {
 /// BLEP, a share in this sample and a share in the next, so that a swept sync lead does not alias.
 // After the hard sync of Plaits' VariableShapeOscillator (plaits/dsp/oscillator/variable_shape_oscillator.h) and
 // stmlib's ThisBlepSample and NextBlepSample (stmlib/dsp/polyblep.h), Emilie Gillet, MIT; the implementation is our own.
-pub(super) fn sid_synced(wave: SidWave, state: &mut OscillatorState, frequency: f64, master: f64, width: f64, rate: f64) -> f64 {
+pub(super) fn sid_synced(
+    wave: SidWave,
+    state: &mut OscillatorState,
+    frequency: f64,
+    master: f64,
+    width: f64,
+    rate: f64,
+) -> f64 {
     let naive = |place: f64| match wave {
         SidWave::Triangle => blep::naive_triangle(place),
         SidWave::Pulse => {
@@ -128,7 +158,14 @@ pub(super) fn sid_synced(wave: SidWave, state: &mut OscillatorState, frequency: 
         }
     };
     if matches!(wave, SidWave::Pulse) {
-        own_jump(state.sync_phase, place, width, -FULL_JUMP, &mut this, &mut next);
+        own_jump(
+            state.sync_phase,
+            place,
+            width,
+            -FULL_JUMP,
+            &mut this,
+            &mut next,
+        );
     }
     if place >= 1.0 {
         place -= 1.0;

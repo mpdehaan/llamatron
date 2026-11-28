@@ -54,7 +54,9 @@ pub struct Closed {
 
 /// The events a batch of records holds, or none for a batch of another version.
 pub fn events_of(records: &[u8]) -> Vec<Sent> {
-    let Some((version, body)) = records.split_first() else { return Vec::new() };
+    let Some((version, body)) = records.split_first() else {
+        return Vec::new();
+    };
     if *version != RECORDS_VERSION {
         log::warn!("records of version {version}, which this daemon does not read");
         return Vec::new();
@@ -213,8 +215,14 @@ mod tests {
         }]);
         engine.send_due();
         engine.stop_tag(1);
-        let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();
-        assert_eq!(sent, vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]);
+        let sent: Vec<Vec<u8>> = engine.recordings()[0]
+            .iter()
+            .map(|item| item.1.clone())
+            .collect();
+        assert_eq!(
+            sent,
+            vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]
+        );
         assert_eq!(engine.next_action(), None);
     }
 }

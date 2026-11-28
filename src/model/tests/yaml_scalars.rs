@@ -12,11 +12,20 @@ const CASES: &str = include_str!("data/yaml_scalar_cases.txt");
 fn kind_and_repr(data: &Data) -> (String, String) {
     match data {
         Data::Null => (scenario::NULL.into(), "None".into()),
-        Data::Bool(flag) => (scenario::BOOL.into(), if *flag { "True" } else { "False" }.into()),
+        Data::Bool(flag) => (
+            scenario::BOOL.into(),
+            if *flag { "True" } else { "False" }.into(),
+        ),
         Data::Whole(whole) => (scenario::INT.into(), whole.to_string()),
         Data::Float(float) if float.is_nan() => (scenario::FLOAT.into(), scenario::NAN.into()),
-        Data::Float(float) if float.is_infinite() => (scenario::FLOAT.into(), if *float > 0.0 { scenario::INF } else { "-inf" }.into()),
-        Data::Float(float) => (scenario::FLOAT.into(), llamatron_math::number::python_float_text(*float)),
+        Data::Float(float) if float.is_infinite() => (
+            scenario::FLOAT.into(),
+            if *float > 0.0 { scenario::INF } else { "-inf" }.into(),
+        ),
+        Data::Float(float) => (
+            scenario::FLOAT.into(),
+            llamatron_math::number::python_float_text(*float),
+        ),
         Data::Text(text) => (scenario::STR.into(), format!("'{text}'")),
         _ => (scenario::OTHER.into(), String::new()),
     }
@@ -32,7 +41,9 @@ fn every_plain_scalar_reads_as_pyyaml_reads_it() {
         };
         let (found_kind, found_repr) = kind_and_repr(&resolved(text));
         if (found_kind.as_str(), found_repr.as_str()) != (kind, repr) {
-            wrong.push(format!("{text:?}: PyYAML {kind} {repr}, here {found_kind} {found_repr}"));
+            wrong.push(format!(
+                "{text:?}: PyYAML {kind} {repr}, here {found_kind} {found_repr}"
+            ));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
