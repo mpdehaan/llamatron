@@ -18,9 +18,16 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_names::{scenario, spec};
 use llamatron_tracker::generated::sounds::PART_TYPES;
+use llamatron_tracker::instrument_sound::Sound;
+use llamatron_tracker::sound_spec::synth_spec;
 
 mod support;
-use support::{list, settings, spec_of};
+use support::{built_in, list, settings, DRUMS_FROM};
+
+/// The spec the tracker writes for a built-in instrument playing a sound.
+fn spec_of(sound: Data) -> Data {
+    synth_spec(&Sound::of(&built_in(sound)), DRUMS_FROM)
+}
 
 /// A choice that leaves a slot empty, written as its own name.
 const NOTHING: &str = spec::NONE;
