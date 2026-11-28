@@ -8,12 +8,22 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::MIN_MORPH_REPEAT;
 use llamatron_model::schema::generated::{limits, midi};
 
-/// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.
-const TIED_STEP: i64 = 2;
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::spec;
 use llamatron_strings::{errors, named};
+
+/// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.
+const TIED_STEP: i64 = 2;
+/// The octaves track_octaves_backwards.yml gives a track, lowest above highest, and chords_octaves_backwards.yml gives
+/// its chords.
+const TRACK_LOWEST_OCTAVE: i64 = 6;
+const TRACK_HIGHEST_OCTAVE: i64 = 3;
+const CHORDS_LOWEST_OCTAVE: i64 = 7;
+const CHORDS_HIGHEST_OCTAVE: i64 = 5;
+/// The highest value draw_slot_out_of_range.yml lets its draw reach, and the slot it writes past it.
+const HIGHEST_DRAW_SLOT: i64 = 11;
+const OUT_OF_RANGE_SLOT: i64 = 12;
 
 /// Each refused set, and the message its refusal holds.
 fn refusals() -> Vec<(&'static str, String)> {
@@ -38,11 +48,17 @@ fn refusals() -> Vec<(&'static str, String)> {
         ("tie_on_a_note.yml", named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, TIED_STEP.into())])),
         (
             "track_octaves_backwards.yml",
-            named(errors::ERR_OCTAVE_RANGE_BACKWARDS, &[(fill::LOWEST, 6.into()), (fill::HIGHEST, 3.into())]),
+            named(
+                errors::ERR_OCTAVE_RANGE_BACKWARDS,
+                &[(fill::LOWEST, TRACK_LOWEST_OCTAVE.into()), (fill::HIGHEST, TRACK_HIGHEST_OCTAVE.into())],
+            ),
         ),
         (
             "chords_octaves_backwards.yml",
-            named(errors::ERR_VOICE_LEADING_RANGE, &[(fill::LOWEST, 7.into()), (fill::HIGHEST, 5.into())]),
+            named(
+                errors::ERR_VOICE_LEADING_RANGE,
+                &[(fill::LOWEST, CHORDS_LOWEST_OCTAVE.into()), (fill::HIGHEST, CHORDS_HIGHEST_OCTAVE.into())],
+            ),
         ),
         (
             "draw_slot_out_of_range.yml",
@@ -50,8 +66,8 @@ fn refusals() -> Vec<(&'static str, String)> {
                 errors::ERR_DRAW_SLOT_OUT_OF_RANGE,
                 &[
                     (spec::LOWEST, 0.into()),
-                    (spec::HIGHEST, 11.into()),
-                    (file_format::StatementPart::VALUE, 12.into()),
+                    (spec::HIGHEST, HIGHEST_DRAW_SLOT.into()),
+                    (file_format::StatementPart::VALUE, OUT_OF_RANGE_SLOT.into()),
                 ],
             ),
         ),

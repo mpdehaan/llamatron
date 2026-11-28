@@ -79,9 +79,11 @@ mod tests {
     #[test]
     fn a_division_lasts_its_quarter_notes() {
         assert_eq!(quarters_of("1/4"), 1.0);
-        assert_eq!(quarters_of("1/8d"), 0.75);
-        assert!((quarters_of("1/8t") - 1.0 / 3.0).abs() < 1e-12);
-        assert_eq!(quarters_of("4/1"), 16.0);
+        const EIGHTH_TRIPLET: f64 = 1.0 / 3.0;
+        let (dotted_eighth, four_bars, exact) = (0.75, 16.0, 1e-12);
+        assert_eq!(quarters_of("1/8d"), dotted_eighth);
+        assert!((quarters_of("1/8t") - EIGHTH_TRIPLET).abs() < exact);
+        assert_eq!(quarters_of("4/1"), four_bars);
         assert!(DIVISIONS.contains(&DEFAULT_DIVISION));
     }
 }

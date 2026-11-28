@@ -12,6 +12,7 @@
 use crate::file::data::Data;
 use crate::schema::generated::file_format;
 use crate::schema::generated::limits;
+use crate::schema::generated::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use crate::schema::generated::settings::{Check, Described, Nearest, Plain, Setting};
 use crate::values::generated::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
@@ -342,11 +343,14 @@ pub fn time_length(value: &Data) -> Result<TimeLength, InvalidValue> {
     Ok(TimeLength::Length(length))
 }
 
+/// A version's parts, its three whole numbers.
+const VERSION_PARTS: usize = 3;
+
 /// Whether a value is three whole numbers joined by dots, a version.
 pub fn is_version(value: &Data) -> bool {
     let Some(text) = value.as_str() else { return false };
     let parts: Vec<&str> = text.split('.').collect();
-    parts.len() == 3 && parts.iter().all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit()))
+    parts.len() == VERSION_PARTS && parts.iter().all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit()))
 }
 
 fn names_in(value: &Data) -> Option<Vec<&str>> {
@@ -474,9 +478,12 @@ fn checked(function: Check, arguments: &[Plain], value: &Data, context: Option<&
             let lanes = file_format::CC_ROWS.len();
             let fits = value.as_list().is_some_and(|numbers| {
                 numbers.len() == lanes
-                    && numbers
-                        .iter()
-                        .all(|number| number.is_null() || number.as_whole().is_some_and(|whole| (0..=127).contains(&whole)))
+                    && numbers.iter().all(|number| {
+                        number.is_null()
+                            || number
+                                .as_whole()
+                                .is_some_and(|whole| (MIN_CC_NUMBER as i128..=MAX_CC_NUMBER as i128).contains(&whole))
+                    })
             });
             if fits {
                 return Ok(());
@@ -485,8 +492,8 @@ fn checked(function: Check, arguments: &[Plain], value: &Data, context: Option<&
                 errors::ERR_BAD_CC_NUMBERS,
                 &[
                     (words::LANES, lanes.into()),
-                    (spec::LOWEST, 0.into()),
-                    (spec::HIGHEST, 127.into()),
+                    (spec::LOWEST, MIN_CC_NUMBER.into()),
+                    (spec::HIGHEST, MAX_CC_NUMBER.into()),
                     (file_format::StatementPart::VALUE, shown()),
                 ],
             )

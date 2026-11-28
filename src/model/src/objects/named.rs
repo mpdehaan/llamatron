@@ -23,11 +23,14 @@ pub struct NamedScale {
     kind: Data,
 }
 
+/// The keys a scale written in place holds, its root and its type, and nothing else.
+const SCALE_KEYS: [&str; 2] = [ScaleSetting::ROOT, ScaleSetting::TYPE];
+
 impl NamedScale {
     pub fn from_data(data: &Data) -> Result<NamedScale, InvalidValue> {
         let pairs = data.as_map().unwrap_or(&[]);
         let names: Vec<&str> = pairs.iter().filter_map(|(key, _)| key.as_str()).collect();
-        let exact = names.len() == 2 && names.contains(&ScaleSetting::ROOT) && names.contains(&ScaleSetting::TYPE);
+        let exact = names.len() == SCALE_KEYS.len() && SCALE_KEYS.iter().all(|key| names.contains(key));
         if !exact {
             return Err(InvalidValue::new(named(errors::ERR_EXPECTED_ROOT_AND_TYPE, &[(spec::DATA, data.into())])));
         }

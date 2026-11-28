@@ -293,14 +293,15 @@ mod tests {
     /// Each kind of row takes what it may hold and refuses the rest, a drum pattern refusing what needs a chord or scale.
     #[test]
     fn each_row_takes_its_values_and_refuses_the_rest() {
+        let (third, velocity, too_loud, seventh_chord, second_keyswitch) = (3, 90, 500, 7, 2);
         let taken = [
-            (Row::DEGREE, Data::Whole(3), false),
+            (Row::DEGREE, Data::Whole(third), false),
             (Row::DEGREE, Data::text("C"), true),
             (Row::GATE, Data::text("1/8"), false),
-            (Row::VELOCITY, Data::Whole(90), false),
-            (Row::CHORD, Data::Whole(7), false),
+            (Row::VELOCITY, Data::Whole(velocity), false),
+            (Row::CHORD, Data::Whole(seventh_chord), false),
             (Row::TENSION, Data::List(vec![Data::text("9")]), false),
-            (Row::KEYSWITCH, Data::List(vec![Data::Whole(0), Data::Whole(2)]), true),
+            (Row::KEYSWITCH, Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]), true),
             (Row::TIE, Data::Bool(true), false),
             (file_format::Row::AD_NOTE, Data::Whole(-1), false),
             (file_format::Row::AD_NOTE, Data::Whole(0), true),
@@ -311,8 +312,8 @@ mod tests {
         }
         let refused = [
             (Row::DEGREE, Data::text(words::BANANA), false),
-            (Row::DEGREE, Data::Whole(3), true),
-            (Row::VELOCITY, Data::Whole(500), false),
+            (Row::DEGREE, Data::Whole(third), true),
+            (Row::VELOCITY, Data::Whole(too_loud), false),
             (Row::CHORD, Data::text("M"), true),
             (Row::TENSION, Data::List(vec![Data::text("9"), Data::text("9")]), false),
             (Row::TIE, Data::Null, false),

@@ -9,10 +9,23 @@
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
 use llamatron_math::number::python_float_text;
-use llamatron_names::file_format;
 use llamatron_names::words;
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
+
+/// The bases of PyYAML's whole numbers, and base sixty's, whose parts after the first are at most two digits.
+const BINARY: u32 = 2;
+const OCTAL: u32 = 8;
+const DECIMAL: u32 = 10;
+const HEXADECIMAL: u32 = 16;
+const SIXTY: i128 = 60;
+const SIXTY_DIGITS: usize = 2;
+/// A JSON text's two quotes; the printable ASCII characters, from the space to the tilde, which it writes as themselves;
+/// and the most UTF-16 units a character takes, a surrogate pair.
+const QUOTES: usize = 2;
+const FIRST_PRINTABLE: u32 = 0x20;
+const LAST_PRINTABLE: u32 = 0x7E;
+const MOST_UTF16_UNITS: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Data {
@@ -269,8 +282,8 @@ pub fn resolved(text: &str) -> Data {
 
 fn flag_of(text: &str) -> Option<bool> {
     match text {
-        words::YES | "Yes" | "YES" | words::TRUE | "True" | "TRUE" | file_format::LfoSetting::ON | "On" | "ON" => Some(true),
-        words::NO | "No" | "NO" | words::FALSE | "False" | "FALSE" | file_format::InstrumentKind::OFF | "Off" | "OFF" => Some(false),
+        words::YES | "Yes" | "YES" | words::TRUE | "True" | "TRUE" | words::YAML_ON | "On" | "ON" => Some(true),
+        words::NO | "No" | "NO" | words::FALSE | "False" | "FALSE" | words::YAML_OFF | "Off" | "OFF" => Some(false),
         _ => None,
     }
 }
@@ -293,13 +306,13 @@ fn whole_of(text: &str) -> Option<i128> {
     let digits = |part: &str, base: u32| i128::from_str_radix(&part.replace('_', ""), base).ok();
     if let Some(binary) = body.strip_prefix("0b") {
         return all(binary, |digit| matches!(digit, '0' | '1' | '_'))
-            .then(|| digits(binary, 2))
+            .then(|| digits(binary, BINARY))
             .flatten()
             .map(|value| sign * value);
     }
     if let Some(hexadecimal) = body.strip_prefix("0x") {
         return all(hexadecimal, |digit| digit.is_ascii_hexdigit() || digit == '_')
-            .then(|| digits(hexadecimal, 16))
+            .then(|| digits(hexadecimal, HEXADECIMAL))
             .flatten()
             .map(|value| sign * value);
     }
@@ -308,7 +321,7 @@ fn whole_of(text: &str) -> Option<i128> {
     }
     if let Some(octal) = body.strip_prefix('0') {
         return all(octal, |digit| matches!(digit, '0'..='7' | '_'))
-            .then(|| digits(octal, 8))
+            .then(|| digits(octal, OCTAL))
             .flatten()
             .map(|value| sign * value);
     }
@@ -317,7 +330,7 @@ fn whole_of(text: &str) -> Option<i128> {
     }
     let first = body.chars().next()?;
     (('1'..='9').contains(&first) && all(body, |digit| digit.is_ascii_digit() || digit == '_'))
-        .then(|| digits(body, 10))
+        .then(|| digits(body, DECIMAL))
         .flatten()
         .map(|value| sign * value)
 }
@@ -331,10 +344,14 @@ fn base_sixty(body: &str) -> Option<i128> {
     }
     let mut value: i128 = first.replace('_', "").parse().ok()?;
     for part in parts {
-        if part.is_empty() || part.len() > 2 || !all(part, |digit| digit.is_ascii_digit()) || (part.len() == 2 && part.as_bytes()[0] > b'5') {
+        if part.is_empty()
+            || part.len() > SIXTY_DIGITS
+            || !all(part, |digit| digit.is_ascii_digit())
+            || (part.len() == SIXTY_DIGITS && part.as_bytes()[0] > b'5')
+        {
             return None;
         }
-        value = value * 60 + part.parse::<i128>().ok()?;
+        value = value * SIXTY + part.parse::<i128>().ok()?;
     }
     Some(value)
 }
@@ -383,7 +400,7 @@ fn float_of(text: &str) -> Option<f64> {
 
 /// A text as Python's json.dumps writes it: in double quotes, every character beyond ASCII as \u escapes.
 pub fn json_text(text: &str) -> String {
-    let mut written = String::with_capacity(text.len() + 2);
+    let mut written = String::with_capacity(text.len() + QUOTES);
     written.push('"');
     for character in text.chars() {
         match character {
@@ -394,8 +411,8 @@ pub fn json_text(text: &str) -> String {
             '\t' => written.push_str("\\t"),
             '\u{8}' => written.push_str("\\b"),
             '\u{c}' => written.push_str("\\f"),
-            _ if (character as u32) < 0x20 || (character as u32) > 0x7e => {
-                let mut units = [0u16; 2];
+            _ if (character as u32) < FIRST_PRINTABLE || (character as u32) > LAST_PRINTABLE => {
+                let mut units = [0u16; MOST_UTF16_UNITS];
                 for unit in character.encode_utf16(&mut units) {
                     written.push_str(&format!("\\u{unit:04x}"));
                 }
@@ -427,22 +444,29 @@ pub fn yaml_float(value: f64) -> String {
 mod tests {
     use super::*;
 
+    /// A small file whose keys are out of alphabetical order and whose values are quoted and unquoted.
+    const ORDER_AND_QUOTING: &str = include_str!("../../tests/data/files/order_and_quoting.yml");
+
     #[test]
     fn a_file_loads_with_its_order_and_quoting() {
-        let data = load("b: [1, '2', x]\na: {c: on}\n").unwrap();
+        // The file's keys, written in the order b then a, and what each holds: a list of a number, a quoted number and a
+        // word, and a mapping whose c is YAML 1.1's on.
+        let (first_key, second_key, inner_key, quoted, word) = ("b", "a", "c", "2", "x");
+        let data = load(ORDER_AND_QUOTING).unwrap();
         let Data::Map(pairs) = &data else { panic!("a mapping") };
-        assert_eq!(pairs[0].0, Data::text(file_format::Accidental::FLAT));
+        assert_eq!(pairs[0].0, Data::text(first_key));
         assert_eq!(
-            data.get(file_format::Accidental::FLAT).unwrap(),
-            &Data::List(vec![Data::Whole(1), Data::text("2"), Data::text(words::X)])
+            data.get(first_key).unwrap(),
+            &Data::List(vec![Data::Whole(1), Data::text(quoted), Data::text(word)])
         );
-        assert_eq!(data.get(file_format::DriftVersion::A).unwrap().get(words::C), Some(&Data::Bool(true)));
+        assert_eq!(data.get(second_key).unwrap().get(inner_key), Some(&Data::Bool(true)));
     }
 
     #[test]
     fn texts_and_floats_are_written_in_the_files_form() {
         assert_eq!(json_text("é \"x\""), "\"\\u00e9 \\\"x\\\"\"");
-        assert_eq!(yaml_float(1e16), "1.0e+16");
-        assert_eq!(yaml_float(0.25), "0.25");
+        let (huge, quarter) = (1e16, 0.25);
+        assert_eq!(yaml_float(huge), "1.0e+16");
+        assert_eq!(yaml_float(quarter), "0.25");
     }
 }

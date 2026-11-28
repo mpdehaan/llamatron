@@ -207,7 +207,8 @@ impl Pattern {
             |pattern: &Pattern, note: usize| octave_of(pattern, note) * scale_size + pattern.held(DEGREE, note).as_whole().unwrap_or(0) as i64 - MIN_DEGREE;
         let mut mirrored = Vec::new();
         for note in self.written_notes() {
-            let moved = 2 * place(self, step) - place(self, note) - octave_of(self, note) * scale_size;
+            let mirror = place(self, step);
+            let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
                 return Err(InvalidValue::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));

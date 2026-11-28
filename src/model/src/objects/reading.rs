@@ -89,7 +89,7 @@ impl Setlist {
             .get_written(SetlistSetting::STEP_SIZE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
-        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128)).unwrap_or(Rational::new(1, 16))
+        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128)).unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.
@@ -165,7 +165,7 @@ impl Song {
             .get_written(SongSetting::TIME_SIGNATURE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
-        time_signature(&written).unwrap_or_else(|_| TimeSignature::new(4, 4).expect("4/4 is a time signature"))
+        time_signature(&written).unwrap_or_else(|_| TimeSignature::new(COMMON_TIME, COMMON_TIME).expect("4/4 is a time signature"))
     }
 
     pub fn get_scale_name(&self) -> Option<String> {
@@ -349,6 +349,10 @@ const KEYSWITCH_NOTE: &str = file_format::KeyswitchSetting::NOTE;
 
 /// The highest value a MIDI CC carries, and half of one percent's share of it, rounding a pan to its nearest CC value.
 const HIGHEST_CONTROL_VALUE: i64 = 127;
+/// The step size a set falls back on where its own cannot be read, a sixteenth, and common time, the signature a song
+/// falls back on.
+const FALLBACK_STEP_DENOMINATOR: i128 = 16;
+const COMMON_TIME: i64 = 4;
 const PAN_HALF_STEP: i64 = MAX_PAN / 2;
 
 impl Song {
@@ -409,8 +413,9 @@ mod tests {
         let control = |pan: i64| piano(Some(pan)).pan_control();
         let (left, middle, right) = (0, 50, 100);
         assert_eq!(control(left), Some(0));
-        assert_eq!(control(middle), Some(64));
-        assert_eq!(control(right), Some(127));
+        let middle_value = 64;
+        assert_eq!(control(middle), Some(middle_value));
+        assert_eq!(control(right), Some(HIGHEST_CONTROL_VALUE));
         let unset = piano(None);
         assert_eq!(unset.pan_control(), None);
         assert_eq!(unset.get_pan(), defaults::DEFAULT_PAN);
