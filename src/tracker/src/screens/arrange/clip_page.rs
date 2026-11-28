@@ -308,7 +308,6 @@ impl ClipPage {
     /// Store what a key did to one of the clip's fields, its built-in generators' among them; false where the field writes
     /// nothing so.
     fn write_edit(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        use llamatron_model::schema::generated::file_format::DIRECTIONS;
         let Some(clip) = self.clip_slot(app) else {
             return false;
         };
@@ -318,23 +317,7 @@ impl ClipPage {
             return true;
         }
         if (BUILT_IN_IDS..BUILT_IN_IDS * (built_in_kinds().len() + 1)).contains(&id) {
-            let Some(kind) = built_in_kinds().get(id / BUILT_IN_IDS - 1).copied() else {
-                return false;
-            };
-            let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
-            let Some((setting, value)) = arrange_tabs::built_in_edit(
-                app,
-                built_ins,
-                kind,
-                BUILT_IN_IDS * (id / BUILT_IN_IDS),
-                id,
-                edit,
-            ) else {
-                return false;
-            };
-            let built_ins = arrange_tabs::with_built_in(built_ins, kind, setting, value);
-            self.write(app, ClipSlotSetting::BUILT_IN, built_ins);
-            return true;
+            return self.write_built_in(app, id, edit);
         }
         match (id, edit) {
             (PATTERN_ORDER, Edit::Choice(chosen)) => self.write(
@@ -343,33 +326,11 @@ impl ClipPage {
                 (chosen != PATTERN_ORDERS[0]).then(|| Data::text(chosen)),
             ),
             (DIRECTION, Edit::Adjust(offset)) => {
-                let mut options = vec![None];
-                options.extend(
-                    DIRECTIONS
-                        .iter()
-                        .map(|direction| Some(direction.to_string())),
-                );
-                let place = options
-                    .iter()
-                    .position(|option| *option == clip.get_direction())
-                    .unwrap_or(0) as i64;
-                let chosen =
-                    options[(place + offset).rem_euclid(options.len() as i64) as usize].clone();
+                let chosen = stepped_direction(clip.get_direction().as_deref(), *offset);
                 self.write(app, ClipSlotSetting::DIRECTION, chosen.map(Data::Text));
             }
             (DIRECTION, Edit::Clear) => self.write(app, ClipSlotSetting::DIRECTION, None),
-            (REPEAT, Edit::Number(repeat)) => {
-                let repeat = (*repeat).max(1);
-                self.write(
-                    app,
-                    ClipSlotSetting::REPEAT,
-                    (repeat != 1).then_some(Data::Whole(repeat as i128)),
-                );
-                if repeat < REPEATED {
-                    self.write(app, ClipSlotSetting::MORPH_TO, None);
-                    self.write(app, ClipSlotSetting::MORPH_STYLE, None);
-                }
-            }
+            (REPEAT, Edit::Number(repeat)) => self.write_repeat(app, *repeat),
             (LOOP, Edit::Toggle(on)) => {
                 self.write(app, ClipSlotSetting::LOOP, on.then_some(Data::Bool(true)));
             }
@@ -381,26 +342,7 @@ impl ClipPage {
             (SCALE, Edit::Clear) => self.write(app, ClipSlotSetting::SCALE, None),
             (GRAB_TRACK, Edit::Clear) => self.write(app, ClipSlotSetting::GRAB_TRACK, None),
             (DIRECTION, Edit::Enter) => {
-                let mut rows = vec![(
-                    labels::MSG_PATTERN_DIRECTION_OPTION.to_string(),
-                    legends::MSG_PATTERN_DIRECTION_WHAT.to_string(),
-                )];
-                rows.extend(DIRECTIONS.iter().map(|direction| {
-                    (
-                        words(direction),
-                        named_in(labels::MSG_DIRECTION_NAMES, direction),
-                    )
-                }));
-                let mut choices = vec![arrange_tabs::FROM_ABOVE.to_string()];
-                choices.extend(DIRECTIONS.iter().map(|direction| direction.to_string()));
-                let current = clip.get_direction().unwrap_or_default();
-                arrange_tabs::ask_choice(
-                    app,
-                    messages::MSG_PLAY_DIRECTION_TITLE,
-                    lined_up(&rows),
-                    choices,
-                    &current,
-                );
+                ask_direction(app, &clip.get_direction().unwrap_or_default());
             }
             (DIRECTION, Edit::Choice(chosen)) => self.write(
                 app,
@@ -427,68 +369,13 @@ impl ClipPage {
                 arrange_tabs::chosen_name(chosen),
             ),
             (GRAB_TRACK, Edit::Enter) => {
-                let names: Vec<String> = app
-                    .document
-                    .song()
-                    .get_track_names()
-                    .into_iter()
-                    .filter(|name| *name != self.track)
-                    .map(str::to_string)
-                    .collect();
-                let tracks = crate::settings::sorted_names(&names);
-                // With no other track there is nothing to grab from, which a dialog says rather than an empty picker.
-                if tracks.is_empty() {
-                    let lines = vec![errors::ERR_ADD_ANOTHER_TRACK.to_string()];
-                    app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
-                        errors::ERR_NO_OTHER_TRACKS_TITLE,
-                        lines,
-                    )));
-                    return true;
-                }
                 let current = clip
                     .get_written(ClipSlotSetting::GRAB_TRACK)
                     .and_then(Data::as_str)
                     .map(str::to_string);
-                arrange_tabs::ask_name_or_above(
-                    app,
-                    labels::MSG_GRAB_TRACK_LABEL,
-                    marks::MSG_NONE_SHOWN,
-                    tracks,
-                    current.as_deref(),
-                );
+                self.ask_grab_track(app, current.as_deref());
             }
-            (GRAB_TRACK, Edit::Choice(chosen)) => {
-                // A grab that would go round in a circle is refused, in a dialog naming the circle.
-                if chosen.is_empty() {
-                    self.write(app, ClipSlotSetting::GRAB_TRACK, None);
-                } else if let Some(circle) =
-                    crate::screens::arrange::arrange_page::ArrangePage::grab_circle(
-                        app,
-                        self.index,
-                        &self.track,
-                        chosen,
-                    )
-                {
-                    let shown = circle.join(marks::MSG_CIRCLE_ARROW);
-                    let lines = vec![
-                        named(
-                            errors::ERR_GRAB_CIRCLE,
-                            &[
-                                (fill::TRACK, chosen.as_str().into()),
-                                (fill::CIRCLE, shown.as_str().into()),
-                            ],
-                        ),
-                        errors::ERR_REMOVE_OTHER_GRAB.to_string(),
-                    ];
-                    let dialog = crate::screens::dialogs::MessageDialog::new(
-                        errors::ERR_CIRCULAR_GRAB_TITLE,
-                        lines,
-                    );
-                    app.show_page(Box::new(dialog));
-                } else {
-                    self.write(app, ClipSlotSetting::GRAB_TRACK, Some(Data::text(chosen)));
-                }
-            }
+            (GRAB_TRACK, Edit::Choice(chosen)) => self.choose_grab_track(app, chosen),
             (MORPH_TO, Edit::Clear) => {
                 self.write(app, ClipSlotSetting::MORPH_TO, None);
                 self.write(app, ClipSlotSetting::MORPH_STYLE, None);
@@ -519,6 +406,107 @@ impl ClipPage {
             }
         }
         true
+    }
+
+    /// Store an edit of one of the clip's built-in generators' fields; false where the field writes nothing so.
+    fn write_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
+        let (Some(kind), Some(clip)) = (
+            built_in_kinds().get(id / BUILT_IN_IDS - 1).copied(),
+            self.clip_slot(app),
+        ) else {
+            return false;
+        };
+        let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
+        let Some((setting, value)) = arrange_tabs::built_in_edit(
+            app,
+            built_ins,
+            kind,
+            BUILT_IN_IDS * (id / BUILT_IN_IDS),
+            id,
+            edit,
+        ) else {
+            return false;
+        };
+        let built_ins = arrange_tabs::with_built_in(built_ins, kind, setting, value);
+        self.write(app, ClipSlotSetting::BUILT_IN, built_ins);
+        true
+    }
+
+    /// Store how many times the clip repeats, at least once, 1 left out of the file; a clip that no longer repeats
+    /// loses its morph.
+    fn write_repeat(&self, app: &mut App, repeat: i64) {
+        let repeat = repeat.max(1);
+        self.write(
+            app,
+            ClipSlotSetting::REPEAT,
+            (repeat != 1).then_some(Data::Whole(repeat as i128)),
+        );
+        if repeat < REPEATED {
+            self.write(app, ClipSlotSetting::MORPH_TO, None);
+            self.write(app, ClipSlotSetting::MORPH_STYLE, None);
+        }
+    }
+
+    /// Ask which track the clip grabs from, among the song's other tracks; with no other track there is nothing to grab
+    /// from, which a dialog says rather than an empty picker.
+    fn ask_grab_track(&self, app: &mut App, current: Option<&str>) {
+        let names: Vec<String> = app
+            .document
+            .song()
+            .get_track_names()
+            .into_iter()
+            .filter(|name| *name != self.track)
+            .map(str::to_string)
+            .collect();
+        let tracks = crate::settings::sorted_names(&names);
+        if tracks.is_empty() {
+            let lines = vec![errors::ERR_ADD_ANOTHER_TRACK.to_string()];
+            app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+                errors::ERR_NO_OTHER_TRACKS_TITLE,
+                lines,
+            )));
+            return;
+        }
+        arrange_tabs::ask_name_or_above(
+            app,
+            labels::MSG_GRAB_TRACK_LABEL,
+            marks::MSG_NONE_SHOWN,
+            tracks,
+            current,
+        );
+    }
+
+    /// Store the track chosen to grab from, or none; a grab that would go round in a circle is refused, in a dialog
+    /// naming the circle.
+    fn choose_grab_track(&self, app: &mut App, chosen: &str) {
+        if chosen.is_empty() {
+            self.write(app, ClipSlotSetting::GRAB_TRACK, None);
+            return;
+        }
+        let circle = crate::screens::arrange::arrange_page::ArrangePage::grab_circle(
+            app,
+            self.index,
+            &self.track,
+            chosen,
+        );
+        let Some(circle) = circle else {
+            self.write(app, ClipSlotSetting::GRAB_TRACK, Some(Data::text(chosen)));
+            return;
+        };
+        let shown = circle.join(marks::MSG_CIRCLE_ARROW);
+        let lines = vec![
+            named(
+                errors::ERR_GRAB_CIRCLE,
+                &[
+                    (fill::TRACK, chosen.into()),
+                    (fill::CIRCLE, shown.as_str().into()),
+                ],
+            ),
+            errors::ERR_REMOVE_OTHER_GRAB.to_string(),
+        ];
+        let dialog =
+            crate::screens::dialogs::MessageDialog::new(errors::ERR_CIRCULAR_GRAB_TITLE, lines);
+        app.show_page(Box::new(dialog));
     }
 
     fn scene<'a>(&self, app: &'a App) -> Option<&'a Scene> {
@@ -1106,6 +1094,46 @@ fn lined_up(rows: &[(String, String)]) -> Vec<String> {
             .to_string()
         })
         .collect()
+}
+
+/// The play direction a step of `[` or `]` gives from the one written, from above first, wrapping round its short cycle.
+fn stepped_direction(current: Option<&str>, offset: i64) -> Option<String> {
+    use llamatron_model::schema::generated::file_format::DIRECTIONS;
+    let mut options = vec![None];
+    options.extend(
+        DIRECTIONS
+            .iter()
+            .map(|direction| Some(direction.to_string())),
+    );
+    let place = options
+        .iter()
+        .position(|option| option.as_deref() == current)
+        .unwrap_or(0) as i64;
+    options[(place + offset).rem_euclid(options.len() as i64) as usize].clone()
+}
+
+/// Ask which way the clip plays its pattern, or the pattern's own way.
+fn ask_direction(app: &mut App, current: &str) {
+    use llamatron_model::schema::generated::file_format::DIRECTIONS;
+    let mut rows = vec![(
+        labels::MSG_PATTERN_DIRECTION_OPTION.to_string(),
+        legends::MSG_PATTERN_DIRECTION_WHAT.to_string(),
+    )];
+    rows.extend(DIRECTIONS.iter().map(|direction| {
+        (
+            words(direction),
+            named_in(labels::MSG_DIRECTION_NAMES, direction),
+        )
+    }));
+    let mut choices = vec![arrange_tabs::FROM_ABOVE.to_string()];
+    choices.extend(DIRECTIONS.iter().map(|direction| direction.to_string()));
+    arrange_tabs::ask_choice(
+        app,
+        messages::MSG_PLAY_DIRECTION_TITLE,
+        lined_up(&rows),
+        choices,
+        current,
+    );
 }
 
 #[cfg(test)]
