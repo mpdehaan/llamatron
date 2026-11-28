@@ -106,7 +106,7 @@ built.
   1. The widgets consolidated, needing no design decision: one cell-width measure, with `fit`, padding, slicing and the
      canvas in cells and one way of centring; one stepping helper taking a direction value, replacing every comparison
      of a key's name; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
-     pickers, the sound dialog and the Patterns and Generators pages; one viewport with a centred and a least-scroll
+     pickers, the sound dialog and the Patterns and Generators pages; one viewport with a centered and a least-scroll
      policy for every scrolled list; a boxes module whose junction function works each box character out from the arms
      that meet, and one frame for every rectangle; every box fitted to the space it is given by the same means rather
      than each its own way: a box taller than its space keeps its edges drawn and scrolls inside through that one
@@ -289,7 +289,7 @@ In the order of their priority, the highest first.
   order the modes step through. Each chord heard while the song plays gets a block with its chord's name written on it, the
   blocks gathering in the order first played from the upper right. When a chord sounds, its block lights up around its edge
   and the light fades out. When the screen is full, the block played longest ago gives its place to the new chord. It helps
-  people hear chords while playing tunes. Until the first chord is played it shows "(no chords yet)", centred, so that a
+  people hear chords while playing tunes. Until the first chord is played it shows "(no chords yet)", centered, so that a
   song without chords never leaves a blank screen. Silent tracks count too; where several instruments play different chords
   at once, each chord shows, lit together. Undecided: whether the blocks name the chord (Am7) or its type (minor seventh),
   whether the numeral shows, and where the chords come from: the heard chords Scene View and the PDF export use, read from
@@ -572,14 +572,14 @@ In the order of their priority, the highest first.
   from their scene and track, would cut that down. - **Size on disk.** The file is about 50 KB and still reads well in a
   diff, so the file format isn't the limit yet. ### The notes a pattern plays, under every step The pattern editor's
   description line says what the step under the cursor plays, which the user likes, and would really like to see for every
-  step at once: a blank line under the step grid, then a row in a lighter colour with the actual note each step plays, like
+  step at once: a blank line under the step grid, then a row in a lighter color with the actual note each step plays, like
   `C3 E3 G3 -- C4`, lined up under the steps so the eye can read the melody without moving the cursor. The description line
   of the step under the cursor could then go, with that space used for the default a blank cell would get when the cursor is
   on one, such as `Default gate: 1/16`, where a row has a default to show; a blank Note cell has nothing to show, so the
   space stays empty there. What it touches: `PatternDrawing` already works out what one step plays for `describe()`, through
   the current song's scale and the editor's `cell_text`, so the row is that per step, fitted to the same cell width as the
-  grid, and scrolling sideways with it, with the lighter colour being `Style.DIM` because the tracker draws with the
-  terminal's own colours only. The 80 by 24 budget is the constraint: the grid grows by two lines (the blank one and the
+  grid, and scrolling sideways with it, with the lighter color being `Style.DIM` because the tracker draws with the
+  terminal's own colors only. The 80 by 24 budget is the constraint: the grid grows by two lines (the blank one and the
   notes); a drum pattern's row would show the drum note letters and a chord step the chord's name or its lowest note. The
   defaults shown for a blank cell come from `model/schema/defaults.py` and the set's step size, which the Gate row's default
   is. ### A way home, now that pages can jump `P` (Pattern) was the first jump, and it settled what going back means: ESC

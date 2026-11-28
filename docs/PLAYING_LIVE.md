@@ -77,8 +77,8 @@ While something plays, Arrange shows what is playing:
   busy follows it, `synth 12%`, and any dropouts, moments the engine was too
   late and the sound card played silence, as `synth 12%, 2 dropouts`.
 
-These are llamatron's only colours, and the shapes change too, so the state
-shows without the colours.
+These are llamatron's only colors, and the shapes change too, so the state
+shows without the colors.
 
 ## Live Editing
 

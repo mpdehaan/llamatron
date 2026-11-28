@@ -12,7 +12,7 @@ When it's installed, [Getting Started](GETTING_STARTED.md) is the next page.
   beside llamatron
 - Rust, which the setup offers to install
 - A terminal at least 80 columns wide and 24 rows tall. llamatron draws with
-  bold, dim, reverse video and box characters, so it suits any colour scheme.
+  bold, dim, reverse video and box characters, so it suits any color scheme.
 
 ## Installation
 

@@ -218,7 +218,7 @@ Franck and Välimäki for integrated tables (section 6).
 ### 2.6 Normalisation, offset and ringing
 
 **Offset.** A table with a nonzero average puts a constant under the signal; it thumps when the amp envelope opens,
-shifts a following saturator off centre, and integrates without limit in an integrated table (section 6). Setting
+shifts a following saturator off center, and integrates without limit in an integrated table (section 6). Setting
 `X[0] = 0` before building removes it. Asymmetric waves (a narrow pulse) look shifted afterwards but sound the same.
 LFO tables are the exception: a unipolar shape keeps its offset.
 
@@ -358,7 +358,7 @@ Each maps the phase `x` in `[0, 1)` to a read phase `x'`. Vital's distortion typ
   than raw sync.
 - **Bend**: a cubic phase map through `(0, 0)` and `(1, 1)` whose middle slope is set by the amount, crowding the
   cycle towards one end; harmonics brighten smoothly. Vital's form, with `d` the amount and `u = x + 1/2` (its phase
-  is centred): `u' = u^3 + (3d + 2(d - d^2)) (u^2 - u^3) + (3d - 2(d - d^2)) (u - 2u^2 + u^3)`.
+  is centered): `u' = u^3 + (3d + 2(d - d^2)) (u^2 - u^3) + (3d - 2(d - d^2)) (u - 2u^2 + u^3)`.
 - **Squeeze**: a piecewise-linear map with a pivot that compresses the first part of each half-cycle and stretches
   the rest.
 - **Pulse width**: `x' = min(x / w, 1)` with the output held at zero after `x = w`: the cycle plays in the first `w`
@@ -367,7 +367,7 @@ Each maps the phase `x` in `[0, 1)` to a read phase `x'`. Vital's distortion typ
 - **Quantize**: `x' = floor(q x) / q`: a staircase phase, a sample-and-hold of the cycle, deliberately aliasing,
   a bit-reduced character.
 - **Mirror**: `x' = 1 - |2x - 1|`: the cycle plays forward then backward, giving a wave symmetric about its middle (a
-  cosine series, even about the centre); its content doubles, so the table is band-limited for `2 f0`, and the turn
+  cosine series, even about the center); its content doubles, so the table is band-limited for `2 f0`, and the turn
   is a corner (a slope reversal) unless the table's ends are flat.
 - **Remap**: any monotonic curve, drawn or a power law, `x' = (e^(p x) - 1)/(e^p - 1)` (Vital's `powerScale`),
   stretching one part of the cycle.
@@ -426,7 +426,7 @@ Applied to a frame's spectrum before the cycle is made, at build time or per blo
   cutoff's fraction (`lowPassMorph`, `highPassMorph`): a brick-wall filter that tracks the note exactly, with no
   resonance and no phase shift.
 - **Phase dispersion**: each harmonic's phase is turned by an amount growing with the square of its distance from a
-  centre harmonic (`phaseMorph`, `kCenterMorph = 24`): the timbre barely changes when steady, but the waveform's
+  center harmonic (`phaseMorph`, `kCenterMorph = 24`): the timbre barely changes when steady, but the waveform's
   energy spreads in time, softening a jump's attack and lowering the peak; in unison it decorrelates the voices'
   waveforms.
 - **Random amplitudes**: each harmonic's magnitude moved towards a stored random value (`kRandomAmplitudeStages =
@@ -471,7 +471,7 @@ A table from harmonic amplitudes `A[h]` and phases `phi[h]`, by inverse FFT of `
 | Saw (rising ramp from -1 to 1) | `2 / (pi h)` | all | negative sine phase: `2x - 1 = -(2/pi) sum sin(2 pi h x)/h` |
 | Square | `4 / (pi h)` | odd | sine phase |
 | Triangle | `8 / (pi h)^2` | odd | alternating sign, sine phase |
-| Pulse of width `w`, levels -1 and 1 | `(4 / (pi h)) |sin(pi h w)|` | all, nulls where `h w` is whole | cosine phase about the pulse centre |
+| Pulse of width `w`, levels -1 and 1 | `(4 / (pi h)) |sin(pi h w)|` | all, nulls where `h w` is whole | cosine phase about the pulse center |
 | Organ drawbars | each drawbar's level at its harmonic | see section 8.4 | free, usually zero |
 
 Additive construction is exact and always band-limited by construction: the table simply holds no harmonic above the
@@ -675,7 +675,7 @@ table idea read once instead of looping.
   above its recorded pitch needs its own band-limited copies (Surge XT filters sample-type tables across frame
   boundaries in `MipMapWT` for exactly this) or an integrated table (section 6).
 - **Noise tables.** A long looped table of noise (`2^15` to `2^17` samples), read at a variable speed, gives pitched
-  or coloured noise; read faster than its own rate it needs levels like any table, or it aliases into a grainy hiss.
+  or colored noise; read faster than its own rate it needs levels like any table, or it aliases into a grainy hiss.
   A seeded generator remains the plain choice for white noise.
 - **Metal.** Cymbals and bells are inharmonic and cannot live in one cycle; modal resonators, ring-modulated squares
   or long tables (section 5.5) serve instead.
@@ -747,22 +747,22 @@ Adam Szabo's bachelor's thesis (a study of how to emulate the stacked-saw oscill
 synthesizer, KTH Royal Institute of Technology, 2010) recorded the oscillator at 44.1 kHz and measured, with a
 131072-point FFT and an oscilloscope, four aspects: detune, mix, shape and phase.
 
-**Seven saws.** One centre saw at the note, not moved by the detune control, and six side saws, three below and three
+**Seven saws.** One center saw at the note, not moved by the detune control, and six side saws, three below and three
 above. At full detune on C5 (523.357 Hz) the side saws stood at:
 
-| Saw | Frequency | Ratio to centre | Offset | Cents |
+| Saw | Frequency | Ratio to center | Offset | Cents |
 | --- | --- | --- | --- | --- |
 | 1 | 465.776 Hz | 0.88998 | -0.11002313 | -201.8 |
 | 2 | 490.446 Hz | 0.93712 | -0.06288439 | -112.4 |
 | 3 | 513.139 Hz | 0.98048 | -0.01952356 | -34.1 |
-| 4 (centre) | 523.357 Hz | 1 | 0 | 0 |
+| 4 (center) | 523.357 Hz | 1 | 0 | 0 |
 | 5 | 533.778 Hz | 1.01991 | +0.01991221 | +34.1 |
 | 6 | 555.892 Hz | 1.06217 | +0.06216538 | +104.4 |
 | 7 | 579.593 Hz | 1.10745 | +0.10745242 | +176.7 |
 
 Each side saw's frequency is `f0 * (1 + offset_i * D(x))`, with `x` the detune control from 0 to 1 and `D` its curve.
 Two features of the offsets matter. They are not evenly spaced: the inner, middle and outer pairs stand in the ratio
-about 1 : 3.2 : 5.6, not 1 : 2 : 3, so the inner pair hugs the centre while the outer pair is far out. And they are
+about 1 : 3.2 : 5.6, not 1 : 2 : 3, so the inner pair hugs the center while the outer pair is far out. And they are
 nearly symmetric as ratios, `1 - 0.110` and `1 + 0.107`, which in cents is 202 down and 177 up, since a symmetric
 ratio offset is asymmetric in cents; the small difference between 0.110 and 0.107 is the instrument's own. Because
 each offset is a fixed ratio of `f0`, the detune is the same in cents at every pitch, and the beating rates scale with
@@ -800,15 +800,15 @@ The musically useful range is the lower two thirds of the control, where the out
 the note; the top
 eighth leaps to an interval wider than a whole tone, a special effect.
 
-**The mix law.** One mix control raises the side saws and, contrary to the instrument's manual, lowers the centre:
+**The mix law.** One mix control raises the side saws and, contrary to the instrument's manual, lowers the center:
 
 ```
-centre(m) = -0.55366 m + 0.99785
+center(m) = -0.55366 m + 0.99785
 side(m)   = -0.73764 m^2 + 1.2841 m + 0.044372          // each of the six
 ```
 
-At `m = 0.75` (control 95) the centre and side saws are equal (0.583 and 0.593); at full mix the side saws (0.591)
-exceed the centre (0.444). If the seven saws are uncorrelated (detuned, random phases), their summed power, `centre^2
+At `m = 0.75` (control 95) the center and side saws are equal (0.583 and 0.593); at full mix the side saws (0.591)
+exceed the center (0.444). If the seven saws are uncorrelated (detuned, random phases), their summed power, `center^2
 + 6 side^2`, rises from 1.00 at `m = 0` to 1.56 at `m = 0.75` (+3.9 dB) and 1.51 at full mix (+3.6 dB), so the law
 holds loudness within 4 dB while the texture thickens sevenfold. Equal-level side saws are fine; the thesis found them
 equal.
@@ -829,7 +829,7 @@ but unequal phases remove the loud cycle but still repeat. The thesis found phas
 LFO) worse than a fixed random start.
 
 **What the thesis concluded.** The four marks of the sound are the random phases, the detune curve, the mix law that
-lowers the centre, and the aliasing kept above the fundamental with the noise below it removed.
+lowers the center, and the aliasing kept above the fundamental with the noise below it removed.
 
 ### 9.3 Shore's listening study
 
@@ -847,12 +847,12 @@ each note begins, which matters little to sustained chords.
 
 A reconstruction of the oscillator's arithmetic, published in 2026 on an independent synthesizer builder's research
 blog from the instrument's observed behaviour, describes: 24-bit phase accumulators wrapping by overflow, with the a
-worked example at 88.2 kHz, twice a common output rate; each side saw's increment as the centre's plus a detune
+worked example at 88.2 kHz, twice a common output rate; each side saw's increment as the center's plus a detune
 proportional to the pitch (so detune constant in cents, as Szabo found), formed from the pitch times the detune
 setting and a fixed coefficient per saw, +128, +408 and +704 on one side and -128, -412 and -720 on the other (ratios
 1 : 3.2 : 5.5, matching Szabo's 1 : 3.2 : 5.6, and slightly asymmetric as he measured); the detune control as a
 piecewise-linear table of segments steepening towards the top (matching the measured points); the mix as a linear
-control of the side saws with the centre at a fixed level, the measured fall of the centre then coming from a
+control of the side saws with the center at a fixed level, the measured fall of the center then coming from a
 normalisation after the oscillator; smoothing of mix and detune over a few steps; and a high-pass at the output. It
 supports reading Szabo's curves as two or three straight segments and his mix law as the product of a linear control
 and a later gain.
@@ -863,10 +863,10 @@ and a later gain.
   smooth, lush pad. The same controls on a linear scale jump straight into roughness.
 - **Uneven spacing** (1 : 3.2 : 5.6) means the pairs' beating rates are unrelated, so the stack never realigns on a
   short period (section 12.2): the motion is continuous rather than pulsing.
-- **The mix law** keeps loudness nearly constant while letting the side saws dominate, so the centre pitch is masked
+- **The mix law** keeps loudness nearly constant while letting the side saws dominate, so the center pitch is masked
   by the moving voices at high mix: the sound stops being a saw with chorus and becomes a mass.
 - **Free-running random phases** make every note's attack different, and with small detune give every note a slightly
-  different static tone colour (section 12.3), the organic variation a performer hears as life.
+  different static tone color (section 12.3), the organic variation a performer hears as life.
 - **Aliasing** adds an inharmonic, bright haze in the upper spectrum that sounds like air or breath, and **the
   high-pass** removes the part of it that would sound broken (below the fundamental) and thins the fundamental itself
   by about 3 dB, which keeps a chord of stacks from booming.
@@ -881,11 +881,11 @@ note-on:
     phase[i]  = uniform(seed, i) in [0, 1)  for i in 0..7              // free-running from a random start
     D         = detune_curve(x)                                         // piecewise-linear through the measured points
     inc[i]    = f0 / fs * (1 + offset[i] * D)                           // offsets as in 9.2
-    g_centre  = -0.55366 m + 0.99785
+    g_center  = -0.55366 m + 0.99785
     g_side    = -0.73764 m^2 + 1.2841 m + 0.044372
     hp        = high-pass coefficients at f0 (one-pole or two-pole), worked out per block
 per sample:
-    sum = g_centre * saw(phase[3]) + g_side * sum_{i != 3} saw(phase[i])
+    sum = g_center * saw(phase[3]) + g_side * sum_{i != 3} saw(phase[i])
     advance every phase by its inc
     out = hp(sum)
 ```
@@ -912,7 +912,7 @@ are better spent on layers.
 
 ### 10.2 Octave, sub and chord layers
 
-Vital's stack styles multiply each unison pair's frequency (`kStackMultipliers`): the centre pair an octave or two
+Vital's stack styles multiply each unison pair's frequency (`kStackMultipliers`): the center pair an octave or two
 down ("center drop octave"), alternate pairs an octave up ("octave"), stacks of 1, 1.5 (a tempered fifth, 1.4983) and
 2 ("power chord"), a major or minor triad with the octave, the harmonic series 1 to 8, or the odd series 1 to 15. An
 undetuned sub-octave saw or square under the stack gives weight without beating in the bass; an octave-up layer
@@ -924,15 +924,15 @@ lead.
 Each unison voice is panned: Surge's `UnisonSetup::panLaw` (`sst-basic-blocks`, GPL-3.0-or-later,
 `include/sst/basic-blocks/dsp/OscillatorDriftUnisonCharacter.h`) places voice `v` at `d = |v - mid| / mid`, with its
 sign alternating, and sets `L = 1 - d`, `R = 1 + d`, all times `1 / sqrt(N)`. Vital sends the sharp and flat voice of
-each pair to opposite sides and blends between the stereo stack and its centre with an equal-power fade of the
+each pair to opposite sides and blends between the stereo stack and its center with an equal-power fade of the
 "stereo spread" setting (`blend_stereo_multiply_`, `futils::equalPowerFade`).
 
 Pan by gain alone is mono-compatible: the mono sum contains every voice, at levels set by the pan law. A linear law
-(`L + R` constant) keeps the mono balance of centre and side voices exactly; an equal-power law (`cos`, `sin`) keeps
-the stereo loudness but in mono raises the centre voice 3 dB over the hard-panned ones. Stereo made by delaying or
+(`L + R` constant) keeps the mono balance of center and side voices exactly; an equal-power law (`cos`, `sin`) keeps
+the stereo loudness but in mono raises the center voice 3 dB over the hard-panned ones. Stereo made by delaying or
 phase-inverting one side comb-filters or cancels in mono and is avoided for stacks. Detuned voices hard-panned make
 the bass beat differently in each ear, which on loudspeakers smears the low end; keeping the stack's lowest octave
-near the centre (the centre voice or a sub undetuned and central, or the stack high-passed and a mono bass under it)
+near the center (the center voice or a sub undetuned and central, or the stack high-passed and a mono bass under it)
 keeps the bass solid.
 
 ### 10.4 Per-voice drift and vibrato
@@ -953,7 +953,7 @@ keeps the bass solid.
 
 ZynAddSubFX can invert the polarity of some unison voices (`Unison_invert_phase`: none, random, or every `k`-th). An
 inverted voice sounds the same alone, but in a stack it changes which harmonics cancel when voices pass through phase
-alignment; at small detune it thins the bass, since the fundamentals partly cancel. It is a colour, and its mono sum
+alignment; at small detune it thins the bass, since the fundamentals partly cancel. It is a color, and its mono sum
 is a stronger version of the stereo sound's cancellation.
 
 ### 10.6 Chorus on top
@@ -977,13 +977,13 @@ in Vital's design, or extra reads in a direct design.
 `src/common/synth_parameters.cpp`):
 
 - Up to 16 voices in sharp and flat pairs. Voice pair `i` stands at `t = (2i + b) / (N - 1)`, `b = 1` for an even
-  count (so no voice sits at the centre), and its offset is
+  count (so no voice sits at the center), and its offset is
   `cents = range * detune * (e^(p t) - 1) / (e^p - 1)` (`setPhaseIncMults`, `futils::powerScale`), the sharp voice up
   and the flat voice down by the same ratio. Defaults: detune 4.47 (stored on a square-law scale), range 2,
   so the outermost voices sit about 9 cents from the note; the controls reach 480 cents. The power `p` (default 1.5,
-  from -5 to 5) pulls the inner voices towards the centre: at `p = 1.5` a voice a third of the way out stands at 0.19
+  from -5 to 5) pulls the inner voices towards the center: at `p = 1.5` a voice a third of the way out stands at 0.19
   of the full spread instead of 0.33.
-- Blend: the centre voice's level is `lerp(1, 0.4, blend)` and the detuned voices' `lerp(0.6, 0, (1 - blend)^2)`
+- Blend: the center voice's level is `lerp(1, 0.4, blend)` and the detuned voices' `lerp(0.6, 0, (1 - blend)^2)`
   (`kCenterLowAmplitude = 0.4`, `kDetunedHighAmplitude = 0.6`, `setAmplitude`), both scaled by one over the square
   root of their summed powers, so loudness holds as blend and voice count change. Default blend 0.8.
 - Phase randomisation: at each note, every voice's phase is a random fraction of a cycle times the "phase
@@ -1034,7 +1034,7 @@ shows: a square-law or two-segment control serves well, since musical pads live 
 
 ### 12.2 Periodic realignment
 
-With linear spacing every voice is `k Delta` from the centre, so all pairwise beat frequencies are multiples of
+With linear spacing every voice is `k Delta` from the center, so all pairwise beat frequencies are multiples of
 `Delta` (in hertz, for harmonic `h`, of `h Delta`), and the whole stack returns to its starting alignment every
 `1 / Delta` seconds: a regular pulsing or "whoosh" at the spacing frequency. At A 440 with 5 cents between neighbours,
 `Delta = 440 (2^(5/1200) - 1) = 1.27 Hz`, and the stack pulses about every 0.8 s. Uneven spacing (the measured shape,
@@ -1046,7 +1046,7 @@ motion is continuous, which is much of why the measured oscillator sounds smooth
 - **Random at note-on** (the measured oscillator, Vital's default): each voice starts at a random phase. With
   detune, the attack differs every note. At very small detune the stack is nearly a fixed sum, and the sum of `N` saws
   at random phases is itself a periodic wave whose harmonic `h` has amplitude `|sum_v e^(i h theta_v)| / h`, a random
-  number for each harmonic: each note gets a different, nearly static comb of tone colour and a different loudness
+  number for each harmonic: each note gets a different, nearly static comb of tone color and a different loudness
   (its expected power is `N` times one saw's, but with a wide spread). This note-to-note variation is part of the
   sound, and the reason a stack at zero detune sounds unlike a single saw.
 - **Reset to equal phases**: every voice starts in step, a peak `N` times one saw's on the first cycle, then a
@@ -1073,7 +1073,7 @@ phases in a few operations at note-on and nothing per sample.
 | A few long tables at offsets | ~10 a table | ~30 for three | ~30 | 1 MB each | the sound of dozens of voices |
 
 Add the mix (one multiply-add per voice), the high-pass (4 to 10) and the pan (2 per voice in stereo). Choosing the
-table level once for the stack from its highest voice (the centre times `1 + max offset`) costs nothing per voice; the
+table level once for the stack from its highest voice (the center times `1 + max offset`) costs nothing per voice; the
 sharpest voice then sets a limit a little low for the others, a loss of at most a few percent of bandwidth at the
 measured detunes.
 

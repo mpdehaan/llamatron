@@ -333,7 +333,7 @@ A bitcrusher combines two degradations:
   (TPDF) dither of one step before rounding turns it into steady hiss, the sound of a converter rather than of a broken
   one. The rounding steps are themselves discontinuities and alias; first-order ADAA of the staircase (section 5.3)
   tames that without changing the stepped character.
-- **Converter colour.** Early samplers had no anti-alias filter before their low-rate converters (more aliasing at the
+- **Converter color.** Early samplers had no anti-alias filter before their low-rate converters (more aliasing at the
   input), a zero-order hold at the output (a sinc droop, about -4 dB at the low rate's Nyquist) and an analog
   reconstruction low-pass that rounded the steps; 8-bit telephone-style companders (mu-law, A-law) made quantisation
   noise follow the signal level. Each is a filter or a curve and cheap.

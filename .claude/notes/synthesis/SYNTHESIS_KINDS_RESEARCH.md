@@ -573,7 +573,7 @@ Matrix source that rings and settles when struck.
 
 - **A timbre-shaking effect**: the instrument's output written as force into a
   network whose shape is then scanned at the pitch of the newest note and
-  mixed with the dry sound; a resynthesis colour, part vocoder, part
+  mixed with the dry sound; a resynthesis color, part vocoder, part
   resonator. Experimental; its value is unproven and it is offered as a
   proposal to try, not a priority.
 - Scanned synthesis is above all an oscillator technique; it gives the effects
@@ -690,7 +690,7 @@ raised-cosine fade. Without the attack, a grain is exactly the impulse
 response of a two-pole resonator, so FOF with a sharp attack equals a pulse
 train through a filter bank. The attack's length `π/β` shapes the skirts of
 the formant's spectrum: a longer attack narrows the skirts and softens the
-sound. The decisive advantage of FOF is that a formant's centre, bandwidth and
+sound. The decisive advantage of FOF is that a formant's center, bandwidth and
 skirt can be changed per grain, at each period, cleanly, and that a
 fundamental below about 30 Hz turns the voice into a train of separate "drops"
 of resonance: the same algorithm goes from a choir to a rhythmic, bubbling
@@ -1001,7 +1001,7 @@ to.
 
 | Project | Licence | What to read |
 | --- | --- | --- |
-| `pichenettes/eurorack`, `clouds/dsp/` | MIT | a complete granular processor: `granular_sample_player.h`, `grain.h` (pre-computed window and interpolation per grain), the WSOLA pitch shifter and time stretcher (`wsola_sample_player.h`), the looping delay, the phase-vocoder "spectral" mode (`pvoc/`), a diffuser and reverb after; buffers in 8 or 16 bits as a colour |
+| `pichenettes/eurorack`, `clouds/dsp/` | MIT | a complete granular processor: `granular_sample_player.h`, `grain.h` (pre-computed window and interpolation per grain), the WSOLA pitch shifter and time stretcher (`wsola_sample_player.h`), the looping delay, the phase-vocoder "spectral" mode (`pvoc/`), a diffuser and reverb after; buffers in 8 or 16 bits as a color |
 | Surge XT, its port of the same granular processor as an effect | GPL-3.0-or-later | the same algorithm inside a synth's effect slot, with parameter smoothing and tempo sync |
 | Csound, `partikkel` (Brandtsegg, Johansen and Henriksen), `syncgrain`, `granule`, `sndwarp`, `fog` | LGPL-2.1 | the most complete model of every per-grain parameter, including per-grain FM, masks and synchronous to asynchronous transition |
 | SuperCollider, `GrainBuf`, `GrainIn`, `TGrains`, `Warp1`, `PitchShift` | GPL-3.0 | compact granular readers and the overlapped pitch shifter |
@@ -1311,7 +1311,7 @@ the rest, as on any much-played instrument.
 The instrument had a tone control (treble and bass, a gentle Baxandall-type
 shelf pair, which `effects/bax.rs` already provides), a volume, the head
 position (source choice and blend), the pitch knob, and often a valve or
-transistor amplifier with its own soft colour (the existing Drive at a low
+transistor amplifier with its own soft color (the existing Drive at a low
 setting). Its range was under three octaves of keys, each key a recording;
 llamatron plays any MIDI note, which raises a decision: render recordings for
 a wider range (new performances the instrument never had), or keep the range
@@ -1416,7 +1416,7 @@ being pushed.
 - **Hiss that follows the notes**, an addition to the planned tape effect:
   noise whose level rises with the number of sounding voices and stops between
   notes, shaped by the head's losses.
-- **A second-generation tape colour**, the planned tape effect run twice in
+- **A second-generation tape color**, the planned tape effect run twice in
   series with its own settings per pass (`TAPE.md`, section 9), darker and
   more saturated, the sound of a copy of a copy.
 
@@ -1451,7 +1451,7 @@ being pushed.
    granular delay come first; the phase-vocoder forms and the granular
    oscillators after.
 4. **The tape-replay keyboard fourth.** It depends on the first two for its
-   sources and on the planned tape effect for its playback colour, and it
+   sources and on the planned tape effect for its playback color, and it
    brings a new architecture (rendering at compile) that the user must agree
    to. Its mechanism wrapper can come earlier, alone, as a taste of the
    character.

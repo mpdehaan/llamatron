@@ -65,7 +65,7 @@ A jerk system is a single third-order equation `x''' = J(x, x', x'')`, the simpl
 build as an analog circuit of three integrators and one nonlinearity. Sprott ("Some simple chaotic jerk functions",
 American Journal of Physics 1997) found `x''' = -A x'' + x'² - x` chaotic at A = 2.017. Sprott ("A new class of
 chaotic circuit", Physics Letters A 266, 2000, 19-23) gives the family `x''' = -A x'' - x' + G(x)` with
-piecewise-linear G, among them `G(x) = -B x + C sgn(x)`: a two-lobed attractor that circulates around one centre,
+piecewise-linear G, among them `G(x) = -B x + C sgn(x)`: a two-lobed attractor that circulates around one center,
 then the other, switching between them at irregular times. Very slow motion, from tens of seconds to tens of minutes
 a cycle, is the same circuit with large capacitors and resistors.
 
