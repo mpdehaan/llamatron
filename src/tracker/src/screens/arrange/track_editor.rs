@@ -17,8 +17,18 @@ use crate::text::Text;
 use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Track;
+use llamatron_model::schema::generated::defaults::DEFAULT_TRACK_ACCENT;
+use llamatron_model::schema::generated::file_format::CC_ROWS;
 use llamatron_model::schema::generated::file_format::{SceneSetting, Section, SongSetting, TrackSetting};
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MAX_TRANSPOSE, MIN_OCTAVE};
+use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
+use llamatron_model::schema::generated::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
+
+/// A track's velocity percent that leaves its notes as they are; the most its accent adds; where the CC lanes' fields'
+/// ids start among the page's own; and the most clips a remark lists.
+const UNCHANGED_PERCENT: i64 = 100;
+const MOST_TRACK_ACCENT: i64 = 127;
+const CC_FIELDS_FROM: usize = 100;
+const MOST_CLIPS_LISTED: usize = 3;
 use llamatron_names::file_format;
 use llamatron_names::fill;
 #[cfg(test)]
@@ -249,10 +259,10 @@ impl TrackEditor {
         let velocity_cleared = if has_instrument {
             legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
         } else {
-            "127".to_string()
+            MAX_VELOCITY.to_string()
         };
         let accent = song.accent_of(track, setlist);
-        let percent = whole(track.get_written(TrackSetting::VELOCITY)).unwrap_or(100);
+        let percent = whole(track.get_written(TrackSetting::VELOCITY)).unwrap_or(UNCHANGED_PERCENT);
         let notes = vec![
             transpose,
             octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
@@ -261,8 +271,8 @@ impl TrackEditor {
                 next(),
                 labels::MSG_DEFAULT_VELOCITY_LABEL,
                 Some(velocity_above),
-                Some(1),
-                Some(127),
+                Some(MIN_VELOCITY),
+                Some(MAX_VELOCITY),
                 velocity_above,
                 velocity_shown,
             )
@@ -272,21 +282,21 @@ impl TrackEditor {
                 labels::MSG_ACCENT_LABEL,
                 Some(accent),
                 Some(0),
-                Some(127),
+                Some(MOST_TRACK_ACCENT),
                 0,
                 Some(named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())])),
             )
-            .with_clear(&named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, 15.into())])),
+            .with_clear(&named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())])),
             Field::number(
                 next(),
                 labels::MSG_VELOCITY_PERCENT_LABEL,
                 Some(percent),
-                Some(0),
-                Some(200),
-                100,
+                Some(MIN_VELOCITY_PERCENT),
+                Some(MAX_VELOCITY_PERCENT),
+                UNCHANGED_PERCENT,
                 Some(named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])),
             )
-            .with_clear(&named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, 100.into())])),
+            .with_clear(&named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, UNCHANGED_PERCENT.into())])),
         ];
         Tab::new(
             labels::MSG_SETTINGS_TAB,
@@ -303,16 +313,16 @@ impl TrackEditor {
             .and_then(Data::as_list)
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
-        let fields = (0..4)
+        let fields = (0..CC_ROWS.len())
             .map(|lane| {
                 let number = lanes.get(lane).and_then(Data::as_whole).map(|whole| whole as i64);
                 let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| number.to_string());
                 Field::number(
-                    FIRST_OWN + 100 + lane,
+                    FIRST_OWN + CC_FIELDS_FROM + lane,
                     &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
                     number,
-                    Some(0),
-                    Some(127),
+                    Some(MIN_CC_NUMBER),
+                    Some(MAX_CC_NUMBER),
                     0,
                     Some(shown),
                 )
@@ -352,7 +362,7 @@ impl TrackEditor {
             } else {
                 messages::MSG_BUILT_IN_OVERRIDDEN
             };
-            let clips = overriding.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+            let clips = overriding.iter().take(MOST_CLIPS_LISTED).cloned().collect::<Vec<_>>().join(", ");
             tab.remarks = vec![named(
                 template,
                 &[
