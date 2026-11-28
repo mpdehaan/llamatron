@@ -7,9 +7,14 @@
 //! An LFO+ adds the Tempo speed, its Rate a division of the beat that follows the song's tempo.
 
 /// Each Speed's name in the file and the span of hertz its Rate sweeps, from 0% to 100%.
-pub const SPEEDS: &[(&str, f64, f64)] = &[("low", 0.01, 1.0), ("medium", 0.1, 20.0), ("high", 1.0, 100.0), ("very_high", 20.0, 5000.0)];
+pub const SPEEDS: &[(&str, f64, f64)] = &[
+    (spec::LOW, 0.01, 1.0),
+    (spec::MEDIUM, 0.1, 20.0),
+    (spec::HIGH, 1.0, 100.0),
+    (spec::VERY_HIGH, 20.0, 5000.0),
+];
 /// The Speeds by name, slowest first, as their picker lists them.
-pub const SPEED_NAMES: &[&str] = &["low", "medium", "high", "very_high"];
+pub const SPEED_NAMES: &[&str] = &[spec::LOW, spec::MEDIUM, spec::HIGH, spec::VERY_HIGH];
 /// The Speed a new LFO has, and the only one a Key ratio is offered at.
 pub const DEFAULT_SPEED: &str = spec::MEDIUM;
 pub const AUDIO_SPEED: &str = words::VERY_HIGH;

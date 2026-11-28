@@ -14,5 +14,6 @@ name = "check-named-values"
 path = "src/main.rs"
 
 [dependencies]
+llamatron-names = { path = "../names" }
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }

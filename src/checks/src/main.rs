@@ -4,15 +4,17 @@
 //! The check of named values' reader of Rust (.claude/rules/STYLE.md, "Every value with a meaning is named"): each file
 //! named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line,
 //! as `path:line: literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by
-//! underscores, such as `osc2_pitch`), are typed in place unless they stand where a value is given its name: inside a
-//! constant or a static, as the whole value of a `let` (a plain value, or a tuple or list of them), or in an attribute.
+//! underscores, such as `osc2_pitch`), are typed in place unless they stand where a value is given its name: a number
+//! inside a constant or a static, as the whole value of a `let` (a plain value, or a tuple or list of them), or in an
+//! attribute. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
 //! A macro's tokens are read as the expressions they hold, its format text passed over, since a format is shown text.
 //!
 //! Run with no arguments, it reads the lines of `src/` the working tree adds to the last commit, and every line of a
 //! file git does not track yet, so that nothing new breaks the rule while older lines are cleaned; with `--everything`
 //! it reads every line of `src/`; with files named, every line of each. It fails where it reports anything. The places
-//! where names are defined, and the program's shown texts, are passed over.
+//! where names are defined, the program's shown texts and the generated tables are passed over.
 
+use llamatron_names::words;
 use proc_macro2::Span;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, ExitCode};
@@ -27,18 +29,18 @@ const WORD_JOINER: char = '_';
 /// The macros whose first argument is a format, shown text the check passes over, and those whose format follows a
 /// first argument of their own, such as the condition of `assert!` or the writer of `write!`.
 const FORMAT_FIRST: [&str; 9] = [
-    "format",
-    "print",
-    "println",
-    "eprint",
-    "eprintln",
-    "panic",
-    "unreachable",
-    "todo",
-    "unimplemented",
+    words::FORMAT,
+    words::PRINT,
+    words::PRINTLN,
+    words::EPRINT,
+    words::EPRINTLN,
+    words::PANIC,
+    words::UNREACHABLE,
+    words::TODO,
+    words::UNIMPLEMENTED,
 ];
-const FORMAT_SECOND: [&str; 4] = ["assert", "debug_assert", "write", "writeln"];
-const FORMAT_THIRD: [&str; 4] = ["assert_eq", "assert_ne", "debug_assert_eq", "debug_assert_ne"];
+const FORMAT_SECOND: [&str; 4] = [words::ASSERT, words::DEBUG_ASSERT, words::WRITE, words::WRITELN];
+const FORMAT_THIRD: [&str; 4] = [words::ASSERT_EQ, words::ASSERT_NE, words::DEBUG_ASSERT_EQ, words::DEBUG_ASSERT_NE];
 /// Where a format stands among a macro's arguments: first, second or third.
 const FIRST_PLACE: usize = 0;
 const SECOND_PLACE: usize = 1;
@@ -53,21 +55,24 @@ const FAILED: u8 = 2;
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
-const RUST_FOLDER: &str = "src";
+const RUST_FOLDER: &str = words::SRC;
 const RUST_SUFFIX: &str = ".rs";
 const BUILT: &str = "/target/";
-const BUILT_FOLDER: &str = "target";
-const DEFINING_PLACES: [&str; 5] = [
+const BUILT_FOLDER: &str = words::TARGET;
+const DEFINING_PLACES: [&str; 8] = [
     "src/names/",
     "src/strings/src/texts/",
+    "src/strings/src/plugin_texts/",
     "src/model/src/schema/generated/",
+    "src/model/src/fundamentals/generated/",
+    "src/model/src/values/generated/",
     "src/tracker/src/generated/",
     "src/checks/tests/data/",
 ];
 /// The git commands the check reads a change by: its diff from the last commit with no lines of context, and the files
 /// git does not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
-const GIT: &str = "git";
-const DIFF_ARGUMENTS: [&str; 5] = ["diff", "HEAD", "-U0", "--", RUST_FOLDER];
+const GIT: &str = words::GIT;
+const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
 const UNTRACKED_ARGUMENTS: [&str; 5] = ["ls-files", "--others", "--exclude-standard", "--", RUST_FOLDER];
 const ADDED_FILE: &str = "+++ b/";
 const OTHER_FILE: &str = "+++ ";
@@ -77,8 +82,8 @@ const ADDED_LINE: &str = "+";
 
 /// The macro that makes a list, whose tokens are an array's or a repeated value's, and the macro that matches a value
 /// against a pattern.
-const LIST_MACRO: &str = "vec";
-const MATCHES_MACRO: &str = "matches";
+const LIST_MACRO: &str = words::VEC;
+const MATCHES_MACRO: &str = words::MATCHES;
 
 /// A `matches!`'s tokens: the value, the pattern it is matched against, and the guard after `if`, if any.
 fn parse_matches(input: syn::parse::ParseStream) -> syn::Result<(Expr, syn::Pat, Option<Expr>)> {
@@ -154,14 +159,29 @@ fn is_plain(expression: &Expr) -> bool {
 /// The literals of a file typed in place, each with its line.
 struct Finder {
     found: Vec<(usize, String)>,
+    /// Whether the literals read are a constant's or a static's value, which gives its numbers their names but may not
+    /// retype a name, every name being defined once in the names crate.
+    defining: bool,
 }
 
 impl Finder {
     /// Note a literal where it is typed in place.
     fn note(&mut self, literal: &Lit, span: Span) {
+        let is_text = matches!(literal, Lit::Str(_) | Lit::ByteStr(_));
+        if self.defining && !is_text {
+            return;
+        }
         if let Some(shown) = reported(literal) {
             self.found.push((span.start().line, shown));
         }
+    }
+
+    /// Read a constant's or a static's value for the names it retypes, its numbers being named by it.
+    fn read_definition(&mut self, value: &Expr) {
+        let was_defining = self.defining;
+        self.defining = true;
+        self.visit_expr(value);
+        self.defining = was_defining;
     }
 
     /// Read a macro's tokens as the expressions they hold, passing over its format text; a macro whose tokens are no
@@ -214,14 +234,20 @@ impl<'tree> Visit<'tree> for Finder {
         self.note(&literal.lit, literal.lit.span());
     }
 
-    /// A constant gives its values their names: nothing inside it is read.
-    fn visit_item_const(&mut self, _constant: &'tree syn::ItemConst) {}
+    /// A constant gives its numbers their names, and is read only for the names it retypes.
+    fn visit_item_const(&mut self, constant: &'tree syn::ItemConst) {
+        self.read_definition(&constant.expr);
+    }
 
-    /// A static gives its values their names, as a constant does.
-    fn visit_item_static(&mut self, _static_item: &'tree syn::ItemStatic) {}
+    /// A static gives its numbers their names, as a constant does.
+    fn visit_item_static(&mut self, static_item: &'tree syn::ItemStatic) {
+        self.read_definition(&static_item.expr);
+    }
 
-    /// An associated constant, inside an `impl`, gives its value its name too.
-    fn visit_impl_item_const(&mut self, _constant: &'tree syn::ImplItemConst) {}
+    /// An associated constant, inside an `impl`, gives its number its name too.
+    fn visit_impl_item_const(&mut self, constant: &'tree syn::ImplItemConst) {
+        self.read_definition(&constant.expr);
+    }
 
     /// An attribute's literals configure the compiler, and are passed over.
     fn visit_attribute(&mut self, _attribute: &'tree syn::Attribute) {}
@@ -248,7 +274,10 @@ impl<'tree> Visit<'tree> for Finder {
 fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree = syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut finder = Finder { found: Vec::new() };
+    let mut finder = Finder {
+        found: Vec::new(),
+        defining: false,
+    };
     finder.visit_file(&tree);
     let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     for (line, literal) in finder.found {

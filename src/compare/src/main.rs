@@ -1016,21 +1016,21 @@ const TONES_OCTAVE: i64 = 3;
 
 /// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name adds.
 const EDITED_SECTIONS: [&str; 15] = [
-    "scales",
-    "patterns",
-    "instruments",
-    "grooves",
-    "chains",
-    "arps",
-    "chords",
-    "drifts",
-    "guitarifies",
-    "hockets",
-    "musicians",
-    "phrasings",
-    "shapes",
-    "timings",
-    "songs",
+    file_format::Section::SCALES,
+    file_format::Section::PATTERNS,
+    file_format::Section::INSTRUMENTS,
+    file_format::Section::GROOVES,
+    file_format::Section::CHAINS,
+    words::ARPS,
+    words::CHORDS,
+    words::DRIFTS,
+    words::GUITARIFIES,
+    words::HOCKETS,
+    words::MUSICIANS,
+    words::PHRASINGS,
+    words::SHAPES,
+    words::TIMINGS,
+    file_format::Section::SONGS,
 ];
 const RENAMED: &str = "-renamed";
 

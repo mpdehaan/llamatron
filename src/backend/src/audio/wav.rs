@@ -11,7 +11,7 @@ use std::io::{self, BufWriter, Write};
 const HEADER_AFTER_SIZE: u32 = 36;
 const FORMAT_CHUNK_SIZE: u32 = 16;
 const BITS_A_BYTE: u16 = 8;
-const DATA_CHUNK: &[u8] = b"data";
+const DATA_CHUNK: &[u8] = llamatron_names::words::WAV_DATA_CHUNK;
 
 const FLOAT_FORMAT: u16 = 3;
 const CHANNELS: u16 = 2;

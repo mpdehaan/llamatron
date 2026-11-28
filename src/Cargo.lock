@@ -592,6 +592,7 @@ dependencies = [
 name = "llamatron-checks"
 version = "0.1.0"
 dependencies = [
+ "llamatron-names",
  "proc-macro2",
  "syn 2.0.119",
 ]

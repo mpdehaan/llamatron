@@ -69,9 +69,9 @@ pub enum Destination {
 /// How many octaves an LFO's rate moves at a route's full amount, up or down.
 const RATE_OCTAVES: f64 = 2.0;
 /// The destinations that move an LFO's rate, by the LFO's place.
-pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = ["lfo1_rate", "lfo2_rate", "lfo3_rate", "lfo4_rate"];
+pub const RATE_DESTINATIONS: [&str; LFO_COUNT] = [spec::LFO1_RATE, spec::LFO2_RATE, spec::LFO3_RATE, spec::LFO4_RATE];
 /// The LFO sources, by their places.
-const LFO_SOURCES: [&str; LFO_COUNT] = ["lfo1", "lfo2", "lfo3", "lfo4"];
+const LFO_SOURCES: [&str; LFO_COUNT] = [spec::LFO1, spec::LFO2, spec::LFO3, spec::LFO4];
 /// The destinations that move a Snail's weightings, Slow's and Slower's, by the Snail's place.
 pub const WEIGHT_DESTINATIONS: [[&str; WEIGHTED_COUNT]; LFO_COUNT] = [
     [spec::LFO1_SLOW, spec::LFO1_SLOWER],
