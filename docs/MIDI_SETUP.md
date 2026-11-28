@@ -4,9 +4,10 @@ This page covers getting llamatron's real-time playback into a synthesizer or
 a DAW on a Mac, and finding out what is wrong when nothing sounds. [Playing
 Live](PLAYING_LIVE.md) covers the tracker's side; this page covers everything
 outside the tracker: the MIDI ports, Ableton Live's settings, and the test
-tool. With no synthesizer or DAW of your own, an instrument whose Device is `*FluidSynth`
-plays through FluidSynth instead, with none of this setup, as
-[FluidSynth](FLUIDSYNTH.md) describes.
+tool. With no synthesizer or DAW of your own, an instrument whose Engine is
+LlamaSynth plays on the built-in synths, and one whose Engine is Sampled
+(FluidSynth) plays through FluidSynth, with none of this setup, as
+[Synths](SYNTHS.md) and [FluidSynth](FLUIDSYNTH.md) describe.
 
 ## IAC Driver
 
@@ -28,10 +29,13 @@ everything below works the same for it.
 
 ## llamatron Setup
 
-On the main screen, `I` opens **Instruments**. Add an instrument, and on its
-page set **Device** to the port, `IAC Driver Bus 1`, and **Channel** to the
-channel the synthesizer listens on, 1 unless you have set another. Adding the
-first instrument turns the main screen's **Real Time** switch on.
+On the main screen, `I` opens **Instruments**. Open the instrument of the
+track to play, set its **Engine** to MIDI, and pick the **Device** to send
+to: a hardware synthesizer's port, or, to play a DAW on this Mac, an IAC
+Driver bus such as `IAC Driver Bus 1`, once the bus is turned on as
+[IAC Driver](#iac-driver) above describes. Set **Channel** to the channel
+the synthesizer or the DAW's track listens on, 1 unless you have set
+another.
 
 On Arrange, `ENTER` on a track's name opens the track editor, whose
 **Instrument** field picks the instrument for that track; a track with no
