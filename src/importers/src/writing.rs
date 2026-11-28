@@ -14,6 +14,8 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, midi, spec};
+use llamatron_strings::importing;
+use llamatron_strings::named;
 use llamatron_strings::texts::labels;
 
 use crate::cutting::{Cut, CutPattern, CutScene};
@@ -622,9 +624,18 @@ impl SongWriter<'_> {
             * Rational::whole((scene.start + (scene.end - scene.start) * scene.repeat - 1) as i128);
         let (first_bar, last_bar) = (self.bar_number(start), self.bar_number(last));
         if first_bar == last_bar {
-            format!("bar {first_bar}")
+            named(
+                importing::MSG_IMPORTED_SCENE_BAR,
+                &[(fill::FIRST, (first_bar).to_string().into())],
+            )
         } else {
-            format!("bars {first_bar}-{last_bar}")
+            named(
+                importing::MSG_IMPORTED_SCENE_BARS,
+                &[
+                    (fill::FIRST, (first_bar).to_string().into()),
+                    (fill::LAST, (last_bar).to_string().into()),
+                ],
+            )
         }
     }
 

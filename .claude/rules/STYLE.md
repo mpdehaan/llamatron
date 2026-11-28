@@ -95,7 +95,9 @@ language, is held to exactly the same standard as the program itself: no rule he
   a set file): data is built as data structures and serialized where it is written, and code a test reads is a
   file beside the tests, read by name. A tool that writes code writes it from a template.
 - **A file is written by a serializer**: a format llamatron writes, YAML, JSON, MIDI or any other, is built as data and
-  written by the library or the module that serializes it, never by formatting its text by hand.
+  written by the library or the module that serializes it, never by formatting its text by hand. The screenshots' SVG
+  is the one exception, waived by the user: `src/tracker/src/svg.rs` writes it from the templates of the names crate's
+  `svg`, filled by name, and otherwise meets every rule here.
 - **Look before saying it is missing**: before writing code that reads or writes a format, or that does what a library
   might, the workspace's own modules and the crates its manifests already name are checked first, and a claim that
   nothing fits says what was checked.

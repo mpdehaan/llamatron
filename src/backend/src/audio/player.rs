@@ -16,7 +16,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use llamatron_names::fill;
 use llamatron_names::spec;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::audio::clock;
 use crate::drums::Hit;
@@ -329,8 +332,9 @@ fn open_stream(
             None,
         ),
         other => {
-            return Err(StartProblem::Settings(format!(
-                "the device's sample format {other} is not one the daemon plays"
+            return Err(StartProblem::Settings(named(
+                errors::ERR_SAMPLE_FORMAT_NOT_PLAYED,
+                &[(fill::FORMAT, (other).to_string().into())],
             )))
         }
     };

@@ -9,7 +9,10 @@ use llamatron_math::Rational;
 use llamatron_model::schema::generated::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::schema::generated::midi::MAX_VELOCITY;
 use llamatron_model::values::scale::Scale;
+use llamatron_names::fill;
 use llamatron_names::{file_format, words};
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -270,8 +273,12 @@ fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     else {
         return Ok(position.clone());
     };
-    let scale =
-        scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
+    let scale = scale.ok_or_else(|| {
+        RenderError::Refused(named(
+            errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
+            &[(fill::NUMBER, (number).to_string().into())],
+        ))
+    })?;
     let note = scale_sound(
         scale,
         *number,

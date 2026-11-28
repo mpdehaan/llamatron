@@ -15,7 +15,11 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::characters;
+use llamatron_names::fill;
+use llamatron_names::name_templates;
 use llamatron_names::words;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::xml::{parse, Element};
 
@@ -105,7 +109,10 @@ fn set_value(element: &mut Element, path: &str, value: &str) -> Rendered<()> {
             found.set("Value", value);
             Ok(())
         }
-        None => refused(&format!("the Live template has no {path}")),
+        None => refused(&named(
+            errors::ERR_LIVE_TEMPLATE_LACKS,
+            &[(fill::PATH, (path).to_string().into())],
+        )),
     }
 }
 
@@ -123,7 +130,10 @@ pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
     flate2::read::GzDecoder::new(template)
         .read_to_string(&mut unzipped)
         .map_err(|problem| {
-            RenderError::Refused(format!("the Live template cannot be read: {problem}"))
+            RenderError::Refused(named(
+                errors::ERR_LIVE_TEMPLATE_UNREADABLE,
+                &[(fill::PROBLEM, (problem).to_string().into())],
+            ))
         })?;
     let mut root = parse(&unzipped).map_err(|problem| RenderError::Refused(problem.0))?;
     if root.get("MajorVersion") != Some("5")
@@ -210,8 +220,9 @@ fn envelope_events<'e>(
         .and_then(|found| found.get("Id"))
         .map(str::to_string)
     else {
-        return refused(&format!(
-            "the Live template's {control} has no automation target"
+        return refused(&named(
+            errors::ERR_LIVE_TEMPLATE_NO_AUTOMATION_TARGET,
+            &[(fill::CONTROL, (control).to_string().into())],
         ));
     };
     let Some(envelopes) = main_track.find_mut("AutomationEnvelopes/Envelopes") else {
@@ -460,7 +471,10 @@ fn build_tracks(
             }
         });
         let effective = if column.name.is_empty() {
-            format!("{}-MIDI", number + 1)
+            named(
+                name_templates::LIVE_UNNAMED_TRACK,
+                &[(fill::NUMBER, (number + 1).to_string().into())],
+            )
         } else {
             column.name.clone()
         };
@@ -555,7 +569,14 @@ fn build_clip(
         ("HiddenLoopEnd", clip_beats.clone()),
     ];
     for (setting, value) in loop_settings {
-        set_value(&mut element, &format!("Loop/{setting}"), &value)?;
+        set_value(
+            &mut element,
+            &named(
+                name_templates::LIVE_LOOP_SETTING,
+                &[(fill::SETTING, (setting).to_string().into())],
+            ),
+            &value,
+        )?;
     }
     set_value(&mut element, "GrooveSettings/GrooveId", NO_GROOVE)?;
     set_value(&mut element, "IsInKey", words::FALSE)?;

@@ -6,7 +6,9 @@
 
 use llamatron_math::Rational;
 use llamatron_names::characters;
+use llamatron_names::fill;
 use llamatron_names::{file_format, words};
+use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::named::NamedScale;
@@ -136,9 +138,9 @@ impl NamedScale {
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
         let root = Note::new(&self.get_root().python_str(), octave, None, None, false)?;
         let kind = self.get_scale_type().ok_or_else(|| {
-            ValueError(format!(
-                "no scale type called {}",
-                self.get_kind().python_str()
+            ValueError(named(
+                errors::ERR_NO_SUCH_SCALE_TYPE,
+                &[(fill::KIND, (self.get_kind().python_str()).into())],
             ))
         })?;
         Ok(Scale::new(root, kind))
@@ -266,7 +268,7 @@ impl ClipSlot {
         if names.len() == 1 {
             return names[0].clone();
         }
-        llamatron_strings::named(
+        named(
             llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
             &[
                 (file_format::FileLayout::NAME, names[0].as_str().into()),

@@ -8,7 +8,9 @@
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
 //! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
-//! A macro's tokens are read as the expressions they hold, its format text passed over, since a format is shown text.
+//! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
+//! makes, and is reported where it holds a word, which belongs in a template of the strings crate or the names crate;
+//! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program.
 //!
 //! Run with no arguments, it reads the lines of `src/` the working tree adds to the last commit, and every line of a
 //! file git does not track yet, so that nothing new breaks the rule while older lines are cleaned; with `--everything`
@@ -102,6 +104,50 @@ const HUNK: &str = "@@";
 const HUNK_START: char = '+';
 const ADDED_LINE: &str = "+";
 
+/// The macros whose format is a text a person may see or a name the program makes, which holds no word typed in place;
+/// the failure messages of `panic!` and the asserts are a test's or a bug's report, and are passed over.
+const TEXT_MACROS: [&str; 7] = [
+    words::FORMAT,
+    words::PRINT,
+    words::PRINTLN,
+    words::EPRINT,
+    words::EPRINTLN,
+    words::WRITE,
+    words::WRITELN,
+];
+/// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
+const UNSEEN_PLACES: [&str; 2] = ["/tests/", "src/compare/"];
+/// The fewest letters in a row that make a word in a format, past its fields.
+const FEWEST_LETTERS: usize = 2;
+/// What the check prints for a format holding words.
+const FORMAT_SHOWN: &str = words::FORMAT;
+
+/// Whether a format holds a word outside its fields, such as the "no pattern called" of "no pattern called ({name})".
+fn has_words(format: &str) -> bool {
+    let mut outside = String::new();
+    let mut depth = 0;
+    for character in format.chars() {
+        match character {
+            characters::OPENING_BRACE => depth += 1,
+            characters::CLOSING_BRACE => depth = (depth - 1).max(0),
+            _ if depth == 0 => outside.push(character),
+            _ => {}
+        }
+    }
+    let mut run = 0;
+    for character in outside.chars() {
+        run = if character.is_alphabetic() {
+            run + 1
+        } else {
+            0
+        };
+        if run >= FEWEST_LETTERS {
+            return true;
+        }
+    }
+    false
+}
+
 /// The macro that makes a list, whose tokens are an array's or a repeated value's, and the macro that matches a value
 /// against a pattern.
 const LIST_MACRO: &str = words::VEC;
@@ -187,6 +233,8 @@ fn is_plain(expression: &Expr) -> bool {
 /// The literals of a file typed in place, each with its line.
 struct Finder {
     found: Vec<(usize, String)>,
+    /// Whether the formats read are texts a person may see, which they are not in a test or the comparer.
+    reads_formats: bool,
     /// Whether the literals read are a constant's or a static's value, which gives its numbers their names but may not
     /// retype a name, every name being defined once in the names crate.
     defining: bool,
@@ -285,6 +333,22 @@ impl Finder {
                 );
             if !is_format {
                 self.visit_expr(argument);
+                continue;
+            }
+            let is_text = TEXT_MACROS.contains(&name.as_str());
+            if let (
+                true,
+                true,
+                Expr::Lit(ExprLit {
+                    lit: Lit::Str(format),
+                    ..
+                }),
+            ) = (self.reads_formats, is_text, argument)
+            {
+                if has_words(&format.value()) {
+                    let shown = format!("{FORMAT_SHOWN} {:?}", format.value());
+                    self.found.push((format.span().start().line, shown));
+                }
             }
         }
     }
@@ -309,6 +373,20 @@ impl<'tree> Visit<'tree> for Finder {
     /// An associated constant, inside an `impl`, gives its number its name too.
     fn visit_impl_item_const(&mut self, constant: &'tree syn::ImplItemConst) {
         self.read_definition(&constant.expr);
+    }
+
+    /// A module of tests holds no text a person sees.
+    fn visit_item_mod(&mut self, module: &'tree syn::ItemMod) {
+        let is_test = module.attrs.iter().any(|attribute| {
+            attribute.path().is_ident(words::CFG)
+                && attribute
+                    .parse_args::<syn::Ident>()
+                    .is_ok_and(|argument| argument == words::TEST)
+        });
+        let was_reading = self.reads_formats;
+        self.reads_formats = was_reading && !is_test;
+        visit::visit_item_mod(self, module);
+        self.reads_formats = was_reading;
     }
 
     /// An attribute's literals configure the compiler, and are passed over.
@@ -341,6 +419,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
     let mut finder = Finder {
         found: Vec::new(),
+        reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),
         defining: false,
     };
     finder.visit_file(&tree);

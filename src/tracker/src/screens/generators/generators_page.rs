@@ -12,6 +12,7 @@ use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
+use llamatron_strings::names;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
@@ -362,7 +363,10 @@ impl Page for GeneratorsPage {
             return words::SEARCHING.to_string();
         }
         match self.listed(app) {
-            Listed::Generator(kind, _) => format!("generator {kind}"),
+            Listed::Generator(kind, _) => named(
+                names::MSG_GENERATOR_KIND_ROW,
+                &[(fill::KIND, (kind).into())],
+            ),
             Listed::New => llamatron_names::keys::PLUS.to_string(),
         }
     }

@@ -13,6 +13,9 @@ use llamatron_model::values::generated::note::{
     FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, NOTE_NAMES, SHARP_NAMES,
 };
 use llamatron_model::values::note::{semitones_above_c, Note};
+use llamatron_names::fill;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 /// A note that would leave the MIDI range or the octaves, which the Python raises as a ValueError and a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
@@ -75,8 +78,12 @@ impl Sound {
         velocity: Option<i64>,
         glide: bool,
     ) -> Result<NoteSound, OutOfRange> {
-        let semitones =
-            semitones_above_c(name).ok_or_else(|| OutOfRange(format!("no note called {name}")))?;
+        let semitones = semitones_above_c(name).ok_or_else(|| {
+            OutOfRange(named(
+                errors::ERR_NO_SUCH_NOTE_NAME,
+                &[(fill::NAME, (name).to_string().into())],
+            ))
+        })?;
         let midi = octave * HALF_STEPS_PER_OCTAVE + semitones;
         if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
             && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
@@ -101,9 +108,12 @@ impl Sound {
         let mut notes = vec![root];
         for above in half_steps {
             notes.push(root.half_step(*above).ok_or_else(|| {
-                OutOfRange(format!(
-                    "a note {above} half steps above {} leaves the MIDI range",
-                    root.midi
+                OutOfRange(named(
+                    errors::ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE,
+                    &[
+                        (fill::ABOVE, (above).to_string().into()),
+                        (fill::ROOT, (root.midi).to_string().into()),
+                    ],
                 ))
             })?);
         }
@@ -257,8 +267,9 @@ pub fn scale_sound(
         + steps[index as usize]
         + half_steps;
     if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
-        return Err(OutOfRange(format!(
-            "degree {degree} of the scale leaves the MIDI range"
+        return Err(OutOfRange(named(
+            errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
+            &[(fill::DEGREE, (degree).to_string().into())],
         )));
     }
     let names = if root.get_name().ends_with(FLAT_SIGN) {
@@ -309,8 +320,9 @@ pub fn along_scale(
     }
     let moved = |half_steps: i64| {
         note.half_step(half_steps).ok_or_else(|| {
-            OutOfRange(format!(
-                "a note moved {half_steps} half steps leaves the MIDI range"
+            OutOfRange(named(
+                errors::ERR_MOVED_NOTE_LEAVES_MIDI_RANGE,
+                &[(fill::STEPS, (half_steps).to_string().into())],
             ))
         })
     };

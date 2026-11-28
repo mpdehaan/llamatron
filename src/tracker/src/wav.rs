@@ -15,6 +15,7 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{
     InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, wav, words};
 use llamatron_strings::{errors, named};
 
@@ -246,8 +247,13 @@ impl Scratch {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
-        let folder =
-            std::env::temp_dir().join(format!("llamatron-wav-{}-{stamp}", std::process::id()));
+        let folder = std::env::temp_dir().join(named(
+            name_templates::WAV_SCRATCH_FOLDER,
+            &[
+                (fill::PROCESS, (std::process::id()).to_string().into()),
+                (fill::STAMP, (stamp).to_string().into()),
+            ],
+        ));
         std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
         Ok(Scratch { folder })
     }
@@ -399,7 +405,10 @@ fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
             .position(|window| window == tag)
     };
     let (Some(format), Some(body)) = (find(wav::FORMAT_CHUNK), find(wav::DATA_CHUNK)) else {
-        return Err(format!("{}: not a WAV file", path.display()));
+        return Err(named(
+            errors::ERR_NOT_A_WAV_FILE,
+            &[(fill::PATH, (path.display()).to_string().into())],
+        ));
     };
     let read_u16 = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
     let channels = read_u16(format + wav::CHANNELS_AT) as usize;

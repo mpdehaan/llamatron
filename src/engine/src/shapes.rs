@@ -14,6 +14,9 @@ use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::generated::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::file_format;
+use llamatron_names::fill;
+use llamatron_names::name_templates;
+use llamatron_strings::named;
 
 use crate::sound::{NoteSound, Sound};
 
@@ -175,7 +178,13 @@ impl Velocity {
         }
         let ramp = |way: &str| {
             let taken = |part: &str| {
-                let name = format!("velocity_{way}_{part}");
+                let name = named(
+                    name_templates::VELOCITY_RAMP_SETTING,
+                    &[
+                        (fill::WAY, (way).to_string().into()),
+                        (fill::PART, (part).to_string().into()),
+                    ],
+                );
                 clip(&name)
                     .filter(|value| !value.is_null())
                     .or_else(|| scene(&name).filter(|value| !value.is_null()))
@@ -186,8 +195,11 @@ impl Velocity {
             if start.is_none() && end.is_none() {
                 return None;
             }
-            let of_clip =
-                clip(&format!("velocity_{way}_over")).is_some_and(|value| !value.is_null());
+            let of_clip = clip(&named(
+                name_templates::VELOCITY_RAMP_OVER,
+                &[(fill::WAY, (way).to_string().into())],
+            ))
+            .is_some_and(|value| !value.is_null());
             Some(VelocityRamp {
                 start: scaled(level, start),
                 end: scaled(level, end),
