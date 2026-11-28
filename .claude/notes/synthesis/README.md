@@ -18,7 +18,7 @@ reference of any kind.
   gate and vactrol, the analog drum circuits, LFOs, the Baxandall tone control and numerical hygiene.
 - `EFFECTS_RESEARCH.md`: chorus, ensemble, flanger, phaser, tremolo and auto-pan, the rotary speaker, algorithmic
   reverbs (Freeverb, feedback delay networks, the Dattorro plate, randomly modulated halls), spring reverb, tape echo,
-  telephone colour, stutter, equalisers, the spectral band filter and the wandering-delay variance effect.
+  telephone color, stutter, equalisers, the spectral band filter and the wandering-delay variance effect.
 - `ENGINES_RESEARCH.md`: FM and phase modulation, unison and chord voices, wavetables, additive and West Coast
   oscillators, the tonewheel and combo organs, string machines and synth brass, formant choirs, linear-predictive
   speech, plucked, modal, bowed and blown physical models, the piano, chip voices, bytebeat, noise voices, drum

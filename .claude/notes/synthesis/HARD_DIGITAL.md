@@ -14,7 +14,7 @@ Related chapters: `ENGINES_RESEARCH.md` (sections 10 to 12: the chip voices, byt
 voices), `QUALITY_RESEARCH.md` (section 1 on band-limited steps, section 5 on antiderivative anti-aliasing, section 6
 on drive and bitcrushing, section 12 on numerical hygiene), `EFFECTS_RESEARCH.md` (section 11, stutter and beat
 repeat), `MODULATORS_RESEARCH.md` (chaotic systems at control rate, the random looping shift register) and
-`BITCRUSHING.md` (quantisation, dither, rate reduction and converter colour in depth; this chapter refers there rather
+`BITCRUSHING.md` (quantisation, dither, rate reduction and converter color in depth; this chapter refers there rather
 than repeating it).
 
 Notation. `fs` is the output sample rate. Integer operators are written as in C and Rust: `>>` and `<<` shifts, `&`
@@ -201,7 +201,7 @@ whose spectrum is still flat but whose waveform has more levels, and whose succe
 consecutive states are shifts of each other: reading the top 4 bits of a 16-bit register (`P_LFSRNoise.hpp`:
 `quantized = lfsr >> 12; out = quantized / 7.5 - 1`) gives 16 levels in which each new value is half the last plus a
 new top bit, a gently low-passed, grainy noise. The 1982 chip's eight scattered bits decorrelate the word; through its
-uneven converter (`docs/synths/engines/SID.md`) the levels are a little unequal, which adds a faint, fixed colour.
+uneven converter (`docs/synths/engines/SID.md`) the levels are a little unequal, which adds a faint, fixed color.
 
 ### 2.7 Polynomial counters sampled by dividers
 
@@ -302,7 +302,7 @@ gain = 1 / sqrt((0.5 + q) * 40 * f0)            // f0 normalised to the sample r
 ```
 
 The gain law is worth copying: a resonant band-pass on white noise passes power in proportion to its bandwidth, so the
-level falls as `q` rises and as the centre falls; dividing by the square root of the product keeps loudness roughly
+level falls as `q` rises and as the center falls; dividing by the square root of the product keeps loudness roughly
 constant across the whole range. Two band-passes on two noise clocks make the whistling, wind-like and metallic
 "twin peaks" textures that are much of the noise-synth vocabulary.
 
@@ -428,7 +428,7 @@ evaluator, as `voxglitch`'s `div` and `mod` do. Both styles are bit-exact and de
 same samples on every machine, which is ideal for exports, provided no transcendental function from the platform's
 mathematics library enters (section 15).
 
-Variants: **signed bytebeat** reads the low byte as `i8` (centred, no DC); **floatbeat** lets the formula produce a
+Variants: **signed bytebeat** reads the low byte as `i8` (centered, no DC); **floatbeat** lets the formula produce a
 float from -1 to 1 directly, so `sin` and smooth curves become available.
 
 ### 4.5 Pitch, time and playing it as an instrument
@@ -480,7 +480,7 @@ decimator. Without that, the formula aliases a second time against `fs`, an acci
 
 ### 4.8 Hazards
 
-- **DC.** An unsigned byte output averages near 0.5: centre it (`/ 128 - 1`) and high-pass at about 10 to 20 Hz.
+- **DC.** An unsigned byte output averages near 0.5: center it (`/ 128 - 1`) and high-pass at about 10 to 20 Hz.
 - **Loudness.** Many formulas are full-scale squares or noise: RMS near 0 dBFS. A level set by RMS, or a fixed lowering of
   about 10 to 12 dB relative to a sine engine, keeps them in line with other instruments.
 - **Precision.** In the floating style, `t * t * t` exceeds the 53 bits of a double's exact integers once `t` passes about
@@ -737,7 +737,7 @@ A delay loop with gain above one and a bounded nonlinearity self-oscillates; the
 
 - **Clipping** in the loop: a squealing, pitched tone at the loop's delay, like a no-input mixer.
 - **Wrapping** (integer overflow) in the loop: the loop cannot blow up, since wrap is bounded, but it becomes chaotic
-  noise rather than a tone; a filter in the loop colours it.
+  noise rather than a tone; a filter in the loop colors it.
 - **Rate reduction or quantisation** in the loop: each pass degrades the signal further; the hold adds its own pitch.
 - **Progressive degradation.** `src/noise-plethora/plugins/P_GlitchLoop.hpp` (`VCVRack/Befaco`, GPL-3.0-or-later)
   plays a buffer of noise in a loop, writing each sample back crushed, and losing a fraction of a bit per pass; when the
@@ -934,7 +934,7 @@ in the grain, the texture and the subtle movement inside an apparently unchangin
 - **Sources.** Several noises together: white or clocked noise, brown noise (integrated white noise with a leak), a
   crackle or chaotic map, and a feedback loop (section 9.3), each with its own level.
 - **Resonant movement.** Each source through one or two resonant band-pass or low-pass filters whose cutoffs take slow,
-  seeded random walks (0.01 to 0.2 Hz), so the wall's colour drifts over tens of seconds.
+  seeded random walks (0.01 to 0.2 Hz), so the wall's color drifts over tens of seconds.
 - **Multi-stage distortion.** Two to four stages of heavy gain into clipping or folding, each with its own emphasis
   filter, so that the stages' intermodulation fills every gap in the spectrum; feedback from the last stage to the first,
   bounded by the clipper, adds roar.
@@ -953,7 +953,7 @@ stresses tweeters without adding to the sound.
 ## 13. Destroyer Distortions
 
 A destroyer takes any input to complete ruin by stages, each with a characteristic sound; their order is a large part
-of the sound. `BITCRUSHING.md` treats folding, wrapping, rectifiers and bit operations as moderate colour; this section
+of the sound. `BITCRUSHING.md` treats folding, wrapping, rectifiers and bit operations as moderate color; this section
 gives them at destructive settings, with their antiderivatives, their order in a chain and their guards.
 
 ### 13.1 Extreme gain

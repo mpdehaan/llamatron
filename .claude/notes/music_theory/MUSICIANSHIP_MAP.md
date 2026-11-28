@@ -18,7 +18,7 @@ order of analysis and the warnings are judgment.
    resolving; the classical rules are preferences a style turns up or down.
 5. **Time**: meter and beat strength, accent profiles (backbeat, four on the
    floor, swing), syncopation, push and drag.
-6. **Groove**: the kit's voices by job (time, backbeat, colour, punctuation),
+6. **Groove**: the kit's voices by job (time, backbeat, color, punctuation),
    beats as roles rather than notes, fills by size and by where they lead,
    kick and bass locking.
 7. **Melody**: contour and one climax, chord tones against passing, neighbour
@@ -29,7 +29,7 @@ order of analysis and the warnings are judgment.
    kinds, joins, the energy arc, how parts change from one section to the
    next.
 9. **Arrangement**: roles in a band (tune, counter-line, comping, pad, bass,
-   groove, colour), texture, who leaves room for whom, register allocation,
+   groove, color), texture, who leaves room for whom, register allocation,
    doubling.
 10. **Performance**: dynamics by section and role, articulation, a player's
     decoration of a plain part.

@@ -74,7 +74,7 @@ of `forms/nodes.rs` (`Field`, with its `Drawn` kind) and `forms/tab_box.rs`
 | Table row | `table_row_line`, `Drawn::TableRow` | widths passed in by the page | `ljust` to `width + 2` | none | none |
 | Captioned table row | `Drawn::CaptionedTableRow` | widths passed in | `ljust` | none | none |
 | Statement table | `statement_row_lines`, `statement_rule` | `statement_cell_widths`, characters | spaces by `cell_len` | its own rule builder | none |
-| Draws strip | `strip_lines` | fixed `STRIP_CELL_WIDTH` | fixed pads | its own `edge` closure | centred, inline |
+| Draws strip | `strip_lines` | fixed `STRIP_CELL_WIDTH` | fixed pads | its own `edge` closure | centered, inline |
 | Button row | `button_row` | characters | inline arithmetic | its own corners, double when selected | none |
 | Boxed column | `in_a_box` | `column_width` (cells) | spaces by `cell_len` | its own corners, dim | none |
 | Tab box | `box_lines`, `boxed_tabs`, `tab_row`, `top_edge`, `joint` | `inner_width`, cells | spaces by `cell_len`; cut by `slice_cells` | its own corners and tee choice | `windowed_rows` (rows), `shown_window` (columns), `tabs_shown` (tabs) |
@@ -139,13 +139,13 @@ shows `127`. These are near-copies that already drift.
 | --- | --- | --- |
 | A rectangle's corners and edges | `button_row`, `in_a_box`, `boxed_tabs`, `tab_row`, `statement_rule`, `strip_lines`, `dialogs::box_lines`, `pattern_grid::rule_line` and `append_edge`, `rows_view` `rule` and `rule_between`, `pattern_editor::rule`, `arrange_page::grid_rule` and `frame`, `arrange/grid.rs`, `main_page` cells, `one_row_editor` edges, `scene_view` | 17 builders, no junction function |
 | A box double-lined when selected | `button_row`, `main_page` cells, Arrange's cell frame | 3 |
-| A centred scrolling window | `dialogs.rs` 936 and 1788, `list_page.rs` 416 (`shown_around`) and 550, `chord_dialog.rs` 273, `strip_lines` 168 | 6, one named |
+| A centered scrolling window | `dialogs.rs` 936 and 1788, `list_page.rs` 416 (`shown_around`) and 550, `chord_dialog.rs` 273, `strip_lines` 168 | 6, one named |
 | A least-scroll window | `one_row_editor::window_of_steps` and `pattern_editor::window_of_steps` (identical), `field_page::window_of_lines`, `windowed_rows`, `rows_view::scrolled_shown`, `PromptDialog::typed_line` | 6 |
 | Other scrolling | `shown_window` (columns sideways), `tabs_shown` (the row of tabs), `arrange_page` `visible_tracks` and `visible_scenes`, `scene_view` `scroll` and `scroll_sidebar` | 6 |
 | A setting line (mark, label, value) | `field_lines`, `NewPatternDialog`, `ImportDialog`, `KeyswitchDialog`, `KeyswitchMapDialog` | 5 |
 | A row of buttons | `button_row`, `field_page::row_of_buttons` (stacked), `notes_page::button_line`, `dialogs::message_lines` | 4 |
 | A table of cells in columns | `cells_line`, `table_row_line`, captioned rows, statement rows, the strip, `GridChoiceDialog::grid_line`, `HelpDialog`'s `key_columns` | 7 |
-| A padding or centring helper | `drawing::padded`, `drawing::fit_aligned`, `forms/drawing::ljust`, `components/keyboard::centred`, `title_card::centred_text`, `Field::padded_to`, `SoundDialog::padded` | 7 |
+| A padding or centring helper | `drawing::padded`, `drawing::fit_aligned`, `forms/drawing::ljust`, `components/keyboard::centered`, `title_card::centered_text`, `Field::padded_to`, `SoundDialog::padded` | 7 |
 
 ### 2.5 Measuring: Characters and Cells
 
@@ -326,9 +326,9 @@ pub fn fitted(text: &str, cells: usize, align: Align) -> String;
 ```
 
 `fitted` keeps `fit_aligned`'s rule for an odd space when centring, so
-every centred title stays where it is. `Text::slice_cells` is made to
+every centered title stays where it is. `Text::slice_cells` is made to
 slice by cells; `ljust`, `padded_to`, the format-width paddings,
-`components/keyboard::centred` and `title_card::centred_text` all call
+`components/keyboard::centered` and `title_card::centered_text` all call
 `fitted`. `svg.rs` places text by `width_of`. A layout check (section 4.12)
 fails any line whose cell width is not its rectangle's.
 
@@ -502,7 +502,7 @@ pub enum Follow {
     LeastScroll,
     /// Keeps the important place in the middle where the run allows: the
     /// list pages, the pickers, the sound dialog, the chord dialog, the strip.
-    Centred,
+    Centered,
 }
 
 /// The first place shown of a run of places with room for so many, given
@@ -613,10 +613,10 @@ rule maps to one node setting:
 | The chosen tab open into the box, the others closed | the tab header leaves the arms under the chosen tab out |
 | A boxed column's edges dim, its fields not | `Frame` with the dim edge role |
 | A dialog 70 wide unless its lines need more, within the screen less 4 | `Frame` heavy, measured at `min(70, screen - 4)`, grown to its child's measured width within the screen |
-| A dialog centred, the odd cell to the right, placed by its own box where a flyout is open | `Layer` at the centre by `fitted`'s rule, offset by the flyout shift |
+| A dialog centered, the odd cell to the right, placed by its own box where a flyout is open | `Layer` at the center by `fitted`'s rule, offset by the flyout shift |
 | A flyout 2 down and 2 right | `Layer` at offset (2, 2) |
 | A row of buttons, the selected double-lined, stacked one a line where they do not fit | `Row` of `Frame`s, light or double; the row measures too wide and chooses its stacked form |
-| The strip: label column 7, cells 5, centred on the cursor | `Grid` with fixed tracks in a sideways `Viewport` with `Follow::Centred` |
+| The strip: label column 7, cells 5, centered on the cursor | `Grid` with fixed tracks in a sideways `Viewport` with `Follow::Centered` |
 | The tab row shows as many tabs as fit around the chosen one, with `‹` and `›` marks | the tab header measures and keeps its own window by `first_shown` |
 
 The proof that nothing changed is the comparison of every screen before and
@@ -643,7 +643,7 @@ Unit tests, one file per node kind, each small:
 - `Viewport`: `first_shown` for both policies over every count, room and
   important place up to a small bound, holding that the important place is
   shown, the start moves least (least-scroll) or keeps the place nearest the
-  middle (centred), and a full window never shows blank lines past the end.
+  middle (centered), and a full window never shows blank lines past the end.
 - `Grid`: every track's cells start in one cell; a track keeps its width as
   a value steps through every choice; a header spans its tracks.
 - `Stack`, `Row`, `Layer`: sizes add up with their gaps; a layer covers what
@@ -672,7 +672,7 @@ changes what a person sees; where a step would, it stops and asks.
    helpers, `Text::slice_cells` and `svg.rs` through them. Add the check
    that no line's width differs from what it was padded to.
 2. **Viewport policy.** Add `first_shown` with both policies and its tests;
-   replace the six centred copies and the six least-scroll copies one by
+   replace the six centered copies and the six least-scroll copies one by
    one. `shown_around` and both `window_of_steps` go.
 3. **Arms and junction.** Add `Weight`, `Arms`, `junction` and the canvas's
    arm layer, with tests. Move `statement_rule`, `strip_lines`' edges,

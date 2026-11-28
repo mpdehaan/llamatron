@@ -10,7 +10,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   page, the pattern editor's toggle rows and the tabs' marks included; built with the tab box.
 - **A line at the foot of every major editor** saying what the tab or section under the cursor does.
 - **Holding `[` or `]`** on a stepped field, such as the synths' gauges, speeds up as it is held.
-- **Muted scenes** change colour on Arrange (which colour and where, asked first: a new allowance of colour).
+- **Muted scenes** change color on Arrange (which color and where, asked first: a new allowance of color).
 - **The wording of everything shown**: A discussion first, then an audit of every string. No "you" or "your"; "allow", never
   "let"; formal throughout; Claude answering as a professor of English who designs applications for business professionals,
   with its own rules to recommend; the tests' labels of choices in scope.
@@ -35,13 +35,13 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
 - **Smoother gauges**: every horizontal gauge filled in eighths of a cell, whole cells then one of `▏▎▍▌▋▊▉`, so that a gauge
   shows eight times the steps at the same width, its value and width unchanged.
 - **Cheaper visualizers**: drawn through the grid of cells so that only what changed is sent, at a steady frame rate set by
-  the clock that drops a frame rather than queue it, with fewer distinct colours where that leaves more cells unchanged, the
+  the clock that drops a frame rather than queue it, with fewer distinct colors where that leaves more cells unchanged, the
   anti-strobe limit kept; timed before and after.
 - **Batch pattern editing** on a group: a discussion, then building.
 - **Transpose** by scale degrees, semitones or octaves, with a mockup; Grab track removed, each Grab step choosing the track
   it grabs from; drop chords and smarter voice leading on the object tabs.
 - **The sender falling behind**: When the Realtime Sender Process is starved, it does not choke, and the status line says so in
-  the warning colour; what counts as behind, how often it says so, and the words, designed first.
+  the warning color; what counts as behind, how often it says so, and the words, designed first.
 - **The pattern documents' Munge table** checked against the dialog's choices, heading by heading.
 
 ## More UX Ideas
@@ -142,11 +142,11 @@ In the order of their priority, the highest first.
   cornerstones. In the pattern editor, Munge opens a small wizard in an Inset Window: choose a munge and its values, see the
   result previewed against the pattern, Tab between the piano roll and the rows view of the preview, munge again (another
   munge, or the same one again, such as another random shuffle) as many times as wanted, and only then commit it as one
-  edit, or leave with nothing changed. Changes are shown in a different colour: easy on the piano roll, where the new or
-  moved notes can be drawn over the old in their own colour; in the rows view the changed steps' values simply replace the
+  edit, or leave with nothing changed. Changes are shown in a different color: easy on the piano roll, where the new or
+  moved notes can be drawn over the old in their own color; in the rows view the changed steps' values simply replace the
   old ones, perhaps marked. Claude's UX help is wanted for the design when the work starts. Touches the Munge dialog and its
   picker, the pattern editor's two views (drawn from a copy of the pattern, not the set), the Inset Window, undo (one edit
-  for the whole run of munges), Listen on the preview, and colour, a new allowance. Relates to "More ways to munge a
+  for the whole run of munges), Listen on the preview, and color, a new allowance. Relates to "More ways to munge a
   pattern" and "A Munge generator", and to the audit of keys where Munge was named as a mess.
 - **Listening to a scene on the Scene page, and progress bars on every listen**: The Scene page gains a way to listen to its
   scene, as the clip page and the pattern editor listen to theirs. Listening may need everything else stopped first. With
@@ -162,9 +162,9 @@ In the order of their priority, the highest first.
   buttons, a settings page's buttons in one row or one under another, cascading windows and flyouts, the wording of titles.
   The audit would list each dialog and page with buttons and what differs, as numbered findings, before anything is changed.
 - **A black theme forced from the environment**: When THEMES=BLACK is set in the environment, the text UI draws on a black
-  background whatever the terminal's own settings, and white is the default colour of text. Touches the app's CSS (the
-  screen's background and default foreground), the styles in interface/tracker/drawing.py that assume the terminal's colours
-  (dim, the theme stripes' black or white caption), the visualizer and Scene View, whose colours were chosen against an
+  background whatever the terminal's own settings, and white is the default color of text. Touches the app's CSS (the
+  screen's background and default foreground), the styles in interface/tracker/drawing.py that assume the terminal's colors
+  (dim, the theme stripes' black or white caption), the visualizer and Scene View, whose colors were chosen against an
   unknown background, and the screenshots, which could be taken in it. Undecided: whether other values of THEMES follow (a
   white theme), whether a set or a setting can choose it too, and whether dim stays dim grey on black.
 - **Hiding tracks on Arrange**: A key on the Arrange page, the hide key, opens a dialog that lists the song's tracks and
@@ -292,16 +292,16 @@ In the order of their priority, the highest first.
   defaults stay what they are and the user's defaults only apply to what the tracker creates; the Ctrl+X dialog and the
   legends filter their lists through it; and the page itself is a `FieldPage` that writes the dotfile back. Tests set a
   dotfile path explicitly so that they never read the developer's own.
-- **Colour: a light terminal's palette, and switching itself off**: Colour has arrived allowance by allowance
+- **Color: a light terminal's palette, and switching itself off**: Color has arrived allowance by allowance
   (`.claude/rules/UX.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
-  are left. The colours were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
+  are left. The colors were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
   reads badly: `Style` in `interface/tracker/drawing.py` is the one place styles are named, so a palette is a mapping from
-  each of its names to a Rich style, picked when the app starts. And colour should switch itself off where a terminal cannot
+  each of its names to a Rich style, picked when the app starts. And color should switch itself off where a terminal cannot
   show it, with no setting: what to look up is Textual's `theme`, `available_themes` and `register_theme` (the app runs with
-  `ansi_color=True` today, which keeps the terminal's own sixteen colours), whether it asks the terminal for its background
-  colour and exposes the answer, Rich's `Console.color_system` for the colour depth, and the `COLORTERM` and `NO_COLOR`
-  environment variables, which a terminal sets and a person can set to switch colour off. Also asked for and not built: the
-  piano roll's cursor box in a colour of its own.
+  `ansi_color=True` today, which keeps the terminal's own sixteen colors), whether it asks the terminal for its background
+  color and exposes the answer, Rich's `Console.color_system` for the color depth, and the `COLORTERM` and `NO_COLOR`
+  environment variables, which a terminal sets and a person can set to switch color off. Also asked for and not built: the
+  piano roll's cursor box in a color of its own.
 - **Keys for the rest of what's global, to discuss**: What works on every page is a Ctrl+ key or a function key, so that the
   plain letters are always a page's own (`.claude/rules/UX.md`, "Keys and legends"). Two things are left to discuss. New and
   Save As are still plain letters on the File/Global page, and whether they count as global and should take Ctrl+ keys too.

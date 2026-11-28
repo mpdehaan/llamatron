@@ -259,7 +259,7 @@ roll or the rows.
   into the next octave) and the degree. `inner_rule` is drawn where each octave starts, and a
   double rule under the step numbers (`heading_rule`).
 - The cursor opens on the first note, or the root in the song's default octave (`place_cursor`).
-  The window of rows (`top_pitch`, `pitches_shown`) centres on it the first time and then keeps
+  The window of rows (`top_pitch`, `pitches_shown`) centers on it the first time and then keeps
   it on screen.
 - Rows outside the octaves of the one track that plays the pattern
   (`Document.pattern_octave_range`) are dim with `MSG_OUT_OF_RANGE_CELL`.

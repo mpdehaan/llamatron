@@ -93,8 +93,8 @@ Both are seeded by the instrument, so that an instrument always sounds like the 
 ## Drift
 
 V_t wanders with temperature. A seeded, low-passed white noise at about 0.05 Hz, scaled to stray about 0.1%, moves the
-tanh's scale by (1 + d) and the cutoff, through the exponential converter, by d·log₂(f_c / f_centre) octaves, so that
-a cutoff far above the converter's centre moves more. Low-passed white noise of spread σ through a one-pole of
+tanh's scale by (1 + d) and the cutoff, through the exponential converter, by d·log₂(f_c / f_center) octaves, so that
+a cutoff far above the converter's center moves more. Low-passed white noise of spread σ through a one-pole of
 coefficient p has spread σ·sqrt(p/2), from which the noise's scale is set. It is seeded by the note.
 
 ## Oversampling, Drive and Aliasing

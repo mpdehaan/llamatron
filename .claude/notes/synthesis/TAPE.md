@@ -23,7 +23,7 @@ A recording passes through three physical stages and two electrical ones:
    the **head bump** of the contour effect.
 5. **Playback equalisation.** An integrator turning over at the standard's time constant undoes the head's rising
    response, and with the record equalisation leaves the chain nominally flat. Noise recorded onto the tape passes
-   through this equalisation too, which gives tape hiss its colour.
+   through this equalisation too, which gives tape hiss its color.
 
 A model that keeps this order keeps the relationships that make tape sound like tape: the treble saturating before the
 bass (because pre-emphasis sits before the nonlinearity), hiss rising in the treble (because it is added between the
@@ -225,7 +225,7 @@ dropout, a crinkle) moves only one section's cutoff, recomputed at a control rat
 At long wavelengths, comparable to the length of the play head's contact face and its shields, the head picks up flux
 from beyond its gap, and the low-frequency response ripples: a broad lift (the head bump), a dip below it, and smaller
 ripples above. The bump is a function of wavelength, so its frequency scales with speed. Typical published magnitudes:
-a lift of about 1 to 3 dB, centred roughly at 25 to 40 Hz at 7.5 ips, 40 to 70 Hz at 15 ips and 60 to 120 Hz at
+a lift of about 1 to 3 dB, centered roughly at 25 to 40 Hz at 7.5 ips, 40 to 70 Hz at 15 ips and 60 to 120 Hz at
 30 ips, with the dip half an octave to an octave below. The exact frequencies depend on the head's geometry; these
 figures are approximate and best tuned by ear. If `L` is an effective contact length, the bump sits near `f ≈ v / L`;
 an `L` of about 6 mm puts it at 60 Hz at 15 ips.
@@ -264,7 +264,7 @@ Two consequences matter for a model:
   saturator and its exact inverse after reproduces this: flat at low level, the treble compressing first as level
   rises. The CHOW source does the same with a pair of mirrored shelves around its hysteresis (`ToneControl.cpp`,
   transition at 500 Hz by default).
-- **The colour of hiss**, below.
+- **The color of hiss**, below.
 
 ## 6. Noise
 
@@ -374,7 +374,7 @@ Three consequences:
 - The same delay depth at a slower rate is a smaller pitch change; specifying wow by delay depth (as both open projects
   below do) makes the heard depth change when the rate changes. Specifying it as a pitch deviation and computing the
   delay amplitude keeps the heard depth fixed as the rate moves.
-- A delay cannot be negative, so the modulation is centred on a base delay at least as large as the largest excursion,
+- A delay cannot be negative, so the modulation is centered on a base delay at least as large as the largest excursion,
   plus the interpolator's look-ahead. The effect's latency is that base delay: well under a millisecond for studio
   flutter, 15 to 30 ms for extreme wow. The line's length is fixed by the largest supported excursion, so it is
   allocated once when the effect is made.
@@ -515,7 +515,7 @@ wavelength:
 - **Within a track**, the gap reads a smeared wavefront: an azimuth loss `sin(π w tanθ / λ) / (π w tanθ / λ)` for track
   width `w`, a treble loss that is large on wide tracks at slow speeds.
 - **Between tracks**, the gap's ends meet the recorded wavefront at different times: an interchannel delay of
-  `Δt = s · tanθ / v`, where `s` is the distance between the tracks' centres. Summed to mono, the two channels comb-
+  `Δt = s · tanθ / v`, where `s` is the distance between the tracks' centers. Summed to mono, the two channels comb-
   filter, which is why azimuth errors are heard as a phasey, collapsing top end on cassettes.
 
 The CHOW source (`Loss_Effects/AzimuthProc.cpp`) delays one channel by a smoothed fractional delay computed from the tape

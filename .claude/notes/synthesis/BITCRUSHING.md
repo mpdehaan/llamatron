@@ -225,7 +225,7 @@ dither_shaped:   u = x - c1·e[n-1] - c2·e[n-2];  y = Q(u + d);  e = y - u
 The error feedback gives a noise transfer function `(1 - z^-1)^K`, rising `6K` dB an octave, pushing the hiss toward
 the top. At eight bits the dither itself is loud (about -45 dB below a full-scale sine), so a crusher usually leaves
 it out: the correlated,
-gating distortion is wanted. A dither amount, from none to full TPDF, is a useful colour: "broken converter" to "tired
+gating distortion is wanted. A dither amount, from none to full TPDF, is a useful color: "broken converter" to "tired
 converter". Subtractive dither (the same noise subtracted after the converter) removes the hiss while keeping the
 linearising effect; a software crusher can do this exactly, since it knows its noise.
 
@@ -259,7 +259,7 @@ by name:
 
 | Setting | Transfer curve | Heard as |
 | --- | --- | --- |
-| Top bit muted | the upper half folded onto the lower: `u mod 128`, a two-tooth sawtooth of the input, its centre half the peak level below zero | a wrapped, octave-up buzz with strong DC |
+| Top bit muted | the upper half folded onto the lower: `u mod 128`, a two-tooth sawtooth of the input, its center half the peak level below zero | a wrapped, octave-up buzz with strong DC |
 | Top bit inverted | the two halves swapped: `(u + 128) mod 256`, a wrap at zero | a harsh square-like wrap, every zero crossing a full-scale jump |
 | Every bit inverted | `255 - u`: the exact mirror | the sound with its polarity inverted, otherwise untouched; mixed with the dry sound it cancels |
 | Every bit muted | a constant | silence |
@@ -305,8 +305,8 @@ and first-order antiderivative anti-aliasing (`QUALITY_RESEARCH.md`, section 5.1
 
 ### 4.4 Level, DC and loudness
 
-- **DC.** Muting or forcing bits in offset binary moves the curve's centre; muting the top bit alone puts the output's
-  centre half its peak level off zero. Hardware is AC-coupled at its output by a capacitor. A model needs a DC blocker on the
+- **DC.** Muting or forcing bits in offset binary moves the curve's center; muting the top bit alone puts the output's
+  center half its peak level off zero. Hardware is AC-coupled at its output by a capacitor. A model needs a DC blocker on the
   degraded path, a one-pole high-pass at 5 to 20 Hz (`y = x - x[n-1] + R·y[n-1]`, `R = 1 - 2π·fc/fs`), after the
   converter and before the mix, or the Dry and Wet sum carries an offset.
 - **Level.** Muting the lower bits barely changes the level; muting the upper ones lowers it, inverting them raises the

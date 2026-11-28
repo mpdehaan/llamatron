@@ -79,7 +79,7 @@ Many saws detuned around a note: the dance-music lead of the late 1990s and afte
 - seven saws, one at pitch and three pairs detuned symmetrically;
 - a detune control mapped nonlinearly (an eleventh-order polynomial fit), slow at first and spreading fast near the
   top;
-- a mix control setting the centre saw's level as `-0.55366 x + 0.99785` and the side saws' as
+- a mix control setting the center saw's level as `-0.55366 x + 0.99785` and the side saws' as
   `-0.73764 x² + 1.2841 x + 0.044372`;
 - a high-pass at the fundamental to remove the sub-fundamental mud of aliasing in the original;
 - free-running random phases at each note, so that no two notes start alike.
@@ -126,7 +126,7 @@ Cost: 2 to 6 operations a partial; 32 partials about 100 a voice.
 
 The West Coast complex oscillator pairs a modulation oscillator and a principal one with linear FM, timbre by
 wavefolding and a symmetry control. **Through-zero FM** lets the instantaneous frequency of the principal oscillator go
-negative (the phase runs backward), so deep linear FM keeps its pitch centre instead of going flat; in a phase
+negative (the phase runs backward), so deep linear FM keeps its pitch center instead of going flat; in a phase
 accumulator this only needs the increment to be allowed to be negative and the waveform read to handle backward
 wraps (with BLEP corrections whose sign follows the direction). **Wavefolding** reflects a sine past thresholds
 several times: the multi-stage folders of 1970s West Coast instruments; Esqueda, Pöntynen, Parker and Bilbao ("Virtual

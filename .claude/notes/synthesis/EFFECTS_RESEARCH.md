@@ -3,7 +3,7 @@
 A chapter on the time-based, modulation, space, tone and lo-fi effects a synthesizer carries in its effect chain:
 delay-line infrastructure, chorus, ensemble, flanger, phaser, tremolo and auto-pan, the rotary speaker, algorithmic
 reverbs (Schroeder and Moorer, feedback delay networks, the Griesinger-Dattorro plate, the 1980s studio-reverb style),
-the spring reverb, tape echo, telephone and radio colour, stutter and beat repeat, equalisers, a multiband "spectral"
+the spring reverb, tape echo, telephone and radio color, stutter and beat repeat, equalisers, a multiband "spectral"
 band filter, and a wandering-delay "variance" effect. Each section gives what a musician hears, the principle, the
 algorithm with its constants, the open implementations that realise it (with licences), the cost per sample, and the
 hazards in an audio callback that must not allocate or lock. Tape saturation, wow and flutter are treated in
@@ -14,7 +14,7 @@ hazards in an audio callback that must not allocate or lock. Tape saturation, wo
 Nearly every effect here is a delay line read in some way, so the line's quality decides theirs.
 
 - **Storage.** A circular buffer of a power-of-two length, indexed with a mask, allocated when the effect is built.
-  Single-precision storage is ample; 16-bit storage halves memory and is itself a colour (`pichenettes/eurorack`,
+  Single-precision storage is ample; 16-bit storage halves memory and is itself a color (`pichenettes/eurorack`,
   `clouds/dsp/fx/` stores its reverb in 16 bits at 32 kHz).
 - **Fractional reads.** A modulated delay must read between samples:
   - *Linear interpolation*: two reads, one multiply-add. It low-passes the signal slightly by an amount that depends on
@@ -44,7 +44,7 @@ One voice is copied, the copy delayed by 5 to 30 ms and its delay swept slowly, 
 timing difference makes one player sound like several. Depth of 1 to 5 ms, rate 0.1 to 3 Hz; slower and deeper is
 lusher, faster is warble. Jon Dattorro's "Effect Design Part 2: Delay-line modulation and chorus" (JAES 1997) is the
 foundational text: it covers the interpolation choices above, the "white chorus" with feedback, and a crucial detail,
-that feedback taken from a fixed centre tap rather than from the modulated read keeps the feedback path from
+that feedback taken from a fixed center tap rather than from the modulated read keeps the feedback path from
 compounding the pitch modulation into a seasick wobble.
 
 ### 2.2 Multi-voice choruses
@@ -112,7 +112,7 @@ Feedback from the cascade's output to its input sharpens notches into peaks.
 - **Modulation-safe stages.** A one-pole all-pass in zero-delay form (`y = 2 lp(x) - x` with a TPT low-pass) stays
   smooth under fast sweeps.
 - **Open:** `sst-effects/Phaser.h` (GPL-3.0-or-later, read for this chapter): stages are biquad all-passes whose
-  centres are spread as `2^((i+1) 2/N)` around the centre, a sharpness control on Q, stereo LFO offset, feedback scaled
+  centers are spread as `2^((i+1) 2/N)` around the center, a sharpness control on Q, stereo LFO offset, feedback scaled
   by 0.95, and a tone low-pass and high-pass on the wet path; Vital's `src/synthesis/effects/phaser.cpp` (GPL-3.0);
   the Faust library's phaser functions (licence per function, noted in each).
 - **Cost:** 4 to 12 stages of 3 to 5 operations, about 20 to 60 operations a sample a channel.
@@ -234,7 +234,7 @@ The modulated all-passes smear the tank's modes so that no metallic ring builds 
 style. `pichenettes/eurorack`, `clouds/dsp/fx/reverb.h` (MIT, read for this chapter) realises the same Griesinger
 topology at 32 kHz with its own lengths (input all-passes 113, 162, 241 and 399; tank all-passes 1653, 2038, 1913 and
 1663; delays 3411 and 4782), a single diffusion coefficient (0.625), two slow LFOs (0.5 and 0.3 Hz) modulating the
-first diffuser and one tank delay, and 16-bit storage. Dattorro's paper also discusses the centre-tap feedback chorus
+first diffuser and one tank delay, and 16-bit storage. Dattorro's paper also discusses the center-tap feedback chorus
 of 2.1. Cost: about 12 delay reads and writes, 8 all-passes, two one-poles, 14 output taps: about 60 operations a
 sample for a stereo output, under 100 KB of memory at 48 kHz.
 
@@ -309,7 +309,7 @@ The read is a delay line whose read distance is the head spacing divided by a sm
 tone filter. The saturation, loss filters and wow and flutter are in `TAPE.md`; the multi-head tap structure is a multi-tap
 delay (`DELAYS.md`).
 
-## 10. Telephone, Radio and Small-Speaker Colour
+## 10. Telephone, Radio and Small-Speaker Color
 
 - **Band limit.** A narrowband telephone channel passes about 300 to 3400 Hz; a fourth-order band-pass (two high-pass
   and two low-pass sections) gives the steep edges that make the effect read instantly.
@@ -370,9 +370,9 @@ analysis half of a vocoder. Moving the band levels in patterns (a tilt sweeping,
 
 ### 14.2 Designs
 
-- **Parallel band-passes.** Each band a second-order (or cascaded fourth-order) band-pass at its centre, constant Q.
+- **Parallel band-passes.** Each band a second-order (or cascaded fourth-order) band-pass at its center, constant Q.
   The sum is not flat: there are ripples between bands, and the phase of neighbouring bands differs, so with all
-  levels at unity the sound is coloured. Acceptable as an effect; Q of about 2 to 4 for third-octave bands, 1.4 for
+  levels at unity the sound is colored. Acceptable as an effect; Q of about 2 to 4 for third-octave bands, 1.4 for
   octave bands.
 - **Crossover trees.** Successive Linkwitz-Riley splits give bands whose sum is an all-pass: unity levels reproduce the
   input exactly in magnitude, so the effect is transparent at rest. Each split costs two second-order sections a path;

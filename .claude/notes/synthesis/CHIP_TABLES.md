@@ -160,7 +160,7 @@ steps[phase][WIDTH/2] += 1.0 - sum_k steps[phase][k]                           /
 ```
 
 Each change adds `delta * steps[phase][k]` to `buffer[(pos + delay + k) mod 128]`; reading a sample adds
-`buffer[pos]` to the running output and clears the slot. The correction at the centre tap makes every step reach
+`buffer[pos]` to the running output and clears the slot. The correction at the center tap makes every step reach
 exactly `delta`, so the running sum never drifts; without it, rounding in fixed point makes the output walk away by
 a little at every change. Blip_Buffer integrates the same way and adds a leaky integrator (its `bass_freq`, 16 Hz by
 default) so that any residual offset decays. Blip_Buffer's quality settings are 8, 12 and 16 taps (`blip_med_quality`,
@@ -207,7 +207,7 @@ is near or above it, many register states fall inside one output sample:
 
 Reading one tabulated value per output sample while skipping the states in between (a sample-and-hold of the
 register at the host rate) is neither: it aliases the hold's whole spectrum and, at high clocks, plays a decimated
-sequence whose period and colour are not the chip's.
+sequence whose period and color are not the chip's.
 
 ### 3.5 Choosing per source
 
@@ -490,14 +490,14 @@ play together or the duty changes mid-note (Pan Docs). A high step outputs the c
 
 32 four-bit samples in 16 bytes, high nibble first, read in turn; a 2-bit output level plays them at 100 %, 50 %
 (shifted right once), 25 % (twice) or mutes them. The shift acts on the digital value, so a quieter setting also moves
-the waveform's centre towards 0 and coarsens it to 3 or 2 bits (Pan Docs `Audio_details.md`).
+the waveform's center towards 0 and coarsens it to 3 or 2 bits (Pan Docs `Audio_details.md`).
 
 **Contents at power-on.** On the first model and its pocket-sized revision, wave memory holds a pattern that differs
 from unit to unit; SameBoy approximates it with random bytes, ORed together for even bytes and ANDed for odd ones (two
 draws on the pocket-sized revision, three on the first), so that even bytes lean to set bits and odd ones to clear
-bits (its power-on code). On the colour model the start-up program writes alternating `0x00` and `0xFF` bytes: the
+bits (its power-on code). On the color model the start-up program writes alternating `0x00` and `0xFF` bytes: the
 samples 0, 0, 15, 15 repeated eight times, a square three octaves above the channel's note, which is what a program
-that plays the wave channel without loading it hears. The earliest colour revision leaves wave memory as it powered up (Pan Docs
+that plays the wave channel without loading it hears. The earliest color revision leaves wave memory as it powered up (Pan Docs
 `Power_Up_Sequence.md`).
 
 A program that rewrites wave memory during a note changes the waveform at that moment; each shape it writes is a
@@ -524,7 +524,7 @@ measurements):
 // applied at 4 194 304 Hz
 out = in - capacitor
 capacitor = in - out * charge          // charge = 0.999958 on the first model,
-                                       // 0.998943 on the pocket-sized and colour models
+                                       // 0.998943 on the pocket-sized and color models
 // at another rate: charge_rate = charge ^ (4194304 / rate)
 ```
 
@@ -787,7 +787,7 @@ Each of the following measures one property against a number in this chapter:
 | High notes 2 to 11 dB louder, a level step per octave | mip levels scaled each to its own peak | one gain per waveform |
 | Notes dull just above each octave boundary | one mip level an octave, built for its top | two levels an octave, or crossfaded |
 | Rough inharmonic tones on high notes | staircases or pulses not band-limited | tables or band-limited steps |
-| Noise that loops audibly, or changes colour with pitch | a short tabulated run read by a sample-and-hold | a long run, averaging per sample, or steps |
+| Noise that loops audibly, or changes color with pitch | a short tabulated run read by a sample-and-hold | a long run, averaging per sample, or steps |
 | Noise two octaves off the chip's | the register clocked at a multiple other than 16 per tone cycle | 16 per cycle (the 1982 chip); the noise clock grid (handheld); the period table (1983 console) |
 | Bass notes all at one pitch | the period register clamped at its end | the channel's true lowest pitch, and the wave channel's octave lower range |
 | A thin, dry chip sound | offsets removed and no high-pass after the steps | levels as the chip makes them, then the chip's high-pass |

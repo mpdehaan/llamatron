@@ -12,7 +12,7 @@ Drive shapes the sound by a curve, as an overdriven amplifier or a pedal does,
 by its Amount. Soft and Warm saturate, rounding the peaks off smoothly; Warm
 leans to one side first, so that the two halves of the wave are rounded
 differently and even harmonics are added, as a tube's are; the steady offset a
-lean leaves is taken away afterwards, so that the sound stays centred. Hard clips the peaks flat. Fold folds the wave back on itself past full
+lean leaves is taken away afterwards, so that the sound stays centered. Hard clips the peaks flat. Fold folds the wave back on itself past full
 scale, and Wrap wraps it round to the other side, the harsh digital sounds of
 cheap grooveboxes.
 

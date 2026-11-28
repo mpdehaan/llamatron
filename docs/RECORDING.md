@@ -157,7 +157,7 @@ Until the staging comes back, a visualizer take records the mode over
 Arrange's clip area within the window. Once it is back, a take that shows a
 visualizer, and isn't performed, is staged like a batch video by default: the video opens on the title on black, shows Arrange with
 READY, and then the clips and the visualizer take turns filling the screen
-inside a frame whose pulse changes colour at each scene, ten seconds each with
+inside a frame whose pulse changes color at each scene, ten seconds each with
 a fade through black between, starting on the clips, recorded from the
 terminal's cells alone and written as `output/recordings/<set>_<mode>.mov`. Batch
 Recording below describes the same staging for every demo at once.
@@ -189,7 +189,7 @@ internal_tools/preview_visualizer.sh examples/by_genre/electronic/minimal_techno
 FluidSynth, shortest first, each with the visualizer mode
 `visualizer_pairings.yml` gives it. A video opens on the title
 on black, shows Arrange with READY, and then the clips and the visualizer take
-turns inside a frame whose pulse changes colour at each scene, as Visualizer
+turns inside a frame whose pulse changes color at each scene, as Visualizer
 Takes above describes. The batch records the terminal's cells alone, with no
 window around them, as `output/recordings/<set>_<mode>.mov`. A demo whose video is
 already in `output/recordings/` is left out, so running it again records only what is
