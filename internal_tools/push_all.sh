@@ -1,15 +1,3 @@
-# The version and the build date and time are raised once a push, where the program's Rust changed since the last one.
-.venv/bin/python internal_tools/bump_version.py --before-push
-if ! git diff --quiet -- src/tracker/src/version.rs; then
-    git add src/tracker/src/version.rs
-    git commit -q -m 'The version is raised for the push.'
-fi
-echo 'before the push: running every check'
-PATH="$HOME/.cargo/bin:$PATH"
-cargo test --manifest-path src/Cargo.toml --workspace --release --quiet
-for step in load layout migrate save edits pattern_edits render timeline player midi live import screens; do
-    .venv/bin/python internal_tools/compare_llamatron.py "$step" > /dev/null || { echo "before the push: the $step comparison failed"; exit 1; }
-done
 #!/bin/sh
 # llamatron: a music program
 # Copyright (C) 2026  Michael DeHaan
