@@ -60,6 +60,7 @@ them, the screenshots or the website.
 - The markdown wraps its prose and list items at 78 characters, so that it reads easily in a terminal (the user's ask), as
   `.claude/notes/music_theory/` does; tables, headings, code blocks, HTML comments and the parts a tool generates keep their own lines.
 - The names the tracker shows, never code names that differ.
+- No document mentions a song's seed, which is not offered to a person.
 - The documents never address the reader as "you": an instruction is in the imperative ("Press `A` for Arrange"),
   and any other sentence names the thing or the person.
 - Where a thing works the same whatever plays the sound, a document makes no distinction between the built-in
