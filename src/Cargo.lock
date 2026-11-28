@@ -543,6 +543,7 @@ dependencies = [
 name = "llamatron-compare"
 version = "0.1.0"
 dependencies = [
+ "llamatron-backend",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",

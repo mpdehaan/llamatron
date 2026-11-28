@@ -90,6 +90,7 @@ flowchart TD
     importers["importers"]
     tracker["tracker"]
     compare["compare"]
+    compare --> backend
     compare --> engine
     compare --> exporters
     compare --> importers
@@ -142,7 +143,7 @@ flowchart TD
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `app`, `chord_text`, `chord_tones`, `components`, `document`, `drawing`, `everywhere`, `exporting`, `forms`, `generated`, `heard_chords`, `history`, `instrument_sound`, `keys`, `keyswitches`, `launch`, `lengths`, `msgpack`, `named_edits`, `new_set`, `page`, `page_stack`, `patterns`, `preferences`, `realtime`, `scene_notes`, `screens`, `settings`, `silent_instruments`, `sound_spec`, `style`, `svg`, `terminal`, `text`, `themes`, `tour`, `track_instrument`, `uses`, `version`, `visualizers`, `voice_leading`, `wav` |
-| compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. |  |
+| compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `headroom` |
 <!-- end of the generated diagram -->
 
 ### The Set
