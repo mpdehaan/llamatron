@@ -57,7 +57,11 @@ impl Generator {
         match self {
             Generator::Chords(generator) => generator.end_state().map(GeneratorState::Voicing),
             Generator::Arp(generator) => generator.end_state(),
-            Generator::Guitarify(_) | Generator::Timing(_) | Generator::Phrasing(_) | Generator::Musician(_) | Generator::Unchanged => None,
+            Generator::Guitarify(_)
+            | Generator::Timing(_)
+            | Generator::Phrasing(_)
+            | Generator::Musician(_)
+            | Generator::Unchanged => None,
         }
     }
 }

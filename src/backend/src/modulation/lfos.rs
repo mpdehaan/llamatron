@@ -132,7 +132,9 @@ const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
 
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
 fn snail_seed(instrument: u64, place: usize) -> u64 {
-    instrument.wrapping_mul(LFO_COUNT as u64).wrapping_add(place as u64)
+    instrument
+        .wrapping_mul(LFO_COUNT as u64)
+        .wrapping_add(place as u64)
 }
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
@@ -140,25 +142,38 @@ fn snail_of(spec: &Value, instrument: u64, place: usize) -> Option<Snail> {
     if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) != SNAIL_TYPE {
         return None;
     }
-    let weightings = std::array::from_fn(|circuit| number(spec, WEIGHTINGS[circuit], 0.0).clamp(-1.0, 1.0));
+    let weightings =
+        std::array::from_fn(|circuit| number(spec, WEIGHTINGS[circuit], 0.0).clamp(-1.0, 1.0));
     let given = crate::protocol::values::field(spec, spec::SECONDS).and_then(Value::as_array);
-    let trips = std::array::from_fn(|lane| given.and_then(|seconds| seconds.get(lane)).and_then(crate::protocol::values::as_number));
-    Some(Snail::seeded(snail_seed(instrument, place), weightings, trips))
+    let trips = std::array::from_fn(|lane| {
+        given
+            .and_then(|seconds| seconds.get(lane))
+            .and_then(crate::protocol::values::as_number)
+    });
+    Some(Snail::seeded(
+        snail_seed(instrument, place),
+        weightings,
+        trips,
+    ))
 }
 
 impl LfoBank {
     /// The bank a spec's list of slots describes, at a sample rate.
     pub fn compiled(specs: &[Value], rate: f64) -> LfoBank {
         let mut random = Random::new(HELD_SEED);
-        let held = (0..HELD_VALUES).map(|_| random.between(-1.0, 1.0)).collect();
+        let held = (0..HELD_VALUES)
+            .map(|_| random.between(-1.0, 1.0))
+            .collect();
         let lfos = (0..LFO_COUNT)
             .map(|place| {
                 let spec = specs.get(place)?;
                 if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == SNAIL_TYPE {
                     return None;
                 }
-                let shape = registry::named(SHAPES, word(spec, spec::SHAPE, SINE)).unwrap_or(Shape::Sine);
-                let quarters = crate::protocol::values::field(spec, spec::QUARTERS).and_then(crate::protocol::values::as_number);
+                let shape =
+                    registry::named(SHAPES, word(spec, spec::SHAPE, SINE)).unwrap_or(Shape::Sine);
+                let quarters = crate::protocol::values::field(spec, spec::QUARTERS)
+                    .and_then(crate::protocol::values::as_number);
                 let step = match quarters {
                     Some(quarters) => tempo_step(FIRST_TEMPO, quarters, rate),
                     None => number(spec, spec::RATE, 1.0) / rate,
@@ -168,7 +183,8 @@ impl LfoBank {
                     step,
                     fade: number(spec, spec::FADE_IN, 0.0).max(0.0),
                     quarters,
-                    ratio: crate::protocol::values::field(spec, spec::KEY_RATIO).and_then(crate::protocol::values::as_number),
+                    ratio: crate::protocol::values::field(spec, spec::KEY_RATIO)
+                        .and_then(crate::protocol::values::as_number),
                     restart: match word(spec, spec::RESTART, spec::ON_PLAY) {
                         spec::EACH_NOTE => Restart::EachNote,
                         spec::EACH_SCENE => Restart::EachScene,
@@ -180,7 +196,9 @@ impl LfoBank {
             })
             .collect();
         let no_spec = Value::Nil;
-        let snails: Vec<Option<Snail>> = (0..LFO_COUNT).map(|place| snail_of(specs.get(place).unwrap_or(&no_spec), 0, place)).collect();
+        let snails: Vec<Option<Snail>> = (0..LFO_COUNT)
+            .map(|place| snail_of(specs.get(place).unwrap_or(&no_spec), 0, place))
+            .collect();
         let snail_now = snails
             .iter()
             .map(|snail| {
@@ -241,12 +259,18 @@ impl LfoBank {
 
     /// How long each LFO's depth takes to rise after a note starts, in seconds, 0 for those that do not fade in.
     pub fn fades(&self) -> [f64; LFO_COUNT] {
-        std::array::from_fn(|place| self.lfos.get(place).and_then(Option::as_ref).map_or(0.0, |lfo| lfo.fade))
+        std::array::from_fn(|place| {
+            self.lfos
+                .get(place)
+                .and_then(Option::as_ref)
+                .map_or(0.0, |lfo| lfo.fade)
+        })
     }
 
     /// Whether any LFO is on and moving: none stands still while playback is stopped.
     pub fn is_on(&self) -> bool {
-        !self.stopped && (self.lfos.iter().any(Option::is_some) || self.snails.iter().any(Option::is_some))
+        !self.stopped
+            && (self.lfos.iter().any(Option::is_some) || self.snails.iter().any(Option::is_some))
     }
 
     /// Seed every Snail by its instrument's number, so that two instruments' Snails wander differently.
@@ -277,7 +301,11 @@ impl LfoBank {
         }
         for (place, snail) in self.snails.iter_mut().enumerate() {
             if let Some(snail) = snail.as_mut() {
-                let outputs: Vec<usize> = read.iter().filter(|(slot, _)| *slot == place).map(|(_, output)| *output).collect();
+                let outputs: Vec<usize> = read
+                    .iter()
+                    .filter(|(slot, _)| *slot == place)
+                    .map(|(_, output)| *output)
+                    .collect();
                 snail.hear_only(&outputs);
             }
         }
@@ -292,7 +320,12 @@ impl LfoBank {
 
     /// Work out what the LFOs and Snails give the chunk ahead, the Snails' weightings moved by the instrument's CCs, as
     /// their last messages left them from 0 to 1, and by what the newest note's routes move them by.
-    pub fn advance(&mut self, frames: usize, controls: &[f64], noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT]) {
+    pub fn advance(
+        &mut self,
+        frames: usize,
+        controls: &[f64],
+        noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
+    ) {
         let frames = frames.min(MOST_FRAMES);
         if !self.rate_routes.is_empty() {
             self.advance_moving_rates(frames);
@@ -357,7 +390,12 @@ impl LfoBank {
     /// Work out the chunk ahead of the Snails, a sample at a time, every Snail together: each weighting moved by what
     /// its routes read, an LFO's value at the sample or a Snail's output at the sample before, so that the order of the
     /// slots never matters.
-    fn advance_snails(&mut self, frames: usize, controls: &[f64], noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT]) {
+    fn advance_snails(
+        &mut self,
+        frames: usize,
+        controls: &[f64],
+        noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
+    ) {
         let seconds = 1.0 / self.rate;
         let LfoBank {
             snails,
@@ -367,10 +405,14 @@ impl LfoBank {
             now,
             ..
         } = self;
-        let read = |source: BankSource, sample: usize, last: &[[f64; OUTPUT_COUNT]; LFO_COUNT]| match source {
-            BankSource::Lfo(place) => now[place][sample],
-            BankSource::Snail(slot, output) => last[slot][output],
-            BankSource::Control(number) => controls.get(number as usize).copied().unwrap_or(0.0),
+        let read = |source: BankSource, sample: usize, last: &[[f64; OUTPUT_COUNT]; LFO_COUNT]| {
+            match source {
+                BankSource::Lfo(place) => now[place][sample],
+                BankSource::Snail(slot, output) => last[slot][output],
+                BankSource::Control(number) => {
+                    controls.get(number as usize).copied().unwrap_or(0.0)
+                }
+            }
         };
         for sample in 0..frames {
             let mut moved = *noted;
@@ -382,7 +424,9 @@ impl LfoBank {
                 moved[route.slot][route.circuit] += value;
             }
             for (place, snail) in snails.iter_mut().enumerate() {
-                let Some(snail) = snail.as_mut() else { continue };
+                let Some(snail) = snail.as_mut() else {
+                    continue;
+                };
                 snail.advance(seconds, moved[place], &mut snail_now[place][sample]);
             }
             for (place, outputs) in snail_now.iter().enumerate() {
@@ -400,7 +444,9 @@ impl LfoBank {
 
     /// A Key LFO's value at a voice's own phase, moved on by a step of the note's frequency times its ratio over the rate.
     pub fn key_lfo_value(&self, place: usize, cycles: &mut f64, step: f64) -> f64 {
-        let Some(Some(lfo)) = self.lfos.get(place) else { return 0.0 };
+        let Some(Some(lfo)) = self.lfos.get(place) else {
+            return 0.0;
+        };
         let value = shaped(lfo.shape, *cycles, step, &self.held);
         *cycles = (*cycles + step) % HELD_VALUES as f64;
         value
@@ -480,20 +526,33 @@ mod tests {
     const EXACT: f64 = 1e-6;
 
     fn bank(pairs: &[(&str, Value)]) -> LfoBank {
-        let spec = Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect());
+        let spec = Value::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (Value::from(*key), value.clone()))
+                .collect(),
+        );
         LfoBank::compiled(&[spec], RATE)
     }
 
     /// The cycles an LFO's values start again in a chunk: each rise through zero.
     fn rises(values: &[f64]) -> usize {
-        values.windows(PAIR).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
+        values
+            .windows(PAIR)
+            .filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0)
+            .count()
     }
 
     /// A slot moving an LFO's rate by another LFO doubles it at half the Amount while its source stays at the top: a
     /// slow square held high doubles a 10 Hz sine's cycles. A slot reading anything but an LFO moves no rate.
     #[test]
     fn an_lfo_moves_another_lfos_rate() {
-        let lfo = |shape: &str, hertz: f64| Value::Map(vec![(spec::SHAPE.into(), shape.into()), (spec::RATE.into(), hertz.into())]);
+        let lfo = |shape: &str, hertz: f64| {
+            Value::Map(vec![
+                (spec::SHAPE.into(), shape.into()),
+                (spec::RATE.into(), hertz.into()),
+            ])
+        };
         let slot = |source: &str, amount: f64| {
             Value::Map(vec![
                 (spec::SOURCE.into(), source.into()),
@@ -521,8 +580,14 @@ mod tests {
         let cycles_of_10_hertz_in_half_a_second = 5;
         let still = cycles(Vec::new());
         let doubled = cycles(vec![slot(spec::LFO2, one_octave)]);
-        assert!((still as i64 - cycles_of_10_hertz_in_half_a_second).abs() <= 1, "{still}");
-        assert!((doubled as i64 - (still + still) as i64).abs() <= 1, "{doubled} against {still}");
+        assert!(
+            (still as i64 - cycles_of_10_hertz_in_half_a_second).abs() <= 1,
+            "{still}"
+        );
+        assert!(
+            (doubled as i64 - (still + still) as i64).abs() <= 1,
+            "{doubled} against {still}"
+        );
         assert_eq!(cycles(vec![slot(spec::VELOCITY, one_octave)]), still);
     }
 
@@ -539,7 +604,11 @@ mod tests {
                 .fold(0.0, f64::max)
         };
         let gliding_step = 0.01;
-        assert!(most_jump(spec::SMOOTH_RANDOM) < gliding_step, "{}", most_jump(spec::SMOOTH_RANDOM));
+        assert!(
+            most_jump(spec::SMOOTH_RANDOM) < gliding_step,
+            "{}",
+            most_jump(spec::SMOOTH_RANDOM)
+        );
         assert!(most_jump(spec::SAMPLE_AND_HOLD) > gliding_step);
     }
 
@@ -549,15 +618,25 @@ mod tests {
     fn a_tempo_lfo_follows_the_song_tempo() {
         const EIGHTH_SECOND: f64 = 0.125;
         let quarter = 1.0;
-        let mut lfos = bank(&[(spec::SHAPE, spec::SAW_UP.into()), (spec::QUARTERS, quarter.into())]);
+        let mut lfos = bank(&[
+            (spec::SHAPE, spec::SAW_UP.into()),
+            (spec::QUARTERS, quarter.into()),
+        ]);
         let cycles_in = |lfos: &mut LfoBank| {
             let before = lfos.lfos[0].as_ref().expect("an LFO").cycles;
-            lfos.advance((RATE * EIGHTH_SECOND) as usize, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+            lfos.advance(
+                (RATE * EIGHTH_SECOND) as usize,
+                &[],
+                &[[0.0; WEIGHTED_COUNT]; LFO_COUNT],
+            );
             lfos.lfos[0].as_ref().expect("an LFO").cycles - before
         };
         let (cycles_a_second_at_120, doubled_tempo) = (2.0, 240.0);
         let at_120 = cycles_in(&mut lfos);
-        assert!((at_120 - cycles_a_second_at_120 * EIGHTH_SECOND).abs() < EXACT, "{at_120}");
+        assert!(
+            (at_120 - cycles_a_second_at_120 * EIGHTH_SECOND).abs() < EXACT,
+            "{at_120}"
+        );
         lfos.set_tempo(doubled_tempo);
         let at_240 = cycles_in(&mut lfos);
         assert!((at_240 - (at_120 + at_120)).abs() < EXACT, "{at_240}");
@@ -569,17 +648,27 @@ mod tests {
     fn on_play_starts_from_zero_and_never_goes_on() {
         let mut lfos = LfoBank::compiled(
             &[
-                Value::Map(vec![(spec::RESTART.into(), spec::ON_PLAY.into()), (spec::RATE.into(), 1.0.into())]),
-                Value::Map(vec![(spec::RESTART.into(), spec::NEVER.into()), (spec::RATE.into(), 1.0.into())]),
+                Value::Map(vec![
+                    (spec::RESTART.into(), spec::ON_PLAY.into()),
+                    (spec::RATE.into(), 1.0.into()),
+                ]),
+                Value::Map(vec![
+                    (spec::RESTART.into(), spec::NEVER.into()),
+                    (spec::RATE.into(), 1.0.into()),
+                ]),
             ],
             RATE,
         );
-        let cycles = |lfos: &LfoBank, place: usize| lfos.lfos[place].as_ref().expect("an LFO").cycles;
+        let cycles =
+            |lfos: &LfoBank, place: usize| lfos.lfos[place].as_ref().expect("an LFO").cycles;
         lfos.play_started();
         lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
         let reached = cycles(&lfos, 1);
         lfos.play_started();
-        assert!(cycles(&lfos, 0) > 0.0, "a second start while playing restarts nothing");
+        assert!(
+            cycles(&lfos, 0) > 0.0,
+            "a second start while playing restarts nothing"
+        );
         lfos.play_stopped();
         lfos.play_stopped();
         assert!(!lfos.is_on(), "stopped, it stands still");
@@ -617,7 +706,8 @@ mod tests {
             (spec::POLARITY.into(), spec::UNIPOLAR.into()),
         ]);
         let slow_y = |slots: &[Value]| {
-            let mut bank = LfoBank::compiled(&specs, RATE).with_weight_routes(crate::modulation::matrix::weight_routes(slots));
+            let mut bank = LfoBank::compiled(&specs, RATE)
+                .with_weight_routes(crate::modulation::matrix::weight_routes(slots));
             let mut path = Vec::new();
             for _ in 0..(heard_seconds * RATE / MOST_FRAMES as f64) as usize {
                 bank.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);

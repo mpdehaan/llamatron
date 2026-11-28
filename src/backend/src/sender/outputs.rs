@@ -18,8 +18,10 @@ use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
 use crate::daemon::HitStore;
 use crate::engine::{
-    ALL_OFF, CONTROL as ENGINE_CONTROL, NOTE_OFF as ENGINE_NOTE_OFF, NOTE_ON as ENGINE_NOTE_ON, PLAY_STARTED as ENGINE_PLAY_STARTED,
-    PLAY_STOPPED as ENGINE_PLAY_STOPPED, SCENE_STARTED as ENGINE_SCENE_STARTED, TEMPO_COARSE as ENGINE_TEMPO_COARSE, TEMPO_FINE as ENGINE_TEMPO_FINE,
+    ALL_OFF, CONTROL as ENGINE_CONTROL, NOTE_OFF as ENGINE_NOTE_OFF, NOTE_ON as ENGINE_NOTE_ON,
+    PLAY_STARTED as ENGINE_PLAY_STARTED, PLAY_STOPPED as ENGINE_PLAY_STOPPED,
+    SCENE_STARTED as ENGINE_SCENE_STARTED, TEMPO_COARSE as ENGINE_TEMPO_COARSE,
+    TEMPO_FINE as ENGINE_TEMPO_FINE,
 };
 use crate::sender::engine::{ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 use std::sync::{Arc, Mutex};
@@ -95,7 +97,11 @@ impl Output {
     pub fn send_at(&mut self, data: &[u8], at: f64) {
         match self {
             Output::Recording { sent, scheduled } => {
-                let moment = if *scheduled { at.max(clock::now()) } else { clock::now() };
+                let moment = if *scheduled {
+                    at.max(clock::now())
+                } else {
+                    clock::now()
+                };
                 sent.push((moment, data.to_vec()));
             }
             Output::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
@@ -130,7 +136,9 @@ impl Output {
                     last,
                 });
             }
-            Output::Fluid { shared } => shared.send(Command::ForgetMidi { when: shared.forget_after() }),
+            Output::Fluid { shared } => shared.send(Command::ForgetMidi {
+                when: shared.forget_after(),
+            }),
             #[cfg(target_os = "macos")]
             Output::CoreMidi(port) => port.flush(),
             #[cfg(not(target_os = "macos"))]
@@ -140,7 +148,11 @@ impl Output {
 
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
-        if let Output::Recording { sent, scheduled: true } = self {
+        if let Output::Recording {
+            sent,
+            scheduled: true,
+        } = self
+        {
             let now = clock::now();
             sent.retain(|item| item.0 <= now);
             sent.sort_by(|first, second| first.0.total_cmp(&second.0));

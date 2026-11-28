@@ -70,7 +70,13 @@ pub trait Listing {
 
     /// Do what a key of the page's own does to the row of a key, or to the + row, and say the row of the key the cursor goes
     /// to after, where it moves.
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, key: &str, row: Option<&str>) -> Option<String>;
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        key: &str,
+        row: Option<&str>,
+    ) -> Option<String>;
 
     /// What the theme's stripe says, where that is more than the page's own crumb in capitals.
     fn caption(&self, _app: &App) -> Option<String> {
@@ -131,10 +137,17 @@ const MOST_USES_SHOWN: usize = 5;
 /// The keys a list of a section's named things has for its selected row: ENTER opens it, then rename, copy, delete, move and
 /// sort.
 pub fn named_item_keys(class: &'static KeyClass, enter: &'static Binding) -> Vec<KeyItem> {
-    [enter, &Keys::RENAME, &Keys::COPY, &Keys::DELETE, &Keys::MOVE, &Keys::SORT]
-        .into_iter()
-        .map(|binding| KeyItem::of(class, binding))
-        .collect()
+    [
+        enter,
+        &Keys::RENAME,
+        &Keys::COPY,
+        &Keys::DELETE,
+        &Keys::MOVE,
+        &Keys::SORT,
+    ]
+    .into_iter()
+    .map(|binding| KeyItem::of(class, binding))
+    .collect()
 }
 
 pub struct ListPage<L: Listing> {
@@ -212,8 +225,13 @@ impl<L: Listing> ListPage<L> {
         match places.iter().position(|each| *each == place) {
             None => self.cursor.set(places[0]),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP { -1 } else { 1 };
-                self.cursor.set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
+                let step: i64 = if key == llamatron_names::keys::UP {
+                    -1
+                } else {
+                    1
+                };
+                self.cursor
+                    .set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
             }
         }
         if self.searching {
@@ -222,7 +240,10 @@ impl<L: Listing> ListPage<L> {
     }
 
     fn show_search(&self, app: &mut App) {
-        app.say(&named(messages::MSG_SEARCH_STATUS, &[(fill::TEXT, self.typed.as_str().into())]));
+        app.say(&named(
+            messages::MSG_SEARCH_STATUS,
+            &[(fill::TEXT, self.typed.as_str().into())],
+        ));
     }
 
     fn settle(&self, app: &mut App) {
@@ -234,12 +255,19 @@ impl<L: Listing> ListPage<L> {
     }
 
     fn list_keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![self.bind(&Keys::BACK), self.bind(&Keys::SELECT).wanting_key()];
+        let mut keys = vec![
+            self.bind(&Keys::BACK),
+            self.bind(&Keys::SELECT).wanting_key(),
+        ];
         if self.listing.can_add() {
             keys.push(self.bind(&Keys::ADD));
         }
         if let Some(row) = self.current(app) {
-            keys.extend(self.listing.row_keys(app, &row).unwrap_or_else(|| self.listing.item_keys(app)));
+            keys.extend(
+                self.listing
+                    .row_keys(app, &row)
+                    .unwrap_or_else(|| self.listing.item_keys(app)),
+            );
         }
         keys.extend(self.listing.always_keys(app));
         keys
@@ -282,7 +310,10 @@ impl<L: Listing> ListPage<L> {
         } else if item.is(&Keys::COPY) {
             match app.document.copy_named(words.section, &name) {
                 Ok(new) => {
-                    app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
+                    app.say(&named(
+                        messages::MSG_COPIED_TO,
+                        &[(fill::NAME, new.as_str().into())],
+                    ));
                     self.put_cursor_on(app, &new);
                 }
                 Err(problem) => app.refuse(&problem),
@@ -335,7 +366,13 @@ impl<L: Listing> ListPage<L> {
         let (Some(words), Some(name)) = (self.listing.named(), self.current(app)) else {
             return;
         };
-        let Some(own) = app.document.get_setlist().items(words.section).iter().position(|(each, _)| *each == name) else {
+        let Some(own) = app
+            .document
+            .get_setlist()
+            .items(words.section)
+            .iter()
+            .position(|(each, _)| *each == name)
+        else {
             return;
         };
         if self.carried {
@@ -343,7 +380,8 @@ impl<L: Listing> ListPage<L> {
         }
         self.carried = true;
         if app.document.move_named(words.section, own, offset) {
-            self.cursor.set((self.cursor.get() as i64 + offset).max(0) as usize);
+            self.cursor
+                .set((self.cursor.get() as i64 + offset).max(0) as usize);
         }
         self.say_moving(app);
     }
@@ -351,20 +389,38 @@ impl<L: Listing> ListPage<L> {
     /// Say what Move mode carries.
     fn say_moving(&self, app: &mut App) {
         let rows = self.listing.rows(app);
-        let shown = rows.get(self.cursor.get()).map(|(_, cells)| cells[0].clone()).unwrap_or_default();
-        let row = named(messages::MSG_MOVING_ROW, &[(fill::NAME, shown.as_str().into())]);
-        app.say(&named(messages::MSG_MOVING, &[(fill::WHAT, row.as_str().into())]));
+        let shown = rows
+            .get(self.cursor.get())
+            .map(|(_, cells)| cells[0].clone())
+            .unwrap_or_default();
+        let row = named(
+            messages::MSG_MOVING_ROW,
+            &[(fill::NAME, shown.as_str().into())],
+        );
+        app.say(&named(
+            messages::MSG_MOVING,
+            &[(fill::WHAT, row.as_str().into())],
+        ));
     }
 
     /// Put the cursor on the row of a name.
     fn put_cursor_on(&self, app: &App, name: &str) {
-        if let Some(place) = self.listing.rows(app).iter().position(|(key, _)| key == name) {
+        if let Some(place) = self
+            .listing
+            .rows(app)
+            .iter()
+            .position(|(key, _)| key == name)
+        {
             self.cursor.set(place);
         }
     }
 
     fn column_sizes(&self, width: usize) -> Vec<usize> {
-        column_sizes(self.listing.columns(), self.listing.name_column_width(), width)
+        column_sizes(
+            self.listing.columns(),
+            self.listing.name_column_width(),
+            width,
+        )
     }
 
     fn row_line(&self, values: &[String], sizes: &[usize], style: &str, selected: bool) -> Text {
@@ -374,20 +430,38 @@ impl<L: Listing> ListPage<L> {
 
 /// Each column's width: its own where it has one, and what is left for the names', held to a name's room.
 pub fn column_sizes(columns: &[ListColumn], name_width: Option<usize>, width: usize) -> Vec<usize> {
-    let fixed: usize = columns.iter().filter_map(|column| column.width).map(|size| size + 1).sum();
-    let mut flexible = width.saturating_sub(fixed + MARK_AND_GAPS).max(NARROWEST_NAME);
+    let fixed: usize = columns
+        .iter()
+        .filter_map(|column| column.width)
+        .map(|size| size + 1)
+        .sum();
+    let mut flexible = width
+        .saturating_sub(fixed + MARK_AND_GAPS)
+        .max(NARROWEST_NAME);
     if let (Some(most), true) = (name_width, columns.len() > 1) {
         flexible = flexible.min(most);
     }
-    columns.iter().map(|column| column.width.unwrap_or(flexible)).collect()
+    columns
+        .iter()
+        .map(|column| column.width.unwrap_or(flexible))
+        .collect()
 }
 
 /// One row's line: the cursor's mark, then each column's value fitted to its width.
-pub fn row_line(columns: &[ListColumn], values: &[String], sizes: &[usize], style: &str, selected: bool) -> Text {
+pub fn row_line(
+    columns: &[ListColumn],
+    values: &[String],
+    sizes: &[usize],
+    style: &str,
+    selected: bool,
+) -> Text {
     let mut line = Text::styled("", style);
     line.append(cursor_mark(selected), Style::PLAIN);
     for ((value, size), column) in values.iter().zip(sizes).zip(columns) {
-        line.append(&format!("{} ", fit_aligned(value, *size, column.align)), Style::PLAIN);
+        line.append(
+            &format!("{} ", fit_aligned(value, *size, column.align)),
+            Style::PLAIN,
+        );
     }
     line
 }
@@ -396,7 +470,10 @@ pub fn row_line(columns: &[ListColumn], values: &[String], sizes: &[usize], styl
 fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], style: &str) -> Text {
     let mark = cursor_mark(true);
     let mut line = Text::styled("", style);
-    line.append(&format!("{}{}", &mark[..mark.len() - 1], marks::MSG_MOVING_OPEN), Style::PLAIN);
+    line.append(
+        &format!("{}{}", &mark[..mark.len() - 1], marks::MSG_MOVING_OPEN),
+        Style::PLAIN,
+    );
     for (column, ((value, size), place)) in values.iter().zip(sizes).zip(columns).enumerate() {
         let shown = fit_aligned(value, *size, place.align);
         if column > 0 {
@@ -419,7 +496,9 @@ fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], styl
 
 /// The run of places a list with room for so many shows, keeping the cursor's near the middle and the list full at either end.
 pub fn shown_around(count: usize, at: usize, room: usize) -> std::ops::Range<usize> {
-    let start = (at as i64 - (room / crate::text::HALVES) as i64).min(count as i64 - room as i64).max(0) as usize;
+    let start = (at as i64 - (room / crate::text::HALVES) as i64)
+        .min(count as i64 - room as i64)
+        .max(0) as usize;
     start..(start + room).min(count)
 }
 
@@ -451,9 +530,13 @@ impl<L: Listing> Page for ListPage<L> {
     }
 
     fn caption(&self, app: &App) -> String {
-        self.listing
-            .caption(app)
-            .unwrap_or_else(|| self.listing.crumbs(app).last().map(|crumb| crumb.to_uppercase()).unwrap_or_default())
+        self.listing.caption(app).unwrap_or_else(|| {
+            self.listing
+                .crumbs(app)
+                .last()
+                .map(|crumb| crumb.to_uppercase())
+                .unwrap_or_default()
+        })
     }
 
     fn name(&self) -> &'static str {
@@ -530,7 +613,12 @@ impl<L: Listing> Page for ListPage<L> {
         } else {
             let current = self.current(app);
             if let Some(row) = self.listing.press_row(app, item, key, current.as_deref()) {
-                if let Some(place) = self.listing.rows(app).iter().position(|(found, _)| *found == row) {
+                if let Some(place) = self
+                    .listing
+                    .rows(app)
+                    .iter()
+                    .position(|(found, _)| *found == row)
+                {
                     self.cursor.set(place);
                 }
             }
@@ -540,7 +628,12 @@ impl<L: Listing> Page for ListPage<L> {
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         self.place(app);
         let sizes = self.column_sizes(width);
-        let headings: Vec<String> = self.listing.columns().iter().map(|column| column.heading.to_string()).collect();
+        let headings: Vec<String> = self
+            .listing
+            .columns()
+            .iter()
+            .map(|column| column.heading.to_string())
+            .collect();
         let mut lines = self.listing.lines_above(app);
         let height = height.saturating_sub(lines.len());
         lines.push(self.row_line(&headings, &sizes, Style::BOLD, false));
@@ -552,8 +645,13 @@ impl<L: Listing> Page for ListPage<L> {
         }
         let room = height.saturating_sub(HEADING_LINES).max(1);
         let cursor = self.cursor.get();
-        let at = matches.iter().position(|place| *place == cursor).unwrap_or(0);
-        let start = (at as i64 - (room / crate::text::HALVES) as i64).min(matches.len() as i64 - room as i64).max(0) as usize;
+        let at = matches
+            .iter()
+            .position(|place| *place == cursor)
+            .unwrap_or(0);
+        let start = (at as i64 - (room / crate::text::HALVES) as i64)
+            .min(matches.len() as i64 - room as i64)
+            .max(0) as usize;
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(room) {
             let (values, style) = match &rows[*place] {
@@ -593,7 +691,10 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
     let what = named(what, &[(fill::NAME, name.into())]);
     let uses = crate::uses::uses_of(app.document.get_setlist(), section, name);
     if !uses.is_empty() {
-        let mut lines = vec![named(llamatron_strings::errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())])];
+        let mut lines = vec![named(
+            llamatron_strings::errors::ERR_STILL_USED,
+            &[(fill::WHAT, what.as_str().into())],
+        )];
         lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
         if uses.len() > MOST_USES_SHOWN {
             lines.push(named(
@@ -608,13 +709,17 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
         return;
     }
     let name = name.to_string();
-    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    let confirm = crate::screens::dialogs::ConfirmDialog::new(&question, Vec::new(), false, true).then(Box::new(
-        move |app: &mut App, _: &crate::screens::dialogs::Answer| {
-            if let Err(problem) = app.document.delete_named(section, &name) {
-                app.refuse(&problem);
-            }
-        },
-    ));
+    let question = named(
+        messages::MSG_DELETE_QUESTION,
+        &[(fill::WHAT, what.as_str().into())],
+    );
+    let confirm = crate::screens::dialogs::ConfirmDialog::new(&question, Vec::new(), false, true)
+        .then(Box::new(
+            move |app: &mut App, _: &crate::screens::dialogs::Answer| {
+                if let Err(problem) = app.document.delete_named(section, &name) {
+                    app.refuse(&problem);
+                }
+            },
+        ));
     app.show_page(Box::new(confirm));
 }

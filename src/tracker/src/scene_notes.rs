@@ -12,7 +12,9 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::file_format::{SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW};
+use llamatron_model::schema::generated::file_format::{
+    SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW,
+};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
@@ -123,16 +125,22 @@ fn as_written(set: &Data) -> Data {
 
 /// The tracks whose clip in a scene plays a pattern whose statements read the draws.
 fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
-    let Some(scene) = song.scenes().get(index) else { return Vec::new() };
+    let Some(scene) = song.scenes().get(index) else {
+        return Vec::new();
+    };
     song.get_track_names()
         .into_iter()
         .filter(|name| {
             scene.get_clip_slot(name).is_some_and(|clip| {
-                setlist.get_pattern(&clip.get_pattern_name()).is_some_and(|pattern| {
-                    STATEMENT_OF_ROW
-                        .iter()
-                        .any(|(row, _)| pattern.row(row).is_some_and(|steps| steps.iter().any(|step| !step.is_null())))
-                })
+                setlist
+                    .get_pattern(&clip.get_pattern_name())
+                    .is_some_and(|pattern| {
+                        STATEMENT_OF_ROW.iter().any(|(row, _)| {
+                            pattern
+                                .row(row)
+                                .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
+                        })
+                    })
             })
         })
         .map(str::to_string)
@@ -141,38 +149,61 @@ fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
 
 /// A scene's notes as played, the song's render, or as written, its patterns alone, its repeats laid end to end from the
 /// scene's start, its random parts drawn afresh, or from a seed where one is given; a scene that cannot be played says why.
-pub fn scene_notes(setlist: &Setlist, song_name: &str, index: usize, written: bool, seed: Option<i64>) -> Result<SceneNotes, String> {
+pub fn scene_notes(
+    setlist: &Setlist,
+    song_name: &str,
+    index: usize,
+    written: bool,
+    seed: Option<i64>,
+) -> Result<SceneNotes, String> {
     let held;
     let rendered_set = if written {
-        held = Setlist::from_data(&as_written(&setlist.to_data())).map_err(|problem| problem.message)?;
+        held = Setlist::from_data(&as_written(&setlist.to_data()))
+            .map_err(|problem| problem.message)?;
         &held
     } else {
         setlist
     };
-    let song = rendered_set.get_song(song_name).ok_or_else(|| song_name.to_string())?;
+    let song = rendered_set
+        .get_song(song_name)
+        .ok_or_else(|| song_name.to_string())?;
     let realizer = SongRealizer::new(rendered_set, song, seed).looping_scenes_go_round();
-    let grid = realizer.render().map_err(|problem| format!("{problem:?}"))?;
+    let grid = realizer
+        .render()
+        .map_err(|problem| format!("{problem:?}"))?;
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
     for row in &grid.rows {
         starts.push(now);
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
+            longest = longest.max(
+                clip.total_length()
+                    .map_err(|problem| format!("{problem:?}"))?,
+            );
         }
         now = now + longest;
     }
     let places = realizer.rows_of_scene(index);
-    let names: Vec<String> = song.get_track_names().into_iter().map(str::to_string).collect();
+    let names: Vec<String> = song
+        .get_track_names()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     let marked = marked_tracks(setlist, song, index);
-    let origin = places.first().map_or(Rational::ZERO, |place| starts[*place]);
+    let origin = places
+        .first()
+        .map_or(Rational::ZERO, |place| starts[*place]);
     let mut notes = Vec::new();
     let mut end = origin;
     for place in &places {
         let row = &grid.rows[*place];
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
+            longest = longest.max(
+                clip.total_length()
+                    .map_err(|problem| format!("{problem:?}"))?,
+            );
         }
         for column in &grid.columns {
             let track = &column.name;
@@ -183,7 +214,8 @@ pub fn scene_notes(setlist: &Setlist, song_name: &str, index: usize, written: bo
                 continue;
             };
             let drum = column.drum;
-            let (events, _) = timed_events(clip, clip.scale.as_ref()).map_err(|problem| format!("{problem:?}"))?;
+            let (events, _) = timed_events(clip, clip.scale.as_ref())
+                .map_err(|problem| format!("{problem:?}"))?;
             for event in events {
                 notes.push(SceneNote {
                     track: number,
@@ -199,7 +231,10 @@ pub fn scene_notes(setlist: &Setlist, song_name: &str, index: usize, written: bo
     }
     let signature = song.get_time_signature();
     Ok(SceneNotes {
-        marked_tracks: marked.iter().filter_map(|name| names.iter().position(|each| each == name)).collect(),
+        marked_tracks: marked
+            .iter()
+            .filter_map(|name| names.iter().position(|each| each == name))
+            .collect(),
         names,
         notes,
         length: end - origin,
@@ -241,10 +276,15 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
     if llamatron_engine::realizer::ramps_tempo(scene, song) {
-        tempo = named(marks::MSG_SCENE_VIEW_TEMPO_RAMPS, &[(fill::TEMPO, tempo.as_str().into())]);
+        tempo = named(
+            marks::MSG_SCENE_VIEW_TEMPO_RAMPS,
+            &[(fill::TEMPO, tempo.as_str().into())],
+        );
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
-    let own_scale = written(SceneSetting::SCALE).and_then(Data::as_str).map(str::to_string);
+    let own_scale = written(SceneSetting::SCALE)
+        .and_then(Data::as_str)
+        .map(str::to_string);
     let scale = own_scale.clone().or_else(|| song.get_scale_name());
     let scale_source = if own_scale.is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
@@ -259,8 +299,14 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
                 .to_string(),
             marks::MSG_SCENE_VIEW_FROM_SONG,
         ),
-        Some(Data::Bool(false)) => (marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(), marks::MSG_SCENE_VIEW_FROM_SCENE),
-        Some(choice) => (choice.as_str().unwrap_or_default().to_string(), marks::MSG_SCENE_VIEW_FROM_SCENE),
+        Some(Data::Bool(false)) => (
+            marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(),
+            marks::MSG_SCENE_VIEW_FROM_SCENE,
+        ),
+        Some(choice) => (
+            choice.as_str().unwrap_or_default().to_string(),
+            marks::MSG_SCENE_VIEW_FROM_SCENE,
+        ),
     };
     let mut clip_scales = Vec::new();
     for name in song.get_track_names() {
@@ -287,9 +333,15 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
 
 /// The scale a set names, for hearing chords in.
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<crate::chord_text::ChordScale> {
-    match setlist.get_item(llamatron_model::schema::generated::file_format::Section::SCALES, name) {
+    match setlist.get_item(
+        llamatron_model::schema::generated::file_format::Section::SCALES,
+        name,
+    ) {
         Some(llamatron_model::objects::setlist::Item::Scale(scale)) => {
-            crate::chord_text::ChordScale::new(&crate::patterns::scale_root(setlist, name), scale.get_kind().as_str()?)
+            crate::chord_text::ChordScale::new(
+                &crate::patterns::scale_root(setlist, name),
+                scale.get_kind().as_str()?,
+            )
         }
         _ => None,
     }

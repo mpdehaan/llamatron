@@ -44,7 +44,9 @@ impl TrackInstrumentDefault {
 
     /// The choice a stored word names.
     pub fn of_word(word: &str) -> Option<TrackInstrumentDefault> {
-        TrackInstrumentDefault::ALL.into_iter().find(|choice| choice.word() == word)
+        TrackInstrumentDefault::ALL
+            .into_iter()
+            .find(|choice| choice.word() == word)
     }
 }
 
@@ -58,12 +60,15 @@ pub struct Preferences {
 impl Preferences {
     /// The config file in the home folder, where there is one.
     pub fn config_path() -> Option<PathBuf> {
-        std::env::var_os("HOME").map(|home| PathBuf::from(home).join(CONFIG_FOLDER).join(CONFIG_FILE))
+        std::env::var_os("HOME")
+            .map(|home| PathBuf::from(home).join(CONFIG_FOLDER).join(CONFIG_FILE))
     }
 
     /// The settings a config file holds, each its default where the file is missing, unreadable or leaves it out.
     pub fn read(path: &Path) -> Preferences {
-        let held = std::fs::read_to_string(path).ok().and_then(|written| load(&written).ok());
+        let held = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|written| load(&written).ok());
         let track_instrument_default = held
             .as_ref()
             .and_then(|data| data.get(TRACK_INSTRUMENT_DEFAULT))
@@ -78,15 +83,19 @@ impl Preferences {
     /// What a new track's own instrument plays through: the one chosen, or FluidSynth where installed and the built-in
     /// synths where not.
     pub fn track_instrument_default(&self, fluidsynth_installed: bool) -> TrackInstrumentDefault {
-        self.track_instrument_default.unwrap_or(if fluidsynth_installed {
-            TrackInstrumentDefault::FluidSynth
-        } else {
-            TrackInstrumentDefault::BuiltIn
-        })
+        self.track_instrument_default
+            .unwrap_or(if fluidsynth_installed {
+                TrackInstrumentDefault::FluidSynth
+            } else {
+                TrackInstrumentDefault::BuiltIn
+            })
     }
 
     /// Choose what a new track's own instrument plays through, and keep it in the config file, if there is one.
-    pub fn set_track_instrument_default(&mut self, chosen: TrackInstrumentDefault) -> Result<(), String> {
+    pub fn set_track_instrument_default(
+        &mut self,
+        chosen: TrackInstrumentDefault,
+    ) -> Result<(), String> {
         self.track_instrument_default = Some(chosen);
         self.save()
     }
@@ -95,7 +104,10 @@ impl Preferences {
     fn data(&self) -> Data {
         let mut pairs = Vec::new();
         if let Some(chosen) = self.track_instrument_default {
-            pairs.push((Data::text(TRACK_INSTRUMENT_DEFAULT), Data::text(chosen.word())));
+            pairs.push((
+                Data::text(TRACK_INSTRUMENT_DEFAULT),
+                Data::text(chosen.word()),
+            ));
         }
         Data::Map(pairs)
     }
@@ -103,9 +115,12 @@ impl Preferences {
     /// Write the config file, making its folder, `~/.llamatron`, where it is missing; nothing for settings kept in memory
     /// alone.
     pub fn save(&self) -> Result<(), String> {
-        let Some(path) = &self.path else { return Ok(()) };
+        let Some(path) = &self.path else {
+            return Ok(());
+        };
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+            std::fs::create_dir_all(folder)
+                .map_err(|error| format!("{}: {error}", folder.display()))?;
         }
         let written = dump(&self.data()).map_err(|problem| problem.0)?;
         std::fs::write(path, written).map_err(|error| format!("{}: {error}", path.display()))
@@ -127,13 +142,22 @@ mod tests {
         let path = folder.join(CONFIG_FILE);
         let _ = std::fs::remove_file(&path);
         let mut preferences = Preferences::read(&path);
-        assert_eq!(preferences.track_instrument_default(true), TrackInstrumentDefault::FluidSynth);
-        assert_eq!(preferences.track_instrument_default(false), TrackInstrumentDefault::BuiltIn);
+        assert_eq!(
+            preferences.track_instrument_default(true),
+            TrackInstrumentDefault::FluidSynth
+        );
+        assert_eq!(
+            preferences.track_instrument_default(false),
+            TrackInstrumentDefault::BuiltIn
+        );
         preferences
             .set_track_instrument_default(TrackInstrumentDefault::ExternalMidi)
             .expect("the config file writes");
         let read_back = Preferences::read(&path);
-        assert_eq!(read_back.track_instrument_default(true), TrackInstrumentDefault::ExternalMidi);
+        assert_eq!(
+            read_back.track_instrument_default(true),
+            TrackInstrumentDefault::ExternalMidi
+        );
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

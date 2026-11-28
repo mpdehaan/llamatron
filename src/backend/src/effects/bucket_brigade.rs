@@ -70,9 +70,24 @@ const INPUT_RESIDUES: [(f64, f64); POLES] = [
     (366.990557, -1811.4318),
     (366.990557, 1811.4318),
 ];
-const INPUT_POLES: [(f64, f64); POLES] = [(-55482.0, -25082.0), (-55482.0, 25082.0), (-26292.0, -59437.0), (-26292.0, 59437.0)];
-const OUTPUT_RESIDUES: [(f64, f64); POLES] = [(-11256.0, -99566.0), (-11256.0, 99566.0), (-13802.0, -24606.0), (-13802.0, 24606.0)];
-const OUTPUT_POLES: [(f64, f64); POLES] = [(-51468.0, -21437.0), (-51468.0, 21437.0), (-26276.0, -59699.0), (-26276.0, 59699.0)];
+const INPUT_POLES: [(f64, f64); POLES] = [
+    (-55482.0, -25082.0),
+    (-55482.0, 25082.0),
+    (-26292.0, -59437.0),
+    (-26292.0, 59437.0),
+];
+const OUTPUT_RESIDUES: [(f64, f64); POLES] = [
+    (-11256.0, -99566.0),
+    (-11256.0, 99566.0),
+    (-13802.0, -24606.0),
+    (-13802.0, 24606.0),
+];
+const OUTPUT_POLES: [(f64, f64); POLES] = [
+    (-51468.0, -21437.0),
+    (-51468.0, 21437.0),
+    (-26276.0, -59699.0),
+    (-26276.0, 59699.0),
+];
 
 /// A complex number, as the filters' one-poles need.
 #[derive(Clone, Copy, Default)]
@@ -141,12 +156,20 @@ struct Filter {
 
 impl Filter {
     /// A filter from its residues and poles, moved from its own cutoff to another, at the host's rate.
-    fn new(residues: [(f64, f64); POLES], poles: [(f64, f64); POLES], own_cutoff: f64, cutoff: f64, rate: f64) -> Filter {
+    fn new(
+        residues: [(f64, f64); POLES],
+        poles: [(f64, f64); POLES],
+        own_cutoff: f64,
+        cutoff: f64,
+        rate: f64,
+    ) -> Filter {
         let factor = cutoff / own_cutoff;
         let poles = poles.map(|pole| Complex::of(pole).scaled(factor));
         let residues = residues.map(|residue| Complex::of(residue).scaled(factor));
         let period = 1.0 / rate;
-        let still_gain = -(0..POLES).map(|place| residues[place].over(poles[place]).re).sum::<f64>();
+        let still_gain = -(0..POLES)
+            .map(|place| residues[place].over(poles[place]).re)
+            .sum::<f64>();
         Filter {
             sample_step: poles.map(|pole| pole.scaled(period).exp()),
             unstep: poles.map(|pole| pole.scaled(-period).exp()),
@@ -209,7 +232,12 @@ impl Output {
     #[inline]
     fn end_sample(&mut self, filter: &Filter) -> f64 {
         let mut sum = filter.still_gain * self.held;
-        for ((state, added), step) in self.state.iter_mut().zip(&mut self.added).zip(filter.sample_step) {
+        for ((state, added), step) in self
+            .state
+            .iter_mut()
+            .zip(&mut self.added)
+            .zip(filter.sample_step)
+        {
             *state = state.times(step).plus(*added);
             *added = Complex::default();
             sum += state.re;
@@ -296,15 +324,22 @@ pub struct BucketBrigade {
 impl BucketBrigade {
     /// The device for a design whose longest tap lasts some seconds, at the host's rate.
     pub fn new(design: &Design, longest: f64, rate: f64) -> BucketBrigade {
-        let wanted = MOST_STAGES * (FEWEST_STAGES / MOST_STAGES).powf(design.darkness.clamp(0.0, 1.0));
+        let wanted =
+            MOST_STAGES * (FEWEST_STAGES / MOST_STAGES).powf(design.darkness.clamp(0.0, 1.0));
         let affordable = longest * rate * MOST_TICKS_PER_SAMPLE / CLOCK_PHASES;
-        let count = wanted.min(affordable).max(FEWEST_STAGES.min(affordable)).max(SHORTEST_CHAIN) as usize;
+        let count = wanted
+            .min(affordable)
+            .max(FEWEST_STAGES.min(affordable))
+            .max(SHORTEST_CHAIN) as usize;
         let length = (count + LINE_SPARE).next_power_of_two();
-        let behind = design.shares.map(|share| ((share * count as f64).round() as usize).clamp(1, count));
+        let behind = design
+            .shares
+            .map(|share| ((share * count as f64).round() as usize).clamp(1, count));
         let hiss = if design.noise <= 0.0 {
             0.0
         } else {
-            let decibels = QUIETEST_HISS_DECIBELS + (LOUDEST_HISS_DECIBELS - QUIETEST_HISS_DECIBELS) * design.noise.min(1.0);
+            let decibels = QUIETEST_HISS_DECIBELS
+                + (LOUDEST_HISS_DECIBELS - QUIETEST_HISS_DECIBELS) * design.noise.min(1.0);
             DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE)
         };
         let follow = 1.0 - (-1.0 / (COMPANDER_SECONDS * rate)).exp();
@@ -348,7 +383,8 @@ impl BucketBrigade {
             hiss,
             random: Random::new(count as u64),
             wow_depth: design.wow.clamp(0.0, 1.0) * MOST_WOW_PITCH / (TAU * WOW_HERTZ),
-            flutter_depth: design.flutter.clamp(0.0, 1.0) * MOST_FLUTTER_PITCH / (TAU * FLUTTER_HERTZ),
+            flutter_depth: design.flutter.clamp(0.0, 1.0) * MOST_FLUTTER_PITCH
+                / (TAU * FLUTTER_HERTZ),
             wow_phase: 0.0,
             flutter_phase: 0.0,
             wander: 0.0,
@@ -387,11 +423,14 @@ impl BucketBrigade {
         self.flutter_phase = (self.flutter_phase + TAU * FLUTTER_HERTZ * period) % TAU;
         // A mean-reverting random walk whose spread stays about one half.
         let revert = TAU * WANDER_HERTZ;
-        self.wander += -revert * self.wander * period + revert.sqrt() * period.sqrt() * self.random.normal();
+        self.wander +=
+            -revert * self.wander * period + revert.sqrt() * period.sqrt() * self.random.normal();
         let swing = (1.0 - WANDER_SHARE) * self.wow_phase.sin() + WANDER_SHARE * self.wander;
-        let seconds = self.longest + self.wow_depth * swing + self.flutter_depth * self.flutter_phase.sin();
+        let seconds =
+            self.longest + self.wow_depth * swing + self.flutter_depth * self.flutter_phase.sin();
         let tick_samples = seconds * self.rate / (CLOCK_PHASES * self.count as f64);
-        self.tick_samples = tick_samples.max(1.0 / (CLOCK_PHASES * MOST_TICKS_PER_SAMPLE * TICK_FLOOR_DIVISOR));
+        self.tick_samples =
+            tick_samples.max(1.0 / (CLOCK_PHASES * MOST_TICKS_PER_SAMPLE * TICK_FLOOR_DIVISOR));
         let next = self.clock;
         let rate = self.rate;
         let input_now = self.input_filter.stepped(next, rate);
@@ -414,7 +453,11 @@ impl BucketBrigade {
             filtered += weight.times(*state).re;
         }
         let saturated = ((self.push * filtered + self.lean).tanh() - self.lean_offset) / self.push;
-        let hiss = if self.hiss > 0.0 { self.hiss * self.random.normal() } else { 0.0 };
+        let hiss = if self.hiss > 0.0 {
+            self.hiss * self.random.normal()
+        } else {
+            0.0
+        };
         saturated + hiss
     }
 
@@ -430,7 +473,12 @@ impl BucketBrigade {
         // times the sample.
         let compressed = HEADROOM * input / self.compressor.follow(input).sqrt();
         self.input_now = compressed;
-        for ((held, state), ratio) in self.input_held.iter_mut().zip(&self.input_state).zip(self.input_filter.ratios) {
+        for ((held, state), ratio) in self
+            .input_held
+            .iter_mut()
+            .zip(&self.input_state)
+            .zip(self.input_filter.ratios)
+        {
             *held = state.plus(ratio.scaled(compressed));
         }
         while self.clock < 1.0 {
@@ -445,7 +493,9 @@ impl BucketBrigade {
                     wet += self.stages[last.wrapping_sub(*behind) & self.mask] as f64 * level;
                 }
                 let fed = match self.feedback_from {
-                    Some(tap) => self.stages[last.wrapping_sub(self.behind[tap]) & self.mask] as f64,
+                    Some(tap) => {
+                        self.stages[last.wrapping_sub(self.behind[tap]) & self.mask] as f64
+                    }
                     None => 0.0,
                 };
                 self.wet.take(wet, &self.output_weights.now);
@@ -486,7 +536,11 @@ impl BucketBrigade {
         self.input_state = [Complex::default(); POLES];
         self.wet = Output::default();
         self.fed = Output::default();
-        for level in [&mut self.compressor, &mut self.wet_expander, &mut self.fed_expander] {
+        for level in [
+            &mut self.compressor,
+            &mut self.wet_expander,
+            &mut self.fed_expander,
+        ] {
             level.level = QUIETEST_LEVEL;
         }
         self.dc_state = 0.0;
@@ -498,8 +552,20 @@ impl BucketBrigade {
 fn filters(count: usize, longest: f64, rate: f64) -> (Filter, Filter) {
     let stage_rate = count as f64 / longest.max(1.0 / rate);
     let limit = FILTER_SHARE * stage_rate;
-    let input = Filter::new(INPUT_RESIDUES, INPUT_POLES, INPUT_CUTOFF, INPUT_CUTOFF.min(limit), rate);
-    let output = Filter::new(OUTPUT_RESIDUES, OUTPUT_POLES, OUTPUT_CUTOFF, OUTPUT_CUTOFF.min(limit), rate);
+    let input = Filter::new(
+        INPUT_RESIDUES,
+        INPUT_POLES,
+        INPUT_CUTOFF,
+        INPUT_CUTOFF.min(limit),
+        rate,
+    );
+    let output = Filter::new(
+        OUTPUT_RESIDUES,
+        OUTPUT_POLES,
+        OUTPUT_CUTOFF,
+        OUTPUT_CUTOFF.min(limit),
+        rate,
+    );
     (input, output)
 }
 
@@ -553,7 +619,10 @@ mod tests {
         assert!((low - 1.0).abs() < near_its_level, "{low}");
         let mut bright = BucketBrigade::new(&design(0.0), LONGEST, RATE);
         let mut dark = BucketBrigade::new(&design(1.0), LONGEST, RATE);
-        let (open, shut) = (through(&mut bright, treble, TONE_LEVEL), through(&mut dark, treble, TONE_LEVEL));
+        let (open, shut) = (
+            through(&mut bright, treble, TONE_LEVEL),
+            through(&mut dark, treble, TONE_LEVEL),
+        );
         assert!(shut < open * darker, "{shut} against {open}");
     }
 
@@ -562,7 +631,15 @@ mod tests {
     fn a_click_comes_back_at_its_taps_time() {
         let mut device = BucketBrigade::new(&design(0.0), LONGEST, RATE);
         let heard: Vec<f64> = (0..SECOND)
-            .map(|place| device.process(if place < CLICK_SAMPLES { TONE_LEVEL } else { 0.0 }).0)
+            .map(|place| {
+                device
+                    .process(if place < CLICK_SAMPLES {
+                        TONE_LEVEL
+                    } else {
+                        0.0
+                    })
+                    .0
+            })
             .collect();
         let loudest = heard
             .iter()
@@ -573,7 +650,10 @@ mod tests {
         let first_share = TAP_SHARES[0];
         let near_its_moment = 0.01;
         let expected = first_share * LONGEST * RATE;
-        assert!((loudest as f64 - expected).abs() < near_its_moment * RATE, "{loudest} against {expected}");
+        assert!(
+            (loudest as f64 - expected).abs() < near_its_moment * RATE,
+            "{loudest} against {expected}"
+        );
     }
 
     /// A tempo change glides the clock: the echo of a steady tone bends in pitch for a while and settles, and the
@@ -602,7 +682,10 @@ mod tests {
             last = out;
         }
         // Gliding a sixth longer lowers the pitch by at most a sixth, so the steps between samples shrink rather than grow.
-        assert!(largest_step < steady_step * grown, "{largest_step} against {steady_step}");
+        assert!(
+            largest_step < steady_step * grown,
+            "{largest_step} against {steady_step}"
+        );
     }
 
     /// The hiss falls away in silence, as a compander makes it: with no sound in, it stays under the quietest it may be.

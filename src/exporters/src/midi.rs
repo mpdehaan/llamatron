@@ -66,7 +66,13 @@ fn tempo_value(tempo: f64) -> i64 {
 /// Text as a MIDI file holds it, latin-1, a character it hasn't a question mark.
 fn midi_text(text: &str) -> Vec<u8> {
     text.chars()
-        .map(|character| if (character as u32) < LATIN1_END { character as u32 as u8 } else { b'?' })
+        .map(|character| {
+            if (character as u32) < LATIN1_END {
+                character as u32 as u8
+            } else {
+                b'?'
+            }
+        })
         .collect()
 }
 
@@ -133,9 +139,13 @@ impl Track {
     fn event(&mut self, event: &MidiEvent, delay: i128, channel: u8) {
         match event.kind {
             TIME_SIGNATURE => {
-                let signature = TimeSignature::new(event.number, event.value)
-                    .unwrap_or_else(|_| TimeSignature::new(COMMON_TIME, COMMON_TIME).expect("4/4 is a time signature"));
-                let clocks = (signature.beat_length() * Rational::whole(MIDI_CLOCKS_PER_WHOLE_NOTE)).floor() as u8;
+                let signature =
+                    TimeSignature::new(event.number, event.value).unwrap_or_else(|_| {
+                        TimeSignature::new(COMMON_TIME, COMMON_TIME)
+                            .expect("4/4 is a time signature")
+                    });
+                let clocks = (signature.beat_length() * Rational::whole(MIDI_CLOCKS_PER_WHOLE_NOTE))
+                    .floor() as u8;
                 let denominator = (signature.get_unit() as u32).trailing_zeros() as u8;
                 self.meta(
                     delay,
@@ -152,16 +162,53 @@ impl Track {
             }
             SET_TEMPO => {
                 let [_, high, middle, low] = (event.value as u32).to_be_bytes();
-                self.meta(delay, &[midi::META, midi::SET_TEMPO, midi::SET_TEMPO_LENGTH, high, middle, low]);
+                self.meta(
+                    delay,
+                    &[
+                        midi::META,
+                        midi::SET_TEMPO,
+                        midi::SET_TEMPO_LENGTH,
+                        high,
+                        middle,
+                        low,
+                    ],
+                );
             }
-            NOTE_OFF => self.channel(delay, &[midi::NOTE_OFF | channel, event.number as u8, NOTE_OFF_VELOCITY]),
-            CONTROL_CHANGE => self.channel(delay, &[midi::CONTROL_CHANGE | channel, event.number as u8, event.value as u8]),
-            _ => self.channel(delay, &[midi::NOTE_ON | channel, event.number as u8, event.value as u8]),
+            NOTE_OFF => self.channel(
+                delay,
+                &[
+                    midi::NOTE_OFF | channel,
+                    event.number as u8,
+                    NOTE_OFF_VELOCITY,
+                ],
+            ),
+            CONTROL_CHANGE => self.channel(
+                delay,
+                &[
+                    midi::CONTROL_CHANGE | channel,
+                    event.number as u8,
+                    event.value as u8,
+                ],
+            ),
+            _ => self.channel(
+                delay,
+                &[
+                    midi::NOTE_ON | channel,
+                    event.number as u8,
+                    event.value as u8,
+                ],
+            ),
         }
     }
 
     /// A track named name, playing events in order on a channel and ending at a tick, a program sent first where given.
-    fn of(name: &str, mut events: Vec<MidiEvent>, end: i128, channel: u8, opening: Opening) -> Vec<u8> {
+    fn of(
+        name: &str,
+        mut events: Vec<MidiEvent>,
+        end: i128,
+        channel: u8,
+        opening: Opening,
+    ) -> Vec<u8> {
         let mut track = Track::new(name);
         if let Some(program) = opening.program {
             track.channel(0, &[midi::PROGRAM_CHANGE | channel, program]);
@@ -175,7 +222,10 @@ impl Track {
             track.event(event, event.tick - now, channel);
             now = event.tick;
         }
-        track.meta(end - now, &[midi::META, midi::END_OF_TRACK, midi::END_OF_TRACK_LENGTH]);
+        track.meta(
+            end - now,
+            &[midi::META, midi::END_OF_TRACK, midi::END_OF_TRACK_LENGTH],
+        );
         track.bytes
     }
 }
@@ -239,7 +289,10 @@ pub fn control_points(clip: &Clip, length: Rational) -> Vec<(i64, Vec<ControlPoi
         if time >= length {
             continue;
         }
-        let lane = match lanes.iter().position(|(number, _)| *number == control.number) {
+        let lane = match lanes
+            .iter()
+            .position(|(number, _)| *number == control.number)
+        {
             Some(place) => &mut lanes[place].1,
             None => {
                 lanes.push((control.number, Vec::new()));
@@ -269,7 +322,9 @@ pub fn control_events(clip: &Clip, length: Rational) -> Vec<(Rational, i64, i64)
             let mut sent = *value;
             let mut now = *time + step;
             while now < *end {
-                let ramped = (Rational::whole(*value as i128) + Rational::whole((*target - *value) as i128) * (now - *time) / (*end - *time)).round() as i64;
+                let ramped = (Rational::whole(*value as i128)
+                    + Rational::whole((*target - *value) as i128) * (now - *time) / (*end - *time))
+                    .round() as i64;
                 if ramped != sent {
                     events.push((now, *number, ramped));
                     sent = ramped;
@@ -287,7 +342,11 @@ pub fn control_events(clip: &Clip, length: Rational) -> Vec<(Rational, i64, i64)
 fn clip_events(clip: &Clip, start: i128, keyswitches: bool) -> Rendered<Vec<MidiEvent>> {
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     let mut events = Vec::new();
-    let switches = if keyswitches { keyswitch_events(clip, clip_length) } else { Vec::new() };
+    let switches = if keyswitches {
+        keyswitch_events(clip, clip_length)
+    } else {
+        Vec::new()
+    };
     for note in switches {
         let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
         if note_end > note_start {
@@ -341,7 +400,10 @@ pub fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, f64)> {
 }
 
 fn clip_of<'g>(row: &'g GridRow, column: &GridColumn) -> Option<&'g Clip> {
-    row.clips.iter().find(|(track, _)| *track == column.name).map(|(_, clip)| clip)
+    row.clips
+        .iter()
+        .find(|(track, _)| *track == column.name)
+        .map(|(_, clip)| clip)
 }
 
 /// Where each row starts, the rows laid end to end, each as long as its longest clip.
@@ -368,7 +430,9 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
     let mut files = Vec::new();
     for (row_number, row) in grid.rows.iter().enumerate() {
         for (track_number, column) in grid.columns.iter().enumerate() {
-            let Some(clip) = clip_of(row, column) else { continue };
+            let Some(clip) = clip_of(row, column) else {
+                continue;
+            };
             let part = |kind: &str, number: usize, named: &str| {
                 let numbered = format!("{kind}_{:03}", number + 1);
                 if named.is_empty() {
@@ -380,7 +444,11 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
             let filename = format!(
                 "{name}_clip_{}-{}.mid",
                 part(words::S, row_number, &row.name),
-                part(file_format::GateModifier::TRIPLET, track_number, &column.name)
+                part(
+                    file_format::GateModifier::TRIPLET,
+                    track_number,
+                    &column.name
+                )
             );
             let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
             let signature = clip.time_signature.unwrap_or(grid.time_signature);
@@ -391,7 +459,13 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
                 }
             }
             events.extend(clip_events(clip, 0, true)?);
-            let track = Track::of(filename.trim_end_matches(".mid"), events, ticks(clip_length), 0, Opening::default());
+            let track = Track::of(
+                filename.trim_end_matches(".mid"),
+                events,
+                ticks(clip_length),
+                0,
+                Opening::default(),
+            );
             files.push((filename, midi_file(SINGLE_TRACK_FILE, vec![track])));
         }
     }
@@ -414,7 +488,12 @@ fn conductor_events(grid: &Grid, starts: &[Rational]) -> Vec<MidiEvent> {
 }
 
 /// A track's notes, its keyswitch notes where asked, and its CC values across the whole song, each clip at its scene's start.
-fn track_events(grid: &Grid, column: &GridColumn, starts: &[Rational], keyswitches: bool) -> Rendered<Vec<MidiEvent>> {
+fn track_events(
+    grid: &Grid,
+    column: &GridColumn,
+    starts: &[Rational],
+    keyswitches: bool,
+) -> Rendered<Vec<MidiEvent>> {
     let mut events = Vec::new();
     for (row, start) in grid.rows.iter().zip(starts) {
         if let Some(clip) = clip_of(row, column) {
@@ -436,14 +515,29 @@ pub fn song_file(grid: &Grid, name: &str, general_midi: bool) -> Rendered<MidiEx
 
 /// The whole song as song_file writes it, with only the unmuted tracks kept, as the WAV export keeps those that play
 /// through FluidSynth, the channels given among them alone.
-pub fn song_file_of(grid: &Grid, name: &str, general_midi: bool, kept: &dyn Fn(&GridColumn) -> bool) -> Rendered<MidiExport> {
+pub fn song_file_of(
+    grid: &Grid,
+    name: &str,
+    general_midi: bool,
+    kept: &dyn Fn(&GridColumn) -> bool,
+) -> Rendered<MidiExport> {
     let starts = row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
-    let mut tracks = vec![Track::of(name, conductor_events(grid, &starts), end, 0, Opening::default())];
+    let mut tracks = vec![Track::of(
+        name,
+        conductor_events(grid, &starts),
+        end,
+        0,
+        Opening::default(),
+    )];
     let mut melodic = 0;
     for column in sounding(grid).into_iter().filter(|column| kept(column)) {
         // A General MIDI file places each track where its instrument's Pan says, drums included.
-        let pan = if general_midi { column.pan.map(|pan| pan as u8) } else { None };
+        let pan = if general_midi {
+            column.pan.map(|pan| pan as u8)
+        } else {
+            None
+        };
         let (channel, program) = if !general_midi {
             (0, None)
         } else if column.drum {
@@ -462,7 +556,11 @@ pub fn song_file_of(grid: &Grid, name: &str, general_midi: bool, kept: &dyn Fn(&
             opening,
         ));
     }
-    let filename = if general_midi { format!("{name}_gm.mid") } else { format!("{name}.mid") };
+    let filename = if general_midi {
+        format!("{name}_gm.mid")
+    } else {
+        format!("{name}.mid")
+    };
     Ok((filename, midi_file(MULTI_TRACK_FILE, tracks)))
 }
 
@@ -475,13 +573,20 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
         let filename = if column.name.is_empty() {
             format!("{name}_stem_{:03}.mid", number + 1)
         } else {
-            format!("{name}_stem_{:03}-{}.mid", number + 1, safe_file_name(&column.name))
+            format!(
+                "{name}_stem_{:03}-{}.mid",
+                number + 1,
+                safe_file_name(&column.name)
+            )
         };
         let mut events = conductor_events(grid, &starts);
         events.extend(track_events(grid, column, &starts, true)?);
         files.push((
             filename,
-            midi_file(SINGLE_TRACK_FILE, vec![Track::of(&column.name, events, end, 0, Opening::default())]),
+            midi_file(
+                SINGLE_TRACK_FILE,
+                vec![Track::of(&column.name, events, end, 0, Opening::default())],
+            ),
         ));
     }
     Ok(files)
@@ -532,7 +637,9 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
             NOTE_ON if event.value > 0 => timed.notes.push((now, event.number, event.value)),
             NOTE_ON | NOTE_OFF => timed.notes.push((now, event.number, 0)),
             CONTROL_CHANGE if ENDING_CONTROLS.contains(&event.number) => timed.endings.push(now),
-            CONTROL_CHANGE if event.number != CLIP_START_CONTROL => timed.controls.push((now, event.number, event.value)),
+            CONTROL_CHANGE if event.number != CLIP_START_CONTROL => {
+                timed.controls.push((now, event.number, event.value))
+            }
             _ => {}
         }
     }
@@ -568,7 +675,8 @@ impl TempoMap {
 
     /// The tempo from the start and at each change, in seconds and quarter notes a minute.
     fn tempos(&self) -> Vec<(f64, f64)> {
-        let quarters_a_minute = |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
+        let quarters_a_minute =
+            |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
         let mut tempos = vec![(0.0, quarters_a_minute(midi::DEFAULT_TEMPO))];
         for (change, changed) in &self.changes {
             let at = self.seconds(*change);
@@ -590,10 +698,15 @@ impl TempoMap {
             if *change >= tick {
                 break;
             }
-            seconds += (change - at) as f64 * tempo as f64 / midi::MICROSECONDS_A_SECOND / TICKS_PER_BEAT as f64;
+            seconds += (change - at) as f64 * tempo as f64
+                / midi::MICROSECONDS_A_SECOND
+                / TICKS_PER_BEAT as f64;
             at = *change;
             tempo = *changed;
         }
-        seconds + (tick - at) as f64 * tempo as f64 / midi::MICROSECONDS_A_SECOND / TICKS_PER_BEAT as f64
+        seconds
+            + (tick - at) as f64 * tempo as f64
+                / midi::MICROSECONDS_A_SECOND
+                / TICKS_PER_BEAT as f64
     }
 }

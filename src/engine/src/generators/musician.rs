@@ -51,7 +51,12 @@ const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
     (words::BACKUP_SINGERS, (48, 79), GIVES_WAY_SOME, HELD_NOTES),
     (words::HORN_SECTION, (46, 82), GIVES_WAY_SOME, SHORT_NOTES),
     (words::STRING_SECTION, (36, 96), GIVES_WAY_SOME, HELD_NOTES),
-    (words::RHYTHM_GUITARIST, (40, 76), GIVES_WAY_SOME, AS_WRITTEN),
+    (
+        words::RHYTHM_GUITARIST,
+        (40, 76),
+        GIVES_WAY_SOME,
+        AS_WRITTEN,
+    ),
 ];
 const DEFAULT_RANGE: (i64, i64) = (40, 76);
 /// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
@@ -94,7 +99,11 @@ fn instrument(name: &str) -> Instrument {
             None => (Some(DEFAULT_RANGE), GIVES_WAY_SOME, AS_WRITTEN),
         },
     };
-    Instrument { range, gives_way, notes }
+    Instrument {
+        range,
+        gives_way,
+        notes,
+    }
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
@@ -127,21 +136,43 @@ pub struct Musician {
 
 /// The instrument and the tracks a Musician's settings name, for the Realizer to find what it hears.
 pub fn plays_pitches(settings: &Data) -> bool {
-    instrument(&settings.get(file_format::TrackSetting::INSTRUMENT).map(Data::python_str).unwrap_or_default())
-        .range
-        .is_some()
+    instrument(
+        &settings
+            .get(file_format::TrackSetting::INSTRUMENT)
+            .map(Data::python_str)
+            .unwrap_or_default(),
+    )
+    .range
+    .is_some()
 }
 
 impl Musician {
-    pub fn of(settings: &Data, bar: Rational, beat: Rational, surroundings: Surroundings, seed: Option<i128>) -> Musician {
+    pub fn of(
+        settings: &Data,
+        bar: Rational,
+        beat: Rational,
+        surroundings: Surroundings,
+        seed: Option<i128>,
+    ) -> Musician {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let text = |name: &str, default: &str| written(name).map(Data::python_str).unwrap_or(default.to_string());
+        let text = |name: &str, default: &str| {
+            written(name)
+                .map(Data::python_str)
+                .unwrap_or(default.to_string())
+        };
         let whole = |name: &str| written(name).and_then(Data::as_whole).unwrap_or(0) as i64;
-        let player = instrument(&text(file_format::TrackSetting::INSTRUMENT, words::RHYTHM_GUITARIST));
+        let player = instrument(&text(
+            file_format::TrackSetting::INSTRUMENT,
+            words::RHYTHM_GUITARIST,
+        ));
         let own = surroundings
             .section
             .as_ref()
-            .and_then(|section| written(words::BY_SECTION).and_then(|by_section| by_section.get(section)).cloned())
+            .and_then(|section| {
+                written(words::BY_SECTION)
+                    .and_then(|by_section| by_section.get(section))
+                    .cloned()
+            })
             .unwrap_or(Data::Map(Vec::new()));
         let plays = own.get(words::PLAYS) != Some(&Data::Bool(false));
         let form = own
@@ -199,8 +230,16 @@ impl Musician {
                     },
                     Some(scale),
                 ) => Sound::Note(
-                    scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
-                        .map_err(|problem| crate::error::RenderError::Refused(problem.0))?,
+                    scale_sound(
+                        scale,
+                        *number,
+                        *scale_notes,
+                        octave * HALF_STEPS_PER_OCTAVE + half_steps,
+                        *length,
+                        None,
+                        false,
+                    )
+                    .map_err(|problem| crate::error::RenderError::Refused(problem.0))?,
                 ),
                 _ => sound,
             });
@@ -217,7 +256,9 @@ impl Musician {
             Musician::play_loud,
         ];
         for stage in stages {
-            let notes: Vec<usize> = (0..parts.len()).filter(|place| parts[*place].is_note()).collect();
+            let notes: Vec<usize> = (0..parts.len())
+                .filter(|place| parts[*place].is_note())
+                .collect();
             stage(self, &mut parts, &notes);
         }
         Ok(finished(parts.iter().flat_map(Part::sounds).collect()))
@@ -238,7 +279,9 @@ impl Musician {
             match self.form.as_str() {
                 words::SOFTER => part.louder_by(-SOFTER_BY),
                 words::THINNED if !self.on_grid(part, self.beat) => part.silence(),
-                words::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => part.silence(),
+                words::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
+                    part.silence()
+                }
                 words::MUTED => {
                     part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));
                     part.louder_by(-MUTED_SOFTER);
@@ -288,7 +331,9 @@ impl Musician {
 
     /// Room made for the tune while it sounds on another track.
     fn give_way(&self, parts: &mut [Part], notes: &[usize]) {
-        let Some(tune) = &self.surroundings.tune else { return };
+        let Some(tune) = &self.surroundings.tune else {
+            return;
+        };
         if self.gives_way == NO_GIVING_WAY {
             return;
         }
@@ -306,7 +351,10 @@ impl Musician {
             } else {
                 -GIVES_WAY_OFTEN_SOFTER
             });
-            if self.gives_way == GIVES_WAY_OFTEN && part.heard < self.beat && !self.on_grid(part, self.beat) {
+            if self.gives_way == GIVES_WAY_OFTEN
+                && part.heard < self.beat
+                && !self.on_grid(part, self.beat)
+            {
                 part.silence();
             }
         }
@@ -325,7 +373,9 @@ impl Musician {
         } else if self.notes == SHORT_NOTES {
             for place in notes {
                 let part = &mut parts[*place];
-                part.heard = part.heard.min(Rational::new(1, STRIKE_DIVISOR) * Rational::whole(part.strikes as i128));
+                part.heard = part
+                    .heard
+                    .min(Rational::new(1, STRIKE_DIVISOR) * Rational::whole(part.strikes as i128));
             }
         }
     }
@@ -340,7 +390,9 @@ impl Musician {
             let on_beat = (in_bar / self.beat).is_whole();
             let leaned = match self.accents.as_str() {
                 words::DOWNBEAT => in_bar == Rational::ZERO,
-                file_format::ReadyBar::BACKBEAT => on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1,
+                file_format::ReadyBar::BACKBEAT => {
+                    on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1
+                }
                 _ => !on_beat,
             };
             if leaned {
@@ -351,7 +403,9 @@ impl Musician {
 
     /// The part moved an octave lower or higher, each note then brought by octaves inside what the instrument plays.
     fn play_in_range(&self, parts: &mut [Part], notes: &[usize]) {
-        let Some((lowest, highest)) = self.instrument.range else { return };
+        let Some((lowest, highest)) = self.instrument.range else {
+            return;
+        };
         let shift = match self.range.as_str() {
             words::LOW => -HALF_STEPS_PER_OCTAVE,
             words::HIGH => HALF_STEPS_PER_OCTAVE,
@@ -367,7 +421,10 @@ impl Musician {
                     break;
                 }
             }
-            while part.lowest().is_some_and(|low| part.pitch() > highest && low - HALF_STEPS_PER_OCTAVE >= lowest) {
+            while part
+                .lowest()
+                .is_some_and(|low| part.pitch() > highest && low - HALF_STEPS_PER_OCTAVE >= lowest)
+            {
                 part.moved_by(-HALF_STEPS_PER_OCTAVE);
             }
         }
@@ -381,7 +438,11 @@ impl Musician {
         };
         let reach = self.looseness * LOOSE_REACH;
         for place in notes {
-            let wander = if reach != 0 { dice.randint(-reach as i128, reach as i128) as i64 } else { 0 };
+            let wander = if reach != 0 {
+                dice.randint(-reach as i128, reach as i128) as i64
+            } else {
+                0
+            };
             if self.loudness != 0 || wander != 0 {
                 parts[*place].louder_by(self.loudness * LOUDNESS_STEP + wander);
             }

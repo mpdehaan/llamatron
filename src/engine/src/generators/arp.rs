@@ -51,14 +51,22 @@ pub struct Arp {
 impl Arp {
     /// An arpeggiator from its settings at a clip's place: the clip's pattern's step unless its own is set, a step in bars
     /// that many of the song's bars, and the seed its place gives.
-    pub fn of(settings: &Data, pattern_step: Rational, bar: Rational, seed: Option<i128>, start_state: Option<GeneratorState>) -> Rendered<Arp> {
+    pub fn of(
+        settings: &Data,
+        pattern_step: Rational,
+        bar: Rational,
+        seed: Option<i128>,
+        start_state: Option<GeneratorState>,
+    ) -> Rendered<Arp> {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let step = match written(STEP) {
             None => pattern_step,
-            Some(step) => match time_length(step).map_err(|problem| RenderError::Refused(problem.message))? {
-                TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-                TimeLength::Length(length) => length,
-            },
+            Some(step) => {
+                match time_length(step).map_err(|problem| RenderError::Refused(problem.message))? {
+                    TimeLength::Bars(count) => bar * Rational::whole(count as i128),
+                    TimeLength::Length(length) => length,
+                }
+            }
         };
         let order = match written(ORDER).map(Data::python_str).as_deref() {
             None | Some(file_format::ChipDirection::UP) => Order::Up,
@@ -67,15 +75,22 @@ impl Arp {
             Some(file_format::StrumDirection::DOWN_UP) => Order::DownUp,
             Some(_) => Order::Random,
         };
-        let offsets = written(OFFSETS)
-            .and_then(Data::as_list)
-            .map(|offsets| offsets.iter().map(|offset| offset.as_whole().map(|offset| offset as i64)).collect());
+        let offsets = written(OFFSETS).and_then(Data::as_list).map(|offsets| {
+            offsets
+                .iter()
+                .map(|offset| offset.as_whole().map(|offset| offset as i64))
+                .collect()
+        });
         Ok(Arp {
             step,
             order,
             seed,
-            octave_range: written(OCTAVE_RANGE).and_then(Data::as_whole).map(|range| range as i64).unwrap_or(1),
-            after_each_note: written(OCTAVE_JUMP).map(Data::python_str).as_deref() == Some(words::AFTER_EACH_NOTE),
+            octave_range: written(OCTAVE_RANGE)
+                .and_then(Data::as_whole)
+                .map(|range| range as i64)
+                .unwrap_or(1),
+            after_each_note: written(OCTAVE_JUMP).map(Data::python_str).as_deref()
+                == Some(words::AFTER_EACH_NOTE),
             offsets,
             start_state: match start_state {
                 Some(GeneratorState::Random(random)) => Some(*random),
@@ -95,10 +110,14 @@ impl Arp {
         let scale = clip.scale.as_ref();
         let mut positions = self.arpeggiate(&original, &mut random, scale)?;
         if let Some(wanted) = clip.length {
-            let mut total = positions.iter().fold(Rational::ZERO, |total, position| total + position.place());
+            let mut total = positions
+                .iter()
+                .fold(Rational::ZERO, |total, position| total + position.place());
             while !positions.is_empty() && total < wanted {
                 let more = self.arpeggiate(&original, &mut random, scale)?;
-                total = more.iter().fold(total, |total, position| total + position.place());
+                total = more
+                    .iter()
+                    .fold(total, |total, position| total + position.place());
                 positions.extend(more);
             }
             positions = fit_to_length(&positions, wanted);
@@ -117,24 +136,46 @@ impl Arp {
 
     /// Where its draws reached, for the same track's next clip in its run to carry on from.
     pub fn end_state(&self) -> Option<GeneratorState> {
-        self.end_state.borrow().clone().map(|random| GeneratorState::Random(Box::new(random)))
+        self.end_state
+            .borrow()
+            .clone()
+            .map(|random| GeneratorState::Random(Box::new(random)))
     }
 
     fn plays_single_notes(&self) -> bool {
         self.offsets.is_some() || self.octave_range > 1
     }
 
-    fn arpeggiate(&self, positions: &[Sound], random: &mut PythonRandom, scale: Option<&Scale>) -> Rendered<Vec<Sound>> {
+    fn arpeggiate(
+        &self,
+        positions: &[Sound],
+        random: &mut PythonRandom,
+        scale: Option<&Scale>,
+    ) -> Rendered<Vec<Sound>> {
         let mut result = Vec::new();
         for position in positions {
             match position {
-                Sound::Held { length, sound } => result.push(Sound::phrase(self.arpeggiate(std::slice::from_ref(sound), random, scale)?, *length)),
-                Sound::Phrase { length, parts } => result.push(Sound::phrase(self.arpeggiate(parts, random, scale)?, *length)),
-                Sound::Chord { notes, length } => {
-                    result.extend(self.arpeggiate_chord(lowest_to_highest(notes), length.unwrap_or(Rational::ZERO), random, scale)?)
-                }
+                Sound::Held { length, sound } => result.push(Sound::phrase(
+                    self.arpeggiate(std::slice::from_ref(sound), random, scale)?,
+                    *length,
+                )),
+                Sound::Phrase { length, parts } => result.push(Sound::phrase(
+                    self.arpeggiate(parts, random, scale)?,
+                    *length,
+                )),
+                Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
+                    lowest_to_highest(notes),
+                    length.unwrap_or(Rational::ZERO),
+                    random,
+                    scale,
+                )?),
                 Sound::Note(note) if self.plays_single_notes() => {
-                    result.extend(self.arpeggiate_chord(vec![*note], note.length.unwrap_or(Rational::ZERO), random, scale)?)
+                    result.extend(self.arpeggiate_chord(
+                        vec![*note],
+                        note.length.unwrap_or(Rational::ZERO),
+                        random,
+                        scale,
+                    )?)
                 }
                 other => result.push(other.clone()),
             }
@@ -142,7 +183,13 @@ impl Arp {
         Ok(result)
     }
 
-    fn arpeggiate_chord(&self, chord: Vec<NoteSound>, length: Rational, random: &mut PythonRandom, scale: Option<&Scale>) -> Rendered<Vec<Sound>> {
+    fn arpeggiate_chord(
+        &self,
+        chord: Vec<NoteSound>,
+        length: Rational,
+        random: &mut PythonRandom,
+        scale: Option<&Scale>,
+    ) -> Rendered<Vec<Sound>> {
         let notes = self.climb(&chord)?;
         let pattern = self.pattern(&notes);
         let mut result = Vec::new();
@@ -163,8 +210,12 @@ impl Arp {
                         Some(pattern) => pattern[index % pattern.len()],
                         None => *random.choice(&notes),
                     };
-                    let moved = along_scale(note, offset, scale).map_err(|problem| RenderError::Refused(problem.0))?;
-                    result.push(Sound::Note(NoteSound { length: Some(length), ..moved }));
+                    let moved = along_scale(note, offset, scale)
+                        .map_err(|problem| RenderError::Refused(problem.0))?;
+                    result.push(Sound::Note(NoteSound {
+                        length: Some(length),
+                        ..moved
+                    }));
                     index += 1;
                 }
             }
@@ -177,7 +228,9 @@ impl Arp {
     fn climb(&self, notes: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         let up = |note: &NoteSound, octave: i64| {
             note.half_step(HALF_STEPS_PER_OCTAVE * octave)
-                .ok_or_else(|| RenderError::Refused("an arpeggiated note leaves the MIDI range".to_string()))
+                .ok_or_else(|| {
+                    RenderError::Refused("an arpeggiated note leaves the MIDI range".to_string())
+                })
         };
         let mut climbed = Vec::new();
         if self.after_each_note {

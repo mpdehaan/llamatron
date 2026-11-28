@@ -95,9 +95,14 @@ fn asked(arguments: Vec<String>) -> Result<Asked, String> {
     let mut given: Vec<String> = Vec::new();
     let mut words = arguments.into_iter().peekable();
     while let Some(word) = words.next() {
-        let value_after = |words: &mut std::iter::Peekable<std::vec::IntoIter<String>>| words.next_if(|next| !next.starts_with("--"));
+        let value_after = |words: &mut std::iter::Peekable<std::vec::IntoIter<String>>| {
+            words.next_if(|next| !next.starts_with("--"))
+        };
         match word.as_str() {
-            "--to" => asked.kind = Some(value_after(&mut words).unwrap_or_else(|| default_kind.to_string())),
+            "--to" => {
+                asked.kind =
+                    Some(value_after(&mut words).unwrap_or_else(|| default_kind.to_string()))
+            }
             "--song" => asked.song = value_after(&mut words),
             "--out" => asked.out = value_after(&mut words).map(PathBuf::from),
             "--replace" => asked.replace = true,
@@ -113,10 +118,17 @@ fn asked(arguments: Vec<String>) -> Result<Asked, String> {
                 asked.launch.for_recording = true;
                 asked.launch.interactive = true;
             }
-            "--visualizer" => asked.launch.visualizer = Some(visualizer_named(value_after(&mut words))?),
-            "--max-seconds" => asked.launch.max_seconds = Some(seconds_named(value_after(&mut words))?),
+            "--visualizer" => {
+                asked.launch.visualizer = Some(visualizer_named(value_after(&mut words))?)
+            }
+            "--max-seconds" => {
+                asked.launch.max_seconds = Some(seconds_named(value_after(&mut words))?)
+            }
             option if option.starts_with("--") => {
-                return Err(named(cli::ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())]));
+                return Err(named(
+                    cli::ERR_CLI_UNKNOWN_OPTION,
+                    &[(fill::OPTION, option.into())],
+                ));
             }
             _ => {
                 asked.set = Some(PathBuf::from(word));
@@ -132,16 +144,26 @@ fn asked(arguments: Vec<String>) -> Result<Asked, String> {
 /// Refuse launch options with --to, export options without it, and launch options with no set to play.
 fn refuse_mixed(asked: &Asked, given: &[String]) -> Result<(), String> {
     let named_of = |options: &[&str]| -> String {
-        let found: Vec<&str> = options.iter().copied().filter(|option| given.iter().any(|each| each == option)).collect();
+        let found: Vec<&str> = options
+            .iter()
+            .copied()
+            .filter(|option| given.iter().any(|each| each == option))
+            .collect();
         found.join(OPTION_SEPARATOR)
     };
     let launching = named_of(&LAUNCH_OPTIONS);
     let exporting = named_of(&EXPORT_OPTIONS);
     if asked.kind.is_some() && !launching.is_empty() {
-        return Err(named(cli::ERR_CLI_NOT_WITH_TO, &[(fill::OPTIONS, launching.as_str().into())]));
+        return Err(named(
+            cli::ERR_CLI_NOT_WITH_TO,
+            &[(fill::OPTIONS, launching.as_str().into())],
+        ));
     }
     if asked.kind.is_none() && !exporting.is_empty() {
-        return Err(named(cli::ERR_CLI_ONLY_WITH_TO, &[(fill::OPTIONS, exporting.as_str().into())]));
+        return Err(named(
+            cli::ERR_CLI_ONLY_WITH_TO,
+            &[(fill::OPTIONS, exporting.as_str().into())],
+        ));
     }
     if asked.launch.opens_arrange() && asked.set.is_none() {
         return Err(cli::ERR_CLI_LAUNCH_NEEDS_SET.to_string());
@@ -156,7 +178,10 @@ fn visualizer_named(value: Option<String>) -> Result<String, String> {
     if modes.contains(&value.as_str()) {
         return Ok(value);
     }
-    let words = [(fill::MODE, value.as_str().into()), (fill::MODES, modes.join(OPTION_SEPARATOR).as_str().into())];
+    let words = [
+        (fill::MODE, value.as_str().into()),
+        (fill::MODES, modes.join(OPTION_SEPARATOR).as_str().into()),
+    ];
     Err(named(cli::ERR_CLI_UNKNOWN_VISUALIZER, &words))
 }
 
@@ -167,22 +192,43 @@ fn seconds_named(value: Option<String>) -> Result<f64, String> {
         .parse::<f64>()
         .ok()
         .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
-        .ok_or_else(|| named(cli::ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.as_str().into())]))
+        .ok_or_else(|| {
+            named(
+                cli::ERR_CLI_NEEDS_SECONDS,
+                &[(fill::VALUE, value.as_str().into())],
+            )
+        })
 }
 
 /// The set a file holds for an export. A file holding values that cannot be used, each with an allowed value near it, is
 /// read with those values in their place, each listed; without --force that is all, and the export is refused, saying to
 /// pass it. The file is never changed.
-fn corrected_for_export(path: &std::path::Path, force: bool) -> Result<llamatron_tracker::document::Document, String> {
+fn corrected_for_export(
+    path: &std::path::Path,
+    force: bool,
+) -> Result<llamatron_tracker::document::Document, String> {
     let opened = llamatron_tracker::document::Document::open_corrected(path)?;
     let (document, corrections) = (opened.document, opened.corrections);
-    let line = if force { cli::MSG_CLI_CHANGED } else { cli::MSG_CLI_WOULD_CHANGE };
+    let line = if force {
+        cli::MSG_CLI_CHANGED
+    } else {
+        cli::MSG_CLI_WOULD_CHANGE
+    };
     for correction in &corrections {
-        eprintln!("{}", named(line, &[(fill::CHANGE, correction.described().as_str().into())]));
+        eprintln!(
+            "{}",
+            named(
+                line,
+                &[(fill::CHANGE, correction.described().as_str().into())]
+            )
+        );
     }
     if !force && !corrections.is_empty() {
         let shown = path.display().to_string();
-        return Err(named(llamatron_strings::errors::ERR_NEEDS_FORCE, &[(fill::PATH, shown.as_str().into())]));
+        return Err(named(
+            llamatron_strings::errors::ERR_NEEDS_FORCE,
+            &[(fill::PATH, shown.as_str().into())],
+        ));
     }
     Ok(document)
 }
@@ -194,25 +240,45 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
     if !kinds.contains(&kind) {
         return Err(named(
             cli::ERR_CLI_UNKNOWN_KIND,
-            &[(fill::KIND, kind.into()), (fill::KINDS, kinds.join(", ").as_str().into())],
+            &[
+                (fill::KIND, kind.into()),
+                (fill::KINDS, kinds.join(", ").as_str().into()),
+            ],
         ));
     }
-    let path = asked.set.as_ref().ok_or_else(|| cli::ERR_CLI_NEEDS_A_SET.to_string())?;
+    let path = asked
+        .set
+        .as_ref()
+        .ok_or_else(|| cli::ERR_CLI_NEEDS_A_SET.to_string())?;
     let mut document = corrected_for_export(path, asked.force)?;
     let template = match &asked.template {
-        Some(template) => Some(std::fs::read(template).map_err(|problem| format!("{}: {problem}", template.display()))?),
+        Some(template) => Some(
+            std::fs::read(template)
+                .map_err(|problem| format!("{}: {problem}", template.display()))?,
+        ),
         None => None,
     };
-    let songs: Vec<String> = document.get_setlist().song_names().into_iter().map(str::to_string).collect();
+    let songs: Vec<String> = document
+        .get_setlist()
+        .song_names()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     // A song is named without regard to case, as every name is.
     let chosen: Vec<String> = match &asked.song {
-        Some(name) => match songs.iter().find(|song| song.to_lowercase() == name.to_lowercase()) {
+        Some(name) => match songs
+            .iter()
+            .find(|song| song.to_lowercase() == name.to_lowercase())
+        {
             Some(song) => vec![song.clone()],
             None => {
                 let shown = path.display().to_string();
                 return Err(named(
                     cli::ERR_CLI_NO_SONG,
-                    &[(fill::NAME, name.as_str().into()), (fill::PATH, shown.as_str().into())],
+                    &[
+                        (fill::NAME, name.as_str().into()),
+                        (fill::PATH, shown.as_str().into()),
+                    ],
                 ));
             }
         },
@@ -223,14 +289,25 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
         None => document.export_directory().unwrap_or_default(),
     };
     // A folder named with --out is made when it doesn't exist yet, as a person naming one expects.
-    std::fs::create_dir_all(&directory).map_err(|problem| format!("{}: {problem}", directory.display()))?;
+    std::fs::create_dir_all(&directory)
+        .map_err(|problem| format!("{}: {problem}", directory.display()))?;
     for song in chosen {
         document.select_song(&song);
-        if !asked.replace && llamatron_tracker::exporting::has_earlier_export(&document, kind, &directory) {
+        if !asked.replace
+            && llamatron_tracker::exporting::has_earlier_export(&document, kind, &directory)
+        {
             let earlier = directory.join(document.export_name()).display().to_string();
-            return Err(named(llamatron_strings::errors::ERR_FILE_EXISTS, &[(fill::PATH, earlier.as_str().into())]));
+            return Err(named(
+                llamatron_strings::errors::ERR_FILE_EXISTS,
+                &[(fill::PATH, earlier.as_str().into())],
+            ));
         }
-        let written = llamatron_tracker::exporting::export_song(&document, kind, &directory, template.as_deref())?;
+        let written = llamatron_tracker::exporting::export_song(
+            &document,
+            kind,
+            &directory,
+            template.as_deref(),
+        )?;
         let shown = written.display().to_string();
         let words = [
             (fill::TARGET, kind.into()),

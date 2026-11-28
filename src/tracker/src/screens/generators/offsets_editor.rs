@@ -50,9 +50,15 @@ impl OffsetsEditor {
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
         match app.document.get_setlist().get_item(SECTION, &self.name) {
-            Some(Item::Generator(settings)) => settings.get_written(words::OFFSETS).and_then(Data::as_list).map_or(Vec::new(), |offsets| {
-                offsets.iter().map(|offset| offset.as_whole().map(|whole| whole as i64)).collect()
-            }),
+            Some(Item::Generator(settings)) => settings
+                .get_written(words::OFFSETS)
+                .and_then(Data::as_list)
+                .map_or(Vec::new(), |offsets| {
+                    offsets
+                        .iter()
+                        .map(|offset| offset.as_whole().map(|whole| whole as i64))
+                        .collect()
+                }),
             _ => Vec::new(),
         }
     }
@@ -71,13 +77,20 @@ fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
                 ""
             };
             named(
-                if value > 0 { marks::MSG_POSITIVE_VALUE } else { marks::MSG_OTHER_VALUE },
+                if value > 0 {
+                    marks::MSG_POSITIVE_VALUE
+                } else {
+                    marks::MSG_OTHER_VALUE
+                },
                 &[(fill::VALUE, value.into()), (fill::MARK, mark.into())],
             )
         }
     };
     if cursor {
-        named(marks::MSG_CURSOR_VALUE_MARKS, &[(fill::TEXT, text.as_str().into())])
+        named(
+            marks::MSG_CURSOR_VALUE_MARKS,
+            &[(fill::TEXT, text.as_str().into())],
+        )
     } else {
         text
     }
@@ -85,7 +98,9 @@ fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
 
 fn gauge_cell(value: Option<i64>, level: i64) -> String {
     match value {
-        Some(value) if (level > 0 && value >= level) || (level < 0 && value <= level) => marks::MSG_GAUGE_BAR.to_string(),
+        Some(value) if (level > 0 && value >= level) || (level < 0 && value <= level) => {
+            marks::MSG_GAUGE_BAR.to_string()
+        }
         _ => String::new(),
     }
 }
@@ -111,7 +126,10 @@ impl OneRow for OffsetsEditor {
     fn crumbs(&self, _app: &App) -> Vec<String> {
         vec![
             labels::Crumb::GENERATORS.to_string(),
-            named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
+            named(
+                labels::MSG_ITEM_CRUMB,
+                &[(fill::NAME, self.name.as_str().into())],
+            ),
             labels::Crumb::OFFSETS.to_string(),
         ]
     }
@@ -120,7 +138,10 @@ impl OneRow for OffsetsEditor {
         let what = llamatron_strings::plugin_texts::arp::MSG_CAPTION_WORD.to_uppercase();
         named(
             labels::MSG_EDITING_CAPTION,
-            &[(fill::WHAT, what.as_str().into()), (fill::NAME, self.name.as_str().into())],
+            &[
+                (fill::WHAT, what.as_str().into()),
+                (fill::NAME, self.name.as_str().into()),
+            ],
         )
     }
 
@@ -181,24 +202,45 @@ impl OneRow for OffsetsEditor {
     fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, step: usize) {
         if item.is(&Keys::SILENT) || item.is(&Keys::PLAY) {
             let here = self.offsets(app).get(step).copied().flatten();
-            let value = if here.is_none() { Some(NO_OFFSET) } else { None };
+            let value = if here.is_none() {
+                Some(NO_OFFSET)
+            } else {
+                None
+            };
             self.set_value(app, step, value);
         }
     }
 
     fn more_keys_at(&self, app: &App, step: usize) -> Vec<KeyItem> {
         let here = self.offsets(app).get(step).copied().flatten();
-        vec![KeyItem::of(&Keys::CLASS, if here.is_some() { &Keys::SILENT } else { &Keys::PLAY })]
+        vec![KeyItem::of(
+            &Keys::CLASS,
+            if here.is_some() {
+                &Keys::SILENT
+            } else {
+                &Keys::PLAY
+            },
+        )]
     }
 
-    fn lines(&self, app: &App, heading: &dyn Fn(String, bool, bool) -> GridLine, window: (usize, usize, usize), step: usize) -> Vec<GridLine> {
+    fn lines(
+        &self,
+        app: &App,
+        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        window: (usize, usize, usize),
+        step: usize,
+    ) -> Vec<GridLine> {
         let (first, last, height) = window;
         let offsets = self.offsets(app);
-        let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / crate::text::HALVES).clamp(1, MAX_GAUGE_LEVELS) as i64;
+        let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / crate::text::HALVES)
+            .clamp(1, MAX_GAUGE_LEVELS) as i64;
         let count = last - first;
         let step_text = |place: usize| {
             if place == step {
-                named(marks::MSG_CURSOR_STEP_MARKS, &[(fill::TEXT, (place + 1).to_string().as_str().into())])
+                named(
+                    marks::MSG_CURSOR_STEP_MARKS,
+                    &[(fill::TEXT, (place + 1).to_string().as_str().into())],
+                )
             } else {
                 (place + 1).to_string()
             }
@@ -206,38 +248,55 @@ impl OneRow for OffsetsEditor {
         let mut lines = vec![
             heading(messages::MSG_OFFSETS_NOTE.to_string(), true, false),
             GridLine::Drawn(crate::text::Text::default()),
-            GridLine::Rule { edge: Edge::Top, count },
+            GridLine::Rule {
+                edge: Edge::Top,
+                count,
+            },
         ];
         lines.push(GridLine::Row {
             label: labels::MSG_STEP_ROW_LABEL.to_string(),
-            cells: (first..last).map(|place| (place, step_text(place))).collect(),
+            cells: (first..last)
+                .map(|place| (place, step_text(place)))
+                .collect(),
             selected: Some(step),
             bold: true,
         });
         for level in (1..=levels).rev() {
             lines.push(GridLine::Row {
                 label: String::new(),
-                cells: (first..last).map(|place| (place, gauge_cell(offsets[place], level))).collect(),
+                cells: (first..last)
+                    .map(|place| (place, gauge_cell(offsets[place], level)))
+                    .collect(),
                 selected: None,
                 bold: false,
             });
         }
-        lines.push(GridLine::Rule { edge: Edge::Across, count });
+        lines.push(GridLine::Rule {
+            edge: Edge::Across,
+            count,
+        });
         for level in (-levels..=-1).rev() {
             lines.push(GridLine::Row {
                 label: String::new(),
-                cells: (first..last).map(|place| (place, gauge_cell(offsets[place], level))).collect(),
+                cells: (first..last)
+                    .map(|place| (place, gauge_cell(offsets[place], level)))
+                    .collect(),
                 selected: None,
                 bold: false,
             });
         }
         lines.push(GridLine::Row {
             label: labels::MSG_OFFSET_ROW_LABEL.to_string(),
-            cells: (first..last).map(|place| (place, value_text(offsets[place], levels, place == step))).collect(),
+            cells: (first..last)
+                .map(|place| (place, value_text(offsets[place], levels, place == step)))
+                .collect(),
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(GridLine::Rule {
+            edge: Edge::Bottom,
+            count,
+        });
         lines
     }
 }

@@ -100,7 +100,11 @@ impl Biquad {
     pub fn high_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
         Biquad::normalized(
-            [(1.0 + cosine) / TWICE, -(1.0 + cosine), (1.0 + cosine) / TWICE],
+            [
+                (1.0 + cosine) / TWICE,
+                -(1.0 + cosine),
+                (1.0 + cosine) / TWICE,
+            ],
             [1.0 + alpha, -TWICE * cosine, 1.0 - alpha],
         )
     }
@@ -108,7 +112,10 @@ impl Biquad {
     /// A band pass of unit gain at its center, its width the center over its Q.
     pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
-        Biquad::normalized([alpha, 0.0, -alpha], [1.0 + alpha, -TWICE * cosine, 1.0 - alpha])
+        Biquad::normalized(
+            [alpha, 0.0, -alpha],
+            [1.0 + alpha, -TWICE * cosine, 1.0 - alpha],
+        )
     }
 
     /// One sample through the section.
@@ -198,7 +205,10 @@ pub struct Random {
 
 impl Random {
     pub fn new(seed: u64) -> Random {
-        Random { state: seed, spare: None }
+        Random {
+            state: seed,
+            spare: None,
+        }
     }
 
     pub fn next_u64(&mut self) -> u64 {

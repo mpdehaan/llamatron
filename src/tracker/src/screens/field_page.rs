@@ -7,7 +7,9 @@
 
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style, INDENT};
-use crate::forms::drawing::{box_lines, box_rows, button_row, field_lines, spots_of, BoxWindow, Looks};
+use crate::forms::drawing::{
+    box_lines, box_rows, button_row, field_lines, spots_of, BoxWindow, Looks,
+};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
@@ -108,7 +110,12 @@ pub trait Form {
     }
 
     /// The page's keys that step the cell under the cursor in a row of cells that step, less then more, where it has such rows.
-    fn slot_keys(&self) -> Option<(&'static crate::keybindings::Binding, &'static crate::keybindings::Binding)> {
+    fn slot_keys(
+        &self,
+    ) -> Option<(
+        &'static crate::keybindings::Binding,
+        &'static crate::keybindings::Binding,
+    )> {
         None
     }
 
@@ -183,7 +190,8 @@ impl Shown {
     }
 
     fn box_field_count(&self) -> usize {
-        self.tab_box().map_or(0, |tab_box| tab_box.tabs[self.chosen].field_count())
+        self.tab_box()
+            .map_or(0, |tab_box| tab_box.tabs[self.chosen].field_count())
     }
 
     /// Where the page's own buttons start: the run of buttons at the end, after the chosen tab's fields.
@@ -261,10 +269,17 @@ impl<F: Form> FieldPage<F> {
                 details,
             } => {
                 self.asking = Some((id, Asking::Choice(choices)));
-                let dialog = crate::screens::dialogs::GridChoiceDialog::new(&title, options, pages, current, details);
+                let dialog = crate::screens::dialogs::GridChoiceDialog::new(
+                    &title, options, pages, current, details,
+                );
                 app.show_page(Box::new(dialog));
             }
-            Edit::AskSound { title, top, groups, current } => {
+            Edit::AskSound {
+                title,
+                top,
+                groups,
+                current,
+            } => {
                 // The dialog answers with a sound's value, which stands for itself among the choices.
                 let most = top
                     .iter()
@@ -272,10 +287,20 @@ impl<F: Form> FieldPage<F> {
                     .map(|(_, value)| *value)
                     .max()
                     .unwrap_or(0);
-                self.asking = Some((id, Asking::Choice((0..=most).map(|value| value.to_string()).collect())));
-                app.show_page(Box::new(crate::screens::dialogs::SoundDialog::new(&title, top, groups, current)));
+                self.asking = Some((
+                    id,
+                    Asking::Choice((0..=most).map(|value| value.to_string()).collect()),
+                ));
+                app.show_page(Box::new(crate::screens::dialogs::SoundDialog::new(
+                    &title, top, groups, current,
+                )));
             }
-            Edit::AskNumber { title, value, lowest, highest } => {
+            Edit::AskNumber {
+                title,
+                value,
+                lowest,
+                highest,
+            } => {
                 self.asking = Some((id, Asking::Number(lowest, highest)));
                 app.show_page(Box::new(PromptDialog::new(&title, &value.to_string())));
             }
@@ -299,7 +324,12 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
-        tab_box.tab_named(app.session.chosen_tabs.get(self.form.name()).map(String::as_str))
+        tab_box.tab_named(
+            app.session
+                .chosen_tabs
+                .get(self.form.name())
+                .map(String::as_str),
+        )
     }
 
     fn shown(&self, app: &App) -> Shown {
@@ -325,12 +355,20 @@ impl<F: Form> FieldPage<F> {
                 }
             }
         }
-        Shown { nodes, fields, chosen }
+        Shown {
+            nodes,
+            fields,
+            chosen,
+        }
     }
 
     /// The cursor's place, kept within the fields shown.
     fn place(&self, shown: &Shown) -> usize {
-        let place = self.state.cursor.get().min(shown.fields.len().saturating_sub(1));
+        let place = self
+            .state
+            .cursor
+            .get()
+            .min(shown.fields.len().saturating_sub(1));
         self.state.cursor.set(place);
         place
     }
@@ -353,14 +391,22 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn box_spots(&self, app: &App, shown: &Shown) -> Vec<Spot> {
-        let Some(tab_box) = shown.tab_box() else { return Vec::new() };
+        let Some(tab_box) = shown.tab_box() else {
+            return Vec::new();
+        };
         let open = |field: &Field| Self::is_open(app, field);
-        spots_of(&self.looks(&open), &tab_box.tabs[shown.chosen], self.state.box_width.get())
+        spots_of(
+            &self.looks(&open),
+            &tab_box.tabs[shown.chosen],
+            self.state.box_width.get(),
+        )
     }
 
     fn in_box(&self, shown: &Shown) -> bool {
         let place = self.place(shown);
-        shown.box_place().is_some_and(|row| row < place && place <= row + shown.box_field_count())
+        shown
+            .box_place()
+            .is_some_and(|row| row < place && place <= row + shown.box_field_count())
     }
 
     fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -404,9 +450,15 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         self.move_in_order(shown, name);
-        if name == llamatron_names::keys::UP && place > row + count && self.state.cursor.get() == row + count && count > 0 {
+        if name == llamatron_names::keys::UP
+            && place > row + count
+            && self.state.cursor.get() == row + count
+            && count > 0
+        {
             let spots = self.box_spots(app, shown);
-            self.state.cursor.set(row + 1 + tab_box::spot_from_below(&spots));
+            self.state
+                .cursor
+                .set(row + 1 + tab_box::spot_from_below(&spots));
         }
     }
 
@@ -433,11 +485,12 @@ impl<F: Form> FieldPage<F> {
         let first_button = shown.first_button_place();
         let place = self.place(shown);
         let moved = |count: usize| {
-            let step: i64 = if name == llamatron_names::keys::UP || name == llamatron_names::keys::LEFT {
-                -1
-            } else {
-                1
-            };
+            let step: i64 =
+                if name == llamatron_names::keys::UP || name == llamatron_names::keys::LEFT {
+                    -1
+                } else {
+                    1
+                };
             (place as i64 + step).clamp(0, count as i64 - 1) as usize
         };
         if self.state.stacked_buttons.get() {
@@ -450,34 +503,55 @@ impl<F: Form> FieldPage<F> {
             }
             return;
         }
-        self.state.cursor.set(moved((first_button + 1).min(shown.fields.len())));
+        self.state
+            .cursor
+            .set(moved((first_button + 1).min(shown.fields.len())));
     }
 
     fn move_across(&self, app: &App, shown: &Shown, direction: i64) {
         let row = shown.box_place().expect("a page with a tab box");
         let here = self.place(shown) - row - 1;
         let spots = self.box_spots(app, shown);
-        self.state.cursor.set(row + 1 + tab_box::spot_beside(&spots, here, direction));
+        self.state
+            .cursor
+            .set(row + 1 + tab_box::spot_beside(&spots, here, direction));
     }
 
     fn move_along_buttons(&self, shown: &Shown, name: &str) {
         let first_button = shown.first_button_place();
         let count = shown.fields.len() - first_button;
-        let step: i64 = if name == llamatron_names::keys::LEFT { -1 } else { 1 };
-        let place = (self.place(shown) as i64 - first_button as i64 + step).clamp(0, count as i64 - 1);
+        let step: i64 = if name == llamatron_names::keys::LEFT {
+            -1
+        } else {
+            1
+        };
+        let place =
+            (self.place(shown) as i64 - first_button as i64 + step).clamp(0, count as i64 - 1);
         self.state.cursor.set(first_button + place as usize);
     }
 
     fn move_along_cells(&self, shown: &Shown, name: &str) {
         let count = shown.fields[self.place(shown)].cells.len();
-        let step: i64 = if name == llamatron_names::keys::LEFT { -1 } else { 1 };
-        self.state.cell.set((self.state.cell.get() as i64 + step).clamp(0, count as i64 - 1) as usize);
+        let step: i64 = if name == llamatron_names::keys::LEFT {
+            -1
+        } else {
+            1
+        };
+        self.state
+            .cell
+            .set((self.state.cell.get() as i64 + step).clamp(0, count as i64 - 1) as usize);
     }
 
     fn step_tab(&self, app: &mut App, shown: &Shown, direction: i64) {
-        let Some(tab_box) = shown.tab_box() else { return };
-        let place = (shown.chosen as i64 + direction).clamp(0, tab_box.tabs.len() as i64 - 1) as usize;
-        app.session.chosen_tabs.insert(self.form.name().to_string(), tab_box.tabs[place].label.clone());
+        let Some(tab_box) = shown.tab_box() else {
+            return;
+        };
+        let place =
+            (shown.chosen as i64 + direction).clamp(0, tab_box.tabs.len() as i64 - 1) as usize;
+        app.session.chosen_tabs.insert(
+            self.form.name().to_string(),
+            tab_box.tabs[place].label.clone(),
+        );
     }
 
     fn page_through_tabs(&self, app: &mut App, shown: &Shown, direction: i64) {
@@ -491,12 +565,16 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         let spots = self.box_spots(app, &after);
-        self.state.cursor.set(row + 1 + tab_box::spot_like(&spots, spot));
+        self.state
+            .cursor
+            .set(row + 1 + tab_box::spot_like(&spots, spot));
     }
 
     fn jump_section(&self, shown: &Shown, direction: i64) {
         let place = self.place(shown);
-        let headings: Vec<usize> = (0..shown.fields.len()).filter(|each| shown.fields[*each].is_heading()).collect();
+        let headings: Vec<usize> = (0..shown.fields.len())
+            .filter(|each| shown.fields[*each].is_heading())
+            .collect();
         let found = if direction > 0 {
             headings.iter().find(|each| **each > place)
         } else {
@@ -538,7 +616,12 @@ impl<F: Form> FieldPage<F> {
 
     /// The page's lines, the line the cursor is on, and the rows inside its tab box where it has one, its box cut to a
     /// window where given.
-    fn drawn_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> (Vec<Text>, usize, Option<usize>) {
+    fn drawn_lines(
+        &self,
+        app: &App,
+        width: usize,
+        window: Option<BoxWindow>,
+    ) -> (Vec<Text>, usize, Option<usize>) {
         let shown = self.shown(app);
         let cursor = self.place(&shown);
         self.cell_field(&shown);
@@ -572,7 +655,8 @@ impl<F: Form> FieldPage<F> {
                 };
                 self.state.box_width.set(width);
                 rows = Some(box_rows(&looks, tab_box, width));
-                let (drawn, box_selected, first_row) = box_lines(&looks, tab_box, shown.chosen, inside, width, window);
+                let (drawn, box_selected, first_row) =
+                    box_lines(&looks, tab_box, shown.chosen, inside, width, window);
                 self.state.first_box_row.set(first_row);
                 if let Some(line) = box_selected {
                     selected = lines.len() + line;
@@ -591,7 +675,13 @@ impl<F: Form> FieldPage<F> {
             if place == cursor {
                 selected = lines.len() + field.selected_line();
             }
-            lines.extend(field_lines(field, &looks, place == cursor, label_width, width));
+            lines.extend(field_lines(
+                field,
+                &looks,
+                place == cursor,
+                label_width,
+                width,
+            ));
             if field.may_leave_a_gap() && self.has_gap_after(place, field, &shown) {
                 lines.push(Text::default());
             }
@@ -602,7 +692,12 @@ impl<F: Form> FieldPage<F> {
             lines.push(Text::default());
             let row = self.row_of_buttons(buttons, place, width);
             if place >= 0 {
-                selected = lines.len() + if self.state.stacked_buttons.get() { place as usize } else { 1 };
+                selected = lines.len()
+                    + if self.state.stacked_buttons.get() {
+                        place as usize
+                    } else {
+                        1
+                    };
             }
             lines.extend(row);
         }
@@ -615,14 +710,21 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn has_gap_after(&self, place: usize, field: &Field, shown: &Shown) -> bool {
-        if place == 0 && field.label == labels::MSG_NAME_LABEL && shown.fields.len() > 1 && !shown.fields[1].is_button() {
+        if place == 0
+            && field.label == labels::MSG_NAME_LABEL
+            && shown.fields.len() > 1
+            && !shown.fields[1].is_button()
+        {
             return true;
         }
         self.form.ends_a_list(field)
     }
 
     fn row_of_buttons(&self, buttons: &[Field], selected: i64, width: usize) -> Vec<Text> {
-        let keys_and_names: Vec<(String, String)> = buttons.iter().map(|button| (button.key_name.clone(), button.label.clone())).collect();
+        let keys_and_names: Vec<(String, String)> = buttons
+            .iter()
+            .map(|button| (button.key_name.clone(), button.label.clone()))
+            .collect();
         let selected_place = usize::try_from(selected).ok();
         let row: Vec<Text> = button_row(&keys_and_names, selected_place)
             .into_iter()
@@ -644,7 +746,10 @@ impl<F: Form> FieldPage<F> {
                 let here = selected_place == Some(place);
                 let mut line = Text::plain(cursor_mark(here));
                 line.append(
-                    &named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, button.label.as_str().into())]),
+                    &named(
+                        marks::MSG_STACKED_BUTTON,
+                        &[(fill::NAME, button.label.as_str().into())],
+                    ),
                     if here { Style::BOLD } else { Style::PLAIN },
                 );
                 line
@@ -657,7 +762,12 @@ impl<F: Form> FieldPage<F> {
             self.state.first_line.set(0);
             return lines;
         }
-        let first = self.state.first_line.get().max((selected + 1).saturating_sub(height)).min(selected);
+        let first = self
+            .state
+            .first_line
+            .get()
+            .max((selected + 1).saturating_sub(height))
+            .min(selected);
         let first = first.min(lines.len() - height);
         self.state.first_line.set(first);
         lines[first..first + height].to_vec()
@@ -718,7 +828,9 @@ impl<F: Form> Page for FieldPage<F> {
 
     fn answered(&mut self, app: &mut App, answer: crate::screens::dialogs::Answer) {
         use crate::screens::dialogs::Answer;
-        let Some((id, asking)) = self.asking.take() else { return };
+        let Some((id, asking)) = self.asking.take() else {
+            return;
+        };
         let edit = match (asking, answer) {
             (Asking::Choice(choices), Answer::Chosen(place)) => match choices.get(place) {
                 Some(chosen) => Edit::Choice(chosen.clone()),
@@ -732,8 +844,12 @@ impl<F: Form> Page for FieldPage<F> {
                     ));
                     return;
                 };
-                if lowest.is_some_and(|lowest| number < lowest) || highest.is_some_and(|highest| number > highest) {
-                    let bound = |bound: Option<i64>| bound.map_or_else(|| "None".to_string(), |bound| bound.to_string());
+                if lowest.is_some_and(|lowest| number < lowest)
+                    || highest.is_some_and(|highest| number > highest)
+                {
+                    let bound = |bound: Option<i64>| {
+                        bound.map_or_else(|| "None".to_string(), |bound| bound.to_string())
+                    };
                     let words = [
                         (fill::NUMBER, number.into()),
                         (fill::LOW, bound(lowest).as_str().into()),
@@ -781,7 +897,9 @@ impl<F: Form> Page for FieldPage<F> {
                 result.push(self.bind(&Keys::ALONG_TABS));
             } else if row.is_cells() {
                 result.push(self.bind(&Keys::ALONG_CELLS).wanting_key());
-                let cell = row.cells.get(self.state.cell.get().min(row.cells.len().saturating_sub(1)));
+                let cell = row
+                    .cells
+                    .get(self.state.cell.get().min(row.cells.len().saturating_sub(1)));
                 // The cell under the cursor steps by the page's own keys for a slot, or by [ and ] where it has none.
                 if row.stepped_cells && cell.is_some_and(|cell| cell.adjusts) {
                     let (less, more) = self.form.slot_keys().unwrap_or((&Keys::LESS, &Keys::MORE));
@@ -798,7 +916,10 @@ impl<F: Form> Page for FieldPage<F> {
             if field.enters && field.is_toggle() {
                 result.push(self.bind(&Keys::TOGGLE));
             } else if field.enters && self.form.types_with_space(field) {
-                let space_too = self.bind(&Keys::ENTER).saying(&field.enter_what).with_keys(vec![SPACE, ENTER]);
+                let space_too = self
+                    .bind(&Keys::ENTER)
+                    .saying(&field.enter_what)
+                    .with_keys(vec![SPACE, ENTER]);
                 result.push(space_too.named(legends::KeyName::SPACE_ENTER));
             } else if field.enters {
                 result.push(self.bind(&Keys::ENTER).saying(&field.enter_what));
@@ -810,7 +931,10 @@ impl<F: Form> Page for FieldPage<F> {
         if shown.every_field().any(|each| each.kind == Kind::Name) {
             result.push(self.bind(&Keys::RENAME));
         }
-        if place >= shown.first_button_place() && field.is_some() && !self.state.stacked_buttons.get() {
+        if place >= shown.first_button_place()
+            && field.is_some()
+            && !self.state.stacked_buttons.get()
+        {
             result.push(self.bind(&Keys::ALONG_BUTTONS).wanting_key());
         }
         if shown.tab_box().is_some() {
@@ -859,7 +983,9 @@ impl<F: Form> Page for FieldPage<F> {
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
             match self.edit_of(&field, item) {
-                Some(Edit::Enter) if field.kind == Kind::Name => self.rename_or_apply(app, field.id),
+                Some(Edit::Enter) if field.kind == Kind::Name => {
+                    self.rename_or_apply(app, field.id)
+                }
                 Some(_) if field.is_heading() => {
                     let label = field.label.clone();
                     if !app.session.open_field_sections.remove(&label) {
@@ -888,9 +1014,13 @@ impl<F: Form> Page for FieldPage<F> {
     }
 
     fn caption(&self, app: &App) -> String {
-        self.form
-            .caption(app)
-            .unwrap_or_else(|| self.form.crumbs(app).last().map(|crumb| crumb.to_uppercase()).unwrap_or_default())
+        self.form.caption(app).unwrap_or_else(|| {
+            self.form
+                .crumbs(app)
+                .last()
+                .map(|crumb| crumb.to_uppercase())
+                .unwrap_or_default()
+        })
     }
 
     fn duration(&self, app: &App) -> Duration {

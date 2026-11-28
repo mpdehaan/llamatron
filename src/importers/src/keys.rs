@@ -9,7 +9,9 @@
 use crate::python_sum;
 use crate::reading::PartNote;
 use llamatron_math::Rational;
-use llamatron_model::values::generated::note::{FLAT_NAMES, MAX_OCTAVE, MIN_OCTAVE, ROOT_NAMES, SHARP_NAMES};
+use llamatron_model::values::generated::note::{
+    FLAT_NAMES, MAX_OCTAVE, MIN_OCTAVE, ROOT_NAMES, SHARP_NAMES,
+};
 use llamatron_names::file_format;
 
 /// The notes of an octave, as a count and as the pitch classes a pitch falls into.
@@ -17,10 +19,18 @@ const NOTES_AN_OCTAVE: usize = 12;
 const PITCH_CLASSES: i64 = 12;
 /// The power of a square root, as the correlation takes its spread's, in the reference's own way.
 const SQUARE_ROOT: f64 = 0.5;
-const MAJOR_PROFILE: [f64; NOTES_AN_OCTAVE] = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-const MINOR_PROFILE: [f64; NOTES_AN_OCTAVE] = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
-const MAJOR_ROOTS: [&str; 12] = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const MINOR_ROOTS: [&str; 12] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+const MAJOR_PROFILE: [f64; NOTES_AN_OCTAVE] = [
+    6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+];
+const MINOR_PROFILE: [f64; NOTES_AN_OCTAVE] = [
+    6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+];
+const MAJOR_ROOTS: [&str; 12] = [
+    "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
+];
+const MINOR_ROOTS: [&str; 12] = [
+    "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B",
+];
 const FLAT_KEYS: [&str; 5] = ["F", "Dm", "Gm", "Cm", "Fm"];
 const MAJOR_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const MINOR_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
@@ -69,10 +79,15 @@ impl MusicalKey {
 /// The key a key signature names, such as Bb or F#m.
 pub fn key_of_signature(text: &str) -> MusicalKey {
     let minor = text.ends_with('m');
-    let mut root = if minor { text[..text.len() - 1].to_string() } else { text.to_string() };
+    let mut root = if minor {
+        text[..text.len() - 1].to_string()
+    } else {
+        text.to_string()
+    };
     let flats = root.ends_with('b') || FLAT_KEYS.contains(&text);
     if !ROOT_NAMES.contains(&root.as_str()) {
-        root = SHARP_NAMES[(pitch_class_of(&root[..1]) - 1).rem_euclid(PITCH_CLASSES) as usize].to_string();
+        root = SHARP_NAMES[(pitch_class_of(&root[..1]) - 1).rem_euclid(PITCH_CLASSES) as usize]
+            .to_string();
     }
     MusicalKey {
         root,
@@ -108,7 +123,12 @@ impl Heard for PartNote {
 fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) -> f64 {
     let first_mean = python_sum(first.iter().copied()) / NOTES_AN_OCTAVE as f64;
     let second_mean = python_sum(second.iter().copied()) / NOTES_AN_OCTAVE as f64;
-    let together = python_sum(first.iter().zip(second).map(|(a, b)| (a - first_mean) * (b - second_mean)));
+    let together = python_sum(
+        first
+            .iter()
+            .zip(second)
+            .map(|(a, b)| (a - first_mean) * (b - second_mean)),
+    );
     let spread = (python_sum(first.iter().map(|a| (a - first_mean) * (a - first_mean)))
         * python_sum(second.iter().map(|b| (b - second_mean) * (b - second_mean))))
     .powf(SQUARE_ROOT);
@@ -123,11 +143,13 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
 pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
     let mut weights = [0.0f64; NOTES_AN_OCTAVE];
     for note in notes {
-        weights[note.pitch().rem_euclid(PITCH_CLASSES) as usize] += (note.end() - note.start()).to_float();
+        weights[note.pitch().rem_euclid(PITCH_CLASSES) as usize] +=
+            (note.end() - note.start()).to_float();
     }
     let mut best = (0usize, false, -1.0f64);
     for tonic in 0..NOTES_AN_OCTAVE {
-        let rotated: [f64; NOTES_AN_OCTAVE] = std::array::from_fn(|place| weights[(tonic + place) % NOTES_AN_OCTAVE]);
+        let rotated: [f64; NOTES_AN_OCTAVE] =
+            std::array::from_fn(|place| weights[(tonic + place) % NOTES_AN_OCTAVE]);
         for (minor, profile) in [(false, &MAJOR_PROFILE), (true, &MINOR_PROFILE)] {
             let fit = correlation(&rotated, profile);
             if fit > best.2 {
@@ -136,7 +158,11 @@ pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
         }
     }
     let (tonic, minor, _) = best;
-    let root = if minor { MINOR_ROOTS[tonic] } else { MAJOR_ROOTS[tonic] };
+    let root = if minor {
+        MINOR_ROOTS[tonic]
+    } else {
+        MAJOR_ROOTS[tonic]
+    };
     MusicalKey {
         root: root.to_string(),
         kind: if minor {
@@ -154,8 +180,16 @@ pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
 pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static str>, i64)> {
     let steps = key.half_steps();
     let moved = pitch - key.root_place();
-    let (octave, above) = (moved.div_euclid(PITCH_CLASSES), moved.rem_euclid(PITCH_CLASSES));
-    let place = |half_steps: i64| steps.iter().position(|step| *step == half_steps).map(|place| place as i64 + 1);
+    let (octave, above) = (
+        moved.div_euclid(PITCH_CLASSES),
+        moved.rem_euclid(PITCH_CLASSES),
+    );
+    let place = |half_steps: i64| {
+        steps
+            .iter()
+            .position(|step| *step == half_steps)
+            .map(|place| place as i64 + 1)
+    };
     let (degree, accidental, octave) = if let Some(degree) = place(above) {
         (degree, None, octave)
     } else if let Some(degree) = place(above + 1).filter(|_| key.flats) {
@@ -165,9 +199,15 @@ pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static s
     } else if above + 1 == PITCH_CLASSES {
         (1, Some(file_format::Accidental::FLAT), octave + 1)
     } else {
-        (place(above + 1).unwrap_or(1), Some(file_format::Accidental::FLAT), octave)
+        (
+            place(above + 1).unwrap_or(1),
+            Some(file_format::Accidental::FLAT),
+            octave,
+        )
     };
-    (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave).then_some((degree, accidental, octave))
+    (MIN_OCTAVE..=MAX_OCTAVE)
+        .contains(&octave)
+        .then_some((degree, accidental, octave))
 }
 
 /// A drum's note: its letter, a sharp where it has one, and its octave.

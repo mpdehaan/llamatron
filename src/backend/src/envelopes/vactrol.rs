@@ -26,7 +26,11 @@ const DEFAULT_MEMORY: f64 = 0.3;
 /// the two cells it lies between, and slowed by its Age, as an old cell is.
 pub fn cell_times(response: f64, age: f64) -> (f64, f64) {
     let response = response.clamp(0.0, 1.0);
-    let after = CELLS.iter().position(|cell| cell.0 >= response).unwrap_or(CELLS.len() - 1).max(1);
+    let after = CELLS
+        .iter()
+        .position(|cell| cell.0 >= response)
+        .unwrap_or(CELLS.len() - 1)
+        .max(1);
     let (from, to) = (CELLS[after - 1], CELLS[after]);
     let along = (response - from.0) / (to.0 - from.0);
     let between = |low: f64, high: f64| low * (high / low).powf(along);
@@ -41,8 +45,10 @@ pub fn vactrol(spec: &Value) -> EnvelopePart {
     let (rise, fall) = match spec_number(spec, spec::RESPONSE) {
         Some(response) => cell_times(response, age),
         None => (
-            number(spec, spec::RISE, DEFAULT_RISE).max(SHORTEST_ATTACK) * (1.0 + AGE_SLOWER_RISE * age),
-            number(spec, spec::FALL, DEFAULT_FALL).max(SHORTEST_CELL_FALL) * (1.0 + AGE_LONGER_FALL * age),
+            number(spec, spec::RISE, DEFAULT_RISE).max(SHORTEST_ATTACK)
+                * (1.0 + AGE_SLOWER_RISE * age),
+            number(spec, spec::FALL, DEFAULT_FALL).max(SHORTEST_CELL_FALL)
+                * (1.0 + AGE_LONGER_FALL * age),
         ),
     };
     let unstable = 1.0 - number(spec, spec::STABILITY, 1.0);
@@ -58,7 +64,8 @@ pub fn vactrol(spec: &Value) -> EnvelopePart {
         fall,
         gated,
         width,
-        memory: (number(spec, spec::MEMORY, DEFAULT_MEMORY) * (1.0 + AGE_MORE_MEMORY * age)).min(1.0),
+        memory: (number(spec, spec::MEMORY, DEFAULT_MEMORY) * (1.0 + AGE_MORE_MEMORY * age))
+            .min(1.0),
         light,
         unstable: (
             FALL_SPREAD * unstable + AGE_SPREAD * age,
@@ -70,9 +77,21 @@ pub fn vactrol(spec: &Value) -> EnvelopePart {
     }
 }
 
-pub(super) fn vactrol_level(state: &mut EnvelopeState, note: NoteTime, gated: bool, width: f64, full: f64) -> f64 {
-    let lit = if gated { note.released.unwrap_or(f64::INFINITY) } else { width };
-    let rising = |age: f64| state.drive + (state.start_level - state.drive) * (-age.min(lit) / state.rise).exp();
+pub(super) fn vactrol_level(
+    state: &mut EnvelopeState,
+    note: NoteTime,
+    gated: bool,
+    width: f64,
+    full: f64,
+) -> f64 {
+    let lit = if gated {
+        note.released.unwrap_or(f64::INFINITY)
+    } else {
+        width
+    };
+    let rising = |age: f64| {
+        state.drive + (state.start_level - state.drive) * (-age.min(lit) / state.rise).exp()
+    };
     let level = if note.age < lit {
         rising(note.age)
     } else {

@@ -22,7 +22,10 @@ const CYCLE_SECONDS: f64 = 15.0;
 fn cycle_order() -> &'static [&'static str] {
     static ORDER: OnceLock<Vec<&'static str>> = OnceLock::new();
     ORDER.get_or_init(|| {
-        let mut order: Vec<&'static str> = super::ported_modes().into_iter().filter(|name| *name != OPTION).collect();
+        let mut order: Vec<&'static str> = super::ported_modes()
+            .into_iter()
+            .filter(|name| *name != OPTION)
+            .collect();
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos() as i128);
@@ -43,7 +46,11 @@ impl Cycle {
     /// Go through the run's order, leaving out the modes named in hidden, the ones the set hides, unless that leaves none.
     pub fn new(hidden: &[String]) -> Cycle {
         let every = cycle_order();
-        let mut order: Vec<&'static str> = every.iter().copied().filter(|name| !hidden.iter().any(|each| each == name)).collect();
+        let mut order: Vec<&'static str> = every
+            .iter()
+            .copied()
+            .filter(|name| !hidden.iter().any(|each| each == name))
+            .collect();
         if order.is_empty() {
             order = every.to_vec();
         }
@@ -63,9 +70,10 @@ impl Mode for Cycle {
     }
 
     fn shown_name(&self) -> String {
-        self.showing
-            .as_ref()
-            .map_or_else(|| crate::settings::mode_name(OPTION), |mode| mode.shown_name())
+        self.showing.as_ref().map_or_else(
+            || crate::settings::mode_name(OPTION),
+            |mode| mode.shown_name(),
+        )
     }
 
     fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text> {

@@ -94,7 +94,11 @@ pub use llamatron_math::number::python_float_text as python_float;
 
 /// A text as Python's repr writes it: in single quotes, or double where it holds a single quote and no double.
 pub fn python_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let quote = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
     let mut written = String::with_capacity(text.len() + QUOTES);
     written.push(quote);
     for character in text.chars() {
@@ -135,7 +139,12 @@ pub fn fill(template: &str, named: &[(&str, Value)], positional: &[Value]) -> St
             }
             '{' => {
                 let field = read_field(&mut characters);
-                out.push_str(&filled_field(&field, named, positional, &mut next_positional));
+                out.push_str(&filled_field(
+                    &field,
+                    named,
+                    positional,
+                    &mut next_positional,
+                ));
             }
             _ => out.push(character),
         }
@@ -164,7 +173,12 @@ fn read_field(characters: &mut std::iter::Peekable<std::str::Chars>) -> String {
     field
 }
 
-fn lookup(name: &str, named: &[(&str, Value)], positional: &[Value], next_positional: &mut usize) -> Option<Value> {
+fn lookup(
+    name: &str,
+    named: &[(&str, Value)],
+    positional: &[Value],
+    next_positional: &mut usize,
+) -> Option<Value> {
     if name.is_empty() {
         let value = positional.get(*next_positional).cloned();
         *next_positional += 1;
@@ -173,10 +187,18 @@ fn lookup(name: &str, named: &[(&str, Value)], positional: &[Value], next_positi
     if let Ok(place) = name.parse::<usize>() {
         return positional.get(place).cloned();
     }
-    named.iter().find(|(key, _)| *key == name).map(|(_, value)| value.clone())
+    named
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|(_, value)| value.clone())
 }
 
-fn filled_field(field: &str, named: &[(&str, Value)], positional: &[Value], next_positional: &mut usize) -> String {
+fn filled_field(
+    field: &str,
+    named: &[(&str, Value)],
+    positional: &[Value],
+    next_positional: &mut usize,
+) -> String {
     let (head, spec) = field.split_once(':').unwrap_or((field, ""));
     let (name, conversion) = head.split_once('!').unwrap_or((head, ""));
     let Some(value) = lookup(name, named, positional, next_positional) else {
@@ -219,19 +241,27 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
         align = Some('=');
         place += 1;
     }
-    let digits: String = characters[place..].iter().take_while(|character| character.is_ascii_digit()).collect();
+    let digits: String = characters[place..]
+        .iter()
+        .take_while(|character| character.is_ascii_digit())
+        .collect();
     place += digits.len();
     let width: usize = digits.parse().unwrap_or(0);
     let mut precision = None;
     if place < characters.len() && characters[place] == '.' {
-        let places: String = characters[place + 1..].iter().take_while(|character| character.is_ascii_digit()).collect();
+        let places: String = characters[place + 1..]
+            .iter()
+            .take_while(|character| character.is_ascii_digit())
+            .collect();
         place += 1 + places.len();
         precision = places.parse::<usize>().ok();
     }
     let kind = characters.get(place).copied();
     let body = match (value, kind, precision) {
         (Value::Float(float), _, Some(places)) => format!("{:.*}", places, float.abs()),
-        (Value::Whole(whole), Some('f'), Some(places)) => format!("{:.*}", places, (*whole as f64).abs()),
+        (Value::Whole(whole), Some('f'), Some(places)) => {
+            format!("{:.*}", places, (*whole as f64).abs())
+        }
         (Value::Whole(whole), _, _) => whole.unsigned_abs().to_string(),
         (Value::Float(float), _, None) => python_float(float.abs()),
         (Value::Text(text), _, _) => text.clone(),
@@ -262,7 +292,11 @@ fn padded(sign: &str, body: &str, width: usize, fill_character: char, align: cha
     let padding = |count: usize| fill_character.to_string().repeat(count);
     match align {
         '<' => format!("{sign}{body}{}", padding(room)),
-        '^' => format!("{}{sign}{body}{}", padding(room / HALVES), padding(room - room / HALVES)),
+        '^' => format!(
+            "{}{sign}{body}{}",
+            padding(room / HALVES),
+            padding(room - room / HALVES)
+        ),
         '=' => format!("{sign}{}{body}", padding(room)),
         _ => format!("{}{sign}{body}", padding(room)),
     }
@@ -278,35 +312,67 @@ mod tests {
     #[test]
     fn a_named_field_takes_its_value_or_its_repr() {
         let (name, value, pattern, note) = ("name", "value", "tune", "C#");
-        assert_eq!(named("no pattern called ({name})", &[(name, pattern.into())]), "no pattern called (tune)");
-        assert_eq!(named("expected a Note, got {value!r}", &[(value, note.into())]), "expected a Note, got 'C#'");
+        assert_eq!(
+            named("no pattern called ({name})", &[(name, pattern.into())]),
+            "no pattern called (tune)"
+        );
+        assert_eq!(
+            named("expected a Note, got {value!r}", &[(value, note.into())]),
+            "expected a Note, got 'C#'"
+        );
     }
 
     /// A spec pads, signs, zero-fills, rounds and aligns as str.format does, a width given by another field included.
     #[test]
     fn a_field_is_padded_signed_and_rounded_by_its_spec() {
         let (name, width, text, narrow) = ("name", "width", "ab", 5);
-        assert_eq!(named("{name:<{width}}|", &[(name, text.into()), (width, narrow.into())]), "ab   |");
+        assert_eq!(
+            named(
+                "{name:<{width}}|",
+                &[(name, text.into()), (width, narrow.into())]
+            ),
+            "ab   |"
+        );
         let (n, m, f, x) = ("n", "m", "f", "x");
         let (signed, zero_filled, rounded) = (3, 7, 2.25);
         assert_eq!(
             named(
                 "{n:+d} {m:02} {f:.1f} {x:>4}",
-                &[(n, signed.into()), (m, zero_filled.into()), (f, rounded.into()), (x, text.into())]
+                &[
+                    (n, signed.into()),
+                    (m, zero_filled.into()),
+                    (f, rounded.into()),
+                    (x, text.into())
+                ]
             ),
             "+3 07 2.2   ab"
         );
         let (v, w, rounded_away, padded) = ("v", "w", -0.005, -3);
-        assert_eq!(named("{v:.2f}|{w:>7}", &[(v, rounded_away.into()), (w, padded.into())]), "-0.01|     -3");
+        assert_eq!(
+            named(
+                "{v:.2f}|{w:>7}",
+                &[(v, rounded_away.into()), (w, padded.into())]
+            ),
+            "-0.01|     -3"
+        );
         let (title, heading, wide) = ("title", " Hi ", 10);
-        assert_eq!(named("{title:═^{width}}", &[(title, heading.into()), (width, wide.into())]), "═══ Hi ═══");
+        assert_eq!(
+            named(
+                "{title:═^{width}}",
+                &[(title, heading.into()), (width, wide.into())]
+            ),
+            "═══ Hi ═══"
+        );
     }
 
     /// Positional fields take their values in order, and doubled braces stand for themselves.
     #[test]
     fn positional_fields_fill_in_order_and_doubled_braces_stay() {
         let (first, second) = ("a", "b");
-        assert_eq!(fill("{} and {}, {{braces}}", &[], &[first.into(), second.into()]), "a and b, {braces}");
+        assert_eq!(
+            fill("{} and {}, {{braces}}", &[], &[first.into(), second.into()]),
+            "a and b, {braces}"
+        );
     }
 
     /// A float and a text are written as Python's str and repr write them.

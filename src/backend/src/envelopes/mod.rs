@@ -75,11 +75,19 @@ const CHIP_LEVELS: f64 = 15.0;
 const CHIP_FADE: f64 = 0.005;
 const SID_CLOCK: f64 = 985248.0;
 const SID_PERIODS: [f64; 16] = [
-    9.0, 32.0, 63.0, 95.0, 149.0, 220.0, 267.0, 313.0, 392.0, 977.0, 1954.0, 3126.0, 3907.0, 11720.0, 19532.0, 31251.0,
+    9.0, 32.0, 63.0, 95.0, 149.0, 220.0, 267.0, 313.0, 392.0, 977.0, 1954.0, 3126.0, 3907.0,
+    11720.0, 19532.0, 31251.0,
 ];
 const SID_TOP: f64 = 255.0;
 const SID_SUSTAIN_STEP: f64 = 17.0;
-const SID_DIVISIONS: [(f64, f64); 6] = [(93.0, 1.0), (54.0, 2.0), (26.0, 4.0), (14.0, 8.0), (6.0, 16.0), (0.0, 30.0)];
+const SID_DIVISIONS: [(f64, f64); 6] = [
+    (93.0, 1.0),
+    (54.0, 2.0),
+    (26.0, 4.0),
+    (14.0, 8.0),
+    (6.0, 16.0),
+    (0.0, 30.0),
+];
 
 /// What a note tells its envelope: its age and, once it has ended, its age then, in seconds.
 #[derive(Clone, Copy)]
@@ -173,7 +181,10 @@ impl EnvelopeMemory {
     /// A note that began at a time was released at another: kept when it is the last note, so that a gated vactrol
     /// knows how long its light was held.
     pub fn note_released(&mut self, began: f64, released: f64) {
-        if self.last_note.is_some_and(|(_, last_began)| last_began == began) {
+        if self
+            .last_note
+            .is_some_and(|(_, last_began)| last_began == began)
+        {
             self.released_at = Some(released);
         }
     }
@@ -256,14 +267,23 @@ pub const HELPERS: &[&str] = &[];
 pub const SLOW_RESPONSE: f64 = 0.67;
 /// The cells the Response passes through, from fast to lazy, each its place along the gauge, its rise and its fall in
 /// seconds: the fast, classic, slow and lazy cells of the vactrol's datasheets.
-const CELLS: [(f64, f64, f64); 4] = [(0.0, 0.0025, 0.035), (0.33, 0.005, 0.08), (SLOW_RESPONSE, 0.012, 0.25), (1.0, 0.02, 0.6)];
+const CELLS: [(f64, f64, f64); 4] = [
+    (0.0, 0.0025, 0.035),
+    (0.33, 0.005, 0.08),
+    (SLOW_RESPONSE, 0.012, 0.25),
+    (1.0, 0.02, 0.6),
+];
 
 /// A number the spec holds, or None where it holds none.
 fn spec_number(spec: &Value, key: &str) -> Option<f64> {
     spec.as_map()?
         .iter()
         .find(|(name, _)| name.as_str() == Some(key))
-        .and_then(|(_, value)| value.as_f64().or_else(|| value.as_i64().map(|whole| whole as f64)))
+        .and_then(|(_, value)| {
+            value
+                .as_f64()
+                .or_else(|| value.as_i64().map(|whole| whole as f64))
+        })
 }
 
 impl EnvelopePart {
@@ -274,7 +294,12 @@ impl EnvelopePart {
 
     /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock; the
     /// acid gate returns its accent's extra filter depth and its short decay.
-    pub fn start(&self, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) -> (EnvelopeState, f64, Option<f64>) {
+    pub fn start(
+        &self,
+        memory: &mut EnvelopeMemory,
+        velocity: f64,
+        seconds: f64,
+    ) -> (EnvelopeState, f64, Option<f64>) {
         let mut state = EnvelopeState::default();
         match self {
             EnvelopePart::Vactrol {
@@ -293,31 +318,38 @@ impl EnvelopePart {
                 if let Some((mut last, began)) = memory.last_note {
                     let age = (seconds - began).max(0.0);
                     // A gated note was held until its release, or until now if it is still held.
-                    let held = memory.released_at.map_or(age, |released| (released - began).clamp(0.0, age));
+                    let held = memory
+                        .released_at
+                        .map_or(age, |released| (released - began).clamp(0.0, age));
                     let note = NoteTime {
                         age,
                         released: gated.then_some(held),
                     };
-                    memory.left = vactrol::vactrol_level(&mut last, note, *gated, *width, *full) * full;
+                    memory.left =
+                        vactrol::vactrol_level(&mut last, note, *gated, *width, *full) * full;
                     memory.left_at = seconds;
                     // The last note lit the cell while held, or for its strike, and on through its fall.
                     let lit = if *gated { held } else { *width };
                     let active = age.min(lit + *fall);
-                    memory.history *= (-(began - memory.history_at).max(0.0) / RESTING_SECONDS).exp();
-                    memory.history += (1.0 - memory.history) * (1.0 - (-active / TIRING_SECONDS).exp());
+                    memory.history *=
+                        (-(began - memory.history_at).max(0.0) / RESTING_SECONDS).exp();
+                    memory.history +=
+                        (1.0 - memory.history) * (1.0 - (-active / TIRING_SECONDS).exp());
                     memory.history_at = began + active;
                 }
                 memory.history *= (-(seconds - memory.history_at).max(0.0) / RESTING_SECONDS).exp();
                 memory.history_at = seconds;
                 let since = (seconds - memory.left_at).max(0.0);
                 let hyperbola = (1.0 / FALL_TO - 1.0) / fall;
-                state.start_level = keep * vactrol::fallen_scaled(memory.left, since, hyperbola, *full);
+                state.start_level =
+                    keep * vactrol::fallen_scaled(memory.left, since, hyperbola, *full);
                 let (mut rise, mut fall, mut light) = (*rise, *fall, *light);
                 if unstable.0 > 0.0 || unstable.1 > 0.0 || unstable.2 > 0.0 {
                     let (first, second, third) = vactrol::hit_normals(memory.hits);
                     let warmth = vactrol::room_warmth(seconds);
                     fall *= (unstable.0 * first).exp() * (1.0 + drift * warmth);
-                    rise *= (unstable.1 * second).exp() * (1.0 + RISE_WARMTH_SHARE * drift * warmth);
+                    rise *=
+                        (unstable.1 * second).exp() * (1.0 + RISE_WARMTH_SHARE * drift * warmth);
                     light = (light * (unstable.2 * third).exp()).min(MOST_LIGHT_SPREAD);
                 }
                 memory.hits += 1;
@@ -345,7 +377,11 @@ impl EnvelopePart {
                     return (state, 0.0, None);
                 }
                 memory.charge = (memory.charge + CHARGE_STEP * sweep * resonance).min(1.0);
-                (state, ACCENT_DEEPER * accent + memory.charge * ENV_MOD_SHARE, Some(*accent_decay))
+                (
+                    state,
+                    ACCENT_DEEPER * accent + memory.charge * ENV_MOD_SHARE,
+                    Some(*accent_decay),
+                )
             }
             _ => (state, 0.0, None),
         }
@@ -363,16 +399,31 @@ impl EnvelopePart {
     fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
         match self {
             EnvelopePart::Adsr { .. } => self.adsr_level(state, note, short),
-            EnvelopePart::SidAdsr { held, release_step } => sid_adsr::sid_level(held, *release_step, state, note),
-            EnvelopePart::Vactrol { gated, width, full, .. } => vactrol::vactrol_level(state, note, *gated, *width, *full),
+            EnvelopePart::SidAdsr { held, release_step } => {
+                sid_adsr::sid_level(held, *release_step, state, note)
+            }
+            EnvelopePart::Vactrol {
+                gated, width, full, ..
+            } => vactrol::vactrol_level(state, note, *gated, *width, *full),
             EnvelopePart::AcidGate {
                 accent,
                 accent_decay,
                 amp_decay,
                 soft_attack,
                 ..
-            } => acid_gate::acid_level(state, note, *accent, *accent_decay, *amp_decay, *soft_attack),
-            EnvelopePart::ChipSteps { start_level, pace, up } => chip_steps::chip_level(state, note, *start_level, *pace, *up),
+            } => acid_gate::acid_level(
+                state,
+                note,
+                *accent,
+                *accent_decay,
+                *amp_decay,
+                *soft_attack,
+            ),
+            EnvelopePart::ChipSteps {
+                start_level,
+                pace,
+                up,
+            } => chip_steps::chip_level(state, note, *start_level, *pace, *up),
             EnvelopePart::Off => 0.0,
         }
     }
@@ -389,7 +440,17 @@ mod tests {
         let off = compiled(&spec, 0.0);
         let mut state = EnvelopeState::default();
         let (held, released) = (0.3, 0.5);
-        assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }, None), 0.0);
+        assert_eq!(
+            off.level(
+                &mut state,
+                NoteTime {
+                    age: held,
+                    released: None
+                },
+                None
+            ),
+            0.0
+        );
         assert_eq!(
             off.level(
                 &mut state,
@@ -429,21 +490,36 @@ mod tests {
                 (spec::SUSTAIN, HALF.into()),
                 (spec::RELEASE, 0.0.into()),
             ]),
-            spec(&[(spec::TYPE, spec::AR.into()), (spec::ATTACK, 0.0.into()), (spec::RELEASE, 0.0.into())]),
-            spec(&[(spec::TYPE, spec::ASR.into()), (spec::ATTACK, 0.0.into()), (spec::RELEASE, 0.0.into())]),
+            spec(&[
+                (spec::TYPE, spec::AR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
+            spec(&[
+                (spec::TYPE, spec::ASR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
             spec(&[
                 (spec::TYPE, spec::SID_ADSR.into()),
                 (spec::ATTACK, 0.0.into()),
                 (spec::DECAY, 0.0.into()),
                 (spec::RELEASE, 0.0.into()),
             ]),
-            spec(&[(spec::TYPE, spec::VACTROL.into()), (spec::RISE, 0.0.into()), (spec::FALL, 0.0.into())]),
+            spec(&[
+                (spec::TYPE, spec::VACTROL.into()),
+                (spec::RISE, 0.0.into()),
+                (spec::FALL, 0.0.into()),
+            ]),
             spec(&[
                 (spec::TYPE, spec::ACID_GATE.into()),
                 (spec::SOFT_ATTACK, 0.0.into()),
                 (spec::AMP_DECAY, 0.0.into()),
             ]),
-            spec(&[(spec::TYPE, spec::CHIP_STEPS.into()), (spec::START_LEVEL, CHIP_TOP_LEVEL.into())]),
+            spec(&[
+                (spec::TYPE, spec::CHIP_STEPS.into()),
+                (spec::START_LEVEL, CHIP_TOP_LEVEL.into()),
+            ]),
         ];
         // Every envelope type with a shape of its own is held here: a new type fails until its snappiest settings join.
         let held: Vec<&str> = snappiest
@@ -457,29 +533,57 @@ mod tests {
             })
             .collect();
         for entry in REGISTRY.iter().filter(|entry| entry.name != OFF) {
-            assert!(held.contains(&entry.name), "the envelope type {} has no snappiest settings here", entry.name);
+            assert!(
+                held.contains(&entry.name),
+                "the envelope type {} has no snappiest settings here",
+                entry.name
+            );
         }
         for each in snappiest {
             let part = compiled(&each, 0.0);
             let (full_velocity, struck_at) = (1.0, 0.0);
-            let (mut state, ..) = part.start(&mut EnvelopeMemory::default(), full_velocity, struck_at);
+            let (mut state, ..) =
+                part.start(&mut EnvelopeMemory::default(), full_velocity, struck_at);
             let mut last = 0.0;
             for sample in 0..(heard * rate) as usize {
                 let age = sample as f64 / rate;
-                let note = NoteTime { age, released: Some(released) };
+                let note = NoteTime {
+                    age,
+                    released: Some(released),
+                };
                 let level = part.level(&mut state, note, None);
-                assert!((level - last).abs() <= most_step, "{each:?} steps {} at {age}", (level - last).abs());
+                assert!(
+                    (level - last).abs() <= most_step,
+                    "{each:?} steps {} at {age}",
+                    (level - last).abs()
+                );
                 last = level;
             }
         }
         let adsr = compiled(
-            &spec(&[(spec::TYPE, spec::ASR.into()), (spec::ATTACK, 0.0.into()), (spec::RELEASE, 0.0.into())]),
+            &spec(&[
+                (spec::TYPE, spec::ASR.into()),
+                (spec::ATTACK, 0.0.into()),
+                (spec::RELEASE, 0.0.into()),
+            ]),
             0.0,
         );
         let mut state = EnvelopeState::default();
-        let at = |age: f64, state: &mut EnvelopeState| adsr.level(state, NoteTime { age, released: Some(released) }, None);
+        let at = |age: f64, state: &mut EnvelopeState| {
+            adsr.level(
+                state,
+                NoteTime {
+                    age,
+                    released: Some(released),
+                },
+                None,
+            )
+        };
         let (a_millisecond, three_milliseconds, near_top, near_silent) = (0.001, 0.003, 0.99, 0.01);
-        assert!(at(a_millisecond, &mut state) > near_top, "at its top within a millisecond");
+        assert!(
+            at(a_millisecond, &mut state) > near_top,
+            "at its top within a millisecond"
+        );
         assert!(
             at(released + three_milliseconds, &mut state) < near_silent,
             "silent within three milliseconds of its release"
@@ -487,7 +591,12 @@ mod tests {
     }
 
     fn spec(pairs: &[(&str, Value)]) -> Value {
-        Value::Map(pairs.iter().map(|(key, value)| (Value::from(*key), value.clone())).collect())
+        Value::Map(
+            pairs
+                .iter()
+                .map(|(key, value)| (Value::from(*key), value.clone()))
+                .collect(),
+        )
     }
 
     fn play(part: &EnvelopePart, released: Option<f64>, seconds: f64) -> (Vec<f64>, bool) {
@@ -542,7 +651,10 @@ mod tests {
         );
         let (heard_seconds, before_release) = (3.0, 499);
         let (levels, done) = play(&part, Some(HALF), heard_seconds);
-        assert!((levels[before_release] * SID_TOP - sustain_step as f64 * SID_SUSTAIN_STEP).abs() <= 1.0);
+        assert!(
+            (levels[before_release] * SID_TOP - sustain_step as f64 * SID_SUSTAIN_STEP).abs()
+                <= 1.0
+        );
         assert!(done);
     }
 
@@ -564,7 +676,16 @@ mod tests {
             );
             let mut memory = EnvelopeMemory::default();
             let (mut state, _, _) = part.start(&mut memory, 1.0, 0.0);
-            let level_at = |state: &mut EnvelopeState, age: f64| part.level(state, NoteTime { age, released: None }, None);
+            let level_at = |state: &mut EnvelopeState, age: f64| {
+                part.level(
+                    state,
+                    NoteTime {
+                        age,
+                        released: None,
+                    },
+                    None,
+                )
+            };
             let peak = level_at(&mut state, strike);
             (peak, level_at(&mut state, strike + fall) / peak)
         };
@@ -577,7 +698,10 @@ mod tests {
         }
         let (peak, _) = at_fall(short_strike);
         let near_full = 0.05;
-        assert!((peak - 1.0).abs() < near_full, "a full strike peaks near full: {peak}");
+        assert!(
+            (peak - 1.0).abs() < near_full,
+            "a full strike peaks near full: {peak}"
+        );
     }
 
     /// A cell played hard tires: after a run of held notes it rises more slowly than when rested, and a minute and more of
@@ -585,7 +709,11 @@ mod tests {
     #[test]
     fn a_vactrol_played_hard_rises_more_slowly_and_recovers_at_rest() {
         let part = compiled(
-            &spec(&[(spec::TYPE, spec::VACTROL.into()), (spec::DRIVE, spec::GATE.into()), (spec::MEMORY, 0.0.into())]),
+            &spec(&[
+                (spec::TYPE, spec::VACTROL.into()),
+                (spec::DRIVE, spec::GATE.into()),
+                (spec::MEMORY, 0.0.into()),
+            ]),
             0.0,
         );
         let mut memory = EnvelopeMemory::default();
@@ -600,10 +728,17 @@ mod tests {
             memory.note_released(began, began + held);
         }
         let (slower, as_fast) = (1.5, 1.05);
-        assert!(tired.rise > rested.rise * slower, "a tired cell rises more slowly");
+        assert!(
+            tired.rise > rested.rise * slower,
+            "a tired cell rises more slowly"
+        );
         let long_rest = 600.0;
-        let (recovered, _, _) = part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
-        assert!(recovered.rise < rested.rise * as_fast, "a rested cell rises as fast as before");
+        let (recovered, _, _) =
+            part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
+        assert!(
+            recovered.rise < rested.rise * as_fast,
+            "a rested cell rises as fast as before"
+        );
     }
 
     /// An AR rises over its attack and falls over its release at once, held or not, and ends; an ASR holds full while
@@ -630,7 +765,10 @@ mod tests {
             "an AR falls while held and ends"
         );
         let (asr_levels, _) = play(&shaped(spec::ASR), None, 1.0);
-        assert!(asr_levels[half_a_second] > full, "an ASR holds full while held, not at the sustain set");
+        assert!(
+            asr_levels[half_a_second] > full,
+            "an ASR holds full while held, not at the sustain set"
+        );
     }
 
     /// An acid gate's accented note swells above an unaccented one, and both decay over the amp decay.
@@ -638,7 +776,10 @@ mod tests {
     fn an_accented_acid_note_swells_above_an_unaccented_one() {
         let (accented_from, resonance) = (110.0, 0.5);
         let part = compiled(
-            &spec(&[(spec::TYPE, spec::ACID_GATE.into()), (spec::ACCENT_THRESHOLD, accented_from.into())]),
+            &spec(&[
+                (spec::TYPE, spec::ACID_GATE.into()),
+                (spec::ACCENT_THRESHOLD, accented_from.into()),
+            ]),
             resonance,
         );
         let peak_of = |velocity: f64| {
@@ -660,7 +801,12 @@ mod tests {
         };
         let (soft, accented) = (90.0, 120.0);
         let swells = 1.1;
-        assert!(peak_of(accented) > peak_of(soft) * swells, "{} against {}", peak_of(accented), peak_of(soft));
+        assert!(
+            peak_of(accented) > peak_of(soft) * swells,
+            "{} against {}",
+            peak_of(accented),
+            peak_of(soft)
+        );
     }
 
     /// Chip steps fall a sixteenth of the way at each tick of their pace, never between, and end at nothing.
@@ -677,9 +823,9 @@ mod tests {
         );
         let (levels, done) = play(&part, None, heard_seconds);
         assert!(
-            levels
-                .iter()
-                .all(|level| ((level * CHIP_LEVELS).round() - level * CHIP_LEVELS).abs() < tolerance),
+            levels.iter().all(
+                |level| ((level * CHIP_LEVELS).round() - level * CHIP_LEVELS).abs() < tolerance
+            ),
             "steps only"
         );
         // Its first level is eased in over the shortest attack, so the millisecond after the start holds it.

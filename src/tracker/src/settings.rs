@@ -10,7 +10,11 @@ use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
-    setlist.get_written(name).and_then(Data::as_str).unwrap_or("").to_string()
+    setlist
+        .get_written(name)
+        .and_then(Data::as_str)
+        .unwrap_or("")
+        .to_string()
 }
 
 pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
@@ -21,21 +25,36 @@ pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
 }
 
 pub fn whole_of(setlist: &Setlist, name: &str, default: i64) -> i64 {
-    setlist.get_written(name).and_then(Data::as_whole).map_or(default, |whole| whole as i64)
+    setlist
+        .get_written(name)
+        .and_then(Data::as_whole)
+        .map_or(default, |whole| whole as i64)
 }
 
 pub fn choice_of(setlist: &Setlist, name: &str, default: &str) -> String {
-    setlist.get_written(name).and_then(Data::as_str).unwrap_or(default).to_string()
+    setlist
+        .get_written(name)
+        .and_then(Data::as_str)
+        .unwrap_or(default)
+        .to_string()
 }
 
 pub fn octave_labels(setlist: &Setlist) -> String {
-    choice_of(setlist, SetlistSetting::OCTAVE_LABELS, defaults::DEFAULT_OCTAVE_LABELS)
+    choice_of(
+        setlist,
+        SetlistSetting::OCTAVE_LABELS,
+        defaults::DEFAULT_OCTAVE_LABELS,
+    )
 }
 
 /// An octave as the set's octave labels show it: two lower with Live's.
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     let labels = octave_labels(setlist);
-    octave - OCTAVE_LABEL_OFFSETS.iter().find(|(name, _)| *name == labels).map_or(0, |(_, offset)| *offset)
+    octave
+        - OCTAVE_LABEL_OFFSETS
+            .iter()
+            .find(|(name, _)| *name == labels)
+            .map_or(0, |(_, offset)| *offset)
 }
 
 /// The modes the visualizer key leaves out, in the modes' order.
@@ -65,7 +84,11 @@ pub fn mode_name(name: &str) -> String {
 
 /// A name of a fixed list's words, by its value.
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
-    names.iter().find(|(found, _)| *found == value).map_or(value, |(_, name)| name).to_string()
+    names
+        .iter()
+        .find(|(found, _)| *found == value)
+        .map_or(value, |(_, name)| name)
+        .to_string()
 }
 
 /// An exact number as text: a whole number as one, and otherwise as a decimal, as a tempo is shown.
@@ -86,7 +109,9 @@ pub fn sorted_names(names: &[String]) -> Vec<String> {
 
 /// A song's own setting, or None where the file leaves it out.
 pub fn song_text(song: &llamatron_model::objects::song::Song, name: &str) -> Option<String> {
-    song.get_written(name).and_then(Data::as_str).map(str::to_string)
+    song.get_written(name)
+        .and_then(Data::as_str)
+        .map(str::to_string)
 }
 
 /// The first note of the drums' octave, the set's Default drum octave's lowest note, which a built-in drum kit is tuned

@@ -44,7 +44,12 @@ const WAIT_STEP: Duration = Duration::from_millis(10);
 /// FluidSynth's library, which the sender loads to play FluidSynth itself, by its names and where it is looked for, and
 /// how loud FluidSynth plays.
 const LIBRARY_VARIABLE: &str = "LLAMATRON_FLUIDSYNTH_LIBRARY";
-const LIBRARY_NAMES: [&str; 4] = ["libfluidsynth.dylib", "libfluidsynth.3.dylib", "libfluidsynth.so.3", "libfluidsynth.so"];
+const LIBRARY_NAMES: [&str; 4] = [
+    "libfluidsynth.dylib",
+    "libfluidsynth.3.dylib",
+    "libfluidsynth.so.3",
+    "libfluidsynth.so",
+];
 const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
     "/opt/homebrew/lib",
     "/usr/local/lib",
@@ -139,7 +144,12 @@ impl SynthLoad {
     /// Keep a load report's figures.
     fn take(&self, report: &Value) {
         let Some(pairs) = report.as_map() else { return };
-        let field = |name: &str| pairs.iter().find(|(key, _)| key.as_str() == Some(name)).map(|(_, value)| value);
+        let field = |name: &str| {
+            pairs
+                .iter()
+                .find(|(key, _)| key.as_str() == Some(name))
+                .map(|(_, value)| value)
+        };
         if let Some(busy) = field(BUSY).and_then(Value::as_f64) {
             self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
         }
@@ -151,9 +161,12 @@ impl SynthLoad {
 
     /// The share of the time the callback was busy and the dropouts so far, or None before the first report.
     pub fn latest(&self) -> Option<(f64, u64)> {
-        self.reported
-            .load(Ordering::Relaxed)
-            .then(|| (f64::from_bits(self.busy_bits.load(Ordering::Relaxed)), self.dropouts.load(Ordering::Relaxed)))
+        self.reported.load(Ordering::Relaxed).then(|| {
+            (
+                f64::from_bits(self.busy_bits.load(Ordering::Relaxed)),
+                self.dropouts.load(Ordering::Relaxed),
+            )
+        })
     }
 }
 
@@ -182,7 +195,9 @@ impl BackendSender {
             .spawn(move || {
                 let mut inbox = inbox;
                 // A panic in the sender ends its thread here, never the tracker: the tracker learns it from the closed flag.
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| llamatron_backend::daemon::sending::serve(output, &mut inbox)));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    llamatron_backend::daemon::sending::serve(output, &mut inbox)
+                }));
                 ended.store(true, Ordering::SeqCst);
             })
             .map_err(|problem| problem.to_string())?;
@@ -197,7 +212,11 @@ impl BackendSender {
         let mut sender = BackendSender {
             to_sender: Some(to_sender),
             closed,
-            places: ports.iter().enumerate().map(|(place, port)| (port.name.clone(), place as u8)).collect(),
+            places: ports
+                .iter()
+                .enumerate()
+                .map(|(place, port)| (port.name.clone(), place as u8))
+                .collect(),
             tags: HashMap::new(),
             sounds: HashMap::new(),
             started: Instant::now(),
@@ -213,7 +232,11 @@ impl BackendSender {
         std::thread::spawn(move || {
             while let Ok(message) = answered.recv() {
                 let items = message.as_array();
-                if items.and_then(|items| items.first()).and_then(Value::as_str) == Some(llamatron_backend::protocol::LOAD) {
+                if items
+                    .and_then(|items| items.first())
+                    .and_then(Value::as_str)
+                    == Some(llamatron_backend::protocol::LOAD)
+                {
                     if let Some(report) = items.and_then(|items| items.get(1)) {
                         load.take(report);
                     }
@@ -240,10 +263,16 @@ impl BackendSender {
     pub fn set_sounds(&mut self, sounds: &[((String, i64), Data)]) {
         let mut changed = Vec::new();
         for ((port, channel), spec) in sounds {
-            let Some(place) = self.places.get(port) else { continue };
+            let Some(place) = self.places.get(port) else {
+                continue;
+            };
             if self.sounds.get(&(port.clone(), *channel)) != Some(spec) {
                 self.sounds.insert((port.clone(), *channel), spec.clone());
-                changed.push(Value::Array(vec![(*place as i64).into(), (*channel).into(), crate::msgpack::value_of(spec)]));
+                changed.push(Value::Array(vec![
+                    (*place as i64).into(),
+                    (*channel).into(),
+                    crate::msgpack::value_of(spec),
+                ]));
             }
         }
         if !changed.is_empty() {
@@ -255,7 +284,11 @@ impl BackendSender {
     pub fn silence(&mut self, channels: &[(String, i64)]) {
         let places = channels
             .iter()
-            .filter_map(|(port, channel)| self.places.get(port).map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()])))
+            .filter_map(|(port, channel)| {
+                self.places
+                    .get(port)
+                    .map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()]))
+            })
             .collect();
         self.send(Value::Array(vec![SILENCE.into(), Value::Array(places)]));
     }
@@ -280,9 +313,17 @@ impl BackendSender {
     fn opening(ports: &[OpenedPort]) -> Value {
         let listed = ports
             .iter()
-            .map(|port| Value::Array(vec![port.name.as_str().into(), port.kind.into(), port.group.into()]))
+            .map(|port| {
+                Value::Array(vec![
+                    port.name.as_str().into(),
+                    port.kind.into(),
+                    port.group.into(),
+                ])
+            })
             .collect();
-        let fluid = match fluidsynth_library().filter(|_| ports.iter().any(|port| port.kind == FLUIDSYNTH)) {
+        let fluid = match fluidsynth_library()
+            .filter(|_| ports.iter().any(|port| port.kind == FLUIDSYNTH))
+        {
             Some(library) => Value::Array(vec![
                 library.display().to_string().into(),
                 crate::wav::soundfont_path().display().to_string().into(),
@@ -294,7 +335,10 @@ impl BackendSender {
             (words::PORTS.into(), Value::Array(listed)),
             (words::RECORDING.into(), false.into()),
             (words::DRIVER.into(), TIMESTAMPED.into()),
-            (file_format::InstrumentSetting::DEVICE.into(), audio_device()),
+            (
+                file_format::InstrumentSetting::DEVICE.into(),
+                audio_device(),
+            ),
             (words::FLUID.into(), fluid),
         ])
     }
@@ -319,18 +363,30 @@ impl Sender for BackendSender {
     fn add(&mut self, events: Vec<Playing>) {
         let mut records = vec![RECORDS_VERSION];
         for event in &events {
-            let Some(place) = self.places.get(&event.port).copied() else { continue };
+            let Some(place) = self.places.get(&event.port).copied() else {
+                continue;
+            };
             let tag = self.tag_number(&event.tag);
             records.extend(event.seconds.to_le_bytes());
             records.extend(tag.to_le_bytes());
-            records.extend([place, event.channel as u8, event.kind as u8, event.number as u8, event.value as u8]);
+            records.extend([
+                place,
+                event.channel as u8,
+                event.kind as u8,
+                event.number as u8,
+                event.value as u8,
+            ]);
         }
         self.send(Value::Array(vec![ADD.into(), Value::Binary(records)]));
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         let number = self.tag_number(tag);
-        self.send(Value::Array(vec![FORGET.into(), number.into(), after.into()]));
+        self.send(Value::Array(vec![
+            FORGET.into(),
+            number.into(),
+            after.into(),
+        ]));
     }
 
     fn stop_tag(&mut self, tag: &ClipTag) {

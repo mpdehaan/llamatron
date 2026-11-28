@@ -12,7 +12,9 @@ use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
 use crate::schema::checking::plain_data;
 use crate::schema::checking::InvalidValue;
-use crate::schema::generated::file_format::{PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW};
+use crate::schema::generated::file_format::{
+    PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
+};
 use crate::schema::generated::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::generated::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
 use crate::schema::generated::settings::{Plain, PATTERN};
@@ -31,7 +33,10 @@ pub struct Pattern {
 }
 
 fn kind_of(row: &str) -> RowKind {
-    ROWS.iter().find(|(name, _)| *name == row).map(|(_, kind)| *kind).unwrap_or(RowKind::Plain)
+    ROWS.iter()
+        .find(|(name, _)| *name == row)
+        .map(|(_, kind)| *kind)
+        .unwrap_or(RowKind::Plain)
 }
 
 /// The number a message gives the first step.
@@ -44,13 +49,20 @@ const ROUNDING: f64 = 0.5;
 
 /// Whether a value is what Python takes as true.
 fn truthy(value: &Data) -> bool {
-    !matches!(value, Data::Null | Data::Bool(false)) && *value != Data::Whole(0) && *value != Data::Float(0.0) && *value != Data::text("")
+    !matches!(value, Data::Null | Data::Bool(false))
+        && *value != Data::Whole(0)
+        && *value != Data::Float(0.0)
+        && *value != Data::text("")
 }
 
 /// A step's chosen set as a pattern keeps it: the chosen in the choices' order, or nothing where none is chosen.
 fn in_order(chosen: &Data, choices: &[Plain]) -> Data {
     let items = chosen.as_list().unwrap_or(&[]);
-    let ordered: Vec<Data> = choices.iter().map(plain_data).filter(|choice| items.contains(choice)).collect();
+    let ordered: Vec<Data> = choices
+        .iter()
+        .map(plain_data)
+        .filter(|choice| items.contains(choice))
+        .collect();
     if ordered.is_empty() {
         return Data::Null;
     }
@@ -62,7 +74,13 @@ fn read_row(row: &str, values: &[Data]) -> Vec<Data> {
     match kind_of(row) {
         RowKind::ChosenSet(choices) => values
             .iter()
-            .map(|value| if value.is_null() { Data::Null } else { in_order(value, choices) })
+            .map(|value| {
+                if value.is_null() {
+                    Data::Null
+                } else {
+                    in_order(value, choices)
+                }
+            })
             .collect(),
         _ => values.to_vec(),
     }
@@ -71,7 +89,10 @@ fn read_row(row: &str, values: &[Data]) -> Vec<Data> {
 /// What a step holds on a row when nothing is set, as the row's description says: off on an on or off row, 0 on a row
 /// whose blank is 0, and nothing otherwise.
 fn blank(row: &str) -> Data {
-    match ROW_DESCRIPTIONS.iter().find(|description| description.name == row) {
+    match ROW_DESCRIPTIONS
+        .iter()
+        .find(|description| description.name == row)
+    {
         Some(description) => plain_data(&description.blank),
         None if matches!(kind_of(row), RowKind::Toggle) => Data::Bool(false),
         None => Data::Null,
@@ -81,13 +102,18 @@ fn blank(row: &str) -> Data {
 /// Whether a row has any step that isn't its blank, which is what makes it worth writing.
 fn holds_something(row: &str, values: &[Data]) -> bool {
     let blank = blank(row);
-    values.iter().any(|value| !value.is_null() && *value != blank)
+    values
+        .iter()
+        .any(|value| !value.is_null() && *value != blank)
 }
 
 /// A row as a file writes it: an on or off row as true and false.
 fn written_row(row: &str, values: &[Data]) -> Vec<Data> {
     match kind_of(row) {
-        RowKind::Toggle => values.iter().map(|value| Data::Bool(truthy(value))).collect(),
+        RowKind::Toggle => values
+            .iter()
+            .map(|value| Data::Bool(truthy(value)))
+            .collect(),
         _ => values.to_vec(),
     }
 }
@@ -96,7 +122,9 @@ impl Pattern {
     /// A pattern from a file's data, its steps checked and its settings, and each row a list of a value a step.
     pub fn from_data(data: &Data) -> Result<Pattern, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string()));
+            return Err(InvalidValue::new(
+                errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string(),
+            ));
         }
         let data = passed_over(data, &|name| {
             name == PatternSetting::STEPS || in_table(PATTERN, name) || PATTERN_ROWS.contains(&name)
@@ -106,10 +134,16 @@ impl Pattern {
             .and_then(Data::as_whole)
             .filter(|steps| *steps >= MIN_STEPS as i128);
         let Some(steps) = steps else {
-            let found = data.get(PatternSetting::STEPS).cloned().unwrap_or(Data::Null);
+            let found = data
+                .get(PatternSetting::STEPS)
+                .cloned()
+                .unwrap_or(Data::Null);
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
-                &[(spec::LOWEST, MIN_STEPS.into()), (file_format::StatementPart::VALUE, (&found).into())],
+                &[
+                    (spec::LOWEST, MIN_STEPS.into()),
+                    (file_format::StatementPart::VALUE, (&found).into()),
+                ],
             )));
         };
         let settings = Holder::read(PATTERN, &data, None, &[])?;
@@ -137,18 +171,27 @@ impl Pattern {
             };
             rows.push(values);
         }
-        let pattern = Pattern { steps, settings, rows };
+        let pattern = Pattern {
+            steps,
+            settings,
+            rows,
+        };
         pattern.checked_ties()?;
         Ok(pattern)
     }
 
     /// Refuse a tie on a step that has a note or grabs one, since a tied step plays nothing of its own.
     fn checked_ties(&self) -> Result<(), InvalidValue> {
-        let Some(ties) = self.row(Row::TIE) else { return Ok(()) };
+        let Some(ties) = self.row(Row::TIE) else {
+            return Ok(());
+        };
         for (step, tie) in ties.iter().enumerate() {
             if truthy(tie) && self.has_sound(step) {
                 let shown = step as i64 + FIRST_STEP_NUMBER;
-                return Err(InvalidValue::new(named(errors::ERR_TIE_ON_A_NOTE, &[(fill::STEP, shown.into())])));
+                return Err(InvalidValue::new(named(
+                    errors::ERR_TIE_ON_A_NOTE,
+                    &[(fill::STEP, shown.into())],
+                )));
             }
         }
         Ok(())
@@ -169,19 +212,32 @@ impl Pattern {
     /// A row's values, or None for a row the pattern doesn't have.
     /// Whether a step plays something: a degree, or a grab.
     pub fn has_sound(&self, step: usize) -> bool {
-        let at = |row: &str| self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null());
-        at(file_format::Row::DEGREE).is_some() || matches!(at(file_format::Row::GRAB), Some(Data::Bool(true)))
+        let at = |row: &str| {
+            self.row(row)
+                .and_then(|values| values.get(step))
+                .filter(|value| !value.is_null())
+        };
+        at(file_format::Row::DEGREE).is_some()
+            || matches!(at(file_format::Row::GRAB), Some(Data::Bool(true)))
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
     pub fn holds_anything(&self, step: usize) -> bool {
-        let at = |row: &str| self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null());
-        self.has_sound(step) || matches!(at(file_format::Row::TIE), Some(Data::Bool(true))) || CC_ROWS.iter().any(|row| at(row).is_some())
+        let at = |row: &str| {
+            self.row(row)
+                .and_then(|values| values.get(step))
+                .filter(|value| !value.is_null())
+        };
+        self.has_sound(step)
+            || matches!(at(file_format::Row::TIE), Some(Data::Bool(true)))
+            || CC_ROWS.iter().any(|row| at(row).is_some())
     }
 
     /// How many steps from a place onward hold anything, which shortening the pattern there would lose.
     pub fn steps_with_anything_from(&self, start: usize) -> usize {
-        (start..self.get_steps().max(0) as usize).filter(|step| self.holds_anything(*step)).count()
+        (start..self.get_steps().max(0) as usize)
+            .filter(|step| self.holds_anything(*step))
+            .count()
     }
 
     /// Whether any step plays something.
@@ -199,7 +255,10 @@ impl Pattern {
         let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::Whole(self.steps))];
         pairs.extend(self.settings.written());
         for (row, values) in PATTERN_ROWS.iter().zip(&self.rows) {
-            if let Some(values) = values.as_ref().filter(|values| holds_something(row, values)) {
+            if let Some(values) = values
+                .as_ref()
+                .filter(|values| holds_something(row, values))
+            {
                 pairs.push((Data::text(row), Data::List(written_row(row, values))));
             }
         }
@@ -311,7 +370,10 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (step as i64).into()),
-                    (file_format::PatternSetting::STEPS, (self.steps as i64).into()),
+                    (
+                        file_format::PatternSetting::STEPS,
+                        (self.steps as i64).into(),
+                    ),
                 ],
             )));
         }
@@ -319,7 +381,12 @@ impl Pattern {
     }
 
     /// Set one step's value on a row, where None makes the step blank there.
-    pub fn set_value(&mut self, row: &str, step: usize, value: Option<Data>) -> Result<(), InvalidValue> {
+    pub fn set_value(
+        &mut self,
+        row: &str,
+        step: usize,
+        value: Option<Data>,
+    ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         let kept = match value {
             None => blank(row),
@@ -358,7 +425,10 @@ impl Pattern {
         if steps < MIN_STEPS as i128 {
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
-                &[(spec::LOWEST, MIN_STEPS.into()), (file_format::StatementPart::VALUE, (steps as i64).into())],
+                &[
+                    (spec::LOWEST, MIN_STEPS.into()),
+                    (file_format::StatementPart::VALUE, (steps as i64).into()),
+                ],
             )));
         }
         for (row, values) in PATTERN_ROWS.iter().zip(self.rows.iter_mut()) {
@@ -377,7 +447,10 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (step as i64).into()),
-                    (file_format::PatternSetting::STEPS, (self.steps as i64).into()),
+                    (
+                        file_format::PatternSetting::STEPS,
+                        (self.steps as i64).into(),
+                    ),
                 ],
             )));
         }
@@ -398,7 +471,10 @@ impl Pattern {
                 errors::ERR_BAD_STEPS,
                 &[
                     (spec::LOWEST, MIN_STEPS.into()),
-                    (file_format::StatementPart::VALUE, ((self.steps - 1) as i64).into()),
+                    (
+                        file_format::StatementPart::VALUE,
+                        ((self.steps - 1) as i64).into(),
+                    ),
                 ],
             )));
         }
@@ -422,7 +498,8 @@ impl Pattern {
                 self.rows[place] = None;
             }
         }
-        self.settings.put(PatternSetting::DRUM, drum.then_some(Data::Bool(true)));
+        self.settings
+            .put(PatternSetting::DRUM, drum.then_some(Data::Bool(true)));
         if drum {
             self.settings.put(PatternSetting::SCALE_LENGTH, None);
         }
@@ -444,14 +521,20 @@ impl Pattern {
     /// Make the pattern of its own steps in a new order, a step coming more than once where it is given more than once: the
     /// pattern is then as long as the order. The first step never starts the pattern over, since it would never get past it.
     pub fn take_steps(&mut self, order: &[usize]) -> Result<(), InvalidValue> {
-        if order.is_empty() || order.len() > MAX_STEPS as usize || order.iter().any(|step| *step as i128 >= self.steps) {
+        if order.is_empty()
+            || order.len() > MAX_STEPS as usize
+            || order.iter().any(|step| *step as i128 >= self.steps)
+        {
             return Err(InvalidValue::new(named(
                 errors::ERR_PATTERN_NOT_AN_ORDER,
                 &[(words::ORDER, format!("{order:?}").as_str().into())],
             )));
         }
         for values in self.rows.iter_mut().flatten() {
-            *values = order.iter().map(|step| own_step_value(&values[*step])).collect();
+            *values = order
+                .iter()
+                .map(|step| own_step_value(&values[*step]))
+                .collect();
         }
         self.steps = order.len() as i128;
         for row in RESTART_ROWS {
@@ -476,15 +559,21 @@ impl Pattern {
     /// round; the other is not changed.
     pub fn interleave(&mut self, other: &Pattern) -> Result<(), InvalidValue> {
         if self.steps * INTERLEAVED > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
+            return Err(InvalidValue::new(
+                errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string(),
+            ));
         }
         let steps = self.steps as usize;
         for (place, row) in PATTERN_ROWS.iter().enumerate() {
             if self.rows[place].is_none() && other.rows[place].is_none() {
                 continue;
             }
-            let own = self.rows[place].clone().unwrap_or_else(|| vec![blank(row); steps]);
-            let others = other.rows[place].clone().unwrap_or_else(|| vec![blank(row); other.steps as usize]);
+            let own = self.rows[place]
+                .clone()
+                .unwrap_or_else(|| vec![blank(row); steps]);
+            let others = other.rows[place]
+                .clone()
+                .unwrap_or_else(|| vec![blank(row); other.steps as usize]);
             let mut woven = Vec::with_capacity(steps * INTERLEAVED as usize);
             for (step, value) in own.iter().enumerate() {
                 woven.push(value.clone());
@@ -505,20 +594,29 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (words::STEP, (at as i64).into()),
-                    (file_format::PatternSetting::STEPS, (self.steps as i64).into()),
+                    (
+                        file_format::PatternSetting::STEPS,
+                        (self.steps as i64).into(),
+                    ),
                 ],
             )));
         }
         if self.steps + other.steps > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
-            return Err(InvalidValue::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
+            return Err(InvalidValue::new(
+                errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string(),
+            ));
         }
         let steps = self.steps as usize;
         for (place, row) in PATTERN_ROWS.iter().enumerate() {
             if self.rows[place].is_none() && other.rows[place].is_none() {
                 continue;
             }
-            let own = self.rows[place].clone().unwrap_or_else(|| vec![blank(row); steps]);
-            let others = other.rows[place].clone().unwrap_or_else(|| vec![blank(row); other.steps as usize]);
+            let own = self.rows[place]
+                .clone()
+                .unwrap_or_else(|| vec![blank(row); steps]);
+            let others = other.rows[place]
+                .clone()
+                .unwrap_or_else(|| vec![blank(row); other.steps as usize]);
             let mut spliced = own[..at].to_vec();
             spliced.extend(others.iter().map(own_step_value));
             spliced.extend(own[at..].iter().cloned());
@@ -531,12 +629,19 @@ impl Pattern {
     /// Fill the blank steps between two values of each of some rows from a straight line between the two; with notes_only,
     /// a step that plays nothing is left blank, though it still counts along the line.
     pub fn smooth_rows(&mut self, rows: &[&str], notes_only: bool) {
-        let sounding: Vec<bool> = (0..self.steps as usize).map(|step| self.has_sound(step)).collect();
+        let sounding: Vec<bool> = (0..self.steps as usize)
+            .map(|step| self.has_sound(step))
+            .collect();
         for row in rows {
             let Some(Some(values)) = Self::place_of(row).map(|place| &mut self.rows[place]) else {
                 continue;
             };
-            let given: Vec<usize> = values.iter().enumerate().filter(|(_, value)| !value.is_null()).map(|(step, _)| step).collect();
+            let given: Vec<usize> = values
+                .iter()
+                .enumerate()
+                .filter(|(_, value)| !value.is_null())
+                .map(|(step, _)| step)
+                .collect();
             for pair in given.windows(PAIR) {
                 let (start, end) = (pair[0], pair[1]);
                 let (from, to) = (number(&values[start]), number(&values[end]));
@@ -563,7 +668,11 @@ impl Pattern {
 
     /// Blank everything a step holds but which notes it plays: its degree, octave, sharp or flat and chord stay.
     pub fn clear_all_but_pitch(&mut self) {
-        let rows: Vec<&str> = PATTERN_ROWS.iter().copied().filter(|row| !PITCH_ROWS.contains(row)).collect();
+        let rows: Vec<&str> = PATTERN_ROWS
+            .iter()
+            .copied()
+            .filter(|row| !PITCH_ROWS.contains(row))
+            .collect();
         self.clear_rows(&rows);
     }
 
@@ -611,7 +720,9 @@ impl Pattern {
     /// Turn the pattern so many steps to the left, or to the right when negative.
     pub fn roll(&mut self, steps: i64) -> Result<(), InvalidValue> {
         let count = self.steps as i64;
-        let order: Vec<usize> = (0..count).map(|step| (step + steps).rem_euclid(count) as usize).collect();
+        let order: Vec<usize> = (0..count)
+            .map(|step| (step + steps).rem_euclid(count) as usize)
+            .collect();
         self.take_steps(&order)
     }
 
@@ -675,8 +786,10 @@ impl Pattern {
 
     /// Put it in a group, by the group's name, or in none.
     pub fn set_group(&mut self, group: Option<&str>) {
-        self.settings
-            .put(PatternSetting::GROUP, group.filter(|group| !group.is_empty()).map(Data::text));
+        self.settings.put(
+            PatternSetting::GROUP,
+            group.filter(|group| !group.is_empty()).map(Data::text),
+        );
     }
 
     /// Set the order its steps play in, forward left out of the file as the default.
@@ -700,10 +813,17 @@ fn number(value: &Data) -> f64 {
 impl Pattern {
     /// Give a step a statement of a kind about the draws, written across the kind's five rows, or None to take the step's
     /// away; the first step never starts the pattern over.
-    pub fn set_statement(&mut self, kind: &str, step: usize, statement: Option<&Data>) -> Result<(), InvalidValue> {
+    pub fn set_statement(
+        &mut self,
+        kind: &str,
+        step: usize,
+        statement: Option<&Data>,
+    ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         if statement.is_some() && kind == file_format::LfoSetting::RESTART && step == 0 {
-            return Err(InvalidValue::new(errors::ERR_RESTART_ON_FIRST_STEP.to_string()));
+            return Err(InvalidValue::new(
+                errors::ERR_RESTART_ON_FIRST_STEP.to_string(),
+            ));
         }
         let rows = crate::schema::generated::file_format::STATEMENT_ROWS
             .iter()

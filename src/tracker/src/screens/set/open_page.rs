@@ -52,7 +52,10 @@ impl OpenPage {
             _ if Path::new(EXAMPLES_FOLDER).is_dir() => PathBuf::from(EXAMPLES_FOLDER),
             _ => PathBuf::from(HERE),
         };
-        ListPage::new(OpenPage { folder, midi: false })
+        ListPage::new(OpenPage {
+            folder,
+            midi: false,
+        })
     }
 
     /// The MIDI import's picker, in the folder it was last in this session, or the home folder, since a MIDI file may be
@@ -85,22 +88,36 @@ impl OpenPage {
 
     /// Read a MIDI file and ask how to import it, or say in a dialog why it cannot be read.
     fn offer_import(app: &mut App, path: &Path) {
-        let file = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
+        let file = path
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_default();
         let read = std::fs::read(path)
             .map_err(|problem| problem.to_string())
-            .and_then(|bytes| llamatron_importers::import::MidiImport::new(&bytes).map_err(|problem| problem.0));
+            .and_then(|bytes| {
+                llamatron_importers::import::MidiImport::new(&bytes).map_err(|problem| problem.0)
+            });
         match read {
             Ok(import) => {
-                let song = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
+                let song = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().to_string())
+                    .unwrap_or_default();
                 let dialog = crate::screens::import_dialog::ImportDialog::new(app, import, &song);
                 app.show_page(Box::new(dialog));
             }
             Err(problem) => {
                 let said = named(
                     llamatron_strings::errors::ERR_CANT_READ_MIDI,
-                    &[(fill::FILE, file.as_str().into()), (fill::PROBLEM, problem.as_str().into())],
+                    &[
+                        (fill::FILE, file.as_str().into()),
+                        (fill::PROBLEM, problem.as_str().into()),
+                    ],
                 );
-                let told = crate::screens::dialogs::MessageDialog::new(llamatron_strings::errors::ERR_CANT_IMPORT_TITLE, vec![said]);
+                let told = crate::screens::dialogs::MessageDialog::new(
+                    llamatron_strings::errors::ERR_CANT_IMPORT_TITLE,
+                    vec![said],
+                );
                 app.show_page(Box::new(told));
             }
         }
@@ -125,7 +142,10 @@ impl OpenPage {
 
     /// The whole path of the folder, which the page shows over its rows.
     fn shown_path(&self) -> String {
-        std::path::absolute(&self.folder).map_or_else(|_| self.folder.display().to_string(), |path| path.display().to_string())
+        std::path::absolute(&self.folder).map_or_else(
+            |_| self.folder.display().to_string(),
+            |path| path.display().to_string(),
+        )
     }
 
     /// Open a set file in place of the set open now, and say so; a file that cannot be opened is told in a dialog, saying
@@ -141,7 +161,10 @@ impl OpenPage {
                 offer_corrected(app, opened);
             }
             Err(error) => {
-                let told = crate::screens::dialogs::MessageDialog::new(llamatron_strings::errors::ERR_CANT_OPEN_TITLE, vec![error]);
+                let told = crate::screens::dialogs::MessageDialog::new(
+                    llamatron_strings::errors::ERR_CANT_OPEN_TITLE,
+                    vec![error],
+                );
                 app.show_page(Box::new(told));
             }
         }
@@ -153,19 +176,31 @@ const MOST_CORRECTIONS_SHOWN: usize = 5;
 
 /// Open a set in place of the set open now, and say so, or say what converting its older file changed.
 pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
-    let path = document.get_path().map(|path| path.display().to_string()).unwrap_or_default();
+    let path = document
+        .get_path()
+        .map(|path| path.display().to_string())
+        .unwrap_or_default();
     app.document = document;
-    app.say(&note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])));
+    app.say(
+        &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
+    );
     crate::silent_instruments::warn_of_silent_instruments(app);
 }
 
 /// Ask whether to open a set whose file's values had to be corrected, listing the corrections, and open it on YES; on NO
 /// nothing opens.
 pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
-    let crate::document::OpenedSet { document, corrections, note } = opened;
+    let crate::document::OpenedSet {
+        document,
+        corrections,
+        note,
+    } = opened;
     let file = document.get_file_name().unwrap_or_default();
     let shown = corrections.len().min(MOST_CORRECTIONS_SHOWN);
-    let mut lines = vec![named(messages::MSG_CORRECTIONS_INTRO, &[(fill::FILE, file.as_str().into())])];
+    let mut lines = vec![named(
+        messages::MSG_CORRECTIONS_INTRO,
+        &[(fill::FILE, file.as_str().into())],
+    )];
     lines.extend(corrections[..shown].iter().map(Correction::described));
     if corrections.len() > shown {
         lines.push(named(
@@ -175,7 +210,13 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
     }
     lines.push(messages::MSG_CORRECTIONS_WARNING.to_string());
     let offered = std::cell::RefCell::new(Some((document, note)));
-    let dialog = crate::screens::dialogs::ConfirmDialog::new(messages::MSG_CORRECTIONS_TITLE, lines, false, false).then(Box::new(
+    let dialog = crate::screens::dialogs::ConfirmDialog::new(
+        messages::MSG_CORRECTIONS_TITLE,
+        lines,
+        false,
+        false,
+    )
+    .then(Box::new(
         move |app: &mut App, _: &crate::screens::dialogs::Answer| {
             if let Some((document, note)) = offered.borrow_mut().take() {
                 take_up(app, document, note);
@@ -198,7 +239,10 @@ impl Listing for OpenPage {
         if self.midi {
             return vec![labels::Crumb::IMPORT_MIDI.to_string()];
         }
-        vec![labels::Crumb::FILE.to_string(), labels::Crumb::OPEN.to_string()]
+        vec![
+            labels::Crumb::FILE.to_string(),
+            labels::Crumb::OPEN.to_string(),
+        ]
     }
 
     fn theme(&self) -> Option<Color> {
@@ -233,11 +277,21 @@ impl Listing for OpenPage {
         names.sort_by_key(|name| name.to_lowercase());
         let mut rows = vec![(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()])];
         for name in names.iter().filter(|name| self.is_folder(name)) {
-            rows.push((name.clone(), vec![named(marks::MSG_FOLDER_ROW, &[(fill::NAME, name.as_str().into())])]));
+            rows.push((
+                name.clone(),
+                vec![named(
+                    marks::MSG_FOLDER_ROW,
+                    &[(fill::NAME, name.as_str().into())],
+                )],
+            ));
         }
         for name in &names {
             let lowered = name.to_lowercase();
-            if self.suffixes().iter().any(|suffix| lowered.ends_with(suffix)) {
+            if self
+                .suffixes()
+                .iter()
+                .any(|suffix| lowered.ends_with(suffix))
+            {
                 rows.push((name.clone(), vec![name.clone()]));
             }
         }
@@ -249,10 +303,19 @@ impl Listing for OpenPage {
     }
 
     fn lines_above(&self, _app: &App) -> Vec<Text> {
-        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM), Text::default()]
+        vec![
+            Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM),
+            Text::default(),
+        ]
     }
 
-    fn press_row(&mut self, app: &mut App, item: &KeyItem, _key: &str, row: Option<&str>) -> Option<String> {
+    fn press_row(
+        &mut self,
+        app: &mut App,
+        item: &KeyItem,
+        _key: &str,
+        row: Option<&str>,
+    ) -> Option<String> {
         let row = row?;
         if !item.is(&Keys::OPEN) {
             return None;
@@ -285,10 +348,19 @@ mod corrections_tests {
     /// then opens unsaved.
     #[test]
     fn a_corrected_set_opens_unsaved_after_yes() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/velocity_too_loud.yml");
         let opened = Document::open_corrected(&path).expect("the set opens corrected");
-        let synth = |drum: bool| crate::track_instrument::new_track_instrument(TrackInstrumentDefault::BuiltIn, drum, false, None);
-        let mut tracker = Tracker::new(Document::new_set(synth(false), synth(true)).expect("a new set"));
+        let synth = |drum: bool| {
+            crate::track_instrument::new_track_instrument(
+                TrackInstrumentDefault::BuiltIn,
+                drum,
+                false,
+                None,
+            )
+        };
+        let mut tracker =
+            Tracker::new(Document::new_set(synth(false), synth(true)).expect("a new set"));
         offer_corrected(&mut tracker.app, opened);
         tracker.settle();
         let screen: Vec<String> = tracker
@@ -296,8 +368,16 @@ mod corrections_tests {
             .iter()
             .map(|line| line.text())
             .collect();
-        assert!(screen.iter().any(|line| line.contains(messages::MSG_CORRECTIONS_TITLE)), "{screen:#?}");
-        assert!(tracker.app.document.get_path().is_none(), "nothing opens before the answer");
+        assert!(
+            screen
+                .iter()
+                .any(|line| line.contains(messages::MSG_CORRECTIONS_TITLE)),
+            "{screen:#?}"
+        );
+        assert!(
+            tracker.app.document.get_path().is_none(),
+            "nothing opens before the answer"
+        );
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.get_path(), Some(path.as_path()));
         assert!(tracker.app.document.is_dirty());

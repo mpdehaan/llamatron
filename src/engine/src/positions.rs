@@ -13,7 +13,9 @@ pub fn cut_position(position: &Sound, length: Rational) -> Sound {
         return position.clone();
     }
     match position {
-        Sound::Chord { notes, .. } => Sound::chord(notes.iter().map(|note| cut_note(note, length)).collect()),
+        Sound::Chord { notes, .. } => {
+            Sound::chord(notes.iter().map(|note| cut_note(note, length)).collect())
+        }
         other => other.with_length(Some(length)),
     }
 }
@@ -22,7 +24,10 @@ fn cut_note(note: &NoteSound, length: Rational) -> NoteSound {
     if note.length.is_some_and(|own| own <= length) {
         return *note;
     }
-    NoteSound { length: Some(length), ..*note }
+    NoteSound {
+        length: Some(length),
+        ..*note
+    }
 }
 
 /// Positions that last exactly a length, cutting notes off or adding a final rest.
@@ -123,7 +128,10 @@ pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
             if kept.is_empty() {
                 return None;
             }
-            Some(Sound::Phrase { length: *length, parts: kept })
+            Some(Sound::Phrase {
+                length: *length,
+                parts: kept,
+            })
         }
         _ => None,
     }

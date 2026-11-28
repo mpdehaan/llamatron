@@ -14,7 +14,9 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
 use crate::text::Text;
-use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH};
+use llamatron_model::schema::generated::limits::{
+    MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
+};
 use llamatron_strings::{labels, marks, messages};
 
 /// The dialog's fields, its scale length and its drum switch.
@@ -57,13 +59,19 @@ impl NewPatternDialog {
 
     /// What the Scale length steps through: any scale, then each number of notes.
     fn lengths() -> Vec<Option<i64>> {
-        std::iter::once(None).chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some)).collect()
+        std::iter::once(None)
+            .chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some))
+            .collect()
     }
 
     /// Step the scale length, any scale below the fewest notes, stopping at either end.
     fn step(&mut self, direction: i64) {
         let lengths = Self::lengths();
-        let place = lengths.iter().position(|length| *length == self.scale_length).unwrap_or(0) as i64 + direction;
+        let place = lengths
+            .iter()
+            .position(|length| *length == self.scale_length)
+            .unwrap_or(0) as i64
+            + direction;
         self.scale_length = lengths[place.clamp(0, lengths.len() as i64 - 1) as usize];
     }
 
@@ -76,8 +84,16 @@ impl NewPatternDialog {
 
     /// Each field's value as shown: a drum pattern's scale length is the blocked cell's mark.
     fn values(&self) -> [String; FIELDS] {
-        let length = self.scale_length.map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| length.to_string());
-        let shown = if self.drum { marks::MSG_BLOCKED_CELL.to_string() } else { length };
+        let length = self
+            .scale_length
+            .map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| {
+                length.to_string()
+            });
+        let shown = if self.drum {
+            marks::MSG_BLOCKED_CELL.to_string()
+        } else {
+            length
+        };
         let toggle = if self.drum { marks::MSG_TOGGLE_ON } else { "" };
         [shown, toggle.to_string()]
     }
@@ -85,8 +101,16 @@ impl NewPatternDialog {
     /// The dialog's lines: each setting after its cursor's mark, its label padded and its value, bold under the cursor and
     /// dim where it cannot be set, a blank line, then the buttons.
     fn lines(&self) -> Vec<Text> {
-        let labels = [labels::MSG_SCALE_LENGTH_LABEL, labels::MSG_DRUM_PATTERN_LABEL];
-        let width = labels.iter().map(|label| label.chars().count()).max().unwrap_or(0) + LABEL_ROOM;
+        let labels = [
+            labels::MSG_SCALE_LENGTH_LABEL,
+            labels::MSG_DRUM_PATTERN_LABEL,
+        ];
+        let width = labels
+            .iter()
+            .map(|label| label.chars().count())
+            .max()
+            .unwrap_or(0)
+            + LABEL_ROOM;
         let mut lines = Vec::new();
         for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
             let mut line = Text::plain(&format!("{}{label:<width$}", cursor_mark(row == self.row)));
@@ -101,7 +125,10 @@ impl NewPatternDialog {
             lines.push(line);
         }
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_NEW_PATTERN_BUTTONS.iter().map(|label| (String::new(), label.to_string())).collect();
+        let buttons: Vec<(String, String)> = labels::MSG_NEW_PATTERN_BUTTONS
+            .iter()
+            .map(|label| (String::new(), label.to_string()))
+            .collect();
         let selected = (self.row == BUTTONS).then_some(self.button);
         lines.extend(crate::forms::drawing::button_row(&buttons, selected));
         lines
@@ -126,7 +153,10 @@ impl Page for NewPatternDialog {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::SELECT).wanting_key()];
+        let mut keys = vec![
+            Self::bind(&Keys::CANCEL),
+            Self::bind(&Keys::SELECT).wanting_key(),
+        ];
         match self.row {
             SCALE_LENGTH => {
                 if !self.drum {
@@ -135,7 +165,10 @@ impl Page for NewPatternDialog {
                 keys.push(Self::bind(&Keys::OK));
             }
             DRUM => keys.push(Self::bind(&Keys::TOGGLE)),
-            _ => keys.extend([Self::bind(&Keys::CHOOSE_BUTTON).wanting_key(), Self::bind(&Keys::PRESS)]),
+            _ => keys.extend([
+                Self::bind(&Keys::CHOOSE_BUTTON).wanting_key(),
+                Self::bind(&Keys::PRESS),
+            ]),
         }
         crate::keys::in_order(&Keys::CLASS, keys)
     }
@@ -176,7 +209,13 @@ impl Page for NewPatternDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(messages::MSG_NEW_PATTERN_TITLE, false, &|_| self.lines(), &keys, width)
+        dialog_box(
+            messages::MSG_NEW_PATTERN_TITLE,
+            false,
+            &|_| self.lines(),
+            &keys,
+            width,
+        )
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

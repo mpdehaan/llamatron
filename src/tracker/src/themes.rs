@@ -54,7 +54,11 @@ pub fn luminance(color: Color) -> f64 {
 
 fn mixed(low: Color, high: Color, share: f64) -> Color {
     let part = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * share).round_ties_even() as u8;
-    (part(low.0, high.0), part(low.1, high.1), part(low.2, high.2))
+    (
+        part(low.0, high.0),
+        part(low.1, high.1),
+        part(low.2, high.2),
+    )
 }
 
 /// A color of the same hue moved toward black or white until its luminance is the edges', as the Python balances it.
@@ -72,7 +76,11 @@ pub fn text_style(color: Color) -> String {
 }
 
 fn balanced_to(color: Color, target: f64) -> Color {
-    let (low, high) = if luminance(color) >= target { (BLACK, color) } else { (color, WHITE) };
+    let (low, high) = if luminance(color) >= target {
+        (BLACK, color)
+    } else {
+        (color, WHITE)
+    };
     let (mut start, mut end) = (0.0, 1.0);
     for _ in 0..BALANCE_STEPS {
         let middle = (start + end) / HALVES;

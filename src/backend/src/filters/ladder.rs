@@ -115,11 +115,16 @@ impl LadderUnit {
         let mut state = seed.wrapping_mul(GOLDEN_GAMMA) | 1;
         let capacitors = std::array::from_fn(|_| 1.0 + CAPACITOR_TOLERANCE * draw(&mut state));
         let offsets = std::array::from_fn(|_| {
-            let size = LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / TWICE;
+            let size =
+                LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / TWICE;
             size.copysign(draw(&mut state))
         });
         let rests = offsets.map(fast_tanh);
-        LadderUnit { capacitors, offsets, rests }
+        LadderUnit {
+            capacitors,
+            offsets,
+            rests,
+        }
     }
 
     /// A unit of perfectly matched parts, which no circuit is: for the tests that hear what the spread adds.
@@ -153,7 +158,11 @@ impl LadderSettings {
             drive,
             compensation: compensation.clamp(0.0, 1.0),
             poles: poles.clamp(1, STAGES),
-            halfbands: if drive > 0.0 { HALFBANDS } else { UNDRIVEN_HALFBANDS },
+            halfbands: if drive > 0.0 {
+                HALFBANDS
+            } else {
+                UNDRIVEN_HALFBANDS
+            },
         }
     }
 
@@ -195,14 +204,23 @@ impl LadderState {
 
     /// Work the coefficients out for a cutoff in hertz, a Resonance and a Bass compensation from 0 to 1, at a rate,
     /// moving the thermal voltage's wander on by the samples since the last time.
-    pub fn prepare(&mut self, settings: &LadderSettings, cutoff: f64, resonance: f64, rate: f64, samples: usize) {
+    pub fn prepare(
+        &mut self,
+        settings: &LadderSettings,
+        cutoff: f64,
+        resonance: f64,
+        rate: f64,
+        samples: usize,
+    ) {
         let pull = TAU * DRIFT_HERTZ * samples as f64 / rate;
         // Low-passed white noise, scaled so that it strays about DRIFT_DEPTH: its spread is the noise's times
         // sqrt(pull / 2), and a uniform draw's spread is 1/sqrt(3).
         let scale = DRIFT_DEPTH * UNIFORM_VARIANCE_DIVISOR.sqrt() / (pull / TWICE).sqrt();
         self.drift += pull * (scale * draw(&mut self.noise) - self.drift);
-        let octaves_moved = self.drift * (cutoff.max(LOWEST_CUTOFF) / CONVERTER_CENTER_HERTZ).log2();
-        let cutoff = (cutoff * OCTAVE.powf(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
+        let octaves_moved =
+            self.drift * (cutoff.max(LOWEST_CUTOFF) / CONVERTER_CENTER_HERTZ).log2();
+        let cutoff =
+            (cutoff * OCTAVE.powf(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
         let fast = settings.fast() * rate;
         for (gain, capacitor) in self.gains.iter_mut().zip(settings.unit.capacitors) {
             *gain = (PI * cutoff / fast).tan() / capacitor;
@@ -232,7 +250,13 @@ impl LadderState {
     /// A sample made two by a halfband, each made more by the next or stepped at the last, then made one again.
     // Recursion over a fixed few halfbands keeps one path; it unrolls into a fixed chain.
     #[inline]
-    fn oversampled(&mut self, halfband: usize, settings: &LadderSettings, input: f64, tap: usize) -> f64 {
+    fn oversampled(
+        &mut self,
+        halfband: usize,
+        settings: &LadderSettings,
+        input: f64,
+        tap: usize,
+    ) -> f64 {
         let (first, second) = self.halfbands[halfband].up(input);
         let (first, second) = if halfband + 1 < settings.halfbands {
             (
@@ -261,7 +285,8 @@ impl LadderState {
     #[inline]
     fn step(&mut self, unit: &LadderUnit, input: f64, tap: usize) -> f64 {
         // The first guess runs on in a straight line from the last two steps, so that one or two passes meet.
-        let mut voltages: [f64; STAGES] = std::array::from_fn(|stage| TWICE * self.voltages[stage] - self.earlier[stage]);
+        let mut voltages: [f64; STAGES] =
+            std::array::from_fn(|stage| TWICE * self.voltages[stage] - self.earlier[stage]);
         for _ in 0..MOST_PASSES {
             let moved = self.newton_pass(unit, input, &voltages);
             let mut most: f64 = 0.0;
@@ -287,7 +312,12 @@ impl LadderState {
     /// sech²(u_i), and the last enters the first by c = g_0 k sech²(u_0); each move is written as alpha_i + beta_i times
     /// the first's, which the first's own equation then settles.
     #[inline]
-    fn newton_pass(&self, unit: &LadderUnit, input: f64, voltages: &[f64; STAGES]) -> [f64; STAGES] {
+    fn newton_pass(
+        &self,
+        unit: &LadderUnit,
+        input: f64,
+        voltages: &[f64; STAGES],
+    ) -> [f64; STAGES] {
         let mut wanted = [0.0; STAGES];
         let mut diagonal = [0.0; STAGES];
         let mut coupling = [0.0; STAGES];
@@ -304,7 +334,8 @@ impl LadderState {
             let rest_tanh = unit.rests[stage];
             let own_tanh = fast_tanh(voltages[stage]);
             let gain = self.gains[stage];
-            wanted[stage] = self.integrators[stage] + gain * (driving_tanh - rest_tanh - own_tanh) - voltages[stage];
+            wanted[stage] = self.integrators[stage] + gain * (driving_tanh - rest_tanh - own_tanh)
+                - voltages[stage];
             diagonal[stage] = 1.0 + gain * (1.0 - own_tanh * own_tanh);
             coupling[stage] = gain * (1.0 - driving_tanh * driving_tanh);
         }

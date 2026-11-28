@@ -5,7 +5,9 @@
 //! choices left as they first stand, every note played by the song for as long as the file plays it.
 
 use crate::cutting::Cut;
-use crate::cutting::{auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cutter, Longest};
+use crate::cutting::{
+    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cutter, Longest,
+};
 use crate::keys::{key_of_notes, key_of_signature, MusicalKey};
 use crate::reading::{read_midi, Change, MidiContents, MidiPart, PartNote};
 use crate::voices::{voices_of, Voice};
@@ -28,16 +30,31 @@ fn keys(contents: &MidiContents) -> Vec<Change<MusicalKey>> {
     for change in &contents.keys {
         let key = key_of_signature(&change.value);
         match keys.last_mut() {
-            Some(last) if last.time == change.time => *last = Change { time: change.time, value: key },
+            Some(last) if last.time == change.time => {
+                *last = Change {
+                    time: change.time,
+                    value: key,
+                }
+            }
             Some(last) if last.value == key => {}
-            _ => keys.push(Change { time: change.time, value: key }),
+            _ => keys.push(Change {
+                time: change.time,
+                value: key,
+            }),
         }
     }
-    if keys.first().is_none_or(|first| first.time != Rational::ZERO) {
+    if keys
+        .first()
+        .is_none_or(|first| first.time != Rational::ZERO)
+    {
         let first = match keys.first() {
             Some(first) => first.value.clone(),
             None => {
-                let notes: Vec<PartNote> = contents.parts.iter().flat_map(|part| part.notes.iter().copied()).collect();
+                let notes: Vec<PartNote> = contents
+                    .parts
+                    .iter()
+                    .flat_map(|part| part.notes.iter().copied())
+                    .collect();
                 key_of_notes(&notes)
             }
         };
@@ -53,7 +70,9 @@ fn keys(contents: &MidiContents) -> Vec<Change<MusicalKey>> {
 }
 
 fn time_signature_text((beats, unit): (i64, i64)) -> Option<String> {
-    TimeSignature::new(beats, unit).ok().map(|signature| signature.to_text())
+    TimeSignature::new(beats, unit)
+        .ok()
+        .map(|signature| signature.to_text())
 }
 
 /// The longest pattern the import may make, in steps, as the import dialog offers it, and how large a share of the notes
@@ -118,7 +137,9 @@ impl MidiImport {
     pub fn new(midi: &[u8]) -> Result<MidiImport, ImportProblem> {
         let contents = read_midi(midi).map_err(|problem| ImportProblem(problem.0))?;
         if contents.note_count() == 0 {
-            return Err(ImportProblem(llamatron_strings::errors::ERR_MIDI_NO_NOTES.to_string()));
+            return Err(ImportProblem(
+                llamatron_strings::errors::ERR_MIDI_NO_NOTES.to_string(),
+            ));
         }
         Ok(MidiImport { contents })
     }
@@ -133,7 +154,11 @@ impl MidiImport {
             .max()
             .unwrap_or(Rational::ZERO);
         let bars = bar_lines(&contents.time_signatures, end, None);
-        let mut names: Vec<&str> = contents.parts.iter().map(|part| part.name.as_str()).collect();
+        let mut names: Vec<&str> = contents
+            .parts
+            .iter()
+            .map(|part| part.name.as_str())
+            .collect();
         names.sort_unstable();
         names.dedup();
         Found {
@@ -141,7 +166,10 @@ impl MidiImport {
             bars: bars.len().saturating_sub(1),
             time_signature: time_signature_text(contents.time_signatures[0].value),
             tempo: crate::writing::tempo_of(contents.tempos[0].value),
-            keys: keys(contents).into_iter().map(|change| change.value).collect(),
+            keys: keys(contents)
+                .into_iter()
+                .map(|change| change.value)
+                .collect(),
         }
     }
 
@@ -161,14 +189,22 @@ impl MidiImport {
         let mut firsts = Vec::new();
         for part in &parts {
             firsts.push(voices.len());
-            voices.extend(voices_of(part, choices.chords, choices.controls, Some(in_key.clone())));
+            voices.extend(voices_of(
+                part,
+                choices.chords,
+                choices.controls,
+                Some(in_key.clone()),
+            ));
         }
         let end = parts
             .iter()
             .flat_map(|part| part.notes.iter().map(|note| note.end))
             .max()
             .unwrap_or(Rational::ZERO);
-        let holding = voices.iter().flat_map(|voice| voice.controls.iter().map(|control| control.time)).max();
+        let holding = voices
+            .iter()
+            .flat_map(|voice| voice.controls.iter().map(|control| control.time))
+            .max();
         let bars = bar_lines(&contents.time_signatures, end, holding);
         let grid = match choices.step_size {
             Some(size) => size,
@@ -179,7 +215,15 @@ impl MidiImport {
             bars: None,
             bar: bars[1] - bars[0],
         };
-        let cutter = Cutter::new(&voices, grid, &clip_step_sizes, bars.clone(), keys, contents.tempos.clone(), longest);
+        let cutter = Cutter::new(
+            &voices,
+            grid,
+            &clip_step_sizes,
+            bars.clone(),
+            keys,
+            contents.tempos.clone(),
+            longest,
+        );
         let cut = cutter.best_cut();
         let writer = SongWriter {
             setlist,
@@ -189,8 +233,19 @@ impl MidiImport {
             step_size: grid,
             share: !choices.unique_names,
         };
-        let song = writer.written(&choices.song_name, time_signature_text(contents.time_signatures[0].value));
-        let warnings = self.warnings(&voices, &parts, &firsts, &cut, grid, moved, choices.controls);
+        let song = writer.written(
+            &choices.song_name,
+            time_signature_text(contents.time_signatures[0].value),
+        );
+        let warnings = self.warnings(
+            &voices,
+            &parts,
+            &firsts,
+            &cut,
+            grid,
+            moved,
+            choices.controls,
+        );
         Imported {
             patterns: song.patterns.len(),
             song,
@@ -204,12 +259,23 @@ impl MidiImport {
 
     /// What the import had to change, each a sentence with its count, in the order the dialog says them.
     #[allow(clippy::too_many_arguments)]
-    fn warnings(&self, voices: &[Voice], parts: &[MidiPart], firsts: &[usize], cut: &Cut, grid: Rational, moved: i64, controls: bool) -> Vec<String> {
+    fn warnings(
+        &self,
+        voices: &[Voice],
+        parts: &[MidiPart],
+        firsts: &[usize],
+        cut: &Cut,
+        grid: Rational,
+        moved: i64,
+        controls: bool,
+    ) -> Vec<String> {
         use llamatron_strings::texts::importing;
         let contents = &self.contents;
         let mut left_out = Vec::new();
         for (part, first) in parts.iter().zip(firsts) {
-            let lanes: &[i64] = voices.get(*first).map_or(&[], |voice| voice.lanes.as_slice());
+            let lanes: &[i64] = voices
+                .get(*first)
+                .map_or(&[], |voice| voice.lanes.as_slice());
             left_out.extend(
                 part.controls
                     .iter()
@@ -227,10 +293,21 @@ impl MidiImport {
             .iter()
             .filter(|change| scene_tempo_at(cut, change.time, grid) != change.value)
             .count() as i64;
-        let glided = voices.iter().flat_map(|voice| voice.played.iter()).filter(|played| played.glide).count() as i64;
+        let glided = voices
+            .iter()
+            .flat_map(|voice| voice.played.iter())
+            .filter(|played| played.glide)
+            .count() as i64;
         let swung = moved as f64 >= SWING_SHARE * contents.note_count() as f64;
         let counted = [
-            (moved, if swung { importing::MSG_WARN_SWUNG } else { importing::MSG_WARN_MOVED }),
+            (
+                moved,
+                if swung {
+                    importing::MSG_WARN_SWUNG
+                } else {
+                    importing::MSG_WARN_MOVED
+                },
+            ),
             (cut.lengths_changed, importing::MSG_WARN_LENGTHS_CHANGED),
             (cut.too_low, importing::MSG_WARN_TOO_LOW),
             (glided, importing::MSG_WARN_GLIDED),
@@ -245,13 +322,24 @@ impl MidiImport {
                     importing::MSG_WARN_CONTROLS_OFF
                 },
             ),
-            (contents.controls_without_notes, importing::MSG_WARN_CONTROLS_NO_NOTES),
+            (
+                contents.controls_without_notes,
+                importing::MSG_WARN_CONTROLS_NO_NOTES,
+            ),
             (contents.left_out, importing::MSG_WARN_LEFT_OUT),
         ];
         counted
             .iter()
             .filter(|(count, _)| *count != 0)
-            .map(|(count, message)| llamatron_strings::named(message, &[(fill::COUNT, (*count).into()), (fill::NUMBERS, numbers.as_str().into())]))
+            .map(|(count, message)| {
+                llamatron_strings::named(
+                    message,
+                    &[
+                        (fill::COUNT, (*count).into()),
+                        (fill::NUMBERS, numbers.as_str().into()),
+                    ],
+                )
+            })
             .collect()
     }
 }
@@ -271,7 +359,13 @@ fn scene_tempo_at(cut: &Cut, time: Rational, step_size: Rational) -> i64 {
 
 /// The song a MIDI file's bytes make for a set, named song_name, with the import dialog's first choices, leaving the set
 /// as it is.
-pub fn imported(midi: &[u8], setlist: &Setlist, song_name: &str) -> Result<ImportedSong, ImportProblem> {
+pub fn imported(
+    midi: &[u8],
+    setlist: &Setlist,
+    song_name: &str,
+) -> Result<ImportedSong, ImportProblem> {
     let import = MidiImport::new(midi)?;
-    Ok(import.imported(setlist, &ImportChoices::named(song_name)).song)
+    Ok(import
+        .imported(setlist, &ImportChoices::named(song_name))
+        .song)
 }

@@ -28,7 +28,9 @@ const GLIDE_OVERLAP_PARTS: i128 = 128;
 /// A tempo in quarter notes a minute as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo
 /// works it out, in its order, so that every export and import rounds alike.
 pub fn microseconds_a_quarter(tempo: f64) -> i64 {
-    (SECONDS_A_MINUTE * llamatron_names::midi::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT / QUARTER_UNIT).round_ties_even() as i64
+    (SECONDS_A_MINUTE * llamatron_names::midi::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT
+        / QUARTER_UNIT)
+        .round_ties_even() as i64
 }
 
 /// How far a gliding note runs on into the next.
@@ -56,12 +58,22 @@ impl StrumPlan {
     /// A chord's notes as the strum plays them: each with how much later it starts than the first and how far through the
     /// strum it is. Down is low to high and up high to low; by the beat is down on a beat and up between, down up alternates
     /// from the run's first chord; an upstroke that catches only the top strings leaves the rest out.
-    fn strummed(&self, notes: &[(i64, NoteSound)], time: Rational, count: i64, place: usize) -> Vec<(NoteSound, Rational, Rational)> {
+    fn strummed(
+        &self,
+        notes: &[(i64, NoteSound)],
+        time: Rational,
+        count: i64,
+        place: usize,
+    ) -> Vec<(NoteSound, Rational, Rational)> {
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
         let down = match self.direction.as_str() {
-            file_format::StrumDirection::BY_THE_BEAT => ((time + self.offset) / self.beat).is_whole(),
-            file_format::StrumDirection::DOWN_UP => (count + self.chords_before) % STRUMS_A_TURN == 0,
+            file_format::StrumDirection::BY_THE_BEAT => {
+                ((time + self.offset) / self.beat).is_whole()
+            }
+            file_format::StrumDirection::DOWN_UP => {
+                (count + self.chords_before) % STRUMS_A_TURN == 0
+            }
             other => other == words::DOWN,
         };
         if !down {
@@ -71,7 +83,9 @@ impl StrumPlan {
             }
         }
         let mut chooser = match self.seed {
-            Some(seed) => llamatron_math::PythonRandom::new(llamatron_math::Seed::Whole(seed + place as i128)),
+            Some(seed) => {
+                llamatron_math::PythonRandom::new(llamatron_math::Seed::Whole(seed + place as i128))
+            }
             None => llamatron_math::PythonRandom::unseeded(),
         };
         let mut delay = Rational::ZERO;
@@ -82,11 +96,18 @@ impl StrumPlan {
                 let mut loose = Rational::ZERO;
                 if self.loose_timing != 0 {
                     let spread = self.loose_timing as f64;
-                    loose = Rational::new(chooser.uniform(-spread, spread).round_ties_even() as i128, PERCENT);
+                    loose = Rational::new(
+                        chooser.uniform(-spread, spread).round_ties_even() as i128,
+                        PERCENT,
+                    );
                 }
                 delay = delay + self.gap * (Rational::whole(1) + loose);
             }
-            result.push((*note, delay, Rational::new(string as i128 * self.fade as i128, last * PERCENT)));
+            result.push((
+                *note,
+                delay,
+                Rational::new(string as i128 * self.fade as i128, last * PERCENT),
+            ));
         }
         result
     }
@@ -97,7 +118,9 @@ fn faded(velocity: i64, fading: Rational) -> i64 {
     if fading == Rational::ZERO {
         return velocity;
     }
-    (Rational::whole(velocity as i128) * (Rational::whole(1) - fading)).round().max(1) as i64
+    (Rational::whole(velocity as i128) * (Rational::whole(1) - fading))
+        .round()
+        .max(1) as i64
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,7 +136,9 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
     let positions = clip.resolved_sounds()?;
     let clip_length = match clip.length {
         Some(length) => length,
-        None => positions.iter().fold(Rational::ZERO, |total, position| total + position.place()),
+        None => positions
+            .iter()
+            .fold(Rational::ZERO, |total, position| total + position.place()),
     };
     let mut slots = Vec::new();
     let mut start = Rational::ZERO;
@@ -129,7 +154,10 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
         if notes.is_empty() {
             continue;
         }
-        let following = slots.get(place + 1).map(|(_, notes)| notes.as_slice()).unwrap_or(&[]);
+        let following = slots
+            .get(place + 1)
+            .map(|(_, notes)| notes.as_slice())
+            .unwrap_or(&[]);
         // The clip's groove moves each note's start and keeps its gate, so that a delayed note ends later too.
         let mut onset = match &clip.groove {
             Some(groove) => groove.moved(*slot_start),
@@ -141,7 +169,10 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
         }
         let ending = |note: &NoteSound| {
             let mut end = onset + note.length.unwrap_or(Rational::ZERO);
-            if note.glide && !following.is_empty() && !following.iter().any(|(midi, _)| *midi == note.midi) {
+            if note.glide
+                && !following.is_empty()
+                && !following.iter().any(|(midi, _)| *midi == note.midi)
+            {
                 end = end + glide_overlap();
             }
             end.min(clip_length)
@@ -184,9 +215,16 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
             if let Some(nudge) = &clip.nudge {
                 onset = (onset + nudge.moved(note.start)).max(Rational::ZERO);
             }
-            let (start, end) = (onset.min(clip_length), (onset + (note.end - note.start)).min(clip_length));
+            let (start, end) = (
+                onset.min(clip_length),
+                (onset + (note.end - note.start)).min(clip_length),
+            );
             if end > start {
-                timed.push(NoteEvent { start, end, ..*note });
+                timed.push(NoteEvent {
+                    start,
+                    end,
+                    ..*note
+                });
             }
         }
         timed.sort_by_key(|event| event.start);
@@ -197,7 +235,12 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
 type Slot = (Rational, Vec<(i64, NoteSound)>);
 
 /// Add the slots a position sounds from a start, everything a held sound holds included.
-fn place(position: &Sound, start: Rational, scale: Option<&Scale>, slots: &mut Vec<Slot>) -> Rendered<()> {
+fn place(
+    position: &Sound,
+    start: Rational,
+    scale: Option<&Scale>,
+    slots: &mut Vec<Slot>,
+) -> Rendered<()> {
     match position {
         Sound::Held { sound, .. } => place(sound, start, scale, slots),
         Sound::Phrase { parts, .. } => {
@@ -227,9 +270,18 @@ fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
     else {
         return Ok(position.clone());
     };
-    let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-    let note = scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
-        .map_err(|problem| RenderError::Refused(problem.0))?;
+    let scale =
+        scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
+    let note = scale_sound(
+        scale,
+        *number,
+        *scale_notes,
+        octave * HALF_STEPS_PER_OCTAVE + half_steps,
+        *length,
+        None,
+        false,
+    )
+    .map_err(|problem| RenderError::Refused(problem.0))?;
     Ok(Sound::Note(note))
 }
 

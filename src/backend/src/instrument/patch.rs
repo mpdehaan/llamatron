@@ -116,7 +116,14 @@ impl Voice {
         }
     }
 
-    pub fn new(id: u64, instrument: usize, pitch: f64, start: i64, level: f64, hit: Option<Hit>) -> Voice {
+    pub fn new(
+        id: u64,
+        instrument: usize,
+        pitch: f64,
+        start: i64,
+        level: f64,
+        hit: Option<Hit>,
+    ) -> Voice {
         Voice {
             id,
             instrument,
@@ -238,7 +245,9 @@ impl Patch {
             if let Some(filter) = modular.filter.as_mut() {
                 filter.ladder.unit = crate::filters::ladder::LadderUnit::seeded(number as u64 + 1);
             }
-            if let crate::oscillators::OscillatorPart::Asheville(asheville) = &mut modular.oscillator {
+            if let crate::oscillators::OscillatorPart::Asheville(asheville) =
+                &mut modular.oscillator
+            {
                 asheville.seed(number as u64 + 1);
             }
         }
@@ -333,7 +342,9 @@ impl Patch {
     pub fn begin(&mut self, voice: &mut Voice) {
         let rate = self.rate;
         self.lfos.note_on();
-        let Sound::Modular(modular) = &mut self.sound else { return };
+        let Sound::Modular(modular) = &mut self.sound else {
+            return;
+        };
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
         voice.filter.seed(voice.random);
@@ -343,18 +354,28 @@ impl Patch {
         voice.accent_depth = 0.0;
         voice.short_decay = None;
         for place in 0..ENVELOPE_COUNT {
-            let (state, depth, short) = modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
+            let (state, depth, short) =
+                modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
             voice.envelopes[place] = state;
             voice.accent_depth = voice.accent_depth.max(depth);
             voice.short_decay = voice.short_decay.or(short);
         }
         for (place, gate) in modular.gates.iter().enumerate() {
             if let Some(gate) = gate {
-                gate.start(&mut voice.gates[place], &mut modular.gate_memory[place], voice.level, seconds);
+                gate.start(
+                    &mut voice.gates[place],
+                    &mut modular.gate_memory[place],
+                    voice.level,
+                    seconds,
+                );
             }
         }
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
-        modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
+        modular.oscillator.free_run(
+            &mut voice.oscillator,
+            voice.random,
+            voice.start as f64 / rate,
+        );
         modular.newest = voice.id;
     }
 
@@ -374,7 +395,8 @@ impl Patch {
         if self.glide <= 0.0 {
             return 0.0;
         }
-        (voice.glide_from - voice.pitch) * (-(place - voice.glide_at as f64).max(0.0) / (self.glide * self.rate)).exp()
+        (voice.glide_from - voice.pitch)
+            * (-(place - voice.glide_at as f64).max(0.0) / (self.glide * self.rate)).exp()
     }
 
     /// Add a voice's part of the chunk starting at a sample to the patch's buffer, and return whether it still sounds.
@@ -391,7 +413,11 @@ impl Patch {
                 voice.release_told = true;
                 if let Sound::Modular(modular) = &mut self.sound {
                     let (began, ended) = (voice.start as f64 / rate, released as f64 / rate);
-                    for memory in modular.memory.iter_mut().chain(modular.gate_memory.iter_mut()) {
+                    for memory in modular
+                        .memory
+                        .iter_mut()
+                        .chain(modular.gate_memory.iter_mut())
+                    {
                         memory.note_released(began, ended);
                     }
                 }
@@ -431,28 +457,44 @@ impl Patch {
     fn sound_voice(&mut self, voice: &mut Voice, first: i64, offset: usize, count: usize) {
         let rate = self.rate;
         let glide = self.glide;
-        let Sound::Modular(modular) = &mut self.sound else { return };
+        let Sound::Modular(modular) = &mut self.sound else {
+            return;
+        };
         let lfos = &self.lfos.now;
         let bank = &self.lfos;
         // A Key LFO's step a sample, its ratio times the note's frequency over the rate, the same through the chunk.
         // Held under half the sample rate, MOST_KEY_STEP of a cycle a sample, so that no ratio runs a modulator past hearing.
         let frequency = oscillators::frequency_of(voice.pitch);
-        let key_steps: [Option<f64>; LFO_COUNT] = std::array::from_fn(|place| bank.ratio(place).map(|ratio| (ratio * frequency / rate).min(MOST_KEY_STEP)));
+        let key_steps: [Option<f64>; LFO_COUNT] = std::array::from_fn(|place| {
+            bank.ratio(place)
+                .map(|ratio| (ratio * frequency / rate).min(MOST_KEY_STEP))
+        });
         // An LFO+ fading in rises by the voice's own age, so that each note's vibrato eases in from its start.
         let fades = bank.fades();
         let fading = fades.iter().any(|fade| *fade > 0.0);
         let buffer = &mut self.buffer;
         let is_newest = voice.id == modular.newest;
-        let wants_env2 = modular.reads_env2 && (modular.own_filter || is_newest || modular.matrix_reads_env2);
+        let wants_env2 =
+            modular.reads_env2 && (modular.own_filter || is_newest || modular.matrix_reads_env2);
         // What each envelope's level is scaled by to light an amp or a gate: the note's velocity, unless the envelope
         // takes velocity itself.
-        let velocity_of: [f64; ENVELOPE_COUNT] = std::array::from_fn(|place| if modular.envelopes[place].takes_velocity() { 1.0 } else { voice.level });
+        let velocity_of: [f64; ENVELOPE_COUNT] = std::array::from_fn(|place| {
+            if modular.envelopes[place].takes_velocity() {
+                1.0
+            } else {
+                voice.level
+            }
+        });
         // The oscillator is needed unless the first gate the sound meets is fed a ping alone.
-        let first_gate = modular.gates[FILTER_GATE].as_ref().or(modular.gates[AMP_GATE].as_ref());
+        let first_gate = modular.gates[FILTER_GATE]
+            .as_ref()
+            .or(modular.gates[AMP_GATE].as_ref());
         let wants_oscillator = first_gate.is_none_or(|gate| gate.feeds_oscillator);
         // The envelopes' levels with velocity, which light a gate, worked out only where a gate stands, so that the
         // many voices with none pay nothing for it.
-        let lit_of = |levels: &[f64; ENVELOPE_COUNT]| -> [f64; ENVELOPE_COUNT] { std::array::from_fn(|place| levels[place] * velocity_of[place]) };
+        let lit_of = |levels: &[f64; ENVELOPE_COUNT]| -> [f64; ENVELOPE_COUNT] {
+            std::array::from_fn(|place| levels[place] * velocity_of[place])
+        };
         let snail_reads = &modular.snail_reads;
         let mut sources = Sources {
             velocity: voice.level,
@@ -464,33 +506,54 @@ impl Patch {
             sources.controls[place] = self.controls[*number as usize];
         }
         let gliding = glide > 0.0 && voice.glide_from != voice.pitch;
-        modular.oscillator.choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
+        modular
+            .oscillator
+            .choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
         let mut reach: f64 = 0.0;
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
         for place in 0..count {
             let sample = first + place as i64;
             let note = NoteTime {
                 age: (sample - voice.start) as f64 / rate,
-                released: voice.release_at.map(|released| (released - voice.start) as f64 / rate),
+                released: voice
+                    .release_at
+                    .map(|released| (released - voice.start) as f64 / rate),
             };
             let short = voice.short_decay;
-            sources.envelopes[ENV1_PLACE] = modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
+            sources.envelopes[ENV1_PLACE] =
+                modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
             if wants_env2 {
-                sources.envelopes[ENV2_PLACE] = modular.envelopes[ENV2_PLACE].level(&mut voice.envelopes[ENV2_PLACE], note, short);
+                sources.envelopes[ENV2_PLACE] = modular.envelopes[ENV2_PLACE].level(
+                    &mut voice.envelopes[ENV2_PLACE],
+                    note,
+                    short,
+                );
             }
             if modular.reads_env3 {
-                sources.envelopes[ENV3_PLACE] = modular.envelopes[ENV3_PLACE].level(&mut voice.envelopes[ENV3_PLACE], note, None);
+                sources.envelopes[ENV3_PLACE] = modular.envelopes[ENV3_PLACE].level(
+                    &mut voice.envelopes[ENV3_PLACE],
+                    note,
+                    None,
+                );
             }
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
-            for (number, (lfo, values)) in sources.lfos.iter_mut().zip(lfos.iter()).take(LFO_COUNT).enumerate() {
+            for (number, (lfo, values)) in sources
+                .lfos
+                .iter_mut()
+                .zip(lfos.iter())
+                .take(LFO_COUNT)
+                .enumerate()
+            {
                 *lfo = match key_steps[number] {
                     Some(step) => bank.key_lfo_value(number, &mut voice.lfo_cycles[number], step),
                     None => values[offset + place],
                 };
             }
             for (slot, output) in snail_reads.iter().copied() {
-                sources.snails[slot][output] = bank.snail_now[slot].get(offset + place).map_or(0.0, |outputs| outputs[output]);
+                sources.snails[slot][output] = bank.snail_now[slot]
+                    .get(offset + place)
+                    .map_or(0.0, |outputs| outputs[output]);
             }
             if fading {
                 for (lfo, fade) in sources.lfos.iter_mut().zip(fades.iter()) {
@@ -504,13 +567,21 @@ impl Patch {
             };
             last_weights = moved.weights;
             // The Mod Matrix's Detune and Fine and the oscillators' own tuning move the pitch, in cents.
-            let mut bend = moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
+            let mut bend =
+                moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
             if gliding {
-                bend += (voice.glide_from - voice.pitch) * (-((sample - voice.glide_at) as f64).max(0.0) / (glide * rate)).exp();
+                bend += (voice.glide_from - voice.pitch)
+                    * (-((sample - voice.glide_at) as f64).max(0.0) / (glide * rate)).exp();
             }
             // Each of Asheville's oscillators alone, its Detune and Fine in cents with its pitch.
-            let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE);
-            reach = reach.max(bend + osc_pitch.iter().fold(0.0, |most: f64, each| most.max(*each)));
+            let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| {
+                moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
+            });
+            reach = reach.max(
+                bend + osc_pitch
+                    .iter()
+                    .fold(0.0, |most: f64, each| most.max(*each)),
+            );
             let moves = Moves {
                 pitch: bend,
                 width: moved.pulse_width,
@@ -521,7 +592,13 @@ impl Patch {
             let seconds = note.age;
             let mut wave = 0.0;
             if wants_oscillator {
-                let (out, silenced) = modular.oscillator.sample(&mut voice.oscillator, voice.pitch, seconds, moves, rate);
+                let (out, silenced) = modular.oscillator.sample(
+                    &mut voice.oscillator,
+                    voice.pitch,
+                    seconds,
+                    moves,
+                    rate,
+                );
                 wave = out;
                 voice.last_wave = out.clamp(-1.0, 1.0);
                 if silenced {
@@ -530,12 +607,18 @@ impl Patch {
             }
             if let Some(gate) = &modular.gates[FILTER_GATE] {
                 let gate_note = voice.gate_note(sample, moved.cutoff);
-                let light = gate.light(&mut voice.gates[FILTER_GATE], note, &lit_of(&sources.envelopes));
+                let light = gate.light(
+                    &mut voice.gates[FILTER_GATE],
+                    note,
+                    &lit_of(&sources.envelopes),
+                );
                 wave = gate.process(&mut voice.gates[FILTER_GATE], wave, light, gate_note);
             } else if let Some(filter) = &modular.filter {
                 let mut octaves = moved.cutoff;
                 if modular.env2_to_filter {
-                    octaves += sources.envelopes[1] * (filter.amount + voice.accent_depth) * ENVELOPE_OCTAVES;
+                    octaves += sources.envelopes[1]
+                        * (filter.amount + voice.accent_depth)
+                        * ENVELOPE_OCTAVES;
                 }
                 if filter.key_track != 0.0 {
                     octaves += filter.key_track * (voice.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
@@ -547,14 +630,24 @@ impl Patch {
                     modular.shared_resonance[offset + place] = moved.resonance;
                 }
             }
-            let moved_amp = if moved.amp != 0.0 { (1.0 + moved.amp).clamp(0.0, MOST_AMP) } else { 1.0 };
+            let moved_amp = if moved.amp != 0.0 {
+                (1.0 + moved.amp).clamp(0.0, MOST_AMP)
+            } else {
+                1.0
+            };
             let out = match &modular.gates[AMP_GATE] {
                 Some(gate) => {
                     let gate_note = voice.gate_note(sample, moved.cutoff);
-                    let light = gate.light(&mut voice.gates[AMP_GATE], note, &lit_of(&sources.envelopes));
+                    let light = gate.light(
+                        &mut voice.gates[AMP_GATE],
+                        note,
+                        &lit_of(&sources.envelopes),
+                    );
                     gate.process(&mut voice.gates[AMP_GATE], wave, light, gate_note) * moved_amp
                 }
-                None => modular.amp.process(wave, sources.envelopes[0] * velocity_of[0], moved_amp),
+                None => modular
+                    .amp
+                    .process(wave, sources.envelopes[0] * velocity_of[0], moved_amp),
             };
             buffer[offset + place] += out as f32;
         }
@@ -605,7 +698,12 @@ impl Patch {
         }
         // A chunk a voice played starts the effects' tail afresh; a chunk of their tail alone counts it down.
         if self.used {
-            self.tail_left = self.effects.iter().map(Effect::tail_samples).max().unwrap_or(0);
+            self.tail_left = self
+                .effects
+                .iter()
+                .map(Effect::tail_samples)
+                .max()
+                .unwrap_or(0);
         } else {
             self.tail_left = self.tail_left.saturating_sub(frames);
         }
@@ -632,36 +730,59 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, spec::RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
-    let envelope = |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
+    let envelope =
+        |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
     let mut filter = FilterPart::compiled(filter_spec, rate);
     let amp_spec = field(spec, spec::AMP).unwrap_or(&empty);
-    let gates = [GatePart::compiled(filter_spec, rate), GatePart::compiled(amp_spec, rate)];
-    let gates_read = |place: usize| gates.iter().flatten().any(|gate| gate.reads_envelope(place));
+    let gates = [
+        GatePart::compiled(filter_spec, rate),
+        GatePart::compiled(amp_spec, rate),
+    ];
+    let gates_read = |place: usize| {
+        gates
+            .iter()
+            .flatten()
+            .any(|gate| gate.reads_envelope(place))
+    };
     let matrix = ModMatrix::compiled(list(spec, spec::MATRIX));
     // A cutoff moved at audio rate, by an oscillator or an LFO past hearing's bottom, is worked out every sample, so that
     // filter FM is smooth rather than stepped.
-    let lfo_rates: Vec<f64> = list(spec, spec::LFOS).iter().map(|lfo| number(lfo, spec::RATE, 0.0)).collect();
+    let lfo_rates: Vec<f64> = list(spec, spec::LFOS)
+        .iter()
+        .map(|lfo| number(lfo, spec::RATE, 0.0))
+        .collect();
     let audio_rate = |source: Source| match source {
         Source::Oscillator | Source::Osc(_) => true,
-        Source::Lfo(place) => lfo_rates.get(place).is_some_and(|hertz| *hertz >= AUDIO_RATE_HERTZ),
+        Source::Lfo(place) => lfo_rates
+            .get(place)
+            .is_some_and(|hertz| *hertz >= AUDIO_RATE_HERTZ),
         _ => false,
     };
     if let Some(filter) = filter.as_mut() {
-        filter.every_sample = matrix
-            .routes
-            .iter()
-            .any(|route| route.destination == Destination::Cutoff && (audio_rate(route.source) || route.via.is_some_and(audio_rate)));
+        filter.every_sample = matrix.routes.iter().any(|route| {
+            route.destination == Destination::Cutoff
+                && (audio_rate(route.source) || route.via.is_some_and(audio_rate))
+        });
     }
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, false);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
-    let can_accent = envelope_specs.iter().any(|envelope| word(envelope, spec::TYPE, "") == ACCENTING_ENVELOPE);
-    let env2_sweeps = env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0 || can_accent);
+    let can_accent = envelope_specs
+        .iter()
+        .any(|envelope| word(envelope, spec::TYPE, "") == ACCENTING_ENVELOPE);
+    let env2_sweeps = env2_to_filter
+        && filter
+            .as_ref()
+            .is_some_and(|filter| filter.amount != 0.0 || can_accent);
     Modular {
         oscillator,
-        envelopes: [envelope(ENV1_PLACE), envelope(ENV2_PLACE), envelope(ENV3_PLACE)],
+        envelopes: [
+            envelope(ENV1_PLACE),
+            envelope(ENV2_PLACE),
+            envelope(ENV3_PLACE),
+        ],
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
         own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, true),
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
@@ -705,7 +826,10 @@ mod tests {
             ]);
             let lfo = Value::Map(vec![(spec::RATE.into(), lfo_hertz.into())]);
             let spec = Value::Map(vec![
-                (spec::FILTER.into(), Value::Map(vec![(spec::TYPE.into(), spec::LADDER.into())])),
+                (
+                    spec::FILTER.into(),
+                    Value::Map(vec![(spec::TYPE.into(), spec::LADDER.into())]),
+                ),
                 (spec::MATRIX.into(), Value::Array(vec![route])),
                 (spec::LFOS.into(), Value::Array(vec![lfo])),
             ]);

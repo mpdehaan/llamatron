@@ -190,7 +190,9 @@ impl Engine {
 
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
     pub fn set_instrument(&mut self, number: usize, mut patch: Box<Patch>) {
-        let Some(slot) = self.instruments.get_mut(number) else { return };
+        let Some(slot) = self.instruments.get_mut(number) else {
+            return;
+        };
         patch.seed_unit(number);
         if let Some(old) = slot.replace(patch) {
             self.throw_away(Trash::Patch(old));
@@ -305,13 +307,21 @@ impl Engine {
             let Some(event) = self.midi.pop() else { break };
             let place = ((event.sample - start).max(0) as usize).min(frames);
             if place > done {
-                fluid.render(&mut left[done..place], &mut right[done..place], &mut self.fluid_scratch);
+                fluid.render(
+                    &mut left[done..place],
+                    &mut right[done..place],
+                    &mut self.fluid_scratch,
+                );
                 done = place;
             }
             fluid.play(event.status, event.first, event.second);
         }
         if done < frames {
-            fluid.render(&mut left[done..], &mut right[done..], &mut self.fluid_scratch);
+            fluid.render(
+                &mut left[done..],
+                &mut right[done..],
+                &mut self.fluid_scratch,
+            );
         }
     }
 
@@ -321,7 +331,9 @@ impl Engine {
         mix.fill(0.0);
         let end = start + frames as i64;
         while self.events.peek().is_some_and(|event| event.sample < end) {
-            let Some(mut event) = self.events.pop() else { break };
+            let Some(mut event) = self.events.pop() else {
+                break;
+            };
             if event.sample < start {
                 if event.kind == NOTE_ON {
                     self.counts.late += 1;
@@ -363,7 +375,9 @@ impl Engine {
     fn mix_instruments(&mut self, mix: &mut [f32]) {
         let frames = mix.len();
         for number in 0..self.instruments.len() {
-            let Some(patch) = self.instruments[number].as_mut() else { continue };
+            let Some(patch) = self.instruments[number].as_mut() else {
+                continue;
+            };
             // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
             if !patch.used && !patch.rings() {
                 continue;
@@ -416,13 +430,21 @@ impl Engine {
             NOTE_ON => self.note_on(event),
             NOTE_OFF => {
                 for voice in self.voices.iter_mut() {
-                    if voice.instrument == instrument && voice.pitch == event.pitch && voice.release_at.is_none() && voice.hit.is_none() {
+                    if voice.instrument == instrument
+                        && voice.pitch == event.pitch
+                        && voice.release_at.is_none()
+                        && voice.hit.is_none()
+                    {
                         voice.release_at = Some(event.sample);
                     }
                 }
             }
             ALL_OFF => {
-                for voice in self.voices.iter_mut().filter(|voice| voice.instrument == instrument) {
+                for voice in self
+                    .voices
+                    .iter_mut()
+                    .filter(|voice| voice.instrument == instrument)
+                {
                     if voice.hit.is_some() && voice.cut_at.is_none() {
                         voice.cut_at = Some(event.sample);
                     } else if voice.hit.is_none() && voice.release_at.is_none() {
@@ -467,16 +489,20 @@ impl Engine {
 
     fn note_on(&mut self, mut event: Event) {
         let instrument = event.instrument;
-        let Some(mut patch) = self.instruments[instrument].take() else { return };
+        let Some(mut patch) = self.instruments[instrument].take() else {
+            return;
+        };
         // A one-voice instrument with Glide on slides to a note that starts while its last is still held, at its Glide
         // time, its envelopes going on, as a monosynth plays legato; a note that starts as the last ends is struck afresh.
         // A one-voice instrument given a chord, its notes starting together, plays its lowest, as a monosynth's low-note
         // priority does: a higher note starting with a lower one is let go, a lower one takes the voice.
         if patch.voices == 1 && patch.drum().is_none() {
-            let together = self
-                .voices
-                .iter()
-                .any(|voice| voice.instrument == instrument && voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none());
+            let together = self.voices.iter().any(|voice| {
+                voice.instrument == instrument
+                    && voice.start == event.sample
+                    && voice.pitch <= event.pitch
+                    && voice.cut_at.is_none()
+            });
             if together {
                 if let Some(hit) = event.hit.take() {
                     self.throw_away(Trash::Hit(hit));
@@ -486,10 +512,11 @@ impl Engine {
             }
         }
         if patch.glides && patch.voices == 1 && patch.drum().is_none() {
-            let held = self
-                .voices
-                .iter()
-                .position(|voice| voice.instrument == instrument && voice.release_at.is_none() && voice.cut_at.is_none());
+            let held = self.voices.iter().position(|voice| {
+                voice.instrument == instrument
+                    && voice.release_at.is_none()
+                    && voice.cut_at.is_none()
+            });
             if let Some(place) = held {
                 let pitch = self.voices[place].pitch;
                 if self.end_due_with(instrument, pitch, event.sample) {
@@ -520,10 +547,9 @@ impl Engine {
         );
         // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.
         if voice.hit.is_none() && patch.voices == 1 {
-            let sounding = self
-                .voices
-                .iter()
-                .position(|old| old.instrument == instrument && old.cut_at.is_none() && old.hit.is_none());
+            let sounding = self.voices.iter().position(|old| {
+                old.instrument == instrument && old.cut_at.is_none() && old.hit.is_none()
+            });
             if let Some(place) = sounding {
                 patch.begin(&mut voice);
                 voice.restrike_from(&self.voices[place]);
@@ -558,7 +584,12 @@ impl Engine {
     /// end after the start; a note gliding into the next overlaps it by far more, a 128th note.
     fn end_due_with(&mut self, instrument: usize, pitch: f64, sample: i64) -> bool {
         let latest = sample + (OVERLAP_TOLERANCE_SECONDS * self.rate).round() as i64;
-        let is_end = |event: &Event| event.kind == NOTE_OFF && event.instrument == instrument && event.pitch == pitch && event.sample <= latest;
+        let is_end = |event: &Event| {
+            event.kind == NOTE_OFF
+                && event.instrument == instrument
+                && event.pitch == pitch
+                && event.sample <= latest
+        };
         if !self.events.iter().any(is_end) {
             return false;
         }
@@ -584,7 +615,8 @@ impl Engine {
                 .and_then(|slot| slot.as_ref())
                 .and_then(|other| other.drum())
                 .and_then(|other| other.choke);
-            let choked = drum.choke.is_some() && other_choke == drum.choke && voice.instrument != instrument;
+            let choked =
+                drum.choke.is_some() && other_choke == drum.choke && voice.instrument != instrument;
             if same || choked {
                 voice.cut_at = Some(sample);
             }
@@ -639,7 +671,11 @@ mod tests {
             (spec::TYPE.into(), spec::BASIC.into()),
             (
                 spec::OSCILLATORS.into(),
-                Value::Array(vec![Value::Array(vec![spec::SAW.into(), 0.into(), 1.0.into()])]),
+                Value::Array(vec![Value::Array(vec![
+                    spec::SAW.into(),
+                    0.into(),
+                    1.0.into(),
+                ])]),
             ),
         ]);
         let envelope = Value::Map(vec![
@@ -649,7 +685,10 @@ mod tests {
         ]);
         let spec = Value::Map(vec![
             (spec::OSCILLATORS.into(), oscillators),
-            (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+            (
+                spec::ENVELOPES.into(),
+                Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
+            ),
             (spec::VOICES.into(), voices.into()),
             (spec::GLIDE.into(), GLIDE_SECONDS.into()),
         ]);
@@ -679,7 +718,11 @@ mod tests {
             (spec::TYPE.into(), spec::BASIC.into()),
             (
                 spec::OSCILLATORS.into(),
-                Value::Array(vec![Value::Array(vec![spec::SAW.into(), 0.into(), 1.0.into()])]),
+                Value::Array(vec![Value::Array(vec![
+                    spec::SAW.into(),
+                    0.into(),
+                    1.0.into(),
+                ])]),
             ),
         ]);
         let envelope = Value::Map(vec![
@@ -695,7 +738,10 @@ mod tests {
         ]);
         let spec = Value::Map(vec![
             (spec::OSCILLATORS.into(), oscillators),
-            (spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])),
+            (
+                spec::ENVELOPES.into(),
+                Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
+            ),
             (spec::FILTER.into(), filter),
             (spec::DISCONNECT_FILTER.into(), disconnected.into()),
             (spec::MATRIX.into(), Value::Array(routes)),
@@ -743,10 +789,15 @@ mod tests {
             (spec::TYPE.into(), spec::BASIC.into()),
             (
                 spec::OSCILLATORS.into(),
-                Value::Array(vec![Value::Array(vec![spec::SAW.into(), 0.into(), 1.0.into()])]),
+                Value::Array(vec![Value::Array(vec![
+                    spec::SAW.into(),
+                    0.into(),
+                    1.0.into(),
+                ])]),
             ),
         ]);
-        let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) = (0.01, 0.5, 0.5, 0.1, 0.6, 0.01);
+        let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) =
+            (0.01, 0.5, 0.5, 0.1, 0.6, 0.01);
         let envelope = Value::Map(vec![
             (spec::TYPE.into(), spec::ADSR.into()),
             (spec::ATTACK.into(), QUICK_ATTACK.into()),
@@ -763,14 +814,22 @@ mod tests {
             (spec::SYNC.into(), false.into()),
             (
                 spec::TAPS.into(),
-                Value::Array(vec![half_second_tap, silent_tap.clone(), silent_tap.clone(), silent_tap]),
+                Value::Array(vec![
+                    half_second_tap,
+                    silent_tap.clone(),
+                    silent_tap.clone(),
+                    silent_tap,
+                ]),
             ),
             (spec::FEEDBACK.into(), feedback.into()),
             (spec::MIX.into(), 1.0.into()),
         ]);
         if let Value::Map(pairs) = &mut spec {
             pairs.push((spec::OSCILLATORS.into(), oscillators));
-            pairs.push((spec::ENVELOPES.into(), Value::Array(vec![envelope.clone(), envelope.clone(), envelope])));
+            pairs.push((
+                spec::ENVELOPES.into(),
+                Value::Array(vec![envelope.clone(), envelope.clone(), envelope]),
+            ));
             pairs.push((spec::EFFECTS.into(), Value::Array(vec![delay])));
         }
         let rate = 48000.0;
@@ -788,7 +847,9 @@ mod tests {
         while start < (1.0 * rate) as i64 {
             engine.render(start, &mut left, &mut right);
             if start >= echo_from && start < echo_to {
-                loudest_echo = left.iter().fold(loudest_echo, |most, sample| most.max(sample.abs()));
+                loudest_echo = left
+                    .iter()
+                    .fold(loudest_echo, |most, sample| most.max(sample.abs()));
             }
             start += chunk as i64;
         }
@@ -838,19 +899,36 @@ mod tests {
             for chunk in 0..FORTY_CHUNKS {
                 engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
             }
-            engine.voices.iter().filter(|voice| voice.cut_at.is_none()).map(|voice| voice.id).max()
+            engine
+                .voices
+                .iter()
+                .filter(|voice| voice.cut_at.is_none())
+                .map(|voice| voice.id)
+                .max()
         };
         let (jitter, overlap) = (20, 1000);
         let first_voice = Some(1);
-        assert_ne!(sounding_voice(jitter), first_voice, "struck afresh on a voice of its own");
-        assert_eq!(sounding_voice(overlap), first_voice, "slid on the first note's voice");
+        assert_ne!(
+            sounding_voice(jitter),
+            first_voice,
+            "struck afresh on a voice of its own"
+        );
+        assert_eq!(
+            sounding_voice(overlap),
+            first_voice,
+            "slid on the first note's voice"
+        );
     }
 
     /// A one-voice instrument given a chord plays its lowest note, whichever order the chord's notes arrive in.
     #[test]
     fn a_one_voice_instrument_plays_a_chords_lowest_note() {
         let (low, middle, high) = (48.0, 52.0, 55.0);
-        for order in [[high, low, middle], [low, high, middle], [middle, high, low]] {
+        for order in [
+            [high, low, middle],
+            [low, high, middle],
+            [middle, high, low],
+        ] {
             let mut engine = Engine::new(RATE, None);
             engine.set_instrument(0, basic_with_voices(1));
             for pitch in order {
@@ -858,7 +936,11 @@ mod tests {
             }
             let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
             engine.render(0, &mut left, &mut right);
-            let sounding: Vec<f64> = engine.sounding().into_iter().map(|(_, pitch)| pitch).collect();
+            let sounding: Vec<f64> = engine
+                .sounding()
+                .into_iter()
+                .map(|(_, pitch)| pitch)
+                .collect();
             assert_eq!(sounding, vec![low], "{order:?}");
         }
     }
@@ -880,7 +962,14 @@ mod tests {
         for chunk in 0..FORTY_CHUNKS {
             engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         }
-        assert_eq!(engine.voices.len(), 1, "one voice, not a cut one fading beside a new one");
-        assert!(engine.voices[0].envelope_starts()[0] > 0.0, "Env1 rose from where it was");
+        assert_eq!(
+            engine.voices.len(),
+            1,
+            "one voice, not a cut one fading beside a new one"
+        );
+        assert!(
+            engine.voices[0].envelope_starts()[0] > 0.0,
+            "Env1 rose from where it was"
+        );
     }
 }

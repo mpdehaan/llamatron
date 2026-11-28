@@ -42,11 +42,17 @@ pub struct SwitchNote {
 
 /// The keyswitch notes switched slots send before a clip's end, in time order: each slot's note, by the instrument's
 /// notes for its slots, cut at the end; a slot with no note sends nothing.
-pub fn switch_notes(switched: &[SwitchedSlots], notes: &[Option<i64>], end: Rational) -> Vec<SwitchNote> {
+pub fn switch_notes(
+    switched: &[SwitchedSlots],
+    notes: &[Option<i64>],
+    end: Rational,
+) -> Vec<SwitchNote> {
     let mut sent = Vec::new();
     for slots in switched.iter().filter(|slots| slots.start < end) {
         for slot in &slots.slots {
-            if let Some(Some(midi_number)) = usize::try_from(*slot).ok().and_then(|slot| notes.get(slot)) {
+            if let Some(Some(midi_number)) =
+                usize::try_from(*slot).ok().and_then(|slot| notes.get(slot))
+            {
                 sent.push(SwitchNote {
                     start: slots.start,
                     end: slots.end.min(end),

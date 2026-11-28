@@ -60,7 +60,15 @@ pub struct Rule {
 pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
     use RuleKind::*;
     let (left, tee, beat_tee, right, character, boxed_tee, boxed_right) = match rule.kind {
-        Top => (Box::TOP_LEFT, Box::TOP_TEE, Box::DOUBLE_TOP_TEE, Box::TOP_RIGHT, Box::RULE, "", ""),
+        Top => (
+            Box::TOP_LEFT,
+            Box::TOP_TEE,
+            Box::DOUBLE_TOP_TEE,
+            Box::TOP_RIGHT,
+            Box::RULE,
+            "",
+            "",
+        ),
         Inner => (
             Box::LEFT_TEE,
             Box::CROSS,
@@ -79,9 +87,33 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
             Box::DOUBLE_RULE_DOUBLE_BOTTOM_TEE,
             Box::DOUBLE_BOTTOM_RIGHT,
         ),
-        Closing => (Box::LEFT_TEE, Box::BOTTOM_TEE, Box::DOUBLE_BOTTOM_TEE, Box::RIGHT_TEE, Box::RULE, "", ""),
-        Opening => (Box::LEFT_TEE, Box::TOP_TEE, Box::DOUBLE_TOP_TEE, Box::RIGHT_TEE, Box::RULE, "", ""),
-        Plain => (Box::LEFT_TEE, Box::CROSS, Box::DOUBLE_CROSS, Box::RIGHT_TEE, Box::RULE, "", ""),
+        Closing => (
+            Box::LEFT_TEE,
+            Box::BOTTOM_TEE,
+            Box::DOUBLE_BOTTOM_TEE,
+            Box::RIGHT_TEE,
+            Box::RULE,
+            "",
+            "",
+        ),
+        Opening => (
+            Box::LEFT_TEE,
+            Box::TOP_TEE,
+            Box::DOUBLE_TOP_TEE,
+            Box::RIGHT_TEE,
+            Box::RULE,
+            "",
+            "",
+        ),
+        Plain => (
+            Box::LEFT_TEE,
+            Box::CROSS,
+            Box::DOUBLE_CROSS,
+            Box::RIGHT_TEE,
+            Box::RULE,
+            "",
+            "",
+        ),
         Heading => (
             Box::DOUBLE_RULE_LEFT_TEE,
             Box::DOUBLE_RULE_CROSS,
@@ -93,9 +125,15 @@ pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
         ),
     };
     let mut line = Text::default();
-    line.append(&format!("{left}{}", character.repeat(label_width)), Style::DIM);
+    line.append(
+        &format!("{left}{}", character.repeat(label_width)),
+        Style::DIM,
+    );
     for step in rule.first..rule.last {
-        if rule.boxed.is_some_and(|boxed| step == boxed || step == boxed + 1) {
+        if rule
+            .boxed
+            .is_some_and(|boxed| step == boxed || step == boxed + 1)
+        {
             line.append(boxed_tee, Style::PLAIN);
         } else if !rule.joints {
             line.append(character, Style::DIM);
@@ -127,7 +165,13 @@ fn append_edge(line: &mut Text, step: usize, beats: &[usize]) {
 }
 
 /// The line of step numbers, the step that sounds in the read head's light, a beat's bold.
-pub fn step_numbers_line(first: usize, last: usize, beats: &[usize], sounding: Option<usize>, label_width: usize) -> Text {
+pub fn step_numbers_line(
+    first: usize,
+    last: usize,
+    beats: &[usize],
+    sounding: Option<usize>,
+    label_width: usize,
+) -> Text {
     let mut head = Text::default();
     head.append(Box::BAR, Style::DIM);
     head.append(&fit(labels::MSG_STEP_HEADING, label_width), Style::BOLD);
@@ -140,7 +184,10 @@ pub fn step_numbers_line(first: usize, last: usize, beats: &[usize], sounding: O
         } else {
             Style::PLAIN
         };
-        head.append(&fit_aligned(&(step + 1).to_string(), CELL_WIDTH, Align::Center), style);
+        head.append(
+            &fit_aligned(&(step + 1).to_string(), CELL_WIDTH, Align::Center),
+            style,
+        );
     }
     head.append(Box::BAR, Style::DIM);
     head
@@ -165,16 +212,26 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
     for (number, label) in row.labels.iter().enumerate() {
         let mut line = Text::default();
         line.append(Box::BAR, Style::DIM);
-        line.append(&fit(&format!("{SPACE}{label}"), label_width), row.label_kinds[number].style());
+        line.append(
+            &fit(&format!("{SPACE}{label}"), label_width),
+            row.label_kinds[number].style(),
+        );
         if row.heading {
-            line.append(&SPACE.repeat((row.last - row.first) * (CELL_WIDTH + 1)), Style::PLAIN);
+            line.append(
+                &SPACE.repeat((row.last - row.first) * (CELL_WIDTH + 1)),
+                Style::PLAIN,
+            );
             line.append(Box::BAR, Style::DIM);
             lines.push(line);
             continue;
         }
         for step in row.first..row.last {
             append_edge(&mut line, step, &row.beats);
-            let text = fit_aligned(&row.cells[step - row.first][number], CELL_WIDTH, Align::Center);
+            let text = fit_aligned(
+                &row.cells[step - row.first][number],
+                CELL_WIDTH,
+                Align::Center,
+            );
             let style = if row.selected == Some((step, number)) {
                 Style::REVERSE
             } else if row.blocked.contains(&step) {
@@ -244,7 +301,10 @@ pub struct RollRow {
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(Box::BAR, Style::DIM);
-    line.append(&fit(&format!("{SPACE}{}", row.label), label_width), row.label_kind.style());
+    line.append(
+        &fit(&format!("{SPACE}{}", row.label), label_width),
+        row.label_kind.style(),
+    );
     for (step, edge, cell) in &row.steps {
         match edge {
             Edge::Divider if row.beats.contains(step) => {
@@ -294,7 +354,11 @@ pub fn roll_cell(cell: &RollCell) -> Text {
         }
         CellKind::Ghost => Text::styled(
             &fit(&marks::MSG_GHOST_LINE.repeat(cell.columns), CELL_WIDTH),
-            if cell.selected { Style::REVERSE } else { Style::CHORD_NOTE },
+            if cell.selected {
+                Style::REVERSE
+            } else {
+                Style::CHORD_NOTE
+            },
         ),
         CellKind::OutOfRange => Text::styled(marks::MSG_OUT_OF_RANGE_CELL, Style::DIM),
         CellKind::Empty if cell.selected => Text::styled(&SPACE.repeat(CELL_WIDTH), Style::REVERSE),
@@ -304,7 +368,11 @@ pub fn roll_cell(cell: &RollCell) -> Text {
 
 fn solid_note_cell(cell: &RollCell) -> Text {
     match (&cell.mark, cell.columns == CELL_WIDTH) {
-        (None, true) => Text::plain(if cell.selected { marks::MSG_NOTE_UNDER_CURSOR } else { marks::MSG_NOTE_CELL }),
+        (None, true) => Text::plain(if cell.selected {
+            marks::MSG_NOTE_UNDER_CURSOR
+        } else {
+            marks::MSG_NOTE_CELL
+        }),
         (Some(mark), true) => {
             let template = if cell.selected {
                 marks::MSG_NOTE_UNDER_CURSOR_WITH_MARK
@@ -312,11 +380,19 @@ fn solid_note_cell(cell: &RollCell) -> Text {
                 marks::MSG_NOTE_CELL_WITH_MARK
             };
             let mut bar = Text::plain(&named(template, &[(fill::MARK, mark.as_str().into())]));
-            bar.stylize(Style::REVERSE, MARK_COLUMN, MARK_COLUMN + mark.chars().count());
+            bar.stylize(
+                Style::REVERSE,
+                MARK_COLUMN,
+                MARK_COLUMN + mark.chars().count(),
+            );
             bar
         }
         (mark, false) => {
-            let block = if cell.selected { marks::MSG_CURSOR_BLOCK } else { marks::MSG_NOTE_EDGE };
+            let block = if cell.selected {
+                marks::MSG_CURSOR_BLOCK
+            } else {
+                marks::MSG_NOTE_EDGE
+            };
             let mut characters: Vec<String> = vec![block.to_string(); cell.columns];
             let column = MARK_COLUMN.min(cell.columns.saturating_sub(1));
             if let Some(mark) = mark {

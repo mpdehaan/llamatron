@@ -4,7 +4,10 @@
 //! An instrument's built-in sound as the instrument page reads it (the Python model/objects/built_in_sound.py and the
 //! instrument's sound getters): each setting its own, or its engine's preset's, or its part's type's default.
 
-use crate::generated::sounds::{Preset, EFFECT_DEFAULTS, EFFECT_OWN_DEFAULTS, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS, TYPE_DEFAULTS};
+use crate::generated::sounds::{
+    Preset, EFFECT_DEFAULTS, EFFECT_OWN_DEFAULTS, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS,
+    TYPE_DEFAULTS,
+};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::generated::file_format::InstrumentSetting;
@@ -25,20 +28,31 @@ impl Preset {
             Preset::Whole(number) => Data::Whole(number as i128),
             Preset::Text(text) => Data::Text(text.to_string()),
             Preset::List(items) => Data::List(items.iter().map(|item| item.to_data()).collect()),
-            Preset::Map(pairs) => Data::Map(pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect()),
+            Preset::Map(pairs) => Data::Map(
+                pairs
+                    .iter()
+                    .map(|(name, item)| (Data::text(name), item.to_data()))
+                    .collect(),
+            ),
         }
     }
 
     fn get(self, name: &str) -> Option<Preset> {
         match self {
-            Preset::Map(pairs) => pairs.iter().find(|(found, _)| *found == name).map(|(_, item)| *item),
+            Preset::Map(pairs) => pairs
+                .iter()
+                .find(|(found, _)| *found == name)
+                .map(|(_, item)| *item),
             _ => None,
         }
     }
 }
 
 fn found(table: &[(&str, Preset)], name: &str) -> Option<Preset> {
-    table.iter().find(|(found, _)| *found == name).map(|(_, item)| *item)
+    table
+        .iter()
+        .find(|(found, _)| *found == name)
+        .map(|(_, item)| *item)
 }
 
 /// An instrument's sound as it holds it.
@@ -49,12 +63,18 @@ pub struct Sound {
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
         Sound {
-            written: instrument.get_written(InstrumentSetting::SOUND).filter(|sound| !sound.is_null()).cloned(),
+            written: instrument
+                .get_written(InstrumentSetting::SOUND)
+                .filter(|sound| !sound.is_null())
+                .cloned(),
         }
     }
 
     fn own(&self, name: &str) -> Option<Data> {
-        self.written.as_ref().and_then(|sound| sound.get(name)).cloned()
+        self.written
+            .as_ref()
+            .and_then(|sound| sound.get(name))
+            .cloned()
     }
 
     fn engine_preset(&self) -> Option<Preset> {
@@ -70,7 +90,9 @@ impl Sound {
         if let Some(default) = SOUND_DEFAULTS.get(name) {
             return default.to_data();
         }
-        self.engine_preset().and_then(|preset| preset.get(name)).map_or(Data::Null, Preset::to_data)
+        self.engine_preset()
+            .and_then(|preset| preset.get(name))
+            .map_or(Data::Null, Preset::to_data)
     }
 
     fn preset_part(&self, part: &str) -> Data {
@@ -97,7 +119,11 @@ impl Sound {
     }
 
     pub fn part_type(&self, part: &str) -> String {
-        self.part(part).get(TYPE).and_then(Data::as_str).unwrap_or("").to_string()
+        self.part(part)
+            .get(TYPE)
+            .and_then(Data::as_str)
+            .unwrap_or("")
+            .to_string()
     }
 
     /// One of a part's settings: its own, its preset's where the type is the preset's, or its type's default.
@@ -106,7 +132,11 @@ impl Sound {
         if let Some(value) = stored.get(name) {
             return value.clone();
         }
-        let kind = stored.get(TYPE).and_then(Data::as_str).unwrap_or("").to_string();
+        let kind = stored
+            .get(TYPE)
+            .and_then(Data::as_str)
+            .unwrap_or("")
+            .to_string();
         let preset = self.preset_part(part);
         if preset.get(TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
             if let Some(value) = preset.get(name) {
@@ -164,9 +194,11 @@ impl Sound {
             .and_then(|items| items.get(number - 1))
             .cloned()
             .unwrap_or(Data::Map(Vec::new()));
-        item.get(name)
-            .cloned()
-            .unwrap_or_else(|| crate::generated::sounds::OSCILLATOR_DEFAULTS.get(name).map_or(Data::Null, Preset::to_data))
+        item.get(name).cloned().unwrap_or_else(|| {
+            crate::generated::sounds::OSCILLATOR_DEFAULTS
+                .get(name)
+                .map_or(Data::Null, Preset::to_data)
+        })
     }
 }
 
@@ -211,7 +243,13 @@ impl Sound {
         if ENVELOPE_PARTS.contains(&part) {
             let envelopes: Vec<Data> = ENVELOPE_PARTS
                 .iter()
-                .map(|each| if *each == part { value.clone() } else { self.part(each) })
+                .map(|each| {
+                    if *each == part {
+                        value.clone()
+                    } else {
+                        self.part(each)
+                    }
+                })
                 .collect();
             put(&mut sound, spec::ENVELOPES, Data::List(envelopes));
         } else {
@@ -246,16 +284,27 @@ impl Sound {
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
         while oscillators.len() < number {
-            oscillators.push(Data::Map(vec![(Data::text(spec::WAVEFORM), Data::text(spec::OFF))]));
+            oscillators.push(Data::Map(vec![(
+                Data::text(spec::WAVEFORM),
+                Data::text(spec::OFF),
+            )]));
         }
         put(&mut oscillators[number - 1], name, value);
-        self.with_part_value(spec::OSCILLATORS, spec::OSCILLATORS, Data::List(oscillators))
+        self.with_part_value(
+            spec::OSCILLATORS,
+            spec::OSCILLATORS,
+            Data::List(oscillators),
+        )
     }
 
     /// The sound with one setting of an item of one of its lists changed, the items before it made empty.
     /// The sound with several settings of an item of one of its lists changed at once, as one edit.
     pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
-        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
+        let mut items = self
+            .value(list)
+            .as_list()
+            .map(<[Data]>::to_vec)
+            .unwrap_or_default();
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }
@@ -266,7 +315,11 @@ impl Sound {
     }
 
     pub fn with_item(&self, list: &str, number: usize, name: &str, value: Data) -> Data {
-        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
+        let mut items = self
+            .value(list)
+            .as_list()
+            .map(<[Data]>::to_vec)
+            .unwrap_or_default();
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }

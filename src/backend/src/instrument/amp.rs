@@ -101,7 +101,8 @@ impl AmpPart {
         if self.response == 0.0 {
             return opening;
         }
-        let exponential = ((EXPONENTIAL_STEEPNESS * opening.max(0.0)).exp() - 1.0) / (EXPONENTIAL_STEEPNESS.exp() - 1.0);
+        let exponential = ((EXPONENTIAL_STEEPNESS * opening.max(0.0)).exp() - 1.0)
+            / (EXPONENTIAL_STEEPNESS.exp() - 1.0);
         opening * (1.0 - self.response) + exponential * self.response
     }
 
@@ -162,7 +163,10 @@ mod tests {
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        assert_eq!(amp(spec::CLEAN, 0.0, 0.0, 0.0).process(signal, half, 1.0), signal * half);
+        assert_eq!(
+            amp(spec::CLEAN, 0.0, 0.0, 0.0).process(signal, half, 1.0),
+            signal * half
+        );
         assert!(amp(spec::CLEAN, 1.0, 0.0, 0.0).process(signal, half, 1.0) < signal * half);
     }
 
@@ -175,8 +179,14 @@ mod tests {
         let quiet_gain = transistor.process(quiet, open, 1.0) / quiet;
         let loud_gain = transistor.process(loud, open, 1.0) / loud;
         let squashed = 0.9;
-        assert!(loud_gain < quiet_gain * squashed, "{loud_gain} against {quiet_gain}");
-        assert!(transistor.process(loud, shut, 1.0) > 0.0, "it leaks when shut");
+        assert!(
+            loud_gain < quiet_gain * squashed,
+            "{loud_gain} against {quiet_gain}"
+        );
+        assert!(
+            transistor.process(loud, shut, 1.0) > 0.0,
+            "it leaks when shut"
+        );
         let ota = amp(spec::OTA_VCA, 0.0, drive, 0.0);
         assert!(ota.process(loud, open, 1.0) / loud < ota.process(quiet, open, 1.0) / quiet);
     }

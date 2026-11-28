@@ -46,12 +46,29 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         (spec::KIND, value(spec::ENGINE)),
         (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
         (spec::VOICES, value(spec::VOICES)),
-        (spec::GLIDES, Data::Bool(!matches!(value(spec::GLIDES), Data::Bool(false)))),
+        (
+            spec::GLIDES,
+            Data::Bool(!matches!(value(spec::GLIDES), Data::Bool(false))),
+        ),
         (spec::GLIDE, glide(sound)),
-        (spec::FILTER_PER_NOTE, Data::Bool(value(spec::FILTER_SHARING).as_str() == Some(spec::PER_NOTE))),
-        (spec::DISCONNECT_FILTER, Data::Bool(matches!(value(spec::DISCONNECT_FILTER), Data::Bool(true)))),
+        (
+            spec::FILTER_PER_NOTE,
+            Data::Bool(value(spec::FILTER_SHARING).as_str() == Some(spec::PER_NOTE)),
+        ),
+        (
+            spec::DISCONNECT_FILTER,
+            Data::Bool(matches!(value(spec::DISCONNECT_FILTER), Data::Bool(true))),
+        ),
         (spec::OSCILLATORS, oscillators.clone()),
-        (spec::ENVELOPES, Data::List(ENVELOPE_PARTS.iter().map(|part| envelope(sound, part)).collect())),
+        (
+            spec::ENVELOPES,
+            Data::List(
+                ENVELOPE_PARTS
+                    .iter()
+                    .map(|part| envelope(sound, part))
+                    .collect(),
+            ),
+        ),
         (spec::FILTER, filter(sound)),
         (spec::AMP, amp(sound)),
         (spec::LFOS, lfos(sound)),
@@ -83,12 +100,21 @@ fn oscillators(sound: &Sound) -> Data {
     // An engine of one oscillator carries its Detune and Fine as one tuning in cents; Basic and Asheville tune each
     // oscillator of their own.
     if ONE_OSCILLATOR_TYPES.contains(&kind.as_str()) {
-        spec.push((spec::CENTS, Data::Float(cents_with_fine(&setting(spec::DETUNE), &setting(spec::FINE)))));
+        spec.push((
+            spec::CENTS,
+            Data::Float(cents_with_fine(
+                &setting(spec::DETUNE),
+                &setting(spec::FINE),
+            )),
+        ));
     }
     match kind.as_str() {
         spec::SID => spec.extend([
             (spec::WAVE, setting(spec::WAVE)),
-            (spec::PULSE_WIDTH, share(&setting(spec::PULSE_WIDTH), PERCENT)),
+            (
+                spec::PULSE_WIDTH,
+                share(&setting(spec::PULSE_WIDTH), PERCENT),
+            ),
             (spec::RING, setting(spec::RING_ON)),
             (spec::SYNC, setting(spec::SYNC_ON)),
             (spec::INTERVAL, setting(spec::INTERVAL)),
@@ -106,11 +132,17 @@ fn oscillators(sound: &Sound) -> Data {
                 (spec::WAVE_SHAPE, setting(spec::WAVE_SHAPE)),
                 (spec::NOISE, setting(spec::NOISE)),
                 (spec::SWEEP_PACE, setting(spec::SWEEP_PACE)),
-                (spec::SWEEP_UP, Data::Bool(setting(spec::SWEEP_DIRECTION).as_str() == Some(UP))),
+                (
+                    spec::SWEEP_UP,
+                    Data::Bool(setting(spec::SWEEP_DIRECTION).as_str() == Some(UP)),
+                ),
                 (spec::SWEEP_STEP, setting(spec::SWEEP_STEP)),
             ]);
         }
-        spec::ACID => spec.extend([(spec::ACID_WAVE, setting(spec::ACID_WAVE)), (spec::TUNING, setting(spec::TUNING))]),
+        spec::ACID => spec.extend([
+            (spec::ACID_WAVE, setting(spec::ACID_WAVE)),
+            (spec::TUNING, setting(spec::TUNING)),
+        ]),
         spec::ASHEVILLE => spec.extend(asheville(sound)),
         _ => spec.push((spec::OSCILLATORS, basic_oscillators(sound))),
     }
@@ -119,7 +151,14 @@ fn oscillators(sound: &Sound) -> Data {
 
 /// Each footage's distance from the note in half steps: 8' plays the note, each halving of the pipe an octave up, and
 /// LO, Osc 3's range for an LFO, four octaves under.
-const FOOTAGES: &[(&str, i128)] = &[(spec::LO, -48), ("32", -24), ("16", -12), ("8", 0), ("4", 12), ("2", 24)];
+const FOOTAGES: &[(&str, i128)] = &[
+    (spec::LO, -48),
+    ("32", -24),
+    ("16", -12),
+    ("8", 0),
+    ("4", 12),
+    ("2", 24),
+];
 /// An Asheville oscillator's Speed that plays the note at its Range, rather than an LFO's rate.
 const AUDIO_SPEED: &str = words::AUDIO;
 /// A knob of the panel's 0 to 10, as the fraction the backend reads.
@@ -139,22 +178,37 @@ fn asheville(sound: &Sound) -> Vec<(&'static str, Data)> {
         .map(|number| {
             let own = |name: &str| setting(&format!("osc{number}_{name}"));
             let range = own(spec::RANGE);
-            let half_steps = FOOTAGES.iter().find(|(name, _)| range.as_str() == Some(name)).map_or(0, |(_, steps)| *steps);
-            let sub = own(spec::SUB).as_str().and_then(|octaves| octaves.parse::<i128>().ok()).unwrap_or(0);
+            let half_steps = FOOTAGES
+                .iter()
+                .find(|(name, _)| range.as_str() == Some(name))
+                .map_or(0, |(_, steps)| *steps);
+            let sub = own(spec::SUB)
+                .as_str()
+                .and_then(|octaves| octaves.parse::<i128>().ok())
+                .unwrap_or(0);
             // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
             let speed = own(spec::SPEED).as_str().unwrap_or(AUDIO_SPEED).to_string();
             let hertz = if speed == AUDIO_SPEED {
                 Data::Null
             } else {
-                Data::Float(lfo_speed::hertz(&speed, own(spec::RATE).as_whole().unwrap_or(0) as f64))
+                Data::Float(lfo_speed::hertz(
+                    &speed,
+                    own(spec::RATE).as_whole().unwrap_or(0) as f64,
+                ))
             };
             mapping(vec![
                 (spec::HERTZ, hertz),
                 (spec::RANGE, Data::Whole(half_steps)),
                 (spec::WAVE, own(spec::WAVE)),
                 (spec::SHAPE, share(&own(spec::SHAPE), PERCENT)),
-                (spec::CENTS, Data::Float(cents_with_fine(&own(spec::TUNE), &own(spec::FINE)))),
-                (spec::MIX, Data::Float(own(spec::MIX).as_whole().unwrap_or(0) as f64 / PANEL_TOP)),
+                (
+                    spec::CENTS,
+                    Data::Float(cents_with_fine(&own(spec::TUNE), &own(spec::FINE))),
+                ),
+                (
+                    spec::MIX,
+                    Data::Float(own(spec::MIX).as_whole().unwrap_or(0) as f64 / PANEL_TOP),
+                ),
                 (spec::SUB, Data::Whole(sub)),
                 (spec::ON, own(spec::ON)),
             ])
@@ -204,7 +258,10 @@ fn basic_oscillators(sound: &Sound) -> Data {
             continue;
         }
         let level = share(&sound.oscillator(number, spec::LEVEL), PERCENT);
-        let cents = cents_with_fine(&sound.oscillator(number, spec::DETUNE), &sound.oscillator(number, spec::FINE));
+        let cents = cents_with_fine(
+            &sound.oscillator(number, spec::DETUNE),
+            &sound.oscillator(number, spec::FINE),
+        );
         sounding.push(Data::List(vec![waveform, Data::Float(cents), level]));
     }
     Data::List(sounding)
@@ -258,7 +315,10 @@ fn envelope(sound: &Sound, part: &str) -> Data {
                 typed,
                 (spec::RESPONSE, share(&setting(spec::RESPONSE), PERCENT)),
                 (spec::DRIVE, Data::text(drive)),
-                (spec::STRIKE_WIDTH, share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS)),
+                (
+                    spec::STRIKE_WIDTH,
+                    share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS),
+                ),
                 (spec::MEMORY, share(&setting(spec::MEMORY), PERCENT)),
                 (spec::AGE, share(&setting(spec::AGE), PERCENT)),
                 (spec::STABILITY, share(&setting(spec::STABILITY), PERCENT)),
@@ -267,37 +327,70 @@ fn envelope(sound: &Sound, part: &str) -> Data {
         spec::ACID_GATE => {
             // On Stock the modded settings play the circuit's own values, the type's defaults, whatever is written.
             let modded = setting(CIRCUIT).as_str() == Some(MODDED);
-            let chosen = |name: &str| if modded { setting(name) } else { default_of(spec::ACID_GATE, name) };
+            let chosen = |name: &str| {
+                if modded {
+                    setting(name)
+                } else {
+                    default_of(spec::ACID_GATE, name)
+                }
+            };
             mapping(vec![
                 typed,
                 (spec::ACCENT, share(&setting(spec::ACCENT), PERCENT)),
                 (spec::ACCENT_THRESHOLD, setting(spec::ACCENT_THRESHOLD)),
-                (spec::ACCENT_SWEEP, share(&chosen(spec::ACCENT_SWEEP), PERCENT)),
-                (spec::ACCENT_DECAY, share(&chosen(spec::ACCENT_DECAY), MILLISECONDS)),
-                (spec::AMP_DECAY, share(&chosen(spec::AMP_DECAY), MILLISECONDS)),
-                (spec::SOFT_ATTACK, share(&chosen(spec::SOFT_ATTACK), TENTHS_OF_MILLISECONDS)),
+                (
+                    spec::ACCENT_SWEEP,
+                    share(&chosen(spec::ACCENT_SWEEP), PERCENT),
+                ),
+                (
+                    spec::ACCENT_DECAY,
+                    share(&chosen(spec::ACCENT_DECAY), MILLISECONDS),
+                ),
+                (
+                    spec::AMP_DECAY,
+                    share(&chosen(spec::AMP_DECAY), MILLISECONDS),
+                ),
+                (
+                    spec::SOFT_ATTACK,
+                    share(&chosen(spec::SOFT_ATTACK), TENTHS_OF_MILLISECONDS),
+                ),
             ])
         }
         spec::CHIP_STEPS => mapping(vec![
             typed,
             (spec::START_LEVEL, setting(spec::START_LEVEL)),
             (spec::LEVEL_PACE, setting(spec::LEVEL_PACE)),
-            (spec::LEVEL_UP, Data::Bool(setting(spec::LEVEL_DIRECTION).as_str() == Some(UP))),
+            (
+                spec::LEVEL_UP,
+                Data::Bool(setting(spec::LEVEL_DIRECTION).as_str() == Some(UP)),
+            ),
         ]),
         _ => {
             // The snappy ADSR, AR or ASR: an AR or ASR has neither hold nor decay, and falls at its release.
             let release = share(&setting(spec::RELEASE), MILLISECONDS);
             let full = kind == spec::ADSR;
-            let or_none = |name: &str, scale: f64, otherwise: Data| if full { share(&setting(name), scale) } else { otherwise };
+            let or_none = |name: &str, scale: f64, otherwise: Data| {
+                if full {
+                    share(&setting(name), scale)
+                } else {
+                    otherwise
+                }
+            };
             mapping(vec![
                 typed,
                 (spec::ATTACK, share(&setting(spec::ATTACK), MILLISECONDS)),
                 (spec::ATTACK_CURVE, setting(spec::ATTACK_CURVE)),
                 (spec::RELEASE, release.clone()),
-                (spec::HOLD, or_none(spec::HOLD, MILLISECONDS, Data::Float(0.0))),
+                (
+                    spec::HOLD,
+                    or_none(spec::HOLD, MILLISECONDS, Data::Float(0.0)),
+                ),
                 (spec::DECAY, or_none(spec::DECAY, MILLISECONDS, release)),
                 (spec::SNAP, or_none(spec::SNAP, PERCENT, Data::Float(0.0))),
-                (spec::SUSTAIN, or_none(spec::SUSTAIN, PERCENT, Data::Float(0.0))),
+                (
+                    spec::SUSTAIN,
+                    or_none(spec::SUSTAIN, PERCENT, Data::Float(0.0)),
+                ),
             ])
         }
     }
@@ -316,7 +409,10 @@ fn amp(sound: &Sound) -> Data {
         (spec::RESPONSE, share(&setting(spec::RESPONSE), PERCENT)),
         (spec::DRIVE, share(&setting(spec::DRIVE), PERCENT)),
         (spec::BLEED, share(&setting(spec::BLEED), PERCENT)),
-        (spec::CHARACTER, share(&setting(spec::AMP_CHARACTER), PERCENT)),
+        (
+            spec::CHARACTER,
+            share(&setting(spec::AMP_CHARACTER), PERCENT),
+        ),
     ])
 }
 
@@ -327,10 +423,16 @@ fn gate(sound: &Sound, part: &str) -> Data {
     mapping(vec![
         (spec::TYPE, Data::text(LOW_PASS_GATE)),
         (spec::TRIGGER, setting(spec::TRIGGER)),
-        (spec::TRIGGER_TIME, share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS)),
+        (
+            spec::TRIGGER_TIME,
+            share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS),
+        ),
         (spec::MODE, setting(spec::GATE_MODE)),
         (spec::SIGNAL, setting(spec::SIGNAL)),
-        (spec::PING_TIME, share(&setting(spec::PING_TIME), TENTHS_OF_MILLISECONDS)),
+        (
+            spec::PING_TIME,
+            share(&setting(spec::PING_TIME), TENTHS_OF_MILLISECONDS),
+        ),
         (spec::RESONANCE, share(&setting(spec::RESONANCE), PERCENT)),
         (spec::OPEN, setting(spec::OPEN)),
         (spec::KEY_TRACK, share(&setting(spec::KEY_TRACK), PERCENT)),
@@ -456,7 +558,9 @@ fn lfos(sound: &Sound) -> Data {
         // chooses.
         if setting(spec::TYPE).as_str() == Some(SNAIL_TYPE) {
             let seconds = SNAIL_LANES.iter().map(|lane| {
-                let held = setting(lane.name).as_whole().map_or(lane.default, |held| held as i64);
+                let held = setting(lane.name)
+                    .as_whole()
+                    .map_or(lane.default, |held| held as i64);
                 Data::Float(held as f64 * lane.seconds_a_unit)
             });
             lfos.push(mapping(vec![
@@ -467,7 +571,10 @@ fn lfos(sound: &Sound) -> Data {
             ]));
             continue;
         }
-        let speed = setting(spec::SPEED).as_str().unwrap_or(lfo_speed::DEFAULT_SPEED).to_string();
+        let speed = setting(spec::SPEED)
+            .as_str()
+            .unwrap_or(lfo_speed::DEFAULT_SPEED)
+            .to_string();
         let percent = setting(spec::RATE_PERCENT).as_whole().unwrap_or(0) as f64;
         let mut lfo = vec![
             (spec::SHAPE, setting(spec::SHAPE)),
@@ -477,12 +584,21 @@ fn lfos(sound: &Sound) -> Data {
         ];
         // A synced LFO's cycle is a length of the beat, which the backend times by the song's tempo.
         if setting(spec::SYNC) == Data::Bool(true) {
-            let division = setting(spec::DIVISION).as_str().unwrap_or(lfo_speed::DEFAULT_DIVISION).to_string();
-            lfo.push((spec::QUARTERS, Data::Float(lfo_speed::quarters_of(&division))));
+            let division = setting(spec::DIVISION)
+                .as_str()
+                .unwrap_or(lfo_speed::DEFAULT_DIVISION)
+                .to_string();
+            lfo.push((
+                spec::QUARTERS,
+                Data::Float(lfo_speed::quarters_of(&division)),
+            ));
         }
         // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
         if speed == lfo_speed::AUDIO_SPEED && setting(spec::KEY) == Data::Bool(true) {
-            let ratio = setting(spec::RATIO).as_str().map(lfo_speed::ratio_multiple).unwrap_or(1.0);
+            let ratio = setting(spec::RATIO)
+                .as_str()
+                .map(lfo_speed::ratio_multiple)
+                .unwrap_or(1.0);
             lfo.push((spec::KEY_RATIO, Data::Float(ratio)));
         }
         lfos.push(mapping(lfo));
@@ -492,14 +608,22 @@ fn lfos(sound: &Sound) -> Data {
 
 /// The effects in order, every setting given, shares as fractions, the empty ones left out.
 fn effects(sound: &Sound) -> Data {
-    let count = sound.value(spec::EFFECTS).as_list().map_or(0, <[Data]>::len);
+    let count = sound
+        .value(spec::EFFECTS)
+        .as_list()
+        .map_or(0, <[Data]>::len);
     let mut effects = Vec::new();
     for number in 1..=count {
         let names: Vec<&str> = match EFFECT_DEFAULTS {
             Preset::Map(pairs) => pairs.iter().map(|(name, _)| *name).collect(),
             _ => Vec::new(),
         };
-        let mut effect = mapping(names.iter().map(|name| (*name, sound.effect_setting(number, name))).collect());
+        let mut effect = mapping(
+            names
+                .iter()
+                .map(|name| (*name, sound.effect_setting(number, name)))
+                .collect(),
+        );
         if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
             continue;
         }
@@ -508,11 +632,25 @@ fn effects(sound: &Sound) -> Data {
             let feedback = share(&sound.effect_setting(number, spec::FEEDBACK), PERCENT);
             set(&mut effect, spec::FEEDBACK, feedback);
             let from = sound.effect_setting(number, spec::FEEDBACK_FROM);
-            let tap = from.as_str().and_then(|tap| tap.parse::<i128>().ok()).unwrap_or(LAST_TAP);
+            let tap = from
+                .as_str()
+                .and_then(|tap| tap.parse::<i128>().ok())
+                .unwrap_or(LAST_TAP);
             set(&mut effect, spec::FEEDBACK_FROM, Data::Whole(tap));
         }
-        for name in [spec::AMOUNT, spec::MIX, spec::DARKNESS, spec::NOISE, spec::DRIVE, spec::WOW, spec::FLUTTER] {
-            let scaled = effect.get(name).map(|value| share(value, PERCENT)).unwrap_or(Data::Float(0.0));
+        for name in [
+            spec::AMOUNT,
+            spec::MIX,
+            spec::DARKNESS,
+            spec::NOISE,
+            spec::DRIVE,
+            spec::WOW,
+            spec::FLUTTER,
+        ] {
+            let scaled = effect
+                .get(name)
+                .map(|value| share(value, PERCENT))
+                .unwrap_or(Data::Float(0.0));
             set(&mut effect, name, scaled);
         }
         effects.push(effect);
@@ -557,7 +695,11 @@ fn taps(sound: &Sound, number: usize) -> Data {
                 (spec::SECONDS, share(&setting(spec::MS), MILLISECONDS))
             };
             let on = Data::Bool(!matches!(setting(spec::ON), Data::Bool(false)));
-            mapping(vec![time, (spec::LEVEL, share(&setting(spec::LEVEL), PERCENT)), (spec::ON, on)])
+            mapping(vec![
+                time,
+                (spec::LEVEL, share(&setting(spec::LEVEL), PERCENT)),
+                (spec::ON, on),
+            ])
         })
         .collect();
     Data::List(taps)
@@ -590,7 +732,10 @@ fn matrix(sound: &Sound) -> Data {
     let mut slots = Vec::new();
     for number in 1..=count {
         let mut slot = every_setting(sound, spec::MATRIX, number, SLOT_DEFAULTS);
-        let scaled = slot.get(spec::AMOUNT).map(|value| share(value, PERCENT)).unwrap_or(Data::Float(0.0));
+        let scaled = slot
+            .get(spec::AMOUNT)
+            .map(|value| share(value, PERCENT))
+            .unwrap_or(Data::Float(0.0));
         set(&mut slot, spec::AMOUNT, scaled);
         slots.push(slot);
     }
@@ -603,12 +748,22 @@ fn every_setting(sound: &Sound, list: &str, number: usize, defaults: Preset) -> 
         Preset::Map(pairs) => pairs.iter().map(|(name, _)| *name).collect(),
         _ => Vec::new(),
     };
-    mapping(names.iter().map(|name| (*name, sound.item(list, number, name, defaults))).collect())
+    mapping(
+        names
+            .iter()
+            .map(|name| (*name, sound.item(list, number, name, defaults)))
+            .collect(),
+    )
 }
 
 /// A mapping of names to values, in order.
 fn mapping(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(pairs.into_iter().map(|(name, value)| (Data::text(name), value)).collect())
+    Data::Map(
+        pairs
+            .into_iter()
+            .map(|(name, value)| (Data::text(name), value))
+            .collect(),
+    )
 }
 
 /// Put a value under a name in a mapping, replacing what it held.
@@ -650,7 +805,11 @@ fn whole(value: &Data) -> i64 {
     value
         .as_whole()
         .map(|whole| whole as i64)
-        .or_else(|| value.as_str().and_then(|text| text.trim().parse::<i64>().ok()))
+        .or_else(|| {
+            value
+                .as_str()
+                .and_then(|text| text.trim().parse::<i64>().ok())
+        })
         .unwrap_or(0)
 }
 

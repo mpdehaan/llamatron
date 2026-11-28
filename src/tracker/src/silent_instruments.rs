@@ -19,20 +19,34 @@ use llamatron_strings::{errors, named};
 fn instruments_played(setlist: &Setlist) -> Vec<String> {
     let mut played = Vec::new();
     for song in setlist.song_names() {
-        let Some(song) = setlist.get_song(song) else { continue };
+        let Some(song) = setlist.get_song(song) else {
+            continue;
+        };
         for track in song.get_track_names() {
-            if let Some(name) = song.get_track(track).and_then(|track| track.get_instrument_name()) {
+            if let Some(name) = song
+                .get_track(track)
+                .and_then(|track| track.get_instrument_name())
+            {
                 played.push(name);
             }
         }
     }
-    let instruments = setlist.items(llamatron_model::schema::generated::file_format::Section::INSTRUMENTS);
-    instruments.iter().map(|(name, _)| name.clone()).filter(|name| played.contains(name)).collect()
+    let instruments =
+        setlist.items(llamatron_model::schema::generated::file_format::Section::INSTRUMENTS);
+    instruments
+        .iter()
+        .map(|(name, _)| name.clone())
+        .filter(|name| played.contains(name))
+        .collect()
 }
 
 /// The dialog's lines: FluidSynth's once, where an instrument played through uses it and it is not installed, then each
 /// instrument played through whose device is not connected.
-pub fn silent_instrument_lines(setlist: &Setlist, fluidsynth_installed: bool, connected: &[String]) -> Vec<String> {
+pub fn silent_instrument_lines(
+    setlist: &Setlist,
+    fluidsynth_installed: bool,
+    connected: &[String],
+) -> Vec<String> {
     let mut lines = Vec::new();
     let played: Vec<(String, &str)> = instruments_played(setlist)
         .into_iter()
@@ -41,14 +55,21 @@ pub fn silent_instrument_lines(setlist: &Setlist, fluidsynth_installed: bool, co
             Some((name, device))
         })
         .collect();
-    if !fluidsynth_installed && played.iter().any(|(_, device)| *device == FLUIDSYNTH_DEVICE) {
+    if !fluidsynth_installed
+        && played
+            .iter()
+            .any(|(_, device)| *device == FLUIDSYNTH_DEVICE)
+    {
         lines.push(errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string());
     }
     for (name, device) in &played {
         if *device != FLUIDSYNTH_DEVICE && !connected.iter().any(|port| port == device) {
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
-                &[(fill::INSTRUMENT, name.as_str().into()), (fill::DEVICE, (*device).into())],
+                &[
+                    (fill::INSTRUMENT, name.as_str().into()),
+                    (fill::DEVICE, (*device).into()),
+                ],
             ));
         }
     }
@@ -58,7 +79,11 @@ pub fn silent_instrument_lines(setlist: &Setlist, fluidsynth_installed: bool, co
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub fn warn_of_silent_instruments(app: &mut App) {
     let connected = crate::realtime::backend::device_port_names();
-    let lines = silent_instrument_lines(app.document.get_setlist(), app.fluidsynth_installed, &connected);
+    let lines = silent_instrument_lines(
+        app.document.get_setlist(),
+        app.fluidsynth_installed,
+        &connected,
+    );
     if !lines.is_empty() {
         app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
             errors::ERR_SILENT_INSTRUMENTS_TITLE,
@@ -75,16 +100,23 @@ mod tests {
     /// track plays through and a connected device never.
     #[test]
     fn only_instruments_played_through_and_unheard_are_told() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/silent_instruments.yml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/silent_instruments.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let connected = vec!["a connected port".to_string()];
         let lines = silent_instrument_lines(&setlist, false, &connected);
         let missing = named(
             errors::ERR_DEVICE_WILL_NOT_SOUND,
-            &[(fill::INSTRUMENT, words::AWAY.into()), (fill::DEVICE, "another computer's port".into())],
+            &[
+                (fill::INSTRUMENT, words::AWAY.into()),
+                (fill::DEVICE, "another computer's port".into()),
+            ],
         );
-        assert_eq!(lines, vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]);
+        assert_eq!(
+            lines,
+            vec![errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string(), missing]
+        );
         assert_eq!(silent_instrument_lines(&setlist, true, &connected).len(), 1);
     }
 }
