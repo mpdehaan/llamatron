@@ -6,16 +6,13 @@ name = "llamatron-backend"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's backend: a daemon that plays the built-in synths and FluidSynth and sends MIDI on time"
+description = "llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, run on threads of llamatron's own"
 publish = false
 
 [lib]
 name = "llamatron_backend"
 path = "src/lib.rs"
 
-[[bin]]
-name = "llamatron-backend"
-path = "src/main.rs"
 
 [dependencies]
 llamatron-names = { path = "../names" }
@@ -23,7 +20,6 @@ cpal = "0.15"
 rtrb = "0.3"
 rmpv = "1"
 log = "0.4"
-flexi_logger = "0.29"
 libc = "0.2"
 rustfft = "6"
 thiserror = "1"

@@ -92,15 +92,6 @@ pub trait Inbox {
     fn next_message(&mut self) -> io::Result<Option<Value>>;
 }
 
-/// The daemon's standard input as its inbox.
-pub struct Piped<R: Read>(pub R);
-
-impl<R: Read> Inbox for Piped<R> {
-    fn next_message(&mut self) -> io::Result<Option<Value>> {
-        read_message(&mut self.0)
-    }
-}
-
 impl Inbox for std::sync::mpsc::Receiver<Value> {
     fn next_message(&mut self) -> io::Result<Option<Value>> {
         Ok(self.recv().ok())
