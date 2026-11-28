@@ -761,7 +761,10 @@ impl OneRow for ChordsEditor {
                 selected,
                 bold: false,
             };
-        let places = first..last;
+        // Each row's cells, one a place in the window, by what the row shows at a place.
+        let cells = |text: &dyn Fn(usize) -> String| -> Vec<(usize, String)> {
+            (first..last).map(|place| (place, text(place))).collect()
+        };
         let mut lines = vec![
             heading(messages::MSG_CHORDS_NOTE.to_string(), true, false),
             GridLine::Rule {
@@ -770,102 +773,58 @@ impl OneRow for ChordsEditor {
             },
             GridLine::Row {
                 label: labels::MSG_CHORD_ROW_LABEL.to_string(),
-                cells: places
-                    .clone()
-                    .map(|place| (place, (place + 1).to_string()))
-                    .collect(),
+                cells: cells(&|place| (place + 1).to_string()),
                 selected: Some(step),
                 bold: true,
             },
         ];
         for line in (0..GAUGE_LINES).rev() {
-            lines.push(row(
-                "",
-                places
-                    .clone()
-                    .map(|place| (place, Self::gauge_cell(rows.chords[place], line)))
-                    .collect(),
-                None,
-            ));
+            let gauge = cells(&|place| Self::gauge_cell(rows.chords[place], line));
+            lines.push(row("", gauge, None));
         }
+        let numerals = cells(&|place| Self::numeral(app, &rows, place));
         lines.push(row(
             labels::MSG_NUMERAL_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| (place, Self::numeral(app, &rows, place)))
-                .collect(),
+            numerals,
             selected(CHORD_ROW),
         ));
-        lines.push(row(
-            labels::MSG_CHORD_NAME_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| (place, Self::in_words(app, &rows, place).name()))
-                .collect(),
-            None,
-        ));
+        let names = cells(&|place| Self::in_words(app, &rows, place).name());
+        lines.push(row(labels::MSG_CHORD_NAME_ROW_LABEL, names, None));
         lines.push(GridLine::Rule {
             edge: Edge::Across,
             count,
         });
+        let accidentals =
+            cells(&|place| accidental_mark(rows.accidentals[place].as_deref()).to_string());
         lines.push(row(
             labels::MSG_PROGRESSION_ACCIDENTAL_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| {
-                    (
-                        place,
-                        accidental_mark(rows.accidentals[place].as_deref()).to_string(),
-                    )
-                })
-                .collect(),
+            accidentals,
             selected(ACCIDENTAL_ROW),
         ));
+        let qualities = cells(&|place| rows.qualities[place].clone().unwrap_or_default());
         lines.push(row(
             labels::MSG_PROGRESSION_QUALITY_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| (place, rows.qualities[place].clone().unwrap_or_default()))
-                .collect(),
+            qualities,
             selected(QUALITY_ROW),
         ));
+        let tensions = cells(&|place| tensions_shown(&rows.tensions[place]));
         lines.push(row(
             labels::MSG_PROGRESSION_TENSIONS_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| (place, tensions_shown(&rows.tensions[place])))
-                .collect(),
+            tensions,
             selected(TENSION_ROW),
         ));
+        let scales = cells(&|place| scale_shown(rows.scales[place].as_deref()));
         lines.push(row(
             labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
-            places
-                .clone()
-                .map(|place| {
-                    (
-                        place,
-                        rows.scales[place].as_ref().map_or(String::new(), |kind| {
-                            python_title(&kind.replace('_', " "))
-                                .chars()
-                                .take(CELL_ROOM)
-                                .collect()
-                        }),
-                    )
-                })
-                .collect(),
+            scales,
             selected(SCALE_ROW),
         ));
+        let inversions = cells(&|place| {
+            rows.inversions[place].map_or(String::new(), |inversion| inversion.to_string())
+        });
         lines.push(row(
             labels::MSG_INVERSION_ROW_LABEL,
-            places
-                .map(|place| {
-                    (
-                        place,
-                        rows.inversions[place]
-                            .map_or(String::new(), |inversion| inversion.to_string()),
-                    )
-                })
-                .collect(),
+            inversions,
             selected(INVERSION_ROW),
         ));
         lines.push(GridLine::Rule {
@@ -932,4 +891,14 @@ fn shown_numerals(written: &str) -> String {
         })
         .collect();
     shown.join(marks::MSG_PRESET_NUMERALS_SEPARATOR)
+}
+
+/// A chord's scale as its cell shows it: the kind's words in title case, cut to the cell, or nothing for none.
+fn scale_shown(kind: Option<&str>) -> String {
+    kind.map_or(String::new(), |kind| {
+        python_title(&kind.replace('_', " "))
+            .chars()
+            .take(CELL_ROOM)
+            .collect()
+    })
 }

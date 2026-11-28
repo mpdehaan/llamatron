@@ -114,76 +114,93 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
             .zip(&names)
         {
             id += 1;
-            let taken = above(name);
-            let shown = match (own(name), taken) {
-                (Some(value), _) => percent_shown(value),
-                (None, Some(value)) => named(
-                    marks::MSG_FROM_SCENE_SHOWN,
-                    &[(fill::VALUE, percent_shown(value).as_str().into())],
-                ),
-                (None, None) => percent_shown(AS_WRITTEN),
-            };
-            let cleared = if taken.is_some() {
-                legends::MSG_FROM_SCENE_WHAT.to_string()
-            } else {
-                percent_shown(AS_WRITTEN)
-            };
-            fields.push(
-                Field::number(
-                    id,
-                    labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
-                    own(name),
-                    Some(MIN_VELOCITY_PERCENT),
-                    Some(MAX_VELOCITY_PERCENT),
-                    taken.unwrap_or(AS_WRITTEN),
-                    Some(shown),
-                )
-                .with_clear(&cleared)
-                .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
-                .writing(name),
-            );
+            fields.push(ramp_end_field(id, (way, part), name, own, above));
         }
         id += 1;
-        let over = names[OVER_PLACE];
-        let taken = above(over);
-        let shown = match (own(over), taken) {
-            (Some(bars), _) => bars_shown(bars),
-            (None, Some(bars)) => named(
-                marks::MSG_FROM_SCENE_SHOWN,
-                &[(fill::VALUE, bars_shown(bars).as_str().into())],
-            ),
-            (None, None) => marks::MSG_NONE_SHOWN.to_string(),
-        };
-        let cleared = if taken.is_some() {
-            legends::MSG_FROM_SCENE_WHAT
-        } else {
-            marks::MSG_NONE_SHOWN
-        };
-        fields.push(
-            Field::number(
-                id,
-                labeled(
-                    labels::MSG_VELOCITY_RAMP_LABELS,
-                    way,
-                    file_format::RampPart::OVER,
-                ),
-                own(over),
-                Some(MIN_RAMP_BARS),
-                Some(MAX_RAMP_BARS),
-                taken.unwrap_or(MIN_RAMP_BARS),
-                Some(shown),
-            )
-            .with_clear(cleared)
-            .with_shown_label(&named_in(
-                labels::MSG_RAMP_PART_LABELS,
-                file_format::RampPart::OVER,
-            ))
-            .writing(over),
-        );
+        fields.push(ramp_over_field(id, way, names[OVER_PLACE], own, above));
     }
     let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
     tab.top = vec![level_field];
     tab
+}
+
+/// A velocity ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
+fn ramp_end_field(
+    id: usize,
+    (way, part): (&str, &str),
+    name: &str,
+    own: &dyn Fn(&str) -> Option<i64>,
+    above: &dyn Fn(&str) -> Option<i64>,
+) -> Field {
+    let taken = above(name);
+    let shown = match (own(name), taken) {
+        (Some(value), _) => percent_shown(value),
+        (None, Some(value)) => named(
+            marks::MSG_FROM_SCENE_SHOWN,
+            &[(fill::VALUE, percent_shown(value).as_str().into())],
+        ),
+        (None, None) => percent_shown(AS_WRITTEN),
+    };
+    let cleared = if taken.is_some() {
+        legends::MSG_FROM_SCENE_WHAT.to_string()
+    } else {
+        percent_shown(AS_WRITTEN)
+    };
+    Field::number(
+        id,
+        labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+        own(name),
+        Some(MIN_VELOCITY_PERCENT),
+        Some(MAX_VELOCITY_PERCENT),
+        taken.unwrap_or(AS_WRITTEN),
+        Some(shown),
+    )
+    .with_clear(&cleared)
+    .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+    .writing(name)
+}
+
+/// How many bars a velocity ramp takes: its own, the scene's where a clip takes it from there, or none.
+fn ramp_over_field(
+    id: usize,
+    way: &str,
+    over: &str,
+    own: &dyn Fn(&str) -> Option<i64>,
+    above: &dyn Fn(&str) -> Option<i64>,
+) -> Field {
+    let taken = above(over);
+    let shown = match (own(over), taken) {
+        (Some(bars), _) => bars_shown(bars),
+        (None, Some(bars)) => named(
+            marks::MSG_FROM_SCENE_SHOWN,
+            &[(fill::VALUE, bars_shown(bars).as_str().into())],
+        ),
+        (None, None) => marks::MSG_NONE_SHOWN.to_string(),
+    };
+    let cleared = if taken.is_some() {
+        legends::MSG_FROM_SCENE_WHAT
+    } else {
+        marks::MSG_NONE_SHOWN
+    };
+    Field::number(
+        id,
+        labeled(
+            labels::MSG_VELOCITY_RAMP_LABELS,
+            way,
+            file_format::RampPart::OVER,
+        ),
+        own(over),
+        Some(MIN_RAMP_BARS),
+        Some(MAX_RAMP_BARS),
+        taken.unwrap_or(MIN_RAMP_BARS),
+        Some(shown),
+    )
+    .with_clear(cleared)
+    .with_shown_label(&named_in(
+        labels::MSG_RAMP_PART_LABELS,
+        file_format::RampPart::OVER,
+    ))
+    .writing(over)
 }
 
 /// The Shapes tab: a column for each shape a scene or a clip places on its notes.
