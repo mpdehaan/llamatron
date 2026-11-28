@@ -98,6 +98,10 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep
 llamatron-compare keymap                         # what internal_tools/key_map.sh writes
 llamatron-compare screenshots [FOLDER]           # what internal_tools/screenshots.sh writes
+llamatron-compare headroom                       # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
+                                                 #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
+                                                 #   then the worst combination; each one's share of a block a voice and how many
+                                                 #   instruments of 8 voices fit; about two minutes, in the release build
 llamatron-compare shot-changes BEFORE AFTER      # each screenshot in AFTER that differs from BEFORE, its lines a person sees printed before and after
 llamatron-compare wav SET OUT.wav                # the current song exported to a WAV file, as Ctrl+X does
 llamatron-compare play SET SECONDS               # the first scene played in real time into LLAMATRON_AUDIO_DEVICE, such as BlackHole

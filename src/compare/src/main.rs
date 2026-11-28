@@ -9,6 +9,8 @@
 //! `llamatron-compare migrate SET` moves the data to today's layout, into the objects' layout and back, and writes it;
 //! `llamatron-compare save SET` reads the set into objects and saves it, as the Python program saves a set.
 
+mod headroom;
+
 use std::fmt::Write;
 use std::process::ExitCode;
 
@@ -378,6 +380,10 @@ fn main() -> ExitCode {
             arguments.get(1).map(String::as_str),
             arguments.get(OUT_PLACE).map(String::as_str),
         );
+    }
+    if arguments.first().map(String::as_str) == Some(words::HEADROOM) {
+        headroom::report();
+        return ExitCode::SUCCESS;
     }
     if arguments.first().map(String::as_str) == Some(words::SCREENSHOTS) {
         return screenshots(arguments.get(1).map(String::as_str));
