@@ -4,8 +4,9 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// Half a cycle, where a ring's sign flips; and a full jump of a wave from -1 to 1, or back.
 const HALF_CYCLE: f64 = 0.5;

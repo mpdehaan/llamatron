@@ -4,17 +4,14 @@
 //! The small things a set names: a scale (model/objects/named_scale.py), a groove (groove.py), a chain of generators
 //! (chain.py), and a generator's settings, kept as the file writes them (engine/generators/settings_base.py).
 
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named};
+
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
 use crate::schema::checking::{check, InvalidValue};
 use crate::schema::generated::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::schema::generated::settings::{self as tables, Setting};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 /// A scale the set names: a root and a kind.
 #[derive(Clone, Debug, PartialEq)]

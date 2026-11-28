@@ -8,11 +8,11 @@
 //! `llamatron-backend send` is the real-time sender, sending the tracker's events through MIDI and the synths alike. The
 //! architecture is described for people in docs/BACKEND.md.
 
+use std::{io, panic};
+
 use llamatron_backend::protocol::Piped;
 use llamatron_backend::{daemon, protocol, sender};
 use llamatron_names::wire;
-use std::io;
-use std::panic;
 
 /// What the daemon exits with when it stops on an internal error.
 const PANICKED: i32 = 2;

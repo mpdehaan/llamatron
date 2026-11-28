@@ -11,20 +11,20 @@
 //! pattern, or the song's. It sounds through the song's Preview instrument, or General MIDI's piano through FluidSynth
 //! where the song names none, and a drum pattern through General MIDI's drum kit.
 
-use crate::document::Document;
-use crate::realtime::timeline::Route;
-use crate::realtime::transport::{device_of, fluidsynth_port, instrument, Transport};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::{Instrument, Setlist};
 use llamatron_model::schema::generated::file_format::{
     InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::spec;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, named, names};
+
+use crate::document::Document;
+use crate::realtime::timeline::Route;
+use crate::realtime::transport::{device_of, fluidsynth_port, instrument, Transport};
 
 /// The scene the copy plays, General MIDI's channels the preview takes (the last melodic one, and the drums'), the
 /// piano's program, and a channel counted from 1.

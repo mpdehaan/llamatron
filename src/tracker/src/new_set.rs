@@ -11,10 +11,8 @@ use llamatron_model::schema::generated::file_format::{
     ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
     SongSetting, TrackSetting,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::named;
-use llamatron_strings::names;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{named, names};
 
 /// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labelled as Live does.
 const STEP_SIZE: &str = "1/16";

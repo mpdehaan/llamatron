@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
-use super::*;
 use llamatron_names::spec;
 
-use crate::dsp::OCTAVE;
-use crate::dsp::SEMITONES_AN_OCTAVE;
+use super::*;
+use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::oscillators::MOST_OSCILLATORS;
 /// An oscillator's level's place in its list, after its waveform and cents; and the cents of an octave.
 const LEVEL_PLACE: usize = 2;

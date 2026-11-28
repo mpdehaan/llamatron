@@ -10,14 +10,14 @@
 //! the brightness rises gently with the playing. It is worked out at SUPERSAMPLE times the big pixels each way, averaged
 //! down and held under the limiter. In silence it glows dimly in the colors of the tracks heard last.
 
-use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
-use super::picture::CHANNELS;
-use super::picture::{Color, Painter, Picture};
-use super::{squared, HALVES};
-use super::{Hearing, FULL_VELOCITY};
-use llamatron_names::words;
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
+
+use llamatron_names::words;
+
+use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
+use super::picture::{Color, Painter, Picture, CHANNELS};
+use super::{squared, Hearing, FULL_VELOCITY, HALVES};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each

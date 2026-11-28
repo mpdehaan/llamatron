@@ -5,10 +5,11 @@
 //! class's description table with the value the file writes for it, or nothing where the file leaves it out, checked as they
 //! are read and written back in the table's order.
 
+use llamatron_names::words;
+
 use crate::file::data::Data;
 use crate::schema::checking::{check, Context, InvalidValue};
 use crate::schema::generated::settings::Setting;
-use llamatron_names::words;
 
 /// A refusal of a file's data, with where in the file it was.
 #[derive(Clone, Debug, PartialEq)]

@@ -1861,10 +1861,9 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
         },
     ),
 ];
-use llamatron_names::file_format;
 /// The types each part may be, with their names on screen.
 use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, words};
 pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
     (
         spec::OSCILLATORS,

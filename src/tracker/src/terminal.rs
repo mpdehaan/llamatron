@@ -5,10 +5,9 @@
 //! raw keys, each key pressed into the tracker by the name the pages bind, until the tracker quits. A panic puts the
 //! terminal back before its message prints, so that a crash never leaves the shell garbled.
 
-use crate::app::Tracker;
-use crate::document::Document;
-use crate::launch::{Launch, Running, Tick};
-use crate::style::Style;
+use std::io::{self, Write};
+use std::path::Path;
+
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::{
     Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor,
@@ -18,13 +17,13 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::keys;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, keys, words};
 use llamatron_strings::{messages, named};
-use std::io::{self, Write};
-use std::path::Path;
+
+use crate::app::Tracker;
+use crate::document::Document;
+use crate::launch::{Launch, Running, Tick};
+use crate::style::Style;
 
 /// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
 const HEX_DIGITS: usize = 2;

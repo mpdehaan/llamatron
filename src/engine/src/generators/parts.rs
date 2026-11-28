@@ -5,9 +5,10 @@
 //! how long its place is and how long it is heard. A generator that delivers a tune, or plays a part as a musician would,
 //! changes how long a note is heard inside its place and how loud it is, and leaves where it starts alone.
 
-use crate::sound::{NoteSound, Sound};
 use llamatron_math::Rational;
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
+
+use crate::sound::{NoteSound, Sound};
 
 #[derive(Clone, Debug)]
 pub struct Part {

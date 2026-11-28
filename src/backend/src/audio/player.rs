@@ -10,18 +10,19 @@
 //! leaves through another, for the housekeeper to free. The callback never allocates, never waits on a lock, and catches
 //! any panic at its edge, playing silence and counting a failure, so that the stream never stops.
 
-use crate::audio::clock;
-use crate::drums::Hit;
-use crate::engine::MOST_FRAMES;
-use crate::engine::{Engine, Event, MidiEvent, Trash};
-use crate::fluid::Fluid;
-use crate::instrument::patch::Patch;
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use llamatron_names::spec;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use llamatron_names::spec;
+
+use crate::audio::clock;
+use crate::drums::Hit;
+use crate::engine::{Engine, Event, MidiEvent, Trash, MOST_FRAMES};
+use crate::fluid::Fluid;
+use crate::instrument::patch::Patch;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.

@@ -7,13 +7,14 @@
 //! track of some song plays through count, and nothing about the set changes: it keeps every device, so that it plays
 //! again where the device is, and the Instrument page can choose another.
 
-use crate::app::App;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::generated::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_strings::{errors, named};
+
+use crate::app::App;
 
 /// The names of the instruments some track of some song plays through, in the set's order.
 fn instruments_played(setlist: &Setlist) -> Vec<String> {

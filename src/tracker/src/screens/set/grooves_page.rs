@@ -4,6 +4,14 @@
 //! The Grooves page (the Python screens/set/grooves_page.py and pages/groove_list.py): the factory grooves every set has,
 //! then the set's own, each with its cells, its cell length and its uses; a factory groove can only be looked at and copied.
 
+use llamatron_engine::groove::FACTORY_GROOVES;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::named::Groove;
+use llamatron_model::objects::naming::new_name;
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::{GrooveSetting, Section};
+use llamatron_strings::{labels, marks, names};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
@@ -13,13 +21,6 @@ use crate::screens::one_row_editor::OneRowEditor;
 use crate::screens::set::groove_editor::{groove_of, GrooveEditor};
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
-use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::named::Groove;
-use llamatron_model::objects::naming::new_name;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{GrooveSetting, Section};
-use llamatron_strings::{labels, marks, names};
 
 /// How many cells a new groove has: one bar of straight 16ths.
 const GROOVE_CELLS: usize = 16;

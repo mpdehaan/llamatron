@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The command line's export, run as a person runs it: `llamatron SET --to KIND`.
 
-use llamatron_names::file_format;
-use llamatron_names::midi;
-use llamatron_names::scenario;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use llamatron_names::{file_format, midi, scenario};
 
 /// A set of one song, the learning demo of scales, from the top folder.
 fn scale_set() -> PathBuf {

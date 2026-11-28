@@ -4,13 +4,14 @@
 //! The tracker (the Python interface/tracker/app.py): the set being edited, the status line every page shares, what the
 //! session remembers, and the stack of pages, the top one taking the keys.
 
+use llamatron_names::fill;
+
 use crate::document::Document;
 use crate::keybindings::Page as PageKeys;
 use crate::keys::KeyItem;
 use crate::page::{page_lines, Page};
 use crate::screens::main_page::MainPage;
 use crate::text::Text;
-use llamatron_names::fill;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
 pub const SMALL_WIDTH: usize = 80;

@@ -4,16 +4,16 @@
 //! The offsets editor (the Python screens/shared/offsets_editor.py and components/signed_gauge.py): an arpeggiator's
 //! offsets in a row, each step's offset a bar rising or falling from the zero line, a blank step silent.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Item;
+use llamatron_names::{fill, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
 
 const CELL_WIDTH: usize = 6;
 const MOST: i64 = 24;

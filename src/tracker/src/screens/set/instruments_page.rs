@@ -4,6 +4,13 @@
 //! The Instruments page (the Python screens/set/instruments_page.py and pages/instrument_list.py): each instrument, what it
 //! plays through, its MIDI channel and how often the set uses it.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::{Instrument, Item};
+use llamatron_model::schema::generated::defaults::DEFAULT_CHANNEL;
+use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SoundSetting};
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, marks, named};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
@@ -12,13 +19,6 @@ use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords
 use crate::settings::named_in;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::{Instrument, Item};
-use llamatron_model::schema::generated::defaults::DEFAULT_CHANNEL;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SoundSetting};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 const COLUMNS: [ListColumn; 4] = [
     ListColumn {

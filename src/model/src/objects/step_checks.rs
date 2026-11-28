@@ -8,6 +8,10 @@
 //! a scale, such as Chord, Tension or a draw's Note row, is refused on a drum pattern. A blank step is never asked about,
 //! except on an on or off row.
 
+use llamatron_math::Rational;
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named};
+
 use crate::file::data::Data;
 use crate::schema::checking::{listed, plain_data, positive_length, written_length, InvalidValue};
 use crate::schema::generated::file_format::{
@@ -18,12 +22,6 @@ use crate::schema::generated::file_format::{
 use crate::schema::generated::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
 use crate::values::scale::ScaleType;
-use llamatron_math::Rational;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::{errors, named};
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
 const STATEMENT_VALUE_PARTS: [&str; 2] = [

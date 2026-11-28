@@ -7,9 +7,7 @@
 #![allow(clippy::type_complexity)]
 
 use llamatron_model::schema::generated::settings::Plain;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, spec, words};
 
 /// Each visualizer mode by its name in a file, with its name on screen.
 pub static VISUALIZER_MODE_NAMES: &[(&str, &str)] = &[

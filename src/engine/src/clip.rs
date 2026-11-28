@@ -4,6 +4,10 @@
 //! One cell of the grid a song renders into (the Python engine/clips/clip.py): the sounds it plays in order, the scale its
 //! degrees take, and whether it loops. A clip of no length of its own ends after its last position.
 
+use llamatron_math::Rational;
+use llamatron_model::values::scale::Scale;
+use llamatron_model::values::time_signature::TimeSignature;
+
 use crate::error::{RenderError, Rendered};
 use crate::generators::timing::NudgePlan;
 use crate::groove::Groove;
@@ -11,9 +15,6 @@ use crate::keyswitch::SwitchNote;
 use crate::positions::{fit_to_length, piece_of};
 use crate::sound::{NoteSound, Sound};
 use crate::timing::{NoteEvent, StrumPlan};
-use llamatron_math::Rational;
-use llamatron_model::values::scale::Scale;
-use llamatron_model::values::time_signature::TimeSignature;
 
 /// A CC value a clip sends: when, its number (a lane until the clip is finished, then the track's CC number), its value, and
 /// whether it slides to the next value for the same number rather than holding.

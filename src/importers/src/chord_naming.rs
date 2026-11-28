@@ -6,13 +6,14 @@
 //! octave away, chord tones left out of a four-note chord, or one tension added; that with two of those; and a slash chord.
 //! Where two readings fit at one rank, a root in the key wins, then the chord of the step before.
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::schema::generated::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_names::file_format;
-use std::collections::HashMap;
-use std::sync::OnceLock;
 
 const OCTAVE: i64 = 12;
 const SLASH_GAP: i64 = 7;

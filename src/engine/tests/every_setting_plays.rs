@@ -12,9 +12,7 @@ use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_model::schema::generated::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, spec, words};
 
 /// What the small set names its things, and the seed it renders with.
 const SCALE: &str = "C Major";

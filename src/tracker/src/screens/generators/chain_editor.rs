@@ -4,24 +4,23 @@
 //! A chain's page (the Python screens/generators/chain_editor.py and pages/chain.py): its steps in the order they run, each a
 //! generator's kind and name, a generator that comes again counted.
 
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
+use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::dialogs::{Answer, ChoiceDialog};
-use crate::screens::generators::generators_page::label_of;
 use crate::screens::generators::generators_page::{
-    editor_of, listed_kinds, new_generator, GeneratorChosen,
+    editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
 use crate::screens::list_page::{ListColumn, Listing, Row};
 use crate::settings::named_in;
 use crate::themes::{self, Color};
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_model::schema::generated::file_format::CHAIN_KIND;
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, messages, named};
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,

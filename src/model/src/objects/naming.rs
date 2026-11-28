@@ -9,8 +9,7 @@ use llamatron_names::file_format;
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::words;
-use llamatron_strings::named;
-use llamatron_strings::names;
+use llamatron_strings::{named, names};
 
 const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;

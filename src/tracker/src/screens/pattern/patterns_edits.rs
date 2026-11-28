@@ -7,18 +7,18 @@
 //! every pattern out of it; the + New tab makes a group, which shows with only its + (New) row until a pattern is made in
 //! it. A dialog's answer puts the cursor through the cursor request, as a pattern's name or a group's + (New) row.
 
+use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
+use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{errors, labels, legends, messages, named, names};
+
 use super::{Listed, PatternTab, PatternsPage};
 use crate::app::App;
 use crate::keybindings::PatternsPage as Keys;
 use crate::keys::KeyItem;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, PromptDialog};
 use crate::screens::new_pattern_dialog::NewPatternDialog;
-use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{errors, labels, legends, messages, named, names};
 
 /// How the cursor request names a pattern's row, and a group's + (New) row.
 const PATTERN_ROW: &str = "pattern:";

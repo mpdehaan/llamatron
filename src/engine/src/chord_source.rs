@@ -4,12 +4,13 @@
 //! The chords a finished clip plays, by when each starts, which a Follow Chords reads from the track it follows (the Python
 //! engine/realizer/chord_source.py).
 
+use llamatron_math::Rational;
+use llamatron_model::values::scale::Scale;
+
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, Sound};
 use crate::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_math::Rational;
-use llamatron_model::values::scale::Scale;
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
 pub type HeardChord = (i64, Vec<i64>);

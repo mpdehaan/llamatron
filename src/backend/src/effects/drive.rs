@@ -16,10 +16,12 @@
 //! that turning Drive up changes the tone rather than the loudness. Amount 0 leaves the sound untouched, and Warm's lean,
 //! which makes a steady offset along with its even harmonics, is followed by a DC blocker.
 
+use std::f64::consts::{PI, TAU};
+
+use llamatron_names::spec;
+
 use crate::dsp::oversample::{LinearHalfband, SteepDecimator};
 use crate::dsp::saturation::{log_cosh, CLOSEST_INPUTS};
-use llamatron_names::spec;
-use std::f64::consts::{PI, TAU};
 
 const MOST_GAIN: f64 = 20.0;
 /// Halving and twice, the curves' own constants: a fold's quarter turn and a wrap's span of -1 to 1; and half, where a

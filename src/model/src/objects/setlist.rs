@@ -6,6 +6,9 @@
 //! the order of the plugins' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
+use llamatron_names::{file_format, fill, spec};
+use llamatron_strings::{errors, named};
+
 use crate::file::corrections::{corrected, Correction};
 use crate::file::data::Data;
 use crate::file::layout::{as_object_layout, GENERATORS_WITHOUT_PLUGIN};
@@ -21,11 +24,6 @@ use crate::schema::generated::file_format::{
 use crate::schema::generated::plugins::PLUGINS;
 use crate::schema::generated::settings::{INSTRUMENT, SETLIST};
 use crate::values::generated::lists::FACTORY_GROOVE_NAMES;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]

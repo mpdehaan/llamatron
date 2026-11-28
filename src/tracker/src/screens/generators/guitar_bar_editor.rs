@@ -4,6 +4,12 @@
 //! A Guitarify's bar (the Python screens/shared/guitar_bar_editor.py): a stroke a cell, each accented or not, and how long
 //! a cell lasts.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::STROKES;
+use llamatron_names::{file_format, fill, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::forms::nodes::stepped;
 use crate::generated::tables::{DEFAULT_BAR, READY_BARS};
@@ -14,13 +20,6 @@ use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::STROKES;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
 
 const KIND: &str = words::GUITARIFY;
 const SECTION: &str = words::GUITARIFIES;

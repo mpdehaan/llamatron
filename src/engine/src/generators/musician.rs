@@ -6,6 +6,10 @@
 //! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
+use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_model::file::data::Data;
+use llamatron_names::{file_format, spec, words};
+
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -14,11 +18,6 @@ use crate::generators::parts::{parts_of, Part};
 use crate::sound::{scale_sound, Sound};
 use crate::tune_source::TuneSource;
 use crate::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_math::{PythonRandom, Rational, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
 
 /// The bassist's range, in MIDI numbers; how much softer a softer form plays, in velocity; every second beat being a
 /// backbeat; and an octave's semitones, by which a part moves lower or higher.

@@ -5,6 +5,9 @@
 //! marked, each with its tempo, its scale and how many tracks and scenes it has; Space makes one current and ENTER opens its
 //! settings.
 
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, marks};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
@@ -14,9 +17,6 @@ use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords
 use crate::screens::set::song_page::SongPage;
 use crate::settings::number_text;
 use crate::themes::{self, Color};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks};
 
 const COLUMNS: [ListColumn; 6] = [
     ListColumn {

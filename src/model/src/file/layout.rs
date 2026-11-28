@@ -6,14 +6,13 @@
 //! kind, and a chain, a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
 //! named things by name, each kind of generator apart, and the chains apart.
 
+use llamatron_names::{file_format, words};
+use llamatron_strings::{errors, named};
+
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
 use crate::schema::generated::file_format::{ClipSlotSetting, FileLayout, Section};
 use crate::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 pub const OBJECT_CHAINS: &str = Section::CHAINS;
 pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;

@@ -8,12 +8,14 @@
 //! for each octave band, holding its harmonics up to the highest that stays under half the sample rate at the band's top
 //! note; a note reads the table of its octave. Built when an instrument is compiled, never while playing.
 
-use crate::dsp::OCTAVE;
+use std::f64::consts::TAU;
+use std::sync::Arc;
+
 use llamatron_names::spec;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
-use std::f64::consts::TAU;
-use std::sync::Arc;
+
+use crate::dsp::OCTAVE;
 
 /// Half a cycle, where a square turns and a saw crosses zero; the second and third harmonics; and the organ's: the
 /// second's and third's levels, and the peak of the three together, which scales it to full.

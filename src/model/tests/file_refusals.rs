@@ -7,10 +7,7 @@
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::MIN_MORPH_REPEAT;
 use llamatron_model::schema::generated::{limits, midi};
-
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
+use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, named};
 
 /// The step of tie_on_a_note.yml that both plays and ties, numbered from 1.

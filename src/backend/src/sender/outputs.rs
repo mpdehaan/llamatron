@@ -14,6 +14,8 @@
 //!   destination as a system reset.
 //! - midir, elsewhere: a destination sent each event as its moment comes.
 
+use std::sync::{Arc, Mutex};
+
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
 use crate::daemon::HitStore;
@@ -24,7 +26,6 @@ use crate::engine::{
     TEMPO_FINE as ENGINE_TEMPO_FINE,
 };
 use crate::sender::engine::{ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
-use std::sync::{Arc, Mutex};
 
 const KIND_MASK: u8 = 0xF0;
 const CHANNEL_MASK: u8 = 0x0F;

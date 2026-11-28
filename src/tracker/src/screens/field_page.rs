@@ -5,6 +5,11 @@
 //! in a column, a tab box among them, and buttons under them, where the keys depend on the setting under the cursor. A page
 //! of settings says only its form and what its edits store; this draws it and moves its cursor.
 
+use std::cell::Cell;
+
+use llamatron_names::{fill, words};
+use llamatron_strings::{labels, legends, marks, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style, INDENT};
 use crate::forms::drawing::{
@@ -17,10 +22,6 @@ use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
 use crate::text::Text;
 use crate::themes::Color;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, legends, marks, named};
-use std::cell::Cell;
 
 /// The gap after the widest label, before the values.
 const LABEL_GAP: usize = 2;

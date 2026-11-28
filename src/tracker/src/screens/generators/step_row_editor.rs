@@ -4,17 +4,18 @@
 //! A generator's row of steps, each on or off (the Python screens/shared/step_row_editor.py), such as the steps a Timing
 //! rushes.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, named};
+
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 const CELL_WIDTH: usize = 5;
 /// The row a generator holds where its file leaves it out.

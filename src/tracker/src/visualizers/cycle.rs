@@ -7,11 +7,13 @@
 //! time it moves on, as it does when the key changes the mode. The order is shuffled once when the program starts, so that
 //! every run, and so every recording, goes through the modes in an order of its own, and keeps it for the whole run.
 
-use super::{made, Hearing, Mode};
-use crate::text::Text;
+use std::sync::OnceLock;
+
 use llamatron_math::python_random::{PythonRandom, Seed};
 use llamatron_names::words;
-use std::sync::OnceLock;
+
+use super::{made, Hearing, Mode};
+use crate::text::Text;
 
 pub const OPTION: &str = words::CYCLE;
 

@@ -6,9 +6,10 @@
 //! algorithm of each call llamatron's generators make (random, getrandbits, randrange, randint, choice, shuffle, uniform,
 //! choices, sample, gauss), so that a seeded render here draws the very numbers the Python program drew.
 
+use std::f64::consts::PI;
+
 use crate::number::floor_divided;
 use crate::sha512::sha512;
-use std::f64::consts::PI;
 
 const SIZE: usize = 624;
 const SHIFT: usize = 397;

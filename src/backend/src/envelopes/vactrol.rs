@@ -4,10 +4,12 @@
 //! The vactrol: a lamp lighting a photoresistor, its rise and fall slowed by the cell's memory and age, every strike
 //! a little its own.
 
+use std::f64::consts::TAU;
+
+use llamatron_names::spec;
+
 use super::*;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
-use llamatron_names::spec;
-use std::f64::consts::TAU;
 
 /// The pairs of uniform draws a hit takes; Box and Muller's -2 under the root; and the two places past the ends by which a
 /// draw's whole range is divided, so that it never reaches 0 or 1.

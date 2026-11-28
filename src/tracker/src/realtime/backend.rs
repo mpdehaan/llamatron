@@ -12,13 +12,13 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::realtime::player::Sender;
-use crate::realtime::timeline::{ClipTag, Playing};
 use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
-use llamatron_names::words;
+use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 use rmpv::Value;
+
+use crate::realtime::player::Sender;
+use crate::realtime::timeline::{ClipTag, Playing};
 
 /// The sender's words.
 const OPEN: &str = file_format::PartSetting::OPEN;
@@ -419,8 +419,9 @@ const AUDIO_DEVICE_VARIABLE: &str = "LLAMATRON_AUDIO_DEVICE";
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use llamatron_math::Rational;
+
+    use super::*;
 
     #[test]
     fn the_sender_takes_every_message_on_no_ports_and_closes() {

@@ -8,13 +8,14 @@
 //! note. How loud the clip plays, its velocity stacked on its scene's, track's and instrument's, with a ramp in and out,
 //! scales every note besides.
 
-use crate::sound::{NoteSound, Sound};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::generated::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::file_format;
+
+use crate::sound::{NoteSound, Sound};
 
 const FULL: i128 = 100;
 const UNCHANGED: i128 = 100;

@@ -20,10 +20,11 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
-use crate::text::Text;
 use llamatron_names::file_format;
 #[cfg(test)]
 use llamatron_names::spec;
+
+use crate::text::Text;
 
 /// A value squared, as the modes' distances are reckoned.
 pub fn squared(value: f64) -> f64 {

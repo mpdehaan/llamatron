@@ -6,9 +6,10 @@
 //! value with an allowed one near it, and played into clips without a problem. What lasts of a change to the layout or a
 //! new setting is held here, by every set, rather than by a test of the change.
 
+use std::path::{Path, PathBuf};
+
 use llamatron_names::words;
 use llamatron_tracker::document::Document;
-use std::path::{Path, PathBuf};
 
 /// The folders of sets the tests and the comparisons start from, each beside the crate it serves, and the demos' folder,
 /// whose sets stand in folders of their own, every one read.

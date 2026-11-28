@@ -5,13 +5,6 @@
 //! time signature, entry size, scale, groove, style, how soon an edit is heard, the instrument a pattern is heard through
 //! and its visualizer, then the Export button.
 
-use crate::app::App;
-use crate::forms::nodes::{Edit, Field, Kind};
-use crate::keybindings::{KeyClass, SongPage as Keys};
-use crate::page::Duration;
-use crate::screens::field_page::{Form, Node};
-use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
-use crate::themes::{self, Color};
 use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{
     Section, SongSetting, LIVE_RESPONSIVENESSES, VISUALIZER_NAMES,
@@ -20,6 +13,14 @@ use llamatron_model::schema::generated::genres::{GENRES, SUBGENRES, VARIANTS};
 use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
+
+use crate::app::App;
+use crate::forms::nodes::{Edit, Field, Kind};
+use crate::keybindings::{KeyClass, SongPage as Keys};
+use crate::page::Duration;
+use crate::screens::field_page::{Form, Node};
+use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
+use crate::themes::{self, Color};
 
 const NAME: usize = 0;
 const TEMPO: usize = 1;

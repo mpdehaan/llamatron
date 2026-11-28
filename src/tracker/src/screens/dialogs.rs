@@ -5,6 +5,9 @@
 //! hands its answer back to that page, or runs what it was given to do with it. Today the choice dialog, a list to pick
 //! from as you type to search it, and the prompt, a line to type a name or a number on.
 
+use llamatron_names::{fill, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, BoxCharacters as Boxes, Style, SPACE};
 use crate::forms::nodes::GridCell;
@@ -17,11 +20,7 @@ use crate::keybindings::{
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::list_page::shown_around;
-use crate::text::centered_start;
-use crate::text::Text;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
+use crate::text::{centered_start, Text};
 
 /// How wide a dialog's box is unless what it holds needs more, and the room it keeps from the screen's sides.
 const DIALOG_WIDTH: usize = 70;

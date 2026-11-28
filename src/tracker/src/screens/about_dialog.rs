@@ -4,6 +4,11 @@
 //! The About dialog (the Python dialogs/about_dialog.py), which F3 opens on every page: the cow saying the program's name,
 //! the version and when it was built, the links, a quote chosen as it opens, and the licence.
 
+use llamatron_math::python_random::PythonRandom;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::named;
+use llamatron_strings::texts::about;
+
 use crate::app::App;
 use crate::drawing::wrapped;
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
@@ -11,11 +16,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
 use crate::text::Text;
-use llamatron_math::python_random::PythonRandom;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::named;
-use llamatron_strings::texts::about;
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;

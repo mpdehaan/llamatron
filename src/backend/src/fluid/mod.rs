@@ -9,9 +9,10 @@
 //! process of its own, as before. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the
 //! audio thread, the only thread that touches it afterwards, which is why FluidSynth's own locking is turned off.
 
+use std::ffi::{c_char, c_double, c_int, c_void, CString};
+
 use libloading::Library;
 use llamatron_names::fluid_calls;
-use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 /// A pitch bend's high byte stands seven bits up, MIDI's data bytes being seven bits each; and the two channels of
 /// FluidSynth's scratch, left and right.

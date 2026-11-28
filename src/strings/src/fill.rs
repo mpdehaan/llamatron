@@ -6,8 +6,9 @@
 //! use: a fill character and alignment (`<`, `>`, `^`) with a width that may itself be a field (`{name:<{width}}`), a `+`
 //! sign, zero padding (`02`), `d`, and a float's places (`.1f`); `{{` and `}}` for braces.
 
-use llamatron_names::words;
 use std::fmt::Write;
+
+use llamatron_names::words;
 
 /// A repr's two quotes; the first printable character, a space, and the delete character, which a repr writes as
 /// escapes; and the room a filled template is given beyond its own length.

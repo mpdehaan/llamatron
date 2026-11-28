@@ -4,6 +4,13 @@
 //! One scale's page (the Python screens/set/scale_page.py and pages/scale.py): its name, root and kind, and under them its
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::values::note::Note;
+use llamatron_model::values::scale::ScaleType;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, legends, messages, named};
+
 use crate::app::App;
 use crate::components::keyboard::Keyboard;
 use crate::drawing::{Style, INDENT};
@@ -14,13 +21,6 @@ use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_model::values::note::Note;
-use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{labels, legends, messages, named};
 
 const NAME: usize = 0;
 const ROOT: usize = 1;
@@ -427,8 +427,9 @@ const ROOT_KEYBOARD: [[Option<&str>; 12]; 2] = [
 
 /// The Root field's picker: the roots laid out as a keyboard, opening on the scale's root.
 fn root_picker(root: &str) -> Edit {
-    use crate::forms::nodes::GridCell;
     use llamatron_model::values::generated::note::ROOT_NAMES;
+
+    use crate::forms::nodes::GridCell;
     let place_of = |name: &str| ROOT_NAMES.iter().position(|each| *each == name);
     let grid: Vec<Vec<GridCell>> = ROOT_KEYBOARD
         .iter()
