@@ -51,3 +51,4 @@ pub const MSG_STEMS_EXPORT_LABEL: &str = "MIDI stems";
 pub const MSG_CLIP_TREE_EXPORT_LABEL: &str = "MIDI clips";
 pub const MSG_INSTRUMENT_PREVIEW_NAME: &str = "preview ({instrument})";
 pub const MSG_PREVIEW_SCALE_NAME: &str = "chromatic on C";
+pub const MSG_GENERATOR_KIND_ROW: &str = "generator {kind}";

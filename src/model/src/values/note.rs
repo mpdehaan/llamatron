@@ -9,6 +9,7 @@
 
 use llamatron_math::Number;
 use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::reprs;
 use llamatron_strings::{errors, named, Value};
 
 use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
@@ -25,10 +26,15 @@ pub fn number_value(number: &Number) -> Value {
     match number {
         Number::Whole(whole) => Value::Whole(*whole as i64),
         Number::Float(float) => Value::Float(*float),
-        Number::Exact(rational) => Value::Text(format!(
-            "Rational({}, {})",
-            rational.numerator(),
-            rational.denominator()
+        Number::Exact(rational) => Value::Text(named(
+            reprs::REPR_RATIONAL,
+            &[
+                (fill::NUMERATOR, (rational.numerator()).to_string().into()),
+                (
+                    fill::DENOMINATOR,
+                    (rational.denominator()).to_string().into(),
+                ),
+            ],
         )),
     }
 }

@@ -4,9 +4,11 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the Python program's: its attributes, then its color, then `on` its background.
 
-use llamatron_names::words;
+use llamatron_names::{characters, words};
 
 /// The attributes a style may set, in the order Rich writes them.
+/// The gap between a style's words.
+const STYLE_WORD_GAP: &str = " ";
 const ATTRIBUTES: [&str; 13] = [
     words::BOLD,
     words::DIM,
@@ -93,7 +95,7 @@ impl Style {
         for (place, setting) in self.attributes.iter().enumerate() {
             match setting {
                 Some(true) => words.push(ATTRIBUTES[place].to_string()),
-                Some(false) => words.push(format!("not {}", ATTRIBUTES[place])),
+                Some(false) => words.push(Style::words_of(&[words::NOT, ATTRIBUTES[place]])),
                 None => {}
             }
         }
@@ -101,9 +103,26 @@ impl Style {
             words.push(color.clone());
         }
         if let Some(background) = &self.bgcolor {
-            words.push(format!("on {background}"));
+            words.push(Style::words_of(&[words::ON, background]));
         }
         words.join(" ")
+    }
+
+    /// A color written by its parts, as the style texts name one, such as rgb(255,136,0).
+    pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
+        let mut written = String::from(words::RGB_START);
+        written.push_str(&red.to_string());
+        written.push(characters::LIST_SEPARATOR);
+        written.push_str(&green.to_string());
+        written.push(characters::LIST_SEPARATOR);
+        written.push_str(&blue.to_string());
+        written.push(characters::CLOSING_PARENTHESIS);
+        written
+    }
+
+    /// A style's words joined into its text, such as bold, a color, on and a background.
+    pub fn words_of(parts: &[&str]) -> String {
+        parts.join(STYLE_WORD_GAP)
     }
 
     /// A color written as Rich writes one made from its parts.

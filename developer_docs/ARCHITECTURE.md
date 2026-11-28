@@ -80,10 +80,10 @@ say which crate uses which.
 ```mermaid
 flowchart TD
     names["names"]
-    backend["backend"]
     checks["checks"]
     math["math"]
     strings["strings"]
+    backend["backend"]
     model["model"]
     engine["engine"]
     exporters["exporters"]
@@ -114,6 +114,7 @@ flowchart TD
     exporters --> math
     exporters --> model
     exporters --> names
+    exporters --> strings
     engine --> math
     engine --> model
     engine --> names
@@ -121,20 +122,21 @@ flowchart TD
     model --> math
     model --> names
     model --> strings
+    backend --> names
+    backend --> strings
     strings --> math
     strings --> names
     math --> names
     checks --> names
-    backend --> names
 ```
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `scenario`, `spec`, `wav`, `wire`, `words` |
-| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `effects`, `engine`, `envelopes`, `filters`, `fluid`, `instrument`, `modulation`, `oscillators`, `protocol`, `registry`, `sender` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `name_templates`, `scenario`, `spec`, `svg`, `wav`, `wire`, `words` |
 | checks | `src/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files. |  |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `number`, `python_random`, `rational` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `plugin_texts`, `texts` |
+| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `daemon`, `drums`, `dsp`, `effects`, `engine`, `envelopes`, `filters`, `fluid`, `instrument`, `modulation`, `oscillators`, `protocol`, `registry`, `sender` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `file`, `fundamentals`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |

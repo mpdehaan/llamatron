@@ -9,6 +9,8 @@
 use std::collections::HashMap;
 
 use llamatron_math::Rational;
+use llamatron_names::fill;
+use llamatron_strings::named;
 use llamatron_strings::texts::importing;
 
 use crate::chord_naming::{chord_named, Hearing};
@@ -253,7 +255,10 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
         {
             Some((_, name)) => name.to_string(),
             None => {
-                let name = format!("perc {unnamed}");
+                let name = named(
+                    importing::MSG_IMPORTED_PERCUSSION_NAME,
+                    &[(fill::NUMBER, (unnamed).to_string().into())],
+                );
                 unnamed += 1;
                 name
             }
@@ -289,8 +294,22 @@ fn hands(part: &MidiPart) -> Vec<(String, Vec<PartNote>, bool)> {
         && (beyond_one_hand(&part.notes) as f64) >= HAND_SHARE * part.notes.len() as f64
     {
         return vec![
-            (format!("{} treble", part.name), above, true),
-            (format!("{} bass", part.name), below, false),
+            (
+                named(
+                    importing::MSG_IMPORTED_TREBLE_NAME,
+                    &[(fill::NAME, (part.name).to_string().into())],
+                ),
+                above,
+                true,
+            ),
+            (
+                named(
+                    importing::MSG_IMPORTED_BASS_NAME,
+                    &[(fill::NAME, (part.name).to_string().into())],
+                ),
+                below,
+                false,
+            ),
         ];
     }
     vec![(part.name.clone(), part.notes.clone(), true)]

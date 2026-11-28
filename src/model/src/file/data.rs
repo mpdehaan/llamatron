@@ -10,7 +10,10 @@
 
 use llamatron_math::number::python_float_text;
 use llamatron_names::characters;
+use llamatron_names::fill;
 use llamatron_names::words;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
@@ -231,9 +234,15 @@ pub fn load(text: &str) -> Result<Data, NotYaml> {
         match event {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
-            other => builder
-                .take(other)
-                .map_err(|problem| NotYaml(format!("{problem} at line {}", mark.line())))?,
+            other => builder.take(other).map_err(|problem| {
+                NotYaml(named(
+                    errors::ERR_YAML_PROBLEM_AT_LINE,
+                    &[
+                        (fill::PROBLEM, (problem).into()),
+                        (fill::LINE, (mark.line()).to_string().into()),
+                    ],
+                ))
+            })?,
         }
     }
     Ok(builder.finished.unwrap_or(Data::Null))

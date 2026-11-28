@@ -12,7 +12,10 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::schema::generated::limits::MAX_GROOVE_CELL_LENGTH;
+use llamatron_names::fill;
 use llamatron_names::words;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::error::{RenderError, Rendered};
 
@@ -86,7 +89,10 @@ impl Groove {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
         let Some(Item::Groove(written)) = setlist.get_item(Section::GROOVES, name) else {
-            return Err(RenderError::Refused(format!("no groove called ({name})")));
+            return Err(RenderError::Refused(named(
+                errors::ERR_NO_SUCH_GROOVE,
+                &[(fill::NAME, (name).to_string().into())],
+            )));
         };
         Groove::written(written)
     }

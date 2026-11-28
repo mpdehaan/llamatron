@@ -6,7 +6,10 @@
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
 use llamatron_names::characters;
+use llamatron_names::fill;
 use llamatron_names::words;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 /// The mark that opens an XML tag.
 const TAG_OPENING: char = '<';
@@ -269,7 +272,10 @@ impl Reader {
 
     fn element(&mut self) -> Result<Element, NotXml> {
         if !self.rest().starts_with(TAG_OPENING) {
-            return Err(NotXml(format!("expected an element at {}", self.place)));
+            return Err(NotXml(named(
+                errors::ERR_XML_EXPECTED_ELEMENT,
+                &[(fill::AT, (self.place).to_string().into())],
+            )));
         }
         self.place += 1;
         let name_end = self
@@ -340,7 +346,10 @@ impl Reader {
                 continue;
             }
             if self.rest().is_empty() {
-                return Err(NotXml(format!("the element {} is not closed", element.tag)));
+                return Err(NotXml(named(
+                    errors::ERR_XML_ELEMENT_NOT_CLOSED,
+                    &[(fill::ELEMENT, (element.tag).to_string().into())],
+                )));
             }
             element.children.push(self.element()?);
         }

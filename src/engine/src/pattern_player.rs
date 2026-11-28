@@ -28,6 +28,7 @@ use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::values::generated::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::characters;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named};
 
@@ -466,9 +467,12 @@ impl<'a> PatternPlayer<'a> {
     }
 
     pub fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
-        self.setlist
-            .get_pattern(name)
-            .ok_or_else(|| RenderError::Refused(format!("no pattern called ({name})")))
+        self.setlist.get_pattern(name).ok_or_else(|| {
+            RenderError::Refused(named(
+                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                &[(fill::NAME, (name).to_string().into())],
+            ))
+        })
     }
 
     /// How long one pass through a pattern lasts.
@@ -531,7 +535,14 @@ impl<'a> PatternPlayer<'a> {
             .get_direction()
             .unwrap_or(Direction::FORWARD.to_string());
         let direction = direction.map(str::to_string).unwrap_or(own_direction);
-        let steps = order.next_steps(&format!("steps/{pattern_name}"), values.len(), &direction);
+        let steps = order.next_steps(
+            &named(
+                name_templates::STEP_ORDER_SEED,
+                &[(fill::PATTERN, (pattern_name).to_string().into())],
+            ),
+            values.len(),
+            &direction,
+        );
         let uses_draws = values
             .iter()
             .any(|step| !step.draws_used().is_empty() || !step.draws_reset().is_empty());
@@ -911,7 +922,12 @@ impl<'a> PatternPlayer<'a> {
                     .to_uppercase()
                     .replace(characters::SPACE, "_"),
             )
-            .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind_name}")))?;
+            .ok_or_else(|| {
+                RenderError::Refused(llamatron_strings::named(
+                    errors::ERR_NO_SUCH_SCALE_TYPE,
+                    &[(fill::KIND, (kind_name).to_string().into())],
+                ))
+            })?;
             return Ok(Ok(Scale::new(root, kind)));
         }
         let scale = match named.scale_at(octave) {
@@ -923,7 +939,12 @@ impl<'a> PatternPlayer<'a> {
         };
         let borrowed =
             ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
-                .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind}")))?;
+                .ok_or_else(|| {
+                    RenderError::Refused(llamatron_strings::named(
+                        errors::ERR_NO_SUCH_SCALE_TYPE,
+                        &[(fill::KIND, (kind).to_string().into())],
+                    ))
+                })?;
         Ok(Ok(Scale::new(*scale.get_root(), borrowed)))
     }
 
@@ -1085,7 +1106,10 @@ impl<'a> PatternPlayer<'a> {
         if let Some(symbol) = symbol.filter(|symbol| fixed_chord(symbol).is_none()) {
             // A chord of scale notes: the step's degree and the scale degrees above it that a symbol like 7 names.
             let Some((_, above)) = SCALE_CHORDS.iter().find(|(found, _)| *found == symbol) else {
-                return Err(RenderError::Refused(format!("no chord called {symbol}")));
+                return Err(RenderError::Refused(named(
+                    errors::ERR_NO_SUCH_CHORD_SYMBOL,
+                    &[(fill::SYMBOL, (symbol).to_string().into())],
+                )));
             };
             let notes: Result<Vec<NoteSound>, OutOfRange> =
                 above.iter().map(|above| at(degree + above)).collect();
@@ -1122,8 +1146,12 @@ fn drum_sound(
         return Ok(Sound::Note(note));
     }
     note.half_step(shift).map(Sound::Note).ok_or_else(|| {
-        OutOfRange(format!(
-            "{name} moved {shift} half steps leaves the MIDI range"
+        OutOfRange(named(
+            errors::ERR_SHIFTED_NOTE_LEAVES_MIDI_RANGE,
+            &[
+                (fill::NAME, (name).to_string().into()),
+                (fill::SHIFT, (shift).to_string().into()),
+            ],
         ))
     })
 }

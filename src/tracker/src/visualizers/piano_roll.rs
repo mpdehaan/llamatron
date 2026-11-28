@@ -16,6 +16,7 @@ use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, Hearing, Mode, REFERENCE_SECONDS_PER_BEAT};
+use crate::style::Style;
 use crate::text::Text;
 
 pub const OPTION: &str = words::PIANO_ROLL;
@@ -327,11 +328,13 @@ impl PianoRoll {
         let mut style = String::new();
         for cell in cells {
             let [red, green, blue] = cell.color;
-            let cell_style = if cell.filled {
-                format!("rgb({red},{green},{blue}) on rgb({red},{green},{blue})")
+            let color = Style::rgb_parts(red.into(), green.into(), blue.into());
+            let background = if cell.filled {
+                color.clone()
             } else {
-                format!("rgb({red},{green},{blue}) on rgb(0,0,0)")
+                Style::rgb_parts(0, 0, 0)
             };
+            let cell_style = Style::words_of(&[&color, words::ON, &background]);
             if cell_style != style && !run.is_empty() {
                 text.append(&run, &style);
                 run.clear();

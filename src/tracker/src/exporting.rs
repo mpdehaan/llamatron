@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, messages, named, names};
 
@@ -192,7 +193,10 @@ pub fn export_song(
             )
             .map_err(refused)?;
             vec![(
-                format!("{name}.als"),
+                named(
+                    name_templates::LIVE_SET_FILE,
+                    &[(fill::NAME, (name).to_string().into())],
+                ),
                 llamatron_exporters::live::zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
@@ -205,7 +209,14 @@ pub fn export_song(
             vec![llamatron_exporters::midi::song_file(&grid, &name, true).map_err(refused)?]
         }
         _ => {
-            crate::wav::export(document, &grid, &directory.join(format!("{name}.wav")))?;
+            crate::wav::export(
+                document,
+                &grid,
+                &directory.join(named(
+                    name_templates::WAV_FILE,
+                    &[(fill::NAME, (name).to_string().into())],
+                )),
+            )?;
             Vec::new()
         }
     };
@@ -219,12 +230,30 @@ pub fn export_song(
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
-        ABLETON => format!("{name}.als"),
-        STEMS => format!("{name}_stem_*.mid"),
-        CLIP_TREE => format!("{name}_clip_*.mid"),
-        GENERAL_MIDI => format!("{name}_gm.mid"),
-        WAV => format!("{name}.wav"),
-        _ => format!("{name}.mid"),
+        ABLETON => named(
+            name_templates::LIVE_SET_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        STEMS => named(
+            name_templates::MIDI_STEM_FILES,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        CLIP_TREE => named(
+            name_templates::MIDI_CLIP_FILES,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        GENERAL_MIDI => named(
+            name_templates::MIDI_GM_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        WAV => named(
+            name_templates::WAV_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
+        _ => named(
+            name_templates::MIDI_SONG_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        ),
     };
     normalized(&directory.join(file))
 }
@@ -265,8 +294,20 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
         found
     };
     match kind {
-        STEMS => numbered(format!("{name}_stem_"), STEM_DIGITS),
-        CLIP_TREE => numbered(format!("{name}_clip_s_"), 1),
+        STEMS => numbered(
+            named(
+                name_templates::MIDI_STEM_FILE_START,
+                &[(fill::NAME, (name).to_string().into())],
+            ),
+            STEM_DIGITS,
+        ),
+        CLIP_TREE => numbered(
+            named(
+                name_templates::MIDI_CLIP_FILE_START,
+                &[(fill::NAME, (name).to_string().into())],
+            ),
+            1,
+        ),
         _ => {
             let path = shown_path(kind, directory, name);
             if path.exists() {

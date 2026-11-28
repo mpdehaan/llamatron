@@ -16,7 +16,10 @@ pub mod values;
 
 use std::io::{self, Read, Write};
 
+use llamatron_names::fill;
 use llamatron_names::wire;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 use rmpv::Value;
 
 /// The bytes of a message's length, before the message.
@@ -52,7 +55,10 @@ pub fn read_message(input: &mut impl Read) -> io::Result<Option<Value>> {
     if length > LONGEST_MESSAGE {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("a message of {length} bytes is longer than any the tracker sends"),
+            named(
+                errors::ERR_MESSAGE_TOO_LONG,
+                &[(fill::LENGTH, (length).to_string().into())],
+            ),
         ));
     }
     let mut body = vec![0u8; length];

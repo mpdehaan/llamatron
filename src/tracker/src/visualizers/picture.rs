@@ -8,7 +8,10 @@
 //!
 //! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
+use llamatron_names::words;
+
 use super::{FrameClock, Hearing, Mode};
+use crate::style::Style;
 use crate::text::Text;
 
 /// How many terminal columns and rows one big pixel takes: a terminal's cell is about twice as tall as it is wide.
@@ -96,13 +99,16 @@ pub fn pixel_size(width: usize, height: usize) -> (usize, usize) {
 /// The style that draws a color, on the terminal's own background.
 pub fn color_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
-    format!("rgb({red},{green},{blue})")
+    Style::rgb_parts(red.into(), green.into(), blue.into())
 }
 
 /// The style that fills a cell with a color, as its background.
 pub fn filled_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
-    format!("on rgb({red},{green},{blue})")
+    Style::words_of(&[
+        words::ON,
+        &Style::rgb_parts(red.into(), green.into(), blue.into()),
+    ])
 }
 
 /// The text lines that draw a picture in an area width columns by height rows, any columns left over blank.

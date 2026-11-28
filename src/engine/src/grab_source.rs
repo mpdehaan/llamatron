@@ -7,6 +7,9 @@
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
+use llamatron_names::fill;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -75,8 +78,12 @@ fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
             half_steps,
             ..
         } => {
-            let scale = scale
-                .ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
+            let scale = scale.ok_or_else(|| {
+                RenderError::Refused(named(
+                    errors::ERR_DEGREE_NUMBER_NEEDS_SCALE,
+                    &[(fill::NUMBER, (number).to_string().into())],
+                ))
+            })?;
             scale_sound(
                 scale,
                 *number,

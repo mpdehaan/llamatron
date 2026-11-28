@@ -17,6 +17,7 @@ use llamatron_model::schema::generated::file_format::{
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
 use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
@@ -176,8 +177,14 @@ fn velocity_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
 fn shape_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
     let mut lines = Vec::new();
     for shape in PLACED_SHAPES {
-        let start = written(&format!("{shape}_start"));
-        let end = written(&format!("{shape}_end"));
+        let start = written(&named(
+            name_templates::SHAPE_START_SETTING,
+            &[(fill::SHAPE, (shape).to_string().into())],
+        ));
+        let end = written(&named(
+            name_templates::SHAPE_END_SETTING,
+            &[(fill::SHAPE, (shape).to_string().into())],
+        ));
         if start.is_none() && end.is_none() {
             continue;
         }

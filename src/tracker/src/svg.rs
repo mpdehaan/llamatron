@@ -9,7 +9,8 @@
 
 use llamatron_math::number::python_float_text;
 use llamatron_names::characters;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, fill, svg, words};
+use llamatron_strings::named;
 
 const AMPERSAND: char = '&';
 /// The characters an SVG text escapes: the less-than and greater-than signs and the ampersand.
@@ -140,7 +141,10 @@ impl PieceStyle {
         if self.dim {
             color = blended(color, background, DIM_BLEND);
         }
-        let mut rules = vec![format!("fill: {}", hex(color))];
+        let mut rules = vec![named(
+            svg::SVG_FILL_RULE,
+            &[(fill::COLOR, (hex(color)).into())],
+        )];
         if self.bold {
             rules.push("font-weight: bold".to_string());
         }
@@ -205,22 +209,32 @@ fn drawn_lines(
             };
             let cells = text.chars().count();
             if let Some(fill) = style.background_fill() {
-                backgrounds.push_str(&format!(
-                    "<rect fill=\"{}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" shape-rendering=\"crispEdges\"/>",
-                    hex(fill),
-                    general(x as f64 * char_width),
-                    general(y as f64 * line_height + LINE_TOP),
-                    general(char_width * cells as f64),
-                    general(line_height + LINE_OVERLAP)
+                backgrounds.push_str(&named(
+                    svg::SVG_BACKGROUND_RECT,
+                    &[
+                        (fill::COLOR, (hex(fill)).into()),
+                        (fill::X, (general(x as f64 * char_width)).into()),
+                        (fill::Y, (general(y as f64 * line_height + LINE_TOP)).into()),
+                        (fill::WIDTH, (general(char_width * cells as f64)).into()),
+                        (fill::HEIGHT, (general(line_height + LINE_OVERLAP)).into()),
+                    ],
                 ));
             }
             if !text.is_empty() && text.chars().any(|character| character != characters::SPACE) {
-                matrix.push_str(&format!(
-                    "<text class=\"{unique_id}-r{number}\" x=\"{}\" y=\"{}\" textLength=\"{}\" clip-path=\"url(#{unique_id}-line-{y})\">{}</text>",
-                    general(x as f64 * char_width),
-                    general(y as f64 * line_height + CHAR_HEIGHT as f64),
-                    general(char_width * cells as f64),
-                    escaped(text)
+                matrix.push_str(&named(
+                    svg::SVG_TEXT,
+                    &[
+                        (fill::ID, (unique_id).to_string().into()),
+                        (fill::NUMBER, (number).to_string().into()),
+                        (fill::X, (general(x as f64 * char_width)).into()),
+                        (
+                            fill::Y,
+                            (general(y as f64 * line_height + CHAR_HEIGHT as f64)).into(),
+                        ),
+                        (fill::WIDTH, (general(char_width * cells as f64)).into()),
+                        (fill::LINE, (y).to_string().into()),
+                        (fill::TEXT, (escaped(text)).into()),
+                    ],
                 ));
             }
             x += cells;
@@ -253,11 +267,18 @@ pub fn screen_svg(
     // Rich gives every line but the last a clip of its own.
     let clips: Vec<String> = (0..last_line)
         .map(|line| {
-            format!(
-                "<clipPath id=\"{unique_id}-line-{line}\">\n    <rect x=\"0\" y=\"{}\" width=\"{}\" height=\"{}\"/>\n            </clipPath>",
-                general(line as f64 * line_height + LINE_TOP),
-                general(char_width * width as f64),
-                general(line_height + LINE_OVERLAP)
+            named(
+                svg::SVG_LINE_CLIP,
+                &[
+                    (fill::ID, (unique_id).to_string().into()),
+                    (fill::LINE, (line).to_string().into()),
+                    (
+                        fill::Y,
+                        (general(line as f64 * line_height + LINE_TOP)).into(),
+                    ),
+                    (fill::WIDTH, (general(char_width * width as f64)).into()),
+                    (fill::HEIGHT, (general(line_height + LINE_OVERLAP)).into()),
+                ],
             )
         })
         .collect();
@@ -269,81 +290,45 @@ pub fn screen_svg(
     let terminal_width = (width as f64 * char_width + (PADDING_SIDE * SIDES) as f64).ceil() as i64;
     let terminal_height =
         (last_line + 1) as f64 * line_height + (PADDING_TOP + PADDING_BOTTOM) as f64;
-    let chrome = format!(
-        "<rect fill=\"{}\" stroke=\"rgba(255,255,255,0.35)\" stroke-width=\"1\" x=\"{MARGIN}\" y=\"{MARGIN}\" width=\"{terminal_width}\" height=\"{}\" rx=\"8\"/><text class=\"{unique_id}-title\" fill=\"{}\" text-anchor=\"middle\" x=\"{}\" y=\"{}\">{}</text>\n            <g transform=\"translate(26,22)\">\n            <circle cx=\"0\" cy=\"0\" r=\"7\" fill=\"#ff5f57\"/>\n            <circle cx=\"22\" cy=\"0\" r=\"7\" fill=\"#febc2e\"/>\n            <circle cx=\"44\" cy=\"0\" r=\"7\" fill=\"#28c840\"/>\n            </g>\n        ",
-        hex(BACKGROUND),
-        general(terminal_height),
-        hex(FOREGROUND),
-        terminal_width / SIDES,
-        MARGIN + CHAR_HEIGHT + TITLE_DROP,
-        escaped(title)
+    let chrome = named(
+        svg::SVG_WINDOW,
+        &[
+            (fill::BACKGROUND, (hex(BACKGROUND)).into()),
+            (fill::MARGIN, (MARGIN).to_string().into()),
+            (fill::WIDTH, (terminal_width).to_string().into()),
+            (fill::HEIGHT, (general(terminal_height)).into()),
+            (fill::ID, (unique_id).to_string().into()),
+            (fill::FOREGROUND, (hex(FOREGROUND)).into()),
+            (fill::MIDDLE, (terminal_width / SIDES).to_string().into()),
+            (
+                fill::TOP,
+                (MARGIN + CHAR_HEIGHT + TITLE_DROP).to_string().into(),
+            ),
+            (fill::TITLE, (escaped(title)).into()),
+        ],
     );
     let view_width = terminal_width + MARGIN * SIDES;
     let view_height = terminal_height + (MARGIN * SIDES) as f64;
     let clip_width = char_width * width as f64 - 1.0;
     let clip_height = (last_line + 1) as f64 * line_height - 1.0;
-    format!(
-        "<svg class=\"rich-terminal\" viewBox=\"0 0 {view_width} {}\" xmlns=\"http://www.w3.org/2000/svg\">
-    <!-- Generated with Rich https://www.textualize.io -->
-    <style>
-
-    @font-face {{
-        font-family: \"Fira Code\";
-        src: local(\"FiraCode-Regular\"),
-                url(\"https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Regular.woff2\") format(\"woff2\"),
-                url(\"https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Regular.woff\") format(\"woff\");
-        font-style: normal;
-        font-weight: 400;
-    }}
-    @font-face {{
-        font-family: \"Fira Code\";
-        src: local(\"FiraCode-Bold\"),
-                url(\"https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Bold.woff2\") format(\"woff2\"),
-                url(\"https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Bold.woff\") format(\"woff\");
-        font-style: bold;
-        font-weight: 700;
-    }}
-
-    .{unique_id}-matrix {{
-        font-family: Fira Code, monospace;
-        font-size: {CHAR_HEIGHT}px;
-        line-height: {}px;
-        font-variant-east-asian: full-width;
-    }}
-
-    .{unique_id}-title {{
-        font-size: 18px;
-        font-weight: bold;
-        font-family: arial;
-    }}
-
-    {}
-    </style>
-
-    <defs>
-    <clipPath id=\"{unique_id}-clip-terminal\">
-      <rect x=\"0\" y=\"0\" width=\"{}\" height=\"{}\" />
-    </clipPath>
-    {}
-    </defs>
-
-    {chrome}
-    <g transform=\"translate({}, {})\" clip-path=\"url(#{unique_id}-clip-terminal)\">
-    {backgrounds}
-    <g class=\"{unique_id}-matrix\">
-    {matrix}
-    </g>
-    </g>
-</svg>
-",
-        python_float_text(view_height),
-        python_float_text(line_height),
-        styles.join("\n"),
-        python_float_text(clip_width),
-        python_float_text(clip_height),
-        clips.join("\n"),
-        MARGIN + PADDING_SIDE,
-        MARGIN + PADDING_TOP
+    named(
+        svg::SVG_PAGE,
+        &[
+            (fill::VIEW_WIDTH, (view_width).to_string().into()),
+            (fill::VIEW_HEIGHT, (python_float_text(view_height)).into()),
+            (fill::ID, (unique_id).to_string().into()),
+            (fill::CHAR_HEIGHT, (CHAR_HEIGHT).to_string().into()),
+            (fill::LINE_HEIGHT, (python_float_text(line_height)).into()),
+            (fill::STYLES, (styles.join("\n")).into()),
+            (fill::CLIP_WIDTH, (python_float_text(clip_width)).into()),
+            (fill::CLIP_HEIGHT, (python_float_text(clip_height)).into()),
+            (fill::CLIPS, (clips.join("\n")).into()),
+            (fill::WINDOW, (chrome).into()),
+            (fill::LEFT, (MARGIN + PADDING_SIDE).to_string().into()),
+            (fill::DOWN, (MARGIN + PADDING_TOP).to_string().into()),
+            (fill::BACKGROUNDS, (backgrounds).into()),
+            (fill::MATRIX, (matrix).into()),
+        ],
     )
 }
 

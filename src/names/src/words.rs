@@ -208,6 +208,9 @@ pub const FOLLOW_PROGRESSION: &str = "follow_progression";
 pub const FOO: &str = "foo";
 pub const FORGET: &str = "forget";
 pub const FORMAT: &str = "format";
+/// The attribute that marks code built only for the tests, and its argument.
+pub const CFG: &str = "cfg";
+pub const TEST: &str = "test";
 pub const FOUND: &str = "found";
 pub const FRACTURE: &str = "fracture";
 pub const FRAME: &str = "frame";
@@ -332,6 +335,8 @@ pub const OFFSETS: &str = "offsets";
 pub const OFFSETS_EDITOR: &str = "offsets_editor";
 pub const OFTEN: &str = "often";
 pub const ON: &str = "on";
+/// How a style text starts a color written by its parts, such as rgb(255,136,0).
+pub const RGB_START: &str = "rgb(";
 pub const ONE: &str = "one";
 pub const ORDER: &str = "order";
 pub const OTHER: &str = "other";

@@ -5,7 +5,11 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
+use llamatron_names::fill;
 use llamatron_names::keys;
+use llamatron_names::name_templates;
+use llamatron_strings::cli;
+use llamatron_strings::named;
 
 use crate::app::Tracker;
 use crate::keys::pressed_key;
@@ -110,10 +114,21 @@ pub fn tour(
             == Some(recorded.len())
         {
             eprintln!(
-                "stop {}: dirty {}, differs from clean in {:?}",
-                recorded.len(),
-                tracker.app.document.is_dirty(),
-                tracker.app.document.differences_from_clean()
+                "{}",
+                named(
+                    cli::MSG_TOUR_STOP_DIFFERS,
+                    &[
+                        (fill::STOP, (recorded.len()).to_string().into()),
+                        (
+                            fill::DIRTY,
+                            (tracker.app.document.is_dirty()).to_string().into()
+                        ),
+                        (
+                            fill::PLACES,
+                            (format!("{:?}", tracker.app.document.differences_from_clean())).into()
+                        )
+                    ]
+                )
             );
         }
         recorded.push(Stop {
@@ -187,7 +202,12 @@ pub fn explore(
                 .chunks(chunk)
                 .enumerate()
                 .map(|(place, paths)| {
-                    let copy = folder.join(format!("walker_{place}")).join(&name);
+                    let copy = folder
+                        .join(named(
+                            name_templates::TOUR_WALKER_FOLDER,
+                            &[(fill::NUMBER, (place).to_string().into())],
+                        ))
+                        .join(&name);
                     let text = &text;
                     scope.spawn(move || {
                         let _ = std::fs::create_dir_all(

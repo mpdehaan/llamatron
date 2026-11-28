@@ -36,3 +36,6 @@ pub const ERR_CLI_ONLY_WITH_TO: &str = "{options} only works with --to";
 pub const ERR_CLI_LAUNCH_NEEDS_SET: &str = "the launch options need a set file to play";
 pub const ERR_CLI_UNKNOWN_VISUALIZER: &str = "unknown visualizer ({mode}), expected one of: {modes}";
 pub const ERR_CLI_NEEDS_SECONDS: &str = "--max-seconds needs a number of seconds, got {value}";
+pub const MSG_CLI_PROBLEM: &str = "llamatron: {problem}";
+pub const MSG_WAV_EXPORT_USAGE: &str = "usage: wav_export SET OUT.wav";
+pub const MSG_TOUR_STOP_DIFFERS: &str = "stop {stop}: dirty {dirty}, differs from clean in {places}";

@@ -8,6 +8,8 @@ use std::process::ExitCode;
 
 /// Where the set, the WAV file and the song stand among the arguments, after the program's own name.
 const SET_PLACE: usize = 1;
+use llamatron_strings::cli;
+use llamatron_strings::named;
 const OUT_PLACE: usize = 2;
 const SONG_PLACE: usize = 3;
 
@@ -15,7 +17,7 @@ const SONG_PLACE: usize = 3;
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().collect();
     let (Some(set), Some(out)) = (arguments.get(SET_PLACE), arguments.get(OUT_PLACE)) else {
-        eprintln!("usage: wav_export SET OUT.wav");
+        eprintln!("{}", named(cli::MSG_WAV_EXPORT_USAGE, &[]));
         return ExitCode::FAILURE;
     };
     let song = arguments.get(SONG_PLACE).cloned();
