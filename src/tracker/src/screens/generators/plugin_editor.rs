@@ -759,152 +759,27 @@ impl<'a> Made<'a> {
                 choices,
                 default,
                 names,
-            } => {
-                let current = self
-                    .written(setting)
-                    .map_or_else(|| plain_text(default), data_text);
-                let choices: Vec<String> = choices.iter().map(plain_text).collect();
-                let shown = names.map(|names| {
-                    names
-                        .iter()
-                        .find(|(choice, _)| plain_text(choice) == current)
-                        .map_or(current.clone(), |(_, name)| name.to_string())
-                });
-                let mut field = Field::choice(id, label, choices.clone(), &current, shown);
-                if let (Some(names), crate::forms::nodes::Kind::Choice { names: held, .. }) =
-                    (names, &mut field.kind)
-                {
-                    *held = Some(
-                        choices
-                            .iter()
-                            .map(|choice| {
-                                names
-                                    .iter()
-                                    .find(|(found, _)| plain_text(found) == *choice)
-                                    .map_or(choice.clone(), |(_, name)| name.to_string())
-                            })
-                            .collect(),
-                    );
-                }
-                vec![field]
-            }
+            } => self.choice_field(id, setting, label, choices, default, names),
             SettingView::Number {
                 setting,
                 label,
                 default,
                 shown,
                 zero_shown,
-            } => {
-                let number = self
-                    .written(setting)
-                    .and_then(Data::as_whole)
-                    .map(|whole| whole as i64);
-                let (lowest, highest) = self.limits_of(setting);
-                let default = default
-                    .as_ref()
-                    .map(plain_text)
-                    .and_then(|text| text.parse::<i64>().ok());
-                let number_shown = |number: i64| {
-                    if number == 0 && zero_shown.is_some() {
-                        return zero_shown.map(str::to_string);
-                    }
-                    shown.map(|template| named(template, &[(fill::NUMBER, number.into())]))
-                };
-                let (value, start, text) = match (number, default) {
-                    (None, None) => (
-                        None,
-                        lowest.unwrap_or(0),
-                        Some(marks::MSG_NONE_SHOWN.to_string()),
-                    ),
-                    (None, Some(default)) => (Some(default), default, number_shown(default)),
-                    (Some(number), _) => (Some(number), lowest.unwrap_or(0), number_shown(number)),
-                };
-                let cleared = default.map_or(marks::MSG_NONE_SHOWN.to_string(), |default| {
-                    number_shown(default).unwrap_or_else(|| default.to_string())
-                });
-                vec![
-                    Field::number(id, label, value, lowest, highest, start, text)
-                        .with_clear(&cleared),
-                ]
-            }
+            } => self.number_field(id, setting, label, default, shown, zero_shown),
             SettingView::Toggle {
                 setting,
                 label,
                 default,
                 by_mode,
-            } => {
-                let mode = self.view.mode.map(|mode| self.chosen(mode));
-                let toggle_default = by_mode
-                    .and_then(|by_mode| {
-                        by_mode
-                            .iter()
-                            .find(|(found, _)| Some(plain_text(found)) == mode)
-                            .map(|(_, on)| *on)
-                    })
-                    .unwrap_or(*default);
-                let on = self
-                    .written(setting)
-                    .map_or(toggle_default, |value| matches!(value, Data::Bool(true)));
-                vec![Field::toggle(id, label, on)]
-            }
+            } => self.toggle_field(id, setting, label, default, by_mode),
             SettingView::Octave {
                 setting,
                 label,
                 default,
-            } => {
-                let octave = self
-                    .written(setting)
-                    .and_then(Data::as_whole)
-                    .map_or(*default, |whole| whole as i64);
-                let setlist = self.app.document.get_setlist();
-                vec![
-                    Field::custom(id, label, &shown_octave(setlist, octave).to_string())
-                        .with_adjust()
-                        .with_enter(legends::What::EDIT)
-                        .with_clear(&shown_octave(setlist, *default).to_string()),
-                ]
-            }
-            SettingView::Track { setting, label } => {
-                let named_track = self
-                    .written(setting)
-                    .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
-                let mut tracks: Vec<String> = self
-                    .app
-                    .document
-                    .song()
-                    .get_track_names()
-                    .into_iter()
-                    .map(str::to_string)
-                    .collect();
-                if named_track != marks::MSG_NONE_SHOWN && !tracks.contains(&named_track) {
-                    tracks.push(named_track.clone());
-                }
-                let mut choices = vec![marks::MSG_NONE_SHOWN.to_string()];
-                choices.extend(crate::settings::sorted_names(&tracks));
-                vec![Field::choice(id, label, choices, &named_track, None)
-                    .with_clear(marks::MSG_NONE_SHOWN)]
-            }
-            SettingView::Offsets { setting, label } => {
-                let shown = self.written(setting).and_then(Data::as_list).map_or(
-                    marks::MSG_NONE_SHOWN.to_string(),
-                    |offsets| {
-                        offsets
-                            .iter()
-                            .map(|offset| {
-                                offset
-                                    .as_whole()
-                                    .map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |whole| {
-                                        whole.to_string()
-                                    })
-                            })
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    },
-                );
-                vec![Field::custom(id, label, &shown)
-                    .with_enter(legends::What::EDIT)
-                    .with_clear(marks::MSG_NONE_SHOWN)]
-            }
+            } => self.octave_field(id, setting, label, default),
+            SettingView::Track { setting, label } => self.track_field(id, setting, label),
+            SettingView::Offsets { setting, label } => self.offsets_field(id, setting, label),
             SettingView::Time {
                 setting,
                 label,
@@ -919,112 +794,21 @@ impl<'a> Made<'a> {
                 vec![Field::custom(id, label, marks::MSG_CONFIGURE_STEPS)
                     .with_enter(legends::What::EDIT)]
             }
-            SettingView::Restart => {
-                let current = self
-                    .written(GENERATOR_RESTART)
-                    .map_or(RESTARTS[0].to_string(), data_text);
-                let choices: Vec<String> =
-                    RESTARTS.iter().map(|choice| choice.to_string()).collect();
-                let names: Vec<String> = RESTARTS
-                    .iter()
-                    .map(|choice| named_in(labels::MSG_RESTART_NAMES, choice))
-                    .collect();
-                let mut field = Field::choice(
-                    id,
-                    labels::MSG_RESTART_LABEL,
-                    choices,
-                    &current,
-                    Some(named_in(labels::MSG_RESTART_NAMES, &current)),
-                );
-                if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
-                    *held = Some(names);
-                }
-                vec![field]
-            }
+            SettingView::Restart => self.restart_field(id),
             SettingView::Gauge {
                 setting,
                 label,
                 lowest,
                 highest,
                 default,
-            } => {
-                let number = self
-                    .written(setting)
-                    .and_then(Data::as_whole)
-                    .map_or(*default, |whole| whole as i64);
-                let drawn = format!(
-                    "{}{}",
-                    marks::MSG_WIZARD_GAUGE_FULL
-                        .repeat((number - (lowest + 1) + 1).max(0) as usize),
-                    marks::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
-                );
-                let shown = named(
-                    marks::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
-                    &[
-                        (fill::GAUGE, drawn.as_str().into()),
-                        (fill::PLACE, number.into()),
-                    ],
-                );
-                vec![Field::number(
-                    id,
-                    label,
-                    Some(number),
-                    Some(*lowest),
-                    Some(*highest),
-                    *lowest,
-                    Some(shown),
-                )]
-            }
+            } => self.gauge_field(id, setting, label, lowest, highest, default),
             SettingView::When { view, when } => {
                 if !self.holds(when) {
                     return Vec::new();
                 }
                 self.fields_of(view)
             }
-            SettingView::Progression { label } => {
-                let song = self.app.document.song();
-                let shape = song
-                    .get_scale_name()
-                    .map(|scale| {
-                        crate::patterns::scale_half_steps(self.app.document.get_setlist(), &scale)
-                    })
-                    .filter(|shape| !shape.is_empty())
-                    .unwrap_or_else(|| MAJOR_SHAPE.to_vec());
-                let chords: Vec<i64> =
-                    self.written(words::CHORDS)
-                        .and_then(Data::as_list)
-                        .map_or(vec![1], |chords| {
-                            chords
-                                .iter()
-                                .filter_map(Data::as_whole)
-                                .map(|whole| whole as i64)
-                                .collect()
-                        });
-                let accidentals: Vec<Option<String>> = self
-                    .written(words::ACCIDENTALS)
-                    .and_then(Data::as_list)
-                    .map_or(Vec::new(), |items| {
-                        items
-                            .iter()
-                            .map(|item| item.as_str().map(str::to_string))
-                            .collect()
-                    });
-                let numerals: Vec<String> = chords
-                    .iter()
-                    .enumerate()
-                    .map(|(place, degree)| {
-                        roman_numeral(
-                            &shape,
-                            *degree,
-                            accidentals.get(place).cloned().flatten().as_deref(),
-                        )
-                    })
-                    .collect();
-                vec![
-                    Field::custom(id, label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR))
-                        .with_enter(legends::What::EDIT),
-                ]
-            }
+            SettingView::Progression { label } => self.progression_field(id, label),
             SettingView::Shape { shape } => self.shape_fields(id, shape),
             SettingView::DriftValues => self.drift_rows(),
             SettingView::Sections {
@@ -1048,35 +832,326 @@ impl<'a> Made<'a> {
                 inherited_choice,
                 inherited_shown,
                 inherited_what,
-            } => {
-                let value = self.musician_own(setting);
-                let (current, shown) = if self.written(setting).is_none() {
-                    (
-                        inherited_choice.to_string(),
-                        named(inherited_shown, &[(fill::VALUE, value.as_str().into())]),
-                    )
-                } else {
-                    (value.clone(), value)
-                };
-                let mut offered = vec![inherited_choice.to_string()];
-                offered.extend(choices.iter().map(plain_text));
-                vec![Field::choice(id, label, offered, &current, Some(shown))
-                    .with_clear(inherited_what)]
-            }
+            } => self.inherited_choice_field(
+                id,
+                setting,
+                label,
+                choices,
+                (inherited_choice, inherited_shown, inherited_what),
+            ),
             SettingView::GuitarBar { label } => {
                 vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)]
             }
             SettingView::Section { heading, settings } => {
-                let is_set = settings.iter().any(|inside| {
-                    setting_name(inside).is_some_and(|name| self.written(name).is_some())
-                });
-                let mut fields = vec![Field::heading(id, heading, is_set, None, false)];
-                for inside in settings.iter() {
-                    fields.extend(self.fields_of(inside));
-                }
-                fields
+                self.section_fields(id, heading, settings)
             }
         }
+    }
+
+    /// A choice of a setting's values, each shown by its name where the view names it.
+    fn choice_field(
+        &mut self,
+        id: usize,
+        setting: &str,
+        label: &str,
+        choices: &[Plain],
+        default: &Plain,
+        names: &Option<&'static [(Plain, &'static str)]>,
+    ) -> Vec<Field> {
+        let current = self
+            .written(setting)
+            .map_or_else(|| plain_text(default), data_text);
+        let choices: Vec<String> = choices.iter().map(plain_text).collect();
+        let shown = names.map(|names| {
+            names
+                .iter()
+                .find(|(choice, _)| plain_text(choice) == current)
+                .map_or(current.clone(), |(_, name)| name.to_string())
+        });
+        let mut field = Field::choice(id, label, choices.clone(), &current, shown);
+        if let (Some(names), crate::forms::nodes::Kind::Choice { names: held, .. }) =
+            (names, &mut field.kind)
+        {
+            *held = Some(
+                choices
+                    .iter()
+                    .map(|choice| {
+                        names
+                            .iter()
+                            .find(|(found, _)| plain_text(found) == *choice)
+                            .map_or(choice.clone(), |(_, name)| name.to_string())
+                    })
+                    .collect(),
+            );
+        }
+        vec![field]
+    }
+
+    /// A number within its setting's bounds, shown as the view words it, and cleared to its default.
+    fn number_field(
+        &mut self,
+        id: usize,
+        setting: &str,
+        label: &str,
+        default: &Option<Plain>,
+        shown: &Option<&'static str>,
+        zero_shown: &Option<&'static str>,
+    ) -> Vec<Field> {
+        let number = self
+            .written(setting)
+            .and_then(Data::as_whole)
+            .map(|whole| whole as i64);
+        let (lowest, highest) = self.limits_of(setting);
+        let default = default
+            .as_ref()
+            .map(plain_text)
+            .and_then(|text| text.parse::<i64>().ok());
+        let number_shown = |number: i64| {
+            if number == 0 && zero_shown.is_some() {
+                return zero_shown.map(str::to_string);
+            }
+            shown.map(|template| named(template, &[(fill::NUMBER, number.into())]))
+        };
+        let (value, start, text) = match (number, default) {
+            (None, None) => (
+                None,
+                lowest.unwrap_or(0),
+                Some(marks::MSG_NONE_SHOWN.to_string()),
+            ),
+            (None, Some(default)) => (Some(default), default, number_shown(default)),
+            (Some(number), _) => (Some(number), lowest.unwrap_or(0), number_shown(number)),
+        };
+        let cleared = default.map_or(marks::MSG_NONE_SHOWN.to_string(), |default| {
+            number_shown(default).unwrap_or_else(|| default.to_string())
+        });
+        vec![Field::number(id, label, value, lowest, highest, start, text).with_clear(&cleared)]
+    }
+
+    /// An on or off setting, its default the mode's where the view gives one by mode.
+    fn toggle_field(
+        &mut self,
+        id: usize,
+        setting: &str,
+        label: &str,
+        default: &bool,
+        by_mode: &Option<&'static [(Plain, bool)]>,
+    ) -> Vec<Field> {
+        let mode = self.view.mode.map(|mode| self.chosen(mode));
+        let toggle_default = by_mode
+            .and_then(|by_mode| {
+                by_mode
+                    .iter()
+                    .find(|(found, _)| Some(plain_text(found)) == mode)
+                    .map(|(_, on)| *on)
+            })
+            .unwrap_or(*default);
+        let on = self
+            .written(setting)
+            .map_or(toggle_default, |value| matches!(value, Data::Bool(true)));
+        vec![Field::toggle(id, label, on)]
+    }
+
+    /// An octave, as the set numbers octaves.
+    fn octave_field(&mut self, id: usize, setting: &str, label: &str, default: &i64) -> Vec<Field> {
+        let octave = self
+            .written(setting)
+            .and_then(Data::as_whole)
+            .map_or(*default, |whole| whole as i64);
+        let setlist = self.app.document.get_setlist();
+        vec![
+            Field::custom(id, label, &shown_octave(setlist, octave).to_string())
+                .with_adjust()
+                .with_enter(legends::What::EDIT)
+                .with_clear(&shown_octave(setlist, *default).to_string()),
+        ]
+    }
+
+    /// A track of the song chosen by name, or none.
+    fn track_field(&mut self, id: usize, setting: &str, label: &str) -> Vec<Field> {
+        let named_track = self
+            .written(setting)
+            .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
+        let mut tracks: Vec<String> = self
+            .app
+            .document
+            .song()
+            .get_track_names()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        if named_track != marks::MSG_NONE_SHOWN && !tracks.contains(&named_track) {
+            tracks.push(named_track.clone());
+        }
+        let mut choices = vec![marks::MSG_NONE_SHOWN.to_string()];
+        choices.extend(crate::settings::sorted_names(&tracks));
+        vec![Field::choice(id, label, choices, &named_track, None).with_clear(marks::MSG_NONE_SHOWN)]
+    }
+
+    /// A row of offsets, each a number or a step left out, edited in their own editor.
+    fn offsets_field(&mut self, id: usize, setting: &str, label: &str) -> Vec<Field> {
+        let shown = self.written(setting).and_then(Data::as_list).map_or(
+            marks::MSG_NONE_SHOWN.to_string(),
+            |offsets| {
+                offsets
+                    .iter()
+                    .map(|offset| {
+                        offset
+                            .as_whole()
+                            .map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |whole| {
+                                whole.to_string()
+                            })
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            },
+        );
+        vec![Field::custom(id, label, &shown)
+            .with_enter(legends::What::EDIT)
+            .with_clear(marks::MSG_NONE_SHOWN)]
+    }
+
+    /// When the generator starts again, each choice shown by its name.
+    fn restart_field(&mut self, id: usize) -> Vec<Field> {
+        let current = self
+            .written(GENERATOR_RESTART)
+            .map_or(RESTARTS[0].to_string(), data_text);
+        let choices: Vec<String> = RESTARTS.iter().map(|choice| choice.to_string()).collect();
+        let names: Vec<String> = RESTARTS
+            .iter()
+            .map(|choice| named_in(labels::MSG_RESTART_NAMES, choice))
+            .collect();
+        let mut field = Field::choice(
+            id,
+            labels::MSG_RESTART_LABEL,
+            choices,
+            &current,
+            Some(named_in(labels::MSG_RESTART_NAMES, &current)),
+        );
+        if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
+            *held = Some(names);
+        }
+        vec![field]
+    }
+
+    /// A number drawn as a gauge from its lowest to its highest.
+    fn gauge_field(
+        &mut self,
+        id: usize,
+        setting: &str,
+        label: &str,
+        lowest: &i64,
+        highest: &i64,
+        default: &i64,
+    ) -> Vec<Field> {
+        let number = self
+            .written(setting)
+            .and_then(Data::as_whole)
+            .map_or(*default, |whole| whole as i64);
+        let drawn = format!(
+            "{}{}",
+            marks::MSG_WIZARD_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
+            marks::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
+        );
+        let shown = named(
+            marks::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
+            &[
+                (fill::GAUGE, drawn.as_str().into()),
+                (fill::PLACE, number.into()),
+            ],
+        );
+        vec![Field::number(
+            id,
+            label,
+            Some(number),
+            Some(*lowest),
+            Some(*highest),
+            *lowest,
+            Some(shown),
+        )]
+    }
+
+    /// A chord progression, shown as roman numerals in the song's scale, edited in its own editor.
+    fn progression_field(&mut self, id: usize, label: &str) -> Vec<Field> {
+        let song = self.app.document.song();
+        let shape = song
+            .get_scale_name()
+            .map(|scale| crate::patterns::scale_half_steps(self.app.document.get_setlist(), &scale))
+            .filter(|shape| !shape.is_empty())
+            .unwrap_or_else(|| MAJOR_SHAPE.to_vec());
+        let chords: Vec<i64> =
+            self.written(words::CHORDS)
+                .and_then(Data::as_list)
+                .map_or(vec![1], |chords| {
+                    chords
+                        .iter()
+                        .filter_map(Data::as_whole)
+                        .map(|whole| whole as i64)
+                        .collect()
+                });
+        let accidentals: Vec<Option<String>> = self
+            .written(words::ACCIDENTALS)
+            .and_then(Data::as_list)
+            .map_or(Vec::new(), |items| {
+                items
+                    .iter()
+                    .map(|item| item.as_str().map(str::to_string))
+                    .collect()
+            });
+        let numerals: Vec<String> = chords
+            .iter()
+            .enumerate()
+            .map(|(place, degree)| {
+                roman_numeral(
+                    &shape,
+                    *degree,
+                    accidentals.get(place).cloned().flatten().as_deref(),
+                )
+            })
+            .collect();
+        vec![
+            Field::custom(id, label, &numerals.join(marks::MSG_NUMERALS_SEPARATOR))
+                .with_enter(legends::What::EDIT),
+        ]
+    }
+
+    /// A choice whose first entry takes the value from above, shown with what it takes.
+    fn inherited_choice_field(
+        &mut self,
+        id: usize,
+        setting: &str,
+        label: &str,
+        choices: &[Plain],
+        (inherited_choice, inherited_shown, inherited_what): (&str, &str, &str),
+    ) -> Vec<Field> {
+        let value = self.musician_own(setting);
+        let (current, shown) = if self.written(setting).is_none() {
+            (
+                inherited_choice.to_string(),
+                named(inherited_shown, &[(fill::VALUE, value.as_str().into())]),
+            )
+        } else {
+            (value.clone(), value)
+        };
+        let mut offered = vec![inherited_choice.to_string()];
+        offered.extend(choices.iter().map(plain_text));
+        vec![Field::choice(id, label, offered, &current, Some(shown)).with_clear(inherited_what)]
+    }
+
+    /// A section's heading, marked where a setting inside it is written, and its settings' fields.
+    fn section_fields(
+        &mut self,
+        id: usize,
+        heading: &str,
+        settings: &'static [SettingView],
+    ) -> Vec<Field> {
+        let is_set = settings
+            .iter()
+            .any(|inside| setting_name(inside).is_some_and(|name| self.written(name).is_some()));
+        let mut fields = vec![Field::heading(id, heading, is_set, None, false)];
+        for inside in settings.iter() {
+            fields.extend(self.fields_of(inside));
+        }
+        fields
     }
 }
 
