@@ -65,9 +65,11 @@ src/target/release/check-named-values [--everything | FILE ...]   # the Rust lin
 .venv/bin/python internal_tools/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
                                                  #   the change can affect, the crash sweep, the architecture diagram and the Python tests;
                                                  #   read its real exit code
-.venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline]
+.venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change]
                                                  # llamatron held to the retired Python's frozen answers: load, layout, migrate, save,
-                                                 #   edits, pattern_edits, render, timeline, player, midi, live, import, screens
+                                                 #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
+                                                 #   or made since the freeze held to llamatron's own answers in src/compare/answers/, which the
+                                                 #   flag records, only in the commit making a change the user asked for
 internal_tools/key_map.sh                        # .claude/reference/KEYMAP.md written again from llamatron's walk of itself
 internal_tools/screenshots.sh                    # the documents' screenshots retaken, as SVG, through llamatron-compare screenshots;
                                                  #   the shots and their keys are shots() in src/compare/src/main.rs, the synths' set
