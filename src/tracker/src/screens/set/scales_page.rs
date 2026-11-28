@@ -11,7 +11,7 @@ use crate::keys::KeyItem;
 use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
 use crate::screens::set::scale_page::{scale_kind_name, ScalePage};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
@@ -57,7 +57,7 @@ impl Listing for ScalesPage {
         vec![labels::Crumb::SCALES.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SCALES)
     }
 

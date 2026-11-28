@@ -10,7 +10,7 @@ use crate::keybindings::KeyClass;
 use crate::keys::{arrows_joined, in_order, KeyItem};
 use crate::style::Style as RichStyle;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
@@ -24,6 +24,8 @@ const HEADER_LINES: usize = 3;
 const ROOM_FOR_THE_GAP: usize = 30;
 /// The space between the set's and song's names and the marks at the header's right.
 const HEADER_GAP: &str = "  ";
+/// The halves either side of the header's centered title.
+const HALVES: usize = 2;
 const PROGRAM_NAME: &str = file_format::OctaveLabels::LLAMATRON;
 
 /// What the header's right shows of time: nothing, or a clock of seconds, None where they aren't known.
@@ -69,8 +71,8 @@ pub trait Page {
     /// The crumbs after the file's.
     fn crumbs(&self, app: &App) -> Vec<String>;
 
-    /// The page's theme colour, or None for the plain rule.
-    fn theme(&self) -> Option<Colour> {
+    /// The page's theme color, or None for the plain rule.
+    fn theme(&self) -> Option<Color> {
         None
     }
 
@@ -256,7 +258,7 @@ fn time_text(page: &dyn Page, app: &App) -> String {
     }
 }
 
-/// The header's lines: the crumbs, llamatron centred, the set and the save mark; the song and its length; then the rule or
+/// The header's lines: the crumbs, llamatron centered, the set and the save mark; the song and its length; then the rule or
 /// the theme's stripe with the page's caption, and a blank line under the stripe where the screen has room.
 pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let marks = [save_mark(app).to_string(), time_text(page, app)];
@@ -279,7 +281,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
     let caption = fit(&page.caption(app), width.saturating_sub(2).max(1));
     let caption = caption.trim_end();
     let stripe: String = format!("{:<width$}", format!(" {caption}"), width = width).chars().take(width).collect();
-    let (red, green, blue) = themes::caption_colour(theme);
+    let (red, green, blue) = themes::caption_color(theme);
     let style = RichStyle::parse(&format!("bold {} on {}", RichStyle::rgb((red, green, blue)), RichStyle::rgb(theme)));
     let mut lines = vec![first, second, Text::with_style(&stripe, style)];
     if height >= ROOM_FOR_THE_GAP {
@@ -294,8 +296,8 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
 }
 
 /// One bold header line: the left text in the left corner, the names from names_start, the mark in the right corner, and the
-/// centre text exactly in the middle where the rest leave it room.
-fn header_line(width: usize, left: &str, names: &str, names_start: usize, mark: &str, centre: Option<&str>) -> Text {
+/// center text exactly in the middle where the rest leave it room.
+fn header_line(width: usize, left: &str, names: &str, names_start: usize, mark: &str, center: Option<&str>) -> Text {
     let mut characters = vec![' '; width];
     let put = |characters: &mut Vec<char>, start: usize, text: &str| {
         for (offset, character) in text.chars().enumerate() {
@@ -307,13 +309,16 @@ fn header_line(width: usize, left: &str, names: &str, names_start: usize, mark: 
     let mark_length = mark.chars().count();
     let mark_start = width.saturating_sub(mark_length + 1);
     let mut left_end = names_start as i64 - HEADER_GAP.len() as i64;
-    let centre_text = centre.unwrap_or("");
-    let centre_length = centre_text.chars().count();
-    let centre_start = width.saturating_sub(centre_length) / 2;
+    let center_text = center.unwrap_or("");
+    let center_length = center_text.chars().count();
+    let center_start = width.saturating_sub(center_length) / HALVES;
     let left_length = left.chars().count();
-    if centre.is_some_and(|text| !text.is_empty()) && left_length + 2 <= centre_start && centre_start + centre_length + HEADER_GAP.len() <= names_start {
-        put(&mut characters, centre_start, centre_text);
-        left_end = left_end.min(centre_start as i64 - 1);
+    if center.is_some_and(|text| !text.is_empty())
+        && left_length + HEADER_GAP.len() <= center_start
+        && center_start + center_length + HEADER_GAP.len() <= names_start
+    {
+        put(&mut characters, center_start, center_text);
+        left_end = left_end.min(center_start as i64 - 1);
     }
     if !left.is_empty() {
         let shown = fit(left, (left_end - 1).max(1) as usize);

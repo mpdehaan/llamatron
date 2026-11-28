@@ -91,14 +91,14 @@ impl Halfband {
     }
 }
 
-/// The taps beside the centre on each side that are not zero, the odd ones: the filter is 4 * SIDE_TAPS - 1 long.
+/// The taps beside the center on each side that are not zero, the odd ones: the filter is 4 * SIDE_TAPS - 1 long.
 const SIDE_TAPS: usize = 12;
 /// The Kaiser window's shape, which sets how far down the stopband is against how wide the transition.
 const KAISER_BETA: f64 = 8.0;
-/// The odd taps in order, nearest the centre first, for a halfband of unity gain: the centre is a half.
-const CENTRE: f64 = 0.5;
+/// The odd taps in order, nearest the center first, for a halfband of unity gain: the center is a half.
+const CENTER: f64 = 0.5;
 
-/// The odd taps of the halfband, from the centre outward, each the windowed sinc at its distance.
+/// The odd taps of the halfband, from the center outward, each the windowed sinc at its distance.
 fn odd_taps() -> [f64; SIDE_TAPS] {
     let half_length = (CHAINS * SIDE_TAPS) as f64;
     std::array::from_fn(|place| {
@@ -106,7 +106,7 @@ fn odd_taps() -> [f64; SIDE_TAPS] {
         let sinc = (PI * distance / FACTOR).sin() / (PI * distance / FACTOR);
         let x = distance / half_length;
         let window = bessel_i0(KAISER_BETA * (1.0 - x * x).max(0.0).sqrt()) / bessel_i0(KAISER_BETA);
-        CENTRE * sinc * window
+        CENTER * sinc * window
     })
 }
 
@@ -125,7 +125,7 @@ fn bessel_i0(x: f64) -> f64 {
 /// place a ring on, so that a run of taps is always read without wrapping.
 const RING: usize = CHAINS * SIDE_TAPS;
 
-/// The linear-phase halfband, a windowed sinc whose every other tap but the centre is zero, run as two phases: about
+/// The linear-phase halfband, a windowed sinc whose every other tap but the center is zero, run as two phases: about
 /// 80 dB down by a fifth of the rate and some twelve samples of delay, its phase linear so that a curve's jumps keep their
 /// shape and peak no higher than a band-limited jump must. Textbook design, our own implementation.
 ///
@@ -136,9 +136,9 @@ pub struct LinearHalfband {
     taps: [f64; SIDE_TAPS],
     /// The interpolator's last low-rate inputs.
     up: [f64; COPIES * RING],
-    /// The decimator's last high-rate samples of the phase between the centre's.
+    /// The decimator's last high-rate samples of the phase between the center's.
     down_odd: [f64; COPIES * RING],
-    /// The decimator's samples on the centre's phase, waiting the delay that lines them up with the rest.
+    /// The decimator's samples on the center's phase, waiting the delay that lines them up with the rest.
     down_even: [f64; COPIES * RING],
     /// Where the newest sample of each ring sits.
     place: usize,
@@ -172,7 +172,7 @@ impl LinearHalfband {
         ring[self.place + RING - age]
     }
 
-    /// The odd taps across a ring, each pair of samples around the centre: the samples nearest it first.
+    /// The odd taps across a ring, each pair of samples around the center: the samples nearest it first.
     #[inline]
     fn between(&self, ring: &[f64; COPIES * RING]) -> f64 {
         let mut sum = 0.0;
@@ -182,7 +182,7 @@ impl LinearHalfband {
         sum
     }
 
-    /// A sample made two at twice the rate: the first an input delayed to the centre, the second the taps between it and
+    /// A sample made two at twice the rate: the first an input delayed to the center, the second the taps between it and
     /// the input after it.
     #[inline]
     pub fn up(&mut self, input: f64) -> (f64, f64) {
@@ -192,12 +192,12 @@ impl LinearHalfband {
         (self.back(&self.up, SIDE_TAPS), FACTOR * self.between(&self.up))
     }
 
-    /// Two samples at twice the rate made one at the rate: the centre's phase halved, the other phase through the odd taps.
+    /// Two samples at twice the rate made one at the rate: the center's phase halved, the other phase through the odd taps.
     #[inline]
     pub fn down(&mut self, first: f64, second: f64) -> f64 {
         written(&mut self.down_odd, self.place, second);
         written(&mut self.down_even, self.place, first);
-        CENTRE * self.back(&self.down_even, SIDE_TAPS - 1) + self.between(&self.down_odd)
+        CENTER * self.back(&self.down_even, SIDE_TAPS - 1) + self.between(&self.down_odd)
     }
 }
 
@@ -290,7 +290,7 @@ mod tests {
     }
 }
 
-/// The steep decimator's length, odd so that its centre falls on a sample; where its pass band ends and its stop band
+/// The steep decimator's length, odd so that its center falls on a sample; where its pass band ends and its stop band
 /// begins, as shares of the doubled rate; and its window's shape, some 80 dB down.
 const STEEP_TAPS: usize = 121;
 const STEEP_PASS_SHARE: f64 = 20.0 / 96.0;

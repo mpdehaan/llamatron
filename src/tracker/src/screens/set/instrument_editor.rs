@@ -17,7 +17,7 @@ use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::sound_spec::DELAY_DIVISIONS;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -1342,7 +1342,7 @@ impl InstrumentEditor {
         .with_shown_label(&named_in(labels::MSG_LFO_SHOWN_LABELS, labels::MSG_LFO_TYPE_LABEL))
     }
 
-    /// A Snail's weighting of one circuit: a gauge from -100% to +100%, 0 the circuit at its knob's centre.
+    /// A Snail's weighting of one circuit: a gauge from -100% to +100%, 0 the circuit at its knob's center.
     fn weighting_field(sound: &Sound, ids: &mut Ids, number: usize, name: &'static str, label: &str) -> Field {
         let percent = whole(&sound.lfo_setting(number, name));
         let (lowest, highest) = (-SNAIL_WEIGHTING_REACH, SNAIL_WEIGHTING_REACH);
@@ -1996,7 +1996,7 @@ impl Form for InstrumentEditor {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::INSTRUMENTS)
     }
 

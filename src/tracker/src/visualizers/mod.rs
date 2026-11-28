@@ -7,9 +7,9 @@
 //! hears that frame: the notes that just started and those still held, by their track's place, and the beat. Only notes
 //! that have started are heard, so a mode never knows what is coming, and no MIDI is read back. Most modes paint big
 //! pixels (`picture.rs`), two columns wide and one row tall; a few draw their own characters. Every mode keeps its picture
-//! under a limiter (`colour.rs`), so that nothing ever strobes or flashes.
+//! under a limiter (`color.rs`), so that nothing ever strobes or flashes.
 
-pub mod colour;
+pub mod color;
 pub mod cycle;
 pub mod fields;
 pub mod lava_lamp;

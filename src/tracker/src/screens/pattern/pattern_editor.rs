@@ -18,7 +18,7 @@ use crate::patterns::{
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::same_name;
@@ -1344,7 +1344,7 @@ impl Page for PatternEditor {
         )
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::PATTERNS)
     }
 
@@ -1845,7 +1845,7 @@ fn known_scale(app: &App, name: &str) -> Option<crate::chord_text::ChordScale> {
 }
 
 /// The lines of a keyboard showing a step's chord in the pattern's scale, for the Chord dialog: the scale's keys in an
-/// outline's colour and the chord's filled; None where the scale isn't known for certain.
+/// outline's color and the chord's filled; None where the scale isn't known for certain.
 fn step_keyboard(
     app: &App,
     name: &str,

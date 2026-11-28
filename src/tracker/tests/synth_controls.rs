@@ -814,25 +814,25 @@ fn every_source_moves_a_snails_weighting() {
 /// Matrix, and its A gauge and its Slow speed change the path Slow takes.
 #[test]
 fn a_snail_moves_its_destinations_and_its_settings_move_it() {
-    let (cutoff, full, centre, leaning) = ("cutoff", 100, 0, 100);
-    let silent = played(&snail_instrument(centre, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
+    let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
+    let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
     for circuit in [file_format::VactrolCell::SLOW, spec::SLOWER, scenario::SLOWEST] {
         for axis in [scenario::X, scenario::Y, scenario::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
-            let heard = played(&snail_instrument(centre, &[route(&output, cutoff, full)]));
+            let heard = played(&snail_instrument(center, &[route(&output, cutoff, full)]));
             assert!(differs(&silent, &heard), "{output} moves the cutoff");
         }
     }
     let quickest_seconds = 5;
     let routed = [route("lfo1_slow_y", cutoff, full)];
     assert_ne!(
-        slow_path(&snail_instrument(centre, &routed)),
+        slow_path(&snail_instrument(center, &routed)),
         slow_path(&snail_instrument(leaning, &routed)),
         "the A gauge moves Slow"
     );
     assert_ne!(
-        slow_path(&snail_instrument(centre, &routed)),
-        slow_path(&snail_at_speed(centre, quickest_seconds, &routed)),
+        slow_path(&snail_instrument(center, &routed)),
+        slow_path(&snail_at_speed(center, quickest_seconds, &routed)),
         "the Slow speed moves Slow"
     );
 }

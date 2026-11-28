@@ -13,7 +13,7 @@ use crate::keys::KeyItem;
 use crate::page::Duration;
 use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::corrections::Correction;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -201,7 +201,7 @@ impl Listing for OpenPage {
         vec![labels::Crumb::FILE.to_string(), labels::Crumb::OPEN.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SET_FILE)
     }
 

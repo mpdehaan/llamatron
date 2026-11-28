@@ -6,14 +6,17 @@
 //! The ripple is the classic demo-scene water: two height fields, each step making every cell half the sum of its four
 //! neighbours less its value the step before, then damping it, so that waves spread, cross and bounce off the edges. A soft
 //! disc is a kernel of weights falling from full at its middle to nothing at its rim, added into a field at a place and
-//! clipped at the field's edges. A blur spreads a field into its neighbours, as colour bleeds in water. Whole numbers and
+//! clipped at the field's edges. A blur spreads a field into its neighbours, as color bleeds in water. Whole numbers and
 //! shifts keep the water exact and fast.
 
-use super::picture::{Colour, Picture};
+use super::picture::{Color, Picture, CHANNELS};
 
 /// A disc's weight at its middle, and the shift that divides by it.
 const FULL_WEIGHT: f64 = 256.0;
 const WEIGHT_SHIFT: i32 = 8;
+/// A blur's weights: a cell four times each of its four neighbours, the sum of eight shifted down by three.
+const OWN_WEIGHT: i32 = 4;
+const BLUR_SHIFT: i32 = 3;
 
 /// A grid of whole numbers, rows by columns, row by row.
 #[derive(Clone, Debug, Default)]
@@ -111,8 +114,8 @@ pub fn add_disc(field: &mut Field, row: i64, column: i64, radius: usize, amount:
     }
 }
 
-/// Add a soft disc of a colour into a picture used as a field of colour, its middle adding the colour's amounts.
-pub fn add_colour_disc(picture: &mut Picture, row: i64, column: i64, radius: usize, amount: Colour) {
+/// Add a soft disc of a color into a picture used as a field of color, its middle adding the color's amounts.
+pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usize, amount: Color) {
     for (place, weight) in disc_places(picture.rows, picture.columns, row, column, radius) {
         for channel in 0..3 {
             picture.cells[place][channel] += (weight * amount[channel]) >> WEIGHT_SHIFT;
@@ -135,11 +138,11 @@ pub fn blurred(picture: &Picture) -> Picture {
                 at(row, column - 1),
                 at(row, column + 1),
             );
-            let mut colour = [0; 3];
-            for channel in 0..3 {
-                colour[channel] = (here[channel] * 4 + up[channel] + down[channel] + left[channel] + right[channel]) >> 3;
+            let mut color = [0; CHANNELS];
+            for channel in 0..CHANNELS {
+                color[channel] = (here[channel] * OWN_WEIGHT + up[channel] + down[channel] + left[channel] + right[channel]) >> BLUR_SHIFT;
             }
-            cells.push(colour);
+            cells.push(color);
         }
     }
     Picture {

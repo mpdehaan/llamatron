@@ -86,7 +86,7 @@ pub(super) fn acid_sample(tables: &Tables, state: &mut OscillatorState, pitch: f
 mod tests {
     use super::*;
 
-    /// The square is shaped from the saw: it sits near its two levels most of the cycle, and is not centred on nothing.
+    /// The square is shaped from the saw: it sits near its two levels most of the cycle, and is not centered on nothing.
     #[test]
     fn the_square_is_shaped_from_the_saw() {
         let (length, near_a_level, most_of_it) = (2048, 0.45, 1900);

@@ -1,18 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Colour for the visualizer's modes: each track's colour, moved by a note's pitch and octave; the energy a mode's notes
+//! Color for the visualizer's modes: each track's color, moved by a note's pitch and octave; the energy a mode's notes
 //! give it; and the limiter that keeps a picture from ever flashing.
 //!
-//! The colours are primaries and their neighbours, saturated but never full, so that blobs read apart and mix into clean
-//! secondaries rather than mud. A note's pitch leans its track's colour toward the next in the cycle a little, and its
+//! The colors are primaries and their neighbours, saturated but never full, so that blobs read apart and mix into clean
+//! secondaries rather than mud. A note's pitch leans its track's color toward the next in the cycle a little, and its
 //! octave sets how bright it is. The limiter holds the picture's mean brightness under a level, changing its gain only
 //! slowly, and caps every channel below white: the visualizer never strobes or flashes brightly.
 
-use super::picture::{Colour, Picture};
+use super::picture::{Color, Picture};
 
-/// Each track's colour, in the song's order, going round.
-pub const TRACK_COLOURS: [Colour; 8] = [
+/// Each track's color, in the song's order, going round.
+pub const TRACK_COLORS: [Color; 8] = [
     [226, 42, 48],
     [36, 96, 232],
     [246, 196, 36],
@@ -23,38 +23,38 @@ pub const TRACK_COLOURS: [Colour; 8] = [
     [118, 80, 236],
 ];
 /// A drum's notes paint a pale grey whatever the track.
-const DRUM_COLOUR: Colour = [200, 200, 210];
-/// How far a note's pitch in its octave leans its track's colour toward the next track's.
+const DRUM_COLOR: Color = [200, 200, 210];
+/// How far a note's pitch in its octave leans its track's color toward the next track's.
 const PITCH_LEAN: f64 = 0.35;
-/// How bright the lowest and highest notes paint, as shares of their colour.
+/// How bright the lowest and highest notes paint, as shares of their color.
 const DIMMEST: f64 = 0.55;
 const BRIGHTEST: f64 = 1.15;
 const LOWEST_PITCH: f64 = 24.0;
 const HIGHEST_PITCH: f64 = 96.0;
 const HALF_STEPS_PER_OCTAVE: i64 = 12;
 
-/// A track's colour by its place in the song.
-pub fn track_colour(track: usize) -> Colour {
-    TRACK_COLOURS[track % TRACK_COLOURS.len()]
+/// A track's color by its place in the song.
+pub fn track_color(track: usize) -> Color {
+    TRACK_COLORS[track % TRACK_COLORS.len()]
 }
 
-/// The colour a note paints: its track's, leaning toward the next by its pitch in the octave, brighter for a higher
+/// The color a note paints: its track's, leaning toward the next by its pitch in the octave, brighter for a higher
 /// octave; a drum's pale.
-pub fn note_colour(track: usize, pitch: i64, drum: bool) -> Colour {
+pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
     if drum {
-        return DRUM_COLOUR;
+        return DRUM_COLOR;
     }
-    let base = track_colour(track);
-    let lean = track_colour(track + 1);
+    let base = track_color(track);
+    let lean = track_color(track + 1);
     let in_octave = pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as f64 / HALF_STEPS_PER_OCTAVE as f64;
     let height = ((pitch as f64 - LOWEST_PITCH) / (HIGHEST_PITCH - LOWEST_PITCH)).clamp(0.0, 1.0);
     let brightness = DIMMEST + (BRIGHTEST - DIMMEST) * height;
-    let mut colour = [0; 3];
+    let mut color = [0; 3];
     for channel in 0..3 {
         let mixed = base[channel] as f64 + (lean[channel] - base[channel]) as f64 * PITCH_LEAN * in_octave;
-        colour[channel] = (mixed * brightness) as i32;
+        color[channel] = (mixed * brightness) as i32;
     }
-    colour
+    color
 }
 
 /// A level from nothing to full that every note heard pushes up and silence lets fall: a note raises what the level moves

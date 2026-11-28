@@ -61,7 +61,7 @@ struct Parts {
 const START_POINTS: usize = 8;
 
 /// The three circuits' parts, from their schematic, with points on each one's path read from a long run of it at the
-/// centre of its weighting: Slow, Slower (its resistors ten times Slow's) and Slowest (a
+/// center of its weighting: Slow, Slower (its resistors ten times Slow's) and Slowest (a
 /// hundred times, with no knob, a smaller RC capacitor and an inverter's gain of 1.5).
 const CIRCUITS: [Parts; CIRCUIT_COUNT] = [
     Parts {
@@ -249,7 +249,7 @@ impl Circuit {
     }
 
     /// One step of its clock by RK4, at a weighting from -1 to 1: the knob's resistance across its range and a bias on
-    /// the comparator, so that 0 is the circuit at its knob's centre and 1 keeps its Y above 0 the longest. A state that has left its bounds starts again.
+    /// the comparator, so that 0 is the circuit at its knob's center and 1 keeps its Y above 0 the longest. A state that has left its bounds starts again.
     fn step(&mut self, weighting: f64) {
         let weighting = weighting.clamp(-1.0, 1.0);
         let parts = self.parts;
@@ -389,13 +389,13 @@ mod tests {
     #[test]
     fn slow_wanders_between_its_lobes_about_every_twenty_seconds() {
         let (seconds, seed) = (4000.0, 7);
-        let (centre, cycle) = share_and_cycle(&lobes(0, seed, 0.0, seconds));
+        let (center, cycle) = share_and_cycle(&lobes(0, seed, 0.0, seconds));
         let (shortest_cycle, longest_cycle) = (15.0, 30.0);
         assert!((shortest_cycle..longest_cycle).contains(&cycle), "cycle {cycle}");
         let (low, _) = share_and_cycle(&lobes(0, seed, -1.0, seconds));
         let (high, _) = share_and_cycle(&lobes(0, seed, 1.0, seconds));
         let (leaned, ten_minutes) = (0.05, 600.0);
-        assert!(low < centre - leaned && high > centre + leaned, "{low} {centre} {high}");
+        assert!(low < center - leaned && high > center + leaned, "{low} {center} {high}");
         assert_ne!(lobes(0, seed, 0.0, ten_minutes), lobes(0, seed + 1, 0.0, ten_minutes));
     }
 

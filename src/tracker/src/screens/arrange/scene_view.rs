@@ -6,7 +6,7 @@
 //!
 //! Its first line says which view shows, as written or as played, which V switches, and the window's band says it too,
 //! purple for written and blue for played; then what the scene plays with and where each value comes from; a legend of
-//! the tracks in their colours; the chord heard on each beat and its numeral; the roll, a row for every key and the drums
+//! the tracks in their colors; the chord heard on each beat and its numeral; the roll, a row for every key and the drums
 //! in lanes at its foot; a sidebar of each track's details; and a line naming the notes under the cursor.
 
 use std::cell::{Cell, RefCell};
@@ -55,16 +55,16 @@ const LINE_CHARACTER: char = '─';
 const BAR_CHARACTER: char = '┊';
 const DIVIDER_CHARACTER: &str = "│";
 const SPACE: char = ' ';
-/// The colours: a count of three tracks or more in black, the lines and labels dim, and the band purple while the view is
+/// The colors: a count of three tracks or more in black, the lines and labels dim, and the band purple while the view is
 /// as written and the splash's blue while it is as played.
-const COUNT_COLOUR: (u8, u8, u8) = (0, 0, 0);
-const LINE_COLOUR: (u8, u8, u8) = (80, 80, 100);
-const LABEL_COLOUR: (u8, u8, u8) = (150, 150, 170);
-const NOTE_LABEL_COLOUR: (u8, u8, u8) = (210, 210, 225);
-const WRITTEN_COLOUR: (u8, u8, u8) = (150, 80, 230);
-const PLAYED_COLOUR: (u8, u8, u8) = (60, 120, 255);
-/// The tracks' colours: the drum tracks take the warm ones and the others the cool ones.
-const WARM_COLOURS: [(u8, u8, u8); 10] = [
+const COUNT_COLOR: (u8, u8, u8) = (0, 0, 0);
+const LINE_COLOR: (u8, u8, u8) = (80, 80, 100);
+const LABEL_COLOR: (u8, u8, u8) = (150, 150, 170);
+const NOTE_LABEL_COLOR: (u8, u8, u8) = (210, 210, 225);
+const WRITTEN_COLOR: (u8, u8, u8) = (150, 80, 230);
+const PLAYED_COLOR: (u8, u8, u8) = (60, 120, 255);
+/// The tracks' colors: the drum tracks take the warm ones and the others the cool ones.
+const WARM_COLORS: [(u8, u8, u8); 10] = [
     (255, 0, 0),
     (255, 128, 0),
     (255, 255, 0),
@@ -76,7 +76,7 @@ const WARM_COLOURS: [(u8, u8, u8); 10] = [
     (140, 70, 0),
     (140, 140, 0),
 ];
-const COOL_COLOURS: [(u8, u8, u8); 11] = [
+const COOL_COLORS: [(u8, u8, u8); 11] = [
     (0, 255, 0),
     (170, 0, 255),
     (0, 128, 255),
@@ -133,9 +133,9 @@ enum RollRow {
     Lane(usize),
 }
 
-/// The style that draws a colour, on a background colour or the terminal's own.
-fn colour_style(colour: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
-    let mut words = Style::rgb(colour);
+/// The style that draws a color, on a background color or the terminal's own.
+fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
+    let mut words = Style::rgb(color);
     if let Some(background) = background {
         words = format!("{words} on {}", Style::rgb(background));
     }
@@ -161,22 +161,22 @@ fn sixteenth(time: Rational) -> i64 {
     (time * Rational::whole(COLUMNS_PER_WHOLE)).floor() as i64
 }
 
-/// Each track's colour by its place: the drum tracks warm and the others cool, in order, a group that needs more taking
-/// the other group's that are left, and past every colour going round.
-fn coloured(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
-    let every: Vec<(u8, u8, u8)> = COOL_COLOURS.iter().chain(WARM_COLOURS.iter()).copied().collect();
-    let mut warm: Vec<(u8, u8, u8)> = WARM_COLOURS.to_vec();
-    let mut cool: Vec<(u8, u8, u8)> = COOL_COLOURS.to_vec();
-    let mut colours = Vec::new();
+/// Each track's color by its place: the drum tracks warm and the others cool, in order, a group that needs more taking
+/// the other group's that are left, and past every color going round.
+fn colored(drums: &[usize], others: &[usize]) -> Vec<(usize, (u8, u8, u8))> {
+    let every: Vec<(u8, u8, u8)> = COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
+    let mut warm: Vec<(u8, u8, u8)> = WARM_COLORS.to_vec();
+    let mut cool: Vec<(u8, u8, u8)> = COOL_COLORS.to_vec();
+    let mut colors = Vec::new();
     for (places, drum) in [(others, false), (drums, true)] {
         for (count, place) in places.iter().enumerate() {
             let (own, other) = if drum { (&mut warm, &mut cool) } else { (&mut cool, &mut warm) };
             let pool = if own.is_empty() { other } else { own };
-            let colour = if pool.is_empty() { every[count % every.len()] } else { pool.remove(0) };
-            colours.push((*place, colour));
+            let color = if pool.is_empty() { every[count % every.len()] } else { pool.remove(0) };
+            colors.push((*place, color));
         }
     }
-    colours
+    colors
 }
 
 /// A track's name with its number, counted from 1, as the legend shows it.
@@ -281,12 +281,12 @@ impl SceneView {
         }
     }
 
-    /// The window's band colour, which says which view shows.
-    fn border_colour(&self) -> (u8, u8, u8) {
+    /// The window's band color, which says which view shows.
+    fn border_color(&self) -> (u8, u8, u8) {
         if self.written {
-            WRITTEN_COLOUR
+            WRITTEN_COLOR
         } else {
-            PLAYED_COLOUR
+            PLAYED_COLOR
         }
     }
 
@@ -352,12 +352,12 @@ impl SceneView {
         self.row.set(row);
     }
 
-    /// A track's colour, each track keeping its colour from scene to scene, unless the song has more tracks than there are
-    /// colours, when only the tracks that play in the scene take them.
-    fn track_colour(&self, app: &App, place: usize) -> (u8, u8, u8) {
+    /// A track's color, each track keeping its color from scene to scene, unless the song has more tracks than there are
+    /// colors, when only the tracks that play in the scene take them.
+    fn track_color(&self, app: &App, place: usize) -> (u8, u8, u8) {
         let song = app.document.song();
         let tracks = song.tracks();
-        let every = COOL_COLOURS.len() + WARM_COLOURS.len();
+        let every = COOL_COLORS.len() + WARM_COLORS.len();
         let mut places: Vec<usize> = (0..tracks.len()).collect();
         if tracks.len() > every {
             let scene = &song.scenes()[self.index];
@@ -365,12 +365,12 @@ impl SceneView {
         }
         let drums: Vec<usize> = places.iter().copied().filter(|each| tracks[*each].1.is_drum()).collect();
         let others: Vec<usize> = places.iter().copied().filter(|each| !drums.contains(each)).collect();
-        let colours = coloured(&drums, &others);
-        let fallback: Vec<(u8, u8, u8)> = COOL_COLOURS.iter().chain(WARM_COLOURS.iter()).copied().collect();
-        colours
+        let colors = colored(&drums, &others);
+        let fallback: Vec<(u8, u8, u8)> = COOL_COLORS.iter().chain(WARM_COLORS.iter()).copied().collect();
+        colors
             .iter()
             .find(|(found, _)| *found == place)
-            .map_or(fallback[place % every], |(_, colour)| *colour)
+            .map_or(fallback[place % every], |(_, color)| *color)
     }
 
     /// The line that says which view shows.
@@ -450,7 +450,7 @@ impl SceneView {
         self.top.set(top as usize);
     }
 
-    /// The legend: each track that plays in the scene in its colour with its number, a clip's own scale after it, and the
+    /// The legend: each track that plays in the scene in its color with its number, a clip's own scale after it, and the
     /// mark of the clips that read the draws.
     fn legend(&self, app: &App, notes: &SceneNotes, effective: &Effective, width: usize) -> Text {
         let mut text = Text::default();
@@ -463,7 +463,7 @@ impl SceneView {
             if let Some((_, scale)) = effective.clip_scales.iter().find(|(found, _)| found == name) {
                 entry.push_str(&named(marks::MSG_SCENE_VIEW_CLIP_SCALE, &[(fill::SCALE, scale.as_str().into())]));
             }
-            text.append_style(&entry, colour_style(self.track_colour(app, track), None));
+            text.append_style(&entry, color_style(self.track_color(app, track), None));
             text.append(marks::MSG_SCENE_VIEW_LEGEND_GAP, Styles::PLAIN);
         }
         if !notes.marked_tracks.is_empty() {
@@ -587,7 +587,7 @@ impl SceneView {
 
     /// A row's label: its octave's name along a C and the key's own name where a note plays it, or its lane's name.
     fn row_label(&self, app: &App, key: RollRow, played: &[i64]) -> Text {
-        let label = colour_style(LABEL_COLOUR, None);
+        let label = color_style(LABEL_COLOR, None);
         let pitch = match key {
             RollRow::Lane(lane) => {
                 let name: String = visualizers::MSG_PIANO_ROLL_DRUM_LANES[lane].chars().take(LABEL_COLUMNS - 1).collect();
@@ -604,7 +604,7 @@ impl SceneView {
             }
         }
         if played.contains(&pitch) {
-            let name_style = colour_style(NOTE_LABEL_COLOUR, None);
+            let name_style = color_style(NOTE_LABEL_COLOR, None);
             for (place, character) in self.note_name(app, pitch).chars().take(LABEL_COLUMNS - NOTE_LABEL_COLUMN).enumerate() {
                 cells[NOTE_LABEL_COLUMN + place] = (character, Some(name_style.clone()));
             }
@@ -619,7 +619,7 @@ impl SceneView {
         line
     }
 
-    /// A cell's character and style: its note's; for tracks at once the first's colour behind the second's bold X, or for
+    /// A cell's character and style: its note's; for tracks at once the first's color behind the second's bold X, or for
     /// more the count in black; a line along a C, a mark at a bar, or a blank.
     fn cell(&self, app: &App, key: RollRow, column: i64, found: &[(&SceneNote, bool)], bar_columns: i64) -> (char, Option<Style>) {
         if let Some((note, _)) = found.first() {
@@ -627,28 +627,28 @@ impl SceneView {
             tracks.sort_unstable();
             tracks.dedup();
             if tracks.len() > 1 {
-                let background = self.track_colour(app, tracks[0]);
+                let background = self.track_color(app, tracks[0]);
                 let bold = Style::parse(words::BOLD);
                 if tracks.len() == 2 {
-                    let style = colour_style(self.track_colour(app, tracks[1]), Some(background)).and(&bold);
+                    let style = color_style(self.track_color(app, tracks[1]), Some(background)).and(&bold);
                     return (OVERLAP_CHARACTER, Some(style));
                 }
                 let count = char::from_digit(tracks.len() as u32, 10).unwrap_or('+');
-                return (count, Some(colour_style(COUNT_COLOUR, Some(background)).and(&bold)));
+                return (count, Some(color_style(COUNT_COLOR, Some(background)).and(&bold)));
             }
             let character = if note.marked { READING_CHARACTER } else { NOTE_CHARACTER };
-            return (character, Some(colour_style(self.track_colour(app, note.track), None)));
+            return (character, Some(color_style(self.track_color(app, note.track), None)));
         }
         if matches!(key, RollRow::Key(pitch) if pitch % 12 == 0) {
-            return (LINE_CHARACTER, Some(colour_style(LINE_COLOUR, None)));
+            return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
         }
         if column % bar_columns == 0 {
-            return (BAR_CHARACTER, Some(colour_style(LINE_COLOUR, None)));
+            return (BAR_CHARACTER, Some(color_style(LINE_COLOR, None)));
         }
         (SPACE, None)
     }
 
-    /// The sidebar's lines in full: each track that plays in the scene, by its name and number in its colour, then its
+    /// The sidebar's lines in full: each track that plays in the scene, by its name and number in its color, then its
     /// clip's details in the scene and its own, as Arrange's details view shows them.
     fn sidebar_lines(&self, app: &App) -> Vec<Text> {
         let song = app.document.song();
@@ -657,7 +657,7 @@ impl SceneView {
         let mut lines = Vec::new();
         for (place, (name, track)) in song.tracks().iter().enumerate() {
             let Some(clip) = scene.get_clip_slot(name) else { continue };
-            let heading = colour_style(self.track_colour(app, place), None).and(&Style::parse(words::BOLD));
+            let heading = color_style(self.track_color(app, place), None).and(&Style::parse(words::BOLD));
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));
@@ -667,7 +667,7 @@ impl SceneView {
                 details = or_stock(Vec::new());
             }
             for detail in details {
-                let style = detail.colour().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
+                let style = detail.color().map_or_else(|| detail.kind.style().to_string(), crate::themes::text_style);
                 lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
             }
             lines.push(Text::default());
@@ -726,7 +726,7 @@ impl SceneView {
         format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(12) as usize])
     }
 
-    /// The screen with Scene View's Inset Window laid over it: a white outline, a band of colour with the closing key's
+    /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
     /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
     pub fn drawn_over(&self, app: &App, screen: Vec<Text>, width: usize, height: usize, title: &str, closing: &str) -> Vec<Text> {
         let edge = INSET + BORDER + PADDING;
@@ -739,7 +739,7 @@ impl SceneView {
         while lines.len() < height {
             lines.push(Text::default());
         }
-        let band = Style::parse(&format!("on {}", Style::rgb(self.border_colour())));
+        let band = Style::parse(&format!("on {}", Style::rgb(self.border_color())));
         let band_width = width - 2 * INSET;
         let band_height = height - 2 * INSET;
         let top = INSET;
