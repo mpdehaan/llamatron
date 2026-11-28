@@ -11,6 +11,14 @@ use llamatron_math::number::python_float_text;
 use llamatron_names::file_format;
 use llamatron_names::words;
 
+/// The picture's two sides; how far under the margin the window's title stands; blue's place in an rgb color; and the
+/// digits a number is written to, and the smallest exponent written plainly, as Python's 'g' writes them.
+const SIDES: i64 = 2;
+const TITLE_DROP: i64 = 6;
+const BLUE_PLACE: usize = 2;
+const SIGNIFICANT_DIGITS: i32 = 6;
+const SMALLEST_PLAIN_EXPONENT: i32 = -4;
+
 /// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
 const HEX_DIGITS: usize = 2;
 const HEX_RADIX: u32 = 16;
@@ -216,19 +224,19 @@ pub fn screen_svg(lines: &[Vec<(String, String)>], width: usize, title: &str, un
         .enumerate()
         .map(|(place, css)| format!(".{unique_id}-r{} {{ {css} }}", place + 1))
         .collect();
-    let terminal_width = (width as f64 * char_width + (PADDING_SIDE * 2) as f64).ceil() as i64;
+    let terminal_width = (width as f64 * char_width + (PADDING_SIDE * SIDES) as f64).ceil() as i64;
     let terminal_height = (last_line + 1) as f64 * line_height + (PADDING_TOP + PADDING_BOTTOM) as f64;
     let chrome = format!(
         "<rect fill=\"{}\" stroke=\"rgba(255,255,255,0.35)\" stroke-width=\"1\" x=\"{MARGIN}\" y=\"{MARGIN}\" width=\"{terminal_width}\" height=\"{}\" rx=\"8\"/><text class=\"{unique_id}-title\" fill=\"{}\" text-anchor=\"middle\" x=\"{}\" y=\"{}\">{}</text>\n            <g transform=\"translate(26,22)\">\n            <circle cx=\"0\" cy=\"0\" r=\"7\" fill=\"#ff5f57\"/>\n            <circle cx=\"22\" cy=\"0\" r=\"7\" fill=\"#febc2e\"/>\n            <circle cx=\"44\" cy=\"0\" r=\"7\" fill=\"#28c840\"/>\n            </g>\n        ",
         hex(BACKGROUND),
         general(terminal_height),
         hex(FOREGROUND),
-        terminal_width / 2,
-        MARGIN + CHAR_HEIGHT + 6,
+        terminal_width / SIDES,
+        MARGIN + CHAR_HEIGHT + TITLE_DROP,
         escaped(title)
     );
-    let view_width = terminal_width + MARGIN * 2;
-    let view_height = terminal_height + (MARGIN * 2) as f64;
+    let view_width = terminal_width + MARGIN * SIDES;
+    let view_height = terminal_height + (MARGIN * SIDES) as f64;
     let clip_width = char_width * width as f64 - 1.0;
     let clip_height = (last_line + 1) as f64 * line_height - 1.0;
     format!(
@@ -311,7 +319,7 @@ fn color_named(word: &str) -> Color {
         return Color::Exact((
             parts.first().copied().unwrap_or(0),
             parts.get(1).copied().unwrap_or(0),
-            parts.get(2).copied().unwrap_or(0),
+            parts.get(BLUE_PLACE).copied().unwrap_or(0),
         ));
     }
     if let Some(number) = word.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
@@ -367,8 +375,8 @@ fn general(number: f64) -> String {
         return "0".to_string();
     }
     let exponent = number.abs().log10().floor() as i32;
-    let written = if (-4..6).contains(&exponent) {
-        let decimals = (5 - exponent).max(0) as usize;
+    let written = if (SMALLEST_PLAIN_EXPONENT..SIGNIFICANT_DIGITS).contains(&exponent) {
+        let decimals = (SIGNIFICANT_DIGITS - 1 - exponent).max(0) as usize;
         format!("{number:.decimals$}")
     } else {
         format!("{number:.5e}")

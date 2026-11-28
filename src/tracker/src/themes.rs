@@ -21,6 +21,16 @@ pub const WIZARD: Color = (0, 255, 255);
 /// The luminance every theme's edge is moved to, so that each looks as strong as the others.
 const EDGE_LUMINANCE: f64 = 0.22;
 const BALANCE_STEPS: usize = 24;
+/// A channel's top, and sRGB's curve from a channel to light: straight below its knee, at its slope, and above it a
+/// power of the channel lifted by its offset and scaled.
+const CHANNEL_TOP: f64 = 255.0;
+const SRGB_KNEE: f64 = 0.04045;
+const SRGB_LINEAR_SLOPE: f64 = 12.92;
+const SRGB_OFFSET: f64 = 0.055;
+const SRGB_SCALE: f64 = 1.055;
+const SRGB_GAMMA: f64 = 2.4;
+/// Halves, by which the balance search splits its span.
+const HALVES: f64 = 2.0;
 const WHITE: Color = (255, 255, 255);
 const BLACK: Color = (0, 0, 0);
 const CHANNEL_WEIGHTS: [f64; 3] = [0.2126, 0.7152, 0.0722];
@@ -31,11 +41,11 @@ const CAPTION_LIGHT_ABOVE: f64 = 0.35;
 pub fn luminance(color: Color) -> f64 {
     let mut total = 0.0;
     for (place, channel) in [color.0, color.1, color.2].into_iter().enumerate() {
-        let value = channel as f64 / 255.0;
-        let linear = if value <= 0.04045 {
-            value / 12.92
+        let value = channel as f64 / CHANNEL_TOP;
+        let linear = if value <= SRGB_KNEE {
+            value / SRGB_LINEAR_SLOPE
         } else {
-            ((value + 0.055) / 1.055).powf(2.4)
+            ((value + SRGB_OFFSET) / SRGB_SCALE).powf(SRGB_GAMMA)
         };
         total += CHANNEL_WEIGHTS[place] * linear;
     }
@@ -65,14 +75,14 @@ fn balanced_to(color: Color, target: f64) -> Color {
     let (low, high) = if luminance(color) >= target { (BLACK, color) } else { (color, WHITE) };
     let (mut start, mut end) = (0.0, 1.0);
     for _ in 0..BALANCE_STEPS {
-        let middle = (start + end) / 2.0;
+        let middle = (start + end) / HALVES;
         if luminance(mixed(low, high, middle)) < target {
             start = middle;
         } else {
             end = middle;
         }
     }
-    mixed(low, high, (start + end) / 2.0)
+    mixed(low, high, (start + end) / HALVES)
 }
 
 pub fn caption_color(theme: Color) -> Color {
