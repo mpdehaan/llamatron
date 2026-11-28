@@ -22,7 +22,6 @@ llamatron-names = { path = "../names" }
 cpal = "0.15"
 rtrb = "0.3"
 rmpv = "1"
-rmp = "0.8"
 log = "0.4"
 flexi_logger = "0.29"
 libc = "0.2"

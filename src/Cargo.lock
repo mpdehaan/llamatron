@@ -581,7 +581,6 @@ dependencies = [
  "llamatron-names",
  "log",
  "midir",
- "rmp",
  "rmpv",
  "rtrb",
  "rustfft",
