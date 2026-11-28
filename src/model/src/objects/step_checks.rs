@@ -180,23 +180,50 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
         .and_then(|description| description.highest)
         .unwrap_or(0);
     if let StepCheck::Octave = check {
-        let fits = value
-            .as_whole()
-            .is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
-        if !fits {
-            let message = named(
-                errors::ERR_CHECKS_BAD_OCTAVE,
-                &[
-                    (spec::LOWEST, lowest.into()),
-                    (spec::HIGHEST, highest.into()),
-                    (file_format::StatementPart::VALUE, value.into()),
-                ],
-            );
-            return Err(InvalidValue::new(message));
-        }
+        return octave(value, (lowest, highest));
+    }
+    match problem_of(check, row, value, drum, (lowest, highest)) {
+        Some(problem) => Err(InvalidValue::new(named(
+            errors::ERR_BAD_STEP_VALUE,
+            &[
+                (words::ROW, row.into()),
+                (words::PROBLEM, problem.into()),
+                (file_format::StatementPart::VALUE, value.into()),
+            ],
+        ))),
+        None => Ok(()),
+    }
+}
+
+/// An octave within the bounds its row has.
+fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValue> {
+    let fits = value
+        .as_whole()
+        .is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
+    if fits {
         return Ok(());
     }
-    let problem = match check {
+    let message = named(
+        errors::ERR_CHECKS_BAD_OCTAVE,
+        &[
+            (spec::LOWEST, lowest.into()),
+            (spec::HIGHEST, highest.into()),
+            (file_format::StatementPart::VALUE, value.into()),
+        ],
+    );
+    Err(InvalidValue::new(message))
+}
+
+/// What is wrong with a step's value for its row, as the refusal says it, or None where nothing is; the bounds are the
+/// row's lowest and highest number.
+fn problem_of(
+    check: StepCheck,
+    row: &str,
+    value: &Data,
+    drum: bool,
+    (lowest, highest): (i64, i64),
+) -> Option<String> {
+    match check {
         StepCheck::Degree if drum => unless(
             is_note_letter(value),
             errors::ERR_NOT_NOTE_LETTER.to_string(),
@@ -240,22 +267,7 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
             on_drums: Some(on_drums),
             ..
         } if drum => Some(on_drums.to_string()),
-        StepCheck::Choice { problem, .. } if problem.is_empty() => {
-            let choices: Vec<String> = described(row).map_or(Vec::new(), |description| {
-                description
-                    .choices
-                    .iter()
-                    .map(|choice| plain_data(choice).python_str())
-                    .collect()
-            });
-            unless(
-                is_a_choice(row, value),
-                named(
-                    errors::ERR_NOT_STATEMENT_CHOICE,
-                    &[(fill::CHOICES, listed(&choices).into())],
-                ),
-            )
-        }
+        StepCheck::Choice { problem, .. } if problem.is_empty() => choice_problem(row, value),
         StepCheck::Choice { problem, .. } => unless(is_a_choice(row, value), problem),
         StepCheck::ChosenSet {
             on_drums: Some(on_drums),
@@ -266,51 +278,65 @@ pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), InvalidValu
             matches!(value, Data::Bool(_)),
             errors::ERR_PATTERN_NOT_TRUE_OR_FALSE.to_string(),
         ),
-        StepCheck::DrawUse { moves_notes } => {
-            let used = match value {
-                Data::Bool(on) => Some(i128::from(*on)),
-                Data::Whole(whole) if DRAW_USES.contains(whole) => Some(*whole),
-                _ => None,
-            };
-            match used {
-                None => Some(errors::ERR_NOT_REGISTER_USE.to_string()),
-                Some(used) if moves_notes && drum && used != 0 => {
-                    Some(errors::ERR_REGISTER_NOTE_ON_DRUMS.to_string())
-                }
-                Some(_) => None,
-            }
-        }
-        StepCheck::StatementValue => {
-            let named_draw = value
-                .as_str()
-                .is_some_and(|name| VALUE_NAMES.contains(&name));
-            let number = value
-                .as_whole()
-                .is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
-            let choices = listed(VALUE_NAMES);
-            let bounds = [
-                (spec::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
-                (spec::HIGHEST, MAX_STATEMENT_NUMBER.into()),
-                (words::CHOICES, choices.into()),
-            ];
-            unless(
-                named_draw || number,
-                named(errors::ERR_NOT_STATEMENT_VALUE, &bounds),
-            )
-        }
+        StepCheck::DrawUse { moves_notes } => draw_use_problem(value, moves_notes && drum),
+        StepCheck::StatementValue => statement_value_problem(value),
         StepCheck::Gate | StepCheck::Octave => None,
-    };
-    match problem {
-        Some(problem) => Err(InvalidValue::new(named(
-            errors::ERR_BAD_STEP_VALUE,
-            &[
-                (words::ROW, row.into()),
-                (words::PROBLEM, problem.into()),
-                (file_format::StatementPart::VALUE, value.into()),
-            ],
-        ))),
-        None => Ok(()),
     }
+}
+
+/// What is wrong with a value of a row of choices whose problem is the row's choices themselves.
+fn choice_problem(row: &str, value: &Data) -> Option<String> {
+    let choices: Vec<String> = described(row).map_or(Vec::new(), |description| {
+        description
+            .choices
+            .iter()
+            .map(|choice| plain_data(choice).python_str())
+            .collect()
+    });
+    unless(
+        is_a_choice(row, value),
+        named(
+            errors::ERR_NOT_STATEMENT_CHOICE,
+            &[(fill::CHOICES, listed(&choices).into())],
+        ),
+    )
+}
+
+/// What is wrong with a step's use of a draw: not a use at all, or a use that moves a note where notes cannot move, on a
+/// drum pattern.
+fn draw_use_problem(value: &Data, notes_cannot_move: bool) -> Option<String> {
+    let used = match value {
+        Data::Bool(on) => Some(i128::from(*on)),
+        Data::Whole(whole) if DRAW_USES.contains(whole) => Some(*whole),
+        _ => None,
+    };
+    match used {
+        None => Some(errors::ERR_NOT_REGISTER_USE.to_string()),
+        Some(used) if notes_cannot_move && used != 0 => {
+            Some(errors::ERR_REGISTER_NOTE_ON_DRUMS.to_string())
+        }
+        Some(_) => None,
+    }
+}
+
+/// What is wrong with a statement's value: neither a draw's name nor a number within its bounds.
+fn statement_value_problem(value: &Data) -> Option<String> {
+    let named_draw = value
+        .as_str()
+        .is_some_and(|name| VALUE_NAMES.contains(&name));
+    let number = value
+        .as_whole()
+        .is_some_and(|number| number.abs() <= MAX_STATEMENT_NUMBER as i128);
+    let choices = listed(VALUE_NAMES);
+    let bounds = [
+        (spec::LOWEST, (-MAX_STATEMENT_NUMBER).into()),
+        (spec::HIGHEST, MAX_STATEMENT_NUMBER.into()),
+        (words::CHOICES, choices.into()),
+    ];
+    unless(
+        named_draw || number,
+        named(errors::ERR_NOT_STATEMENT_VALUE, &bounds),
+    )
 }
 
 /// The allowed value nearest a step's value that cannot be used, or None where it has none: a number brought to the
