@@ -4,6 +4,15 @@
 //! The Generators page: every generator of the set in one list sorted by name, each with its kind and how often it is used,
 //! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
 
+use std::cell::Cell;
+
+use llamatron_model::objects::naming::name_order;
+use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
+use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::{fill, spec, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::{Align, Style};
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
@@ -13,15 +22,6 @@ use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
-use std::cell::Cell;
 
 /// The lines over the list, its headings and the blank line under them.
 const HEADING_LINES: usize = 2;
@@ -527,8 +527,9 @@ impl Page for GeneratorsPage {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use llamatron_model::objects::setlist::Setlist;
+
+    use super::*;
 
     /// A set of one song with generators of three kinds, named so that their order by name mixes the kinds.
     const MIXED_KINDS_SET: &str = include_str!("../../../tests/data/mixed_kinds_set.yml");

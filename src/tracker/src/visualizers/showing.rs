@@ -4,11 +4,13 @@
 //! A visualizer showing over Arrange's clip area: its mode, when it began, when it last heard the notes, and the mode's
 //! name, which shows for NAME_SECONDS each time it changes, by a key or by a mode of modes moving on.
 
+use std::time::{Duration, Instant};
+
+use llamatron_names::words;
+
 use super::{made, Mode};
 use crate::app::App;
 use crate::text::Text;
-use llamatron_names::words;
-use std::time::{Duration, Instant};
 
 /// How long a mode's name shows when it changes.
 const NAME_SECONDS: f64 = 8.0;

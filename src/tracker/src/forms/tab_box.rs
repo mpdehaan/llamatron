@@ -4,9 +4,10 @@
 //! A settings page's tab box as plain nodes (the Python forms/tab_box.py): its tabs, each with fields across its top and
 //! columns under headings, and where the cursor goes from a field among the spots the tracker drew them at.
 
-use crate::forms::nodes::Field;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
+
+use crate::forms::nodes::Field;
 
 /// Where the cursor is on the row of tabs, or past the box's foot.
 pub const ON_TAB_ROW: i64 = -1;

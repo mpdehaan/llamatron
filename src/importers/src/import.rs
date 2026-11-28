@@ -4,19 +4,20 @@
 //! The MIDI import (the Python importers/midi_import.py): a MIDI file made into a song for a set, with the import dialog's
 //! choices left as they first stand, every note played by the song for as long as the file plays it.
 
-use crate::cutting::Cut;
-use crate::cutting::{
-    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cutter, Longest,
-};
-use crate::keys::{key_of_notes, key_of_signature, MusicalKey};
-use crate::reading::{read_midi, Change, MidiContents, MidiPart, PartNote};
-use crate::voices::{voices_of, Voice};
-use crate::writing::{ImportedSong, SongWriter};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::fill;
+
+use crate::cutting::{
+    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cut, Cutter,
+    Longest,
+};
+use crate::keys::{key_of_notes, key_of_signature, MusicalKey};
+use crate::reading::{read_midi, Change, MidiContents, MidiPart, PartNote};
+use crate::voices::{voices_of, Voice};
+use crate::writing::{ImportedSong, SongWriter};
 
 const DEFAULT_LONGEST_PATTERN: i64 = 32;
 

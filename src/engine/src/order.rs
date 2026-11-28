@@ -4,9 +4,10 @@
 //! The order a pattern's steps play in, for each of a step sequencer's directions, and the order a clip's patterns play in (the
 //! Python engine/realizer/step_order.py and pattern_order.py), and the random streams their choices are drawn from.
 
+use std::collections::HashMap;
+
 use llamatron_math::python_random::{PythonRandom, Seed};
 use llamatron_model::schema::generated::file_format::{Direction, PatternOrder};
-use std::collections::HashMap;
 
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a

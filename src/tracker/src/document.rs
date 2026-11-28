@@ -4,13 +4,15 @@
 //! The set being edited (the Python interface/tracker/document.py): the set, the file it came from, whether it changed since,
 //! and the current song.
 
-use crate::history::{describe_change, History, Snapshot};
+use std::path::{Path, PathBuf};
+
 use llamatron_model::file::corrections::Correction;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_names::words;
-use std::path::{Path, PathBuf};
+
+use crate::history::{describe_change, History, Snapshot};
 
 pub struct Document {
     setlist: Setlist,

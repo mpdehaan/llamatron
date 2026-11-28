@@ -5,8 +5,9 @@
 //! couples it into the Diode filter, after Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license,
 //! whose constants were measured from the circuit.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// The halves of a cycle, its rise and its fall.
 const HALVES: usize = 2;

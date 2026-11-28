@@ -5,16 +5,16 @@
 //! in whole notes from the clip's start, its MIDI number and velocity. This is where a degree finally becomes a note. A note
 //! that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
-use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
-use crate::sound::{scale_sound, NoteSound, Sound};
-use crate::units::{HALF_STEPS_PER_OCTAVE, PERCENT};
 use llamatron_math::Rational;
 use llamatron_model::schema::generated::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::schema::generated::midi::MAX_VELOCITY;
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::words;
+use llamatron_names::{file_format, words};
+
+use crate::clip::Clip;
+use crate::error::{RenderError, Rendered};
+use crate::sound::{scale_sound, NoteSound, Sound};
+use crate::units::{HALF_STEPS_PER_OCTAVE, PERCENT};
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;

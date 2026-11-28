@@ -22,9 +22,10 @@
 // The stage equations after D'Angelo and Välimäki (ICASSP 2013) and Huovilainen (DAFx 2004), both published papers; the
 // closed-form Newton solve and the implementation are our own.
 
+use std::f64::consts::{PI, TAU};
+
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE, OCTAVE};
-use std::f64::consts::{PI, TAU};
 
 /// The ladder's stages.
 pub const STAGES: usize = 4;

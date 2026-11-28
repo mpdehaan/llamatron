@@ -12,8 +12,9 @@ pub mod parts;
 pub mod phrasing;
 pub mod timing;
 
-use crate::clip::Clip;
 use llamatron_math::PythonRandom;
+
+use crate::clip::Clip;
 
 /// The state a generator leaves a clip in, for the same track's next clip in its run to carry on from: a voicing's last
 /// chord, or where a random generator's draws had reached.

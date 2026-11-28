@@ -6,15 +6,15 @@
 //! Shorten plays such a note for a share of its length, both as a step of the chain; its Rush and Drag move the notes on their
 //! lit steps early or late after every chain has run, on top of the groove.
 
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::checking::{number, time_length, TimeLength};
+use llamatron_names::{file_format, words};
+
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{NoteSound, Sound};
 use crate::units::PERCENT;
-use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::{number, time_length, TimeLength};
-use llamatron_names::file_format;
-use llamatron_names::words;
 
 const RUSH: &str = words::RUSH;
 const DRAG: &str = words::DRAG;

@@ -14,15 +14,16 @@
 //! coming in, a Ping alone (a short pulse each note, rung through the gate), or both; key tracking moves the open cutoff
 //! with the note, so that a pinged gate plays in tune.
 
-use crate::dsp::{flushed, HIGHEST_SHARE};
-use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
+use std::f64::consts::{LN_10, PI};
+
+use llamatron_names::spec;
+use rmpv::Value;
+
+use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::protocol::values::{number, word};
-use llamatron_names::spec;
-use rmpv::Value;
-use std::f64::consts::{LN_10, PI};
 
 /// What a gate takes where its spec names none: how far it opens in hertz, a ping's and a trigger's length in seconds,
 /// and its cell's memory.
@@ -277,7 +278,6 @@ fn gain(conductance: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::dsp::testing::{RATE, SECOND};
     use crate::envelopes::{ENV1_PLACE, ENV2_PLACE};
 

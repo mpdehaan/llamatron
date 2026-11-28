@@ -6,8 +6,9 @@
 #![allow(dead_code)]
 #![allow(clippy::type_complexity)]
 
-use crate::schema::generated::settings::Plain;
 use llamatron_names::file_format;
+
+use crate::schema::generated::settings::Plain;
 
 /// How a pattern keeps and writes a row's steps.
 #[derive(Clone, Copy, Debug, PartialEq)]

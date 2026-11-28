@@ -5,7 +5,6 @@
 //! cell after cell around the groove, and a clip's groove is chosen by its track, then its scene, then its song, a false
 //! anywhere switching grooving off. A groove that moves nothing is no groove at all.
 
-use crate::error::{RenderError, Rendered};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove as WrittenGroove;
@@ -14,6 +13,8 @@ use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::schema::generated::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_names::words;
+
+use crate::error::{RenderError, Rendered};
 
 const PERCENT: i128 = 100;
 const DEFAULT_CELL_LENGTH: &str = "1/16";

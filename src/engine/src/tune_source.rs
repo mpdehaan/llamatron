@@ -4,10 +4,11 @@
 //! When a finished clip sounds, which a musician reads from the track that carries the tune, to play round it (the Python
 //! engine/realizer/tune_source.py): each stretch from when a note starts to when it stops, a held one past its place.
 
+use llamatron_math::Rational;
+
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::Sound;
-use llamatron_math::Rational;
 
 pub struct TuneSource {
     stretches: Vec<(Rational, Rational)>,

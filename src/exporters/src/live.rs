@@ -6,7 +6,8 @@
 //! longest clip. The set is built from a template saved by Live: its first MIDI track, which must hold a clip, is copied for
 //! each track of the song with any instruments on it, the other MIDI and audio tracks left out and the return tracks kept.
 
-use crate::xml::{parse, Element};
+use std::io::Read;
+
 use llamatron_engine::clip::Clip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::{Grid, GridRow};
@@ -14,7 +15,8 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::words;
-use std::io::Read;
+
+use crate::xml::{parse, Element};
 
 /// The template that comes with the program.
 pub const DEFAULT_TEMPLATE: &[u8] = include_bytes!("../templates/live12.als");

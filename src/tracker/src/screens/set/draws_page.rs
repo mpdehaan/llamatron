@@ -5,12 +5,6 @@
 //! with how it moves through its slots, how many it has, the values a slot may hold, whether a condition draws again, and
 //! the strip of its slots.
 
-use crate::app::App;
-use crate::forms::nodes::{Drawn, Edit, Field};
-use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::screens::field_page::{Form, Node};
-use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
 use llamatron_model::schema::generated::limits::{
@@ -18,6 +12,13 @@ use llamatron_model::schema::generated::limits::{
 };
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
+
+use crate::app::App;
+use crate::forms::nodes::{Drawn, Edit, Field};
+use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
+use crate::keys::KeyItem;
+use crate::screens::field_page::{Form, Node};
+use crate::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
 /// How many ids each draw's fields have to themselves.
@@ -322,12 +323,13 @@ impl Form for DrawsPage {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::FieldPage as FieldKeys;
     use crate::keys::first_key;
     use crate::screens::field_page::FieldPage;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// On a slot of the strip, Space opens the typing prompt as ENTER does.
     #[test]

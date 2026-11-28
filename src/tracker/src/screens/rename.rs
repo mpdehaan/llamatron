@@ -5,12 +5,13 @@
 //! new name, which cannot be empty or another thing's, the rename followed through every reference by name and by every
 //! open page that shows the thing.
 
-use crate::app::App;
-use crate::screens::dialogs::{Answer, PromptDialog};
 use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
+
+use crate::app::App;
+use crate::screens::dialogs::{Answer, PromptDialog};
 
 /// What stores a new name once it is accepted.
 pub type StoreName = Box<dyn Fn(&mut App, &str)>;

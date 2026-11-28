@@ -4,6 +4,11 @@
 //! The Scales page (the Python screens/set/scales_page.py and pages/scale_list.py): the set's scales, each with its notes,
 //! its size and how much uses it, the song's own marked; ENTER opens a scale's page.
 
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::Section;
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, named};
+
 use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
@@ -13,10 +18,6 @@ use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords
 use crate::screens::set::scale_page::{scale_kind_name, ScalePage};
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 const COLUMNS: [ListColumn; 4] = [
     ListColumn {

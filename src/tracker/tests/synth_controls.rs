@@ -8,9 +8,7 @@
 use llamatron_backend::instrument::patch::{Patch, Voice};
 use llamatron_model::file::data::{load, Data};
 use llamatron_model::objects::setlist::Instrument;
-use llamatron_names::file_format;
-use llamatron_names::scenario;
-use llamatron_names::spec;
+use llamatron_names::{file_format, scenario, spec};
 use llamatron_tracker::generated::sounds::{
     SettingKind, MODDED_SETTINGS, PART_TYPES, SETTING_KINDS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
 };

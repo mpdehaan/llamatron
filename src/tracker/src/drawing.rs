@@ -4,12 +4,12 @@
 //! What every screen draws with (the Python interface/tracker/drawing.py): the styles, the box characters, and the helpers
 //! that fit text to a width.
 
+use llamatron_names::{fill, words};
+use llamatron_strings::legends;
+
 use crate::keys::KeyItem;
 use crate::style::Style as RichStyle;
 use crate::text::Text;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::legends;
 
 pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";

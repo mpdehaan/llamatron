@@ -5,20 +5,6 @@
 //! lfo_blocks.py and effect_blocks.py): its name, how loud it plays, its role, kind and engine, then its MIDI tab and its
 //! built-in sound's tabs, and its buttons.
 
-use crate::app::App;
-use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
-use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
-use crate::generated::sounds::{
-    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
-    SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
-};
-use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
-use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::screens::field_page::{Form, Node};
-use crate::settings::named_in;
-use crate::sound_spec::DELAY_DIVISIONS;
-use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -39,11 +25,23 @@ use llamatron_model::schema::generated::limits::{
 use llamatron_model::schema::generated::midi::{
     MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
+
+use crate::app::App;
+use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
+use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
+use crate::generated::sounds::{
+    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
+    SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
+};
+use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
+use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
+use crate::keys::KeyItem;
+use crate::screens::field_page::{Form, Node};
+use crate::settings::named_in;
+use crate::sound_spec::DELAY_DIVISIONS;
+use crate::themes::{self, Color};
 
 const NAME: usize = 0;
 const GM_CELLS: usize = 12;
@@ -2925,11 +2923,12 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use llamatron_names::file_format::{
         FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
         Section, SongSetting, TrackSetting,
     };
+
+    use super::*;
 
     /// A map of settings, built as data.
     fn map(pairs: &[(&str, Data)]) -> Data {

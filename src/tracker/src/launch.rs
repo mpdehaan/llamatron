@@ -10,9 +10,10 @@
 //! interactive take plays nothing by itself: the person recording starts the song from Arrange, performs, and ends the
 //! take by stopping everything or leaving Arrange, after which the title shows again.
 
+use std::time::{Duration, Instant};
+
 #[cfg(test)]
 use llamatron_names::words;
-use std::time::{Duration, Instant};
 
 /// How long the title shows at the opening and the close of a recording.
 pub const SPLASH_SECONDS: f64 = 6.0;

@@ -14,12 +14,13 @@
 //!
 //! Every event carries its play's tag, its scene and track, so that one clip's events can be dropped from a time on.
 
-use crate::audio::clock;
-use crate::sender::outputs::Output;
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 pub use llamatron_names::midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
+
+use crate::audio::clock;
+use crate::sender::outputs::Output;
 pub const ALL_NOTES_OFF: u8 = 123;
 pub const ALL_SOUND_OFF: u8 = 120;
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];

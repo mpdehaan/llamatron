@@ -4,11 +4,13 @@
 //! Bax, a tone control after Peter Baxandall's published circuit of 1952: a gentle shelf of 6 dB an octave under its
 //! bass turnover and another over its treble turnover, each lifting or cutting by its own number of decibels.
 
-use crate::dsp::{flushed, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE};
-use crate::protocol::values::number;
+use std::f64::consts::TAU;
+
 use llamatron_names::spec;
 use rmpv::Value;
-use std::f64::consts::TAU;
+
+use crate::dsp::{flushed, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE};
+use crate::protocol::values::number;
 
 /// Where Bax's shelves turn over, in hertz, fixed as on a hi-fi tone control.
 const BASS_TURNOVER_HERTZ: f64 = 100.0;
@@ -158,7 +160,6 @@ impl Shelf {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND};
     use crate::dsp::DECIBELS_A_POWER_DECADE;
 

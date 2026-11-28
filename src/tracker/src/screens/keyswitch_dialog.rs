@@ -8,6 +8,9 @@
 //! gives it, where the instrument is known for certain, and a line above the slots names the instrument or says why none
 //! is named. A slot with no note can still be picked: it plays nothing until the instrument gives it one.
 
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
@@ -16,8 +19,6 @@ use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
 use crate::text::Text;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
 const OK: usize = 0;

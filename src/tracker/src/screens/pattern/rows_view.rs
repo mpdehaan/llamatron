@@ -5,13 +5,6 @@
 //! screens/pattern/pattern_drawing.py): the pinned Degree gauge and Octave rows, then the rows in sections that open and
 //! close, each row's cells per step, and the keys of the row the cursor is on.
 
-use crate::drawing::BoxCharacters as Box;
-use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
-use crate::keybindings::{self as bindings};
-use crate::keys::KeyItem;
-use crate::patterns::{self, value};
-use crate::settings::{named_in, shown_octave};
-use crate::text::Text;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
@@ -26,12 +19,18 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::schema::generated::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::generated::settings::Plain;
-use llamatron_names::file_format;
-use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, named};
+
+use crate::drawing::BoxCharacters as Box;
+use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
+use crate::keybindings::{self as bindings};
+use crate::keys::KeyItem;
+use crate::patterns::{self, value};
+use crate::settings::{named_in, shown_octave};
+use crate::text::Text;
 
 pub const BASICS: &str = words::BASICS;
 pub const CHORD: &str = words::CHORD_SECTION;

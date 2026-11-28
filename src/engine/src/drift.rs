@@ -8,12 +8,12 @@
 //! and B's by the position, and a scale or root is B's with a chance equal to the position. What a trigger picks is worked
 //! out once and kept, so every clip hears the same drift.
 
+use std::collections::HashMap;
+
 use llamatron_math::{PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_names::file_format;
-use llamatron_names::words;
-use std::collections::HashMap;
+use llamatron_names::{file_format, words};
 
 const NUMBERS: &[&str] = &[
     file_format::DriftValue::VELOCITY,

@@ -7,6 +7,10 @@
 //! the clean step before it and a short scene runs to the clean step after. Splits fall on bar lines where they can, then
 //! the fewest patterns and the fewest scenes win. A key or tempo change splits the song first.
 
+use std::collections::{HashMap, HashSet};
+
+use llamatron_math::Rational;
+
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, Change, MidiPart, PartNote};
 use crate::steps::{
@@ -14,8 +18,6 @@ use crate::steps::{
     Step, Steps,
 };
 use crate::voices::Voice;
-use llamatron_math::Rational;
-use std::collections::{HashMap, HashSet};
 
 /// The step sizes the import tries, as parts of a whole note, coarsest first, and the finest; how near a time must be to
 /// a step, a share of it, and the percent of times that must be so near for a size to fit; and two neighbours, a span.

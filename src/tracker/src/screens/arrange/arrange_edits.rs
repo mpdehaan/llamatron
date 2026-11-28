@@ -4,6 +4,13 @@
 //! Arrange's edits of the current song (the Python arrange_page.py's): adding, inserting, copying and deleting scenes and
 //! tracks, and adding, pasting and deleting clips, a blank pattern made for an empty cell.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::new_name;
+use llamatron_model::schema::generated::file_format::{ClipSlotSetting, Section};
+use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{errors, labels, messages, named, names};
+
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 use crate::app::App;
 use crate::keybindings::ArrangePage as Keys;
@@ -11,13 +18,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog};
 use crate::settings::sorted_names;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::new_name;
-use llamatron_model::schema::generated::file_format::{ClipSlotSetting, Section};
-use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{errors, labels, messages, named, names};
 
 /// How many steps a new pattern has where a bar of the song is not whole steps.
 const NEW_PATTERN_STEPS: i64 = 16;

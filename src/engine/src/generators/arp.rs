@@ -5,19 +5,20 @@
 //! the chord lasts, in its order, climbing through its octave range, each note moved along the scale by its offsets, a
 //! silent offset a rest that uses up no note. With offsets or an octave range a single note is a chord of one.
 
+use std::cell::RefCell;
+
+use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::checking::{time_length, TimeLength};
+use llamatron_model::values::scale::Scale;
+use llamatron_names::{file_format, words};
+
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::GeneratorState;
 use crate::positions::fit_to_length;
 use crate::sound::{along_scale, NoteSound, Sound};
 use crate::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_math::{PythonRandom, Rational, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::words;
-use std::cell::RefCell;
 
 const STEP: &str = words::STEP;
 const ORDER: &str = words::ORDER;

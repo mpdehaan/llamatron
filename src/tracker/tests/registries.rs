@@ -6,20 +6,17 @@
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
 
-use llamatron_backend::effects;
-use llamatron_backend::envelopes;
-use llamatron_backend::filters;
+use std::collections::BTreeSet;
+
 use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
-use llamatron_backend::oscillators;
+use llamatron_backend::{effects, envelopes, filters, oscillators};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{
     DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
-use llamatron_names::scenario;
-use llamatron_names::spec;
+use llamatron_names::{scenario, spec};
 use llamatron_tracker::generated::sounds::PART_TYPES;
-use std::collections::BTreeSet;
 
 mod support;
 use support::{list, settings, spec_of};

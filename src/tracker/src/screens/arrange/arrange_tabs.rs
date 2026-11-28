@@ -4,27 +4,24 @@
 //! The tabs a scene's page and a clip's page share (the Python pages/arrange_tabs.py, velocity_fields.py and
 //! shape_fields.py): how loud it plays and its ramps, its shapes, the draws it resets and its other generators.
 
-use crate::app::App;
-use crate::forms::nodes::Edit;
-use crate::forms::nodes::Field;
-use crate::forms::tab_box::{columns_of_sections, Tab, TabColumn};
-use crate::screens::generators::generators_page::label_of;
-use crate::screens::generators::plugin_editor::{view_write, Made};
-use crate::settings::named_in;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::file_format::GENERATOR_ENABLED;
 use llamatron_model::schema::generated::file_format::{
-    DrawSetting, DRAW_NAMES, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
+    DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
 };
 use llamatron_model::schema::generated::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, named};
+
+use crate::app::App;
+use crate::forms::nodes::{Edit, Field};
+use crate::forms::tab_box::{columns_of_sections, Tab, TabColumn};
+use crate::screens::generators::generators_page::label_of;
+use crate::screens::generators::plugin_editor::{view_write, Made};
+use crate::settings::named_in;
 
 /// The place of a ramp's length, Over, among its start, end and length.
 const OVER_PLACE: usize = 2;

@@ -5,14 +5,15 @@
 //! setting as its label and value on one line with the cursor's mark before it, a button boxed, a heading, a row of cells,
 //! and a tab box with its row of tabs over the chosen tab's settings.
 
-use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, SPACE};
-use crate::forms::nodes::{Drawn, Field};
-use crate::forms::tab_box::{Spot, Tab, TabBox, ON_TAB_ROW, TOP_BAND};
-use crate::text::Text;
 #[cfg(test)]
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
+
+use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, SPACE};
+use crate::forms::nodes::{Drawn, Field};
+use crate::forms::tab_box::{Spot, Tab, TabBox, ON_TAB_ROW, TOP_BAND};
+use crate::text::Text;
 
 const CELL_GAP: &str = "  ";
 const COLUMN_GAP: &str = INDENT;

@@ -5,6 +5,12 @@
 //! examples folder, or the folder it was last in this session. Ctrl+O shows it from every page. A folder's rows are the
 //! folder above, then its folders, then its set files, each sorted by name with capitals ignored.
 
+use std::path::{Path, PathBuf};
+
+use llamatron_model::file::corrections::Correction;
+use llamatron_names::{fill, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::document::Document;
 use crate::drawing::{Align, Style, INDENT};
@@ -14,11 +20,6 @@ use crate::page::Duration;
 use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::corrections::Correction;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
-use std::path::{Path, PathBuf};
 
 /// Where the picker starts: the examples folder where there is one, else the folder llamatron runs in.
 const EXAMPLES_FOLDER: &str = words::EXAMPLES;

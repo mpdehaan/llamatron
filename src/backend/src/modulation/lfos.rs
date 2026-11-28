@@ -8,6 +8,11 @@
 //! time as the LFOs advance. A slot may hold a Snail in place of an LFO (`snail`), its nine outputs worked out over the
 //! chunk as the LFOs' are, its weightings moved by the bank's own sources.
 
+use std::f64::consts::PI;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::dsp::blep::{blep, naive_triangle, sine};
 use crate::dsp::Random;
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
@@ -15,9 +20,6 @@ use crate::modulation::matrix::{BankSource, RateRoute, WeightRoute};
 use crate::modulation::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Named};
-use llamatron_names::spec;
-use rmpv::Value;
-use std::f64::consts::PI;
 
 /// Smoothstep's coefficients, 3x² - 2x³; half a cycle, where the square falls; and a wave's span of two, from -1 to 1,
 /// which a raised cosine's glide halves.
@@ -515,9 +517,8 @@ fn shaped(shape: Shape, cycles: f64, step: f64, held: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modulation::matrix::rate_routes;
-
     use crate::dsp::testing::{HALF_SECOND, RATE};
+    use crate::modulation::matrix::rate_routes;
 
     /// Two neighbouring values, a rise read from; a fast LFO's rate in hertz; and how near two counts of cycles or two
     /// cycles' places agree.

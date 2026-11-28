@@ -20,10 +20,11 @@ pub const ENV1_PLACE: usize = 0;
 pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
-use crate::protocol::values::{number, word};
-use crate::registry::{self, Entry};
 use llamatron_names::spec;
 use rmpv::Value;
+
+use crate::protocol::values::{number, word};
+use crate::registry::{self, Entry};
 
 const SILENT: f64 = 1e-4;
 /// How much of Drift's warmth a vactrol's rise takes, against its fall's whole; and a velocity's top, by which a
@@ -464,8 +465,9 @@ mod tests {
         );
     }
 
-    use super::*;
     use rmpv::Value;
+
+    use super::*;
 
     /// A millisecond's share of a second, the step the tests read an envelope at; half, a sustain the tests hold at and
     /// the moment they release; the chip's top level; and the millisecond after a note's start.

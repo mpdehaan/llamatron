@@ -5,13 +5,13 @@
 //! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
 //! is left out, no pitch changes and nothing is drawn by chance.
 
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_names::{file_format, words};
+
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::parts::{parts_of, Part};
-use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_names::file_format;
-use llamatron_names::words;
 
 /// How many bars a line lasts where the settings name none, and a deep breath's length, a quarter of a whole note.
 const DEFAULT_LINE_BARS: i128 = 2;

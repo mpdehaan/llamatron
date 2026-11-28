@@ -4,12 +4,8 @@
 //! Arrange's details (the Python screens/arrange/arrange_details.py): under each track's name, scene's bar and clip's bar,
 //! the chains it runs and the settings that are not their defaults, and the room the columns and rows need for them.
 
-use crate::app::App;
-use crate::drawing::fit;
-use crate::screens::arrange::arrange_tabs::chain_names;
-use crate::screens::arrange::grid::Kind;
-use crate::settings::named_in;
-use crate::themes::{self, Color};
+use std::collections::HashMap;
+
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
@@ -21,10 +17,15 @@ use llamatron_model::schema::generated::file_format::{
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
 use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::fill;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
-use std::collections::HashMap;
+
+use crate::app::App;
+use crate::drawing::fit;
+use crate::screens::arrange::arrange_tabs::chain_names;
+use crate::screens::arrange::grid::Kind;
+use crate::settings::named_in;
+use crate::themes::{self, Color};
 
 /// How wide a line of details may be.
 pub const DETAIL_WIDTH: usize = 24;

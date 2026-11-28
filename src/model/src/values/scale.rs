@@ -4,16 +4,15 @@
 //! Scales and the scale types llamatron names (the Python model/values/scale.py): a scale runs upward from its root, and
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
+use llamatron_math::Number;
+use llamatron_names::{file_format, spec};
+use llamatron_strings::{errors, named};
+
 use crate::fundamentals::generated::enums::SCALE_TYPES;
 use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
 use crate::values::generated::note::FIRST_DEGREE;
 use crate::values::note::Note;
 use crate::ValueError;
-use llamatron_math::Number;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 /// A scale type, by the member it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

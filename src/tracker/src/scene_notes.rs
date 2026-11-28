@@ -15,8 +15,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::generated::file_format::{
     SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW,
 };
-use llamatron_names::file_format;
-use llamatron_names::fill;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
 
 /// A note of the scene: its track's place in the song, when it starts and ends in whole notes from the scene's start, its

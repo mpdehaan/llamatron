@@ -5,8 +5,7 @@
 //! internal_tools/python_random_cases.py from CPython itself.
 
 use llamatron_math::{PythonRandom, Seed};
-use llamatron_names::file_format;
-use llamatron_names::scenario;
+use llamatron_names::{file_format, scenario};
 
 /// Where a call's step stands among its arguments.
 const STEP_PLACE: usize = 2;

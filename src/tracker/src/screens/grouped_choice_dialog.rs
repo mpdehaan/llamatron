@@ -4,6 +4,9 @@
 //! The Grouped Choice dialog (the Python dialogs/grouped_choice_dialog.py): a picker whose choices lie under headings that
 //! open and close, and that still searches every choice as you type.
 
+use llamatron_names::fill;
+use llamatron_strings::{marks, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
@@ -12,8 +15,6 @@ use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, ChoiceDialog, Then};
 use crate::screens::list_page::shown_around;
 use crate::text::Text;
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
 
 /// How many rows the list shows around the cursor, as every picker does.
 const SHOWN_ROWS: usize = 12;

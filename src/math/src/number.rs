@@ -9,12 +9,14 @@
 //! across the kinds, as Python compares an int, a Fraction and a float by their exact values. Text is written as Python's
 //! str() writes each kind: `3`, `5/16`, `0.25`.
 
-use crate::rational::Rational;
-use llamatron_names::words;
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
+
+use llamatron_names::words;
+
+use crate::rational::Rational;
 
 /// A half, which Python rounds to the even neighbour, and two, by which a whole number is even.
 const HALF: f64 = 0.5;

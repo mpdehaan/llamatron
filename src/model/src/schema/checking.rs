@@ -9,19 +9,16 @@
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
 //! shape alone for now, since llamatron need show errors as the Python does only as far as the comparisons need.
 
+use llamatron_math::Rational;
+use llamatron_names::{fill, spec, words};
+use llamatron_strings::{errors, named, Value};
+
 use crate::file::data::Data;
-use crate::schema::generated::file_format;
-use crate::schema::generated::limits;
 use crate::schema::generated::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use crate::schema::generated::settings::{Check, Described, Nearest, Plain, Setting};
+use crate::schema::generated::{file_format, limits};
 use crate::values::generated::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
-use llamatron_math::Rational;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::{named, Value};
 
 /// A value refused, with what is wrong with it, and the value nearest it allowed, where there is one.
 #[derive(Clone, Debug, PartialEq)]

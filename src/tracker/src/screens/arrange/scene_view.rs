@@ -11,6 +11,13 @@
 
 use std::cell::{Cell, RefCell};
 
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_math::Rational;
+use llamatron_model::values::generated::note::SHARP_NAMES;
+use llamatron_names::{fill, keys, words};
+use llamatron_strings::texts::visualizers;
+use llamatron_strings::{marks, named};
+
 use crate::app::App;
 use crate::drawing::{fit, BoxCharacters, Style as Styles};
 use crate::heard_chords::{beat_chords, HeardNote};
@@ -20,14 +27,6 @@ use crate::scene_notes::{
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::style::Style;
 use crate::text::Text;
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_math::Rational;
-use llamatron_model::values::generated::note::SHARP_NAMES;
-use llamatron_names::fill;
-use llamatron_names::keys;
-use llamatron_names::words;
-use llamatron_strings::texts::visualizers;
-use llamatron_strings::{marks, named};
 
 /// Each column of the roll is a sixteenth, drawn as many cells wide as the zoom, from FEWEST_CELLS to MOST_CELLS.
 const COLUMNS_PER_WHOLE: i128 = 16;

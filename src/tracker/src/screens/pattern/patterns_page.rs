@@ -7,6 +7,16 @@
 
 #[path = "patterns_edits.rs"]
 mod edits;
+use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
+use llamatron_math::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::naming::name_order;
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::file_format::{PatternSetting, Section};
+use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_names::{file_format, fill, words};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::{Align, Style};
 use crate::forms::drawing::{boxed_tabs, inner_width};
@@ -18,17 +28,6 @@ use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
-use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
-use llamatron_math::Rational;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{PatternSetting, Section};
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages, named};
 
 /// The lines over the list, its headings and the blank line under them.
 const HEADING_LINES: usize = 2;

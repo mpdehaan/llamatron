@@ -14,13 +14,17 @@
 //!
 //! Everything here is compiled on the reader thread; the audio callback only plays, allocating nothing.
 
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::drums::Hit;
-use crate::dsp::Random;
-use crate::dsp::SEMITONES_AN_OCTAVE;
+use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
 use crate::effects::{self, Effect};
 use crate::engine::MOST_FRAMES;
-use crate::envelopes::{self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime};
-use crate::envelopes::{ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT};
+use crate::envelopes::{
+    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
+    ENV3_PLACE, ENVELOPE_COUNT,
+};
 use crate::filters::gate::{GateNote, GatePart, GateState};
 use crate::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
 use crate::instrument::amp::{self, AmpPart};
@@ -29,8 +33,6 @@ use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sou
 use crate::modulation::snail::WEIGHTED_COUNT;
 use crate::oscillators::{self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS};
 use crate::protocol::values::{field, list, number, truth, word};
-use llamatron_names::spec;
-use rmpv::Value;
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;

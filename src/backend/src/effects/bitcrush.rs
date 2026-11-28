@@ -5,12 +5,11 @@
 //! its step smoothed, then rounded to a converter's codes for its Bits, with triangular dither before the rounding when
 //! asked.
 
-use crate::dsp::blep;
-use crate::protocol::values::{number, truth};
 use llamatron_names::spec;
 use rmpv::Value;
 
-use crate::dsp::{OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
+use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
+use crate::protocol::values::{number, truth};
 /// From this many bits on, Bitcrush leaves the level alone.
 const MOST_CRUSHED_BITS: f64 = 16.0;
 

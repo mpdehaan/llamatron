@@ -9,11 +9,12 @@
 //! shown for a set time fades to black over its last moments. The letters are drawn twice as wide where the screen has
 //! room, since a terminal's cells are about twice as tall as they are wide.
 
-use crate::text::centered_start;
-use crate::text::Text;
-use crate::visualizers::picture::CHANNELS;
-use llamatron_strings::texts::about;
 use std::f64::consts::{PI, TAU};
+
+use llamatron_strings::texts::about;
+
+use crate::text::{centered_start, Text};
+use crate::visualizers::picture::CHANNELS;
 
 /// Two: the halves of a raised cosine and a sweep's there and back; and the square a light's falloff is taken to.
 const TWO: f64 = 2.0;

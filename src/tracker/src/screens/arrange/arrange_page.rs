@@ -7,6 +7,17 @@
 
 #[path = "arrange_edits.rs"]
 mod edits;
+use std::cell::Cell;
+
+pub use edits::new_pattern_steps;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, SceneSetting, TrackSetting,
+};
+use llamatron_names::{file_format, fill, words};
+use llamatron_strings::{labels, legends, marks, messages, named, names};
+
 use crate::app::App;
 use crate::drawing::{fit, fit_aligned, Align, Style};
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
@@ -21,18 +32,8 @@ use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, P
 use crate::screens::arrange::scene_view::SceneView;
 use crate::text::Text;
 use crate::themes::Color;
-use crate::visualizers::{self, showing::Showing};
-pub use edits::new_pattern_steps;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{ClipSlot, Scene};
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, SceneSetting, TrackSetting,
-};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
-use llamatron_strings::{labels, legends, marks, messages, named, names};
-use std::cell::Cell;
+use crate::visualizers::showing::Showing;
+use crate::visualizers::{self};
 
 const HEADER_ROW: i64 = -1;
 const SCENE_COLUMN: usize = 0;
@@ -2066,9 +2067,10 @@ pub fn play_through(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::page::Page;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
     const TWO_BY_TWO_SET: &str = include_str!("../../../tests/data/two_by_two_set.yml");

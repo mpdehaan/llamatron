@@ -14,6 +14,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_importers::import::{ImportChoices, Imported, MidiImport, LONGEST_PATTERN_CHOICES};
+use llamatron_importers::writing::default_scale_name;
+use llamatron_math::Rational;
+use llamatron_names::fill;
+use llamatron_strings::texts::importing;
+use llamatron_strings::{marks, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, wrapped, Style};
 use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyClass};
@@ -21,12 +28,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, PromptDialog};
 use crate::text::Text;
-use llamatron_importers::import::{ImportChoices, Imported, MidiImport, LONGEST_PATTERN_CHOICES};
-use llamatron_importers::writing::default_scale_name;
-use llamatron_math::Rational;
-use llamatron_names::fill;
-use llamatron_strings::texts::importing;
-use llamatron_strings::{marks, named};
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;

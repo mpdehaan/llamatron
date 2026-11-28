@@ -12,10 +12,12 @@ pub mod outputs;
 #[cfg(target_os = "macos")]
 pub mod coremidi;
 
-use crate::audio::clock;
-use engine::{SenderEngine, Sent};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
+
+use engine::{SenderEngine, Sent};
+
+use crate::audio::clock;
 
 /// How long before an event is due the immediate loop stops sleeping and spins, and how long it sleeps at a time until then.
 const SPIN_SECONDS: f64 = 0.0015;
@@ -146,9 +148,10 @@ pub fn run(mut engine: SenderEngine, commands: Receiver<SenderCommand>, delay: f
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use engine::{NOTE_OFF, NOTE_ON};
     use outputs::Output;
+
+    use super::*;
 
     /// The made-up note the tests send: its tag, channel, pitch and velocity, and when it starts in the record test.
     const TAG: u32 = 7;

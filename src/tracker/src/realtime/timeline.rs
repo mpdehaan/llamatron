@@ -7,12 +7,13 @@
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one
 //! clip's events can be dropped or stopped.
 
-use crate::realtime::row_clock::RowClock;
 use llamatron_engine::clip::Clip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
+
+use crate::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel.
 pub const NOTE_ON: i64 = 0x90;

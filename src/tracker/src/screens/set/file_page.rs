@@ -6,6 +6,18 @@
 //! New, Open, Save and Save As; and under them where the set's file is, where the current song exports, and where the
 //! config file is.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::generated::defaults;
+use llamatron_model::schema::generated::file_format::{
+    SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES,
+    VISUALIZER_NAMES,
+};
+use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_names::fill;
+#[cfg(test)]
+use llamatron_names::words;
+use llamatron_strings::{labels, legends, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field};
@@ -18,17 +30,6 @@ use crate::settings::{
 };
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
-    SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES,
-    VISUALIZER_NAMES,
-};
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::words;
-use llamatron_strings::{labels, legends, marks, messages, named};
 
 /// The fields, by id.
 const TITLE: usize = 0;

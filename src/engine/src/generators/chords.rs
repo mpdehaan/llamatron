@@ -9,16 +9,6 @@
 //! scale steps up, less one; a degree with a sharp or flat moves every note by exact half steps. A chord may borrow a scale
 //! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
-use crate::chord_source::{ChordSource, HeardChord};
-use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
-use crate::generators::auto_chord::{AutoChord, FROM_SCALE};
-use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
-use crate::tables::fixed_chord;
-use crate::units::{
-    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
-    MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
-};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::voice_leading;
@@ -31,9 +21,18 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
+
+use crate::chord_source::{ChordSource, HeardChord};
+use crate::clip::Clip;
+use crate::error::{RenderError, Rendered};
+use crate::generators::auto_chord::{AutoChord, FROM_SCALE};
+use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
+use crate::tables::fixed_chord;
+use crate::units::{
+    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
+    MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
+};
 
 pub const MODE: &str = file_format::PartSetting::MODE;
 pub const CHORDS_FROM: &str = words::CHORDS_FROM;

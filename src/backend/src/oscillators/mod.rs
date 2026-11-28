@@ -20,18 +20,19 @@ pub mod pocket;
 pub mod sid;
 pub mod tables;
 
-use crate::dsp::blep;
+use std::sync::Arc;
+
+use llamatron_names::spec;
+use rmpv::Value;
+
 use crate::dsp::one_pole::OnePoleHighpass;
-use crate::dsp::SEMITONES_AN_OCTAVE;
 use crate::dsp::{
-    OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
+    blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
+    SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::oscillators::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::protocol::values::{as_number, list, number, numbers, truth, word};
 use crate::registry::{self, Entry};
-use llamatron_names::spec;
-use rmpv::Value;
-use std::sync::Arc;
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;

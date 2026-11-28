@@ -11,8 +11,7 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::file_format;
-use llamatron_names::fill;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
 const HALF_STEPS_PER_OCTAVE: i64 = 12;

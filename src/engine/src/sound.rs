@@ -12,8 +12,7 @@ use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER}
 use llamatron_model::values::generated::note::{
     FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, NOTE_NAMES, SHARP_NAMES,
 };
-use llamatron_model::values::note::semitones_above_c;
-use llamatron_model::values::note::Note;
+use llamatron_model::values::note::{semitones_above_c, Note};
 
 /// A note that would leave the MIDI range or the octaves, which the Python raises as a ValueError and a caller may catch.
 #[derive(Clone, Debug, PartialEq)]

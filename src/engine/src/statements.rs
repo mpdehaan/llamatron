@@ -5,9 +5,10 @@
 //! whether it is odd or even, or a sum worked out first and its result compared. Every sum is in integers: a division rounds
 //! down and a remainder takes the sign of what divides; a draw that divides and holds 0 makes the statement true.
 
-use crate::registers::{draw_place, Values};
 use llamatron_model::file::data::Data;
 use llamatron_names::file_format;
+
+use crate::registers::{draw_place, Values};
 
 /// What a value is divided by to tell odd from even.
 const PARITY_DIVISOR: i64 = 2;

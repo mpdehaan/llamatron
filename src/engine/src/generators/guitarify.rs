@@ -8,13 +8,9 @@
 //! a few milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
 //! is struck again or its chord ends. A struck string is a held note, so that the strings of a strum overlap as on a guitar.
 
-use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
-use crate::sound::{triad_above, NoteSound, Sound};
-use crate::units::{
-    milliseconds_as_whole_notes, HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD,
-    PERCENT, PERFECT_FIFTH, PERFECT_FOURTH,
-};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use llamatron_math::{Number, PythonRandom, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
@@ -23,10 +19,15 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::words;
-use std::cell::RefCell;
-use std::collections::HashMap;
+use llamatron_names::{file_format, words};
+
+use crate::clip::Clip;
+use crate::error::{RenderError, Rendered};
+use crate::sound::{triad_above, NoteSound, Sound};
+use crate::units::{
+    milliseconds_as_whole_notes, HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD,
+    PERCENT, PERFECT_FIFTH, PERFECT_FOURTH,
+};
 
 const REACH: i64 = 4;
 const POWER_CHORD: &[i64] = &[0, 7, 12];

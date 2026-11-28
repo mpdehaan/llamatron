@@ -4,16 +4,14 @@
 //! Time signatures, like 4/4 or 6/8 (the Python model/values/time_signature.py): how many beats make a bar, and which note
 //! counts as a beat.
 
+use llamatron_math::Rational;
+use llamatron_names::{file_format, spec, words};
+use llamatron_strings::{errors, named};
+
 use crate::values::generated::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };
 use crate::ValueError;
-use llamatron_math::Rational;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TimeSignature {

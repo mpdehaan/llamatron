@@ -6,6 +6,21 @@
 //! draws it resets, a tab for each generator built into it and its other generators; then its Listen button, and under
 //! them how long it plays.
 
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, PatternSetting, Section, SetlistSetting, TrackSetting, FOLLOW_ACTION_CHOICES,
+    PATTERN_ORDERS,
+};
+use llamatron_model::schema::generated::limits::{
+    MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
+};
+#[cfg(test)]
+use llamatron_names::spec;
+use llamatron_names::{file_format, fill, words};
+use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
+
 use crate::app::App;
 use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field};
@@ -21,22 +36,6 @@ use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::{ClipSlot, Scene};
-use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, PatternSetting, Section, SetlistSetting, TrackSetting, FOLLOW_ACTION_CHOICES,
-    PATTERN_ORDERS,
-};
-use llamatron_model::schema::generated::limits::{
-    MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
-};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-#[cfg(test)]
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
 /// The fewest plays a clip morphs across, two.
 const REPEATED: i64 = 2;
@@ -1111,12 +1110,13 @@ fn lined_up(rows: &[(String, String)]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
     use crate::screens::field_page::FieldPage;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// A song of one track whose one scene plays the pattern tune.
     const ONE_CLIP_SET: &str = include_str!("../../../tests/data/one_clip_set.yml");

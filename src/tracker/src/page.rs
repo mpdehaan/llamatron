@@ -4,6 +4,9 @@
 //! A page (the Python screens/shared/page.py): a full screen drawn as lines of styled text, the header, the page's body, the
 //! status line, a rule and the legend; and what every page answers, its keys, what a key does, and its crumbs and theme.
 
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, marks, named};
+
 use crate::app::App;
 use crate::drawing::{self, fit, legend, BoxCharacters, Style};
 use crate::keybindings::KeyClass;
@@ -11,9 +14,6 @@ use crate::keys::{arrows_joined, in_order, KeyItem};
 use crate::style::Style as RichStyle;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
 
 /// The spaces either side of a page's caption on its stripe.
 const CAPTION_SPACES: usize = 2;

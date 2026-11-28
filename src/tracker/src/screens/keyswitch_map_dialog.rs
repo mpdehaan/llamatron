@@ -8,6 +8,15 @@
 //! slot with none, a half step above the map's highest note, or on the lowest C for an empty map. Nothing changes in the
 //! set until OK.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::components::keyboard::{keyboard_lines, one_octave_rows, KeyKind};
 use crate::drawing::{cursor_mark, fit, legend, Style};
@@ -20,13 +29,6 @@ use crate::screens::dialogs::{
     FLYOUT_SHIFT,
 };
 use crate::text::Text;
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, messages, named};
-use std::cell::RefCell;
-use std::rc::Rc;
 
 /// How many semitones make an octave, which Up and Down move the key picked by.
 const SEMITONES_AN_OCTAVE: i64 = 12;

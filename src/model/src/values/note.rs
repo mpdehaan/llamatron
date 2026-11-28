@@ -7,6 +7,10 @@
 //! or none, and whether it glides into the next; enharmonic spellings compare equal, as do notes whatever their velocity or
 //! glide, by their MIDI number and length alone. A degree is a place in whatever scale applies when it is played.
 
+use llamatron_math::Number;
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named, Value};
+
 use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
 use crate::schema::generated::midi::{
     MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY,
@@ -15,13 +19,6 @@ use crate::values::generated::note::{
     FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use crate::ValueError;
-use llamatron_math::Number;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::{named, Value};
 
 /// A number as Python's repr writes it, for a message.
 pub fn number_value(number: &Number) -> Value {

@@ -254,9 +254,7 @@ pub mod MainPage {
         name: "Q",
         what: "QUIT",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
+    pub use super::Page::{QUIT_NOW, REDO, SAVE};
     pub static SCALES: Binding = Binding {
         keys: Keys::One("z"),
         name: "Z",
@@ -363,16 +361,13 @@ pub mod ListPage {
         name: "ENTER",
         what: "edit",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static MOVE: Binding = Binding {
         keys: Keys::One("m"),
         name: "M",
         what: "move",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
     pub static RENAME: Binding = Binding {
         keys: Keys::Many(&["n", "f2"]),
         name: "N/F2",
@@ -485,33 +480,13 @@ pub mod ListPage {
 
 /// A page listing the named things of one section, with the list keys alone.
 pub mod NamedListPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -571,44 +546,26 @@ pub mod NamedListPage {
 
 /// The Songs page: Space makes the selected song the current one, and Enter opens its settings.
 pub mod SongsPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY};
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CURRENT: Binding = Binding {
         keys: Keys::One("space"),
         name: "Space",
         what: "make current",
     };
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
+    pub use super::ListPage::{
+        DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE,
+        SEARCH_KEEP, SEARCH_TYPE, SELECT,
+    };
+    pub use super::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE};
     pub static SETTINGS: Binding = Binding {
         keys: Keys::One("enter"),
         name: "ENTER",
         what: "settings",
     };
     pub use super::ListPage::SORT;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::Page::{SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -669,8 +626,7 @@ pub mod SongsPage {
 
 /// The Patterns page, which lists the patterns in a tab for each group, always sorted, so it neither moves nor sorts: the
 pub mod PatternsPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
+    pub use super::ListPage::{ADD, ADD_HERE};
     pub use super::Page::ABOUT;
     use super::*;
     pub static ALONG_TABS: Binding = Binding {
@@ -681,13 +637,8 @@ pub mod PatternsPage {
         name: "←→",
         what: "move",
     };
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
+    pub use super::ListPage::{CARRY, COPY, DELETE, DROP, EDIT};
+    pub use super::Page::{BACK, EXPORT};
     pub static GROUP: Binding = Binding {
         keys: Keys::One("g"),
         name: "G",
@@ -715,20 +666,11 @@ pub mod PatternsPage {
         name: "ENTER",
         what: "new pattern",
     };
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::ListPage::{
+        RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
+        SELECT, SORT,
+    };
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     pub static STOP_LISTENING: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
@@ -821,33 +763,13 @@ pub mod PatternsPage {
 
 /// The Scales page, with the list keys alone.
 pub mod ScalesPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -907,33 +829,13 @@ pub mod ScalesPage {
 
 /// The Generators page, which lists the generators by type, always sorted, so it neither moves nor sorts: Enter edits one,
 pub mod GeneratorsPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -985,39 +887,19 @@ pub mod GeneratorsPage {
 
 /// The page that opens a set file: Enter opens the file or the directory under the cursor.
 pub mod OpenPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE};
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static OPEN: Binding = Binding {
         keys: Keys::One("enter"),
         name: "ENTER",
         what: "open",
     };
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
+        SELECT, SORT,
+    };
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -1058,33 +940,13 @@ pub mod OpenPage {
 
 /// The Instruments page, with the list keys alone.
 pub mod InstrumentsPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1144,33 +1006,13 @@ pub mod InstrumentsPage {
 
 /// The Grooves page: a factory groove can only be viewed and copied.
 pub mod GroovesPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static VIEW: Binding = Binding {
         keys: Keys::One("enter"),
@@ -1237,27 +1079,16 @@ pub mod GroovesPage {
 
 /// The chain editor: its rows are the chain's steps, and N renames the chain itself.
 pub mod ChainEditor {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::ListPage::{ADD, ADD_HERE, CARRY};
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CHANGE: Binding = Binding {
         keys: Keys::One("enter"),
         name: "ENTER",
         what: "change",
     };
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::ListPage::{COPY, DELETE, DROP, EDIT, MOVE};
+    pub use super::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO};
     pub static REMOVE: Binding = Binding {
         keys: Keys::One("backspace"),
         name: "Bksp",
@@ -1268,17 +1099,11 @@ pub mod ChainEditor {
         name: "N/F2",
         what: "rename chain",
     };
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
+        SORT,
+    };
+    pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -1335,39 +1160,19 @@ pub mod ChainEditor {
 
 /// The chains a clip, a scene or a track runs: A adds one, M moves it, Bksp takes it out of the list.
 pub mod GeneratorListPage {
-    pub use super::ListPage::ADD;
-    pub use super::ListPage::ADD_HERE;
-    pub use super::ListPage::CARRY;
-    pub use super::ListPage::COPY;
-    pub use super::ListPage::DELETE;
-    pub use super::ListPage::DROP;
-    pub use super::ListPage::EDIT;
-    pub use super::ListPage::MOVE;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE};
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO};
     use super::*;
     pub static REMOVE: Binding = Binding {
         keys: Keys::One("backspace"),
         name: "Bksp",
         what: "remove",
     };
-    pub use super::ListPage::RENAME;
-    pub use super::ListPage::SEARCH;
-    pub use super::ListPage::SEARCH_CANCEL;
-    pub use super::ListPage::SEARCH_COMPLETE;
-    pub use super::ListPage::SEARCH_ERASE;
-    pub use super::ListPage::SEARCH_KEEP;
-    pub use super::ListPage::SEARCH_TYPE;
-    pub use super::ListPage::SELECT;
-    pub use super::ListPage::SORT;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::ListPage::{
+        RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
+        SELECT, SORT,
+    };
+    pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -1457,8 +1262,7 @@ pub mod FieldPage {
         name: "ENTER",
         what: "edit",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static INTO_TAB: Binding = Binding {
         keys: Keys::One("tab"),
         name: "Tab",
@@ -1474,9 +1278,7 @@ pub mod FieldPage {
         name: "]",
         what: "inc",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
     pub static RENAME: Binding = Binding {
         keys: Keys::One("f2"),
         name: "F2",
@@ -1571,9 +1373,7 @@ pub mod WizardPage {
         name: "A",
         what: "add",
     };
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
+    pub use super::FieldPage::{ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
     pub static BACK: Binding = Binding {
         keys: Keys::One("pageup"),
         name: "PgUp",
@@ -1609,8 +1409,7 @@ pub mod WizardPage {
         what: "drop",
     };
     pub use super::FieldPage::ENTER;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static INSERT: Binding = Binding {
         keys: Keys::One("i"),
         name: "I",
@@ -1626,8 +1425,7 @@ pub mod WizardPage {
         name: "ENTER",
         what: "edit",
     };
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
+    pub use super::FieldPage::{INTO_TAB, LESS};
     pub static LISTEN: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
@@ -1650,8 +1448,7 @@ pub mod WizardPage {
         name: "ENTER",
         what: "press",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{QUIT_NOW, REDO};
     pub static REGENERATE: Binding = Binding {
         keys: Keys::One("r"),
         name: "R",
@@ -1663,18 +1460,14 @@ pub mod WizardPage {
         name: "N",
         what: "rename",
     };
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::FieldPage::{SECTION, SELECT};
+    pub use super::Page::{SAVE, SILENCE};
     pub static STOP_LISTENING: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
         what: "stop  ",
     };
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
+    pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub static TO_TREE: Binding = Binding {
         keys: Keys::Many(&["escape", "left"]),
         name: "ESC",
@@ -1776,31 +1569,13 @@ pub mod WizardPage {
 
 /// The File page: its New and Save As buttons have no key.
 pub mod FilePage {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1849,31 +1624,13 @@ pub mod FilePage {
 
 /// The Song page, with the settings keys alone.
 pub mod SongPage {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1922,31 +1679,13 @@ pub mod SongPage {
 
 /// The Scale page, with the settings keys alone.
 pub mod ScalePage {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1995,27 +1734,11 @@ pub mod ScalePage {
 
 /// The Draws page: each draw a section of settings over its strip, where Left and Right move between slots and [ and ] change one.
 pub mod DrawsPage {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT,
+    };
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     use super::*;
     pub static SLOT_LESS: Binding = Binding {
         keys: Keys::Many(&["[", "-"]),
@@ -2027,9 +1750,7 @@ pub mod DrawsPage {
         name: "]",
         what: "inc",
     };
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
+    pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub static TYPE_SLOT: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
         name: "0-9",
@@ -2076,31 +1797,13 @@ pub mod DrawsPage {
 
 /// The scene page, with the settings keys alone.
 pub mod ScenePage {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2157,9 +1860,7 @@ pub mod ClipPage {
         name: "A",
         what: "add pattern",
     };
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
+    pub use super::FieldPage::{ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
     pub use super::Page::BACK;
     pub static CARRY: Binding = Binding {
         keys: Keys::Steps {
@@ -2175,11 +1876,8 @@ pub mod ClipPage {
         name: "ENTER/ESC/M",
         what: "drop",
     };
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::FieldPage::{ENTER, INTO_TAB, LESS};
+    pub use super::Page::{EXPORT, HELP};
     pub static LISTEN: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
@@ -2196,22 +1894,14 @@ pub mod ClipPage {
         name: "J",
         what: "jump to pattern",
     };
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::FieldPage::{RENAME, SECTION, SELECT};
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     pub static STOP_LISTENING: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
         what: "stop  ",
     };
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
+    pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2274,31 +1964,13 @@ pub mod ClipPage {
 
 /// The track editor: the settings keys.
 pub mod TrackEditor {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
+    };
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2347,17 +2019,10 @@ pub mod TrackEditor {
 
 /// The instrument editor: the settings keys, K, which opens the Keyswitch Map from any field, as its button does, and L, which
 pub mod InstrumentEditor {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB,
+    };
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static KEYSWITCH_MAP: Binding = Binding {
         keys: Keys::One("k"),
@@ -2370,23 +2035,14 @@ pub mod InstrumentEditor {
         name: "L",
         what: "listen",
     };
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::FieldPage::{MORE, RENAME, SECTION, SELECT};
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     pub static STOP_LISTENING: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
         what: "stop  ",
     };
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
+    pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2443,27 +2099,11 @@ pub mod InstrumentEditor {
 /// A built-in generator's statements about the draws, with the settings keys alone.
 /// A generator's page drawn from its plugin's view: the settings keys, and on a row of cells, such as a drift's two versions
 pub mod PluginEditor {
-    pub use super::FieldPage::ACROSS;
-    pub use super::FieldPage::ALONG_BUTTONS;
-    pub use super::FieldPage::ALONG_CELLS;
-    pub use super::FieldPage::ALONG_TABS;
-    pub use super::FieldPage::CLEAR;
-    pub use super::FieldPage::ENTER;
-    pub use super::FieldPage::INTO_TAB;
-    pub use super::FieldPage::LESS;
-    pub use super::FieldPage::MORE;
-    pub use super::FieldPage::RENAME;
-    pub use super::FieldPage::SECTION;
-    pub use super::FieldPage::SELECT;
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::FieldPage::{
+        ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE, RENAME,
+        SECTION, SELECT,
+    };
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     use super::*;
     pub static SLOT_LESS: Binding = Binding {
         keys: Keys::Many(&["[", "-"]),
@@ -2475,9 +2115,7 @@ pub mod PluginEditor {
         name: "]",
         what: "inc",
     };
-    pub use super::FieldPage::TAB_PAGES;
-    pub use super::FieldPage::TOGGLE;
-    pub use super::FieldPage::TO_TABS;
+    pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2520,8 +2158,7 @@ pub mod PluginEditor {
 
 /// The Description page: reading, it scrolls and E edits; editing, Tab moves between the text and the Save and Cancel buttons.
 pub mod NotesPage {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CANCEL: Binding = Binding {
         keys: Keys::One("escape"),
@@ -2543,8 +2180,7 @@ pub mod NotesPage {
         name: "Bksp",
         what: "erase",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static MOVE: Binding = Binding {
         keys: Keys::Many(&["left", "right", "up", "down"]),
         name: "←↑↓→",
@@ -2561,9 +2197,7 @@ pub mod NotesPage {
         name: "ENTER",
         what: "choose",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
+    pub use super::Page::{QUIT_NOW, REDO, SAVE};
     pub static SCROLL: Binding = Binding {
         keys: Keys::Steps {
             back: &["up"],
@@ -2629,16 +2263,9 @@ pub mod NotesPage {
 
 /// A page that edits steps under a cursor, with no keys of its own.
 pub mod StepEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::Page::{
+        ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
+    };
     use super::*;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2654,10 +2281,7 @@ pub mod StepEditor {
 
 /// An editor of one row of numbers: Left and Right move along the row, and Up and Down change the number, since no row lies below the cursor.
 pub mod OneRowEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static LESS: Binding = Binding {
         keys: Keys::Many(&["down", "[", "-"]),
@@ -2674,11 +2298,7 @@ pub mod OneRowEditor {
         name: "←→",
         what: "move",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     pub static TYPE: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
         name: "0-9",
@@ -2699,34 +2319,27 @@ pub mod OneRowEditor {
 
 /// The offsets editor, one row of an arp's offsets.
 pub mod OffsetsEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static INSERT_STEP: Binding = Binding {
         keys: Keys::One("i"),
         name: "I",
         what: "insert step",
     };
-    pub use super::OneRowEditor::LESS;
-    pub use super::OneRowEditor::MORE;
-    pub use super::OneRowEditor::MOVE;
+    pub use super::OneRowEditor::{LESS, MORE, MOVE};
     pub use super::Page::OPEN_SET;
     pub static PLAY: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
         what: "play",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{QUIT_NOW, REDO};
     pub static REMOVE_STEP: Binding = Binding {
         keys: Keys::One("d"),
         name: "D",
         what: "remove step",
     };
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::Page::{SAVE, SILENCE};
     pub static SILENT: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
@@ -2768,8 +2381,7 @@ pub mod OffsetsEditor {
 
 /// The chord editor, a progression's chords: the arrows move along the chords and between the Chord, #/b and Inv. rows.
 pub mod ChordsEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CHOOSE: Binding = Binding {
         keys: Keys::One("enter"),
@@ -2781,8 +2393,7 @@ pub mod ChordsEditor {
         name: "Bksp",
         what: "clear",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static INSERT_STEP: Binding = Binding {
         keys: Keys::One("i"),
         name: "I",
@@ -2819,15 +2430,13 @@ pub mod ChordsEditor {
         name: "H",
         what: "pick progression",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{QUIT_NOW, REDO};
     pub static REMOVE_STEP: Binding = Binding {
         keys: Keys::One("d"),
         name: "D",
         what: "remove step",
     };
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::Page::{SAVE, SILENCE};
     pub static TYPE: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
         name: "0-9",
@@ -2874,10 +2483,7 @@ pub mod ChordsEditor {
 
 /// A row of on-or-off steps: Left and Right move, Space or Enter turns a step on or off, I and D insert and remove.
 pub mod StepRowEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static INSERT_STEP: Binding = Binding {
         keys: Keys::One("i"),
@@ -2889,16 +2495,13 @@ pub mod StepRowEditor {
         name: "←→",
         what: "move",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
     pub static REMOVE_STEP: Binding = Binding {
         keys: Keys::One("d"),
         name: "D",
         what: "remove step",
     };
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::Page::{SAVE, SILENCE};
     pub static TOGGLE: Binding = Binding {
         keys: Keys::Many(&["space", "enter", "up", "down"]),
         name: "Space/ENTER",
@@ -2932,8 +2535,7 @@ pub mod GuitarBarEditor {
         name: "S",
         what: "cell length",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static INSERT_CELL: Binding = Binding {
         keys: Keys::One("i"),
         name: "I",
@@ -2954,8 +2556,7 @@ pub mod GuitarBarEditor {
         name: "←→",
         what: "move",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
+    pub use super::Page::{OPEN_SET, QUIT_NOW};
     pub static READY_BARS: Binding = Binding {
         keys: Keys::One("r"),
         name: "R",
@@ -2967,9 +2568,7 @@ pub mod GuitarBarEditor {
         name: "D",
         what: "remove cell",
     };
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -3004,27 +2603,21 @@ pub mod GuitarBarEditor {
 
 /// The groove editor, one row of a groove's cells, with S for the cell length and N to rename.
 pub mod GrooveEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CELL_LENGTH: Binding = Binding {
         keys: Keys::One("s"),
         name: "S",
         what: "cell length",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static INSERT_CELL: Binding = Binding {
         keys: Keys::One("i"),
         name: "I",
         what: "insert cell",
     };
-    pub use super::OneRowEditor::LESS;
-    pub use super::OneRowEditor::MORE;
-    pub use super::OneRowEditor::MOVE;
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::OneRowEditor::{LESS, MORE, MOVE};
+    pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
     pub static REMOVE_CELL: Binding = Binding {
         keys: Keys::One("d"),
         name: "D",
@@ -3036,9 +2629,7 @@ pub mod GrooveEditor {
         what: "rename",
     };
     pub use super::OneRowEditor::TYPE;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -3278,8 +2869,7 @@ pub mod ArrangePage {
         name: "Space",
         what: "play song",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
+    pub use super::Page::{QUIT_NOW, REDO};
     pub static REMOVE_CHAIN: Binding = Binding {
         keys: Keys::One("backspace"),
         name: "Bksp",
@@ -3464,10 +3054,7 @@ pub mod ArrangePage {
 
 /// The pattern editor's own keys, whichever view shows: Tab switches the view, S sizes the pattern and R opens Reconfigure.
 pub mod PatternEditor {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
     use super::*;
     pub static LISTEN: Binding = Binding {
         keys: Keys::One("l"),
@@ -3479,8 +3066,7 @@ pub mod PatternEditor {
         name: "M",
         what: "munge",
     };
-    pub use super::Page::OPEN_SET;
-    pub use super::Page::QUIT_NOW;
+    pub use super::Page::{OPEN_SET, QUIT_NOW};
     pub static RECONFIGURE: Binding = Binding {
         keys: Keys::One("r"),
         name: "R",
@@ -3497,8 +3083,7 @@ pub mod PatternEditor {
         name: "S",
         what: "size",
     };
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
+    pub use super::Page::{SAVE, SILENCE};
     pub static STOP_LISTENING: Binding = Binding {
         keys: Keys::One("l"),
         name: "L",
@@ -3722,8 +3307,7 @@ pub mod DegreeRow {
         name: "0-9",
         what: "degree",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static NOTE: Binding = Binding {
         keys: Keys::Many(&["a", "b", "c", "d", "e", "f", "g"]),
         name: "A-G",
@@ -3751,8 +3335,7 @@ pub mod OctaveRow {
         name: "Bksp",
         what: "default",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static TYPE: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
         name: "0-9",
@@ -3769,8 +3352,7 @@ pub mod OctaveRow {
 
 /// The Gate row: Enter types a length, and Bksp goes back to one step.
 pub mod GateRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static ONE_STEP: Binding = Binding {
         keys: Keys::One("backspace"),
@@ -3804,8 +3386,7 @@ pub mod NumberRow {
         name: "Bksp",
         what: "default",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static TYPE: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
         name: "0-9",
@@ -3822,11 +3403,8 @@ pub mod NumberRow {
 
 /// A row of numbers that a rest can hold too.
 pub mod ControlRow {
-    pub use super::NumberRow::ASK;
-    pub use super::NumberRow::DEFAULT;
-    pub use super::NumberRow::TYPE;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::NumberRow::{ASK, DEFAULT, TYPE};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
@@ -3839,11 +3417,8 @@ pub mod ControlRow {
 
 /// A CC row.
 pub mod CcRow {
-    pub use super::NumberRow::ASK;
-    pub use super::NumberRow::DEFAULT;
-    pub use super::NumberRow::TYPE;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::NumberRow::{ASK, DEFAULT, TYPE};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
@@ -3862,8 +3437,7 @@ pub mod CycleRow {
         name: "Bksp",
         what: "clear",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static NEXT: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
@@ -3880,10 +3454,8 @@ pub mod CycleRow {
 
 /// The #/b row.
 pub mod AccidentalRow {
-    pub use super::CycleRow::CLEAR;
-    pub use super::CycleRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::CycleRow::{CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
@@ -3896,10 +3468,8 @@ pub mod AccidentalRow {
 
 /// The Dot row.
 pub mod DotRow {
-    pub use super::CycleRow::CLEAR;
-    pub use super::CycleRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::CycleRow::{CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
@@ -3912,10 +3482,8 @@ pub mod DotRow {
 
 /// The Inversion row.
 pub mod InversionRow {
-    pub use super::CycleRow::CLEAR;
-    pub use super::CycleRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::CycleRow::{CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
@@ -3939,8 +3507,7 @@ pub mod ChordRow {
         name: "Bksp",
         what: "clear",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static NEXT: Binding = Binding {
         keys: Keys::One("space"),
         name: "Space",
@@ -3957,11 +3524,8 @@ pub mod ChordRow {
 
 /// The Tension row: Enter opens the Chord dialog, Space goes to the next single tension, and [ and ] step through them.
 pub mod TensionRow {
-    pub use super::ChordRow::CHOOSE;
-    pub use super::ChordRow::CLEAR;
-    pub use super::ChordRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::ChordRow::{CHOOSE, CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
@@ -3974,11 +3538,8 @@ pub mod TensionRow {
 
 /// The Scale row: Enter opens the Chord dialog, Space goes to the next scale type, and [ and ] step through them.
 pub mod ChordScaleRow {
-    pub use super::ChordRow::CHOOSE;
-    pub use super::ChordRow::CLEAR;
-    pub use super::ChordRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::ChordRow::{CHOOSE, CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
@@ -3997,8 +3558,7 @@ pub mod ToggleRow {
         name: "Bksp",
         what: "clear",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static TOGGLE: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
@@ -4015,10 +3575,8 @@ pub mod ToggleRow {
 
 /// The Accent row.
 pub mod AccentRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4031,10 +3589,8 @@ pub mod AccentRow {
 
 /// A row of the Keyswitch section, one slot of the instrument's Keyswitch Map.
 pub mod KeyswitchSlotRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4047,10 +3603,8 @@ pub mod KeyswitchSlotRow {
 
 /// The Glide row.
 pub mod GlideRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4063,10 +3617,8 @@ pub mod GlideRow {
 
 /// The Grab row.
 pub mod GrabRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4079,10 +3631,8 @@ pub mod GrabRow {
 
 /// The Slide row.
 pub mod SlideRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4095,10 +3645,8 @@ pub mod SlideRow {
 
 /// The Tie row.
 pub mod TieRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4111,10 +3659,8 @@ pub mod TieRow {
 
 /// A draw's Reset row, in the Use Draws section.
 pub mod DrawResetRow {
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
-    pub use super::ToggleRow::CLEAR;
-    pub use super::ToggleRow::TOGGLE;
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::ToggleRow::{CLEAR, TOGGLE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
@@ -4127,10 +3673,8 @@ pub mod DrawResetRow {
 
 /// A register's +Note or +Vel row: Space or Enter cycles add, subtract and off, and [ and ] step back and forward.
 pub mod RegisterRow {
-    pub use super::CycleRow::CLEAR;
-    pub use super::CycleRow::NEXT;
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::CycleRow::{CLEAR, NEXT};
+    pub use super::PatternRow::{LESS, MORE};
     use super::*;
     pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
@@ -4154,8 +3698,7 @@ pub mod StatementRow {
         name: "Bksp",
         what: "clear",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static NEXT: Binding = Binding {
         keys: Keys::One("space"),
         name: "Space",
@@ -4178,8 +3721,7 @@ pub mod SectionRow {
         name: "Space/ENTER",
         what: "close section",
     };
-    pub use super::PatternRow::LESS;
-    pub use super::PatternRow::MORE;
+    pub use super::PatternRow::{LESS, MORE};
     pub static OPEN: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
@@ -4311,9 +3853,7 @@ pub mod QuitDialog {
 
 /// The question asked before a set opens with its values corrected: the Yes or No dialog's keys.
 pub mod CorrectionsDialog {
-    pub use super::ConfirmDialog::ANSWER;
-    pub use super::ConfirmDialog::NO;
-    pub use super::ConfirmDialog::SELECT;
+    pub use super::ConfirmDialog::{ANSWER, NO, SELECT};
     pub use super::Dialog::CANCEL;
     pub use super::MessageDialog::CLOSE;
     use super::*;
@@ -4612,16 +4152,14 @@ pub mod ChoiceDialog {
 
 /// The PDF export page: the arrows move, Space or ENTER ticks a page or a track or presses a button, [ and ] step the
 pub mod PdfExportPage {
-    pub use super::Page::ABOUT;
-    pub use super::Page::BACK;
+    pub use super::Page::{ABOUT, BACK};
     use super::*;
     pub static CHOOSE: Binding = Binding {
         keys: Keys::Many(&["space", "enter"]),
         name: "Space/ENTER",
         what: "choose",
     };
-    pub use super::Page::EXPORT;
-    pub use super::Page::HELP;
+    pub use super::Page::{EXPORT, HELP};
     pub static LESS: Binding = Binding {
         keys: Keys::Many(&["[", "-"]),
         name: "[",
@@ -4648,11 +4186,7 @@ pub mod PdfExportPage {
         name: "ENTER",
         what: "choose",
     };
-    pub use super::Page::QUIT_NOW;
-    pub use super::Page::REDO;
-    pub use super::Page::SAVE;
-    pub use super::Page::SILENCE;
-    pub use super::Page::UNDO;
+    pub use super::Page::{QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -4675,15 +4209,13 @@ pub mod ExportDialog {
         name: "ESC",
         what: "back",
     };
-    pub use super::ChoiceDialog::COMPLETE;
-    pub use super::ChoiceDialog::ERASE;
+    pub use super::ChoiceDialog::{COMPLETE, ERASE};
     pub static EXPORT: Binding = Binding {
         keys: Keys::One("enter"),
         name: "ENTER",
         what: "export",
     };
-    pub use super::ChoiceDialog::MOVE;
-    pub use super::ChoiceDialog::SEARCH;
+    pub use super::ChoiceDialog::{MOVE, SEARCH};
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &CLOSE_FLYOUT,
@@ -4721,8 +4253,7 @@ pub mod GroupedChoiceDialog {
         name: "Space/ENTER",
         what: "close",
     };
-    pub use super::ChoiceDialog::COMPLETE;
-    pub use super::ChoiceDialog::ERASE;
+    pub use super::ChoiceDialog::{COMPLETE, ERASE};
     pub static HEADING: Binding = Binding {
         keys: Keys::Steps {
             back: &["pageup"],
@@ -5115,9 +4646,7 @@ pub mod RowDialog {
 /// The dialog that picks a step's keyswitches: Up and Down move, Space turns the slot under the cursor on or off, a digit turns its slot on or off, Enter is OK and Esc is CANCEL, the two shown as buttons.
 pub mod KeyswitchDialog {
     pub use super::Dialog::CANCEL;
-    pub use super::PickManyDialog::DONE;
-    pub use super::PickManyDialog::FLIP;
-    pub use super::PickManyDialog::MOVE;
+    pub use super::PickManyDialog::{DONE, FLIP, MOVE};
     use super::*;
     pub static TOGGLE_SLOT: Binding = Binding {
         keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
@@ -5194,9 +4723,7 @@ pub mod ChordDialog {
 
 /// A picker laid out as a grid, which all four arrows move over and which doesn't search: Tab and Shift+Tab turn its pages.
 pub mod GridChoiceDialog {
-    pub use super::ChoiceDialog::CHOOSE;
-    pub use super::ChoiceDialog::COMPLETE;
-    pub use super::ChoiceDialog::ERASE;
+    pub use super::ChoiceDialog::{CHOOSE, COMPLETE, ERASE};
     pub use super::Dialog::CANCEL;
     use super::*;
     pub static MOVE: Binding = Binding {

@@ -11,6 +11,12 @@
 //! the tracker packs them), `forget`, `stop_tag`, `stop_all`, `silence`, `sounds` and `close`, which it answers with
 //! `["closed", started, recordings, statistics]`.
 
+use std::sync::atomic::AtomicBool;
+use std::sync::{mpsc, Arc, Mutex};
+
+use llamatron_names::wire;
+use rmpv::Value;
+
 use crate::audio::player::{Command, Player};
 use crate::daemon::{
     item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer,
@@ -22,11 +28,6 @@ use crate::protocol::{self, message};
 use crate::sender::engine::{SenderEngine, NOTE_ON};
 use crate::sender::outputs::{Output, Shared, INSTRUMENTS_PER_PORT};
 use crate::sender::{self, Closed, SenderCommand};
-use llamatron_names::wire;
-use rmpv::Value;
-use std::sync::atomic::AtomicBool;
-use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
 
 /// Where each field stands in the tracker's lists: a port's group after its name and kind, FluidSynth's gain after its
 /// library and SoundFont, a forget's time after its tag, and an instrument's sound after its port and channel.

@@ -4,8 +4,9 @@
 //! Arithmetic on the positions a clip lists (the Python engine/clips/positions.py): cutting positions to a length and taking
 //! pieces out of them, which sections, repeats and generators need.
 
-use crate::sound::{NoteSound, Sound};
 use llamatron_math::Rational;
+
+use crate::sound::{NoteSound, Sound};
 
 /// A position that lasts no longer than a length.
 pub fn cut_position(position: &Sound, length: Rational) -> Sound {

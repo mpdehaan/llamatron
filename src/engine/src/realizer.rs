@@ -5,10 +5,27 @@
 //! scene in order, a scene that repeats written out once for each repeat, each track's clip in it played, and a scene's
 //! length worked out without playing, as its longest clip that does not loop.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::song::{Scene, Song, Track};
+use llamatron_model::schema::generated::defaults;
+use llamatron_model::schema::generated::file_format::{
+    ClipSlotSetting, Restart, SceneSetting, Section, SongSetting, TrackSetting, DRAW_NAMES,
+    GENERATOR_ENABLED, GENERATOR_RESTART,
+};
+use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named, names};
+
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
-use crate::clip_player::draws_named;
-use crate::clip_player::ClipSlotPlayer;
+use crate::clip_player::{draws_named, ClipSlotPlayer};
 use crate::drift::DriftPlay;
 use crate::error::{RenderError, Rendered};
 use crate::generators::chords::Continuation;
@@ -24,30 +41,6 @@ use crate::tune_source::TuneSource;
 use crate::units::{
     milliseconds_as_whole_notes, percent_of, DEFAULT_TEMPO, DRAW_COUNT, WHOLE_NOTE_SECONDS_AT_ONE,
 };
-use llamatron_math::Rational;
-use llamatron_math::{PythonRandom, Seed};
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{Scene, Song, Track};
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::DRAW_NAMES;
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, SceneSetting, Section, SongSetting, TrackSetting,
-};
-use llamatron_model::schema::generated::file_format::{
-    Restart, GENERATOR_ENABLED, GENERATOR_RESTART,
-};
-use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::{errors, named, names};
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
 
 /// A scene's place in the song, counted from 1, with the name and scale it plays with.
 pub struct WrittenScene<'a> {

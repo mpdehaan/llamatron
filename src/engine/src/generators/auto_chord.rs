@@ -10,13 +10,13 @@
 //! Note on top, the chord's top, its other notes an octave down, so that a melody keeps its line. A sound already a chord of
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
+use llamatron_model::values::scale::Scale;
+use llamatron_names::{file_format, words};
+
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_model::values::scale::Scale;
-use llamatron_names::file_format;
-use llamatron_names::words;
 
 /// The chords Auto chord builds, as the file names them.
 pub const FROM_SCALE: &str = words::FROM_SCALE;
@@ -118,8 +118,9 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use llamatron_model::values::scale::ScaleType;
+
+    use super::*;
 
     /// The octave of middle C, where the tests' notes stand, and a major triad's third and fifth above its root, and its
     /// root and third below its fifth, in half steps.

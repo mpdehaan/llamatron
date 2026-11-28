@@ -4,8 +4,9 @@
 //! One-pole filters every part may use: a high-pass and an all-pass, as Open303 makes them (Robin Schmidt, Copyright (c)
 //! 2009, www.rs-met.com, MIT license).
 
-use crate::dsp::flushed;
 use std::f64::consts::{PI, TAU};
+
+use crate::dsp::flushed;
 
 /// Half, by which a high pass's gain is the mean of one and its pole.
 const HALF: f64 = 0.5;

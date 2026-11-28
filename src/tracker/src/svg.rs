@@ -8,8 +8,7 @@
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
 use llamatron_math::number::python_float_text;
-use llamatron_names::file_format;
-use llamatron_names::words;
+use llamatron_names::{file_format, words};
 
 /// The picture's two sides; how far under the margin the window's title stands; blue's place in an rgb color; and the
 /// digits a number is written to, and the smallest exponent written plainly, as Python's 'g' writes them.

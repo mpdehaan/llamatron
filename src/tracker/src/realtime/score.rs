@@ -10,10 +10,6 @@
 
 use std::collections::HashMap;
 
-use crate::realtime::row_clock::RowClock;
-use crate::realtime::timeline::{
-    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, NOTE_OFF, NOTE_ON,
-};
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
@@ -29,6 +25,11 @@ use llamatron_model::schema::generated::file_format::{
 };
 #[cfg(test)]
 use llamatron_names::spec;
+
+use crate::realtime::row_clock::RowClock;
+use crate::realtime::timeline::{
+    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, NOTE_OFF, NOTE_ON,
+};
 
 /// A whole note's seconds at the tempo a song plays at until it says, 120 quarter notes a minute.
 const WHOLE_NOTE_SECONDS_AT_FIRST_TEMPO: f64 = 2.0;

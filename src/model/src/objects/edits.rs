@@ -5,13 +5,12 @@
 //! objects hold it (the Python NamedItems, and each object's rename_references): a rename follows every setting that names
 //! the item, so that nothing is left naming a name that has gone.
 
+use llamatron_names::{file_format, spec, words};
+
 use crate::file::data::Data;
 use crate::objects::naming::name_order;
 use crate::schema::generated::file_format::TrackSetting;
 use crate::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::spec;
-use llamatron_names::words;
 
 /// The sections whose items a list of generators names: every plugin's, and the chains.
 const CHAINS: &str = file_format::Section::CHAINS;

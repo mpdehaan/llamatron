@@ -6,10 +6,11 @@
 //! first MIDI device found, on channel 1. Where FluidSynth is not installed or no device is connected, the instrument is
 //! made unconfigured, its engine Off, for the Instrument page to finish.
 
-use crate::preferences::TrackInstrumentDefault;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format;
+
+use crate::preferences::TrackInstrumentDefault;
 
 /// The instrument's kinds and roles as the set file writes them.
 const OFF: &str = file_format::InstrumentKind::OFF;
@@ -99,8 +100,9 @@ pub fn new_track_instrument(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use llamatron_model::objects::setlist::Instrument;
+
+    use super::*;
 
     fn setting<'a>(data: &'a Data, name: &str) -> Option<&'a Data> {
         data.get(name)

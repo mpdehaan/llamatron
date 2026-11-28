@@ -14,9 +14,10 @@
 
 pub mod values;
 
+use std::io::{self, Read, Write};
+
 use llamatron_names::wire;
 use rmpv::Value;
-use std::io::{self, Read, Write};
 
 pub const READY: &str = wire::READY;
 pub const FAILED: &str = wire::FAILED;

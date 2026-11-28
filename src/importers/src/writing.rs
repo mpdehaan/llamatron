@@ -6,21 +6,19 @@
 //! unless the set has one so named, a scene after the bars it plays, and each track through an instrument named after its
 //! General MIDI sound, played through FluidSynth.
 
-use crate::cutting::{Cut, CutPattern, CutScene};
-use crate::keys::MusicalKey;
-use crate::steps::{ControlSteps, Step, StepDegree};
-use crate::voices::Voice;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::generated::file_format::Section;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::midi;
-use llamatron_names::spec;
+use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::texts::labels;
+
+use crate::cutting::{Cut, CutPattern, CutScene};
+use crate::keys::MusicalKey;
+use crate::steps::{ControlSteps, Step, StepDegree};
+use crate::voices::Voice;
 
 const NOTE_ROWS: [&str; 11] = [
     file_format::Row::DEGREE,

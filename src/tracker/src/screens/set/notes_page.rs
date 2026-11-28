@@ -4,6 +4,14 @@
 //! The set's notes (the Python screens/set/notes_page.py): read, or written while editing, as a draft of the page's own that
 //! Save stores in the set as one edit and CANCEL throws away.
 
+use std::cell::Cell;
+
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::generated::file_format::SetlistSetting;
+#[cfg(test)]
+use llamatron_names::words;
+use llamatron_strings::{labels, marks, messages};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, padded, wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
@@ -11,12 +19,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::SetlistSetting;
-#[cfg(test)]
-use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages};
-use std::cell::Cell;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
 /// wrapped inside, its indent either side.
@@ -388,11 +390,12 @@ impl Page for NotesPage {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::keys::first_key;
-    use llamatron_model::objects::setlist::Setlist;
 
     /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
     #[test]

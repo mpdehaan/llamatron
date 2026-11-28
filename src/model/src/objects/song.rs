@@ -4,6 +4,9 @@
 //! A song and its parts as a set stores them (the Python model/objects/song.py, track.py, scene.py, clip_slot.py and
 //! draw.py): the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named};
+
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
@@ -16,12 +19,6 @@ use crate::schema::generated::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES,
 use crate::schema::generated::limits;
 use crate::schema::generated::plugins::PLUGINS;
 use crate::schema::generated::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub struct Names<'a> {

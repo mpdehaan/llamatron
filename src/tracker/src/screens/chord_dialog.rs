@@ -10,6 +10,10 @@
 //! ENTER picks one and closes it, and ESC or Left closes it with nothing changed; after a pick the cursor goes on to the
 //! qualities, so that the next ENTER takes the chord.
 
+use llamatron_model::schema::generated::file_format::TENSIONS;
+use llamatron_names::fill;
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, Style};
 use crate::generated::tables::SCALE_CATEGORIES;
@@ -18,9 +22,6 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{box_lines, heading_lines, stacked, DIALOG_MARGIN, FLYOUT_SHIFT};
 use crate::text::Text;
-use llamatron_model::schema::generated::file_format::TENSIONS;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, messages, named};
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
 /// and gaps take around the shown rows.

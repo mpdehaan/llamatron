@@ -6,10 +6,8 @@
 //! it, rearranging, copying, clearing and reshaping its steps. Each answers through the editor's cursor request: a step to
 //! put the cursor on, or the top of the rows view.
 
-use crate::app::App;
-use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog};
-use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
-use crate::settings::sorted_names;
+use std::cell::RefCell;
+
 use llamatron_math::python_random::PythonRandom;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
@@ -19,11 +17,13 @@ use llamatron_model::schema::generated::limits::{
     MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
 };
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
-use std::cell::RefCell;
+
+use crate::app::App;
+use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog};
+use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
+use crate::settings::sorted_names;
 
 /// What the cursor request says to send the rows view to its top.
 pub const TOP: &str = words::TOP;

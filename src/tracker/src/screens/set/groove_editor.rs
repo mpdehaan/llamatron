@@ -4,6 +4,17 @@
 //! The groove editor (the Python screens/set/groove_editor.py): one groove's cells in a row, each a percentage of its cell
 //! late or early, which can be edited unless the groove is a factory one, which can only be looked at.
 
+use llamatron_engine::groove::FACTORY_GROOVES;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::defaults::DEFAULT_GROOVE_CELL_LENGTH;
+use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::generated::limits::{
+    MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
+};
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, marks, messages, named};
+
 use crate::app::App;
 use crate::drawing::Style;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
@@ -13,17 +24,6 @@ use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::defaults::DEFAULT_GROOVE_CELL_LENGTH;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_model::schema::generated::limits::{
-    MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
-};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, messages, named};
 
 const CELL_WIDTH: usize = 5;
 /// How long a groove's cell can be, in the order S steps through them (the Python groove.py's GROOVE_CELL_LENGTH_CHOICES).

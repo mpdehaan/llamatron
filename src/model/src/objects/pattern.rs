@@ -7,23 +7,19 @@
 
 #[path = "pattern_munges.rs"]
 mod munges;
+use llamatron_names::{file_format, fill, spec, words};
+use llamatron_strings::{errors, named};
+
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
-use crate::schema::checking::plain_data;
-use crate::schema::checking::InvalidValue;
+use crate::schema::checking::{plain_data, InvalidValue};
 use crate::schema::generated::file_format::{
     PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
 };
 use crate::schema::generated::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::generated::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
 use crate::schema::generated::settings::{Plain, PATTERN};
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
-use llamatron_strings::errors;
-use llamatron_strings::named;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {

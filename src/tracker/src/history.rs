@@ -4,14 +4,12 @@
 //! Undo and redo (the Python interface/tracker/history.py): the set as each key left it, a step back and forward, and the
 //! words for what a step changed.
 
+use std::collections::VecDeque;
+
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_names::file_format;
-use llamatron_names::fill;
-use llamatron_names::spec;
-use llamatron_names::words;
+use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{messages, named};
-use std::collections::VecDeque;
 
 /// How many steps back the history keeps.
 pub const HISTORY_DEPTH: usize = 100;

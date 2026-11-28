@@ -10,10 +10,11 @@
 //! eight steps a row, colored up its height from green through yellow to red, held under a ceiling so that it never
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
+use llamatron_names::words;
+
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, Hearing, Mode, FULL_VELOCITY};
 use crate::text::Text;
-use llamatron_names::words;
 
 pub const OPTION: &str = words::SPECTRUM;
 

@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
 
-use super::*;
 use llamatron_names::spec;
+
+use super::*;
 
 /// Two points at a time, a span of the envelope's line; and the shortest span divided by, so that two points at one time
 /// divide by nothing.

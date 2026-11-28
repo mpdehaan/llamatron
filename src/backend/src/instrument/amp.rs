@@ -8,11 +8,11 @@
 //! opening exponentially and saturating rounder. Each one's Response sets how Env 1 opens it, from linear to exponential.
 //! (The low-pass gate, the fourth type, is gate.rs's GatePart standing in the Amp's place.)
 
-use crate::protocol::values::{number, word};
-use crate::registry::{self, Named};
 use llamatron_names::spec;
 
 use crate::dsp::saturation::soft_limit;
+use crate::protocol::values::{number, word};
+use crate::registry::{self, Named};
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

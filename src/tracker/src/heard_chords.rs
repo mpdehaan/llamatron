@@ -7,7 +7,6 @@
 //! longest wins, named and numbered in the scale, with the bass after a slash when it isn't the root. The drums are left
 //! out.
 
-use crate::chord_text::ChordScale;
 use llamatron_engine::tables::FIXED_CHORDS;
 use llamatron_engine::units::{
     HALF_STEPS_PER_OCTAVE, MAJOR_SEVENTH, MAJOR_SIXTH, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
@@ -17,9 +16,10 @@ use llamatron_math::Rational;
 use llamatron_model::schema::generated::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
 use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_model::values::note::semitones_above_c;
-use llamatron_names::file_format;
-use llamatron_names::fill;
+use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
+
+use crate::chord_text::ChordScale;
 
 /// How many pitch classes may sound in a beat besides its chord, as a melody's passing notes, and the share of the beat a
 /// note of the chord sounds through beyond, so that a passing note can't be one.

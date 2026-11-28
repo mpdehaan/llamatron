@@ -5,7 +5,6 @@
 //! saturating softly and the loop solved without delay, a softer drive before it.
 
 use super::{FilterPart, FilterState};
-
 use crate::dsp::saturation::{soft_limit, soft_limit_share, SOFT_LIMIT_END};
 /// The OTA filter's stages, four poles.
 const STAGES: usize = 4;

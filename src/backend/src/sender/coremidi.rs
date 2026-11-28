@@ -6,10 +6,12 @@
 //! the daemon's clock reads (audio/clock.rs), so a moment needs only converting from seconds. What the port holds is
 //! taken back by giving the port up and opening another, which drops everything it had scheduled.
 
-use crate::audio::clock;
+use std::sync::Arc;
+
 use coremidi::{Client, Destination, Destinations, OutputPort, PacketBuffer};
 use llamatron_names::wire;
-use std::sync::Arc;
+
+use crate::audio::clock;
 
 const NOW: u64 = 0;
 

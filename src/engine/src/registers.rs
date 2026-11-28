@@ -7,15 +7,17 @@
 //! the draws stand as the scene starts; and every clip is played again reading it, each step seeing the values at its own
 //! moment, after its own draws.
 
-use crate::order::{chosen_move, walk_order};
-use crate::statements::Statement;
-use crate::units::DRAW_COUNT;
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use llamatron_math::{PythonRandom, Rational};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::DRAW_NAMES;
 use llamatron_names::file_format;
-use std::cell::RefCell;
-use std::rc::Rc;
+
+use crate::order::{chosen_move, walk_order};
+use crate::statements::Statement;
+use crate::units::DRAW_COUNT;
 
 /// How far before a track's own change a step takes its draws, and its statements read the values, as numerators over
 /// denominators: for the first step of a pass, and for a later one; and how far before a clip's start its resets fall.

@@ -5,16 +5,16 @@
 //! routes live outside it (Env1 to the amp, Env2 to the cutoff through the Env amount, the key through Key track), so
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
-use crate::modulation::lfos::LFO_COUNT;
-use crate::modulation::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
-use crate::oscillators::OWN_OSCILLATORS;
-use crate::protocol::values::{number, word};
-use crate::registry::{self, Named};
 use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::UNIPOLAR_HALVING;
 use crate::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
+use crate::modulation::lfos::LFO_COUNT;
+use crate::modulation::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
+use crate::oscillators::OWN_OSCILLATORS;
+use crate::protocol::values::{number, word};
+use crate::registry::{self, Named};
 
 /// What a matrix slot reads.
 #[derive(Clone, Copy, PartialEq, Eq)]

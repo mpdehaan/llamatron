@@ -4,8 +4,9 @@
 //! A line of the screen as the Rich library's Text holds one: its characters, a style under all of it, and spans of other
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
-use crate::style::Style;
 use unicode_width::UnicodeWidthChar;
+
+use crate::style::Style;
 
 /// Halves, the two sides of a room a centered thing stands between.
 pub const HALVES: usize = 2;
