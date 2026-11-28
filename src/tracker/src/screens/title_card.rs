@@ -151,11 +151,6 @@ fn prompt_level(elapsed: f64) -> f64 {
     eased(since / PROMPT_FADE_SECONDS) * (PULSE_FLOOR + (1.0 - PULSE_FLOOR) * pulse)
 }
 
-/// Whether the start screen's prompt has come in at a moment, after which ENTER starts.
-pub fn prompt_shown(elapsed: f64) -> bool {
-    elapsed >= scan_end()
-}
-
 /// How much of the title shows at a moment: all of it, or less over the last moments of a title shown for seconds.
 fn fade_level(elapsed: f64, seconds: Option<f64>) -> f64 {
     seconds.map_or(1.0, |seconds| eased((seconds - elapsed) / FADE_OUT_SECONDS))
@@ -321,7 +316,7 @@ mod tests {
         };
         let early = settled_at();
         let settled = scan_end() + PROMPT_FADE_SECONDS;
-        assert!(!prompt_shown(early) && !shows(early));
-        assert!(prompt_shown(settled) && shows(settled));
+        assert!(!shows(early));
+        assert!(shows(settled));
     }
 }
