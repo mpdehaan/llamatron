@@ -50,6 +50,13 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **Short and shallow.** Functions short enough to read at a glance, nesting shallow, few parameters; a long function only where
   a hot loop is faster so, with a comment saying why. A file holds one subject and is split only into things a reader would
   name.
+- **A call names its values.** A function takes at most four arguments, `self` among them as clippy counts it; past
+  that its values are one plain struct named for what they describe, written at the call with each field named, a
+  value left at its default through `..Default::default()`. No new builder is written (`Field`'s stays). A yes or no
+  is never passed bare: it is a named field, or a two-value enum named for its meaning (`Blank::Allowed`). A tuple
+  holds only an obvious pair, such as `(lowest, highest)`. The synthesis and the timing paths MAY keep their
+  arguments where a struct is measured to cost time, with a comment saying so. Until every function meets it,
+  clippy's `too-many-arguments-threshold` in `src/clippy.toml` is lowered a step at a time, crate by crate.
 - **Steps that must go together are one function.** Where two or more steps always run together and leaving one out would be a
   bug, such as storing a scene's new name and following it in the crumbs, they live in one function named for the whole act,
   and every caller uses it.
