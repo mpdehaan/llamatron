@@ -282,7 +282,7 @@ fn draw_lines(out: &mut impl Write, lines: Vec<crate::text::Text>, height: usize
     out.flush()
 }
 
-/// Set the terminal to draw a piece in a style: its attributes, then its colour and its background.
+/// Set the terminal to draw a piece in a style: its attributes, then its color and its background.
 fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
     queue!(out, SetAttribute(Attribute::Reset))?;
     let attributes = [
@@ -307,7 +307,7 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
     Ok(())
 }
 
-/// A colour as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
+/// A color as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
 fn color_of(name: &str) -> Option<Color> {
     if let Some(hex) = name.strip_prefix('#') {
         let part = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
@@ -324,7 +324,7 @@ fn color_of(name: &str) -> Option<Color> {
         }
         return None;
     }
-    // A numbered colour of the terminal's own palette, as Rich writes a dialog's colours.
+    // A numbered color of the terminal's own palette, as Rich writes a dialog's colors.
     if let Some(number) = name.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }

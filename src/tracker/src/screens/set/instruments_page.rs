@@ -10,7 +10,7 @@ use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
 use crate::settings::named_in;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -101,7 +101,7 @@ impl Listing for InstrumentsPage {
         vec![labels::Crumb::INSTRUMENTS.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::INSTRUMENTS)
     }
 

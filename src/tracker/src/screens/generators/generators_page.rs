@@ -11,7 +11,7 @@ use crate::keys::{in_order, KeyItem};
 use crate::page::Page;
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
@@ -437,7 +437,7 @@ impl Page for GeneratorsPage {
         vec![labels::Crumb::GENERATORS.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 }

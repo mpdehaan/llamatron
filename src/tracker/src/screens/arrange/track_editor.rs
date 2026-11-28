@@ -14,7 +14,7 @@ use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Track;
 use llamatron_model::schema::generated::file_format::{SceneSetting, Section, SongSetting, TrackSetting};
@@ -408,7 +408,7 @@ impl Form for TrackEditor {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::FROM_ARRANGE)
     }
 

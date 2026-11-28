@@ -11,7 +11,7 @@ use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES};
@@ -935,7 +935,7 @@ impl Form for PluginEditor {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 

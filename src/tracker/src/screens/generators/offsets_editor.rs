@@ -8,7 +8,7 @@ use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_names::fill;
@@ -124,7 +124,7 @@ impl OneRow for OffsetsEditor {
         )
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 

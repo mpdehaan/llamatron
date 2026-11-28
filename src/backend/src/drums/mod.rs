@@ -59,7 +59,7 @@ const LONGEST_HIT_SECONDS: f64 = 4.0;
 const HAT_PITCHES: [f64; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
 /// The circular membrane's mode frequencies as ratios of its lowest, the zeros of the Bessel functions.
 const MEMBRANE_RATIOS: [f64; 10] = [1.000, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501, 3.600, 4.060];
-/// The modes a strike at the centre rings, those with no diameter of rest.
+/// The modes a strike at the center rings, those with no diameter of rest.
 const CENTER_MODES: [f64; 3] = [1.000, 2.296, 3.600];
 
 /// One hit of a drum, at the sample rate it was rendered for.
@@ -231,15 +231,15 @@ fn click(body: &mut [f64], rate: f64, level: f64) {
     }
 }
 
-/// A burst of noise added to a hit: falling over a decay, at a level, band-passed around a centre.
-fn noise_burst(body: &mut [f64], noise: &mut Random, rate: f64, level: f64, decay: f64, centre: f64) {
+/// A burst of noise added to a hit: falling over a decay, at a level, band-passed around a center.
+fn noise_burst(body: &mut [f64], noise: &mut Random, rate: f64, level: f64, decay: f64, center: f64) {
     if level <= 0.0 {
         return;
     }
     let mut burst: Vec<f64> = (0..body.len())
         .map(|place| noise.normal() * (-(place as f64 / rate) / decay).exp() * level)
         .collect();
-    dsp::filtered(&mut band_pass_pair(centre, BURST_Q, rate), &mut burst);
+    dsp::filtered(&mut band_pass_pair(center, BURST_Q, rate), &mut burst);
     for (sample, added) in body.iter_mut().zip(burst) {
         *sample += added;
     }
@@ -254,7 +254,7 @@ const THIRD_HARMONIC: f64 = 3.0;
 /// The sine kick's voicing: its lowest pitch in hertz and the octaves Pitch spans; its shortest decay and the factor
 /// Decay spans; how far its pitch drops at full Sweep, as a multiple, along a curve, over a time from its quickest to its
 /// span; where Color starts adding harmonics and over what span, each harmonic's share by its divisor; the click up to a
-/// third of Color; the noise from a third of Color over a third, at its level, decay and centre; and the most drive.
+/// third of Color; the noise from a third of Color over a third, at its level, decay and center; and the most drive.
 const KICK_LOWEST_HERTZ: f64 = 30.0;
 const KICK_OCTAVES: f64 = 3.0;
 const KICK_SHORTEST_DECAY: f64 = 0.06;
@@ -304,7 +304,7 @@ fn kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
 
 /// The hard kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// longest it holds at full Shape; how far its pitch drops at full Sweep along a curve, over a time from its quickest to
-/// its span; its tick's length; its noise's least level and Color's share, decay and centre; and its drive.
+/// its span; its tick's length; its noise's least level and Color's share, decay and center; and its drive.
 const HARD_KICK_LOWEST_HERTZ: f64 = 35.0;
 const HARD_KICK_HIGHEST_HERTZ: f64 = 200.0;
 const HARD_KICK_SHORTEST_DECAY: f64 = 0.06;
@@ -479,7 +479,7 @@ fn triangle(angle: f64) -> f64 {
     TWICE / PI * angle.sin().asin()
 }
 
-/// The clap's voicing: its band's lowest centre in hertz and Pitch's span; its shortest decay and Decay's span; its
+/// The clap's voicing: its band's lowest center in hertz and Pitch's span; its shortest decay and Decay's span; its
 /// fewest bursts and the most Color adds; the bursts' widest spacing and how much Color narrows it; each burst's random
 /// lateness; its tail's quietest level in decibels and Shape's span; each burst's longest fall and how much velocity
 /// quickens it, and its rise; Sweep's lift of the band; and the band's width.
@@ -503,7 +503,7 @@ const CLAP_BAND_Q: f64 = 2.0;
 /// The clap: a few noise bursts in quick succession, then a tail, through a band pass.
 fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let centre = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
+    let center = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
     let decay = CLAP_SHORTEST_DECAY * CLAP_DECAY_SPAN.powf(strike.decay);
     let bursts = CLAP_FEWEST_BURSTS + (CLAP_MORE_BURSTS * strike.color).round() as usize;
     let spacing = CLAP_WIDEST_SPACING - CLAP_NARROWING * strike.color;
@@ -527,7 +527,7 @@ fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         })
         .collect();
     dsp::filtered(
-        &mut band_pass_pair(centre * (1.0 + CLAP_SWEEP_LIFT * strike.sweep), CLAP_BAND_Q, rate),
+        &mut band_pass_pair(center * (1.0 + CLAP_SWEEP_LIFT * strike.sweep), CLAP_BAND_Q, rate),
         &mut body,
     );
     body
@@ -573,7 +573,7 @@ fn rim(strike: &Strike) -> Vec<f64> {
 }
 
 /// The hats' voicing: their pitches' lowest scale and Pitch's span; their shortest decay and Decay's span; the noise's
-/// level where Color leaves the squares; the band's highest centre, how far Sweep lowers it, and its width from its
+/// level where Color leaves the squares; the band's highest center, how far Sweep lowers it, and its width from its
 /// narrowest by Shape's span; the high pass's corner and its share of the rate; Shape's gap's start, end and depth; the
 /// rise; and the level, part fixed and part by velocity.
 const HATS_LOWEST_SCALE: f64 = 0.5;
@@ -608,8 +608,8 @@ fn hats(strike: &Strike, noise: &mut Random) -> Vec<f64> {
             metal * strike.color + noise.normal() * HATS_NOISE_LEVEL * (1.0 - strike.color)
         })
         .collect();
-    let centre = (HATS_BAND_HERTZ * (1.0 - HATS_SWEEP_LOWERING * strike.sweep)).min(rate * HIGHEST_SHARE);
-    let band = band_pass_pair(centre, HATS_NARROWEST_Q + HATS_Q_SPAN * strike.shape, rate);
+    let center = (HATS_BAND_HERTZ * (1.0 - HATS_SWEEP_LOWERING * strike.sweep)).min(rate * HIGHEST_SHARE);
+    let band = band_pass_pair(center, HATS_NARROWEST_Q + HATS_Q_SPAN * strike.shape, rate);
     let [first, second] = band;
     dsp::filtered(
         &mut [
@@ -632,7 +632,7 @@ fn hats(strike: &Strike, noise: &mut Random) -> Vec<f64> {
 }
 
 /// The cowbell's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; Sweep's
-/// bump and its time; its two squares' ratio; the band's centre as a multiple of the pitch, and its width; the held
+/// bump and its time; its two squares' ratio; the band's center as a multiple of the pitch, and its width; the held
 /// floor's least and Shape's span, and the quick part's decay; the low pass's top, how far Color lowers it, and its
 /// lowest; the level, part fixed and part by velocity; and Color's drive.
 const COWBELL_LOWEST_HERTZ: f64 = 300.0;
@@ -682,12 +682,12 @@ fn cowbell(strike: &Strike) -> Vec<f64> {
     squares
 }
 
-/// A struck circular membrane: its modes at the Bessel ratios, each rung by where it is struck (Shape, from the centre to
+/// A struck circular membrane: its modes at the Bessel ratios, each rung by where it is struck (Shape, from the center to
 /// the edge) and how hard the mallet is (Color and the velocity, a hard mallet's short contact ringing the high modes), each
 /// fading faster the higher it is, the tension gliding down after a hard hit as a real head's does, and the shell's noise.
 /// The acoustic tom's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// mallet's softest contact and how much Color and velocity shorten it; how loud a mode with a diameter of rest rings
-/// at the centre; how much faster each higher mode fades; the tension's glide and its time; the shell's band as a
+/// at the center; how much faster each higher mode fades; the tension's glide and its time; the shell's band as a
 /// multiple of the pitch, its width, its decay and its level.
 const TOM_LOWEST_HERTZ: f64 = 60.0;
 const TOM_HIGHEST_HERTZ: f64 = 400.0;
@@ -696,7 +696,7 @@ const TOM_DECAY_SPAN: f64 = 25.0;
 const TOM_SOFTEST_CONTACT: f64 = 0.004;
 const TOM_CONTACT_SHORTENING: f64 = 0.0037;
 const TOM_VELOCITY_HARDNESS: f64 = 0.2;
-const TOM_OFF_CENTRE_LEVEL: f64 = 0.15;
+const TOM_OFF_CENTER_LEVEL: f64 = 0.15;
 const TOM_HIGHER_FADE: f64 = 0.6;
 const TOM_GLIDE: f64 = 0.08;
 const TOM_GLIDE_SECONDS: f64 = 0.04;
@@ -717,8 +717,8 @@ fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         if frequency >= rate * HIGHEST_SHARE {
             continue;
         }
-        let centre = if CENTER_MODES.contains(&ratio) { 1.0 } else { TOM_OFF_CENTRE_LEVEL };
-        let amplitude = (centre * (1.0 - strike.shape) + strike.shape) / (1.0 + (frequency * width * TWICE).powi(SQUARED));
+        let center = if CENTER_MODES.contains(&ratio) { 1.0 } else { TOM_OFF_CENTER_LEVEL };
+        let amplitude = (center * (1.0 - strike.shape) + strike.shape) / (1.0 + (frequency * width * TWICE).powi(SQUARED));
         let mode_decay = decay / (1.0 + TOM_HIGHER_FADE * (ratio - 1.0));
         let mut phase = Phase::new(rate);
         for (place, sample) in body.iter_mut().enumerate() {

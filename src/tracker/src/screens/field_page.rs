@@ -14,7 +14,7 @@ use crate::keybindings::{FieldPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
 use crate::text::Text;
-use crate::themes::Colour;
+use crate::themes::Color;
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, named};
@@ -49,7 +49,7 @@ pub trait Form {
     fn name(&self) -> &'static str;
     fn class(&self) -> &'static KeyClass;
     fn crumbs(&self, app: &App) -> Vec<String>;
-    fn theme(&self) -> Option<Colour>;
+    fn theme(&self) -> Option<Color>;
     fn form(&self, app: &App) -> Vec<Node>;
 
     fn duration(&self, _app: &App) -> Duration {
@@ -880,7 +880,7 @@ impl<F: Form> Page for FieldPage<F> {
         self.form.crumbs(app)
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         self.form.theme()
     }
 

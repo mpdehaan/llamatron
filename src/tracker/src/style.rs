@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
-//! screens compare with the Python program's: its attributes, then its colour, then `on` its background.
+//! screens compare with the Python program's: its attributes, then its color, then `on` its background.
 
 use llamatron_names::file_format;
 /// The attributes a style may set, in the order Rich writes them.
@@ -103,7 +103,7 @@ impl Style {
         words.join(" ")
     }
 
-    /// A colour written as Rich writes one made from its parts.
+    /// A color written as Rich writes one made from its parts.
     pub fn rgb((red, green, blue): (u8, u8, u8)) -> String {
         format!("#{red:02x}{green:02x}{blue:02x}")
     }

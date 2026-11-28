@@ -10,7 +10,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::SetlistSetting;
 #[cfg(test)]
@@ -195,7 +195,7 @@ impl Page for NotesPage {
         vec![labels::Crumb::FILE.to_string(), labels::Crumb::NOTES.to_string()]
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::SET_FILE)
     }
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The lava lamp: colour blobs drifting and rippling over the clip area, one for each track, in the spirit of the early
+//! The lava lamp: color blobs drifting and rippling over the clip area, one for each track, in the spirit of the early
 //! media players' visualizers, never muddy, never overwhelming the music, and never flashing.
 //!
 //! How it is made, on a simulation SUPERSAMPLE times finer than the big pixels each way:
@@ -9,18 +9,19 @@
 //! - A note starting drops a splash into the water at its blob, as strong as its velocity, and a note still held keeps
 //!   pushing a little every frame, so a long note sends a thicker train of waves without knowing how long it is. A drum's
 //!   splash is smaller.
-//! - Each blob glows its colour into a colour field, brighter as its track plays, which fades and bleeds into its
-//!   neighbours every frame, so colours meet and mix.
-//! - The picture is the colour field seen through the water: each cell takes its colour from a little way along the
-//!   water's slope, and a soft highlight follows the slope, so the waves show as ripples in the colour.
+//! - Each blob glows its color into a color field, brighter as its track plays, which fades and bleeds into its
+//!   neighbours every frame, so colors meet and mix.
+//! - The picture is the color field seen through the water: each cell takes its color from a little way along the
+//!   water's slope, and a soft highlight follows the slope, so the waves show as ripples in the color.
 //! - The view turns a little back and forth and zooms with a gentle pulse on each beat; then it is averaged down to the big
 //!   pixels and held under the limiter.
 //!
 //! The amounts are named constants here, grouped by what they shape, to tune by eye.
 
-use super::colour::{note_colour, Limiter};
-use super::fields::{add_colour_disc, add_disc, blurred, ripple_step, Field};
-use super::picture::{Colour, Painter, Picture};
+use super::color::{note_color, Limiter};
+use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
+use super::picture::CHANNELS;
+use super::picture::{Color, Painter, Picture};
 use super::warp::rotozoomed;
 use super::{Hearing, FULL_VELOCITY};
 use llamatron_names::words;
@@ -29,9 +30,9 @@ use std::f64::consts::TAU;
 
 pub const OPTION: &str = words::LAVA_LAMP;
 
-/// How much finer the simulation is than the big pixels, each way, and the colour steps the big pixels are rounded to.
+/// How much finer the simulation is than the big pixels, each way, and the color steps the big pixels are rounded to.
 const SUPERSAMPLE: usize = 2;
-const COLOUR_STEP_SHIFT: u32 = 3;
+const COLOR_STEP_SHIFT: u32 = 3;
 /// The frame the per-frame amounts are reckoned at.
 const REFERENCE_FRAME_SECONDS: f64 = 0.05;
 /// The water: how many steps it takes a frame, and how quickly its waves die away (a larger shift, slower).
@@ -53,14 +54,14 @@ const ENERGY_PER_NOTE: f64 = 0.45;
 const ENERGY_RISE_PER_SECOND: f64 = 3.0;
 const ENERGY_KEPT_PER_SECOND: f64 = 0.25;
 /// The blobs' glow: its radius as a share of the field's height, how bright while its track rests and how much brighter at
-/// full energy, and the colour field's scale.
+/// full energy, and the color field's scale.
 const GLOW_RADIUS_SHARE: f64 = 0.16;
 const GLOW_RESTING: f64 = 0.06;
 const GLOW_PLAYING: f64 = 0.32;
-const COLOUR_SCALE: i32 = 16;
-/// How much of the colour field each frame keeps, out of 256, so that old colour fades.
-const COLOUR_KEPT: i32 = 246;
-const COLOUR_KEPT_SHIFT: i32 = 8;
+const COLOR_SCALE: i32 = 16;
+/// How much of the color field each frame keeps, out of 256, so that old color fades.
+const COLOR_KEPT: i32 = 246;
+const COLOR_KEPT_SHIFT: i32 = 8;
 /// The drift: how far a blob wanders from the middle as a share of the field, how fast at 120 a minute, and how its path's
 /// speeds and phases vary by track.
 const DRIFT_REACH: f64 = 0.36;
@@ -71,14 +72,14 @@ const DRIFT_PHASE: f64 = 2.39996;
 const DOWN_SPEED_SHARE: f64 = 0.8;
 const DOWN_PHASE_SHARE: f64 = 1.7;
 const DOWN_SPEEDS_AFTER: usize = 3;
-/// Seeing through the water: how far the slope moves the colour (a larger shift, less), at most how many cells, and the
+/// Seeing through the water: how far the slope moves the color (a larger shift, less), at most how many cells, and the
 /// highlight along the slope.
 const REFRACT_SHIFT: i32 = 6;
 const REFRACT_MOST: i32 = 3;
 const HIGHLIGHT_SHIFT: i32 = 5;
 const HIGHLIGHT_MOST: i32 = 22;
 /// The dark ground under everything.
-const GROUND: Colour = [6, 5, 14];
+const GROUND: Color = [6, 5, 14];
 /// The rotozoom: how far the view turns either way, in radians, and how long a swing takes in drift time; the zoom at rest,
 /// its pulse on each beat and how sharp the pulse is, and how much the playing swells it.
 const SWING: f64 = 0.10;
@@ -96,21 +97,21 @@ const MEAN_FALL_PER_SECOND: f64 = 40.0;
 const MOST_GAIN: f64 = 1.5;
 const HALF: f64 = 0.5;
 
-/// One track's blob: its energy, rising as its notes play and fading after, what that energy moves toward, and the colour
+/// One track's blob: its energy, rising as its notes play and fading after, what that energy moves toward, and the color
 /// its last note painted.
 struct Blob {
     energy: f64,
     target: f64,
-    colour: Colour,
+    color: Color,
 }
 
-/// Drifting blobs of colour, one for each track that plays, rippling the water they float in.
+/// Drifting blobs of color, one for each track that plays, rippling the water they float in.
 pub struct LavaLamp {
     rows: usize,
     columns: usize,
     water: Field,
     water_before: Field,
-    colour: Picture,
+    color: Picture,
     blobs: BTreeMap<usize, Blob>,
     motion: f64,
     limiter: Limiter,
@@ -123,7 +124,7 @@ impl LavaLamp {
             columns: 0,
             water: Field::default(),
             water_before: Field::default(),
-            colour: Picture::filled(0, 0, [0; 3]),
+            color: Picture::filled(0, 0, [0; CHANNELS]),
             blobs: BTreeMap::new(),
             motion: 0.0,
             limiter: Limiter::new(MEAN_LEVEL, CEILING, MEAN_RISE_PER_SECOND, MEAN_FALL_PER_SECOND, MOST_GAIN),
@@ -148,14 +149,14 @@ impl LavaLamp {
     /// Let each note heard splash or push at its track's blob, and raise the blob's energy for a note that started.
     fn hear(&mut self, heard: &Hearing) {
         for note in &heard.notes {
-            let colour = note_colour(note.track, note.pitch, note.drum);
+            let color = note_color(note.track, note.pitch, note.drum);
             let place = self.blob_place(note.track);
             let blob = self.blobs.entry(note.track).or_insert(Blob {
                 energy: 0.0,
                 target: 0.0,
-                colour,
+                color,
             });
-            blob.colour = colour;
+            blob.color = color;
             let velocity = note.velocity as i32;
             if note.started {
                 blob.target = (blob.target + ENERGY_PER_NOTE * note.velocity as f64 / FULL_VELOCITY).min(1.0);
@@ -183,30 +184,30 @@ impl LavaLamp {
         }
     }
 
-    /// Fade the colour field and bleed it into its neighbours, then let each blob glow its colour into it, brighter as its
+    /// Fade the color field and bleed it into its neighbours, then let each blob glow its color into it, brighter as its
     /// track plays.
     fn glow(&mut self, seconds: f64) {
-        for cell in &mut self.colour.cells {
-            *cell = cell.map(|channel| (channel * COLOUR_KEPT) >> COLOUR_KEPT_SHIFT);
+        for cell in &mut self.color.cells {
+            *cell = cell.map(|channel| (channel * COLOR_KEPT) >> COLOR_KEPT_SHIFT);
         }
-        self.colour = blurred(&self.colour);
+        self.color = blurred(&self.color);
         let share = seconds / REFERENCE_FRAME_SECONDS;
         let radius = self.radius(GLOW_RADIUS_SHARE);
-        let glows: Vec<((i64, i64), Colour)> = self
+        let glows: Vec<((i64, i64), Color)> = self
             .blobs
             .iter()
             .map(|(track, blob)| {
                 let strength = (GLOW_RESTING + GLOW_PLAYING * blob.energy) * share;
-                let amount = blob.colour.map(|channel| (channel as f64 * COLOUR_SCALE as f64 * strength) as i32);
+                let amount = blob.color.map(|channel| (channel as f64 * COLOR_SCALE as f64 * strength) as i32);
                 (self.blob_place(*track), amount)
             })
             .collect();
         for ((row, column), amount) in glows {
-            add_colour_disc(&mut self.colour, row, column, radius, amount);
+            add_color_disc(&mut self.color, row, column, radius, amount);
         }
     }
 
-    /// The colour field as seen through the water: each cell's colour taken a little way along the water's slope, with a
+    /// The color field as seen through the water: each cell's color taken a little way along the water's slope, with a
     /// soft highlight on the slope, over the dark ground.
     fn seen_through_water(&self) -> Picture {
         let mut cells = Vec::with_capacity(self.rows * self.columns);
@@ -216,13 +217,13 @@ impl LavaLamp {
                 let down = self.water.at_edge(row + 1, column) - self.water.at_edge(row - 1, column);
                 let source_row = (row + (down >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64).clamp(0, self.rows as i64 - 1);
                 let source_column = (column + (across >> REFRACT_SHIFT).clamp(-REFRACT_MOST, REFRACT_MOST) as i64).clamp(0, self.columns as i64 - 1);
-                let seen = self.colour.get(source_row as usize, source_column as usize);
+                let seen = self.color.get(source_row as usize, source_column as usize);
                 let highlight = (-down >> HIGHLIGHT_SHIFT).clamp(-HIGHLIGHT_MOST, HIGHLIGHT_MOST);
-                let mut colour = [0; 3];
+                let mut color = [0; 3];
                 for channel in 0..3 {
-                    colour[channel] = seen[channel] / COLOUR_SCALE + highlight + GROUND[channel];
+                    color[channel] = seen[channel] / COLOR_SCALE + highlight + GROUND[channel];
                 }
-                cells.push(colour);
+                cells.push(color);
             }
         }
         Picture {
@@ -242,13 +243,13 @@ impl Default for LavaLamp {
 impl Painter for LavaLamp {
     const OPTION: &'static str = OPTION;
 
-    /// Start the water and the colour afresh for an area of this many big pixels.
+    /// Start the water and the color afresh for an area of this many big pixels.
     fn resized(&mut self, columns: usize, rows: usize) {
         self.rows = rows * SUPERSAMPLE;
         self.columns = columns * SUPERSAMPLE;
         self.water = Field::zeros(self.rows, self.columns);
         self.water_before = Field::zeros(self.rows, self.columns);
-        self.colour = Picture::filled(self.rows, self.columns, [0; 3]);
+        self.color = Picture::filled(self.rows, self.columns, [0; CHANNELS]);
     }
 
     fn pixels(&mut self, seconds: f64, heard: &Hearing) -> Picture {
@@ -267,6 +268,6 @@ impl Painter for LavaLamp {
         let zoom = REST_ZOOM + BEAT_PULSE * pulse + ENERGY_SWELL * energy;
         let turned = rotozoomed(&picture, angle, zoom);
         let small = turned.derezzed(SUPERSAMPLE);
-        self.limiter.limited(small, seconds).stepped(COLOUR_STEP_SHIFT)
+        self.limiter.limited(small, seconds).stepped(COLOR_STEP_SHIFT)
     }
 }

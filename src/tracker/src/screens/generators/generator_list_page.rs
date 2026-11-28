@@ -13,7 +13,7 @@ use crate::screens::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::list_page::{ListColumn, Listing, Row};
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -148,7 +148,7 @@ impl Listing for GeneratorListPage {
         crumbs
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
 

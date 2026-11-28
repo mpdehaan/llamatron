@@ -16,7 +16,7 @@ use crate::screens::arrange::arrange_tabs::{self, bars_shown, labelled, percent_
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
-use crate::themes::{self, Colour};
+use crate::themes::{self, Color};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Scene;
@@ -321,7 +321,7 @@ impl Form for ScenePage {
         ))
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         Some(themes::FROM_ARRANGE)
     }
 

@@ -11,11 +11,16 @@ use llamatron_math::number::python_float_text;
 use llamatron_names::file_format;
 use llamatron_names::words;
 
-/// A colour as red, green and blue.
+/// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
+const HEX_DIGITS: usize = 2;
+const HEX_RADIX: u32 = 16;
+const HEX_PLACES: [usize; 3] = [0, 2, 4];
+
+/// A color as red, green and blue.
 type Rgb = (u8, u8, u8);
 
-/// The terminal's colours the picture is drawn in: Rich's SVG export theme, its background, its foreground, and its sixteen
-/// numbered colours.
+/// The terminal's colors the picture is drawn in: Rich's SVG export theme, its background, its foreground, and its sixteen
+/// numbered colors.
 const BACKGROUND: Rgb = (41, 41, 41);
 const FOREGROUND: Rgb = (197, 200, 198);
 const NUMBERED: [Rgb; 16] = [
@@ -36,7 +41,7 @@ const NUMBERED: [Rgb; 16] = [
     (57, 130, 128),
     (253, 253, 197),
 ];
-/// The named colours a style may say, by their number among the numbered ones.
+/// The named colors a style may say, by their number among the numbered ones.
 const NAMED: [(&str, usize); 8] = [
     (words::BLACK, 0),
     (words::RED, 1),
@@ -60,9 +65,9 @@ const PADDING_BOTTOM: i64 = 8;
 const LINE_OVERLAP: f64 = 0.25;
 const LINE_TOP: f64 = 1.5;
 
-/// A colour a style names: none, the terminal's own, or a colour of its own.
+/// A color a style names: none, the terminal's own, or a color of its own.
 #[derive(Clone, Copy, PartialEq)]
-enum Colour {
+enum Color {
     Unset,
     Default,
     Exact(Rgb),
@@ -76,12 +81,12 @@ struct PieceStyle {
     underline: bool,
     strike: bool,
     reverse: bool,
-    colour: Colour,
-    background: Colour,
+    color: Color,
+    background: Color,
 }
 
 impl PieceStyle {
-    /// Read a style as Rich writes one: its attributes and its colour, then `on` and its background.
+    /// Read a style as Rich writes one: its attributes and its color, then `on` and its background.
     fn parse(text: &str) -> PieceStyle {
         let mut style = PieceStyle {
             bold: false,
@@ -90,8 +95,8 @@ impl PieceStyle {
             underline: false,
             strike: false,
             reverse: false,
-            colour: Colour::Unset,
-            background: Colour::Unset,
+            color: Color::Unset,
+            background: Color::Unset,
         };
         let mut after_on = false;
         for word in text.split_whitespace() {
@@ -103,8 +108,8 @@ impl PieceStyle {
                 words::UNDERLINE => style.underline = true,
                 file_format::VactrolLight::STRIKE => style.strike = true,
                 words::REVERSE => style.reverse = true,
-                colour if after_on => style.background = colour_named(colour),
-                colour => style.colour = colour_named(colour),
+                color if after_on => style.background = color_named(color),
+                color => style.color = color_named(color),
             }
         }
         style
@@ -112,15 +117,15 @@ impl PieceStyle {
 
     /// The CSS of the text's class: its fill, then bold and the rest, as Rich writes them.
     fn css(&self) -> String {
-        let mut colour = exact_or(self.colour, FOREGROUND);
+        let mut color = exact_or(self.color, FOREGROUND);
         let mut background = exact_or(self.background, BACKGROUND);
         if self.reverse {
-            std::mem::swap(&mut colour, &mut background);
+            std::mem::swap(&mut color, &mut background);
         }
         if self.dim {
-            colour = blended(colour, background, DIM_BLEND);
+            color = blended(color, background, DIM_BLEND);
         }
-        let mut rules = vec![format!("fill: {}", hex(colour))];
+        let mut rules = vec![format!("fill: {}", hex(color))];
         if self.bold {
             rules.push("font-weight: bold".to_string());
         }
@@ -136,13 +141,13 @@ impl PieceStyle {
         rules.join(";")
     }
 
-    /// The colour of the rectangle behind the text, or None where the text has no background of its own.
+    /// The color of the rectangle behind the text, or None where the text has no background of its own.
     fn background_fill(&self) -> Option<Rgb> {
         if self.reverse {
-            return Some(exact_or(self.colour, FOREGROUND));
+            return Some(exact_or(self.color, FOREGROUND));
         }
         match self.background {
-            Colour::Exact(rgb) => Some(rgb),
+            Color::Exact(rgb) => Some(rgb),
             _ => None,
         }
     }
@@ -291,18 +296,19 @@ pub fn screen_svg(lines: &[Vec<(String, String)>], width: usize, title: &str, un
     )
 }
 
-/// A colour a style's word names.
-fn colour_named(word: &str) -> Colour {
+/// A color a style's word names.
+fn color_named(word: &str) -> Color {
     if word == words::DEFAULT {
-        return Colour::Default;
+        return Color::Default;
     }
     if let Some(hex) = word.strip_prefix('#') {
-        let part = |at: usize| u8::from_str_radix(hex.get(at..at + 2).unwrap_or("00"), 16).unwrap_or(0);
-        return Colour::Exact((part(0), part(2), part(4)));
+        let part = |at: usize| u8::from_str_radix(hex.get(at..at + HEX_DIGITS).unwrap_or("00"), HEX_RADIX).unwrap_or(0);
+        let [red, green, blue] = HEX_PLACES;
+        return Color::Exact((part(red), part(green), part(blue)));
     }
     if let Some(inner) = word.strip_prefix("rgb(").and_then(|rest| rest.strip_suffix(')')) {
         let parts: Vec<u8> = inner.split(',').map(|part| part.trim().parse().unwrap_or(0)).collect();
-        return Colour::Exact((
+        return Color::Exact((
             parts.first().copied().unwrap_or(0),
             parts.get(1).copied().unwrap_or(0),
             parts.get(2).copied().unwrap_or(0),
@@ -310,29 +316,29 @@ fn colour_named(word: &str) -> Colour {
     }
     if let Some(number) = word.strip_prefix("color(").and_then(|rest| rest.strip_suffix(')')) {
         let number: usize = number.parse().unwrap_or(0);
-        return Colour::Exact(NUMBERED[number.min(NUMBERED.len() - 1)]);
+        return Color::Exact(NUMBERED[number.min(NUMBERED.len() - 1)]);
     }
     match NAMED.iter().find(|(name, _)| *name == word) {
-        Some((_, number)) => Colour::Exact(NUMBERED[*number]),
-        None => Colour::Default,
+        Some((_, number)) => Color::Exact(NUMBERED[*number]),
+        None => Color::Default,
     }
 }
 
-/// A colour of its own, or the one the terminal gives where there is none.
-fn exact_or(colour: Colour, terminal: Rgb) -> Rgb {
-    match colour {
-        Colour::Exact(rgb) => rgb,
-        Colour::Unset | Colour::Default => terminal,
+/// A color of its own, or the one the terminal gives where there is none.
+fn exact_or(color: Color, terminal: Rgb) -> Rgb {
+    match color {
+        Color::Exact(rgb) => rgb,
+        Color::Unset | Color::Default => terminal,
     }
 }
 
-/// One colour blended part of the way toward another, each channel cut to a whole number as Rich cuts it.
+/// One color blended part of the way toward another, each channel cut to a whole number as Rich cuts it.
 fn blended(from: Rgb, to: Rgb, part: f64) -> Rgb {
     let channel = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * part) as u8;
     (channel(from.0, to.0), channel(from.1, to.1), channel(from.2, to.2))
 }
 
-/// A colour as `#rrggbb`.
+/// A color as `#rrggbb`.
 fn hex(rgb: Rgb) -> String {
     format!("#{:02x}{:02x}{:02x}", rgb.0, rgb.1, rgb.2)
 }

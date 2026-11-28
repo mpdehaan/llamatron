@@ -11,7 +11,7 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
 use crate::text::Text;
-use crate::themes::Colour;
+use crate::themes::Color;
 use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -39,7 +39,7 @@ pub trait Listing {
     fn name(&self) -> &'static str;
     fn class(&self) -> &'static KeyClass;
     fn crumbs(&self, app: &App) -> Vec<String>;
-    fn theme(&self) -> Option<Colour>;
+    fn theme(&self) -> Option<Color>;
     fn columns(&self) -> &[ListColumn];
     fn rows(&self, app: &App) -> Vec<Row>;
 
@@ -572,7 +572,7 @@ impl<L: Listing> Page for ListPage<L> {
         self.listing.crumbs(app)
     }
 
-    fn theme(&self) -> Option<Colour> {
+    fn theme(&self) -> Option<Color> {
         self.listing.theme()
     }
 
