@@ -1933,9 +1933,13 @@ mod tests {
             .app
             .show_page(crate::screens::pattern::open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
         tracker.settle();
-        let (scale_length, small_width, small_height) = (5, 80, 24);
+        let scale_length = 5;
         let written_for = named(labels::MSG_WRITTEN_FOR, &[(fill::SCALE, "".into()), (fill::LENGTH, scale_length.into())]);
-        let screen: Vec<String> = tracker.screen(small_width, small_height).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(
             screen.iter().any(|line| line.contains(written_for.trim_start_matches(", ").trim())),
             "{screen:#?}"

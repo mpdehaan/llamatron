@@ -8,6 +8,11 @@ pub use llamatron_model::fundamentals::generated::intervals::HALF_STEPS_PER_OCTA
 
 /// A hundred percent, by which a percentage becomes a share.
 pub const PERCENT: i128 = 100;
+/// A percentage of a value, such as a scene's tempo of its song's.
+pub fn percent_of(value: llamatron_math::Rational, percent: llamatron_math::Rational) -> llamatron_math::Rational {
+    value * percent / llamatron_math::Rational::whole(PERCENT)
+}
+
 /// The tempo a song plays at where it names none, in quarter notes a minute.
 pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::generated::defaults::DEFAULT_TEMPO as i128;
 /// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.

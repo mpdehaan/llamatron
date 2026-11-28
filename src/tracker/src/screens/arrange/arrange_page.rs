@@ -2027,8 +2027,11 @@ mod tests {
             tracker.press(llamatron_names::keys::DOWN);
         }
         tracker.press(first_key(&Keys::ADD_CHAIN));
-        let (small_width, small_height) = (80, 24);
-        let screen: Vec<String> = tracker.screen(small_width, small_height).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(
             screen.iter().any(|line| line.contains(words::LIFT)),
             "the picker lists the set's generator: {screen:#?}"

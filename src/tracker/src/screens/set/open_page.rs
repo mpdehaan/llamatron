@@ -291,7 +291,11 @@ mod corrections_tests {
         let mut tracker = Tracker::new(Document::new_set(synth(false), synth(true)).expect("a new set"));
         offer_corrected(&mut tracker.app, opened);
         tracker.settle();
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(screen.iter().any(|line| line.contains(messages::MSG_CORRECTIONS_TITLE)), "{screen:#?}");
         assert!(tracker.app.document.get_path().is_none(), "nothing opens before the answer");
         tracker.press(first_key(&ConfirmKeys::ANSWER));
