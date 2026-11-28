@@ -287,17 +287,20 @@ pub fn scale_place(shape: &[i64], half_steps: i64) -> usize {
     shape.iter().rposition(|step| *step <= half_steps).unwrap_or(0)
 }
 
+/// The steps of the scale a triad's third and fifth stand above its root.
+const TRIAD_STEPS_ABOVE: [i64; 2] = [2, 4];
+
 /// The half steps above a note to the third and fifth its place in the scale builds, or None for a note not in the scale:
 /// the triad Guitarify's Scale chord and the Chords generator's Auto chord build on a single note.
 pub fn triad_above(note: &NoteSound, scale: &llamatron_model::values::scale::Scale) -> Option<Vec<i64>> {
     let steps = scale.get_type().get_shape();
-    let place = (note.midi - scale.get_root().get_midi_number()).rem_euclid(12);
+    let place = (note.midi - scale.get_root().get_midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let index = steps.iter().position(|step| *step == place)? as i64;
     let size = steps.len() as i64;
     Some(
-        [2, 4]
+        TRIAD_STEPS_ABOVE
             .iter()
-            .map(|along| (index + along).div_euclid(size) * 12 + steps[(index + along).rem_euclid(size) as usize] - place)
+            .map(|along| (index + along).div_euclid(size) * HALF_STEPS_PER_OCTAVE + steps[(index + along).rem_euclid(size) as usize] - place)
             .collect(),
     )
 }

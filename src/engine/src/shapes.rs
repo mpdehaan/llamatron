@@ -25,13 +25,19 @@ const ON_AN_EIGHTH: i64 = 3;
 const ON_A_SIXTEENTH: i64 = 4;
 const FINER: i64 = 5;
 const ACCENTED: i64 = ON_A_BEAT;
+/// A bounce's lap there and back, two lengths; the halves and quarters of a bar or a beat; and the density, in percent,
+/// from which the beats' eighths play, each stronger place playing from a fraction of it.
+const THERE_AND_BACK: i128 = 2;
+const HALVES: i128 = 2;
+const QUARTERS: i128 = 4;
+const DENSITY_STEP: i128 = 25;
 pub const DENSITY: &str = file_format::Shape::DENSITY;
 pub const SWELL: &str = file_format::Shape::SWELL;
 pub const ARTICULATE: &str = file_format::Shape::ARTICULATE;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
 pub const SHAPES: &[&str] = &[DENSITY, SWELL, ARTICULATE];
 pub const PLACED_SHAPES: &[&str] = &[DENSITY, ARTICULATE];
-const REPEAT: &str = file_format::SceneSetting::REPEAT;
+const REPEAT: &str = file_format::ShapeThen::REPEAT;
 const BOUNCE: &str = file_format::ShapeThen::BOUNCE;
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
@@ -92,9 +98,9 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
     let share = match values.then.as_str() {
         REPEAT => place - Rational::whole(place.floor()),
         BOUNCE => {
-            let lap = place - Rational::whole(2 * (place / Rational::whole(2)).floor());
+            let lap = place - Rational::whole(THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor());
             if lap > Rational::whole(1) {
-                Rational::whole(2) - lap
+                Rational::whole(THERE_AND_BACK) - lap
             } else {
                 lap
             }
@@ -209,13 +215,13 @@ fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
     if within == Rational::ZERO {
         return BAR_START;
     }
-    if within == bar / Rational::whole(2) {
+    if within == bar / Rational::whole(HALVES) {
         return BAR_MIDDLE;
     }
     for (level, unit) in [
         (ON_A_BEAT, beat),
-        (ON_AN_EIGHTH, beat / Rational::whole(2)),
-        (ON_A_SIXTEENTH, beat / Rational::whole(4)),
+        (ON_AN_EIGHTH, beat / Rational::whole(HALVES)),
+        (ON_A_SIXTEENTH, beat / Rational::whole(QUARTERS)),
     ] {
         if (within / unit).is_whole() {
             return level;
@@ -228,10 +234,10 @@ fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
 fn plays_at(density: Rational, level: i64) -> bool {
     let above = match level {
         BAR_START => Rational::ZERO,
-        BAR_MIDDLE => Rational::new(25, 4),
-        ON_A_BEAT => Rational::new(25, 2),
-        ON_AN_EIGHTH => Rational::whole(25),
-        ON_A_SIXTEENTH => Rational::whole(50),
+        BAR_MIDDLE => Rational::new(DENSITY_STEP, QUARTERS),
+        ON_A_BEAT => Rational::new(DENSITY_STEP, HALVES),
+        ON_AN_EIGHTH => Rational::whole(DENSITY_STEP),
+        ON_A_SIXTEENTH => Rational::whole(DENSITY_STEP * HALVES),
         _ => return density >= Rational::whole(FULL),
     };
     density >= Rational::whole(FULL) || density > above

@@ -8,6 +8,7 @@
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, Sound};
+use crate::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 
@@ -68,7 +69,7 @@ fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
             ..
         } => {
             let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-            scale_sound(scale, *number, *scale_notes, octave * 12 + half_steps, None, None, false)
+            scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, None, None, false)
                 .map(|note| note.midi)
                 .map_err(|problem| RenderError::Refused(problem.0))
         }

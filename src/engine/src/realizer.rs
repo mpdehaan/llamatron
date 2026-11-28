@@ -21,6 +21,7 @@ use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::sound::Sound;
 use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
+use crate::units::{DEFAULT_TEMPO, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
 use llamatron_math::Rational;
 use llamatron_math::{PythonRandom, Seed};
 use llamatron_model::file::data::Data;
@@ -41,6 +42,9 @@ use llamatron_strings::{errors, named, names};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+
+/// The song's draws, AD to HD.
+const DRAW_COUNT: usize = 8;
 
 /// A scene's place in the song, counted from 1, with the name and scale it plays with.
 pub struct WrittenScene<'a> {
@@ -104,19 +108,20 @@ fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
 fn scaled_tempo(tempo: Rational, percent: &Data) -> Option<Rational> {
-    let scaled = tempo * exact(percent)? / Rational::whole(100);
+    let scaled = tempo * exact(percent)? / Rational::whole(PERCENT);
     Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
 }
 
 /// The tempo a scene plays at, its own or the song's.
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
-    own_tempo(scene, song).or_else(|| exact(&song.get_tempo())).unwrap_or(Rational::whole(120))
+    own_tempo(scene, song)
+        .or_else(|| exact(&song.get_tempo()))
+        .unwrap_or(Rational::whole(DEFAULT_TEMPO))
 }
 
-/// The tempo a song with none written plays at, and the milliseconds a whole note lasts at one beat a minute, four beats
-/// of sixty thousand; a tempo is read to a thousandth of a beat a minute.
-const DEFAULT_TEMPO: i128 = 120;
+/// The milliseconds a whole note lasts at one beat a minute, four beats of sixty thousand; a tempo is read to a thousandth
+/// of a beat a minute.
 const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;
 const TEMPO_DENOMINATOR: i128 = 1000;
 
@@ -148,7 +153,7 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
 fn tempo_ramp(scene: &Scene, way: &str, base: Rational) -> Option<TempoRamp> {
     let written = |part: &str| scene.get_written(&format!("tempo_{way}_{part}")).filter(|value| !value.is_null());
     let over = written(file_format::RampPart::OVER)?.as_whole()?;
-    let (start, end) = (written("start"), written("end"));
+    let (start, end) = (written(file_format::RampPart::START), written(file_format::RampPart::END));
     if start.is_none() && end.is_none() {
         return None;
     }
@@ -414,7 +419,7 @@ impl<'a> SongRealizer<'a> {
                 pan,
             });
         }
-        let tempo = exact(&self.song.get_tempo()).unwrap_or(Rational::whole(120)).to_float();
+        let tempo = exact(&self.song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO)).to_float();
         Ok(Grid {
             tracks,
             columns,
@@ -651,7 +656,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Which of the song's draws a statement reading them draws from.
-    pub fn redrawing(&self) -> [bool; 8] {
+    pub fn redrawing(&self) -> [bool; DRAW_COUNT] {
         std::array::from_fn(|name| self.draws[name].redraws_in_conditions)
     }
 
@@ -1190,7 +1195,7 @@ impl<'a> SongRealizer<'a> {
         let mut estimates = Vec::new();
         for scene in &self.scenes {
             let tempos = self.tempos_of(scene);
-            let whole = Rational::whole(240) / tempo_in(scene.scene, self.song);
+            let whole = Rational::whole(WHOLE_NOTE_SECONDS_AT_ONE) / tempo_in(scene.scene, self.song);
             let seconds_of = |length: Rational, tempos: &Option<Vec<(Rational, f64)>>| match tempos {
                 Some(tempos) => row_seconds_at(tempos, length),
                 None => (length * whole).to_float(),
@@ -1233,7 +1238,7 @@ impl<'a> SongRealizer<'a> {
                     float = Some(float.unwrap_or_else(|| exact.to_float()) + seconds);
                 }
                 None => {
-                    let whole = Rational::whole(240) / tempo_in(scene.scene, self.song);
+                    let whole = Rational::whole(WHOLE_NOTE_SECONDS_AT_ONE) / tempo_in(scene.scene, self.song);
                     match float.as_mut() {
                         Some(sum) => *sum += (length * whole).to_float(),
                         None => exact = exact + length * whole,
@@ -1249,7 +1254,10 @@ impl<'a> SongRealizer<'a> {
     fn tempos_of(&self, scene: &WrittenScene<'a>) -> Rendered<Option<Vec<(Rational, f64)>>> {
         let played = scene.scene;
         let base = tempo_in(played, self.song);
-        let (ramp_in, ramp_out) = (tempo_ramp(played, "in", base), tempo_ramp(played, "out", base));
+        let (ramp_in, ramp_out) = (
+            tempo_ramp(played, file_format::RampWay::IN, base),
+            tempo_ramp(played, file_format::RampWay::OUT, base),
+        );
         if ramp_in.is_none() && ramp_out.is_none() {
             return Ok(None);
         }
@@ -1267,7 +1275,11 @@ impl<'a> SongRealizer<'a> {
         let bar = self.song.get_time_signature().bar_length();
         let tempos = ramped_tempos(base, ramp_in, ramp_out, length, bar, self.setlist.get_step_size());
         let (start, end) = here;
-        let before = tempos.iter().rfind(|(time, _)| *time <= start).map(|(_, tempo)| *tempo).unwrap_or(120.0);
+        let before = tempos
+            .iter()
+            .rfind(|(time, _)| *time <= start)
+            .map(|(_, tempo)| *tempo)
+            .unwrap_or(DEFAULT_TEMPO as f64);
         let mut within = vec![(Rational::ZERO, before)];
         within.extend(
             tempos
@@ -1439,7 +1451,7 @@ pub struct SceneEstimate {
 
 /// How many seconds into a row of tempos a time in whole notes falls, as the Python's RowClock works it out.
 fn row_seconds_at(tempos: &[(Rational, f64)], time: Rational) -> f64 {
-    let whole = |tempo: f64| 240.0 / tempo;
+    let whole = |tempo: f64| WHOLE_NOTE_SECONDS_AT_ONE as f64 / tempo;
     let mut starts = Vec::new();
     let mut seconds = Vec::new();
     let mut at = 0.0;

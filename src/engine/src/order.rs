@@ -75,15 +75,21 @@ impl StepOrder {
     }
 }
 
+/// The share of a choosing direction's moves that go on, and, for brownian, that go on or back; and a pass there and
+/// back, two of its plays.
+const ONWARD_SHARE: f64 = 0.5;
+const ONWARD_OR_BACK_SHARE: f64 = 0.75;
+const THERE_AND_BACK: i64 = 2;
+
 /// Which way a direction that chooses as it goes moves this time: brownian on half the time, back a quarter and staying put
 /// the rest; eitherway on or back, half the time each.
 pub fn chosen_move(direction: &str, choices: &mut PythonRandom) -> i64 {
     let chance = choices.random();
-    if chance < 0.5 {
+    if chance < ONWARD_SHARE {
         return 1;
     }
     if direction == Direction::BROWNIAN {
-        if chance < 0.75 {
+        if chance < ONWARD_OR_BACK_SHARE {
             return -1;
         }
         return 0;
@@ -112,7 +118,7 @@ pub fn walk_order(count: usize, direction: &str) -> Option<Vec<usize>> {
 pub fn ordered_patterns(names: &[String], order: Option<&str>, place: i64, rolls: &mut DrawnWhenAsked) -> Vec<String> {
     let mut names = names.to_vec();
     let backward: Vec<String> = names.iter().rev().cloned().collect();
-    let returning = place % 2 == 1;
+    let returning = place % THERE_AND_BACK == 1;
     match order.unwrap_or(PatternOrder::FORWARD) {
         PatternOrder::REVERSE_A => [&names[..1.min(names.len())], &backward[..names.len().saturating_sub(1)]].concat(),
         PatternOrder::REVERSE_B => backward,

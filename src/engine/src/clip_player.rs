@@ -21,6 +21,7 @@ use crate::realizer::{SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, ARTICULATE, DENSITY, PLACED_SHAPES, SHAPES, SWELL};
 use crate::sound::Sound;
+use crate::units::DEFAULT_TEMPO;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::ClipSlot;
@@ -29,6 +30,7 @@ use llamatron_model::schema::generated::file_format::{ClipSlotSetting, Guitarify
 use llamatron_model::schema::generated::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format;
+use llamatron_names::file_format::CC_ROWS;
 use llamatron_names::spec;
 use llamatron_names::words;
 use std::collections::HashMap;
@@ -149,7 +151,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track_name)?;
         let numbers: Vec<Option<i64>> = match track.get_written(TrackSetting::CC).and_then(Data::as_list) {
             Some(numbers) => numbers.iter().map(|number| number.as_whole().map(|number| number as i64)).collect(),
-            None => vec![None; 4],
+            None => vec![None; CC_ROWS.len()],
         };
         Ok(controls
             .iter()
@@ -319,7 +321,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .song()
             .instrument_of(track, setlist)
             .and_then(|instrument| instrument.get_written(file_format::TrackSetting::VELOCITY));
-        let outer = [percent(instrument), percent(track.get_written("velocity"))];
+        let outer = [percent(instrument), percent(track.get_written(file_format::TrackSetting::VELOCITY))];
         let velocity = Velocity::of(
             &|name| self.scene.scene.get_written(name).cloned(),
             &|name| self.clip_slot.get_written(name).cloned(),
@@ -365,7 +367,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if let Some(tempo) = self.scene.tempo {
             return llamatron_math::Number::Exact(tempo);
         }
-        let song_tempo = llamatron_model::schema::checking::number(&self.realizer.song().get_tempo()).unwrap_or(Rational::whole(120));
+        let song_tempo = llamatron_model::schema::checking::number(&self.realizer.song().get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO));
         llamatron_math::Number::Exact(song_tempo)
     }
 

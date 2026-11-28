@@ -8,6 +8,7 @@
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
+use crate::units::{HALF_STEPS_PER_OCTAVE, PERCENT};
 use llamatron_math::Rational;
 use llamatron_model::schema::generated::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::schema::generated::midi::MAX_VELOCITY;
@@ -21,6 +22,8 @@ const STRUMS_A_TURN: i64 = 2;
 /// becomes a MIDI file's microseconds a quarter note.
 const SECONDS_A_MINUTE: f64 = 60.0;
 const QUARTER_UNIT: f64 = 4.0;
+/// How far a gliding note runs on into the next, a part of a whole note.
+const GLIDE_OVERLAP_PARTS: i128 = 128;
 
 /// A tempo in quarter notes a minute as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo
 /// works it out, in its order, so that every export and import rounds alike.
@@ -30,7 +33,7 @@ pub fn microseconds_a_quarter(tempo: f64) -> i64 {
 
 /// How far a gliding note runs on into the next.
 fn glide_overlap() -> Rational {
-    Rational::new(1, 128)
+    Rational::new(1, GLIDE_OVERLAP_PARTS)
 }
 
 /// How a finished clip strums its chords: its direction, the gap between two strings in whole notes at its scene's tempo, its
@@ -79,11 +82,11 @@ impl StrumPlan {
                 let mut loose = Rational::ZERO;
                 if self.loose_timing != 0 {
                     let spread = self.loose_timing as f64;
-                    loose = Rational::new(chooser.uniform(-spread, spread).round_ties_even() as i128, 100);
+                    loose = Rational::new(chooser.uniform(-spread, spread).round_ties_even() as i128, PERCENT);
                 }
                 delay = delay + self.gap * (Rational::whole(1) + loose);
             }
-            result.push((*note, delay, Rational::new(string as i128 * self.fade as i128, last * 100)));
+            result.push((*note, delay, Rational::new(string as i128 * self.fade as i128, last * PERCENT)));
         }
         result
     }
@@ -225,7 +228,8 @@ fn settled(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
         return Ok(position.clone());
     };
     let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-    let note = scale_sound(scale, *number, *scale_notes, octave * 12 + half_steps, *length, None, false).map_err(|problem| RenderError::Refused(problem.0))?;
+    let note = scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, *length, None, false)
+        .map_err(|problem| RenderError::Refused(problem.0))?;
     Ok(Sound::Note(note))
 }
 

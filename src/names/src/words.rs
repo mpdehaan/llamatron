@@ -346,6 +346,7 @@ pub const PRINT: &str = "print";
 pub const PRINTLN: &str = "println";
 pub const PROBLEM: &str = "problem";
 pub const PROGRESSION: &str = "progression";
+pub const PUSH: &str = "push";
 pub const QUALITIES: &str = "qualities";
 pub const QUICK: &str = "quick";
 pub const QUOT: &str = "quot";
