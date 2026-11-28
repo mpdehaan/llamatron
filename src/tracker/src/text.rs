@@ -7,6 +7,17 @@
 use crate::style::Style;
 use unicode_width::UnicodeWidthChar;
 
+/// Halves, the two sides of a room a centered thing stands between.
+pub const HALVES: usize = 2;
+/// Two neighbouring edges, between which a run of one style lies.
+const PAIR: usize = 2;
+
+/// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the
+/// odd cell after it.
+pub fn centered_start(room: usize, length: usize) -> usize {
+    room.saturating_sub(length) / HALVES
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     characters: Vec<char>,
@@ -178,7 +189,7 @@ impl Text {
         }
         edges.sort();
         edges.dedup();
-        for pair in edges.windows(2) {
+        for pair in edges.windows(PAIR) {
             let (start, end) = (pair[0], pair[1]);
             if start >= end {
                 continue;

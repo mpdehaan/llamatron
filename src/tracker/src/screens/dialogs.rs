@@ -15,12 +15,22 @@ use crate::keybindings::{
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::list_page::shown_around;
+use crate::text::centered_start;
 use crate::text::Text;
 use llamatron_names::fill;
+use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages, named};
 
 /// How wide a dialog's box is unless what it holds needs more, and the room it keeps from the screen's sides.
 const DIALOG_WIDTH: usize = 70;
+/// A box's two sides; the room a grid picker's choice takes beyond its text, a space either side and the gap after; the
+/// spaces either side of a choice; the gap between a grid picker's title and its page names; and the halves a list
+/// keeps its cursor between.
+const BOX_SIDES: usize = 2;
+const CHOICE_ROOM: usize = 3;
+const CHOICE_SPACES: usize = 2;
+const TITLE_GAP: usize = 2;
+const HALVES: usize = 2;
 pub(crate) const DIALOG_MARGIN: usize = 4;
 /// How many choices a choice dialog shows at once.
 const SHOWN_CHOICES: usize = 12;
@@ -97,7 +107,7 @@ pub(crate) fn box_lines(held: &[Text], width: usize) -> Vec<Text> {
     let mut boxed = vec![Text::plain(&format!(
         "{}{}{}",
         Boxes::HEAVY_TOP_LEFT,
-        Boxes::HEAVY_RULE.repeat(width - 2),
+        Boxes::HEAVY_RULE.repeat(width - BOX_SIDES),
         Boxes::HEAVY_TOP_RIGHT
     ))];
     for line in held {
@@ -110,7 +120,7 @@ pub(crate) fn box_lines(held: &[Text], width: usize) -> Vec<Text> {
     boxed.push(Text::plain(&format!(
         "{}{}{}",
         Boxes::HEAVY_BOTTOM_LEFT,
-        Boxes::HEAVY_RULE.repeat(width - 2),
+        Boxes::HEAVY_RULE.repeat(width - BOX_SIDES),
         Boxes::HEAVY_BOTTOM_RIGHT
     )));
     boxed
@@ -145,8 +155,8 @@ pub(crate) fn stacked(under: &[Text], over: &[Text]) -> Vec<Text> {
 pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
     let height = lines.len();
     let box_width = boxed.iter().map(Text::cell_len).max().unwrap_or(0);
-    let left = width.saturating_sub(box_width.saturating_sub(shift)) / 2;
-    let top = height.saturating_sub(boxed.len().saturating_sub(shift)) / 2;
+    let left = centered_start(width, box_width.saturating_sub(shift));
+    let top = centered_start(height, boxed.len().saturating_sub(shift));
     for (place, piece) in boxed.iter().enumerate() {
         let Some(line) = lines.get_mut(top + place) else { break };
         let mut padded = line.clone();
@@ -622,7 +632,7 @@ impl GridChoiceDialog {
                 }
             }
         }
-        sizes.into_iter().map(|size| size + 3).collect()
+        sizes.into_iter().map(|size| size + CHOICE_ROOM).collect()
     }
 
     /// The top line: the title, and where there are pages, each page's name, the current one reversed, with the keys that
@@ -646,7 +656,7 @@ impl GridChoiceDialog {
             tabs.append(marks::MSG_NEXT_PAGE_MARK, Style::BOLD);
         }
         // The page names always fit, so the title is cut short rather than widening the dialog.
-        let mut line = Text::styled(&fit(&self.title, width.saturating_sub(tabs.cell_len() + 2)), Style::BOLD);
+        let mut line = Text::styled(&fit(&self.title, width.saturating_sub(tabs.cell_len() + TITLE_GAP)), Style::BOLD);
         let room = width.saturating_sub(line.cell_len() + tabs.cell_len());
         line.append(&SPACE.repeat(room), Style::PLAIN);
         line.append_text(&tabs);
@@ -685,7 +695,7 @@ impl GridChoiceDialog {
                     let text = &self.options[*place];
                     let style = if *place == self.current { Style::REVERSE } else { Style::PLAIN };
                     line.append(&format!("{SPACE}{text}{SPACE}"), style);
-                    line.append(&SPACE.repeat(size.saturating_sub(text.chars().count() + 2)), Style::PLAIN);
+                    line.append(&SPACE.repeat(size.saturating_sub(text.chars().count() + CHOICE_SPACES)), Style::PLAIN);
                 }
             }
         }
@@ -933,7 +943,7 @@ impl SoundDialog {
 
     /// The rows that show, as (place, row), so many of them, scrolled to keep the cursor's in view.
     fn windowed(rows: &[String], at: usize, shown: usize) -> Vec<(usize, String)> {
-        let start = (at as i64 - (shown / 2) as i64).min(rows.len() as i64 - shown as i64).max(0) as usize;
+        let start = (at as i64 - (shown / HALVES) as i64).min(rows.len() as i64 - shown as i64).max(0) as usize;
         rows.iter().cloned().enumerate().skip(start).take(shown).collect()
     }
 
@@ -1591,7 +1601,7 @@ impl Page for QuitDialog {
 }
 
 /// What the export dialog answers, by its place among these: each kind of export.
-pub const EXPORT_CHOICES: [&str; 6] = ["ableton", "stems", "midi", "cliptree", "gm", "wav"];
+pub const EXPORT_CHOICES: [&str; 6] = [words::ABLETON, words::STEMS, words::MIDI, words::CLIPTREE, words::GM, words::WAV];
 /// Each category in the order the dialog offers them, by its place among EXPORT_CHOICES, None for MIDI, which opens a
 /// flyout of its kinds. The Python's PDF, its last, is left out until llamatron makes PDFs (the user's choice, the ideas
 /// file's "The PDF export in llamatron").
@@ -1785,7 +1795,9 @@ impl PickManyDialog {
     /// The rows around the cursor, each its mark of being picked and its name.
     fn lines(&self, width: usize) -> Vec<Text> {
         let count = self.options.len();
-        let start = (self.cursor as i64 - (SHOWN_PICKS / 2) as i64).min(count as i64 - SHOWN_PICKS as i64).max(0) as usize;
+        let start = (self.cursor as i64 - (SHOWN_PICKS / HALVES) as i64)
+            .min(count as i64 - SHOWN_PICKS as i64)
+            .max(0) as usize;
         (start..(start + SHOWN_PICKS).min(count))
             .map(|place| {
                 let mark = if self.picked.contains(&self.options[place]) {

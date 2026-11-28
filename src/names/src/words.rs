@@ -299,6 +299,7 @@ pub const MATCHES: &str = "matches";
 pub const MAZE: &str = "maze";
 pub const MECHADRUM: &str = "mechadrum";
 pub const MIDDLE: &str = "middle";
+pub const MIDI: &str = "midi";
 pub const MIDI_CC: &str = "midi_cc";
 pub const MIGRATE: &str = "migrate";
 pub const MILKDROP: &str = "milkdrop";

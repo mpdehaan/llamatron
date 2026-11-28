@@ -9,11 +9,17 @@
 //! shown for a set time fades to black over its last moments. The letters are drawn twice as wide where the screen has
 //! room, since a terminal's cells are about twice as tall as they are wide.
 
+use crate::text::centered_start;
 use crate::text::Text;
+use crate::visualizers::picture::CHANNELS;
 use llamatron_strings::texts::about;
 use std::f64::consts::{PI, TAU};
 
-type Rgb = [f64; 3];
+/// Two: the halves of a raised cosine and a sweep's there and back; and the square a light's falloff is taken to.
+const TWO: f64 = 2.0;
+const SQUARE: i32 = 2;
+
+type Rgb = [f64; CHANNELS];
 
 /// The colors, on black: the word, the address and the scanner's brightest.
 const TITLE_BLUE: Rgb = [60.0, 120.0, 255.0];
@@ -61,7 +67,7 @@ const SPACE: char = ' ';
 
 /// A share from 0 to 1 eased by a cosine, so that a fade or a settling starts and ends gently.
 fn eased(share: f64) -> f64 {
-    (1.0 - (share.clamp(0.0, 1.0) * PI).cos()) / 2.0
+    (1.0 - (share.clamp(0.0, 1.0) * PI).cos()) / TWO
 }
 
 fn settled_at() -> f64 {
@@ -115,14 +121,14 @@ fn scanner_level(column: usize, width: usize, elapsed: f64) -> f64 {
         return 0.0;
     }
     let half = (width as f64 * SCANNER_SHARE).max(1.0);
-    let sweep = (elapsed - scan_start()) % SCAN_SECONDS / SCAN_SECONDS * 2.0;
-    let share = if sweep < 1.0 { sweep } else { 2.0 - sweep };
-    let middle = -half + share * (width as f64 + 2.0 * half);
+    let sweep = (elapsed - scan_start()) % SCAN_SECONDS / SCAN_SECONDS * TWO;
+    let share = if sweep < 1.0 { sweep } else { TWO - sweep };
+    let middle = -half + share * (width as f64 + TWO * half);
     let distance = (column as f64 - middle).abs();
     if distance >= half {
         return 0.0;
     }
-    (PI / 2.0 * distance / half).cos().powi(2)
+    (PI / TWO * distance / half).cos().powi(SQUARE)
 }
 
 /// How bright the start screen's prompt is at a moment: nothing until the scanner is gone, then fading in and pulsing.
@@ -131,7 +137,7 @@ fn prompt_level(elapsed: f64) -> f64 {
     if since < 0.0 {
         return 0.0;
     }
-    let pulse = (1.0 + (TAU * since / PULSE_SECONDS).cos()) / 2.0;
+    let pulse = (1.0 + (TAU * since / PULSE_SECONDS).cos()) / TWO;
     eased(since / PROMPT_FADE_SECONDS) * (PULSE_FLOOR + (1.0 - PULSE_FLOOR) * pulse)
 }
 
@@ -183,7 +189,7 @@ fn drawn_line(cells: &[Cell]) -> Text {
 fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     let mut cells: Vec<Cell> = vec![None; width];
     if level > 0.0 {
-        let left = width.saturating_sub(text.chars().count()) / 2;
+        let left = centered_start(width, text.chars().count());
         let style = shaded(color, level);
         for (offset, character) in text.chars().enumerate().take(width.saturating_sub(left)) {
             cells[left + offset] = Some((character, style.clone()));
@@ -209,9 +215,9 @@ fn drawn_title(width: usize, height: usize, elapsed: f64, seconds: Option<f64>, 
     let word = about::MSG_SPLASH_WORD;
     let scale = if words_width(word, WIDE) <= width { WIDE } else { NARROW };
     let letters_width = words_width(word, scale);
-    let left = width.saturating_sub(letters_width) / 2;
+    let left = centered_start(width, letters_width);
     let tall = if prompt { PROMPT_ROW } else { ADDRESS_ROW } + 1;
-    let top = height.saturating_sub(tall) / 2;
+    let top = centered_start(height, tall);
     let fade = fade_level(elapsed, seconds);
     let letters_level = eased(elapsed / FADE_IN_SECONDS) * fade;
     let letter_style = shaded(TITLE_BLUE, letters_level);
