@@ -1,14 +1,13 @@
 version: 1.0.660
 title: Duck blur
-description: "an 8-bit game theme in the manner of the DuckTales theme (Mark Mueller), on the built-in synths"
+description: "an 8-bit game theme, on the built-in synths"
 notes: |
-  Duck blur: an 8-bit game theme in the manner of the DuckTales theme (Mark Mueller), as the NES game played it,
-  every part on the built-in synths. This is a homage to the DuckTales theme (Mark Mueller): its chords, form and drive
-  follow that work as Claude knows it, and every tune and rhythm here is new. Rebuild version 2: each part's phrasing
-  follows the theme's shape as the user gave it, its words never used: a verse of long lines answered by short punchy tags,
-  a lift of two parallel lines rising, a chorus of a two-note hook and its answer then a long running line, twice, and a
-  tag, a bridge that stutters four quick hits into a held note and trades calls and answers, and a last line before the
-  final hook; the chorus driven, the form grown to about two minutes.
+  Duck blur: an 8-bit game theme, every part on the built-in synths.
+  Rebuild version 2: each part's phrasing follows the theme's shape as the user gave it, its words
+  never used: a verse of long lines answered by short punchy tags, a lift of two parallel lines
+  rising, a chorus of a two-note hook and its answer then a long running line, twice, and a tag, a
+  bridge that stutters four quick hits into a held note and trades calls and answers, and a last
+  line before the final hook; the chorus driven, the form grown to about two minutes.
 
   The chords were taken from what chord charts' search results report (the key of E, the chorus's C and D up to the E of
   its hook, a full chart in F of F, Eb, G, Gm, C and Bb), since the charts' sites forbid automated reading, and set here in
@@ -23,10 +22,6 @@ notes: |
   verse answered by short tags, a lift of two parallel lines, two punchy notes and a high answer opening each half of the
   chorus before a running line, a stuttering bridge of calls and answers. Form: intro, verse, lift, chorus, verse, lift,
   chorus, bridge, chorus, chorus, ending.
-
-  Band and song: the theme is known as a bright, fast cartoon march, its verse long lines answered by short punchy tags,
-  its chorus a shouted two-syllable hook answered by a sung "oo" before a long running line, its bridge a stutter and calls
-  answered by a chorus of voices, and the game for its music.
 
   Checklist: it is good and memorable because its borrowed chords, bVI and bVII to I, sound like adventure arriving under
   a hook anyone can shout. The hook is the chorus's two punchy notes and their high answer, on the lead; the emotion is
