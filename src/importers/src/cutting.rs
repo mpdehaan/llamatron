@@ -14,15 +14,21 @@ use crate::voices::Voice;
 use llamatron_math::Rational;
 use std::collections::{HashMap, HashSet};
 
+/// The step sizes the import tries, as parts of a whole note, coarsest first, and the finest; how near a time must be to
+/// a step, a share of it, and the percent of times that must be so near for a size to fit; and two neighbours, a span.
+const AUTO_STEP_DENOMINATORS: [i128; 10] = [4, 8, 12, 16, 24, 32, 48, 64, 96, 192];
+const FINEST_DENOMINATOR: i128 = 64;
+const NEAR_SHARE: i128 = 8;
+const ON_THE_GRID_PERCENT: i128 = 98;
+const PERCENT: i128 = 100;
+const PAIR: usize = 2;
+
 pub fn auto_step_sizes() -> Vec<Rational> {
-    [4, 8, 12, 16, 24, 32, 48, 64, 96, 192]
-        .iter()
-        .map(|denominator| Rational::new(1, *denominator))
-        .collect()
+    AUTO_STEP_DENOMINATORS.iter().map(|denominator| Rational::new(1, *denominator)).collect()
 }
 
 pub fn finest_step_size() -> Rational {
-    Rational::new(1, 64)
+    Rational::new(1, FINEST_DENOMINATOR)
 }
 
 const PHRASE_BARS: [i64; 6] = [4, 8, 2, 16, 1, 32];
@@ -94,8 +100,11 @@ fn nearest_step_for(times: &[Rational], finest: Rational) -> Rational {
         if size < finest {
             break;
         }
-        let near = times.iter().filter(|time| distance_to_grid(**time, size) <= Rational::new(1, 8) * size).count();
-        if Rational::whole(near as i128) >= Rational::new(98, 100) * Rational::whole(times.len() as i128) {
+        let near = times
+            .iter()
+            .filter(|time| distance_to_grid(**time, size) <= Rational::new(1, NEAR_SHARE) * size)
+            .count();
+        if Rational::whole(near as i128) >= Rational::new(ON_THE_GRID_PERCENT, PERCENT) * Rational::whole(times.len() as i128) {
             return size;
         }
     }
@@ -319,7 +328,7 @@ impl<'v> Cutter<'v> {
         let mut cuts: Vec<i64> = Vec::new();
         let mut off = 0;
         let edges = self.boundaries();
-        for pair in edges.windows(2) {
+        for pair in edges.windows(PAIR) {
             let (start, end) = (pair[0], pair[1]);
             cuts.push(start);
             let mut line = start + length;
@@ -418,7 +427,7 @@ impl<'v> Cutter<'v> {
     fn scenes_of(&self, cuts: &[i64]) -> (Vec<CutScene>, i64, i64, i64) {
         let mut scenes: Vec<CutScene> = Vec::new();
         let (mut lengths_changed, mut too_low, mut controls_moved) = (0, 0, 0);
-        for pair in cuts.windows(2) {
+        for pair in cuts.windows(PAIR) {
             let (start, end) = (pair[0], pair[1]);
             let key = value_at(&self.keys, self.time_of(start));
             let mut clips = Vec::new();

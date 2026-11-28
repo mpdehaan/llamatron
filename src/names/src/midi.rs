@@ -11,6 +11,16 @@ pub const CONTROL_CHANGE: u8 = 0xB0;
 pub const PROGRAM_CHANGE: u8 = 0xC0;
 pub const CHANNEL_PRESSURE: u8 = 0xD0;
 pub const PITCH_BEND: u8 = 0xE0;
+pub const POLY_PRESSURE: u8 = 0xA0;
+/// A status byte's high bit, which no data byte has; the kind of message in a status's high four bits and its channel in
+/// the low four; and the highest a data byte may be.
+pub const STATUS_BIT: u8 = 0x80;
+pub const KIND_MASK: u8 = 0xF0;
+pub const CHANNEL_MASK: u8 = 0x0F;
+pub const DATA_TOP: u8 = 0x7F;
+/// The system exclusive message and its escape, which a file holds with a length.
+pub const SYSTEM_EXCLUSIVE: u8 = 0xF0;
+pub const ESCAPE: u8 = 0xF7;
 
 /// A meta event's first byte in a file, and the meta events written and read: a track's name, a tempo, a time
 /// signature and a track's end, with the lengths of the three whose lengths are fixed.
@@ -22,6 +32,12 @@ pub const TIME_SIGNATURE: u8 = 0x58;
 pub const TIME_SIGNATURE_LENGTH: u8 = 0x04;
 pub const END_OF_TRACK: u8 = 0x2F;
 pub const END_OF_TRACK_LENGTH: u8 = 0x00;
+/// The key signature meta event and its length: the sharps, negative for flats, from the most flats to the most
+/// sharps; and its second byte, which is one in a minor key.
+pub const KEY_SIGNATURE: u8 = 0x59;
+pub const KEY_SIGNATURE_LENGTH: usize = 2;
+pub const MOST_SHARPS: i8 = 7;
+pub const MINOR_KEY: u8 = 1;
 
 /// A data byte's seven bits, and the high bit a variable-length number sets on every byte but its last.
 pub const DATA_BITS: u32 = 7;
@@ -32,6 +48,12 @@ pub const MORE_BYTES: u8 = 0x80;
 pub const HEADER_CHUNK: &[u8] = b"MThd";
 pub const HEADER_LENGTH: u32 = 6;
 pub const TRACK_CHUNK: &[u8] = b"MTrk";
+/// A chunk's id and its length field, four bytes each, and where the ticks of a beat stand in the header.
+pub const CHUNK_ID_BYTES: usize = 4;
+pub const CHUNK_LENGTH_BYTES: usize = 4;
+pub const TICKS_PER_BEAT_PLACE: usize = 4;
 
-/// The microseconds of a second, which a file's tempo counts a quarter note in.
+/// The microseconds of a second, which a file's tempo counts a quarter note in, and the tempo a file plays at until it
+/// sets one, half a second a quarter note.
 pub const MICROSECONDS_A_SECOND: f64 = 1e6;
+pub const DEFAULT_TEMPO: i64 = 500_000;

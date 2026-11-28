@@ -17,6 +17,8 @@ const SCALE_DEGREES: i64 = 7;
 const ROUNDING: f64 = 0.5;
 const SLOPE_MARGIN: f64 = 1e-9;
 const MAX_GATE: i128 = 4;
+/// Every second whole number, to which a half rounds.
+const EVEN: i64 = 2;
 
 /// What a step's degree row holds: a scale degree, or for a drum the letter of its note.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -327,7 +329,8 @@ fn on_the_line(begin: usize, end: usize, values: &[Option<i64>], step: usize) ->
     };
     let total = first * span + (last - first) * (step - begin) as i64;
     let (mut whole, remainder) = (total.div_euclid(span), total.rem_euclid(span));
-    if remainder * 2 > span || (remainder * 2 == span && whole.rem_euclid(2) != 0) {
+    let doubled = remainder + remainder;
+    if doubled > span || (doubled == span && whole.rem_euclid(EVEN) != 0) {
         whole += 1;
     }
     values[step] == Some(whole)

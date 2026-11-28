@@ -19,6 +19,10 @@ const MONOPHONIC_SOUNDS: [(i64, i64); 4] = [(33, 45), (53, 56), (57, 62), (65, 8
 const CC_PRIORITY: [i64; 3] = [1, 7, 64];
 const FIRST_CHANNEL_MODE: i64 = 120;
 const MAX_GATE: i128 = 4;
+/// An overlap is a slur under half the earlier note; the note after the next, two on; and the CC lanes a pattern has.
+const LEGATO_SHARE: i128 = 2;
+const NEXT_BUT_ONE: usize = 2;
+const CC_LANES: usize = 4;
 
 /// One thing a voice plays: when it starts and ends, its pitches lowest first, its velocity, and as a chord its symbol, its
 /// inversion and its root, with its Double, Omit, Bass and Tension; whether it glides into the next, and whether it rings on
@@ -128,7 +132,7 @@ fn plays_one_note_at_a_time(part: &MidiPart) -> bool {
 }
 
 fn is_legato(earlier: &Played, later: &Played) -> bool {
-    earlier.start < later.start && later.start < earlier.end && earlier.end - later.start < Rational::new(1, 2) * (earlier.end - earlier.start)
+    earlier.start < later.start && later.start < earlier.end && earlier.end - later.start < Rational::new(1, LEGATO_SHARE) * (earlier.end - earlier.start)
 }
 
 /// A line slurred where its notes overlap as a horn or a voice slurs, each slurred note ending where the next starts, with
@@ -145,7 +149,7 @@ fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
     }
     if !monophonic {
         let short = pairs.iter().enumerate().all(|(place, (earlier, later))| {
-            let after = ordered.get(place + 2);
+            let after = ordered.get(place + NEXT_BUT_ONE);
             earlier.end <= later.start || (is_legato(earlier, later) && after.is_none_or(|after| earlier.end <= after.start))
         });
         if !short {
@@ -182,7 +186,7 @@ fn control_lanes(part: &MidiPart) -> Vec<i64> {
     let mut others: Vec<(i64, usize)> = sent.iter().copied().filter(|(number, _)| !CC_PRIORITY.contains(number)).collect();
     others.sort_by_key(|(number, count)| (std::cmp::Reverse(*count), *number));
     lanes.extend(others.iter().map(|(number, _)| *number));
-    lanes.truncate(4);
+    lanes.truncate(CC_LANES);
     lanes
 }
 
@@ -348,7 +352,7 @@ fn can_ring(held: &Played, under: &Played) -> bool {
 }
 
 fn voice_letter(place: usize) -> String {
-    let letters: Vec<char> = "abcdefghijklmnopqrstuvwxyz".chars().collect();
+    let letters: Vec<char> = ('a'..='z').collect();
     if place < letters.len() {
         return letters[place].to_string();
     }

@@ -7,16 +7,21 @@
 //! Where two readings fit at one rank, a root in the key wins, then the chord of the step before.
 
 use llamatron_model::fundamentals::role_of;
-use llamatron_model::schema::generated::file_format::{OMITTED_ROLES, TENSIONS};
+use llamatron_model::schema::generated::file_format::{DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS};
 use llamatron_names::file_format;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 const OCTAVE: i64 = 12;
 const SLASH_GAP: i64 = 7;
-const OMISSIONS: [&str; 5] = ["no3", "no5", "no1", "no35", "no15"];
-const INTERVAL_CHORDS: [&str; 6] = ["+P8", "+m3", "+M3", "+P4", "+m6", "+M6"];
-const DOUBLINGS: [&str; 4] = ["low_up", "all_up", "all_down", "top_down"];
+/// The fewest notes a chord has; the notes of a triad, the one shape an omission is read from; the most inversions a
+/// chord is read in, its third; and the notes a slash chord with its bass doubled an octave down has more than.
+const FEWEST_NOTES: usize = 2;
+const TRIAD: usize = 3;
+const MOST_INVERSIONS: usize = 3;
+const DOUBLED_BASS_OVER: usize = 3;
+/// The notes under a slash chord's upper chord where its bass is doubled: the bass and its octave.
+const DOUBLED_BASS: usize = 2;
 
 fn omission_rank(omission: Option<&str>, with_tension: bool) -> i64 {
     let order: &[&str] = if with_tension {
@@ -28,7 +33,7 @@ fn omission_rank(omission: Option<&str>, with_tension: bool) -> i64 {
             file_format::Omission::NO_THIRD_FIFTH,
         ]
     } else {
-        &OMISSIONS
+        OMISSIONS
     };
     omission
         .and_then(|omission| order.iter().position(|found| *found == omission))
@@ -135,7 +140,7 @@ fn sounding(shape: &[i64], omission: Option<&str>, tension: Option<&str>) -> Opt
     if let Some(steps) = tension_steps {
         notes.push(steps);
     }
-    if notes.len() < 2 {
+    if notes.len() < FEWEST_NOTES {
         return None;
     }
     notes.sort();
@@ -160,14 +165,14 @@ fn voicings() -> &'static HashMap<Vec<i64>, Vec<Reading>> {
         for omission in std::iter::once(None).chain(OMISSIONS.iter().map(|omission| Some(*omission))) {
             for tension in std::iter::once(None).chain(TENSIONS.iter().map(|(name, _)| Some(*name))) {
                 for (symbol, shape) in crate_fixed_chords() {
-                    if omission.is_some() && shape.len() != 3 {
+                    if omission.is_some() && shape.len() != TRIAD {
                         continue;
                     }
                     if tension.is_some() && INTERVAL_CHORDS.contains(symbol) {
                         continue;
                     }
                     let Some(notes) = sounding(shape, omission, tension) else { continue };
-                    for inversion in 0..=3 {
+                    for inversion in 0..=MOST_INVERSIONS {
                         let Some(voiced) = inverted(&notes, inversion) else { continue };
                         let lowest = voiced[0];
                         let key: Vec<i64> = voiced.iter().map(|note| note - lowest).collect();
@@ -193,7 +198,7 @@ fn crate_fixed_chords() -> &'static [(&'static str, &'static [i64])] {
 fn voiced_chord(pitches: &[i64], hearing: &Hearing, omitted: bool, tensioned: bool) -> Option<NamedChord> {
     let mut unique = pitches.to_vec();
     unique.dedup();
-    if pitches.len() < 2 || unique.len() != pitches.len() {
+    if pitches.len() < FEWEST_NOTES || unique.len() != pitches.len() {
         return None;
     }
     let lowest = pitches[0];
@@ -287,7 +292,7 @@ fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
 }
 
 fn doubled_chord(pitches: &[i64], hearing: &Hearing, omitted: bool, tensioned: bool) -> Option<NamedChord> {
-    for doubling in DOUBLINGS {
+    for doubling in DOUBLINGS.iter().copied() {
         let Some(undoubled) = undoubled_pitches(pitches, doubling) else { continue };
         if doubled_pitches(&undoubled, doubling) != pitches {
             continue;
@@ -331,10 +336,10 @@ fn chord_with_two_changes(pitches: &[i64], hearing: &Hearing) -> Option<NamedCho
 }
 
 fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    let bass_octave = pitches.len() > 3 && pitches[1] - pitches[0] == OCTAVE;
-    let under = if bass_octave { 2 } else { 1 };
+    let bass_octave = pitches.len() > DOUBLED_BASS_OVER && pitches[1] - pitches[0] == OCTAVE;
+    let under = if bass_octave { DOUBLED_BASS } else { 1 };
     let (bass, rest) = (pitches[under - 1], &pitches[under..]);
-    if rest.len() < 2 || rest[0] - bass < SLASH_GAP || rest[0] - bass >= OCTAVE {
+    if rest.len() < FEWEST_NOTES || rest[0] - bass < SLASH_GAP || rest[0] - bass >= OCTAVE {
         return None;
     }
     for reading in [plain_chord, chord_with_one_change] {
