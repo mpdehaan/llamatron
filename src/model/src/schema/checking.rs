@@ -10,6 +10,7 @@
 //! shape alone for now, since llamatron need show errors as the Python does only as far as the comparisons need.
 
 use llamatron_math::Rational;
+use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::{errors, named, Value};
 
@@ -347,7 +348,9 @@ pub fn is_written_length(value: &Data) -> bool {
     match value {
         Data::Whole(_) => true,
         Data::Text(text) => {
-            let (top, bottom) = text.split_once('/').unwrap_or((text, "1"));
+            let (top, bottom) = text
+                .split_once(characters::FRACTION_SLASH)
+                .unwrap_or((text, "1"));
             !top.is_empty()
                 && !bottom.is_empty()
                 && top
@@ -429,7 +432,7 @@ pub fn is_version(value: &Data) -> bool {
     let Some(text) = value.as_str() else {
         return false;
     };
-    let parts: Vec<&str> = text.split('.').collect();
+    let parts: Vec<&str> = text.split(characters::VERSION_SEPARATOR).collect();
     parts.len() == VERSION_PARTS
         && parts
             .iter()
@@ -875,7 +878,11 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
 
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
 fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
-    let member = value.python_str().trim().to_uppercase().replace(' ', "_");
+    let member = value
+        .python_str()
+        .trim()
+        .to_uppercase()
+        .replace(characters::SPACE, "_");
     let fits = crate::values::scale::ScaleType::named(&member).is_some();
     refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![

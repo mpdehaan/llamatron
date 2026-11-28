@@ -5,6 +5,7 @@
 //! counts as a beat.
 
 use llamatron_math::Rational;
+use llamatron_names::characters;
 use llamatron_names::{file_format, spec, words};
 use llamatron_strings::{errors, named};
 
@@ -21,7 +22,7 @@ pub struct TimeSignature {
 
 /// The beats and unit a text writes, like 6/8, or None for any other text.
 fn parsed(text: &str) -> Option<(i64, i64)> {
-    let (beats, unit) = text.split_once('/')?;
+    let (beats, unit) = text.split_once(characters::FRACTION_SLASH)?;
     if beats.is_empty()
         || unit.is_empty()
         || !beats

@@ -245,7 +245,7 @@ impl LavaLamp {
                     .clamp(0, self.columns as i64 - 1);
                 let seen = self.color.get(source_row as usize, source_column as usize);
                 let highlight = (-down >> HIGHLIGHT_SHIFT).clamp(-HIGHLIGHT_MOST, HIGHLIGHT_MOST);
-                let mut color = [0; 3];
+                let mut color = [0; CHANNELS];
                 for channel in 0..CHANNELS {
                     color[channel] = seen[channel] / COLOR_SCALE + highlight + GROUND[channel];
                 }

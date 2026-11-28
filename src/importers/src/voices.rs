@@ -14,6 +14,10 @@ use llamatron_strings::texts::importing;
 use crate::chord_naming::{chord_named, Hearing};
 use crate::reading::{HeardControl, MidiPart, PartNote};
 
+/// The first and last letters that tell a part's unnamed voices apart.
+const FIRST_LETTER: char = 'a';
+const LAST_LETTER: char = 'z';
+
 const MIDDLE_C: i64 = 60;
 const HAND_REACH: i64 = 16;
 const HAND_SHARE: f64 = 0.1;
@@ -436,7 +440,7 @@ fn can_ring(held: &Played, under: &Played) -> bool {
 }
 
 fn voice_letter(place: usize) -> String {
-    let letters: Vec<char> = ('a'..='z').collect();
+    let letters: Vec<char> = (FIRST_LETTER..=LAST_LETTER).collect();
     if place < letters.len() {
         return letters[place].to_string();
     }

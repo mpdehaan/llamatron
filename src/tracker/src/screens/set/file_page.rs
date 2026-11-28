@@ -13,6 +13,7 @@ use llamatron_model::schema::generated::file_format::{
     VISUALIZER_NAMES,
 };
 use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_names::characters;
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::words;
@@ -241,7 +242,12 @@ impl FilePage {
                 .collect(),
         );
         let notes = text_of(setlist, SetlistSetting::NOTES);
-        let first = notes.split('\n').next().unwrap_or("").trim().to_string();
+        let first = notes
+            .split(characters::NEWLINE)
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
         vec![
             Field::text(
                 TITLE,

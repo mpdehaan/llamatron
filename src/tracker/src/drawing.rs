@@ -4,6 +4,7 @@
 //! What every screen draws with (the Python interface/tracker/drawing.py): the styles, the box characters, and the helpers
 //! that fit text to a width.
 
+use llamatron_names::characters;
 use llamatron_names::{fill, words};
 use llamatron_strings::legends;
 
@@ -191,7 +192,7 @@ pub struct Canvas {
 impl Canvas {
     pub fn new(width: usize) -> Canvas {
         Canvas {
-            characters: vec![' '; width],
+            characters: vec![characters::SPACE; width],
             styles: vec![RichStyle::default(); width],
         }
     }

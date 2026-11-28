@@ -5,7 +5,21 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
+use llamatron_names::characters;
 use llamatron_names::words;
+
+/// The mark that opens an XML tag.
+const TAG_OPENING: char = '<';
+/// The mark that closes an XML tag.
+const TAG_CLOSING: char = '>';
+/// The mark that starts an XML entity, such as &amp;.
+const ENTITY_START: char = '&';
+/// The mark that ends an XML entity.
+const ENTITY_END: char = ';';
+/// The slash that closes an XML tag with nothing inside.
+const SELF_CLOSING: char = '/';
+/// The mark between an XML attribute's name and its value.
+const ATTRIBUTE_EQUALS: char = '=';
 
 /// The marks the reader reads by: a character reference's hexadecimal and decimal starts and the hexadecimal's radix;
 /// where a processing instruction starts and ends; a comment's start and end; a declaration's start; and an empty
@@ -61,7 +75,7 @@ impl Element {
     /// The first element down a path of tags from this one, such as `DeviceChain/Mixer/Tempo`.
     pub fn find(&self, path: &str) -> Option<&Element> {
         let mut here = self;
-        for tag in path.split('/') {
+        for tag in path.split(characters::PATH_SEPARATOR) {
             here = here.children.iter().find(|child| child.tag == tag)?;
         }
         Some(here)
@@ -69,7 +83,7 @@ impl Element {
 
     pub fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
         let mut here = self;
-        for tag in path.split('/') {
+        for tag in path.split(characters::PATH_SEPARATOR) {
             here = here.children.iter_mut().find(|child| child.tag == tag)?;
         }
         Some(here)
@@ -100,20 +114,20 @@ impl Element {
 
     /// The element as ElementTree writes it, with its tail.
     pub fn write(&self, out: &mut String) {
-        out.push('<');
+        out.push(TAG_OPENING);
         out.push_str(&self.tag);
         for (name, value) in &self.attributes {
-            out.push(' ');
+            out.push(characters::SPACE);
             out.push_str(name);
             out.push_str("=\"");
             escaped_attribute(value, out);
-            out.push('"');
+            out.push(characters::QUOTE);
         }
         let text = self.text.as_deref().filter(|text| !text.is_empty());
         if text.is_none() && self.children.is_empty() {
             out.push_str(" />");
         } else {
-            out.push('>');
+            out.push(TAG_CLOSING);
             if let Some(text) = text {
                 escaped_text(text, out);
             }
@@ -122,7 +136,7 @@ impl Element {
             }
             out.push_str("</");
             out.push_str(&self.tag);
-            out.push('>');
+            out.push(TAG_CLOSING);
         }
         if let Some(tail) = self.tail.as_deref() {
             escaped_text(tail, out);
@@ -133,9 +147,9 @@ impl Element {
 fn escaped_text(text: &str, out: &mut String) {
     for character in text.chars() {
         match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
+            ENTITY_START => out.push_str("&amp;"),
+            TAG_OPENING => out.push_str("&lt;"),
+            TAG_CLOSING => out.push_str("&gt;"),
             other => out.push(other),
         }
     }
@@ -144,13 +158,13 @@ fn escaped_text(text: &str, out: &mut String) {
 fn escaped_attribute(text: &str, out: &mut String) {
     for character in text.chars() {
         match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\r' => out.push_str("&#13;"),
-            '\n' => out.push_str("&#10;"),
-            '\t' => out.push_str("&#09;"),
+            ENTITY_START => out.push_str("&amp;"),
+            TAG_OPENING => out.push_str("&lt;"),
+            TAG_CLOSING => out.push_str("&gt;"),
+            characters::QUOTE => out.push_str("&quot;"),
+            characters::CARRIAGE_RETURN => out.push_str("&#13;"),
+            characters::NEWLINE => out.push_str("&#10;"),
+            characters::TAB => out.push_str("&#09;"),
             other => out.push(other),
         }
     }
@@ -160,19 +174,19 @@ fn escaped_attribute(text: &str, out: &mut String) {
 fn unescaped(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
-    while let Some(start) = rest.find('&') {
+    while let Some(start) = rest.find(ENTITY_START) {
         out.push_str(&rest[..start]);
-        let Some(length) = rest[start..].find(';') else {
+        let Some(length) = rest[start..].find(ENTITY_END) else {
             out.push_str(&rest[start..]);
             return out;
         };
         let entity = &rest[start + 1..start + length];
         let character = match entity {
-            words::AMP => Some('&'),
-            words::LT => Some('<'),
-            words::GT => Some('>'),
-            words::QUOT => Some('"'),
-            words::APOS => Some('\''),
+            words::AMP => Some(ENTITY_START),
+            words::LT => Some(TAG_OPENING),
+            words::GT => Some(TAG_CLOSING),
+            words::QUOT => Some(characters::QUOTE),
+            words::APOS => Some(characters::APOSTROPHE),
             number if number.starts_with(HEX_REFERENCE) => {
                 u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX)
                     .ok()
@@ -235,7 +249,7 @@ impl Reader {
                     .find(COMMENT_END)
                     .map(|end| end + COMMENT_END.len())
             } else if self.rest().starts_with(DECLARATION_START) {
-                self.rest().find('>').map(|end| end + 1)
+                self.rest().find(TAG_CLOSING).map(|end| end + 1)
             } else {
                 return;
             };
@@ -254,14 +268,14 @@ impl Reader {
     }
 
     fn element(&mut self) -> Result<Element, NotXml> {
-        if !self.rest().starts_with('<') {
+        if !self.rest().starts_with(TAG_OPENING) {
             return Err(NotXml(format!("expected an element at {}", self.place)));
         }
         self.place += 1;
         let name_end = self
             .rest()
             .find(|character: char| {
-                character.is_whitespace() || character == '>' || character == '/'
+                character.is_whitespace() || character == TAG_CLOSING || character == SELF_CLOSING
             })
             .unwrap_or(0);
         let mut element = Element::new(&self.rest()[..name_end], &[]);
@@ -274,11 +288,11 @@ impl Reader {
                 element.tail = Some(self.text_until_tag());
                 return Ok(element);
             }
-            if self.rest().starts_with('>') {
+            if self.rest().starts_with(TAG_CLOSING) {
                 self.place += 1;
                 break;
             }
-            let name = self.until('=').trim().to_string();
+            let name = self.until(ATTRIBUTE_EQUALS).trim().to_string();
             self.place += 1;
             let quote = self
                 .rest()
@@ -291,8 +305,11 @@ impl Reader {
             let normalized: String = value
                 .chars()
                 .map(|character| {
-                    if matches!(character, '\n' | '\t' | '\r') {
-                        ' '
+                    if matches!(
+                        character,
+                        characters::NEWLINE | characters::TAB | characters::CARRIAGE_RETURN
+                    ) {
+                        characters::SPACE
                     } else {
                         character
                     }
@@ -303,7 +320,7 @@ impl Reader {
         element.text = Some(self.text_until_tag());
         loop {
             if self.rest().starts_with("</") {
-                self.until('>');
+                self.until(TAG_CLOSING);
                 self.place += 1;
                 element.tail = Some(self.text_until_tag());
                 return Ok(element);
@@ -331,7 +348,7 @@ impl Reader {
 
     /// The text before the next tag, or None where there is none, as ElementTree keeps no empty text.
     fn text_until_tag(&mut self) -> String {
-        unescaped(&self.until('<'))
+        unescaped(&self.until(TAG_OPENING))
     }
 }
 

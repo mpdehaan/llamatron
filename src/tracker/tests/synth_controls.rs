@@ -16,6 +16,11 @@ use llamatron_tracker::generated::sounds::{
 use llamatron_tracker::instrument_sound::Sound;
 use support::{built_in, list, settings};
 
+/// The knobs a drum machine's voice has.
+const DRUM_KNOBS: usize = 5;
+/// How many notes the test plays.
+const NOTES_PLAYED: usize = 8;
+
 mod support;
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
@@ -738,7 +743,7 @@ fn every_drum_knob_changes_the_hit() {
     for machine in file_format::DRUM_MACHINES {
         for (place, knob) in knob_names.iter().enumerate() {
             let hit_at = |value: f64| {
-                let mut knobs = [middle; 5];
+                let mut knobs = [middle; DRUM_KNOBS];
                 knobs[place] = value;
                 llamatron_backend::drums::render_hit(machine, &knobs, note, VELOCITY, RATE)
             };
@@ -860,7 +865,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
 /// differ.
 #[test]
 fn oscillators_in_tune_mix_rather_than_lock() {
-    let notes = [PITCH; 8];
+    let notes = [PITCH; NOTES_PLAYED];
     let (eight_foot, quiet_mix) = (spec::RANGE_EIGHT, 10);
     let energy = |waves: &[(&str, Data)]| {
         let mut oscillators = vec![

@@ -27,6 +27,7 @@ use llamatron_model::schema::generated::limits::{MAX_GATE, MAX_PROBABILITY, MIN_
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::values::generated::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
 use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named};
 
@@ -904,8 +905,13 @@ impl<'a> PatternPlayer<'a> {
             let kind_name = kind
                 .map(str::to_string)
                 .unwrap_or_else(|| named.get_kind().python_str());
-            let kind = ScaleType::named(&kind_name.trim().to_uppercase().replace(' ', "_"))
-                .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind_name}")))?;
+            let kind = ScaleType::named(
+                &kind_name
+                    .trim()
+                    .to_uppercase()
+                    .replace(characters::SPACE, "_"),
+            )
+            .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind_name}")))?;
             return Ok(Ok(Scale::new(root, kind)));
         }
         let scale = match named.scale_at(octave) {
@@ -915,8 +921,9 @@ impl<'a> PatternPlayer<'a> {
         let Some(kind) = kind else {
             return Ok(Ok(scale));
         };
-        let borrowed = ScaleType::named(&kind.trim().to_uppercase().replace(' ', "_"))
-            .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind}")))?;
+        let borrowed =
+            ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
+                .ok_or_else(|| RenderError::Refused(format!("no scale type called {kind}")))?;
         Ok(Ok(Scale::new(*scale.get_root(), borrowed)))
     }
 

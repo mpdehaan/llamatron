@@ -17,6 +17,7 @@ use crossterm::terminal::{
     LeaveAlternateScreen,
 };
 use crossterm::{cursor, queue};
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, keys, words};
 use llamatron_strings::{messages, named};
 
@@ -372,7 +373,7 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
 
 /// A color as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
 fn color_of(name: &str) -> Option<Color> {
-    if let Some(hex) = name.strip_prefix('#') {
+    if let Some(hex) = name.strip_prefix(characters::HEX_COLOR_MARK) {
         let part = |at: usize| u8::from_str_radix(hex.get(at..at + HEX_DIGITS)?, HEX_RADIX).ok();
         let [red, green, blue] = HEX_PLACES;
         return Some(Color::Rgb {
@@ -383,10 +384,10 @@ fn color_of(name: &str) -> Option<Color> {
     }
     if let Some(parts) = name
         .strip_prefix("rgb(")
-        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
     {
         let numbers: Vec<u8> = parts
-            .split(',')
+            .split(characters::LIST_SEPARATOR)
             .filter_map(|part| part.trim().parse().ok())
             .collect();
         if let [r, g, b] = numbers[..] {
@@ -397,7 +398,7 @@ fn color_of(name: &str) -> Option<Color> {
     // A numbered color of the terminal's own palette, as Rich writes a dialog's colors.
     if let Some(number) = name
         .strip_prefix("color(")
-        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
     {
         return number.trim().parse().ok().map(Color::AnsiValue);
     }
@@ -432,7 +433,7 @@ fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
         KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => {
             format!("ctrl+{}", character.to_ascii_lowercase())
         }
-        KeyCode::Char(' ') => keys::SPACE.to_string(),
+        KeyCode::Char(characters::SPACE) => keys::SPACE.to_string(),
         KeyCode::Char(character) if takes_text => character.to_string(),
         KeyCode::Char(character) => character.to_lowercase().to_string(),
         KeyCode::Enter => keys::ENTER.to_string(),

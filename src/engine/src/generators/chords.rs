@@ -21,6 +21,7 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -176,7 +177,13 @@ impl<'a> ChordsSettings<'a> {
             .into_iter()
             .map(|value| {
                 value.and_then(|kind| {
-                    ScaleType::named(&kind.python_str().trim().to_uppercase().replace(' ', "_"))
+                    ScaleType::named(
+                        &kind
+                            .python_str()
+                            .trim()
+                            .to_uppercase()
+                            .replace(characters::SPACE, "_"),
+                    )
                 })
             })
             .collect();

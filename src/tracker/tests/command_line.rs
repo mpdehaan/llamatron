@@ -9,6 +9,9 @@ use std::process::Command;
 
 use llamatron_names::{file_format, midi, scenario};
 
+/// The brace that opens a template's first field.
+const FIELD_OPENING: char = '{';
+
 /// A set of one song, the learning demo of scales, from the top folder.
 fn scale_set() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/learning/04_scale.yml")
@@ -189,7 +192,7 @@ fn a_set_with_a_value_out_of_range_exports_only_with_force() {
     assert!(!refused.status.success());
     let said = String::from_utf8_lossy(&refused.stderr);
     let would = llamatron_strings::cli::MSG_CLI_WOULD_CHANGE
-        .split('{')
+        .split(FIELD_OPENING)
         .next()
         .expect("the line's start");
     assert!(said.contains(would) && said.contains("--force"), "{said}");

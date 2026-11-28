@@ -11,6 +11,7 @@
 //! qualities, so that the next ENTER takes the chord.
 
 use llamatron_model::schema::generated::file_format::TENSIONS;
+use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -117,7 +118,7 @@ fn row_of_kind(kind: Option<&str>) -> usize {
 
 /// A scale type's name in words, such as Harmonic Minor.
 fn kind_words(kind: &str) -> String {
-    crate::chord_text::python_title(&kind.replace('_', " "))
+    crate::chord_text::python_title(&kind.replace(characters::WORD_JOINER, " "))
 }
 
 /// Lines made up to a height with blank ones.

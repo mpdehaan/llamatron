@@ -19,6 +19,7 @@ use llamatron_model::schema::generated::file_format::{PatternSetting, Row, Secti
 use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::generated::note::ROOT_NAMES;
 use llamatron_model::values::note::Note;
+use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 #[cfg(test)]
@@ -288,7 +289,7 @@ impl<'a> Roll<'a> {
         let flats = self
             .scale
             .as_ref()
-            .is_some_and(|scale| scale_root(self.setlist, scale).ends_with('b'));
+            .is_some_and(|scale| scale_root(self.setlist, scale).ends_with(characters::FLAT_MARK));
         if within - self.scale_steps[below] == 1 && !(flats && above - within == 1) {
             return (below as i64 + MIN_DEGREE, octave, Some("#"));
         }
@@ -650,7 +651,9 @@ impl PatternEditor {
                         (fill::ROOT, root.as_str().into()),
                         (
                             fill::KIND,
-                            title_case(&kind.replace('_', " ")).as_str().into(),
+                            title_case(&kind.replace(characters::WORD_JOINER, " "))
+                                .as_str()
+                                .into(),
                         ),
                     ],
                 );
@@ -664,7 +667,10 @@ impl PatternEditor {
                     marks::MSG_SCALE_NOTES_TEXT,
                     &[
                         (fill::ROOT, root.as_str().into()),
-                        (fill::KIND, kind.replace('_', " ").as_str().into()),
+                        (
+                            fill::KIND,
+                            kind.replace(characters::WORD_JOINER, " ").as_str().into(),
+                        ),
                     ],
                 );
                 let shown = patterns::shown_scale_name(scale);
@@ -723,7 +729,7 @@ impl PatternEditor {
         let direction = pattern
             .get_direction()
             .unwrap_or_else(|| file_format::Direction::FORWARD.to_string())
-            .replace('_', " ");
+            .replace(characters::WORD_JOINER, " ");
         let first_cells = vec![
             named(
                 marks::MSG_STEPS_HEADER,
@@ -1375,7 +1381,7 @@ fn data_text(value: &Data) -> String {
 }
 
 fn title_case(text: &str) -> String {
-    text.split(' ')
+    text.split(characters::SPACE)
         .map(|word| {
             let mut characters = word.chars();
             characters.next().map_or(String::new(), |first| {

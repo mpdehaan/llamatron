@@ -14,9 +14,13 @@ use llamatron_engine::realizer::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_names::characters;
 use llamatron_names::words;
 
 use crate::xml::{parse, Element};
+
+/// The point between a Live automation tag's name and its number.
+const TAG_SEPARATOR: char = '.';
 
 /// The template that comes with the program.
 pub const DEFAULT_TEMPLATE: &[u8] = include_bytes!("../templates/live12.als");
@@ -47,19 +51,27 @@ fn general_17(value: f64) -> String {
         };
     }
     let scientific = format!("{value:.16e}");
-    let (digits, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let (digits, exponent) = scientific
+        .split_once(characters::EXPONENT_MARK)
+        .unwrap_or((&scientific, "0"));
     let exponent: i32 = exponent.parse().unwrap_or(0);
     if !(SMALLEST_PLAIN_EXPONENT..SIGNIFICANT_DIGITS).contains(&exponent) {
-        let digits = digits.trim_end_matches('0').trim_end_matches('.');
-        let sign = if exponent < 0 { '-' } else { '+' };
+        let digits = digits
+            .trim_end_matches(characters::TRAILING_ZERO)
+            .trim_end_matches(characters::DECIMAL_POINT);
+        let sign = if exponent < 0 {
+            characters::MINUS_SIGN
+        } else {
+            characters::PLUS_SIGN
+        };
         return format!("{digits}e{sign}{:02}", exponent.abs());
     }
     let places = (SIGNIFICANT_DIGITS - 1 - exponent).max(0) as usize;
     let fixed = format!("{value:.places$}");
-    if fixed.contains('.') {
+    if fixed.contains(characters::DECIMAL_POINT) {
         fixed
-            .trim_end_matches('0')
-            .trim_end_matches('.')
+            .trim_end_matches(characters::TRAILING_ZERO)
+            .trim_end_matches(characters::DECIMAL_POINT)
             .to_string()
     } else {
         fixed
@@ -327,7 +339,8 @@ fn controllers_of(track: &Element) -> Vec<(i64, String)> {
                 .iter()
                 .filter_map(|item| {
                     Some((
-                        item.tag.split('.').nth(1)?.parse::<i64>().ok()? - FIRST_CC_TARGET,
+                        item.tag.split(TAG_SEPARATOR).nth(1)?.parse::<i64>().ok()?
+                            - FIRST_CC_TARGET,
                         item.get("Id")?.to_string(),
                     ))
                 })

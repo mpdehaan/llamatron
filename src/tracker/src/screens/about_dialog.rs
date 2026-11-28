@@ -5,6 +5,7 @@
 //! the version and when it was built, the links, a quote chosen as it opens, and the license.
 
 use llamatron_math::python_random::PythonRandom;
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::named;
 use llamatron_strings::texts::about;
@@ -114,7 +115,7 @@ impl AboutDialog {
         }
         words.push(about::MSG_ABOUT_LICENSE.to_string());
         let year = crate::version::BUILD_DATE
-            .split('-')
+            .split(characters::DATE_SEPARATOR)
             .next()
             .unwrap_or_default();
         words.push(named(

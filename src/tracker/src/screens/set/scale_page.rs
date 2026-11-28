@@ -8,6 +8,7 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, messages, named};
 
@@ -37,7 +38,7 @@ pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
 pub fn scale_label(kind: &str) -> String {
     let short = named_in(labels::MSG_SHORT_SCALE_NAMES, kind);
     if short == kind {
-        kind.replace('_', " ")
+        kind.replace(characters::WORD_JOINER, " ")
     } else {
         short
     }
@@ -169,9 +170,13 @@ impl Form for ScalePage {
             Field::custom(ROOT, labels::MSG_ROOT_LABEL, &root)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE),
-            Field::custom(KIND, labels::MSG_KIND_LABEL, &kind.replace('_', " "))
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE),
+            Field::custom(
+                KIND,
+                labels::MSG_KIND_LABEL,
+                &kind.replace(characters::WORD_JOINER, " "),
+            )
+            .with_adjust()
+            .with_enter(legends::What::CHOOSE),
         ];
         fields
             .into_iter()

@@ -19,6 +19,7 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::schema::generated::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::generated::settings::Plain;
+use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill, words};
@@ -362,7 +363,7 @@ impl<'a> Rows<'a> {
                             &root,
                             &scale_kind(self.setlist, scale),
                         )
-                        .split(' ')
+                        .split(characters::SPACE)
                         .map(str::to_string)
                         .collect()
                     }
@@ -1089,8 +1090,8 @@ fn scale_kind(setlist: &Setlist, name: &str) -> String {
 }
 
 fn title_words(text: &str) -> String {
-    text.replace('_', " ")
-        .split(' ')
+    text.replace(characters::WORD_JOINER, " ")
+        .split(characters::SPACE)
         .map(|word| {
             let mut characters = word.chars();
             characters.next().map_or(String::new(), |first| {

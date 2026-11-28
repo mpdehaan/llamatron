@@ -4,9 +4,10 @@
 //! The check of named values' reader of Rust (.claude/rules/STYLE.md, "Every value with a meaning is named"): each file
 //! named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line,
 //! as `path:line: literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by
-//! underscores, such as `osc2_pitch`), are typed in place unless they stand where a value is given its name: a number
-//! inside a constant or a static, as the whole value of a `let` (a plain value, or a tuple or list of them), or in an
-//! attribute. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
+//! underscores, such as `osc2_pitch`), and a single character, are typed in place unless they stand where a value is
+//! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
+//! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
+//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
 //! A macro's tokens are read as the expressions they hold, its format text passed over, since a format is shown text.
 //!
 //! Run with no arguments, it reads the lines of `src/` the working tree adds to the last commit, and every line of a
@@ -18,11 +19,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, ExitCode};
 
 use llamatron_checks::every_file;
+use llamatron_names::characters;
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprLit, Lit, Local, Macro, Token};
+
+/// The comma between a hunk's first line and its count of lines, such as +12,3.
+const HUNK_COUNT_SEPARATOR: char = ',';
 
 /// The numbers that need no name, in their plain sense.
 const PLAIN_NUMBERS: [&str; 4] = ["0", "1", "0.0", "1.0"];
@@ -158,6 +163,8 @@ fn reported(literal: &Lit) -> Option<String> {
             let value = String::from_utf8_lossy(&bytes.value()).to_string();
             is_name(&value).then(|| format!("b\"{value}\""))
         }
+        // A single character has a meaning, such as a separator or a mark drawn, and is named as a number is.
+        Lit::Char(character) => Some(format!("{:?}", character.value())),
         _ => None,
     }
 }
@@ -203,6 +210,27 @@ impl Finder {
         self.defining = true;
         self.visit_expr(value);
         self.defining = was_defining;
+    }
+
+    /// Read the lengths of the repeated values inside a plain value, each a number with a meaning of its own.
+    fn read_repeat_lengths(&mut self, value: &Expr) {
+        match value {
+            Expr::Repeat(repeat) => {
+                self.visit_expr(&repeat.len);
+                self.read_repeat_lengths(&repeat.expr);
+            }
+            Expr::Tuple(tuple) => tuple
+                .elems
+                .iter()
+                .for_each(|item| self.read_repeat_lengths(item)),
+            Expr::Array(array) => array
+                .elems
+                .iter()
+                .for_each(|item| self.read_repeat_lengths(item)),
+            Expr::Reference(reference) => self.read_repeat_lengths(&reference.expr),
+            Expr::Paren(inner) => self.read_repeat_lengths(&inner.expr),
+            _ => {}
+        }
     }
 
     /// Read a macro's tokens as the expressions they hold, passing over its format text; a macro whose tokens are no
@@ -290,8 +318,10 @@ impl<'tree> Visit<'tree> for Finder {
     fn visit_local(&mut self, local: &'tree Local) {
         if let Some(init) = &local.init {
             if is_plain(&init.expr) && init.diverge.is_none() {
-                // The value is named, but a type the name is given, such as a list's length, is still read.
+                // The value is named, but a type the name is given, such as a list's length, is still read, and so is
+                // the length of a repeated value, such as the 3 of `[0; 3]`, which the name does not name.
                 self.visit_pat(&local.pat);
+                self.read_repeat_lengths(&init.expr);
                 return;
             }
         }
@@ -349,10 +379,10 @@ fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
             path = None;
         } else if line.starts_with(HUNK) {
             let start = line
-                .split(' ')
+                .split(characters::SPACE)
                 .find_map(|part| part.strip_prefix(HUNK_START));
             number = start
-                .and_then(|start| start.split(',').next())
+                .and_then(|start| start.split(HUNK_COUNT_SEPARATOR).next())
                 .and_then(|first| first.parse().ok())
                 .unwrap_or(0);
         } else if line.starts_with(ADDED_LINE) {

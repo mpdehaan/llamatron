@@ -4,6 +4,7 @@
 //! A line of the screen as the Rich library's Text holds one: its characters, a style under all of it, and spans of other
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
+use llamatron_names::characters;
 use unicode_width::UnicodeWidthChar;
 
 use crate::style::Style;
@@ -127,7 +128,7 @@ impl Text {
             keep += 1;
         }
         self.characters.truncate(keep);
-        self.characters.push('…');
+        self.characters.push(characters::ELLIPSIS);
         let end = self.characters.len();
         for span in &mut self.spans {
             span.0 = span.0.min(end);

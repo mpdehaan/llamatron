@@ -5,6 +5,7 @@
 //! internal_tools/yaml_scalar_cases.py from PyYAML itself.
 
 use llamatron_model::file::data::{resolved, Data};
+use llamatron_names::characters;
 use llamatron_names::scenario;
 
 const CASES: &str = include_str!("data/yaml_scalar_cases.txt");
@@ -35,7 +36,7 @@ fn kind_and_repr(data: &Data) -> (String, String) {
 fn every_plain_scalar_reads_as_pyyaml_reads_it() {
     let mut wrong = Vec::new();
     for line in CASES.lines() {
-        let fields: Vec<&str> = line.split('\t').collect();
+        let fields: Vec<&str> = line.split(characters::TAB).collect();
         let [text, kind, repr] = fields[..] else {
             panic!("a case of the wrong shape: {line:?}")
         };

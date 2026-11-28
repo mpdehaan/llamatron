@@ -4,7 +4,6 @@
 //! The set file's names: its sections, each object's settings, and the values a setting takes, each a constant every
 //! crate reads from here.
 
-
 pub struct Section;
 
 impl Section {
@@ -66,7 +65,21 @@ impl LiveResponsiveness {
 }
 
 pub static LIVE_RESPONSIVENESSES: &[&str] = &["next_bar", "clip_restart", "asap"];
-pub static VISUALIZER_NAMES: &[&str] = &["lava_lamp", "piano_roll", "spectrum", "llamas", "hypercube", "pipes", "plasma", "maze", "mystify", "laser_llama", "mandelbrot", "digital_rain", "cycle"];
+pub static VISUALIZER_NAMES: &[&str] = &[
+    "lava_lamp",
+    "piano_roll",
+    "spectrum",
+    "llamas",
+    "hypercube",
+    "pipes",
+    "plasma",
+    "maze",
+    "mystify",
+    "laser_llama",
+    "mandelbrot",
+    "digital_rain",
+    "cycle",
+];
 pub struct ScaleSetting;
 
 impl ScaleSetting {
@@ -270,9 +283,31 @@ impl VelocitySetting {
     pub const OUT_OVER: &'static str = "velocity_out_over";
 }
 
-pub static VELOCITY_RAMP_SETTINGS: &[(&[&str], &str)] = &[(&["in", "start"], "velocity_in_start"), (&["in", "end"], "velocity_in_end"), (&["in", "over"], "velocity_in_over"), (&["out", "start"], "velocity_out_start"), (&["out", "end"], "velocity_out_end"), (&["out", "over"], "velocity_out_over")];
-pub static VELOCITY_SETTINGS: &[&str] = &["velocity", "velocity_in_start", "velocity_in_end", "velocity_in_over", "velocity_out_start", "velocity_out_end", "velocity_out_over"];
-pub static TEMPO_RAMP_SETTINGS: &[(&[&str], &str)] = &[(&["in", "start"], "tempo_in_start"), (&["in", "end"], "tempo_in_end"), (&["in", "over"], "tempo_in_over"), (&["out", "start"], "tempo_out_start"), (&["out", "end"], "tempo_out_end"), (&["out", "over"], "tempo_out_over")];
+pub static VELOCITY_RAMP_SETTINGS: &[(&[&str], &str)] = &[
+    (&["in", "start"], "velocity_in_start"),
+    (&["in", "end"], "velocity_in_end"),
+    (&["in", "over"], "velocity_in_over"),
+    (&["out", "start"], "velocity_out_start"),
+    (&["out", "end"], "velocity_out_end"),
+    (&["out", "over"], "velocity_out_over"),
+];
+pub static VELOCITY_SETTINGS: &[&str] = &[
+    "velocity",
+    "velocity_in_start",
+    "velocity_in_end",
+    "velocity_in_over",
+    "velocity_out_start",
+    "velocity_out_end",
+    "velocity_out_over",
+];
+pub static TEMPO_RAMP_SETTINGS: &[(&[&str], &str)] = &[
+    (&["in", "start"], "tempo_in_start"),
+    (&["in", "end"], "tempo_in_end"),
+    (&["in", "over"], "tempo_in_over"),
+    (&["out", "start"], "tempo_out_start"),
+    (&["out", "end"], "tempo_out_end"),
+    (&["out", "over"], "tempo_out_over"),
+];
 pub struct DrawName;
 
 impl DrawName {
@@ -344,7 +379,9 @@ pub static COMPARING_OPERATORS: &[&str] = &["<", "<=", "=", ">=", ">", "!="];
 pub static PARITY_OPERATORS: &[&str] = &["odd", "even"];
 pub static ARITHMETIC_OPERATORS: &[&str] = &["+", "-", "%", "*", "/"];
 pub static DIVIDING_OPERATORS: &[&str] = &["%", "/"];
-pub static OPERATORS: &[&str] = &["<", "<=", "=", ">=", ">", "odd", "even", "!=", "+", "-", "%", "*", "/"];
+pub static OPERATORS: &[&str] = &[
+    "<", "<=", "=", ">=", ">", "odd", "even", "!=", "+", "-", "%", "*", "/",
+];
 pub static RESULT_COMPARISONS: &[&str] = &["<=", "<", "=", ">", ">=", "!="];
 pub struct ChainSetting;
 
@@ -377,13 +414,26 @@ impl PatternOrder {
     pub const FIRST_THEN_RANDOM: &'static str = "first_then_random";
 }
 
-pub static PATTERN_ORDERS: &[&str] = &["forward", "reverse_a", "reverse_b", "alternate", "pendulum", "random", "first_then_random"];
+pub static PATTERN_ORDERS: &[&str] = &[
+    "forward",
+    "reverse_a",
+    "reverse_b",
+    "alternate",
+    "pendulum",
+    "random",
+    "first_then_random",
+];
 pub static STEP_SIZE_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1"];
 pub const ONE_BAR_WRITTEN: &str = "1 bar";
 pub const BARS_WRITTEN: &str = "{count} bars";
-pub static TIME_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/24", "3/32", "1/8", "1/12", "3/16", "1/4", "1/6", "1/2", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars"];
-pub static TIME_SIGNATURE_CHOICES: &[&str] = &["2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "9/8", "12/8"];
-pub static GATE_LENGTH_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1", "2", "4"];
+pub static TIME_CHOICES: &[&str] = &[
+    "1/64", "1/32", "1/16", "1/24", "3/32", "1/8", "1/12", "3/16", "1/4", "1/6", "1/2", "1 bar",
+    "2 bars", "4 bars", "8 bars", "16 bars",
+];
+pub static TIME_SIGNATURE_CHOICES: &[&str] =
+    &["2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "9/8", "12/8"];
+pub static GATE_LENGTH_CHOICES: &[&str] =
+    &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1", "2", "4"];
 pub struct GateModifier;
 
 impl GateModifier {
@@ -801,7 +851,10 @@ impl DrumMachine {
 pub static INSTRUMENT_KINDS: &[&str] = &["off", "midi", "built_in"];
 pub static INSTRUMENT_ROLES: &[&str] = &["normal", "percussion"];
 pub static SOUND_ENGINES: &[&str] = &["basic", "drum", "asheville", "sid", "pocket", "oh3"];
-pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
+pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
+    ("normal", &["basic", "asheville", "sid", "pocket", "oh3"]),
+    ("percussion", &["drum"]),
+];
 pub static ACID_WAVES: &[&str] = &["saw", "square"];
 pub static WAVEFORMS: &[&str] = &["square", "saw", "sine", "triangle", "pulse"];
 pub static OSCILLATOR_WAVEFORMS: &[&str] = &["off", "square", "saw", "sine", "triangle", "pulse"];
@@ -812,15 +865,40 @@ pub static DUTIES: &[&str] = &["eighth", "quarter", "half", "three_quarters"];
 pub static CHIP_DIRECTIONS: &[&str] = &["down", "up"];
 pub static WAVE_SHAPES: &[&str] = &["triangle", "saw", "square", "sine", "organ"];
 pub static NOISES: &[&str] = &["long", "short"];
-pub static LFO_SHAPES: &[&str] = &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
+pub static LFO_SHAPES: &[&str] = &[
+    "sine",
+    "triangle",
+    "saw_up",
+    "saw_down",
+    "square",
+    "sample_and_hold",
+    "smooth_random",
+];
 /// When a modulator's cycle starts again.
 pub static LFO_TYPES: &[&str] = &["lfo", "snail"];
 pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
 pub static EFFECTS: &[&str] = &["none", "bax", "bitcrush", "drive", "multitap"];
-pub static FILTER_TYPES: &[&str] = &["none", "ladder", "multimode", "sallen_key", "diode", "ota", "low_pass_gate"];
+pub static FILTER_TYPES: &[&str] = &[
+    "none",
+    "ladder",
+    "multimode",
+    "sallen_key",
+    "diode",
+    "ota",
+    "low_pass_gate",
+];
 pub static AMP_TYPES: &[&str] = &["clean", "transistor", "ota_vca", "low_pass_gate_amp"];
 pub static OSCILLATOR_TYPES: &[&str] = &["basic", "asheville", "sid", "pocket", "acid", "drum"];
-pub static ENVELOPE_TYPES: &[&str] = &["none", "adsr", "ar", "asr", "sid_adsr", "vactrol", "acid_gate", "chip_steps"];
+pub static ENVELOPE_TYPES: &[&str] = &[
+    "none",
+    "adsr",
+    "ar",
+    "asr",
+    "sid_adsr",
+    "vactrol",
+    "acid_gate",
+    "chip_steps",
+];
 pub static PARTS: &[&str] = &["oscillators", "env1", "env2", "env3", "filter"];
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
 pub static VACTROL_TRIGGERS: &[&str] = &["trigger", "gate"];
@@ -828,16 +906,158 @@ pub static FILTER_SHARINGS: &[&str] = &["per_note", "shared"];
 pub static GATE_MODES: &[&str] = &["vca", "lowpass", "both"];
 pub static GATE_INPUTS: &[&str] = &["oscillator", "ping", "both"];
 pub static LADDER_SLOPES: &[i64] = &[6, 12, 18, 24];
-pub static MATRIX_SOURCES: &[&str] = &["none", "env1", "env2", "env3", "lfo1", "lfo2", "lfo3", "lfo4", "lfo1_slow_x", "lfo1_slow_y", "lfo1_slow_z", "lfo1_slower_x", "lfo1_slower_y", "lfo1_slower_z", "lfo1_slowest_x", "lfo1_slowest_y", "lfo1_slowest_z", "lfo2_slow_x", "lfo2_slow_y", "lfo2_slow_z", "lfo2_slower_x", "lfo2_slower_y", "lfo2_slower_z", "lfo2_slowest_x", "lfo2_slowest_y", "lfo2_slowest_z", "lfo3_slow_x", "lfo3_slow_y", "lfo3_slow_z", "lfo3_slower_x", "lfo3_slower_y", "lfo3_slower_z", "lfo3_slowest_x", "lfo3_slowest_y", "lfo3_slowest_z", "lfo4_slow_x", "lfo4_slow_y", "lfo4_slow_z", "lfo4_slower_x", "lfo4_slower_y", "lfo4_slower_z", "lfo4_slowest_x", "lfo4_slowest_y", "lfo4_slowest_z", "velocity", "random", "osc", "osc1", "osc2", "osc3"];
+pub static MATRIX_SOURCES: &[&str] = &[
+    "none",
+    "env1",
+    "env2",
+    "env3",
+    "lfo1",
+    "lfo2",
+    "lfo3",
+    "lfo4",
+    "lfo1_slow_x",
+    "lfo1_slow_y",
+    "lfo1_slow_z",
+    "lfo1_slower_x",
+    "lfo1_slower_y",
+    "lfo1_slower_z",
+    "lfo1_slowest_x",
+    "lfo1_slowest_y",
+    "lfo1_slowest_z",
+    "lfo2_slow_x",
+    "lfo2_slow_y",
+    "lfo2_slow_z",
+    "lfo2_slower_x",
+    "lfo2_slower_y",
+    "lfo2_slower_z",
+    "lfo2_slowest_x",
+    "lfo2_slowest_y",
+    "lfo2_slowest_z",
+    "lfo3_slow_x",
+    "lfo3_slow_y",
+    "lfo3_slow_z",
+    "lfo3_slower_x",
+    "lfo3_slower_y",
+    "lfo3_slower_z",
+    "lfo3_slowest_x",
+    "lfo3_slowest_y",
+    "lfo3_slowest_z",
+    "lfo4_slow_x",
+    "lfo4_slow_y",
+    "lfo4_slow_z",
+    "lfo4_slower_x",
+    "lfo4_slower_y",
+    "lfo4_slower_z",
+    "lfo4_slowest_x",
+    "lfo4_slowest_y",
+    "lfo4_slowest_z",
+    "velocity",
+    "random",
+    "osc",
+    "osc1",
+    "osc2",
+    "osc3",
+];
 /// How a Mod Matrix route reads its source: from minus its amount to plus it, or from nothing to its amount.
 pub static MATRIX_POLARITIES: &[&str] = &["bipolar", "unipolar"];
 /// The sources that swing from -1 to 1 rather than rising from 0 to 1.
-pub static BIPOLAR_SOURCES: &[&str] = &["lfo1", "lfo2", "lfo3", "lfo4", "lfo1_slow_x", "lfo1_slow_y", "lfo1_slow_z", "lfo1_slower_x", "lfo1_slower_y", "lfo1_slower_z", "lfo1_slowest_x", "lfo1_slowest_y", "lfo1_slowest_z", "lfo2_slow_x", "lfo2_slow_y", "lfo2_slow_z", "lfo2_slower_x", "lfo2_slower_y", "lfo2_slower_z", "lfo2_slowest_x", "lfo2_slowest_y", "lfo2_slowest_z", "lfo3_slow_x", "lfo3_slow_y", "lfo3_slow_z", "lfo3_slower_x", "lfo3_slower_y", "lfo3_slower_z", "lfo3_slowest_x", "lfo3_slowest_y", "lfo3_slowest_z", "lfo4_slow_x", "lfo4_slow_y", "lfo4_slow_z", "lfo4_slower_x", "lfo4_slower_y", "lfo4_slower_z", "lfo4_slowest_x", "lfo4_slowest_y", "lfo4_slowest_z", "random", "osc", "osc1", "osc2", "osc3"];
-pub static MATRIX_DESTINATIONS: &[&str] = &["none", "pitch", "pulse_width", "detune", "fine", "interval", "osc1_pitch", "osc1_pulse_width", "osc1_detune", "osc1_fine", "osc2_pitch", "osc2_pulse_width", "osc2_detune", "osc2_fine", "osc3_pitch", "osc3_pulse_width", "osc3_detune", "osc3_fine", "cutoff", "resonance", "amp", "lfo1_rate", "lfo2_rate", "lfo3_rate", "lfo4_rate", "lfo1_slow", "lfo1_slower", "lfo2_slow", "lfo2_slower", "lfo3_slow", "lfo3_slower", "lfo4_slow", "lfo4_slower"];
+pub static BIPOLAR_SOURCES: &[&str] = &[
+    "lfo1",
+    "lfo2",
+    "lfo3",
+    "lfo4",
+    "lfo1_slow_x",
+    "lfo1_slow_y",
+    "lfo1_slow_z",
+    "lfo1_slower_x",
+    "lfo1_slower_y",
+    "lfo1_slower_z",
+    "lfo1_slowest_x",
+    "lfo1_slowest_y",
+    "lfo1_slowest_z",
+    "lfo2_slow_x",
+    "lfo2_slow_y",
+    "lfo2_slow_z",
+    "lfo2_slower_x",
+    "lfo2_slower_y",
+    "lfo2_slower_z",
+    "lfo2_slowest_x",
+    "lfo2_slowest_y",
+    "lfo2_slowest_z",
+    "lfo3_slow_x",
+    "lfo3_slow_y",
+    "lfo3_slow_z",
+    "lfo3_slower_x",
+    "lfo3_slower_y",
+    "lfo3_slower_z",
+    "lfo3_slowest_x",
+    "lfo3_slowest_y",
+    "lfo3_slowest_z",
+    "lfo4_slow_x",
+    "lfo4_slow_y",
+    "lfo4_slow_z",
+    "lfo4_slower_x",
+    "lfo4_slower_y",
+    "lfo4_slower_z",
+    "lfo4_slowest_x",
+    "lfo4_slowest_y",
+    "lfo4_slowest_z",
+    "random",
+    "osc",
+    "osc1",
+    "osc2",
+    "osc3",
+];
+pub static MATRIX_DESTINATIONS: &[&str] = &[
+    "none",
+    "pitch",
+    "pulse_width",
+    "detune",
+    "fine",
+    "interval",
+    "osc1_pitch",
+    "osc1_pulse_width",
+    "osc1_detune",
+    "osc1_fine",
+    "osc2_pitch",
+    "osc2_pulse_width",
+    "osc2_detune",
+    "osc2_fine",
+    "osc3_pitch",
+    "osc3_pulse_width",
+    "osc3_detune",
+    "osc3_fine",
+    "cutoff",
+    "resonance",
+    "amp",
+    "lfo1_rate",
+    "lfo2_rate",
+    "lfo3_rate",
+    "lfo4_rate",
+    "lfo1_slow",
+    "lfo1_slower",
+    "lfo2_slow",
+    "lfo2_slower",
+    "lfo3_slow",
+    "lfo3_slower",
+    "lfo4_slow",
+    "lfo4_slower",
+];
 pub static FILTER_MODES: &[&str] = &["low", "band", "high", "notch"];
 pub static SALLEN_KEY_MODES: &[&str] = &["low", "high"];
 pub static CURVES: &[&str] = &["soft", "warm", "hard", "fold", "wrap"];
-pub static DRUM_MACHINES: &[&str] = &["kick", "hard_kick", "synth_kick", "snare", "clap", "rim", "hats", "cowbell", "acoustic_tom", "karplus_drum"];
+pub static DRUM_MACHINES: &[&str] = &[
+    "kick",
+    "hard_kick",
+    "synth_kick",
+    "snare",
+    "clap",
+    "rim",
+    "hats",
+    "cowbell",
+    "acoustic_tom",
+    "karplus_drum",
+];
 pub struct KeyswitchSetting;
 
 impl KeyswitchSetting {
@@ -869,7 +1089,24 @@ impl SectionKind {
     pub const ENDING: &'static str = "ending";
 }
 
-pub static SECTION_KINDS: &[&str] = &["intro", "verse", "pre-chorus", "chorus", "post-chorus", "bridge", "solo", "breakdown", "build", "drop", "groove", "interlude", "theme", "variation", "development", "ending"];
+pub static SECTION_KINDS: &[&str] = &[
+    "intro",
+    "verse",
+    "pre-chorus",
+    "chorus",
+    "post-chorus",
+    "bridge",
+    "solo",
+    "breakdown",
+    "build",
+    "drop",
+    "groove",
+    "interlude",
+    "theme",
+    "variation",
+    "development",
+    "ending",
+];
 pub struct FollowAction;
 
 impl FollowAction {
@@ -902,9 +1139,36 @@ impl FileLayout {
 
 pub static DRAW_NAMES: &[&str] = &["AD", "BD", "CD", "DD", "ED", "FD", "GD", "HD"];
 pub static VALUE_NAMES: &[&str] = &["AD", "BD", "CD", "DD", "ED", "FD", "GD", "HD"];
-pub static DRAW_NOTE_ROWS: &[(&str, &str)] = &[("AD", "ad_note"), ("BD", "bd_note"), ("CD", "cd_note"), ("DD", "dd_note"), ("ED", "ed_note"), ("FD", "fd_note"), ("GD", "gd_note"), ("HD", "hd_note")];
-pub static DRAW_VELOCITY_ROWS: &[(&str, &str)] = &[("AD", "ad_velocity"), ("BD", "bd_velocity"), ("CD", "cd_velocity"), ("DD", "dd_velocity"), ("ED", "ed_velocity"), ("FD", "fd_velocity"), ("GD", "gd_velocity"), ("HD", "hd_velocity")];
-pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[("AD", "ad_reset"), ("BD", "bd_reset"), ("CD", "cd_reset"), ("DD", "dd_reset"), ("ED", "ed_reset"), ("FD", "fd_reset"), ("GD", "gd_reset"), ("HD", "hd_reset")];
+pub static DRAW_NOTE_ROWS: &[(&str, &str)] = &[
+    ("AD", "ad_note"),
+    ("BD", "bd_note"),
+    ("CD", "cd_note"),
+    ("DD", "dd_note"),
+    ("ED", "ed_note"),
+    ("FD", "fd_note"),
+    ("GD", "gd_note"),
+    ("HD", "hd_note"),
+];
+pub static DRAW_VELOCITY_ROWS: &[(&str, &str)] = &[
+    ("AD", "ad_velocity"),
+    ("BD", "bd_velocity"),
+    ("CD", "cd_velocity"),
+    ("DD", "dd_velocity"),
+    ("ED", "ed_velocity"),
+    ("FD", "fd_velocity"),
+    ("GD", "gd_velocity"),
+    ("HD", "hd_velocity"),
+];
+pub static DRAW_RESET_ROWS: &[(&str, &str)] = &[
+    ("AD", "ad_reset"),
+    ("BD", "bd_reset"),
+    ("CD", "cd_reset"),
+    ("DD", "dd_reset"),
+    ("ED", "ed_reset"),
+    ("FD", "fd_reset"),
+    ("GD", "gd_reset"),
+    ("HD", "hd_reset"),
+];
 pub struct StepStatement;
 
 impl StepStatement {
@@ -914,16 +1178,159 @@ impl StepStatement {
 }
 
 pub static STATEMENT_PARTS: &[&str] = &["register", "operator", "value", "comparison", "against"];
-pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[("stop", &["stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5"]), ("restart", &["restart_c1", "restart_c2", "restart_c3", "restart_c4", "restart_c5"]), ("mute", &["mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"])];
-pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[("stop_c1", &["stop", "register"]), ("stop_c2", &["stop", "operator"]), ("stop_c3", &["stop", "value"]), ("stop_c4", &["stop", "comparison"]), ("stop_c5", &["stop", "against"]), ("restart_c1", &["restart", "register"]), ("restart_c2", &["restart", "operator"]), ("restart_c3", &["restart", "value"]), ("restart_c4", &["restart", "comparison"]), ("restart_c5", &["restart", "against"]), ("mute_c1", &["mute", "register"]), ("mute_c2", &["mute", "operator"]), ("mute_c3", &["mute", "value"]), ("mute_c4", &["mute", "comparison"]), ("mute_c5", &["mute", "against"])];
+pub static STATEMENT_ROWS: &[(&str, &[&str])] = &[
+    (
+        "stop",
+        &["stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5"],
+    ),
+    (
+        "restart",
+        &[
+            "restart_c1",
+            "restart_c2",
+            "restart_c3",
+            "restart_c4",
+            "restart_c5",
+        ],
+    ),
+    (
+        "mute",
+        &["mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"],
+    ),
+];
+pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[
+    ("stop_c1", &["stop", "register"]),
+    ("stop_c2", &["stop", "operator"]),
+    ("stop_c3", &["stop", "value"]),
+    ("stop_c4", &["stop", "comparison"]),
+    ("stop_c5", &["stop", "against"]),
+    ("restart_c1", &["restart", "register"]),
+    ("restart_c2", &["restart", "operator"]),
+    ("restart_c3", &["restart", "value"]),
+    ("restart_c4", &["restart", "comparison"]),
+    ("restart_c5", &["restart", "against"]),
+    ("mute_c1", &["mute", "register"]),
+    ("mute_c2", &["mute", "operator"]),
+    ("mute_c3", &["mute", "value"]),
+    ("mute_c4", &["mute", "comparison"]),
+    ("mute_c5", &["mute", "against"]),
+];
 pub static STATEMENTS_CUTTING_A_PASS: &[&str] = &["stop", "restart"];
-pub static CHORD_ROWS: &[&str] = &["chord", "tension", "chord_scale", "inversion", "double", "omit", "bass", "bass_octave"];
-pub static PITCH_ROWS: &[&str] = &["degree", "octave", "accidental", "chord", "tension", "chord_scale", "inversion", "double", "omit", "bass", "bass_octave"];
-pub static PATTERN_ROWS: &[&str] = &["degree", "gate", "dot", "accidental", "octave", "chord", "inversion", "double", "omit", "bass", "bass_octave", "tension", "chord_scale", "velocity", "accent", "probability", "glide", "tie", "ratchet", "ratchet_offset", "grab", "keyswitch", "cc1", "cc2", "cc3", "cc4", "slide", "ad_note", "bd_note", "cd_note", "dd_note", "ed_note", "fd_note", "gd_note", "hd_note", "ad_velocity", "bd_velocity", "cd_velocity", "dd_velocity", "ed_velocity", "fd_velocity", "gd_velocity", "hd_velocity", "ad_reset", "bd_reset", "cd_reset", "dd_reset", "ed_reset", "fd_reset", "gd_reset", "hd_reset", "stop_c1", "stop_c2", "stop_c3", "stop_c4", "stop_c5", "restart_c1", "restart_c2", "restart_c3", "restart_c4", "restart_c5", "mute_c1", "mute_c2", "mute_c3", "mute_c4", "mute_c5"];
+pub static CHORD_ROWS: &[&str] = &[
+    "chord",
+    "tension",
+    "chord_scale",
+    "inversion",
+    "double",
+    "omit",
+    "bass",
+    "bass_octave",
+];
+pub static PITCH_ROWS: &[&str] = &[
+    "degree",
+    "octave",
+    "accidental",
+    "chord",
+    "tension",
+    "chord_scale",
+    "inversion",
+    "double",
+    "omit",
+    "bass",
+    "bass_octave",
+];
+pub static PATTERN_ROWS: &[&str] = &[
+    "degree",
+    "gate",
+    "dot",
+    "accidental",
+    "octave",
+    "chord",
+    "inversion",
+    "double",
+    "omit",
+    "bass",
+    "bass_octave",
+    "tension",
+    "chord_scale",
+    "velocity",
+    "accent",
+    "probability",
+    "glide",
+    "tie",
+    "ratchet",
+    "ratchet_offset",
+    "grab",
+    "keyswitch",
+    "cc1",
+    "cc2",
+    "cc3",
+    "cc4",
+    "slide",
+    "ad_note",
+    "bd_note",
+    "cd_note",
+    "dd_note",
+    "ed_note",
+    "fd_note",
+    "gd_note",
+    "hd_note",
+    "ad_velocity",
+    "bd_velocity",
+    "cd_velocity",
+    "dd_velocity",
+    "ed_velocity",
+    "fd_velocity",
+    "gd_velocity",
+    "hd_velocity",
+    "ad_reset",
+    "bd_reset",
+    "cd_reset",
+    "dd_reset",
+    "ed_reset",
+    "fd_reset",
+    "gd_reset",
+    "hd_reset",
+    "stop_c1",
+    "stop_c2",
+    "stop_c3",
+    "stop_c4",
+    "stop_c5",
+    "restart_c1",
+    "restart_c2",
+    "restart_c3",
+    "restart_c4",
+    "restart_c5",
+    "mute_c1",
+    "mute_c2",
+    "mute_c3",
+    "mute_c4",
+    "mute_c5",
+];
 pub static CC_ROWS: &[&str] = &["cc1", "cc2", "cc3", "cc4"];
 pub const FORWARD: &str = "forward";
-pub static DIRECTIONS: &[&str] = &["forward", "reverse_a", "reverse_b", "alternate", "pendulum", "random", "brownian", "eitherway"];
-pub static DRAW_DIRECTIONS: &[&str] = &["forward", "reverse_a", "reverse_b", "alternate", "pendulum", "random", "brownian", "eitherway", "serial", "any"];
+pub static DIRECTIONS: &[&str] = &[
+    "forward",
+    "reverse_a",
+    "reverse_b",
+    "alternate",
+    "pendulum",
+    "random",
+    "brownian",
+    "eitherway",
+];
+pub static DRAW_DIRECTIONS: &[&str] = &[
+    "forward",
+    "reverse_a",
+    "reverse_b",
+    "alternate",
+    "pendulum",
+    "random",
+    "brownian",
+    "eitherway",
+    "serial",
+    "any",
+];
 pub const NOTE_LETTERS: &str = "ABCDEFG";
 pub static ACCIDENTALS: &[(&str, i64)] = &[("#", 1), ("b", -1)];
 pub struct ChordSymbol;
@@ -973,9 +1380,25 @@ impl ChordSymbol {
 }
 
 pub static INTERVAL_CHORDS: &[&str] = &["+P8", "+m3", "+M3", "+P4", "+m6", "+M6"];
-pub static PROGRESSION_CHORDS: &[&str] = &["M", "m", "sus2", "sus4", "dim", "aug", "pow", "M6", "m6", "dom7", "M7", "m7", "mM7", "dim7", "m7b5", "aug7", "augM7", "7sus4", "add9", "madd9", "dom9", "M9", "m9", "dom11", "M11", "m11", "dom13", "M13", "m13"];
-pub static SCALE_CHORDS: &[(&str, &[i64])] = &[("5", &[0, 4]), ("3", &[0, 2, 4]), ("7", &[0, 2, 4, 6]), ("9", &[0, 2, 4, 6, 8]), ("11", &[0, 2, 4, 6, 8, 10]), ("13", &[0, 2, 4, 6, 8, 10, 12])];
-pub static CHORD_SYMBOLS: &[&str] = &["M", "m", "sus2", "sus4", "dim", "aug", "pow", "M6", "m6", "dom7", "M7", "m7", "mM7", "dim7", "m7b5", "aug7", "augM7", "7sus4", "add9", "madd9", "dom9", "M9", "m9", "dom11", "M11", "m11", "dom13", "M13", "m13", "5", "3", "7", "9", "11", "13", "+P8", "+m3", "+M3", "+P4", "+m6", "+M6"];
+pub static PROGRESSION_CHORDS: &[&str] = &[
+    "M", "m", "sus2", "sus4", "dim", "aug", "pow", "M6", "m6", "dom7", "M7", "m7", "mM7", "dim7",
+    "m7b5", "aug7", "augM7", "7sus4", "add9", "madd9", "dom9", "M9", "m9", "dom11", "M11", "m11",
+    "dom13", "M13", "m13",
+];
+pub static SCALE_CHORDS: &[(&str, &[i64])] = &[
+    ("5", &[0, 4]),
+    ("3", &[0, 2, 4]),
+    ("7", &[0, 2, 4, 6]),
+    ("9", &[0, 2, 4, 6, 8]),
+    ("11", &[0, 2, 4, 6, 8, 10]),
+    ("13", &[0, 2, 4, 6, 8, 10, 12]),
+];
+pub static CHORD_SYMBOLS: &[&str] = &[
+    "M", "m", "sus2", "sus4", "dim", "aug", "pow", "M6", "m6", "dom7", "M7", "m7", "mM7", "dim7",
+    "m7b5", "aug7", "augM7", "7sus4", "add9", "madd9", "dom9", "M9", "m9", "dom11", "M11", "m11",
+    "dom13", "M13", "m13", "5", "3", "7", "9", "11", "13", "+P8", "+m3", "+M3", "+P4", "+m6",
+    "+M6",
+];
 pub struct Doubling;
 
 impl Doubling {
@@ -997,7 +1420,13 @@ impl Omission {
 }
 
 pub static OMISSIONS: &[&str] = &["no3", "no5", "no1", "no35", "no15"];
-pub static OMITTED_ROLES: &[(&str, &[&str])] = &[("no3", &["third"]), ("no5", &["fifth"]), ("no1", &["root"]), ("no35", &["third", "fifth"]), ("no15", &["root", "fifth"])];
+pub static OMITTED_ROLES: &[(&str, &[&str])] = &[
+    ("no3", &["third"]),
+    ("no5", &["fifth"]),
+    ("no1", &["root"]),
+    ("no35", &["third", "fifth"]),
+    ("no15", &["root", "fifth"]),
+];
 pub struct BassNote;
 
 impl BassNote {
@@ -1021,7 +1450,26 @@ impl BassNote {
     pub const SHARP_SEVENTH: &'static str = "#7";
 }
 
-pub static BASS_NOTES: &[(&str, &[i64])] = &[("b2", &[1, -1]), ("2", &[1, 0]), ("#2", &[1, 1]), ("b3", &[2, -1]), ("3", &[2, 0]), ("#3", &[2, 1]), ("b4", &[3, -1]), ("4", &[3, 0]), ("#4", &[3, 1]), ("b5", &[4, -1]), ("5", &[4, 0]), ("#5", &[4, 1]), ("b6", &[5, -1]), ("6", &[5, 0]), ("#6", &[5, 1]), ("b7", &[6, -1]), ("7", &[6, 0]), ("#7", &[6, 1])];
+pub static BASS_NOTES: &[(&str, &[i64])] = &[
+    ("b2", &[1, -1]),
+    ("2", &[1, 0]),
+    ("#2", &[1, 1]),
+    ("b3", &[2, -1]),
+    ("3", &[2, 0]),
+    ("#3", &[2, 1]),
+    ("b4", &[3, -1]),
+    ("4", &[3, 0]),
+    ("#4", &[3, 1]),
+    ("b5", &[4, -1]),
+    ("5", &[4, 0]),
+    ("#5", &[4, 1]),
+    ("b6", &[5, -1]),
+    ("6", &[5, 0]),
+    ("#6", &[5, 1]),
+    ("b7", &[6, -1]),
+    ("7", &[6, 0]),
+    ("#7", &[6, 1]),
+];
 pub struct Tension;
 
 impl Tension {
@@ -1034,7 +1482,15 @@ impl Tension {
     pub const THIRTEENTH: &'static str = "13";
 }
 
-pub static TENSIONS: &[(&str, i64)] = &[("b9", 13), ("9", 14), ("#9", 15), ("11", 17), ("#11", 18), ("b13", 20), ("13", 21)];
+pub static TENSIONS: &[(&str, i64)] = &[
+    ("b9", 13),
+    ("9", 14),
+    ("#9", 15),
+    ("11", 17),
+    ("#11", 18),
+    ("b13", 20),
+    ("13", 21),
+];
 pub const CHAIN_KIND: &str = "chain";
 pub struct DriftDirection;
 
@@ -1106,7 +1562,14 @@ impl SingleNotes {
     pub const DOUBLE_STOP: &'static str = "double_stop";
 }
 
-pub static SINGLE_NOTES: &[&str] = &["leave", "power_chord", "scale_chord", "octave", "third_above", "double_stop"];
+pub static SINGLE_NOTES: &[&str] = &[
+    "leave",
+    "power_chord",
+    "scale_chord",
+    "octave",
+    "third_above",
+    "double_stop",
+];
 pub struct ChordColor;
 
 impl ChordColor {
@@ -1145,7 +1608,21 @@ impl Stroke {
     pub const STRING_4: &'static str = "string_4";
 }
 
-pub static STROKES: &[&str] = &["nothing", "down", "up", "mute", "stab", "bass", "muted_bass", "alt_bass", "squeal", "string_1", "string_2", "string_3", "string_4"];
+pub static STROKES: &[&str] = &[
+    "nothing",
+    "down",
+    "up",
+    "mute",
+    "stab",
+    "bass",
+    "muted_bass",
+    "alt_bass",
+    "squeal",
+    "string_1",
+    "string_2",
+    "string_3",
+    "string_4",
+];
 pub struct ReadyBar;
 
 impl ReadyBar {

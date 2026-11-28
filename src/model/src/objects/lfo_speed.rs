@@ -43,14 +43,14 @@ const TRIPLET: f64 = 2.0 / 3.0;
 /// How many quarter notes a division's cycle lasts, such as 0.75 for a dotted eighth, or a quarter's for text that is
 /// not one.
 pub fn quarters_of(division: &str) -> f64 {
-    let (note, length) = match division.strip_suffix('d') {
+    let (note, length) = match division.strip_suffix(DOTTED_MARK) {
         Some(note) => (note, DOTTED),
-        None => match division.strip_suffix('t') {
+        None => match division.strip_suffix(TRIPLET_MARK) {
             Some(note) => (note, TRIPLET),
             None => (division, 1.0),
         },
     };
-    let Some((above, below)) = note.split_once('/') else {
+    let Some((above, below)) = note.split_once(characters::FRACTION_SLASH) else {
         return 1.0;
     };
     match (above.parse::<f64>(), below.parse::<f64>()) {
@@ -77,10 +77,16 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
+use llamatron_names::characters;
 use llamatron_names::spec;
 use llamatron_names::words;
+
+/// The d after a dotted length, such as 1/8d.
+const DOTTED_MARK: char = 'd';
+/// The t after a triplet length, such as 1/8t.
+const TRIPLET_MARK: char = 't';
 pub fn ratio_multiple(ratio: &str) -> f64 {
-    let Some((above, below)) = ratio.split_once(':') else {
+    let Some((above, below)) = ratio.split_once(characters::RATIO_SEPARATOR) else {
         return 1.0;
     };
     match (above.trim().parse::<f64>(), below.trim().parse::<f64>()) {

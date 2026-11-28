@@ -8,7 +8,15 @@
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
 use llamatron_math::number::python_float_text;
+use llamatron_names::characters;
 use llamatron_names::{file_format, words};
+
+const AMPERSAND: char = '&';
+/// The characters an SVG text escapes: the less-than and greater-than signs and the ampersand.
+const LESS_THAN: char = '<';
+const GREATER_THAN: char = '>';
+/// A space, which an SVG text writes as a no-break space so that a run of them keeps its width.
+const NO_BREAK_SPACE_SOURCE: char = ' ';
 
 /// The picture's two sides; how far under the margin the window's title stands; blue's place in an rgb color; and the
 /// digits a number is written to, and the smallest exponent written plainly, as Python's 'g' writes them.
@@ -206,7 +214,7 @@ fn drawn_lines(
                     general(line_height + LINE_OVERLAP)
                 ));
             }
-            if !text.is_empty() && text.chars().any(|character| character != ' ') {
+            if !text.is_empty() && text.chars().any(|character| character != characters::SPACE) {
                 matrix.push_str(&format!(
                     "<text class=\"{unique_id}-r{number}\" x=\"{}\" y=\"{}\" textLength=\"{}\" clip-path=\"url(#{unique_id}-line-{y})\">{}</text>",
                     general(x as f64 * char_width),
@@ -344,7 +352,7 @@ fn color_named(word: &str) -> Color {
     if word == words::DEFAULT {
         return Color::Default;
     }
-    if let Some(hex) = word.strip_prefix('#') {
+    if let Some(hex) = word.strip_prefix(characters::HEX_COLOR_MARK) {
         let part = |at: usize| {
             u8::from_str_radix(hex.get(at..at + HEX_DIGITS).unwrap_or("00"), HEX_RADIX).unwrap_or(0)
         };
@@ -353,10 +361,10 @@ fn color_named(word: &str) -> Color {
     }
     if let Some(inner) = word
         .strip_prefix("rgb(")
-        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
     {
         let parts: Vec<u8> = inner
-            .split(',')
+            .split(characters::LIST_SEPARATOR)
             .map(|part| part.trim().parse().unwrap_or(0))
             .collect();
         return Color::Exact((
@@ -367,7 +375,7 @@ fn color_named(word: &str) -> Color {
     }
     if let Some(number) = word
         .strip_prefix("color(")
-        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.strip_suffix(characters::CLOSING_PARENTHESIS))
     {
         let number: usize = number.parse().unwrap_or(0);
         return Color::Exact(NUMBERED[number.min(NUMBERED.len() - 1)]);
@@ -407,12 +415,12 @@ fn escaped(text: &str) -> String {
     let mut out = String::new();
     for character in text.chars() {
         match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#x27;"),
-            ' ' => out.push_str("&#160;"),
+            AMPERSAND => out.push_str("&amp;"),
+            LESS_THAN => out.push_str("&lt;"),
+            GREATER_THAN => out.push_str("&gt;"),
+            characters::QUOTE => out.push_str("&quot;"),
+            characters::APOSTROPHE => out.push_str("&#x27;"),
+            NO_BREAK_SPACE_SOURCE => out.push_str("&#160;"),
             other => out.push(other),
         }
     }
@@ -431,12 +439,12 @@ fn general(number: f64) -> String {
     } else {
         format!("{number:.5e}")
     };
-    if written.contains('e') || !written.contains('.') {
+    if written.contains(characters::EXPONENT_MARK) || !written.contains(characters::DECIMAL_POINT) {
         return written;
     }
     written
-        .trim_end_matches('0')
-        .trim_end_matches('.')
+        .trim_end_matches(characters::TRAILING_ZERO)
+        .trim_end_matches(characters::DECIMAL_POINT)
         .to_string()
 }
 

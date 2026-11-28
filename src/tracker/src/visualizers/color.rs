@@ -49,7 +49,7 @@ pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
     let in_octave = pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as f64 / HALF_STEPS_PER_OCTAVE as f64;
     let height = ((pitch as f64 - LOWEST_PITCH) / (HIGHEST_PITCH - LOWEST_PITCH)).clamp(0.0, 1.0);
     let brightness = DIMMEST + (BRIGHTEST - DIMMEST) * height;
-    let mut color = [0; 3];
+    let mut color = [0; CHANNELS];
     for channel in 0..CHANNELS {
         let mixed =
             base[channel] as f64 + (lean[channel] - base[channel]) as f64 * PITCH_LEAN * in_octave;

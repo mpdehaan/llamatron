@@ -5,6 +5,7 @@
 //! frame.py): pieces of text laid on a line's canvas at their columns, the dividers and rules of the grid, the play marks,
 //! the bars as long as a scene or a clip plays, and the double-lined frame around what the cursor is on.
 
+use llamatron_names::characters;
 use llamatron_strings::marks;
 
 use crate::drawing::{BoxCharacters as Box, Canvas, Style};
@@ -270,7 +271,11 @@ impl LengthBar {
             bar = format!("{head}{}", TO_PLAY.to_string().repeat(shaded));
         }
         let filled = bar.chars().count();
-        let rest = if self.hatched { HATCHING } else { ' ' };
+        let rest = if self.hatched {
+            HATCHING
+        } else {
+            characters::SPACE
+        };
         bar.push_str(&rest.to_string().repeat(self.width - filled));
         bar
     }
