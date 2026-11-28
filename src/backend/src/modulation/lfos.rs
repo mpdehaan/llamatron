@@ -128,7 +128,7 @@ pub struct LfoBank {
 /// What a slot holds when its spec names a type: a Snail; any other is an LFO.
 const SNAIL_TYPE: &str = spec::SNAIL;
 /// The settings of a Snail's weightings, Slow's and Slower's, each a fraction from -1 to 1.
-const WEIGHTINGS: [&str; WEIGHTED_COUNT] = ["slow", "slower"];
+const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
 
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
 fn snail_seed(instrument: u64, place: usize) -> u64 {

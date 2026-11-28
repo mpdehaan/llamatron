@@ -10,6 +10,19 @@ const NAMED: [(&str, usize); 2] = [
     (words::BLACK, 0),
     (words::RED, 7),
 ];
+/// A constant names its numbers, but never retypes a name, which the names crate defines once, nor does a static or an
+/// associated constant.
+const RETYPED: &str = "osc2_pitch"; // flagged
+const RETYPED_ROWS: [&str; 2] = [
+    "tie", // flagged
+    file_format::Row::GLIDE,
+];
+static RETYPED_STATIC: &[&str] = &["glide"]; // flagged
+const SHOWN: &str = "Osc 2 / Pitch";
+impl Sample {
+    const RETYPED_ASSOCIATED: &'static str = "cutoff"; // flagged
+    const NAMED_ASSOCIATED: f64 = 0.25;
+}
 
 fn sample(amount: f64, values: &[f64]) {
     let second = asheville("osc2_pitch", amount); // flagged
