@@ -9,9 +9,6 @@
 use llamatron_names::words;
 use std::fmt::Write;
 
-/// The sizes Python writes a float plainly between, writing the rest with an exponent.
-const SMALLEST_PLAIN: f64 = 1e-4;
-const LARGEST_PLAIN: f64 = 1e16;
 /// A repr's two quotes; the first printable character, a space, and the delete character, which a repr writes as
 /// escapes; and the room a filled template is given beyond its own length.
 const QUOTES: usize = 2;
@@ -93,28 +90,7 @@ impl Value {
 }
 
 /// A float as Python's str writes it: the shortest text that reads back exactly, with a point, and Python's exponent form.
-pub fn python_float(value: f64) -> String {
-    if value.is_nan() {
-        return words::NAN.to_string();
-    }
-    if value.is_infinite() {
-        return if value > 0.0 { words::INF } else { "-inf" }.to_string();
-    }
-    let size = value.abs();
-    if size != 0.0 && !(SMALLEST_PLAIN..LARGEST_PLAIN).contains(&size) {
-        let text = format!("{value:e}");
-        let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-        let exponent: i32 = exponent.parse().unwrap_or(0);
-        let sign = if exponent < 0 { '-' } else { '+' };
-        return format!("{mantissa}e{sign}{:02}", exponent.abs());
-    }
-    let text = format!("{value:?}");
-    if text.contains('.') {
-        text
-    } else {
-        format!("{text}.0")
-    }
-}
+pub use llamatron_math::number::python_float_text as python_float;
 
 /// A text as Python's repr writes it: in single quotes, or double where it holds a single quote and no double.
 pub fn python_repr(text: &str) -> String {
