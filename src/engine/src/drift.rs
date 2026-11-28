@@ -15,7 +15,19 @@ use llamatron_names::file_format;
 use llamatron_names::words;
 use std::collections::HashMap;
 
-const NUMBERS: &[&str] = &["velocity", "probability", "degree", "degree_random", "scale_probability", "root_probability"];
+const NUMBERS: &[&str] = &[
+    file_format::DriftValue::VELOCITY,
+    file_format::DriftValue::PROBABILITY,
+    file_format::DriftValue::DEGREE,
+    file_format::DriftValue::DEGREE_RANDOM,
+    file_format::DriftValue::SCALE_PROBABILITY,
+    file_format::DriftValue::ROOT_PROBABILITY,
+];
+/// The steps a drift takes from A to B where it names none; a pendulum's swing there and back, two lengths; and a
+/// chance's hundred percent.
+const DEFAULT_STEPS_TO_B: i128 = 16;
+const THERE_AND_BACK: i128 = 2;
+const CHANCE_PERCENT: f64 = 100.0;
 
 /// What the drifts a clip hears do to one step: added to its velocity, its probability and its degree, and the scale and
 /// root that take the clip's place, or None.
@@ -117,18 +129,18 @@ impl DriftPlay {
             .written(name, words::STEPS_TO_B)
             .and_then(Data::as_whole)
             .filter(|steps| *steps != 0)
-            .unwrap_or(16);
+            .unwrap_or(DEFAULT_STEPS_TO_B);
         let direction = self
             .written(name, file_format::ClipSlotSetting::DIRECTION)
             .map(Data::python_str)
             .unwrap_or(file_format::Direction::FORWARD.to_string());
         let place = match direction.as_str() {
             file_format::Direction::FORWARD => trigger.min(steps),
-            file_format::ClipSlotSetting::LOOP => trigger.rem_euclid(steps + 1),
+            file_format::DriftDirection::LOOP => trigger.rem_euclid(steps + 1),
             file_format::Direction::PENDULUM => {
-                let place = trigger.rem_euclid(2 * steps);
+                let place = trigger.rem_euclid(THERE_AND_BACK * steps);
                 if place > steps {
-                    2 * steps - place
+                    THERE_AND_BACK * steps - place
                 } else {
                     place
                 }
@@ -156,7 +168,7 @@ impl DriftPlay {
         let mut numbers = HashMap::new();
         for value in NUMBERS {
             let version = |letter: &str| self.written(name, &format!("{letter}_{value}")).and_then(Data::as_whole).unwrap_or(0);
-            let (first, second) = (version("a"), version("b"));
+            let (first, second) = (version(file_format::DriftVersion::A), version(file_format::DriftVersion::B));
             numbers.insert(*value, (Rational::whole(first) + Rational::whole(second - first) * position).round() as i64);
         }
         let spread = numbers[file_format::DriftValue::DEGREE_RANDOM];
@@ -197,7 +209,7 @@ impl DriftPlay {
         if Rational::from_float(self.chooser(name).random()) < position {
             choice = second;
         }
-        if choice.is_none() || self.chooser(name).random() * 100.0 >= chance as f64 {
+        if choice.is_none() || self.chooser(name).random() * CHANCE_PERCENT >= chance as f64 {
             return None;
         }
         choice

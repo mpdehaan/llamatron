@@ -7,6 +7,7 @@
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, Sound};
+use crate::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 
@@ -72,13 +73,13 @@ fn chord_of(sound: &Sound, scale: Option<&Scale>) -> Rendered<HeardChord> {
             ..
         } => {
             let scale = scale.ok_or_else(|| RenderError::Refused(format!("degree {number} needs a scale")))?;
-            let note =
-                scale_sound(scale, *number, *scale_notes, octave * 12 + half_steps, None, None, false).map_err(|problem| RenderError::Refused(problem.0))?;
+            let note = scale_sound(scale, *number, *scale_notes, octave * HALF_STEPS_PER_OCTAVE + half_steps, None, None, false)
+                .map_err(|problem| RenderError::Refused(problem.0))?;
             vec![note.midi]
         }
         _ => Vec::new(),
     };
-    let mut within: Vec<i64> = numbers.iter().map(|number| number.rem_euclid(12)).collect();
+    let mut within: Vec<i64> = numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     within.sort();
     within.dedup();
     Ok((numbers.first().copied().unwrap_or(0), within))
