@@ -333,3 +333,12 @@ silences make the climax register as loud.
   fitting into the others' holes; gates of a thirty-second to a sixteenth; the
   bass hits the one, pops off-beats around rests and leads back with a pickup;
   chord stabs on sixteenth off-beats, most of them muted ghosts. (practice)
+
+## Pushes Ahead of the Bar
+
+From studies of classic rock, mostly of the 1960s and 1970s, so true of
+canonical rock more than of every subgenre.
+
+- A band may push a chord change an eighth ahead of the bar line together,
+  the bass, the chords and the kick-and-crash accent at once. It is one of
+  the things a band does together. (practice)
