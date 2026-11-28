@@ -53,6 +53,15 @@ const MARK_ROOM: usize = 2;
 const HEADER_LINES: usize = 4;
 const SCENE_LINES: usize = 5;
 const LINES_UNDER_A_SCENE: usize = 2;
+/// A frame's two sides; the line of a cell its bar and play button stand on; a track's heading's first details line and
+/// the lines under its details; the lines under the track names in the header; and the halves either side of a
+/// centered name.
+const FRAME_SIDES: usize = 2;
+const BAR_LINE: usize = 2;
+const FIRST_TRACK_DETAIL_LINE: usize = 2;
+const LINES_UNDER_A_TRACK: usize = 2;
+const LINES_UNDER_THE_NAMES: usize = 3;
+const HALVES: usize = 2;
 const FRAME_ROOM: usize = 2;
 const COLUMN_EXTRA: usize = 2 * FRAME_ROOM + 1;
 const DEFAULT_REPEAT: i64 = 1;
@@ -154,7 +163,7 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if shown.is_empty() {
         return name;
     }
-    let room = (CELL_WIDTH as i64 - shown.chars().count() as i64 - 2).max(1) as usize;
+    let room = (CELL_WIDTH as i64 - shown.chars().count() as i64 - FRAME_SIDES as i64).max(1) as usize;
     named(
         marks::MSG_CLIP_WITH_MARKS,
         &[(fill::NAME, fit(&name, room).trim_end().into()), (fill::MARKS, shown.as_str().into())],
@@ -266,7 +275,7 @@ impl ArrangePage {
         if let Some(name) = showing.name_to_show() {
             if lines.len() > header + NAME_ROWS_UP {
                 let row = lines.len() - 1 - NAME_ROWS_UP;
-                let start = CLIP_AREA_LEFT + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / 2;
+                let start = CLIP_AREA_LEFT + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / HALVES;
                 lines[row] = crate::screens::arrange::scene_view::laid_over(&lines[row], start, &name);
             }
         }
@@ -1106,9 +1115,16 @@ impl ArrangePage {
                 let cell = CellPlace::Track(name.clone());
                 if let (Some(layout), true) = (layout, self.cell_open(app, &cell)) {
                     let here = self.on_header() && !self.on_corner() && self.track_place() == place;
-                    let end = count - 2;
+                    let end = count - LINES_UNDER_A_TRACK;
                     let shown = shown_tracks.iter().position(|track| track == name).unwrap_or(0);
-                    self.draw_details(app, &mut lines[2..end], &layout.track_details[shown], column + TRACK_DETAIL_INDENT, here, None);
+                    self.draw_details(
+                        app,
+                        &mut lines[FIRST_TRACK_DETAIL_LINE..end],
+                        &layout.track_details[shown],
+                        column + TRACK_DETAIL_INDENT,
+                        here,
+                        None,
+                    );
                 }
             } else {
                 lines[1].push(Piece::Text {
@@ -1153,10 +1169,10 @@ impl ArrangePage {
             );
         }
         let scene_bar = LengthBar {
-            width: SCENE_WIDTH - SCENE_BAR_COLUMN - 2,
+            width: SCENE_WIDTH - SCENE_BAR_COLUMN - FRAME_SIDES,
             hatched: true,
         };
-        lines[2].push(Piece::Text {
+        lines[BAR_LINE].push(Piece::Text {
             column: SCENE_BAR_COLUMN,
             text: scene_bar.draw_played(
                 lengths.scene_seconds(index),
@@ -1167,7 +1183,7 @@ impl ArrangePage {
         });
         let real_time = Self::real_time_on(app);
         if real_time {
-            lines[2].push(Piece::PlayButton {
+            lines[BAR_LINE].push(Piece::PlayButton {
                 column: SCENE_LABEL_COLUMN,
                 playing: app.transport.playing_scenes().contains(&index),
             });
@@ -1184,7 +1200,7 @@ impl ArrangePage {
                         text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
                         kind: Kind::Plain,
                     });
-                    lines[2].push(Piece::Text {
+                    lines[BAR_LINE].push(Piece::Text {
                         column,
                         text: fit_aligned(legends::What::ADD, width, Align::Center),
                         kind: Kind::Plain,
@@ -1207,10 +1223,10 @@ impl ArrangePage {
             });
             let total = lengths.scene_play_seconds(index);
             let (bar, bar_column) = if real_time {
-                lines[2].push(Piece::PlayButton { column, playing });
+                lines[BAR_LINE].push(Piece::PlayButton { column, playing });
                 (
                     LengthBar {
-                        width: width - 2 - PLAY_BUTTON_WIDTH,
+                        width: width - FRAME_SIDES - PLAY_BUTTON_WIDTH,
                         hatched: false,
                     },
                     column + 1 + PLAY_BUTTON_WIDTH,
@@ -1218,7 +1234,7 @@ impl ArrangePage {
             } else {
                 (
                     LengthBar {
-                        width: width - 2,
+                        width: width - FRAME_SIDES,
                         hatched: false,
                     },
                     column + 1,
@@ -1232,7 +1248,7 @@ impl ArrangePage {
             } else {
                 bar.draw_played(lengths.clip_seconds(index, track), total, clip_played)
             };
-            lines[2].push(Piece::Text {
+            lines[BAR_LINE].push(Piece::Text {
                 column: bar_column,
                 text,
                 kind: ink,
@@ -1250,7 +1266,7 @@ impl ArrangePage {
     fn frame(&self, app: &App, layout: Option<&DetailsLayout>, shown: &std::ops::Range<usize>, window: (usize, usize)) -> Option<CellFrame> {
         let (first, last) = window;
         let header = self.header_lines(app, layout);
-        let names = header - 3;
+        let names = header - LINES_UNDER_THE_NAMES;
         let style = if self.picking(app) || self.cut.is_some() {
             Style::DETAILS_LOCKED
         } else {
@@ -1746,8 +1762,9 @@ mod tests {
         page.row.set(HEADER_ROW);
         press(&mut app, &mut page, &Keys::INSERT_TRACK);
         let inserted = page.cursor_track(&app).expect("the new track");
+        let tracks_shown = 3;
         assert_eq!(
-            ArrangePage::tracks(&app)[..3],
+            ArrangePage::tracks(&app)[..tracks_shown],
             [words::LEAD.to_string(), inserted.clone(), file_format::Row::BASS.to_string()]
         );
         assert!(!ArrangePage::is_drum_track(&app, &inserted));
@@ -1761,7 +1778,8 @@ mod tests {
         page.column.set(SCENE_COLUMN);
         press(&mut app, &mut page, &Keys::INSERT_SCENE);
         assert_eq!(page.row.get(), 1);
-        assert_eq!(app.document.song().scenes().len(), 3);
+        let scenes_after = 3;
+        assert_eq!(app.document.song().scenes().len(), scenes_after);
         let inserted = 2;
         assert_eq!(
             app.document.song().scenes()[inserted].get_name().as_deref(),
@@ -2009,7 +2027,8 @@ mod tests {
             tracker.press(llamatron_names::keys::DOWN);
         }
         tracker.press(first_key(&Keys::ADD_CHAIN));
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let (small_width, small_height) = (80, 24);
+        let screen: Vec<String> = tracker.screen(small_width, small_height).iter().map(|line| line.text()).collect();
         assert!(
             screen.iter().any(|line| line.contains(words::LIFT)),
             "the picker lists the set's generator: {screen:#?}"
