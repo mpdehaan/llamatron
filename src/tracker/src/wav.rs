@@ -12,9 +12,11 @@ use crate::sound_spec::synth_spec;
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE;
 use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SetlistSetting, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format;
 use llamatron_names::fill;
+use llamatron_names::wav;
 use llamatron_names::words;
 use llamatron_strings::{errors, named};
 use std::path::{Path, PathBuf};
@@ -52,6 +54,13 @@ const PEAK_DECIBELS: f64 = -1.0;
 const CHANNELS: usize = 2;
 /// Half steps a set's octave numbers apart, for the drum tuning note.
 const HALF_STEPS_PER_OCTAVE: i64 = 12;
+/// The bytes of a 16-bit sample, a 32-bit float sample and a rate; and decibels as an amplitude, ten to the power of a
+/// twentieth of them.
+const PCM_BYTES: usize = 2;
+const FLOAT_BYTES: usize = 4;
+const RATE_BYTES: usize = 4;
+const DECIBEL_BASE: f64 = 10.0;
+const DECIBELS_A_DECADE: f64 = 20.0;
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
 pub fn fluidsynth_path() -> Option<PathBuf> {
@@ -103,7 +112,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     let drums_from = setlist
         .get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
         .and_then(Data::as_whole)
-        .map_or(3, |octave| octave as i64)
+        .map_or(DEFAULT_DRUM_OCTAVE, |octave| octave as i64)
         * HALF_STEPS_PER_OCTAVE;
     let mut built_in = Vec::new();
     for track in &sounding {
@@ -264,29 +273,32 @@ fn offline_notes(number: &Data, timed: &llamatron_exporters::midi::TimedTrack) -
 /// float, as llamatron-backend writes.
 fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
     let data = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let find = |tag: &[u8]| data.windows(4).position(|window| window == tag);
-    let (Some(format), Some(body)) = (find(b"fmt "), find(b"data")) else {
+    let find = |tag: &[u8]| data.windows(wav::CHUNK_ID_BYTES).position(|window| window == tag);
+    let (Some(format), Some(body)) = (find(wav::FORMAT_CHUNK), find(wav::DATA_CHUNK)) else {
         return Err(format!("{}: not a WAV file", path.display()));
     };
     let read_u16 = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
-    let channels = read_u16(format + 10) as usize;
-    let rate = u32::from_le_bytes([data[format + 12], data[format + 13], data[format + 14], data[format + 15]]);
-    let bits = read_u16(format + 22);
+    let channels = read_u16(format + wav::CHANNELS_AT) as usize;
+    let rate_at = format + wav::RATE_AT;
+    let mut rate_bytes = [0u8; RATE_BYTES];
+    rate_bytes.copy_from_slice(&data[rate_at..rate_at + RATE_BYTES]);
+    let rate = u32::from_le_bytes(rate_bytes);
+    let bits = read_u16(format + wav::BITS_AT);
     let samples: Vec<f64> = match bits {
-        32 => data[body + 8..]
-            .as_chunks::<4>()
+        wav::FLOAT_BITS => data[body + wav::CHUNK_HEADER_BYTES..]
+            .as_chunks::<FLOAT_BYTES>()
             .0
             .iter()
             .map(|bytes| f32::from_le_bytes(*bytes) as f64)
             .collect(),
-        16 => data[body + 8..]
-            .as_chunks::<2>()
+        wav::PCM_BITS => data[body + wav::CHUNK_HEADER_BYTES..]
+            .as_chunks::<PCM_BYTES>()
             .0
             .iter()
             .map(|bytes| i16::from_le_bytes(*bytes) as f64 / HIGHEST_SAMPLE)
             .collect(),
         _ => {
-            let words = [("path", path.display().to_string().as_str().into()), ("bits", (bits as i64).into())];
+            let words = [(fill::PATH, path.display().to_string().as_str().into()), (fill::BITS, (bits as i64).into())];
             return Err(named(errors::ERR_NOT_16_BIT_WAVE, &words));
         }
     };
@@ -319,25 +331,25 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
     let normalized: Vec<i16> = if peak == 0 {
         whole
     } else {
-        let factor = HIGHEST_SAMPLE * 10f64.powf(PEAK_DECIBELS / 20.0) / peak as f64;
+        let factor = HIGHEST_SAMPLE * DECIBEL_BASE.powf(PEAK_DECIBELS / DECIBELS_A_DECADE) / peak as f64;
         whole
             .iter()
             .map(|sample| (*sample as f64 * factor).round_ties_even().clamp(LOWEST_SAMPLE, HIGHEST_SAMPLE) as i16)
             .collect()
     };
-    let mut bytes = Vec::with_capacity(44 + normalized.len() * 2);
-    let body = (normalized.len() * 2) as u32;
-    bytes.extend(b"RIFF");
-    bytes.extend((36 + body).to_le_bytes());
-    bytes.extend(b"WAVEfmt ");
-    bytes.extend(16u32.to_le_bytes());
-    bytes.extend(1u16.to_le_bytes());
+    let mut bytes = Vec::with_capacity(wav::HEADER_BYTES + normalized.len() * PCM_BYTES);
+    let body = (normalized.len() * PCM_BYTES) as u32;
+    bytes.extend(wav::RIFF_CHUNK);
+    bytes.extend((wav::HEADER_AFTER_SIZE + body).to_le_bytes());
+    bytes.extend(wav::WAVE_AND_FORMAT_CHUNK);
+    bytes.extend(wav::FORMAT_CHUNK_SIZE.to_le_bytes());
+    bytes.extend(wav::PCM_FORMAT.to_le_bytes());
     bytes.extend((CHANNELS as u16).to_le_bytes());
     bytes.extend(rate.to_le_bytes());
-    bytes.extend((rate * CHANNELS as u32 * 2).to_le_bytes());
-    bytes.extend((CHANNELS as u16 * 2).to_le_bytes());
-    bytes.extend(16u16.to_le_bytes());
-    bytes.extend(b"data");
+    bytes.extend((rate * CHANNELS as u32 * PCM_BYTES as u32).to_le_bytes());
+    bytes.extend((CHANNELS as u16 * PCM_BYTES as u16).to_le_bytes());
+    bytes.extend(wav::PCM_BITS.to_le_bytes());
+    bytes.extend(wav::DATA_CHUNK);
     bytes.extend(body.to_le_bytes());
     for sample in normalized {
         bytes.extend(sample.to_le_bytes());
