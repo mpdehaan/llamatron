@@ -209,6 +209,14 @@ fn munged(
     });
 }
 
+/// Change a pattern by a munge that cannot fail.
+fn munged_by(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern)) {
+    munged(app, name, |pattern| {
+        change(pattern);
+        Ok(())
+    });
+}
+
 /// Parse a typed whole number, saying on the status line why where it is not one.
 fn typed_whole(app: &mut App, text: &str) -> Option<i64> {
     match text.trim().parse::<i64>() {
@@ -759,10 +767,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
                 .get_pattern(name)
                 .map(|pattern| crate::patterns::covering_notes(pattern, place.step_size))
                 .unwrap_or_default();
-            munged(app, name, |pattern| {
-                pattern.divide_long_notes(&covering);
-                Ok(())
-            });
+            munged_by(app, name, |pattern| pattern.divide_long_notes(&covering));
         }
         CROP if step >= last => app.refuse(errors::ERR_NOTHING_TO_CROP),
         CROP => munged(app, name, |pattern| pattern.set_steps(step as i128 + 1)),
@@ -796,41 +801,19 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
         INTERLEAVE | SPLICE | SPLICE_BEFORE | SPLICE_AT_CURSOR => {
             pick_other_pattern(app, place, choice);
         }
-        CLEAR_ALL_BUT_PITCH => munged(app, name, |pattern| {
-            pattern.clear_all_but_pitch();
-            Ok(())
-        }),
-        CLEAR_STATEMENTS => munged(app, name, |pattern| {
-            pattern.clear_statements();
-            Ok(())
-        }),
-        CLEAR_CHORDS => munged(app, name, |pattern| {
-            pattern.clear_chords();
-            Ok(())
-        }),
-        SMOOTH_CCS => munged(app, name, |pattern| {
-            pattern.smooth_ccs();
-            Ok(())
-        }),
-        SMOOTH_VELOCITY => munged(app, name, |pattern| {
-            pattern.smooth_velocity();
-            Ok(())
-        }),
-        JOIN_NOTES => munged(app, name, |pattern| {
-            pattern.join_repeated_notes();
-            Ok(())
-        }),
+        CLEAR_ALL_BUT_PITCH => munged_by(app, name, Pattern::clear_all_but_pitch),
+        CLEAR_STATEMENTS => munged_by(app, name, Pattern::clear_statements),
+        CLEAR_CHORDS => munged_by(app, name, Pattern::clear_chords),
+        SMOOTH_CCS => munged_by(app, name, Pattern::smooth_ccs),
+        SMOOTH_VELOCITY => munged_by(app, name, Pattern::smooth_velocity),
+        JOIN_NOTES => munged_by(app, name, Pattern::join_repeated_notes),
         RANDOMIZE_RHYTHM => munged(app, name, |pattern| {
             at_random(|random| pattern.randomize_rhythm(random))
         }),
-        RANDOMIZE_PITCHES => munged(app, name, |pattern| {
+        RANDOMIZE_PITCHES => munged_by(app, name, |pattern| {
             at_random(|random| pattern.randomize_pitches(random));
-            Ok(())
         }),
-        _ => munged(app, name, |pattern| {
-            pattern.reverse_pitches();
-            Ok(())
-        }),
+        _ => munged_by(app, name, Pattern::reverse_pitches),
     }
 }
 
