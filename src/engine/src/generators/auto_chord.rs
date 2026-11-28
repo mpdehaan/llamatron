@@ -13,6 +13,7 @@
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{triad_above, NoteSound, Sound};
+use crate::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format;
 use llamatron_names::words;
@@ -20,13 +21,12 @@ use llamatron_names::words;
 /// The chords Auto chord builds, as the file names them.
 pub const FROM_SCALE: &str = words::FROM_SCALE;
 const MAJOR: &str = file_format::Quality::MAJOR;
-const MINOR: &str = file_format::NamedProgression::MINOR;
+const MINOR: &str = file_format::Quality::MINOR;
 const AUGMENTED: &str = file_format::Quality::AUGMENTED;
 const DIMINISHED: &str = file_format::Quality::DIMINISHED;
 const POWER: &str = words::POWER;
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [(MAJOR, [4, 7]), (MINOR, [3, 7]), (AUGMENTED, [4, 8]), (DIMINISHED, [3, 6]), (POWER, [7, 12])];
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
 pub struct AutoChord {
@@ -99,8 +99,16 @@ mod tests {
     use super::*;
     use llamatron_model::values::scale::ScaleType;
 
+    /// The octave of middle C, where the tests' notes stand, and a major triad's third and fifth above its root, and its
+    /// root and third below its fifth, in half steps.
+    const MIDDLE_OCTAVE: i64 = 4;
+    const MAJOR_THIRD: i64 = 4;
+    const FIFTH: i64 = 7;
+    const ROOT_UNDER_TOP: i64 = 8;
+    const THIRD_UNDER_TOP: i64 = 5;
+
     fn c4() -> NoteSound {
-        match Sound::named_note("C", 4, None, None, false) {
+        match Sound::named_note("C", MIDDLE_OCTAVE, None, None, false) {
             Ok(note) => note,
             Err(problem) => panic!("{}", problem.0),
         }
@@ -118,19 +126,19 @@ mod tests {
     /// chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
-        let root = llamatron_model::values::note::Note::new("C", 4, None, None, false).expect("C");
+        let root = llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, false).expect("C");
         let c_major = Scale::new(root, ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR));
         let from_scale = AutoChord {
             chord: FROM_SCALE.to_string(),
             on_top: false,
         };
         let c = c4();
-        assert_eq!(midis(&from_scale.built(&c, Some(&c_major))), [c.midi, c.midi + 4, c.midi + 7]);
+        assert_eq!(midis(&from_scale.built(&c, Some(&c_major))), [c.midi, c.midi + MAJOR_THIRD, c.midi + FIFTH]);
         let on_top = AutoChord {
             chord: MAJOR.to_string(),
             on_top: true,
         };
-        assert_eq!(midis(&on_top.built(&c, None)), [c.midi - 8, c.midi - 5, c.midi]);
+        assert_eq!(midis(&on_top.built(&c, None)), [c.midi - ROOT_UNDER_TOP, c.midi - THIRD_UNDER_TOP, c.midi]);
         let sharp = c.half_step(1).expect("C sharp");
         assert_eq!(midis(&from_scale.built(&sharp, Some(&c_major))), [sharp.midi]);
     }
