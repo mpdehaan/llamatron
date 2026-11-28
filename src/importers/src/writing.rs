@@ -17,7 +17,7 @@ use llamatron_strings::texts::labels;
 
 use crate::cutting::{Cut, CutPattern, CutScene};
 use crate::keys::MusicalKey;
-use crate::steps::{ControlSteps, Step, StepDegree};
+use crate::steps::{ControlSteps, NoteStep, Step, StepDegree};
 use crate::voices::Voice;
 
 const NOTE_ROWS: [&str; 11] = [
@@ -91,6 +91,52 @@ fn optional(value: Option<&str>) -> Data {
     value.map(text).unwrap_or(Data::Null)
 }
 
+/// The values a note step writes in each row: its degree, accidental, octave, chord and its parts, gate, velocity, glide
+/// and bass octave, the plain ones left blank.
+fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
+    let degree = match &step.degree {
+        StepDegree::Number(number) => Data::Whole(*number as i128),
+        StepDegree::Letter(letter) => text(letter),
+    };
+    vec![
+        (file_format::Row::DEGREE, degree),
+        (file_format::Row::ACCIDENTAL, optional(step.accidental)),
+        (file_format::Row::OCTAVE, Data::Whole(step.octave as i128)),
+        (file_format::Row::CHORD, optional(step.chord)),
+        (
+            file_format::Row::TENSION,
+            step.tension
+                .map(|tension| Data::List(vec![text(tension)]))
+                .unwrap_or(Data::Null),
+        ),
+        (
+            file_format::Row::INVERSION,
+            if step.inversion == 0 {
+                Data::Null
+            } else {
+                Data::Whole(step.inversion as i128)
+            },
+        ),
+        (file_format::Row::DOUBLE, optional(step.doubling)),
+        (file_format::Row::OMIT, optional(step.omission)),
+        (file_format::Row::BASS, optional(step.bass)),
+        (
+            file_format::Row::GATE,
+            step.gate.map(fraction_text).unwrap_or(Data::Null),
+        ),
+        (
+            file_format::TrackSetting::VELOCITY,
+            if step.velocity == DEFAULT_VELOCITY {
+                Data::Null
+            } else {
+                Data::Whole(step.velocity as i128)
+            },
+        ),
+        (file_format::Row::GLIDE, Data::Bool(step.glide)),
+        (file_format::Row::BASS_OCTAVE, Data::Bool(step.bass_octave)),
+    ]
+}
+
 /// A pattern's data: its steps, its step size where it isn't the set's, whether it is a drum's, and each row holding a value.
 fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
     let (drum, step_size, steps, controls) = pattern;
@@ -113,61 +159,9 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
         match step {
             Some(Step::Tied) => put(file_format::Row::TIE, place, Data::Bool(true)),
             Some(Step::Note(step)) => {
-                let degree = match &step.degree {
-                    StepDegree::Number(number) => Data::Whole(*number as i128),
-                    StepDegree::Letter(letter) => text(letter),
-                };
-                put(file_format::Row::DEGREE, place, degree);
-                put(
-                    file_format::Row::ACCIDENTAL,
-                    place,
-                    optional(step.accidental),
-                );
-                put(
-                    file_format::Row::OCTAVE,
-                    place,
-                    Data::Whole(step.octave as i128),
-                );
-                put(file_format::Row::CHORD, place, optional(step.chord));
-                put(
-                    file_format::Row::TENSION,
-                    place,
-                    step.tension
-                        .map(|tension| Data::List(vec![text(tension)]))
-                        .unwrap_or(Data::Null),
-                );
-                put(
-                    file_format::Row::INVERSION,
-                    place,
-                    if step.inversion == 0 {
-                        Data::Null
-                    } else {
-                        Data::Whole(step.inversion as i128)
-                    },
-                );
-                put(file_format::Row::DOUBLE, place, optional(step.doubling));
-                put(file_format::Row::OMIT, place, optional(step.omission));
-                put(file_format::Row::BASS, place, optional(step.bass));
-                put(
-                    file_format::Row::GATE,
-                    place,
-                    step.gate.map(fraction_text).unwrap_or(Data::Null),
-                );
-                put(
-                    file_format::TrackSetting::VELOCITY,
-                    place,
-                    if step.velocity == DEFAULT_VELOCITY {
-                        Data::Null
-                    } else {
-                        Data::Whole(step.velocity as i128)
-                    },
-                );
-                put(file_format::Row::GLIDE, place, Data::Bool(step.glide));
-                put(
-                    file_format::Row::BASS_OCTAVE,
-                    place,
-                    Data::Bool(step.bass_octave),
-                );
+                for (row, value) in note_values(step) {
+                    put(row, place, value);
+                }
             }
             None => {}
         }
