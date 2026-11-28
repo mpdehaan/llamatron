@@ -30,6 +30,8 @@ const LATENCY_EVERY: usize = 5;
 const MADE_UP_LATENCY: f64 = 0.01;
 /// What the tool exits with when it is called wrongly.
 const MISUSED: u8 = 2;
+/// What a step exits with for a set it does not apply to, such as the WAV step for a song that plays on FluidSynth.
+const DOES_NOT_APPLY: u8 = 4;
 /// Where each argument stands after the command: a step's set first, then an output file or a play's seconds, then the
 /// screens' keys, width and height.
 const OUT_PLACE: usize = 2;
@@ -127,6 +129,7 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
             let _ = writeln!(err, "{path}: {problem}");
             1
         }
+        Err(StepProblem::DoesNotApply) => DOES_NOT_APPLY,
         Err(StepProblem::Unknown) => {
             let _ = writeln!(err, "no step called ({command})");
             MISUSED
@@ -137,6 +140,8 @@ fn run_step(command: &str, path: &str, out: &mut String, err: &mut String) -> u8
 /// Why a step gave no answer: the set refused, or no step has the name.
 enum StepProblem {
     Refused(String),
+    /// The step is not one for this set.
+    DoesNotApply,
     Unknown,
 }
 
@@ -206,9 +211,49 @@ fn answer_of(command: &str, path: &str, text: &str) -> Result<String, StepProble
         words::RENDER => Ok(line(
             &rendered_songs(&setlist_of(text)?).map_err(render_refusal)?,
         )),
+        words::WAV => built_in_wav(path),
         _ => Err(StepProblem::Unknown),
     }
 }
+/// The digest of the WAV export of a set's current song, where every track that sounds plays on the built-in synths,
+/// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
+/// one for the step.
+fn built_in_wav(path: &str) -> Result<String, StepProblem> {
+    use llamatron_tracker::wav;
+    let document = llamatron_tracker::document::Document::open(std::path::Path::new(path))?;
+    if !wav::fluidsynth_tracks(&document).is_empty() || wav::built_in_tracks(&document).is_empty() {
+        return Err(StepProblem::DoesNotApply);
+    }
+    let grid = llamatron_engine::realizer::SongRealizer::new(
+        document.get_setlist(),
+        document.song(),
+        Some(RENDER_SEED),
+    )
+    .render()
+    .map_err(render_refusal)?;
+    let written = std::env::temp_dir().join(format!(
+        "llamatron-compare-{}-{}.wav",
+        std::process::id(),
+        wav_count()
+    ));
+    let exported = wav::export(&document, &grid, &written);
+    let bytes =
+        exported.and_then(|()| std::fs::read(&written).map_err(|problem| problem.to_string()));
+    // The file is the temporary folder's to clear where it cannot be removed.
+    let _ = std::fs::remove_file(&written);
+    let digest: String = llamatron_math::sha512::sha512(&bytes?)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    Ok(digest)
+}
+
+/// A count of the WAV files this process has written, so that each has a name of its own.
+fn wav_count() -> usize {
+    static WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Play a set's current song's first scene in real time through its instruments for a few seconds, for checking the
 /// sender with a loopback audio device (LLAMATRON_AUDIO_DEVICE) that a check records.
 fn play_set(path: &str, arguments: &[String]) -> ExitCode {

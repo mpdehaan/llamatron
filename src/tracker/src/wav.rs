@@ -179,6 +179,16 @@ fn plays_on_fluidsynth(document: &Document, track: &str) -> bool {
 /// The current song's unmuted tracks whose instrument plays through FluidSynth, which a WAV export leaves silent where
 /// FluidSynth is not installed.
 pub fn fluidsynth_tracks(document: &Document) -> Vec<String> {
+    unmuted_tracks_where(document, plays_on_fluidsynth)
+}
+
+/// The current song's unmuted tracks whose instrument is one of the built-in synths.
+pub fn built_in_tracks(document: &Document) -> Vec<String> {
+    unmuted_tracks_where(document, plays_on_built_in_synth)
+}
+
+/// The current song's unmuted tracks whose instrument passes a test.
+fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool) -> Vec<String> {
     let song = document.song();
     song.get_track_names()
         .into_iter()
@@ -187,9 +197,17 @@ pub fn fluidsynth_tracks(document: &Document) -> Vec<String> {
                 !matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true)))
             })
         })
-        .filter(|track| plays_on_fluidsynth(document, track))
+        .filter(|track| passes(document, track))
         .map(str::to_string)
         .collect()
+}
+
+/// Whether a track's instrument is one of the built-in synths.
+fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
+    instrument_of(document, track)
+        .and_then(|held| held.get_written(InstrumentSetting::KIND))
+        .and_then(Data::as_str)
+        == Some(BUILT_IN)
 }
 
 /// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the

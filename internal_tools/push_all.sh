@@ -22,7 +22,7 @@ if [ "${1:-}" = "--branch" ]; then
     fi
     PATH="$HOME/.cargo/bin:$PATH"
     cargo test --manifest-path src/Cargo.toml --workspace --quiet
-    for step in load layout migrate save edits pattern_edits render timeline player midi live import screens; do
+    for step in load layout migrate save edits pattern_edits render timeline player midi live import wav screens; do
         .venv/bin/python internal_tools/compare_llamatron.py "$step" > /dev/null || { echo "before the push: the $step comparison failed"; exit 1; }
     done
     git push --force origin "HEAD:refs/heads/$target"
@@ -43,7 +43,7 @@ fi
 echo 'before the push: running every check'
 PATH="$HOME/.cargo/bin:$PATH"
 cargo test --manifest-path src/Cargo.toml --workspace --release --quiet
-for step in load layout migrate save edits pattern_edits render timeline player midi live import screens; do
+for step in load layout migrate save edits pattern_edits render timeline player midi live import wav screens; do
     .venv/bin/python internal_tools/compare_llamatron.py "$step" > /dev/null || { echo "before the push: the $step comparison failed"; exit 1; }
 done
 internal_tools/rebuild_docs.sh
