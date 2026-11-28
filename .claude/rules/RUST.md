@@ -40,38 +40,29 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   second, it is split in the same change. The tracker's module tree follows the same rule (the user's): a folder per
   area of pages, a file per page, and the widgets in their own folder.
 
-- Every Rust file starts with the project's three-line GPLv3 header (`.claude/COMPLIANCE.md`), as `//` comments, above its module
-  documentation.
-- `cargo clippy` clean with warnings denied, the lints it holds listed in the `[workspace.lints]` table of
-  `src/Cargo.toml` and their thresholds in `src/clippy.toml`, `cargo fmt` applied at 100 columns; each module's `use` lines in three blocks a blank line apart, std's, then
-  other crates' (the workspace's own among them), then this crate's, held by `check-import-groups` (`src/checks`); both run by `internal_tools/check_before_commit.sh` when a file
-  under `src/` changed, with `cargo test`.
+- The lints are the `[workspace.lints]` table of `src/Cargo.toml`, each with the rule it holds, their thresholds in
+  `src/clippy.toml`; rustfmt at 100 columns; `use` lines in three blocks (std's, other crates', this crate's), held by
+  `check-import-groups`. The commit check denies every warning.
+- A lint that pushes toward chained combinators or changes a render's arithmetic MUST NOT be turned on, such as
+  `map_unwrap_or`, `option_if_let_else` and the floating-point lints; `needless_range_loop` and `let_and_return` stay
+  off, since an index loop over several buffers and a named value returned read more plainly.
+- Every `allow` or `expect` of a lint carries its `reason`.
 - Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
-  `missing_docs_in_private_items` is not yet on: it is turned on crate by crate, as each crate is cleaned to meet it,
-  and the commit check denies it from then on.
 - No new name, comment or page refers to the retired Python or to "not ported"; existing ones are removed when their code
   is touched, and nothing not ported is reachable from a key.
 - The code MAY do what only macOS offers where it helps, such as its audio threads' scheduling, and MUST do a
   generic thing elsewhere that is expected to work on any other system, such as Linux, which cannot be tested here:
   each such place says so and keeps both paths building.
-- No `unsafe` outside the edges where the daemon calls the operating system (its clock, its parent's id); each `unsafe` block has a comment saying why it is sound.
+- No `unsafe` outside the edges where the daemon calls the operating system (its clock, its parent's id) or the sampler library it loads at run time; each `unsafe` block has a comment saying why it is sound.
 - The audio callback allocates nothing, takes no lock that another thread may hold for long, and reads
   its work from lock-free single-producer, single-consumer queues; patches are swapped whole. The sender thread and the
   player's tick take no lock another thread holds across expensive work: they use `try_lock` or a lock-free hand-off.
-- Every function, public or private, has a comment saying what it does (the user's requirement).
-- Readable over clever, after the Zen of Python (the user's requirement): explicit, simple and flat, one obvious way to do
-  a thing, errors never passing silently; cleverness only where a performance-heavy part of the backend needs it, with a
-  comment saying why.
-- Names read as English, as `.claude/rules/STYLE.md` asks; every public item documented; a module holds one subject;
-  functions short enough to read at a glance, long only where a hot loop is faster so, with a comment saying why.
-- **Tests are lean** (the user's rule): nothing the compiler guarantees is tested (types, exhaustive
-  matches, named fields, a crate's declared dependencies); behavior is tested once, at the layer a person meets it; and the
-  comparison harnesses, every example's exports and every page's screen text over a tour of both programs, stand for the
-  rest. The retired Python's last outputs stay as a benchmark (`py_legacy/frozen_test_data/`) until llamatron's own baselines
-  take over, made again on purpose as the program evolves.
+- Every item, public or private, has a documentation comment saying what it is or does. The documentation lints are
+  turned on crate by crate as each crate meets them; until then the rule is held by reading.
+- Readability, names and shape follow `.claude/rules/STYLE.md`; nothing here relaxes them.
+- Tests follow `.claude/rules/TESTING.md`. Nothing the compiler guarantees is tested: types, exhaustive matches, named
+  fields, a crate's declared dependencies.
 - An improvement to how a built-in filter sounds MAY be built without asking (the user's standing yes), reported in
   the recap with what changed and the timing before and after.
 - Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument (the user's direction),
   chosen and tested on purpose.
-- Timings are measured before and after a change, as the render's are (`.claude/rules/PRINCIPLES.md`, "Headroom is the
-  budget").

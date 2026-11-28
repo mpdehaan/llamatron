@@ -94,7 +94,7 @@ language, is held to exactly the same standard as the program itself: no rule he
   nothing fits says what was checked.
 - **Arrays stay arrays.** List-like data is stored as real values (sixteen booleans, never `'x...x...'`), in files and in
   memory. Display strings are made where shown.
-- **Keys.** Every binding is in one table, a class for each page, dialog and component, each binding its keys, the name the
+- **Keys.** Every binding is in one table, `src/tracker/src/generated/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the
   legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names
   crate's `keys`; a test that no class binds a key twice or shadows an everywhere key is not yet built. UX rules are in `.claude/rules/UX.md`.
 
@@ -114,14 +114,12 @@ language, is held to exactly the same standard as the program itself: no rule he
 
 - Every setting has a default, so older files load and new settings need no migration.
 - A key rename or structural change moves every shipped set and test set to the new layout in the same change, exports
-  unchanged; while no older file needs opening (the user's word), it needs no migration, `CLAUDE.md` ("Version")
-  saying when that ends.
+  unchanged; when a migration is needed: `CLAUDE.md`, "Version".
 - A removed setting gets no migration: the reader passes over unknown names, and the next save drops them.
 - A rename MUST update every reference by name.
 
 ## Files, scripts, documents
 
-- The GPLv3 header (`.claude/COMPLIANCE.md`) on every file of code and every script.
 - No new folder whose name starts with a dot is committed, since one is easily missed in what a commit adds; `.claude/` is the
   one there is (the user's rule). Caches and other working files go in git-ignored dot folders, such as `.cache/`.
 - Scripts are plain `sh`, `#!/bin/sh`, named with underscores. Setup instructions MUST NOT need `make`. A script that installs

@@ -82,7 +82,7 @@ Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits, name
 ## Commands
 
 `.claude/reference/COMMANDS.md` lists every script; a new or changed script MUST update it and `docs/USER_SCRIPTS.md` in the same change.
-Scripts are `sh`, named with underscores: `user_scripts/` for users, `internal_tools/` (the "support folder") for development.
+Scripts live in `user_scripts/` for users and `internal_tools/` (the "support folder") for development.
 The top folder holds only `llamatron.sh`, `setup.sh` (the dependencies, then the build) and `build.sh` (llamatron). Every script
 runs from the top folder wherever started.
 
