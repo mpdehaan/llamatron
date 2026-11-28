@@ -8,7 +8,7 @@
 use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::song::Scene;
+use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::schema::generated::file_format::{
     SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
 };
@@ -239,41 +239,7 @@ impl ScenePage {
                 )
             }
         };
-        let groove = match scene.get_written(SceneSetting::GROOVE) {
-            None | Some(Data::Null) => {
-                let song_groove = song
-                    .get_written(SongSetting::GROOVE)
-                    .and_then(Data::as_str)
-                    .unwrap_or(file_format::MatrixSource::NONE);
-                named(
-                    marks::MSG_SONG_GROOVE_SHOWN,
-                    &[(fill::GROOVE, song_groove.into())],
-                )
-            }
-            Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
-            Some(value) => value.as_str().unwrap_or("").to_string(),
-        };
-        let percent = rational(scene.get_written(SceneSetting::TEMPO));
-        let tempo_shown = match percent {
-            None => named(
-                marks::MSG_SONG_TEMPO_SHOWN,
-                &[(
-                    fill::TEMPO,
-                    tempo_text(Self::song_tempo(app)).as_str().into(),
-                )],
-            ),
-            Some(percent) => named(
-                marks::MSG_TEMPO_PERCENT_SHOWN,
-                &[
-                    (fill::PERCENT, percent_text(percent).as_str().into()),
-                    (
-                        fill::TEMPO,
-                        tempo_text(Self::played_tempo(app, scene)).as_str().into(),
-                    ),
-                ],
-            ),
-        };
-        let tempo_number = percent.map(|percent| percent.to_float().round() as i64);
+        let groove = groove_shown(song, scene);
         let playing = vec![
             Field::choice(
                 SECTION,
@@ -299,21 +265,47 @@ impl ScenePage {
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT),
-            Field::number(
-                TEMPO,
-                labels::MSG_TEMPO_LABEL,
-                tempo_number,
-                Some(MIN_TEMPO_PERCENT),
-                Some(MAX_TEMPO_PERCENT),
-                AS_WRITTEN,
-                Some(tempo_shown),
-            )
-            .with_clear(legends::MSG_FROM_SONG_WHAT),
+            Self::tempo_field(app, scene),
         ];
         Tab::new(
             labels::MSG_SETTINGS_TAB,
             vec![TabColumn::new(Some(labels::MSG_PLAYING_HEADING), playing)],
         )
+    }
+
+    /// The scene's Tempo: a percent of the song's, shown with the tempo it plays at, or the song's own.
+    fn tempo_field(app: &App, scene: &Scene) -> Field {
+        let percent = rational(scene.get_written(SceneSetting::TEMPO));
+        let tempo_shown = match percent {
+            None => named(
+                marks::MSG_SONG_TEMPO_SHOWN,
+                &[(
+                    fill::TEMPO,
+                    tempo_text(Self::song_tempo(app)).as_str().into(),
+                )],
+            ),
+            Some(percent) => named(
+                marks::MSG_TEMPO_PERCENT_SHOWN,
+                &[
+                    (fill::PERCENT, percent_text(percent).as_str().into()),
+                    (
+                        fill::TEMPO,
+                        tempo_text(Self::played_tempo(app, scene)).as_str().into(),
+                    ),
+                ],
+            ),
+        };
+        let tempo_number = percent.map(|percent| percent.to_float().round() as i64);
+        Field::number(
+            TEMPO,
+            labels::MSG_TEMPO_LABEL,
+            tempo_number,
+            Some(MIN_TEMPO_PERCENT),
+            Some(MAX_TEMPO_PERCENT),
+            AS_WRITTEN,
+            Some(tempo_shown),
+        )
+        .with_clear(legends::MSG_FROM_SONG_WHAT)
     }
 
     fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> Tab {
@@ -528,6 +520,24 @@ impl Form for ScenePage {
                 },
             )));
         }
+    }
+}
+
+/// The groove a scene's field shows: its own, off, or the song's where it has none.
+fn groove_shown(song: &Song, scene: &Scene) -> String {
+    match scene.get_written(SceneSetting::GROOVE) {
+        None | Some(Data::Null) => {
+            let song_groove = song
+                .get_written(SongSetting::GROOVE)
+                .and_then(Data::as_str)
+                .unwrap_or(file_format::MatrixSource::NONE);
+            named(
+                marks::MSG_SONG_GROOVE_SHOWN,
+                &[(fill::GROOVE, song_groove.into())],
+            )
+        }
+        Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
+        Some(value) => value.as_str().unwrap_or("").to_string(),
     }
 }
 
