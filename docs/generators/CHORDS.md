@@ -1,19 +1,16 @@
 # Chords
 
-A Chords generator moves a part's notes to chords and voices them. Write a
-short figure over chord I, a riff, an arpeggio, a bass line or a chord, and
-its Mode decides where the chords come from:
+A Chords generator moves a part's notes to chords and voices them. A short
+figure is written over chord I, and the Mode decides where the chords come
+from:
 
 - **Voicing**, the default, leaves the notes where they are and only voices
   the chords, as Voice leading below describes.
 - **Progression** moves the clip's notes to each chord of a progression in
-  turn, so that one bar becomes a whole section, and changing the progression
-  rewrites the section without touching the pattern.
+  turn, so one bar becomes a whole section.
 - **Follow Progression** moves the clip's notes to the chords another track
-  plays, so that a song's chords are written once, in one place, and
-  everything else follows them.
-- **AutoChord** turns each single note into a chord, so that any instrument,
-  a built-in synth too, plays chords from a line of single notes. From scale,
+  plays, so a song's chords are written once.
+- **AutoChord** turns each single note into a chord. From scale,
   the default, builds the triad the clip's scale builds on the note, major,
   minor, diminished or augmented as the scale says, and leaves a note outside
   the scale a single note; Major, Minor, Augmented, Diminished and Power build
@@ -39,8 +36,8 @@ alone.
 | Chord | AutoChord mode: From scale, the default, Major, Minor, Augmented, Diminished or Power. |
 | Note on top | AutoChord mode: off by default. On, the chord ends on the note, its other notes an octave below, so that a melody keeps its line. |
 | Voice leading | Every mode: on, each chord after the first takes the inversion and octave whose notes move least from the chord before. On by default in Voicing mode alone. |
-| Lowest octave, Highest octave | The chords stay within these octaves, shown in the set's octave labels, so that they don't drift up or down over a long piece. A chord no voicing fits plays as written. |
-| Keep the root in the bass | Off by default. On, each chord's lowest written note stays where it is and only the notes above it are voiced, always above it, as a keyboard player plays beside a bass player. `Space` or `ENTER` toggles it. |
+| Lowest octave, Highest octave | The chords stay within these octaves, shown in the set's octave labels. A chord no voicing fits plays as written. |
+| Keep the root in the bass | Off by default. On, each chord's lowest written note stays where it is and only the notes above it are voiced, always above it. `Space` or `ENTER` toggles it. |
 | Restart | When it starts over, as [Generators](../GENERATORS.md#restart) describes; with "whole song" a progression runs on across scenes, and with "on new scene" or "whole song" a scene's first chord is voiced near the last chord before. |
 
 ## Progression
@@ -101,20 +98,20 @@ notes on top.
 
 ### Chords Track
 
-Put the song's chords on a track of their own, called Chords here, and turn
-that track's Mute on in the track editor so that the chords are a guide and
-make no sound. In each scene, the Chords track's clip says what the chords
-are, in either of two ways. The chords can be written by hand, a step a chord,
-with the step's Degree as the chord's root and its Chord row as the chord. Or
-the pattern can hold one chord and a Chords generator in Progression mode, on
-that clip's Chords tab or in its chain, can make the progression from it.
-FollowChords reads the chords as they come out of the Chords track, after that
-track's own generators, so the two ways are followed alike.
+Put the song's chords on a track of their own, called Chords here, with its
+Mute on in the track editor. In each scene, the Chords track's clip says what
+the chords are, in either of two ways. The chords can be written by hand, a
+step a chord, with the step's Degree as the chord's root and its Chord row as
+the chord. Or the pattern can hold one chord and a Chords generator in
+Progression mode, on that clip's Chords tab or in its chain, can make the
+progression from it. FollowChords reads the chords as they come out of the
+Chords track, after that track's own generators, so the two ways are followed
+alike.
 
 ### Following
 
-Write a figure over chord I, a bar of bass, an arpeggio or a held chord, and
-switch on its clip's Chords tab in Follow Progression mode, or add a Chords
+Write a figure over chord I and switch on its clip's Chords tab in Follow
+Progression mode, or add a Chords
 generator in that mode to a chain on the clip. As each note starts, it finds
 the chord most lately started on the track followed, in the same scene, and
 moves the note up the clip's scale by as many notes as that chord's root is
@@ -130,17 +127,13 @@ Before the first chord of a scene, with no track chosen, or in a scene where
 the track followed has no clip, nothing moves. A drum pattern is left alone.
 Tracks cannot follow each other in a circle.
 
-Change a chord on the Chords track and every clip that follows it changes with
-it.
-
 ## Voice Leading
 
-Chords played in root position jump around: C, then G, then Am, each built up
-from its root, moves every note a long way. A pianist plays G with its B at
-the bottom and F with its C at the bottom, so that the notes barely move.
-Voice leading does that for you: the first chord of a clip plays as written,
-and each chord after takes the inversion and the octave whose notes move least
-from the chord before. Single notes, such as a bass line's, are left alone.
+Chords in root position jump: C, then G, then Am moves every note a long way.
+With voice leading, the first chord of a clip plays as written, and each chord
+after takes the inversion and the octave whose notes move least from the chord
+before, so G is played with its B at the bottom after C. Single notes, such as
+a bass line's, are left alone.
 
 ## Applying the Generator
 

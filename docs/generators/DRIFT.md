@@ -6,16 +6,15 @@ B](../screenshots/drift_editor.svg)
 A drift slowly changes the clips that name it in their chains, over the whole
 song: their loudness, how often their notes play, the notes themselves, and
 their scale and root. A drift is one process for the whole song, so every clip
-that names the drift hears the same drift at the same moment, and the drift
-keeps changing through scenes where no clip hears it. A little drift keeps a
-gentle piece from sounding mechanical over its repeats; a lot makes a strange
-one wander.
+that names it hears the same drift at the same moment, and it keeps changing
+through scenes where no clip hears it. A little drift keeps a piece from
+sounding mechanical over its repeats; a lot makes it wander.
 
 A drift triggers every so often and picks new amounts, holding them until the
 next trigger. A drift has two versions of every setting, A and B, starts at A,
-and moves one step toward B at each trigger. A drift was built to be used
-mostly with its Restart at "whole song", so that it runs from the top of the
-song through every scene.
+and moves one step toward B at each trigger. A drift is meant mostly for a
+Restart of "whole song", running from the top of the song through every
+scene.
 
 ## Settings
 

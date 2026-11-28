@@ -1,22 +1,18 @@
 # Generators
 
 A pattern says what a part is; a generator says how it is played. This page
-explains what generators are, how they are put to work, and the settings every
-kind shares. Each kind has a page of its own, listed under Generator List
-below, and [Chain](generators/CHAIN.md) covers the chains that run them.
+covers what every kind shares; each kind has a page of its own (Generator
+List, below), and [Chain](generators/CHAIN.md) covers the chains that run
+them.
 
 ## What a Generator Does
 
-A generator takes the notes a clip makes and changes them: it arpeggiates a
-chord, moves a figure through a progression, strums, thins out, swells, slides
-or hands notes to another track. A generator works on the finished clip, never
-on the pattern, so nothing you wrote changes. Other clips that play the same
-pattern are untouched unless they run the generator too, and the generator
-follows whatever scale, chords and tempo the clip is in when it plays: change
-the scene's scale and the arpeggio follows.
-
-Generators are heard everywhere a song is: in real time as it plays, and in
-every export.
+A generator changes the notes a clip makes: it arpeggiates a chord, moves a
+figure through a progression, strums, thins out, swells, slides or hands notes
+to another track. It works on the finished clip, never on the pattern, so
+other clips that play the same pattern are untouched unless they run the
+generator too, and it follows whatever scale, chords and tempo the clip is in.
+Generators are heard in real time and in every export.
 
 ## Chains
 
@@ -27,23 +23,17 @@ in its place, so that several clips can share the same list;
 
 ## Generators as Paint
 
-The way to think of a generator is as paint. A clip's list applies it to
-exactly the clips that should have it, and editing the generator afterwards
-changes everything painted with it at once, across every song of the set.
-Write one strum, paint it on every guitar part, and change how every guitar
-strums by editing one generator.
-
-Some generators have a quick version as a setting of a clip, a scene or a
-track, like a clip's strum or a scene's density. The setting is quickest for
-one place; the generator is worth having for the many places that should share
-one shape and change together.
+Editing a generator changes every clip that runs it, across every song of the
+set: one strum on every guitar part is changed in one place. Some generators
+have a quick version as a setting of a clip, a scene or a track, such as a
+scene's density, for one place alone.
 
 ## Chance
 
 Every generator that chooses anything at random, a random arpeggio order or a
 drift's random degree, draws afresh each time the song plays or exports, so
 each is a new take. While a song plays in real time, one take is kept for the
-whole play, so an edit changes only what you edited.
+whole play, so an edit changes only what was edited.
 
 ## Generator List
 
@@ -72,9 +62,9 @@ Press `G` on the main screen for the Generators page, which lists every
 generator of the set in one list sorted by name, with its kind and how many
 chains, clips, scenes and tracks use it. No two generators share a name,
 whatever their kinds. The kinds are the Chain, Arpeggiator, Chords, Drift,
-Guitarify, Hocket, Musician, Phrasing, Shapes and Timing. A generator changes
-a clip's notes when the song plays or exports; to use one, add it to the
-Generators field of a clip, a scene or a track, on its own or in a chain.
+Guitarify, Hocket, Musician, Phrasing, Shapes and Timing. To use one, add it
+to the Generators field of a clip, a scene or a track, on its own or in a
+chain.
 
 | Key | What it does |
 | --- | --- |
@@ -82,16 +72,15 @@ Generators field of a clip, a scene or a track, on its own or in a chain.
 | `ENTER` | Edit its settings |
 | `N` or `F2` | Rename it, which updates every chain and list that runs it |
 | `C` | Copy it, under the next free name |
-| `/` | Search the list as you type: `Tab` completes, `ENTER` keeps your place, `ESC` shows the whole list again |
+| `/` | Search the list while typing: `Tab` completes, `ENTER` keeps the place, `ESC` shows the whole list again |
 | `Bksp` | Delete it after asking; it is taken out of every chain and list that runs it, and the question names up to five |
 
 ## Enabled
 
 Every generator's page starts with Enabled, after its Name, on unless switched
 off with Space or ENTER. A generator switched off is passed over wherever a
-chain or a clip's, a scene's or a track's list of generators names it, so a
-part can be heard without it and brought back without taking it out of every
-list. The set file writes `enabled: false` only for a generator switched off.
+chain or a clip's, a scene's or a track's list names it. The set file writes
+`enabled: false` only for a generator switched off.
 
 ## Time Settings
 
@@ -128,8 +117,7 @@ each a row of 1 to 16 steps, each on (`●`) or off, running from each clip's
 start at its own Step, the clip's pattern's step size unless set; a note
 starting on a step that is on is changed. The settings page shows each row as
 `[configure]`. A row shorter than the pattern, 5 or 7 steps over 16, lands
-somewhere new each time round, so that slides, short notes and pushes move
-through a line that never changes. `ENTER` on Steps opens the row: Left and
+somewhere new each time round. `ENTER` on Steps opens the row: Left and
 Right move along it, `Space` or `ENTER` turns the step under the cursor on or
 off, the line above the row saying what a step that is on does, and `I` and
 `D` insert and remove steps.
@@ -141,8 +129,7 @@ percentage that ramps from a start to an end. A [Shapes](generators/SHAPES.md)
 generator holds all three, and a chain names it as `shapes: name`; Density and
 Articulate are also set in a section of the Scene page and of the clip page,
 `+ Density` and `+ Articulate`. A generator in a clip's chains wins over the
-clip's own setting, which wins over its scene's, so that a generator can be
-painted on many clips and changed in one place. How loud a scene or a clip
+clip's own setting, which wins over its scene's. How loud a scene or a clip
 plays is set by its Velocity and its velocity ramps, which a Shapes
 generator's Swell scales again: see [Velocity and Velocity
 Ramps](SCENES.md#velocity-and-velocity-ramps). Every setting left blank plays

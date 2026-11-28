@@ -1,14 +1,12 @@
 # User Scripts
 
-The scripts in `user_scripts/` are for anyone using llamatron, as opposed to
-the development tools in `internal_tools/`. Each is plain `sh`, so it needs
-nothing installed first, and each runs from the project folder wherever it is
-started, passing on any options it is given. Run one from the project folder
-as `sh user_scripts/NAME.sh`.
+The scripts in `user_scripts/` are for anyone using llamatron; the development
+tools are in `internal_tools/`. Each is plain `sh`, needing nothing installed
+first, and runs from the project folder wherever it is started, passing on any
+options it is given: `sh user_scripts/NAME.sh`.
 
-Each script below has an example of running it and a list of its parameters,
-in the order they are given: first what the script is given in place, such as
-the set to record, and then its options, which may come in any order.
+Each script's parameters are listed in order: first what the script is given
+in place, such as the set to record, then its options, in any order.
 
 ## Installation
 
@@ -17,10 +15,9 @@ the set to record, and then its options, which may come in any order.
 Installs what llamatron needs and builds it: it makes `.venv`, a small Python
 environment the development tools use, then runs `build.sh`, which offers to
 install Rust first. Last it offers the tools the commit check runs, through
-`internal_tools/install_check_tools.sh`, each only on a yes; they are for
-working on llamatron, not for using it. Run it once after cloning the
-repository.
-[Installing](INSTALLING.md) describes the installation.
+`internal_tools/install_check_tools.sh`, each only on a yes, for working on
+llamatron. Run it once after cloning the repository
+([Installing](INSTALLING.md)).
 
 ```
 sh setup.sh
@@ -31,8 +28,8 @@ Parameters: none.
 ### `build.sh`
 
 Builds llamatron, which `./llamatron.sh` opens, offering to install Rust
-first ([Building llamatron](BUILDING_THE_BACKEND.md)). Run it once after cloning the
-repository, and again after updating it.
+first ([Building llamatron](BUILDING_THE_BACKEND.md)). Run it after cloning
+the repository and after updating it.
 
 ```
 sh build.sh
@@ -43,9 +40,9 @@ Parameters: none.
 ### `install_fluidsynth.sh`
 
 Installs FluidSynth, a free software synthesizer, and the sounds it plays,
-using Homebrew and offering to install Homebrew first. Run it once if you want
-to hear the demos with no synthesizer of your own or DAW, or to export WAV files. It
-installs nothing without asking, and does nothing that is already done. See
+using Homebrew and offering to install Homebrew first, to hear the demos with
+no other synthesizer or DAW, or to export WAV files. It installs nothing
+without asking, and does nothing that is already done. See
 [FluidSynth](FLUIDSYNTH.md).
 
 ```
@@ -63,10 +60,7 @@ Environment:
 
 Installs BlackHole 2ch, the loopback audio device the demo recorder records
 sound from, using Homebrew and asking before installing. Run it once before
-recording your first video. See [Recording](INSTALLING_RECORDING.md), which
-also says why the Mac's output is best left on your speakers while you
-compose, since the Multi-Output Device made for recording can make the sound
-substantially quieter.
+the first recording. See [Recording](INSTALLING_RECORDING.md).
 
 ```
 sh user_scripts/install_blackhole.sh
@@ -80,9 +74,8 @@ Parameters: none.
 
 Serves the documentation website on this computer and opens it in the
 browser, building it first into `output/web_docs/` where it isn't built yet
-or a document has changed since it was built. Use it to read the documentation
-offline, or to check the website after rebuilding it, before publishing.
-`Ctrl+C` stops it.
+or a document has changed since it was built, for reading offline or checking
+the website before publishing. `Ctrl+C` stops it.
 
 ```
 sh user_scripts/launch_docs.sh
@@ -98,9 +91,8 @@ Parameters:
 
 ### `demos_to_midi.sh`
 
-Exports every example as one General MIDI file in `output/previews/`, playable in any
-MIDI player, such as GarageBand. Use it to hear the demos on a computer
-without llamatron, or to share them.
+Exports every example as one General MIDI file in `output/previews/`, playable
+in any MIDI player, such as GarageBand.
 
 ```
 sh user_scripts/demos_to_midi.sh
@@ -115,9 +107,8 @@ Parameters:
 
 Turns every demo into a WAV file in `output/previews/` in one go: it makes the
 previews first, plays each through FluidSynth, which it installs the first
-time, and evens out their loudness. Use it to have every demo as audio to play
-or share. The synth demos come out on General MIDI's sounds this way;
-`--to wav` on one of them renders it on its built-in synths.
+time, and evens out their loudness. The synth demos come out on General MIDI's
+sounds this way; `--to wav` on one of them renders it on its built-in synths.
 
 ```
 sh user_scripts/demos_to_wavs.sh
@@ -132,7 +123,7 @@ Parameters:
 ### `demos_to_live_sets.sh`
 
 Exports every example as an Ableton Live set beside it, replacing earlier
-exports. Use it to open the demos in Live with every scene and clip in place.
+exports.
 
 ```
 sh user_scripts/demos_to_live_sets.sh
@@ -171,7 +162,7 @@ back.
 
 Every recording script needs the setup that
 [Recording](INSTALLING_RECORDING.md), under Installing, describes: BlackHole,
-Screen Recording permission for your terminal, and Xcode's command line tools.
+Screen Recording permission for the terminal, and Xcode's command line tools.
 [Recording](RECORDING.md) describes the takes themselves.
 
 The visualizer modes a recording can show are `lava_lamp`, `piano_roll`,
@@ -183,11 +174,10 @@ The visualizer modes a recording can show are `lava_lamp`, `piano_roll`,
 
 Records a video of the tracker playing a set on Arrange. `--sound` says where
 the sound comes from: `daw`, the default, plays the set's tracks over MIDI
-into your DAW, so the song sounds as your own instruments play it, and
-`own`, or its old name `fluidsynth`, plays the set's own instruments, the
-built-in synths and FluidSynth, so no DAW is needed, the simplest recording. With `--interactive` you perform the take: nothing
-plays until you press `Space` on Arrange's corner, and stopping there, or
-`ESC`, ends it, so that you can launch scenes and edit as the song plays. A
+into a DAW, and `own`, or its old name `fluidsynth`, plays the set's own
+instruments, the built-in synths and FluidSynth, needing no DAW. With
+`--interactive` the take is performed: nothing plays until `Space` on
+Arrange's corner, and stopping there, or `ESC`, ends it. A
 take of a visualizer opens on the title and READY and fills the screen with
 the visualizer in its frame.
 
@@ -203,7 +193,7 @@ Parameters:
 
 - `SET`: the set to record, such as `examples/learning/01_hello_world.yml`.
 - `--sound SOUND`: `daw`, the default, or `own` (also `fluidsynth`).
-- `--interactive`: perform the take yourself.
+- `--interactive`: perform the take by hand.
 - `--visualizer MODE`: record this visualizer mode rather than the clips.
 - `--clips`: record the clips on Arrange, without asking.
 - `--detail`: record the clips on Arrange with the Details View open, as `D`

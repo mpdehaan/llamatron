@@ -20,18 +20,16 @@ and on, and new scenes `scene-2` and on, until renamed on their own pages.
 The main tracks come first, then a green double line, then the drum tracks,
 each group in the set's order. `I` (insert) adds a scene after the scene under
 the cursor, or a track of the cursor's track's kind after it, so the grid
-draws no `+` row or column and leaves the room to the clips. A song keeps at
-least one main track and one drum track, so each kind always has a track to
-insert after; a set saved before this, with no tracks of one kind, shows a
-`+` in that group's heading, where `I` makes its first track. Each new track
-comes with an instrument of its own, named after it, which plays through what
-the File/Global page's Track Inst. Default chooses: Sampled (FluidSynth)'s
-grand piano or its drums, LlamaSynth's Basic or MechaDrum, or the first MIDI
-device found; a copied track gets a copy of its instrument, so the two can be
-changed apart. A track is melodic or drum from when it is made, and never
-changes, so a clip on a drum track only plays a drum pattern: an empty cell
-offers only patterns of its track's kind, and a new pattern made there is
-already the right kind.
+draws no `+` row or column. A song keeps at least one main track and one drum
+track; an older set with no tracks of one kind shows a `+` in that group's
+heading, where `I` makes its first track. Each new track comes with an
+instrument of its own, named after it, which plays through what the
+File/Global page's Track Inst. Default chooses: Sampled (FluidSynth)'s grand
+piano or its drums, LlamaSynth's Basic or MechaDrum, or the first MIDI device
+found; a copied track gets a copy of its instrument, so the two can be changed
+apart. A track's kind, melodic or drum, never changes: an empty cell offers
+only patterns of its track's kind, and a new pattern made there is already the
+right kind.
 
 Light blue lines run between the tracks and under each scene, and green lines
 frame the headings: the double line right of the scene names, the line under
@@ -85,11 +83,9 @@ The keys depend on what is under the cursor:
 
 ## Fracture
 
-A song often plays one pattern in several clips: every verse shares one bass
-line, so a change to it changes every verse, as a song being written wants. A
-finished song may want the opposite, such as a second verse whose bass line
-differs by a few notes, or the sections of a [Song Wizard](WIZARD.md) song
-edited one by one.
+Fracture gives every clip a pattern of its own, so that clips sharing a
+pattern, such as every verse's bass line, can be edited apart, as can the
+sections of a [Song Wizard](WIZARD.md) song.
 
 `F` asks "Do you really want to give all clips unique patterns?", and on YES
 every clip of the song gets a pattern of its own. Reading the scenes from the
@@ -115,14 +111,13 @@ Marks after a clip's pattern name show its settings:
 
 ## Details View
 
-`D` shows the details view, which reveals how a song is put together, and `D`
-again returns to the usual grid. Under each scene's bar, each clip's bar and
-each track's name are the chains it runs, in order, each written
-`chain: name`, then a `+` for adding another, then each setting that isn't
-its default, a line each, such as `scale:` for a scale other than the song's,
-`morph: other`, `direction: pendulum`, `density: 25→100` or `inst: piano`. A
-cell with nothing of its own says `stock`. Columns widen to fit, and every key
-works as in the usual grid.
+`D` shows the details view, and `D` again returns to the usual grid. Under
+each scene's bar, each clip's bar and each track's name are the chains it
+runs, in order, each written `chain: name`, then a `+` for adding another,
+then each setting that isn't its default, a line each, such as `scale:` for a
+scale other than the song's, `morph: other`, `direction: pendulum`, `density:
+25→100` or `inst: piano`. A cell with nothing of its own says `stock`. Columns
+widen to fit, and every key works as in the usual grid.
 
 ![Arrange's details view of mainstreet_hoedown, showing each clip's
 chains](screenshots/arrange_details.svg)

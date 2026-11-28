@@ -1,16 +1,16 @@
 # Shapes
 
 A Shapes generator shapes a section over time in three ways at once, each a
-percentage that ramps from a start to an end, which
-[Generators](../GENERATORS.md#shapes) describes: where each is set, which
-wins, and the settings they share.
+percentage that ramps from a start to an end;
+[Generators](../GENERATORS.md#shapes) says where each is set, which wins, and
+the settings they share.
 
 - **Density** keeps a share of a clip's notes, the strongest places in the bar
   first: the bar's start, then its middle, the other beats, the eighths and
   last the sixteenths. At 100% every note plays, at 50% the sixteenths between
   the eighths drop out, at 25% only the beats are left, and at 0% nothing. A
-  chord is kept or dropped whole, and drums are thinned too, so one full
-  pattern gives a build, a breakdown or a fill. It runs from 0% to 100%.
+  chord is kept or dropped whole, and drums are thinned too. It runs from 0%
+  to 100%.
 - **Swell** scales each note's velocity, held from 1 to 127, for crescendos
   and fades, from 0% to 200%. Its Swell accent makes the beats louder still,
   up to 50%.
@@ -35,13 +35,11 @@ follows the Swell, and Restart, when the ramps start over, ends the page.
 
 ## Applying the Generator
 
-Make a Shapes generator and add it to a chain, as `shapes: name`, to paint the
-same shapes on many clips and change them in one place. Density and Articulate
-can also be set in the `+ Density` and `+ Articulate` sections of a Scene page
-or a clip page. A Swell scales the notes on top of the Velocity and the
-velocity ramps of the scene and the clip, which are the plain way to make one
-scene louder or to fade one in and out: see [Velocity and Velocity
-Ramps](../SCENES.md#velocity-and-velocity-ramps).
+Add a Shapes generator to a chain, as `shapes: name`, to give many clips the
+same shapes, changed in one place. A Swell scales the notes on top of the
+Velocity and the velocity ramps of the scene and the clip, the plain way to
+make one scene louder or fade it ([Velocity and Velocity
+Ramps](../SCENES.md#velocity-and-velocity-ramps)).
 
 `examples/by_genre/electronic/edm_density.yml` builds and breaks down an EDM
 track by Density alone. In `examples/learning/14_bolero_swell.yml`, the
