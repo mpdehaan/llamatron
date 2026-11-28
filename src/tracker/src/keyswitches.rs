@@ -8,6 +8,7 @@
 use crate::app::App;
 use crate::settings::shown_octave;
 use crate::uses::clip_slots_naming;
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::values::generated::note::SHARP_NAMES;
@@ -74,8 +75,8 @@ pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
 
 /// A keyswitch's MIDI note as the tracker writes it: its name in the set's octave labels and its number, such as C0 (24).
 pub fn note_text(app: &App, note: i64) -> String {
-    let octave = shown_octave(app.document.get_setlist(), note.div_euclid(12));
-    let name = format!("{}{octave}", SHARP_NAMES[note.rem_euclid(12) as usize]);
+    let octave = shown_octave(app.document.get_setlist(), note.div_euclid(HALF_STEPS_PER_OCTAVE));
+    let name = format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]);
     named(marks::MSG_KEYSWITCH_NOTE, &[(fill::NAME, name.as_str().into()), (fill::NUMBER, note.into())])
 }
 

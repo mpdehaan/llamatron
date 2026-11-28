@@ -12,8 +12,7 @@ use crate::sound_spec::synth_spec;
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SetlistSetting, TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::wav;
@@ -52,8 +51,6 @@ const HIGHEST_SAMPLE: f64 = 32767.0;
 const LOWEST_SAMPLE: f64 = -32768.0;
 const PEAK_DECIBELS: f64 = -1.0;
 const CHANNELS: usize = 2;
-/// Half steps a set's octave numbers apart, for the drum tuning note.
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 /// The bytes of a 16-bit sample, a 32-bit float sample and a rate; and decibels as an amplitude, ten to the power of a
 /// twentieth of them.
 const PCM_BYTES: usize = 2;
@@ -109,11 +106,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         })
         .map(|track| track.to_string())
         .collect();
-    let drums_from = setlist
-        .get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
-        .and_then(Data::as_whole)
-        .map_or(DEFAULT_DRUM_OCTAVE, |octave| octave as i64)
-        * HALF_STEPS_PER_OCTAVE;
+    let drums_from = crate::settings::drums_from(setlist);
     let mut built_in = Vec::new();
     for track in &sounding {
         let Some(instrument) = instrument_of(track) else { continue };

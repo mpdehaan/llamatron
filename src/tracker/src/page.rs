@@ -15,6 +15,9 @@ use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
+/// The spaces either side of a page's caption on its stripe.
+const CAPTION_SPACES: usize = 2;
+
 /// How many seconds make a minute, for a clock.
 const SECONDS_A_MINUTE: i64 = 60;
 
@@ -176,14 +179,8 @@ pub fn clock(seconds: Option<f64>) -> String {
 
 /// An exact length of time in seconds as minutes and seconds, rounded half to even as Python rounds a fraction.
 pub fn clock_exact(seconds: llamatron_math::Rational) -> String {
-    let (numerator, denominator) = (seconds.numerator(), seconds.denominator());
-    let floor = numerator.div_euclid(denominator);
-    let twice_left = 2 * numerator.rem_euclid(denominator);
-    let total = if twice_left > denominator || (twice_left == denominator && floor % 2 != 0) {
-        floor + 1
-    } else {
-        floor
-    };
+    // A fraction rounds half to even, as Python rounds one.
+    let total = seconds.round();
     named(
         marks::MSG_CLOCK,
         &[
@@ -278,7 +275,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
     let Some(theme) = page.theme() else {
         return vec![first, second, Text::plain(&BoxCharacters::HEAVY_RULE.repeat(width))];
     };
-    let caption = fit(&page.caption(app), width.saturating_sub(2).max(1));
+    let caption = fit(&page.caption(app), width.saturating_sub(CAPTION_SPACES).max(1));
     let caption = caption.trim_end();
     let stripe: String = format!("{:<width$}", format!(" {caption}"), width = width).chars().take(width).collect();
     let (red, green, blue) = themes::caption_color(theme);

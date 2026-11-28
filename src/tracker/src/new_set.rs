@@ -18,7 +18,7 @@ use llamatron_strings::names;
 /// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labelled as Live does.
 const STEP_SIZE: &str = "1/16";
 const DEFAULT_OCTAVE: i128 = 5;
-const DEFAULT_DRUM_OCTAVE: i128 = 3;
+const DEFAULT_DRUM_OCTAVE: i128 = llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE as i128;
 const OCTAVE_LABELS: &str = file_format::OctaveLabels::LIVE;
 /// The scale: C major.
 const ROOT: &str = "C";

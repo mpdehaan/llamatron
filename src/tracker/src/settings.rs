@@ -88,3 +88,14 @@ pub fn sorted_names(names: &[String]) -> Vec<String> {
 pub fn song_text(song: &llamatron_model::objects::song::Song, name: &str) -> Option<String> {
     song.get_written(name).and_then(Data::as_str).map(str::to_string)
 }
+
+/// The first note of the drums' octave, the set's Default drum octave's lowest note, which a built-in drum kit is tuned
+/// from.
+pub fn drums_from(setlist: &Setlist) -> i64 {
+    let octave = whole_of(
+        setlist,
+        llamatron_names::file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
+        llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE,
+    );
+    octave * llamatron_engine::units::HALF_STEPS_PER_OCTAVE
+}

@@ -77,7 +77,7 @@ impl Document {
     /// Write the set to a file, making any folders it needs; a protected set's own file is never written over.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
         if self.file_is_protected(Some(path)) {
-            let words = [("path", path.display().to_string().as_str().into())];
+            let words = [(llamatron_names::fill::PATH, path.display().to_string().as_str().into())];
             return Err(llamatron_strings::named(llamatron_strings::errors::ERR_FILE_PROTECTED, &words));
         }
         if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {

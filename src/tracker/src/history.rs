@@ -48,7 +48,7 @@ const SETLIST_SECTIONS: [&str; 15] = [
     file_format::Section::INSTRUMENTS,
     file_format::Section::SONGS,
 ];
-const SONG_SECTIONS: [&str; 2] = ["draws", "tracks"];
+const SONG_SECTIONS: [&str; 2] = [file_format::Section::DRAWS, file_format::Section::TRACKS];
 const SETTINGS_OF_THE_SET: [&str; 9] = [
     file_format::SetlistSetting::TITLE,
     file_format::SetlistSetting::AUTHOR,
@@ -60,7 +60,12 @@ const SETTINGS_OF_THE_SET: [&str; 9] = [
     file_format::SetlistSetting::OCTAVE_LABELS,
     file_format::SetlistSetting::PROTECTED,
 ];
-const SETTINGS_OF_A_SONG: [&str; 4] = ["tempo", "time_signature", "scale", "groove"];
+const SETTINGS_OF_A_SONG: [&str; 4] = [
+    file_format::SongSetting::TEMPO,
+    file_format::SongSetting::TIME_SIGNATURE,
+    file_format::SongSetting::SCALE,
+    file_format::SongSetting::GROOVE,
+];
 
 impl History {
     pub fn new(now: Snapshot) -> History {

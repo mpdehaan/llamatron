@@ -14,6 +14,9 @@ use llamatron_names::words;
 use llamatron_strings::{errors, messages, named, names};
 use std::path::{Path, PathBuf};
 
+/// The digits a stem's number is written with.
+const STEM_DIGITS: usize = 3;
+
 /// The kinds of export, as their files name them.
 const ABLETON: &str = words::ABLETON;
 const STEMS: &str = words::STEMS;
@@ -103,7 +106,10 @@ fn export_as(app: &mut App, kind: &'static str) {
 fn write_export(app: &mut App, kind: &'static str) {
     match exported(app, kind) {
         Ok(path) => {
-            let words = [("name", label_of(kind).into()), ("path", path.display().to_string().as_str().into())];
+            let words = [
+                (llamatron_names::fill::NAME, label_of(kind).into()),
+                (llamatron_names::fill::PATH, path.display().to_string().as_str().into()),
+            ];
             app.say(&named(messages::MSG_EXPORTED, &words));
         }
         Err(problem) => app.show_page(Box::new(MessageDialog::new(errors::ERR_CANT_EXPORT_TITLE, vec![problem]))),
@@ -199,7 +205,7 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
         found
     };
     match kind {
-        STEMS => numbered(format!("{name}_stem_"), 3),
+        STEMS => numbered(format!("{name}_stem_"), STEM_DIGITS),
         CLIP_TREE => numbered(format!("{name}_clip_s_"), 1),
         _ => {
             let path = shown_path(kind, directory, name);

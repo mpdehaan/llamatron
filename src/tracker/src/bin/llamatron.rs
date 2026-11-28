@@ -156,7 +156,7 @@ fn visualizer_named(value: Option<String>) -> Result<String, String> {
     if modes.contains(&value.as_str()) {
         return Ok(value);
     }
-    let words = [("mode", value.as_str().into()), ("modes", modes.join(OPTION_SEPARATOR).as_str().into())];
+    let words = [(fill::MODE, value.as_str().into()), (fill::MODES, modes.join(OPTION_SEPARATOR).as_str().into())];
     Err(named(cli::ERR_CLI_UNKNOWN_VISUALIZER, &words))
 }
 
@@ -232,7 +232,11 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
         }
         let written = llamatron_tracker::exporting::export_song(&document, kind, &directory, template.as_deref())?;
         let shown = written.display().to_string();
-        let words = [("target", kind.into()), ("song", song.as_str().into()), ("path", shown.as_str().into())];
+        let words = [
+            (fill::TARGET, kind.into()),
+            (fill::SONG, song.as_str().into()),
+            (fill::PATH, shown.as_str().into()),
+        ];
         println!("{}", named(cli::MSG_CLI_WROTE, &words));
     }
     Ok(())

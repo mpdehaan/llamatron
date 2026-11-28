@@ -13,6 +13,7 @@ use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::themes::{self, Color};
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::{PROGRESSION_CHORDS, TENSIONS};
@@ -23,6 +24,9 @@ use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages, named};
+
+/// The halves a gauge's line is drawn in, a half bar and a whole one.
+const HALF_BARS: i64 = 2;
 
 const KIND: &str = words::CHORDS;
 const CELL_WIDTH: usize = 7;
@@ -42,7 +46,7 @@ const DIMINISHED_FIFTH: i64 = 6;
 const AUGMENTED_FIFTH: i64 = 8;
 const CELL_ROOM: usize = 5;
 /// The sharp and the flat a #/b cell steps through after none.
-const ACCIDENTAL_CYCLE: [&str; 2] = ["#", "b"];
+const ACCIDENTAL_CYCLE: [&str; 2] = [file_format::Accidental::SHARP, file_format::Accidental::FLAT];
 
 pub struct ChordsEditor {
     pub section: &'static str,
@@ -328,9 +332,9 @@ impl ChordsEditor {
     }
 
     fn gauge_cell(degree: i64, line: i64) -> String {
-        if degree >= 2 * line + 2 {
+        if degree >= HALF_BARS * line + HALF_BARS {
             marks::MSG_GAUGE_BAR.to_string()
-        } else if degree > 2 * line {
+        } else if degree > HALF_BARS * line {
             marks::MSG_GAUGE_HALF_BAR.to_string()
         } else {
             String::new()
@@ -658,7 +662,7 @@ fn numeral_half_steps(numeral: &str) -> i64 {
 fn matched_to(shape: &[i64], written: &str) -> (Vec<i64>, Vec<Option<String>>) {
     let (mut degrees, mut accidentals) = (Vec::new(), Vec::new());
     for numeral in written.split_whitespace() {
-        let within = numeral_half_steps(numeral).rem_euclid(12);
+        let within = numeral_half_steps(numeral).rem_euclid(HALF_STEPS_PER_OCTAVE);
         if let Some(place) = shape.iter().position(|step| *step == within) {
             degrees.push(place as i64 + 1);
             accidentals.push(None);

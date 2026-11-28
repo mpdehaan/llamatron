@@ -8,6 +8,7 @@
 use crate::app::Tracker;
 use crate::keys::pressed_key;
 use crate::style::Style;
+use llamatron_names::keys;
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
 pub struct Stop {
@@ -134,7 +135,17 @@ pub struct Explored {
 }
 
 /// The keys that work on every page, which a page's own table leaves to the tracker.
-const EVERYWHERE_KEYS: [&str; 9] = ["ctrl+s", "ctrl+o", "ctrl+x", "ctrl+t", "ctrl+z", "ctrl+y", "f1", "f2", "f3"];
+const EVERYWHERE_KEYS: [&str; 9] = [
+    keys::CTRL_S,
+    keys::CTRL_O,
+    keys::CTRL_X,
+    keys::CTRL_T,
+    keys::CTRL_Z,
+    keys::CTRL_Y,
+    keys::F1,
+    keys::F2,
+    keys::F3,
+];
 /// A binding of this many keys or fewer has each pressed, such as the four arrows; one of more, such as every letter a search
 /// takes, has its first alone.
 const KEYS_EACH_PRESSED: usize = 4;
