@@ -1,27 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The daemon's two ways of running, each reading the tracker's messages from standard input (protocol.rs):
+//! The backend's two ways of running inside llamatron, each on a thread of its own, reading llamatron's messages from
+//! an inbox (protocol.rs):
 //!
-//! - Playing: the sound card's stream opens, the daemon answers `ready` with its rate and delay (or `failed` with why),
-//!   then compiles instruments, renders drum hits and hands notes to the audio callback as they arrive, reporting its
-//!   load every half second, until told to close or its input ends, when it answers with its statistics.
 //! - Rendering: no sound card; instruments and notes timed from zero arrive, and `render` plays them through the very
-//!   same engine and safety guard into a WAV file, as fast as it can, for the tracker's WAV export.
-//!
-//! - Sending: the real-time sender (sending.rs), which replaces the Python Realtime Sender Process.
-//!
-//! Its well-behaved edges: it exits when its input closes or its parent dies, so that it is never left an orphan; it
-//! logs start-up, its settings and its problems, never a note, to rotating files in `~/.llamatron/`.
+//!   same engine and safety guard into a WAV file, as fast as it can, for the WAV export.
+//! - Sending: the real-time sender (sending.rs), sending llamatron's events on time through MIDI and the built-in
+//!   synths alike.
 
-use crate::audio::player::{Command, Player};
+use crate::audio::player::Player;
 use crate::audio::wav;
 pub mod sending;
 
 use std::collections::HashMap;
-use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use llamatron_names::wire;
@@ -29,7 +23,7 @@ use rmpv::Value;
 
 use crate::drums::{self, Hit};
 use crate::dsp::{MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND};
-use crate::engine::{Engine, Event, MidiEvent, FORGET, NOTE_ON};
+use crate::engine::{Engine, Event, MidiEvent, NOTE_ON};
 use crate::fluid::{Fluid, FluidProblem};
 use crate::instrument::patch::{Drum, Patch, VELOCITY_STEP};
 use crate::protocol::values::as_number;
@@ -51,30 +45,15 @@ const SOUND_PLACE: usize = 2;
 const SOUNDFONT_PLACE: usize = 2;
 const FLUID_GAIN_PLACE: usize = 3;
 const RENDER_SECONDS_PLACE: usize = 2;
-/// A MIDI byte's highest value; the velocity's eighths a hit is rendered at the middle of, by halving a step; and how
-/// often the watcher looks for its parent, in milliseconds.
+/// A MIDI byte's highest value, and the velocity's eighths a hit is rendered at the middle of, by halving a step.
 const BYTE_TOP: f64 = 255.0;
 const HALVES: i64 = 2;
-const PARENT_LOOK_MILLISECONDS: u64 = 250;
 /// The shortest time a load is divided by, so that two looks at once divide by nothing.
 const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 
 /// Where messages to the tracker go, shared by the reader and the reporter: written to the daemon's standard output, or
 /// handed to a front end running the backend in its own process.
 pub type Output = Arc<dyn Fn(&Value) + Send + Sync>;
-
-/// An output writing each message to the daemon's standard output; a closed output means the tracker has gone, which the
-/// reader learns from its input.
-pub fn standard_output() -> Output {
-    let stdout = Mutex::new(io::stdout());
-    Arc::new(move |message: &Value| {
-        if let Ok(mut stdout) = stdout.lock() {
-            if let Err(problem) = protocol::write_message(&mut *stdout, message) {
-                log::warn!("could not write to the tracker: {problem}");
-            }
-        }
-    })
-}
 
 /// Hand a message to the tracker.
 pub fn tell(output: &Output, message: &Value) {
@@ -158,145 +137,6 @@ pub(crate) fn kind_of(message: &Value) -> &str {
 
 pub(crate) fn item(message: &Value, place: usize) -> Option<&Value> {
     message.as_array().and_then(|items| items.get(place))
-}
-
-/// Play through the sound card until told to close or the input ends.
-pub fn play(
-    block: usize,
-    device: Option<&str>,
-    output: &Output,
-    input: &mut dyn protocol::Inbox,
-) -> i32 {
-    let mut player = match Player::start(block, device) {
-        Ok(player) => player,
-        Err(problem) => {
-            log::error!("could not start: {problem}");
-            tell(
-                output,
-                &message(
-                    protocol::FAILED,
-                    vec![problem.code().into(), problem.to_string().into()],
-                ),
-            );
-            return 1;
-        }
-    };
-    log::info!(
-        "playing at {} Hz, a block of {} frames, notes held back {:.2} ms",
-        player.rate,
-        player.block,
-        player.delay * MILLISECONDS_A_SECOND
-    );
-    tell(
-        output,
-        &message(
-            protocol::READY,
-            vec![player.rate.into(), player.delay.into()],
-        ),
-    );
-    let reporting = Arc::new(AtomicBool::new(true));
-    let reporter = start_reporter(&player, output.clone(), reporting.clone());
-    let mut hits = HitStore::default();
-    loop {
-        let received = match input.next_message() {
-            Ok(Some(received)) => received,
-            Ok(None) => break,
-            Err(problem) => {
-                log::error!("could not read the tracker's message: {problem}");
-                break;
-            }
-        };
-        if !take_message(&received, &mut player, &mut hits, output) {
-            break;
-        }
-    }
-    reporting.store(false, Ordering::Relaxed);
-    let _ = reporter.join();
-    let statistics = statistics_of(&player);
-    player.stop();
-    drop(player);
-    tell(output, &message(protocol::STATISTICS, vec![statistics]));
-    log::info!("{}", wire::CLOSED);
-    0
-}
-
-/// Act on one message while playing, and return whether to go on.
-fn take_message(
-    received: &Value,
-    player: &mut Player,
-    hits: &mut HitStore,
-    output: &Output,
-) -> bool {
-    match kind_of(received) {
-        protocol::CLOSE => return false,
-        protocol::INSTRUMENT => {
-            let number = item(received, 1).and_then(as_number).unwrap_or(-1.0);
-            if number < 0.0 {
-                return true;
-            }
-            let patch = Box::new(Patch::compiled(
-                item(received, SOUND_PLACE).unwrap_or(&Value::Nil),
-                player.rate,
-            ));
-            hits.set_instrument(number as usize, &patch);
-            player.send(Command::Instrument {
-                number: number as usize,
-                patch,
-            });
-        }
-        protocol::NOTES => {
-            for note in notes_of(item(received, 1)) {
-                if note.kind == FORGET {
-                    // A forget names the first and last instruments in place of the instrument and pitch.
-                    player.send(Command::Forget {
-                        when: note.when,
-                        first: note.instrument,
-                        last: note.pitch as usize,
-                    });
-                    continue;
-                }
-                let hit = if note.kind == NOTE_ON {
-                    hits.hit(note.instrument, note.pitch, note.velocity, player.rate)
-                } else {
-                    None
-                };
-                player.send(Command::Note {
-                    when: note.when,
-                    kind: note.kind,
-                    instrument: note.instrument,
-                    pitch: note.pitch,
-                    velocity: note.velocity,
-                    hit,
-                });
-            }
-        }
-        protocol::SILENCE => player.send(Command::Silence),
-        protocol::SOUNDFONT => {
-            let answer = match fluid_of(received, player.rate) {
-                Ok(fluid) => {
-                    player.send(Command::Fluid(fluid));
-                    message(protocol::SOUNDFONT_READY, vec![])
-                }
-                Err(problem) => failed_fluid(&problem),
-            };
-            tell(output, &answer);
-        }
-        protocol::MIDI => {
-            for midi in midi_of(item(received, 1)) {
-                player.send(Command::Midi {
-                    when: midi.when,
-                    status: midi.status,
-                    first: midi.first,
-                    second: midi.second,
-                });
-            }
-        }
-        protocol::FORGET_MIDI => player.send(Command::ForgetMidi {
-            when: item(received, 1).and_then(as_number).unwrap_or(0.0),
-        }),
-        other => log::warn!("a message of a kind the daemon does not know: {other}"),
-    }
-    true
 }
 
 /// A MIDI message for FluidSynth as the tracker sends it: (seconds, status, first, second).
@@ -543,30 +383,4 @@ fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> Value {
             (wire::FAULTS, engine.guard.faults.into()),
         ])],
     )
-}
-
-/// Exit when the parent dies, so that the daemon is never left an orphan: on Linux the kernel signals it at once, and on
-/// every system a watcher sees the parent's id change as the orphan is taken in by the system's first process.
-pub fn watch_parent() {
-    #[cfg(target_os = "linux")]
-    // SAFETY: prctl with PR_SET_PDEATHSIG takes a signal number and touches no memory of ours.
-    unsafe {
-        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
-    }
-    // SAFETY: getppid has no preconditions.
-    let parent = unsafe { libc::getppid() };
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_millis(PARENT_LOOK_MILLISECONDS));
-        // SAFETY: as above.
-        if unsafe { libc::getppid() } != parent {
-            log::info!("the tracker has gone; exiting");
-            let _ = io::stderr().flush();
-            // The daemon ends with its tracker, as no process llamatron starts may outlive its owner.
-            #[expect(
-                clippy::exit,
-                reason = "the daemon ends at once when its parent has gone"
-            )]
-            std::process::exit(0);
-        }
-    });
 }

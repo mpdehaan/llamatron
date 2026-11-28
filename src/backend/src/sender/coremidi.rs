@@ -41,13 +41,6 @@ pub fn destination_names() -> Vec<String> {
         .collect()
 }
 
-/// Print every MIDI destination's shown name, a line each, for `llamatron-backend ports`.
-pub fn list_destinations() {
-    for name in destination_names() {
-        println!("{name}");
-    }
-}
-
 pub struct CoreMidiOutput {
     client: Arc<Client>,
     name: String,
