@@ -533,11 +533,10 @@ fn unwired_controls(part: &str, part_type: &str) -> Vec<String> {
     unwired
 }
 
-/// The controls tried apart each change the sound, and the vactrol's memory carries from one note into the next.
-#[test]
-fn every_control_tried_apart_changes_the_sound() {
-    // The trials run side by side, one thread a trial, since each plays a note twice.
-    let mut unwired: Vec<String> = std::thread::scope(|scope| {
+/// The trials' controls that change nothing: each trial plays a note with the control at two settings, the trials side
+/// by side, one thread a trial, since each plays a note twice.
+fn unheard_trials() -> Vec<String> {
+    std::thread::scope(|scope| {
         let running: Vec<_> = trials()
             .into_iter()
             .map(|(control, first, second)| {
@@ -555,9 +554,15 @@ fn every_control_tried_apart_changes_the_sound() {
             .filter(|(_, changes)| !changes)
             .map(|(control, _)| control)
             .collect()
-    });
-    let (forgetting, most_memory) = (0, 100);
+    })
+}
+
+/// The controls with a memory or a restart that change nothing from one note into the next: the vactrol's memory, an
+/// LFO's restart, and a low pass gate's memory in the Filter's place and the Amp's.
+fn unheard_memories() -> Vec<String> {
+    let mut unwired = Vec::new();
     let basic = (spec::ENGINE, text(spec::BASIC));
+    let (forgetting, most_memory) = (0, 100);
     let remembering = |memory: i128| {
         let vactrol = sound(&[
             (spec::TYPE, text(spec::VACTROL)),
@@ -622,6 +627,13 @@ fn every_control_tried_apart_changes_the_sound() {
             unwired.push(control.to_string());
         }
     }
+    unwired
+}
+
+/// The voice's controls that change nothing: Oh3's glide time and switch, and the volume.
+fn unheard_voice_controls() -> Vec<String> {
+    let mut unwired = Vec::new();
+    let basic = (spec::ENGINE, text(spec::BASIC));
     // Oh3's slide is heard where a note overlaps the next a fifth higher, as a glided step does: its Glide time at
     // two ends, and the Glide switch on against off.
     let (quick_glide_ms, slow_glide_ms, a_fifth) = (30, 300, 7.0);
@@ -661,6 +673,15 @@ fn every_control_tried_apart_changes_the_sound() {
     if volume(loud_percent) == volume(quiet_percent) {
         unwired.push("voice volume".to_string());
     }
+    unwired
+}
+
+/// The controls tried apart each change the sound, and the vactrol's memory carries from one note into the next.
+#[test]
+fn every_control_tried_apart_changes_the_sound() {
+    let mut unwired = unheard_trials();
+    unwired.extend(unheard_memories());
+    unwired.extend(unheard_voice_controls());
     assert!(
         unwired.is_empty(),
         "these controls change nothing: {unwired:#?}"
