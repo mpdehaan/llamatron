@@ -16,6 +16,7 @@ pub const BASS: &str = "bass";
 pub const BEAT: &str = "beat";
 pub const BEATS: &str = "beats";
 pub const BEFORE: &str = "before";
+pub const BITS: &str = "bits";
 pub const CELL: &str = "cell";
 pub const CHANGE: &str = "change";
 pub const CHANNELS: &str = "channels";

@@ -13,5 +13,6 @@ pub mod keys;
 pub mod midi;
 pub mod scenario;
 pub mod spec;
+pub mod wav;
 pub mod wire;
 pub mod words;
