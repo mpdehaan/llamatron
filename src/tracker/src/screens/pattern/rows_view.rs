@@ -48,6 +48,19 @@ const SECTIONS: [&str; 10] = [BASICS, CHORD, TIMING, KEYSWITCH, ADVANCED, CC, DR
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;
 const LINES_AROUND_GRID: usize = 6;
+/// The rows pinned at the top, Degree and Octave, which never scroll; the status line and the rule over the legend,
+/// which the rows' room leaves out; the gap after the widest label; the most text a cell shows; the digit keys a
+/// degree is typed with; and what a row takes where its description says nothing: its highest octave, its longest gate
+/// in whole notes, a step size of a sixteenth, and MIDI's top.
+const PINNED_ROWS: usize = 2;
+const STATUS_AND_RULE: usize = 2;
+const LABEL_GAP: usize = 2;
+const CELL_TEXT_WIDTH: usize = 5;
+const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const HIGHEST_OCTAVE: i64 = 10;
+const MOST_GATE: i128 = 4;
+const DEFAULT_STEP_DIVISOR: i128 = 16;
+const MIDI_TOP: i64 = 127;
 
 /// A row of the rows view: a pattern row by its name, or a section's heading.
 #[derive(Clone, Debug, PartialEq)]
@@ -541,14 +554,14 @@ impl<'a> Rows<'a> {
                 };
                 let texts: Vec<String> = tensions.iter().map(data_text).collect();
                 for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
-                    if texts.join(separator).chars().count() <= 5 {
+                    if texts.join(separator).chars().count() <= CELL_TEXT_WIDTH {
                         return texts.join(separator);
                     }
                 }
                 named(marks::MSG_TENSIONS_COUNTED, &[(fill::COUNT, texts.len().into())])
             }
             _ if name == Row::CHORD_SCALE => held.map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
-                title_words(&data_text(kind)).chars().take(5).collect()
+                title_words(&data_text(kind)).chars().take(CELL_TEXT_WIDTH).collect()
             }),
             _ => {
                 if !note && !self.on_rests(name) {
@@ -615,10 +628,10 @@ impl<'a> Rows<'a> {
                     keys.push(of(&DegreeRow::CLASS, &DegreeRow::NOTE).wanting_key());
                 } else {
                     let limit = self.degree_limit();
-                    let digits: Vec<&'static str> = if limit > 9 {
+                    let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
                         crate::keys::keys_of(&DegreeRow::DEGREE.keys)
                     } else {
-                        ["1", "2", "3", "4", "5", "6", "7", "8", "9"][..limit].to_vec()
+                        DIGIT_KEYS[..limit].to_vec()
                     };
                     let label = named(legends::MSG_DIGITS_RANGE_LABEL, &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())]);
                     keys.push(of(&DegreeRow::CLASS, &DegreeRow::DEGREE).wanting_key().with_keys(digits).named(&label));
@@ -631,7 +644,7 @@ impl<'a> Rows<'a> {
                 keys
             }
             _ if *name == Row::OCTAVE => {
-                let highest = described(Row::OCTAVE).highest.unwrap_or(10);
+                let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
                 let label = named(
                     legends::MSG_DIGITS_RANGE_LABEL,
                     &[(fill::LOW, "0".into()), (fill::HIGH, shown_octave(self.setlist, highest).into())],
@@ -715,24 +728,24 @@ impl<'a> Rows<'a> {
     /// How many rows the gauge is drawn with: all of them where there's room, else what leaves room for the tallest scrolled row.
     pub fn fit_gauge(&mut self, screen_height: usize, header_lines: usize, legend_lines: usize) {
         let reachable = self.reachable();
-        let scrolled = &reachable[2..];
+        let scrolled = &reachable[PINNED_ROWS..];
         let tallest = scrolled
             .iter()
             .map(|row| self.window_height(&[scrolled[0].clone(), row.clone()]))
             .max()
             .unwrap_or(1);
         self.gauge_rows = self.full_rows();
-        let room = screen_height as i64 - header_lines as i64 - 2 - legend_lines as i64 - self.fixed_lines() as i64 - tallest as i64;
+        let room = screen_height as i64 - header_lines as i64 - STATUS_AND_RULE as i64 - legend_lines as i64 - self.fixed_lines() as i64 - tallest as i64;
         self.gauge_rows = room.clamp(0, self.full_rows() as i64) as usize;
     }
 
     /// The scrolled rows that fit under the pinned ones, the window moved so that the cursor's row is on it.
     pub fn scrolled_shown(&self, height: usize, cursor: usize, first_row: &std::cell::Cell<usize>) -> Vec<RowName> {
         let reachable = self.reachable();
-        let rows = &reachable[2..];
+        let rows = &reachable[PINNED_ROWS..];
         let gauge = if self.has_gauge() { self.rows_shown() } else { 0 };
         let room = (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize;
-        let place = cursor.checked_sub(2);
+        let place = cursor.checked_sub(PINNED_ROWS);
         let mut first = first_row.get();
         if let Some(place) = place {
             first = first.min(place);
@@ -765,7 +778,7 @@ impl<'a> Rows<'a> {
             .map(|label| label.chars().count())
             .max()
             .unwrap_or(0)
-            + 2
+            + LABEL_GAP
     }
 
     fn row_lines(&self, row: &RowName, on_row: bool, step: usize, window: (usize, usize, &[usize]), label_width: usize) -> Vec<Text> {
@@ -1003,7 +1016,7 @@ impl<'a> Rows<'a> {
         }
         if item.is(&OctaveRow::TYPE) {
             let described = described(Row::OCTAVE);
-            let (lowest, highest) = (described.lowest.unwrap_or(0), described.highest.unwrap_or(10));
+            let (lowest, highest) = (described.lowest.unwrap_or(0), described.highest.unwrap_or(HIGHEST_OCTAVE));
             let typed_edit = typed_number(typed, key, shown_octave(self.setlist, lowest), shown_octave(self.setlist, highest));
             let Some(number) = typed_edit.number else {
                 return RowEdit {
@@ -1064,7 +1077,7 @@ impl<'a> Rows<'a> {
             };
         }
         if item.is(&GateRow::TYPE) {
-            let most = described(row).most.map_or(Rational::whole(4), |most| Rational::whole(most as i128));
+            let most = described(row).most.map_or(Rational::whole(MOST_GATE), |most| Rational::whole(most as i128));
             let shown = value_here.as_ref().and_then(Data::as_str).unwrap_or_default().to_string();
             let asking = RowAsking::Length {
                 row: row.to_string(),
@@ -1117,7 +1130,7 @@ impl<'a> Rows<'a> {
         if row == Row::OCTAVE {
             let described = described(Row::OCTAVE);
             let now = held.as_ref().and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
-            let moved = (now + offset).clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(10));
+            let moved = (now + offset).clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(HIGHEST_OCTAVE));
             return RowEdit::write(row, Some(Data::Whole(moved as i128)));
         }
         if row == Row::GATE {
@@ -1199,7 +1212,7 @@ impl<'a> Rows<'a> {
             .or_else(|| self.setlist.get_written(file_format::SetlistSetting::STEP_SIZE))
             .and_then(Data::as_str)
             .and_then(|text| Rational::parse(text).ok())
-            .unwrap_or_else(|| Rational::new(1, 16));
+            .unwrap_or_else(|| Rational::new(1, DEFAULT_STEP_DIVISOR));
         let now = held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
         let lengths: Vec<Rational> = GATE_LENGTH_CHOICES.iter().filter_map(|length| Rational::parse(length).ok()).collect();
         let chosen = if offset > 0 {
@@ -1297,14 +1310,20 @@ impl<'a> Rows<'a> {
 }
 
 /// The parts of a statement in the order its five rows hold them.
-const STATEMENT_PART_NAMES: [&str; 5] = ["register", "operator", "value", "comparison", "against"];
+const STATEMENT_PART_NAMES: [&str; 5] = [
+    file_format::StatementPart::REGISTER,
+    file_format::StatementPart::OPERATOR,
+    file_format::StatementPart::VALUE,
+    file_format::StatementPart::COMPARISON,
+    file_format::StatementPart::AGAINST,
+];
 /// The note a grab on an empty step of a drum pattern plays.
 const DRUM_GRAB_NOTE: &str = "C";
 
 /// A row's lowest and highest number, as its description says.
 fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
-    (described.lowest.unwrap_or(0), described.highest.unwrap_or(127))
+    (described.lowest.unwrap_or(0), described.highest.unwrap_or(MIDI_TOP))
 }
 
 /// The number a blank step of a row plays as, where a nudge starts.
@@ -1374,6 +1393,7 @@ mod draw_use_tests {
         let song = setlist.get_song(spec::SONG).expect("the song");
         let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
         let open = std::collections::HashSet::new();
+        let middle_octave = 4;
         let rows = Rows {
             setlist: &setlist,
             song,
@@ -1382,13 +1402,14 @@ mod draw_use_tests {
             scale: Some(words::C_MAJOR.to_string()),
             open: &open,
             gauge_rows: 0,
-            default_octave: 4,
+            default_octave: middle_octave,
             keyswitch_slots: Vec::new(),
             slot_names: Vec::new(),
             keyswitch_hint: String::new(),
         };
         let row = DRAW_NOTE_ROWS[0].1;
-        let shown: Vec<String> = (0..4).map(|step| rows.cell_text(row, step)).collect();
+        let steps_shown = 4;
+        let shown: Vec<String> = (0..steps_shown).map(|step| rows.cell_text(row, step)).collect();
         let expected = [
             marks::MSG_REGISTER_ADDS,
             marks::MSG_REGISTER_SUBTRACTS,

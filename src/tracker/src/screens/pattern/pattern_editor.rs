@@ -19,6 +19,7 @@ use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
+use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::same_name;
@@ -37,6 +38,14 @@ use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages, named, names};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// The notes of a scale where none is known; the gap after a label; the longest gate, in whole notes; halves, of a
+/// window and of a column; and two neighbouring pitches.
+const DIATONIC_NOTES: usize = 7;
+const LABEL_GAP: usize = 2;
+const MOST_GATE: i128 = 4;
+const HALVES: usize = 2;
+const PAIR: usize = 2;
 
 /// How far the octaves Live labels stand from the octaves as numbered otherwise.
 const LIVE_OCTAVE_OFFSET: i64 = 2;
@@ -104,7 +113,7 @@ impl<'a> Roll<'a> {
         let scale = pattern_scale(setlist, song, name);
         let size = match &scale {
             Some(scale) => scale_half_steps(setlist, scale).len() as i64,
-            None => patterns::degree_limit(setlist, song, name).max(7) as i64,
+            None => patterns::degree_limit(setlist, song, name).max(DIATONIC_NOTES) as i64,
         };
         let per_octave = if scale.is_some() { HALF_STEPS_PER_OCTAVE } else { size };
         let scale_steps = match &scale {
@@ -343,7 +352,7 @@ impl PatternEditor {
             on_roll_now: Cell::new(true),
             row: Cell::new(0),
             first_row: Cell::new(0),
-            gauge_rows: Cell::new(7),
+            gauge_rows: Cell::new(DIATONIC_NOTES),
             opener_crumbs: None,
             opened_track: None,
             typed: std::cell::RefCell::new(String::new()),
@@ -404,7 +413,7 @@ impl PatternEditor {
         if roll.pattern.is_drum() {
             return rows_width;
         }
-        rows_width.max(roll.widest_row_label() + 2)
+        rows_width.max(roll.widest_row_label() + LABEL_GAP)
     }
 
     fn rows<'a>(&self, app: &'a App) -> Rows<'a> {
@@ -443,7 +452,7 @@ impl PatternEditor {
     }
 
     fn steps_shown(&self, width: usize, label_width: usize) -> usize {
-        (width.saturating_sub(label_width + 2) / (CELL_WIDTH + 1)).max(1)
+        (width.saturating_sub(label_width + LABEL_GAP) / (CELL_WIDTH + 1)).max(1)
     }
 
     fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
@@ -609,7 +618,7 @@ impl PatternEditor {
         let pattern_entry = pattern.get_written(PatternSetting::ENTRY_SIZE).filter(|value| !value.is_null());
         let entry_size = pattern_entry
             .or(entry)
-            .and_then(|value| llamatron_model::schema::checking::written_length(value, Rational::whole(4)).ok())
+            .and_then(|value| llamatron_model::schema::checking::written_length(value, Rational::whole(MOST_GATE)).ok())
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![
@@ -631,7 +640,7 @@ impl PatternEditor {
                     .filter(|each| roll.starts_an_octave(**each))
                     .count()
         };
-        let top_pitch = self.top_pitch.get().unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
+        let top_pitch = self.top_pitch.get().unwrap_or_else(|| rows[cursor.saturating_sub(room / HALVES)]);
         let mut top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(cursor).min(cursor);
         while lines_for(&rows[top..=cursor]) > room && top < cursor {
             top += 1;
@@ -815,7 +824,7 @@ impl PatternEditor {
             named(messages::MSG_DESCRIBE_CHORD, &[(fill::CHORD, chord.as_str().into())])
         });
         let gate_now = value(roll.pattern, Row::GATE, step)
-            .and_then(|gate| llamatron_model::schema::checking::written_length(gate, Rational::whole(4)).ok())
+            .and_then(|gate| llamatron_model::schema::checking::written_length(gate, Rational::whole(MOST_GATE)).ok())
             .unwrap_or(roll.step_size);
         let dot = value(roll.pattern, Row::DOT, step)
             .and_then(Data::as_str)
@@ -916,7 +925,7 @@ impl PatternEditor {
             };
             grid_lines.push(line);
             if roll.starts_an_octave(*each) && place + 1 < pitches.len() {
-                grid_lines.push(self.rule(RuleKind::Inner, &window, boxed_beside(&pitches[place..place + 2])));
+                grid_lines.push(self.rule(RuleKind::Inner, &window, boxed_beside(&pitches[place..place + PAIR])));
             }
         }
         grid_lines.push(self.rule(RuleKind::Bottom, &window, boxed_beside(&pitches[pitches.len() - 1..])));
@@ -1039,7 +1048,9 @@ impl PatternEditor {
 
 /// How many of a cell's columns a part of a step fills, rounded to the nearest, never none or all.
 fn filled_columns(part: Rational) -> usize {
-    let columns = (part.numerator() * CELL_WIDTH as i128 * 2 + part.denominator()).div_euclid(part.denominator() * 2);
+    // Rounded to the nearest column: twice the columns plus one, halved.
+    let twice = HALVES as i128;
+    let columns = (part.numerator() * CELL_WIDTH as i128 * twice + part.denominator()).div_euclid(part.denominator() * twice);
     (columns as usize).clamp(1, CELL_WIDTH - 1)
 }
 
@@ -1354,8 +1365,8 @@ impl Page for PatternEditor {
         let Some(pattern) = setlist.get_pattern(&self.name) else {
             return Duration::Nothing;
         };
-        let tempo = llamatron_model::schema::checking::number(&song.get_tempo()).unwrap_or(Rational::whole(120));
-        let seconds = setlist.get_pattern_length(pattern) * Rational::whole(240) / tempo;
+        let tempo = llamatron_model::schema::checking::number(&song.get_tempo()).unwrap_or(Rational::whole(DEFAULT_TEMPO));
+        let seconds = seconds_at(setlist.get_pattern_length(pattern), tempo);
         Duration::Clock(clock_exact(seconds))
     }
 }
@@ -1459,7 +1470,7 @@ impl PatternEditor {
                         return;
                     };
                     if !(lowest..=highest).contains(&number) {
-                        let words = [("row", label.as_str().into()), ("low", lowest.into()), ("high", highest.into())];
+                        let words = [(fill::ROW, label.as_str().into()), (fill::LOW, lowest.into()), (fill::HIGH, highest.into())];
                         app.refuse(&named(llamatron_strings::errors::ERR_ROW_OUT_OF_RANGE, &words));
                         return;
                     }
@@ -1922,8 +1933,9 @@ mod tests {
             .app
             .show_page(crate::screens::pattern::open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
         tracker.settle();
-        let written_for = named(labels::MSG_WRITTEN_FOR, &[(fill::SCALE, "".into()), (fill::LENGTH, 5.into())]);
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let (scale_length, small_width, small_height) = (5, 80, 24);
+        let written_for = named(labels::MSG_WRITTEN_FOR, &[(fill::SCALE, "".into()), (fill::LENGTH, scale_length.into())]);
+        let screen: Vec<String> = tracker.screen(small_width, small_height).iter().map(|line| line.text()).collect();
         assert!(
             screen.iter().any(|line| line.contains(written_for.trim_start_matches(", ").trim())),
             "{screen:#?}"

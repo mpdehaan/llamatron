@@ -12,6 +12,11 @@ pub const PERCENT: i128 = 100;
 pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::generated::defaults::DEFAULT_TEMPO as i128;
 /// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
 pub const WHOLE_NOTE_SECONDS_AT_ONE: i128 = 240;
+
+/// The seconds a length in whole notes lasts at a tempo in quarter notes a minute.
+pub fn seconds_at(length: llamatron_math::Rational, tempo: llamatron_math::Rational) -> llamatron_math::Rational {
+    length * llamatron_math::Rational::whole(WHOLE_NOTE_SECONDS_AT_ONE) / tempo
+}
 /// The milliseconds a whole note lasts at one beat a minute, four beats of sixty thousand; a tempo is read to a thousandth
 /// of a beat a minute.
 const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;
