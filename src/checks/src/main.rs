@@ -14,10 +14,12 @@
 //! it reads every line of `src/`; with files named, every line of each. It fails where it reports anything. The places
 //! where names are defined, the program's shown texts and the generated tables are passed over.
 
-use llamatron_names::words;
-use proc_macro2::Span;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, ExitCode};
+
+use llamatron_checks::every_file;
+use llamatron_names::words;
+use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprLit, Lit, Local, Macro, Token};
@@ -68,7 +70,6 @@ const EVERYTHING: &str = "--everything";
 const RUST_FOLDER: &str = words::SRC;
 const RUST_SUFFIX: &str = ".rs";
 const BUILT: &str = "/target/";
-const BUILT_FOLDER: &str = words::TARGET;
 const DEFINING_PLACES: [&str; 8] = [
     "src/names/",
     "src/strings/src/texts/",
@@ -369,22 +370,6 @@ fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
         lines.insert(file.to_string(), None);
     }
     lines
-}
-
-/// Every Rust file under the folder read.
-fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let is_built = path.file_name().is_some_and(|name| name == BUILT_FOLDER);
-        if path.is_dir() && !is_built {
-            every_file(&path, files);
-        } else if let Some(text) = path.to_str() {
-            files.push(text.to_string());
-        }
-    }
 }
 
 /// Report the literals typed in place in the lines chosen, by file, and how many lines report one where every line

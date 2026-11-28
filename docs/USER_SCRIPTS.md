@@ -16,7 +16,10 @@ the set to record, and then its options, which may come in any order.
 
 Installs what llamatron needs and builds it: it makes `.venv`, a small Python
 environment the development tools use, then runs `build.sh`, which offers to
-install Rust first. Run it once after cloning the repository.
+install Rust first. Last it offers the tools the commit check runs, through
+`internal_tools/install_check_tools.sh`, each only on a yes; they are for
+working on llamatron, not for using it. Run it once after cloning the
+repository.
 [Installing](INSTALLING.md) describes the installation.
 
 ```

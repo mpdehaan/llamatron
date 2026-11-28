@@ -25,6 +25,12 @@ missing, saying what to do.
 | The ALSA headers and pkg-config (Linux) | The sound library llamatron plays through on Linux. | Names the packages, such as `libasound2-dev` and `pkg-config`, since installing them needs your system's package manager and your password. |
 | Rust | The language llamatron is written in, with its build tool, cargo. | Offers to install it with rustup, the Rust project's own installer. |
 
+For working on llamatron rather than using it, the commit check also runs
+cargo-deny, which checks that every dependency's licence is compatible with
+GPLv3, and cargo-machete, which finds unused dependencies. `sh
+internal_tools/install_check_tools.sh`, which `setup.sh` runs last, offers to
+install each, asking first.
+
 rustup installs Rust into two folders in your home folder, `~/.cargo` and
 `~/.rustup`. It needs no password and touches nothing else, and `rustup self
 uninstall` removes it again.

@@ -41,7 +41,8 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - Every Rust file starts with the project's three-line GPLv3 header (`.claude/COMPLIANCE.md`), as `//` comments, above its module
   documentation.
 - `cargo clippy` clean with warnings denied, the lints it holds listed in the `[workspace.lints]` table of
-  `src/Cargo.toml` and their thresholds in `src/clippy.toml`, `cargo fmt` applied at 100 columns; both run by `internal_tools/check_before_commit.sh` when a file
+  `src/Cargo.toml` and their thresholds in `src/clippy.toml`, `cargo fmt` applied at 100 columns; each module's `use` lines in three blocks a blank line apart, std's, then
+  other crates' (the workspace's own among them), then this crate's, held by `check-import-groups` (`src/checks`); both run by `internal_tools/check_before_commit.sh` when a file
   under `src/` changed, with `cargo test`.
 - `missing_docs_in_private_items` is warned and denied by the commit check, modules are `pub(crate)` unless another crate
   uses them, and no file holds a file-wide `allow(dead_code)`: each turned on for a crate as that crate is cleaned to meet it.

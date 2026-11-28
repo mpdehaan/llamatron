@@ -21,7 +21,17 @@ if [ -n "$changed" ]; then
     # file's syntax tree (.claude/rules/STYLE.md).
     cargo build --manifest-path src/Cargo.toml --release --quiet -p llamatron-checks
     src/target/release/check-named-values --everything
+    # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
+    src/target/release/check-import-groups
+    # The tools the check runs besides Rust's own: cargo-deny for every dependency's licence, and cargo-machete for
+    # unused dependencies (internal_tools/install_check_tools.sh).
+    if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
+        echo 'check before commit: the check needs its tools: run sh internal_tools/install_check_tools.sh' >&2
+        exit 1
+    fi
     cargo fmt --manifest-path src/Cargo.toml --all --check
+    cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
+    cargo machete src
     cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
     cargo test --manifest-path src/Cargo.toml --workspace --quiet
     cargo build --manifest-path src/Cargo.toml --workspace --release --quiet

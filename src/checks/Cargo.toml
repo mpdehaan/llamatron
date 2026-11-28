@@ -6,12 +6,16 @@ name = "llamatron-checks"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The commit check's readers of the Rust source: every literal typed in place, found by its syntax tree"
+description = "The commit check's readers of the Rust source, by its syntax tree: every literal typed in place, and the import groups"
 publish = false
 
 [[bin]]
 name = "check-named-values"
 path = "src/main.rs"
+
+[[bin]]
+name = "check-import-groups"
+path = "src/import_groups.rs"
 
 [dependencies]
 llamatron-names = { path = "../names" }

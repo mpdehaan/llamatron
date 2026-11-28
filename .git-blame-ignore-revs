@@ -1,3 +1,5 @@
 # Commits that only changed the code's layout, which git blame passes over (git config blame.ignoreRevsFile .git-blame-ignore-revs).
 # rustfmt at 100 columns.
 af2292b17f2ac4974ed45d1eb369e0daa67c199a
+# Imports grouped in three blocks.
+632d69f84e63ddcf3a2cd9606e8f3c069de8c40d
