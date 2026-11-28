@@ -1,7 +1,6 @@
 # PhoneHome
 
 PhoneHome is a planned standard engine, a noise and glitch synth. It is agreed
-and not built yet; this page will describe it, with its Oscillators tab and
-how it is made, once it is.
+and not built yet.
 
 [Synths](../../SYNTHS.md) lists every engine.

@@ -1,13 +1,10 @@
 # Oscillators
 
-The Oscillators tab, the first of a built-in instrument's sound, holds the raw
-tone: what the filter, the envelopes and the effects then shape. It is where
-the engines differ most, and its Type chooses which oscillator it holds, so an
-engine's oscillator can be given to another engine's envelopes and filter.
-Each engine's page says how its oscillator is made.
-
-The whole instrument's Voice settings, the same for every engine, are on the
-Engine tab, and are described at the end of this page.
+The Oscillators tab holds the raw tone that the filter, the envelopes and the
+effects shape. Its Type chooses which oscillator it holds, so an engine's
+oscillator can be given to another engine's envelopes and filter. Each
+engine's page says how its oscillator is made. The Voice settings, on the
+Engine tab, are described at the end of this page.
 
 ## Basic
 
@@ -47,21 +44,19 @@ Engine tab, and are described at the end of this page.
 
 ## Voice Settings
 
-The Engine tab of a LlamaSynth instrument holds what is the whole instrument's:
-Voices, how many notes sound at once; Glide, on unless switched off,
-whether the instrument slides into a glided step; Glide time, how long a note
-takes to slide; and, on an instrument of more than one voice, Filter,
-Per note, each note its own filter as on a polysynth, or Shared, one filter
-moved by the newest note, as on a paraphonic synth.
+The Engine tab of a LlamaSynth instrument holds what is the whole
+instrument's: Voices, how many notes sound at once; Glide, on unless switched
+off, whether the instrument slides into a glided step; Glide time, how long a
+note takes to slide; and, on an instrument of more than one voice, Filter, Per
+note, each note its own filter as on a polysynth, or Shared, one filter moved
+by the newest note, as on a paraphonic synth.
 
 An instrument of one voice slides only where two notes overlap: a note that
 starts while the last is still held slides to its pitch over the Glide time,
-its envelopes going on, as a monosynth plays legato: a slid note restarts
-neither its amp envelope nor its filter's, on every engine. With Glide off, every
-note is struck afresh and the pattern's glided steps are ignored. Notes that
-only touch,
-one ending as the next starts, never slide; each is struck afresh. A step's
-Glide switch on the pattern is what makes a note run into the next, so the
+restarting neither its amp envelope nor its filter's, on every engine. With
+Glide off, every note is struck afresh and the pattern's glided steps are
+ignored. Notes that only touch, one ending as the next starts, never slide. A
+step's Glide switch on the pattern makes a note run into the next, so the
 pattern says which notes slide and Glide time says how fast. An instrument of
 several voices plays an overlapping note on a voice of its own. An
 instrument of one voice given a chord plays its lowest note, as a monosynth's

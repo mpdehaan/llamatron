@@ -1,41 +1,34 @@
 # MIDI Setup
 
 This page covers getting llamatron's real-time playback into a synthesizer or
-a DAW on a Mac, and finding out what is wrong when nothing sounds. [Playing
-Live](PLAYING_LIVE.md) covers the tracker's side; this page covers everything
-outside the tracker: the MIDI ports, Ableton Live's settings, and the test
-tool. With no synthesizer or DAW of your own, an instrument whose Engine is
-LlamaSynth plays on the built-in synths, and one whose Engine is Sampled
-(FluidSynth) plays through FluidSynth, with none of this setup, as
-[Synths](SYNTHS.md) and [FluidSynth](FLUIDSYNTH.md) describe.
+a DAW on a Mac: the MIDI ports, Ableton Live's settings, the test tool, and
+what to check when nothing sounds. [Playing Live](PLAYING_LIVE.md) covers the
+tracker's side. The [built-in synths](SYNTHS.md) and
+[FluidSynth](FLUIDSYNTH.md) need none of this setup.
 
 ## IAC Driver
 
-A MIDI port is where messages leave one program and enter another. A Mac has
-none until one is turned on, and the built-in one is the IAC driver, Apple's
-"Inter-Application Communication" bus: a cable with both ends inside the
-computer, so that one program can play another.
+A MIDI port is where messages leave one program and enter another. A Mac's
+built-in one is the IAC driver, Apple's "Inter-Application Communication"
+bus, off until turned on.
 
 1. Open **Audio MIDI Setup**, in Applications, Utilities.
 2. In the **Window** menu choose **Show MIDI Studio**.
 3. Double-click the **IAC Driver** icon.
 4. Tick **Device is online**. The list of ports holds **Bus 1**; add more with
-   `+` if you want one cable per instrument. Each bus is one port, named `IAC
+   `+` for one port per instrument. Each bus is one port, named `IAC
    Driver Bus 1` and so on.
 
-Every program that opens the bus sees the bus by that name. A hardware MIDI
-interface or a USB synthesizer shows up the same way under its own name, and
-everything below works the same for it.
+Every program sees the bus by that name. A hardware MIDI interface or a USB
+synthesizer shows up the same way under its own name.
 
 ## llamatron Setup
 
 On the main screen, `I` opens **Instruments**. Open the instrument of the
 track to play, set its **Engine** to MIDI, and pick the **Device** to send
 to: a hardware synthesizer's port, or, to play a DAW on this Mac, an IAC
-Driver bus such as `IAC Driver Bus 1`, once the bus is turned on as
-[IAC Driver](#iac-driver) above describes. Set **Channel** to the channel
-the synthesizer or the DAW's track listens on, 1 unless you have set
-another.
+Driver bus such as `IAC Driver Bus 1` ([IAC Driver](#iac-driver)). Set
+**Channel** to the channel the synthesizer or the DAW's track listens on.
 
 On Arrange, `ENTER` on a track's name opens the track editor, whose
 **Instrument** field picks the instrument for that track; a track with no
@@ -52,16 +45,15 @@ has now, a line each, by the names the Device field offers.
 
 Three settings decide whether MIDI that reaches Live also reaches an
 instrument. The lights that show MIDI arriving come before all three, so a
-track's meter can blink while the track stays silent. The first setting is the
-one that catches almost everybody.
+track's meter can blink while the track stays silent. The first is the most
+often missed.
 
 1. **The track's Monitor switch**, under MIDI From, with **In**, **Auto** and
    **Off**. A new MIDI track is on **Auto**, which passes live input to the
    instrument only while the track is record-armed. Clips in the track still
-   play, since clips don't go through monitoring, and the input meter still
-   blinks, since the meter sits before the switch, which is what makes this
-   setting hard to spot. Set Monitor to **In**, or arm the track with the
-   record button at the bottom of its strip; either is enough.
+   play, and the input meter still blinks, since it sits before the switch.
+   Set Monitor to **In**, or arm the track with the record button at the
+   bottom of its strip; either is enough.
 2. **The track's input.** Set **MIDI From** to `IAC Driver Bus 1` rather than
    `All Ins`, so that nothing else joins in, and the channel chooser under it
    to `All Channels` or the instrument's channel.
@@ -73,7 +65,7 @@ one that catches almost everybody.
 
 ## Test Tool
 
-The test tool is coming back to llamatron, which is now written in Rust.
+The test tool is coming back in a later version.
 
 ## Symptoms and Causes
 

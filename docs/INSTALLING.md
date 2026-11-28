@@ -1,9 +1,9 @@
 # Installing
 
 llamatron runs in a terminal on a Mac, and on Linux for everything but
-FluidSynth's installer. This page covers installing llamatron, and one
-optional component: FluidSynth, which plays every demo with no synthesizer of your own.
-When it's installed, [Getting Started](GETTING_STARTED.md) is the next page.
+FluidSynth's installer. This page covers installing llamatron and one
+optional component, FluidSynth, which plays every demo with no other
+synthesizer. [Getting Started](GETTING_STARTED.md) comes next.
 
 ## Requirements
 
@@ -26,13 +26,12 @@ sh setup.sh
 
 The script makes a small Python environment in the folder `.venv` for the
 development tools, then builds llamatron with `sh build.sh`, which checks for
-Rust and offers to install it first, installing nothing without your yes
-([Building llamatron](BUILDING_THE_BACKEND.md)). After a `git pull`, run `sh
-build.sh` again to build the new code.
+Rust and offers to install it first, installing nothing without a yes
+([Building llamatron](BUILDING_THE_BACKEND.md)). After a `git pull`, run
+`sh build.sh` again.
 
-To install Rust yourself before running the setup, use rustup, the Rust
-project's own installer, which puts Rust in your home folder and needs no
-password:
+To install Rust before running the setup, use rustup, the Rust project's own
+installer, which puts Rust in the home folder and needs no password:
 
 ```
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -45,24 +44,23 @@ script in `user_scripts/` and `internal_tools/` runs from there too.
 
 ## FluidSynth (Optional)
 
-FluidSynth is a free software synthesizer, and it is the quickest way to hear
-llamatron: with it, every demo plays as it comes, with no synthesizer of your own, no DAW
-and no MIDI setup, and a song can be exported as a WAV file. Install it now if
-you want to hear the demos right away, or if you have no synthesizer or DAW of your own
-set up; skip it if you will play everything through your own instruments. On a
-Mac, from the project folder:
+FluidSynth is a free software synthesizer. With it, every demo plays as it
+comes, with no other synthesizer, no DAW and no MIDI setup, and a song can be
+exported as a WAV file. Install it to hear the demos at once, or where no
+synthesizer or DAW is set up; skip it where everything plays through other
+instruments. On a Mac, from the project folder:
 
 ```
 sh user_scripts/install_fluidsynth.sh
 ```
 
 [FluidSynth](FLUIDSYNTH.md) describes what the script installs, how the
-tracker uses FluidSynth, and when to use your own instruments instead. To
-check that it works, open a demo and play it:
+tracker uses FluidSynth, and when to use other instruments instead. To check
+that it works, open a demo and play it:
 
 ```
 ./llamatron.sh examples/learning/02_pachelbel.yml
 ```
 
-Press `A` for Arrange, move to the top left corner with the arrows, where `▶
-song` shows, and press `Space`.
+Press `A` for Arrange, move to the top left corner with the arrows, where
+`▶ song` shows, and press `Space`.

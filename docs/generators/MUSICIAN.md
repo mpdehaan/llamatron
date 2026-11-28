@@ -1,23 +1,16 @@
 # Musician
 
-A pattern says which notes a track plays. A band does more with those notes
-than play them. A rhythm guitarist who hears the singer start a line plays
-softer, a lead guitarist waits for the singer to breathe before playing a
-lick, an organist holds a chord where a pianist strikes the chord and lets go,
-and the whole band plays a verse more gently than the chorus that follows. A
-song whose every track plays its pattern in full, all the time, sounds crowded
-and flat, however good the patterns are.
+A Musician is one player of the band: it plays a clip's notes as a player of
+its instrument would, differently in each kind of section, with room left for
+the tune, and with a touch of the player's own. A rhythm guitarist plays
+softer under the singer, a lead guitarist waits for the singer to breathe, an
+organist holds a chord, and the band plays a verse more gently than the
+chorus. Every note heard is a note the pattern wrote, which the Musician may
+move to the chord, leave out, hold, cut short, strike again or play louder or
+softer; it writes no new part.
 
-A Musician is one player of the band. The Musician is given a clip's notes and
-plays them as a player of its instrument would: differently in each kind of
-section, with room left for the tune, and with a touch of the player's own.
-Every note heard is a note the pattern wrote, which the Musician may move to
-the chord, leave out, hold, cut short, strike again or play louder or softer.
-The Musician writes no new part.
-
-A musician reaches for a Musician when a song's tracks are right and the song
-still does not sound like a band. Make one Musician for each track, and add
-each to a chain on that track's clips.
+Make one Musician for each track, and add each to a chain on that track's
+clips.
 
 ## Instrument
 
@@ -53,8 +46,8 @@ quarter note or longer is struck twice, and with "very busy" each note an
 eighth note or longer.
 
 Loudness moves every note louder or softer, from -3 to 3. Looseness, from 0 to
-3, lets each note come out a little louder or softer than the last, as a hand
-does; 0 is a player who never wavers.
+3, lets each note come out a little louder or softer than the last; 0 never
+wavers.
 
 Gives way says what the player does while the tune sounds: "none"; "some",
 softer; "often", softer still and only the notes on the beats; or "plays in
@@ -79,9 +72,8 @@ columns, Plays and Played. Left and Right move between them: Space switches
 Plays, and `[` and `]` step Played, or ENTER picks it from a list. Where the
 player sits out, Played shows `·`.
 
-Plays says whether the player plays in that kind of section at all. A player
-who sits out the verses and comes in at the chorus is the oldest way a band
-makes a chorus feel bigger.
+Plays says whether the player plays in that kind of section at all, such as
+sitting out the verses and coming in at the chorus.
 
 Played says how the part is played there:
 
@@ -118,4 +110,4 @@ A drummer and a percussionist have no Chords from and no Range.
 
 `examples/learning/24_musician.yml` plays a band's patterns as written and
 then hands the same patterns to Musicians, through a verse, a chorus and a
-breakdown, so that what each setting does is heard against the scene before.
+breakdown, each setting heard against the scene before.

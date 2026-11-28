@@ -4,14 +4,11 @@ A draw is a short list of numbers that the whole song shares, and each time a
 step of a pattern uses the draw it takes the next number and adds it to its
 note or its velocity. The song has eight, AD to HD.
 
-A draw deals. Think of a draw as a deck of cards laid out in a row. A drummer
-who plays a little louder on every other hit is a draw of 0 and 20 moving
-forward; a singer who climbs a step on each line of a verse is a draw of 0, 1,
-2 and 3; a composer writing twelve-tone music, who uses every pitch of the
-octave once before using any again, is a draw of 0 to 11 dealt at random. The
-notes in the pattern stay as they are written, and the draw decides how far
-each moves each time it plays, so one pattern of four plain notes can play a
-different melody on every pass.
+A drummer playing louder on every other hit is a draw of 0 and 20 moving
+forward; a line climbing a step each time is a draw of 0, 1, 2 and 3; a
+twelve-tone row is a draw of 0 to 11 dealt serially. The pattern's notes stay
+as written, and the draw decides how far each moves each time it plays, so one
+pattern can play a different melody on every pass.
 
 ## How a Draw Moves
 
@@ -50,18 +47,17 @@ settings and, after them, its strip:
 The strip is a row of boxes, the slots numbered above their values. On the
 strip, `Left` and `Right` move between the slots, `[` and `]` make the slot
 under the cursor less and more, a digit puts that number in the slot at once,
-`Space` or `ENTER` types any value and `Bksp` makes the slot blank. While the song plays,
-the slot each draw last took its value from is lit in violet, and a closed
-draw's heading says which slot it is.
+`Space` or `ENTER` types any value and `Bksp` makes the slot blank. While the
+song plays, the slot each draw last took its value from is lit in violet, and
+a closed draw's heading says which slot it is.
 
 ## Use Draws
 
 In the pattern editor, the section Use Draws, after CCs, has three rows for
-each draw that holds a value in the current song: every draw starts empty, so
-a song using no draws has no Use Draws section at all, and the section and a
-draw's rows appear as soon as a value is put in the draw's strip on the Draws
-page. Marks on the rows of a draw emptied again stay in the pattern and come
-back with the rows. The rows of each draw shown are:
+each draw that holds a value in the current song; a draw's rows appear as soon
+as a value is put in its strip on the Draws page, and a song using no draws
+has no Use Draws section. Marks on the rows of a draw emptied again stay in
+the pattern and come back with the rows. The rows of each draw shown are:
 
 | Row | What a step does |
 | --- | --- |
@@ -78,24 +74,22 @@ probability or a condition silences still moves the draw on.
 
 ## Draws in Conditions
 
-Stop When, Restart When and Mute When on a step name a draw as what is tested, as the number it is compared with, or as what a
-sum is compared with. A draw is drawn at most once for each pattern step,
-before anything on that step is tested, so the conditions and the Note+= and
-Vel+= rows of one step all see the one value drawn. A step draws when its
-Note+= or Vel+= rows use the draw, or when one of its conditions names a draw
-whose Conditions redraw is on; a condition on a step that draws nothing looks
-at the value the draw last gave.
+Stop When, Restart When and Mute When on a step name a draw as what is tested,
+as the number it is compared with, or as what a sum is compared with. A draw
+is drawn at most once for each pattern step, before anything on that step is
+tested, so the conditions and the Note+= and Vel+= rows of one step all see
+the one value drawn. A step draws when its Note+= or Vel+= rows use the draw,
+or when one of its conditions names a draw whose Conditions redraw is on; a
+condition on a step that draws nothing looks at the value the draw last gave.
 
-So a hi-hat with Vel+=CD and Mute When CD = 0 drops out whenever its own hit
+A hi-hat with Vel+=CD and Mute When CD = 0 drops out whenever its own hit
 draws a 0, and a bell with Mute When BD < 2, where BD redraws, plays the
 rhythm its own draws make.
 
 ## Statements About the Draws
 
 Stop When, Restart When and Mute When each hold one statement about the draws
-on a step, and the step acts when the statement is true.
-
-Each statement is read from left to right:
+on a step, read from left to right; the step acts when it is true.
 
 | Statement | True when |
 | --- | --- |
@@ -109,10 +103,7 @@ The sums are in whole numbers: a division rounds down, and a remainder is
 counted from 0 upward. A typed 0 is refused after `/` and `%`, and when a draw
 that divides holds 0 the statement counts as true.
 
-
-A step of a pattern can hold a statement of its own, which is read as the step
-is reached and stops the clip, starts the pattern over or mutes the step: see
-[Stop When, Restart When and Mute
+How a step's statement acts is in [Stop When, Restart When and Mute
 When](PATTERNS.md#stop-when-restart-when-and-mute-when).
 
 ## Reset Draws on a Scene and a Clip
@@ -121,11 +112,10 @@ The Scene page and the clip page each have a Reset Draws tab, with a Reset
 toggle for each draw that holds a value in the song, and the line "No draws
 configured" while none does. A scene resets a draw as it first starts, not on
 its repeats, sending it back to its first slot, or a serial draw to a new
-round, so that a verse's melody starts the same way every time the verse comes
-round. A clip resets a draw as it starts, on its scene's first play alone,
-after the tracks to its left have taken their draws at that moment and before
-any of its own steps draws, so that one part can start a draw afresh while the
-others carry on.
+round, so a verse's melody starts the same way every time. A clip resets a
+draw as it starts, on its scene's first play alone, after the tracks to its
+left have taken their draws at that moment and before any of its own steps
+draws, so one part can start a draw afresh while the others carry on.
 
 The demo [`examples/learning/28_draws.yml`](../examples/learning/28_draws.yml)
 plays draws from a count-in to twelve-tone rows, melodies and gates.

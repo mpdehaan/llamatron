@@ -27,8 +27,7 @@ The tabs work as on every settings page
 ([Keyboard Control](GETTING_STARTED.md#keyboard-control)). `Tab` goes to the
 row of tabs from anywhere on the page, and the tab chosen stays chosen on the
 next clip page. Where the tabs are wider than the box, `<` and `>` stand at
-the ends for the hidden tabs. The box keeps the height of its tallest tab, so
-choosing a tab moves nothing below it.
+the ends for the hidden tabs. The box keeps the height of its tallest tab.
 
 | Setting | What it does |
 | --- | --- |
@@ -67,20 +66,18 @@ The other tabs:
 
 ## Pattern Lists
 
-A riff-based song is often a few bars in different orders: the riff three
-times and an answer, or three bars of a beat and a fill. A clip's list of
-patterns writes that down. The patterns play one after another as one long
-pattern, each at its own step size and in its own direction, and Repeat
-counts passes through the whole list. A pattern may be listed more than once,
-and is named, never copied, so a change to it is heard everywhere it is
-listed. Drum patterns and patterns of notes never share a list. On Arrange, a
-clip of several patterns shows its first pattern and a count of the others,
-such as `riff-a +3`.
+A clip's list of patterns plays a few bars in different orders, such as a riff
+three times and an answer, or three bars of a beat and a fill. The patterns
+play one after another as one long pattern, each at its own step size and in
+its own direction, and Repeat counts passes through the whole list. A pattern
+may be listed more than once, and is named, never copied, so a change to it is
+heard everywhere it is listed. Drum patterns and patterns of notes never share
+a list. On Arrange, a clip of several patterns shows its first pattern and a
+count of the others, such as `riff-a +3`.
 
 Pattern order chooses which pattern comes next. Every order plays every entry
-once a pass, so a pass always lasts the same time. The names are the pattern
-directions, each meaning for whole patterns what it means for steps. For a
-list of `a`, `b`, `c`:
+once a pass, so a pass always lasts the same time. The names are the play
+directions, applied to whole patterns. For a list of `a`, `b`, `c`:
 
 | Pattern order | First pass | Second pass |
 | --- | --- | --- |
@@ -106,28 +103,28 @@ CC values across. The pattern morphed to never grabs.
 
 ## Grabbing Notes
 
-Grab track works like a step sequencer's note grab, changing only the steps
-the pattern's Grab row marks. Each marked step plays the note the other track
-most recently started, at or before that step: the note it is playing, or the
-last it played if silent. If the other track hasn't played yet, the step keeps
-its own note, or stays silent if it has none.
+Grab track changes only the steps the pattern's Grab row marks. Each marked
+step plays the note the other track most recently started, at or before that
+step: the note it is playing, or the last it played if silent. If the other
+track hasn't played yet, the step keeps its own note, or stays silent if it
+has none.
 
-When the other track plays a chord, the step takes the chord's root, the note
-it was built on, whatever its inversion or voice leading. A grab step with
+When the other track plays a chord, the step takes the chord's root, whatever
+its inversion or voice leading. A grab step with
 nothing on its Chord row plays that note; one with a chord plays the chord
 with the grabbed note at the bottom: when the bass plays D and the step's
 chord is `m7`, the step plays D, F, A and C. The scale chords, `3` to `13`,
 add notes of the clip's scale above the grabbed note. A grab hears the other
 track after its chains run, so grabbing from an arpeggiated track takes the
-arpeggio's notes. Every other step, and everything else about the clip, such
-as its rhythm and velocity, stays the clip's own, and the grabbing track's
-transpose still applies.
+arpeggio's notes. Everything else about the clip, such as its
+rhythm and velocity, stays its own, and the grabbing track's transpose still
+applies.
 
-Because grabbing is set on the clip, one pattern can grab from different
-tracks in different clips. A clip can grab from a track that grabs from
-another, but never in a circle: the clip page refuses a grab that would close
-one and says which clips to change, pasting a clip drops such a grab, and a
-set file with a circle stops exporting with a message naming the tracks.
+One pattern can grab from different tracks in different clips. A clip can grab
+from a track that grabs from another, but never in a circle: the clip page
+refuses a grab that would close one and says which clips to change, pasting a
+clip drops such a grab, and a set file with a circle stops exporting with a
+message naming the tracks.
 
 ## Follow Action
 

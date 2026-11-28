@@ -1,8 +1,8 @@
 # Getting Started
 
 This page covers starting llamatron, the screen layout, the keys that work
-everywhere, the main screen, opening and saving, and building a first song. It
-assumes llamatron is installed ([Installing](INSTALLING.md)).
+everywhere, the main screen, opening and saving, and building a first song.
+[Installing](INSTALLING.md) comes first.
 
 ## Starting llamatron
 
@@ -15,14 +15,13 @@ Start llamatron from the project folder for now. The Open page starts in
 `examples/` when the current folder has one, and new sets are saved into
 `songs/` there. Exports are written beside the set's file.
 
-A file holds a set of songs, like the songs of one concert. The patterns,
-scales, generators, chains, grooves and instruments belong to the set and are
-shared by every song; each song has its own tempo, scale, groove, tracks,
-draws and scenes.
+A file holds a set of songs. The patterns, scales, generators, chains, grooves
+and instruments belong to the set and are shared by every song; each song has
+its own tempo, scale, groove, tracks, draws and scenes.
 
 [A video of moving around the
-tracker](https://www.youtube.com/watch?v=JAswLZ8CGzk) is on YouTube. It was
-made with an early build, so some pages look different now.
+tracker](https://www.youtube.com/watch?v=JAswLZ8CGzk), made with an early
+build, is on YouTube.
 
 ## Screen Layout
 
@@ -37,17 +36,16 @@ Every screen has, from top to bottom:
   with how long the song, scene, clip or pattern on the page lasts. The
   version is in the About dialog, `F3`.
 - **The page:** `▶` marks the cursor's row, the arrow keys move it, and
-  `ENTER` opens or edits what is marked, so no key need be known to get
-  around. Grids mark the selected cell their own way: the pattern editor in
-  reverse video, the piano roll by shading the note under the cursor, Arrange
-  with a double-lined box, and the main screen with a box around the cell.
-  Keys and buttons, the things that act, are in reverse video.
+  `ENTER` opens or edits what is marked. Grids mark the selected cell their
+  own way: the pattern editor in reverse video, the piano roll by shading the
+  note under the cursor, Arrange with a double-lined box, and the main screen
+  with a box around the cell. Keys and buttons are in reverse video.
 - **The status line:** one dim line saying what the last key did when that
   isn't obvious, such as where a save or export went, what an undo undid or
   why a key did nothing. The next key clears it.
 - **The legend:** the page's own keys as reversed labels, changing with what
   is under the cursor. The keys that work on every page are listed only in
-  `F1`, with the page's own.
+  `F1`.
 
 ## Global Keys
 
@@ -75,8 +73,7 @@ These hold on every page:
   then the rest.
 - `Q` quits, from the main screen only. With unsaved changes it asks first,
   and `ENTER` quits without saving.
-- A cursor stops at the edges; holding an arrow goes to the end and no
-  further.
+- A cursor stops at the edges.
 - `[` (dec) and `]` (inc) step any value: a number down and up, a cycle of
   choices back and forward, a gate shorter and longer; on the piano roll they
   shrink and stretch the note under the cursor. `-`, `+` and `=` do the same,
@@ -88,9 +85,9 @@ These hold on every page:
 - Nothing is saved or exported unasked.
 
 **Lists.** Up and Down move. A list that can be added to has a `+ (New)` row
-at the bottom, where `ENTER` adds, as `A` does. `/` searches as one types:
-the rows shrink to those containing the text, `Tab` completes, `ENTER` keeps
-the place and `ESC` returns to the whole list. Deleting something in use is
+at the bottom, where `ENTER` adds, as `A` does. `/` searches while typing: the
+rows shrink to those containing the text, `Tab` completes, `ENTER` keeps the
+place and `ESC` returns to the whole list. Deleting something in use is
 refused, with a list of what uses it; otherwise it asks first. Every list to
 pick from is sorted by name, while the pages keep the file's order until `S`
 sorts them for good.
@@ -256,7 +253,7 @@ Press `ENTER` on the song to open its settings:
 
 A new song is 120 BPM in C major; the pictures show a demo's song. Change the
 tempo with `[` and `]`, or press `ENTER` and type a number, then press `ESC`
-twice to go back.
+twice.
 
 ### 2. Melody
 
@@ -269,8 +266,8 @@ scale's third degree. The cursor starts on the root, `C3`, at step 1.
 1. Press Up twice, to `E3`, and press `Space`. Press Right, then Down once to
    `D3` and `Space`; Right, Down to `C3` and `Space`; Right, Up to `D3` and
    `Space`.
-2. `Space` places a note one step long, drawn as a bar, and never moves the
-   cursor, so press Right. A step with no note is a rest.
+2. `Space` places a note one step long and never moves the cursor, so press
+   Right. A step with no note is a rest.
 3. `Bksp` on a note takes it out.
 
 `]` on a note drags its end through one more step and `[` takes a step back
@@ -322,12 +319,9 @@ and the song keeps playing during changes, on any page. `Space` on the corner
 again stops it. Press `Ctrl+S` and type a name such as `songs/first.yml`. To
 finish the song in a DAW, press `Ctrl+X`, choose Ableton Live set, open
 `songs/first_untitled.als` in Live and put an instrument on each track. To
-name the song something better than `untitled`, press `S` for Songs and `N`
-to rename it first.
+rename the song from `untitled`, press `S` for Songs and `N` first.
 
 [Concepts](CONCEPTS.md) comes next: moving a figure through chords, shaping
-sections, adding randomness and performing.
-
-The demos in `examples/learning/` are numbered in the order to learn them,
-each teaching one feature a scene at a time; [About Demos](DEMOS.md) lists
-them in that order.
+sections, adding randomness and performing. The demos in `examples/learning/`
+are numbered in learning order, each teaching one feature a scene at a time;
+[About Demos](DEMOS.md) lists them.

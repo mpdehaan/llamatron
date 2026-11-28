@@ -3,10 +3,8 @@
 ![The chain editor](../screenshots/chain_editor.svg)
 
 A Chain is a generator that runs other generators, one after another, as a
-list. A clip, a scene or a track can list generators of its own, so a Chain is
-for a list that several of them share: a pedalboard of effects that a
-guitarist carries from song to song, set up once and switched on wherever it
-is wanted. Change the Chain, and every clip that runs it hears the change.
+list that several clips, scenes or tracks share. A change to the Chain reaches
+every clip that runs it.
 
 ## How a Chain Runs
 

@@ -14,8 +14,7 @@ llamatron's built-in synths; Sampled (FluidSynth), the free software
 synthesizer the tracker starts itself; or MIDI, one of the computer's MIDI
 output ports, with a channel from 1 to 16. Each track chooses an instrument in
 its track editor, and a track with none is left out of real-time playback.
-Instruments may share a device and channel, so one synthesizer can play every
-track, or each track can have a voice of its own.
+Instruments may share a device and channel.
 
 An instrument can also choose a General MIDI sound, which FluidSynth plays and
 the MIDI (General MIDI) export gives its tracks. An instrument with a sound
@@ -35,25 +34,21 @@ General MIDI sound.
 
 Under its GM sound, a FluidSynth instrument's Engine tab has a Pan: where the
 instrument stands between the speakers, from 0%, hard left, to 100%, hard
-right, 50%, the middle, unless set. A guitar a little left and a keyboard a
-little right sound like players standing apart on a stage. Once set, each clip
-sends it as CC 10 after the General MIDI sound, and the MIDI (General MIDI)
-and WAV (FluidSynth) exports place the track there too.
+right, 50%, the middle, unless set. Once set, each clip sends it as CC 10
+after the General MIDI sound, and the MIDI (General MIDI) and WAV (FluidSynth)
+exports place the track there too.
 
-Every example plays as it is: every track plays through a FluidSynth
-instrument, with a drum kit for the drum tracks, except in the synth demos,
-which play on the built-in synths, so `Space` on Arrange's corner plays any
-example. A new set starts with an instrument for each of its tracks.
+Every example's tracks play through FluidSynth instruments, with a drum kit
+for the drum tracks, except the synth demos, which play on the built-in
+synths. A new set starts with an instrument for each of its tracks.
 
 ## Built-in Instruments
 
 A built-in instrument, whose Engine is LlamaSynth, plays a sound llamatron
-makes itself, with no device. The sound is made on threads of its own, beside
-the one that sends MIDI, and MIDI and FluidSynth are held back by the few
+makes itself, with no device. MIDI and FluidSynth are held back by the few
 milliseconds the sound takes to reach the speakers, so every instrument lands
-together. [Synths](SYNTHS.md) describes the engines, each of their parts, the
-Envelopes, Filter, Modulators, Mod Matrix and FX tabs, and how the sound is
-made.
+together. [Synths](SYNTHS.md) describes the engines, their tabs and how the
+sound is made.
 
 ## Missing Devices
 
@@ -68,9 +63,7 @@ another.
 
 `I` on the main screen opens the Instruments page. The list shows each
 instrument's device and channel, or its built-in engine, and how many tracks
-play through it. A song plays in real time once any of its tracks plays
-through an instrument that can sound: a built-in synth, FluidSynth or a MIDI
-port.
+play through it.
 
 | Key | What it does |
 | --- | --- |
@@ -97,9 +90,9 @@ tabs and back, and Left and Right choose a tab.
 | Setting | What it does |
 | --- | --- |
 | Name | `ENTER` renames the instrument. |
-| Default velocity | The velocity a step with none typed plays at on the instrument's tracks, 1 to 127, 127 unless set. A track's own Default velocity wins. An instrument that sounds harsh at full velocity is set once here. |
+| Default velocity | The velocity a step with none typed plays at on the instrument's tracks, 1 to 127, 127 unless set. A track's own Default velocity wins. |
 | Accent | What a step with its Accent on adds to its velocity on the instrument's tracks, 0 to 127, `+0` unless set. Each track's own Accent is added to it. See [Tracks](TRACKS.md). |
-| Velocity | How loud every clip of the instrument's tracks plays, 0% to 200%, 100% unless set, stacking with each track's, scene's and clip's. An instrument too loud beside the others is set once here. |
+| Velocity | How loud every clip of the instrument's tracks plays, 0% to 200%, 100% unless set, stacking with each track's, scene's and clip's. |
 | Engine | Off, MIDI, Sampled (FluidSynth) or LlamaSynth: MIDI plays through a device's port, Sampled (FluidSynth) through [FluidSynth](FLUIDSYNTH.md)'s General MIDI samples, LlamaSynth through the built-in synths; Off plays nothing. Choosing another keeps what the others' fields hold. |
 | Percussion | A toggle, `○` off unless set: a percussion instrument plays on drum tracks, through MechaDrum or FluidSynth's drum kit. It changes only while no track plays the instrument, which the status line names otherwise, and asks first, starting on NO, since the built-in synth settings give way to the new role's first engine. |
 | Device (MIDI) | The MIDI output port, chosen with `ENTER` from `(none)`, then the computer's current ports, sorted. A port the set names that has disconnected is still offered, so the set opens without it and keeps it. `Bksp` sets none. |
@@ -120,11 +113,11 @@ tabs and back, and Left and Right choose a tab.
 ## Keyswitches
 
 A keyswitch is a note a plugin reads as an order to change how it plays, such
-as a string library's sustain, staccato and pizzicato, rather than a note to
-sound. An instrument holds a Keyswitch Map of ten slots, numbered 0 to 9, each
-with a name and the note that switches it. A pattern's steps name slots, on
-the Keyswitch row ([Patterns](PATTERNS.md)), so one pattern works with
-whatever notes the instrument's plugin uses.
+as a string library's sustain, staccato and pizzicato. An instrument holds a
+Keyswitch Map of ten slots, numbered 0 to 9, each with a name and the note
+that switches it. A pattern's steps name slots, on the Keyswitch row
+([Patterns](PATTERNS.md)), so one pattern works with whatever notes the
+instrument's plugin uses.
 
 ### Keyswitch Map
 
@@ -153,13 +146,13 @@ empty.
 
 ### How Keyswitches Play
 
-A step's keyswitch notes start at the same moment as its note and are sent
-before it, each lasting as long as the note is written, ties included. For a
-plugin that needs the keyswitch earlier, the instrument's Keyswitch lead sends
-every keyswitch that many milliseconds before its note. A keyswitch moves with
-its note when a groove, a Rush or a Drag moves the note. Nothing else touches
-a keyswitch: a track's Transpose, the scale, a strum and every other generator
-leave the note exactly as the map holds it, and its velocity is always 100.
+A step's keyswitch notes start with its note and are sent before it, each
+lasting as long as the note is written, ties included. The instrument's
+Keyswitch lead sends every keyswitch that many milliseconds earlier. A
+keyswitch moves with its note when a groove, a Rush or a Drag moves the note.
+Nothing else touches a keyswitch: a track's Transpose, the scale, a strum and
+every other generator leave the note exactly as the map holds it, and its
+velocity is always 100.
 
 Keyswitches go to an instrument that plays through a MIDI port, and into the
 MIDI file, MIDI stems, MIDI clips and Ableton Live set exports. An instrument
