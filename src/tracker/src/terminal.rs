@@ -141,8 +141,8 @@ fn show_start_screen() -> Result<bool, String> {
         if name == "ctrl+c" {
             return Ok(false);
         }
-        if start_keys.contains(&name.as_str()) && crate::screens::title_card::prompt_shown(elapsed)
-        {
+        // ENTER starts at any moment, before its prompt has come in too.
+        if start_keys.contains(&name.as_str()) {
             return Ok(true);
         }
     }
