@@ -11,6 +11,19 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
+/// A double's layout, by IEEE 754: its sign's place, its fraction's bits and its exponent's mask and bias; and the power
+/// of two a subnormal's fraction stands over.
+const SIGN_PLACE: u32 = 63;
+const FRACTION_BITS: u32 = 52;
+const EXPONENT_MASK: u64 = 0x7FF;
+const EXPONENT_BIAS: i32 = 1023;
+const SUBNORMAL_POWER: i32 = -1074;
+/// The largest shift a 128-bit denominator holds; two, by which a power of two is reduced and a half rounds to even; and
+/// the base of a decimal's places.
+const LARGEST_SHIFT: i32 = 127;
+const TWO: i128 = 2;
+const DECIMAL: i128 = 10;
+
 /// Why a text is not a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotANumber(pub String);
@@ -70,13 +83,13 @@ impl Rational {
             return Rational::ZERO;
         }
         let bits = value.to_bits();
-        let negative = bits >> 63 == 1;
-        let exponent = ((bits >> 52) & 0x7FF) as i32;
-        let fraction = (bits & ((1 << 52) - 1)) as i128;
+        let negative = bits >> SIGN_PLACE == 1;
+        let exponent = ((bits >> FRACTION_BITS) & EXPONENT_MASK) as i32;
+        let fraction = (bits & ((1 << FRACTION_BITS) - 1)) as i128;
         let (mantissa, power) = if exponent == 0 {
-            (fraction, -1074)
+            (fraction, SUBNORMAL_POWER)
         } else {
-            (fraction | (1 << 52), exponent - 1075)
+            (fraction | (1 << FRACTION_BITS), exponent - EXPONENT_BIAS - FRACTION_BITS as i32)
         };
         let signed = if negative { -mantissa } else { mantissa };
         if power >= 0 {
@@ -85,11 +98,11 @@ impl Rational {
         // Reduce the power of two first, so that the denominator stays within 128 bits for every float llamatron meets.
         let mut numerator = signed;
         let mut shift = -power;
-        while shift > 0 && numerator % 2 == 0 {
-            numerator /= 2;
+        while shift > 0 && numerator % TWO == 0 {
+            numerator /= TWO;
             shift -= 1;
         }
-        assert!(shift < 127, "a float this small has no 128-bit rational");
+        assert!(shift < LARGEST_SHIFT, "a float this small has no 128-bit rational");
         Rational::new(numerator, 1i128 << shift)
     }
 
@@ -111,10 +124,10 @@ impl Rational {
     pub fn round(&self) -> i128 {
         let whole = self.floor();
         let remainder = self.numerator - whole * self.denominator;
-        match (remainder * 2).cmp(&self.denominator) {
+        match (remainder * TWO).cmp(&self.denominator) {
             Ordering::Less => whole,
             Ordering::Greater => whole + 1,
-            Ordering::Equal if whole % 2 == 0 => whole,
+            Ordering::Equal if whole % TWO == 0 => whole,
             Ordering::Equal => whole + 1,
         }
     }
@@ -180,9 +193,9 @@ impl Rational {
         let numerator: i128 = joined.replace('_', "").parse().map_err(|_| refused())?;
         let power = exponent - fraction.len() as i32;
         let value = if power >= 0 {
-            Rational::whole(numerator * 10i128.pow(power as u32))
+            Rational::whole(numerator * DECIMAL.pow(power as u32))
         } else {
-            Rational::new(numerator, 10i128.pow((-power) as u32))
+            Rational::new(numerator, DECIMAL.pow((-power) as u32))
         };
         Ok(Rational::whole(sign) * value)
     }
@@ -280,21 +293,30 @@ mod tests {
 
     #[test]
     fn three_triplets_make_a_quarter_and_halves_round_to_even() {
-        let triplet = Rational::new(1, 12);
-        assert_eq!(triplet + triplet + triplet, Rational::new(1, 4));
-        assert_eq!(Rational::new(5, 2).round(), 2);
-        assert_eq!(Rational::new(7, 2).round(), 4);
-        assert_eq!(Rational::new(-5, 2).round(), -2);
-        assert_eq!(Rational::new(-7, 3).floor(), -3);
+        let (triplet_eighth, quarter) = (12, 4);
+        let triplet = Rational::new(1, triplet_eighth);
+        assert_eq!(triplet + triplet + triplet, Rational::new(1, quarter));
+        // Each case's numerator and denominator, and the whole number it rounds to.
+        let rounded = [(5, 2, 2), (7, 2, 4), (-5, 2, -2)];
+        for (numerator, denominator, whole) in rounded {
+            assert_eq!(Rational::new(numerator, denominator).round(), whole);
+        }
+        let (numerator, denominator, floor) = (-7, 3, -3);
+        assert_eq!(Rational::new(numerator, denominator).floor(), floor);
     }
 
     #[test]
     fn lengths_read_exactly_from_text_and_floats() {
-        assert_eq!(Rational::parse("5/16"), Ok(Rational::new(5, 16)));
-        assert_eq!(Rational::parse("-0.25"), Ok(Rational::new(-1, 4)));
-        assert_eq!(Rational::parse("1e-3"), Ok(Rational::new(1, 1000)));
-        assert_eq!(Rational::from_float(0.1), Rational::new(3602879701896397, 36028797018963968));
-        assert_eq!(Rational::from_float(0.1).limit_denominator(1000), Rational::new(1, 10));
-        assert_eq!(Rational::new(5, 16).to_string(), "5/16");
+        // Each text and the numerator and denominator it reads as.
+        let read = [("5/16", 5, 16), ("-0.25", -1, 4), ("1e-3", 1, 1000)];
+        for (text, numerator, denominator) in read {
+            assert_eq!(Rational::parse(text), Ok(Rational::new(numerator, denominator)));
+        }
+        // A tenth as a double is a little over a tenth, exactly; held under a thousand, it is a tenth again.
+        let (tenth, numerator, denominator, largest, tenths) = (0.1, 3602879701896397, 36028797018963968, 1000, 10);
+        assert_eq!(Rational::from_float(tenth), Rational::new(numerator, denominator));
+        assert_eq!(Rational::from_float(tenth).limit_denominator(largest), Rational::new(1, tenths));
+        let (five, sixteenths) = (5, 16);
+        assert_eq!(Rational::new(five, sixteenths).to_string(), "5/16");
     }
 }

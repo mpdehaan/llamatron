@@ -667,6 +667,7 @@ version = "0.1.0"
 name = "llamatron-strings"
 version = "0.1.0"
 dependencies = [
+ "llamatron-math",
  "llamatron-names",
 ]
 

@@ -125,6 +125,7 @@ flowchart TD
     model --> math
     model --> names
     model --> strings
+    strings --> math
     strings --> names
     math --> names
     checks --> names

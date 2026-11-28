@@ -18,6 +18,31 @@ const LOWER: u32 = 0x7fff_ffff;
 const SEED_START: u32 = 19_650_218;
 /// The size of the set sample switches to past, as CPython's sample chooses between its two ways.
 const SAMPLE_SET_SIZE: usize = 21;
+/// MT19937's seeding: the multiplier of its whole-number seed and the shift it mixes each word by, and the multipliers by
+/// which it folds in a key and then mixes the state.
+const SEED_MULTIPLIER: u32 = 1_812_433_253;
+const SEED_SHIFT: u32 = 30;
+const KEY_MULTIPLIER: u32 = 1_664_525;
+const MIX_MULTIPLIER: u32 = 1_566_083_941;
+/// MT19937's tempering: its four shifts and the masks of its middle two.
+const TEMPERING_SHIFTS: [u32; 4] = [11, 7, 15, 18];
+const TEMPERING_MASKS: [u32; 2] = [0x9d2c_5680, 0xefc6_0000];
+/// A word's bits and bytes; how a float of 53 bits is made from two words, 27 bits of one over 26 of the other; and how far
+/// up the clock's seed takes the process's id.
+const WORD_BITS: u32 = 32;
+const WORD_BYTES: usize = 4;
+const HIGH_SHIFT: u32 = 5;
+const LOW_SHIFT: u32 = 6;
+const LOW_SPAN: f64 = 67_108_864.0;
+const FLOAT_SPAN: f64 = 9_007_199_254_740_992.0;
+const PROCESS_ID_SHIFT: u32 = 64;
+/// CPython's sample: up to five items it never grows its set's size, past them by a power of four of three times the
+/// count.
+const SMALL_SAMPLE: usize = 5;
+const SAMPLE_GROWTH: f64 = 3.0;
+const SAMPLE_BASE: usize = 4;
+/// Twice, as the Box-Muller transform takes the angle's turn and the radius's logarithm.
+const TWICE: f64 = 2.0;
 
 /// A seed as Python takes one.
 pub enum Seed<'a> {
@@ -58,14 +83,14 @@ impl PythonRandom {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|since| since.as_nanos())
             .unwrap_or(0);
-        PythonRandom::new(Seed::Whole((nanoseconds ^ (std::process::id() as u128) << 64) as i128))
+        PythonRandom::new(Seed::Whole((nanoseconds ^ (std::process::id() as u128) << PROCESS_ID_SHIFT) as i128))
     }
 
     fn seed_whole(&mut self, value: u32) {
         self.state[0] = value;
         for place in 1..SIZE {
             let previous = self.state[place - 1];
-            self.state[place] = 1_812_433_253u32.wrapping_mul(previous ^ (previous >> 30)).wrapping_add(place as u32);
+            self.state[place] = SEED_MULTIPLIER.wrapping_mul(previous ^ (previous >> SEED_SHIFT)).wrapping_add(place as u32);
         }
         self.place = SIZE;
     }
@@ -75,7 +100,7 @@ impl PythonRandom {
         let (mut i, mut j) = (1usize, 0usize);
         for _ in 0..SIZE.max(key.len()) {
             let previous = self.state[i - 1];
-            self.state[i] = (self.state[i] ^ (previous ^ (previous >> 30)).wrapping_mul(1_664_525))
+            self.state[i] = (self.state[i] ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(KEY_MULTIPLIER))
                 .wrapping_add(key[j])
                 .wrapping_add(j as u32);
             i += 1;
@@ -90,7 +115,7 @@ impl PythonRandom {
         }
         for _ in 0..SIZE - 1 {
             let previous = self.state[i - 1];
-            self.state[i] = (self.state[i] ^ (previous ^ (previous >> 30)).wrapping_mul(1_566_083_941)).wrapping_sub(i as u32);
+            self.state[i] = (self.state[i] ^ (previous ^ (previous >> SEED_SHIFT)).wrapping_mul(MIX_MULTIPLIER)).wrapping_sub(i as u32);
             i += 1;
             if i >= SIZE {
                 self.state[0] = self.state[SIZE - 1];
@@ -119,17 +144,19 @@ impl PythonRandom {
         }
         let mut value = self.state[self.place];
         self.place += 1;
-        value ^= value >> 11;
-        value ^= (value << 7) & 0x9d2c_5680;
-        value ^= (value << 15) & 0xefc6_0000;
-        value ^ (value >> 18)
+        let [first, second, third, last] = TEMPERING_SHIFTS;
+        let [second_mask, third_mask] = TEMPERING_MASKS;
+        value ^= value >> first;
+        value ^= (value << second) & second_mask;
+        value ^= (value << third) & third_mask;
+        value ^ (value >> last)
     }
 
     /// A float from 0 up to 1, of 53 random bits.
     pub fn random(&mut self) -> f64 {
-        let high = (self.next_word() >> 5) as f64;
-        let low = (self.next_word() >> 6) as f64;
-        (high * 67_108_864.0 + low) * (1.0 / 9_007_199_254_740_992.0)
+        let high = (self.next_word() >> HIGH_SHIFT) as f64;
+        let low = (self.next_word() >> LOW_SHIFT) as f64;
+        (high * LOW_SPAN + low) * (1.0 / FLOAT_SPAN)
     }
 
     /// A whole number of some random bits, at most 128.
@@ -137,27 +164,27 @@ impl PythonRandom {
         if bits == 0 {
             return 0;
         }
-        if bits <= 32 {
-            return (self.next_word() >> (32 - bits)) as u128;
+        if bits <= WORD_BITS {
+            return (self.next_word() >> (WORD_BITS - bits)) as u128;
         }
         let mut value = 0u128;
         let mut left = bits;
         let mut shift = 0;
         while left > 0 {
             let mut word = self.next_word();
-            if left < 32 {
-                word >>= 32 - left;
+            if left < WORD_BITS {
+                word >>= WORD_BITS - left;
             }
             value |= (word as u128) << shift;
-            shift += 32;
-            left = left.saturating_sub(32);
+            shift += WORD_BITS;
+            left = left.saturating_sub(WORD_BITS);
         }
         value
     }
 
     /// A whole number from 0 up to below a bound, by drawing just enough bits and drawing again past the bound.
     pub fn randbelow(&mut self, bound: u128) -> u128 {
-        let bits = 128 - bound.leading_zeros();
+        let bits = u128::BITS - bound.leading_zeros();
         let mut drawn = self.getrandbits(bits);
         while drawn >= bound {
             drawn = self.getrandbits(bits);
@@ -246,9 +273,9 @@ impl PythonRandom {
     pub fn sample_places(&mut self, length: usize, k: usize) -> Vec<usize> {
         assert!(k <= length, "a sample cannot be larger than its population");
         let mut set_size = SAMPLE_SET_SIZE;
-        if k > 5 {
-            let exponent = ((3.0 * k as f64).ln() / 4f64.ln()).ceil() as u32;
-            set_size += 4usize.pow(exponent);
+        if k > SMALL_SAMPLE {
+            let exponent = ((SAMPLE_GROWTH * k as f64).ln() / (SAMPLE_BASE as f64).ln()).ceil() as u32;
+            set_size += SAMPLE_BASE.pow(exponent);
         }
         let mut chosen = Vec::with_capacity(k);
         if length <= set_size {
@@ -277,8 +304,8 @@ impl PythonRandom {
         let drawn = match self.gauss_next.take() {
             Some(kept) => kept,
             None => {
-                let angle = self.random() * 2.0 * PI;
-                let radius = (-2.0 * (1.0 - self.random()).ln()).sqrt();
+                let angle = self.random() * TWICE * PI;
+                let radius = (-TWICE * (1.0 - self.random()).ln()).sqrt();
                 self.gauss_next = Some(angle.sin() * radius);
                 angle.cos() * radius
             }
@@ -293,7 +320,7 @@ fn words_of_whole(value: u128) -> Vec<u32> {
     let mut left = value;
     while left > 0 {
         words.push(left as u32);
-        left >>= 32;
+        left >>= WORD_BITS;
     }
     if words.is_empty() {
         words.push(0);
@@ -305,10 +332,10 @@ fn words_of_whole(value: u128) -> Vec<u32> {
 /// is zero, as CPython reads an integer made from bytes.
 fn words_of_big_endian(bytes: &[u8]) -> Vec<u32> {
     let mut words: Vec<u32> = bytes
-        .rchunks(4)
+        .rchunks(WORD_BYTES)
         .map(|chunk| {
-            let mut word = [0u8; 4];
-            word[4 - chunk.len()..].copy_from_slice(chunk);
+            let mut word = [0u8; WORD_BYTES];
+            word[WORD_BYTES - chunk.len()..].copy_from_slice(chunk);
             u32::from_be_bytes(word)
         })
         .collect();

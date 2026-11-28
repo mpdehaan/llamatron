@@ -16,6 +16,13 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
+/// A half, which Python rounds to the even neighbour, and two, by which a whole number is even.
+const HALF: f64 = 0.5;
+const TWO: f64 = 2.0;
+/// The sizes Python writes a float plainly between, writing the rest with an exponent.
+const SMALLEST_PLAIN: f64 = 1e-4;
+const LARGEST_PLAIN: f64 = 1e16;
+
 #[derive(Clone, Copy, Debug)]
 pub enum Number {
     Whole(i128),
@@ -67,7 +74,7 @@ impl Number {
             Number::Float(float) => {
                 let rounded = float.round();
                 // Rust rounds halves away from zero; Python to the even neighbour.
-                if (float - float.trunc()).abs() == 0.5 && rounded % 2.0 != 0.0 {
+                if (float - float.trunc()).abs() == HALF && rounded % TWO != 0.0 {
                     (rounded - float.signum()) as i128
                 } else {
                     rounded as i128
@@ -256,7 +263,7 @@ pub fn python_float_text(value: f64) -> String {
         return if value > 0.0 { words::INF } else { "-inf" }.to_string();
     }
     let size = value.abs();
-    if size != 0.0 && !(1e-4..1e16).contains(&size) {
+    if size != 0.0 && !(SMALLEST_PLAIN..LARGEST_PLAIN).contains(&size) {
         let text = format!("{value:e}");
         let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
         let exponent: i32 = exponent.parse().unwrap_or(0);
@@ -277,18 +284,28 @@ mod tests {
 
     #[test]
     fn numbers_mix_by_their_kinds() {
-        let three = Number::Whole(3);
-        let quarter = Number::Exact(Rational::new(1, 4));
-        assert!(matches!(three / Number::Whole(2), Number::Float(value) if value == 1.5));
-        assert!(matches!(three * quarter, Number::Exact(value) if value == Rational::new(3, 4)));
-        assert!(matches!(quarter + Number::Float(0.5), Number::Float(value) if value == 0.75));
-        assert_eq!(Number::Float(0.25), quarter);
-        assert_eq!((Number::Whole(-7)).floor_div(Number::Whole(2)), Number::Whole(-4));
-        assert_eq!(floor_divided(-32, -3), 10);
-        assert_eq!(floor_divided(7, -2), -4);
-        assert_eq!(Number::Float(2.5).round(), 2);
-        assert_eq!(Number::Float(-3.5).round(), -4);
+        let (three, two, quarter_note) = (3, 2, 4);
+        let (half, three_quarters, quarter_float, three_halves) = (0.5, 0.75, 0.25, 1.5);
+        let whole_three = Number::Whole(three);
+        let quarter = Number::Exact(Rational::new(1, quarter_note));
+        let exact_three_quarters = Rational::new(three, quarter_note);
+        assert!(matches!(whole_three / Number::Whole(two), Number::Float(value) if value == three_halves));
+        assert!(matches!(whole_three * quarter, Number::Exact(value) if value == exact_three_quarters));
+        assert!(matches!(quarter + Number::Float(half), Number::Float(value) if value == three_quarters));
+        assert_eq!(Number::Float(quarter_float), quarter);
+        // Each case's dividend, divisor and floor, which Python takes toward minus infinity.
+        let floors = [(-7, 2, -4), (-32, -3, 10), (7, -2, -4)];
+        let (dividend, divisor, floor) = floors[0];
+        assert_eq!((Number::Whole(dividend)).floor_div(Number::Whole(divisor)), Number::Whole(floor));
+        for (dividend, divisor, floor) in floors {
+            assert_eq!(floor_divided(dividend, divisor), floor);
+        }
+        // Each half and its even neighbour.
+        let halves = [(2.5, 2), (-3.5, -4)];
+        for (float, even) in halves {
+            assert_eq!(Number::Float(float).round(), even);
+        }
         assert_eq!(quarter.to_string(), "1/4");
-        assert_eq!(Number::Float(0.25).to_string(), "0.25");
+        assert_eq!(Number::Float(quarter_float).to_string(), "0.25");
     }
 }
