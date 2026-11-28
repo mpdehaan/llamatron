@@ -36,6 +36,11 @@ fn kind_of(row: &str) -> RowKind {
 
 /// The number a message gives the first step.
 const FIRST_STEP_NUMBER: i64 = 1;
+/// Interleaving doubles a pattern's steps; two given steps, between which smoothing draws a line; and the half a
+/// smoothed value is rounded by.
+const INTERLEAVED: i128 = 2;
+const PAIR: usize = 2;
+const ROUNDING: f64 = 0.5;
 
 /// Whether a value is what Python takes as true.
 fn truthy(value: &Data) -> bool {
@@ -465,7 +470,7 @@ impl Pattern {
     /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
     /// round; the other is not changed.
     pub fn interleave(&mut self, other: &Pattern) -> Result<(), InvalidValue> {
-        if self.steps * 2 > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
+        if self.steps * INTERLEAVED > MAX_STEPS as i128 || other.is_drum() != self.is_drum() {
             return Err(InvalidValue::new(errors::ERR_PATTERN_CANNOT_INTERLEAVE.to_string()));
         }
         let steps = self.steps as usize;
@@ -475,14 +480,14 @@ impl Pattern {
             }
             let own = self.rows[place].clone().unwrap_or_else(|| vec![blank(row); steps]);
             let others = other.rows[place].clone().unwrap_or_else(|| vec![blank(row); other.steps as usize]);
-            let mut woven = Vec::with_capacity(steps * 2);
+            let mut woven = Vec::with_capacity(steps * INTERLEAVED as usize);
             for (step, value) in own.iter().enumerate() {
                 woven.push(value.clone());
                 woven.push(own_step_value(&others[step % others.len()]));
             }
             self.rows[place] = Some(woven);
         }
-        self.steps *= 2;
+        self.steps *= INTERLEAVED;
         Ok(())
     }
 
@@ -527,7 +532,7 @@ impl Pattern {
                 continue;
             };
             let given: Vec<usize> = values.iter().enumerate().filter(|(_, value)| !value.is_null()).map(|(step, _)| step).collect();
-            for pair in given.windows(2) {
+            for pair in given.windows(PAIR) {
                 let (start, end) = (pair[0], pair[1]);
                 let (from, to) = (number(&values[start]), number(&values[end]));
                 for step in start + 1..end {
@@ -535,7 +540,7 @@ impl Pattern {
                         continue;
                     }
                     let along = from + (to - from) * (step - start) as f64 / (end - start) as f64;
-                    values[step] = Data::Whole((along + 0.5).floor() as i128);
+                    values[step] = Data::Whole((along + ROUNDING).floor() as i128);
                 }
             }
         }

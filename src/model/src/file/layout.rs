@@ -20,9 +20,7 @@ pub const OBJECT_SCENE_TRACKS: &str = file_format::Section::TRACKS;
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
 pub const GENERATORS_WITHOUT_PLUGIN: &str = "generators without a plugin";
 
-fn listed_sections() -> [&'static str; 4] {
-    [Section::SCALES, Section::PATTERNS, Section::GROOVES, Section::INSTRUMENTS]
-}
+const LISTED_SECTIONS: &[&str] = &[Section::SCALES, Section::PATTERNS, Section::GROOVES, Section::INSTRUMENTS];
 
 /// A refusal of the layout, with the section it was found in.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,7 +96,7 @@ pub fn as_file_layout(data: &Data) -> Data {
             for (chain_name, chain) in value.as_map().unwrap_or(&[]) {
                 generators.push(chain_item(chain_name, chain));
             }
-        } else if listed_sections().contains(&name) {
+        } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
         } else if name == Section::SONGS {
             written.push((key.clone(), named_items(value, FileLayout::NAME, song_in_file)));
@@ -204,7 +202,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
     let mut read: Vec<(Data, Data)> = Vec::new();
     for (key, value) in pairs {
         let name = key.as_str().unwrap_or("");
-        if listed_sections().contains(&name) {
+        if LISTED_SECTIONS.contains(&name) {
             read.push((key.clone(), keyed(value, name, FileLayout::NAME)?));
         } else if name == FileLayout::GENERATORS {
             for (section, generators) in generators_by_kind(value)? {
