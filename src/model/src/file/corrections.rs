@@ -4,8 +4,8 @@
 //! The corrections offered when a set file holds a value that cannot be used but has an allowed value near it.
 //!
 //! A whole number outside its range has the nearest end of the range, a length that is too long has the longest allowed,
-//! a choice outside its list has its default, and a pattern's row of numbers or degrees has each step that needs it
-//! brought within the row's limits. Anything else wrong with a file, such as a name that names nothing or text where a
+//! a choice outside its list has its default, a pattern's row of numbers or degrees has each step that needs it
+//! brought within the row's limits, and an on or off row's step left empty is off. Anything else wrong with a file, such as a name that names nothing or text where a
 //! number belongs, has no such value, and the file is refused as always.
 //!
 //! Reading a file stays strict. Only where it is refused does the program ask for the file corrected: the corrector
