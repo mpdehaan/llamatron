@@ -7,7 +7,9 @@
 
 use crate::chord_text::{borrowed, chord_half_steps, ChordScale};
 use crate::patterns::value;
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
+use llamatron_model::fundamentals::generated::chord_shapes;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::generated::file_format::{Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS};
@@ -18,7 +20,10 @@ use llamatron_names::file_format;
 pub type Tone = (i64, i64, Option<String>);
 
 /// What a scale chord's notes are to the chord, by how many scale steps above its root they are, for its Omit row.
-const SCALE_CHORD_ROLES: [(i64, &str); 2] = [(2, "third"), (4, "fifth")];
+const SCALE_CHORD_ROLES: [(i64, &str); 2] = [(2, chord_shapes::THIRD), (4, chord_shapes::FIFTH)];
+/// A flat's and a sharp's half step.
+const HALF_STEP_DOWN: i64 = -1;
+const HALF_STEP_UP: i64 = 1;
 /// The notes of a scale where the roll's scale isn't known, which a Bass counts in.
 const DIATONIC_NOTES: i64 = 7;
 const SHARP: &str = "#";
@@ -40,8 +45,8 @@ pub fn degree_above(scale: &ChordScale, degree: i64, octave: i64, accidental: Op
     let steps = &scale.shape;
     let length = steps.len() as i64;
     let (octaves_up, place) = ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
-    let total = (octave + octaves_up) * 12 + steps[place as usize] + accidental_steps(accidental) + half_steps;
-    let (tone_octave, within) = (total.div_euclid(12), total.rem_euclid(12));
+    let total = (octave + octaves_up) * HALF_STEPS_PER_OCTAVE + steps[place as usize] + accidental_steps(accidental) + half_steps;
+    let (tone_octave, within) = (total.div_euclid(HALF_STEPS_PER_OCTAVE), total.rem_euclid(HALF_STEPS_PER_OCTAVE));
     let below = steps.iter().rposition(|step| *step <= within).unwrap_or(0);
     if steps[below] == within {
         return Some((below as i64 + MIN_DEGREE, tone_octave, None));
@@ -49,7 +54,7 @@ pub fn degree_above(scale: &ChordScale, degree: i64, octave: i64, accidental: Op
     if within - steps[below] == 1 {
         return Some((below as i64 + MIN_DEGREE, tone_octave, Some(SHARP.to_string())));
     }
-    let above = steps.get(below + 1).copied().unwrap_or(12);
+    let above = steps.get(below + 1).copied().unwrap_or(HALF_STEPS_PER_OCTAVE);
     if above - within == 1 {
         let (octaves_more, place_above) = ((below as i64 + 1).div_euclid(length), (below as i64 + 1).rem_euclid(length));
         return Some((place_above + MIN_DEGREE, tone_octave + octaves_more, Some(FLAT.to_string())));
@@ -148,7 +153,9 @@ fn tones_leaving_the_scale(scale: &ChordScale, root: &Tone, symbol: &str, tensio
     let source = borrowed(Some(scale), kind).unwrap_or_else(|| scale.clone());
     let at = |shape: &[i64]| {
         let length = shape.len() as i64;
-        (degree - MIN_DEGREE).div_euclid(length) * 12 + shape[(degree - MIN_DEGREE).rem_euclid(length) as usize] + accidental_steps(accidental.as_deref())
+        (degree - MIN_DEGREE).div_euclid(length) * HALF_STEPS_PER_OCTAVE
+            + shape[(degree - MIN_DEGREE).rem_euclid(length) as usize]
+            + accidental_steps(accidental.as_deref())
     };
     let root_steps = at(&source.shape);
     let own = chord_half_steps(Some(&source), degree, Some(symbol), &[], None).len();
@@ -230,8 +237,8 @@ fn bass_tones(pattern: &Pattern, step: usize, root: &Tone, scale: Option<&ChordS
     let (degree, octave, _) = root;
     let total = degree - MIN_DEGREE + steps;
     let accidental = match half_steps {
-        -1 => Some(FLAT.to_string()),
-        1 => Some(SHARP.to_string()),
+        HALF_STEP_DOWN => Some(FLAT.to_string()),
+        HALF_STEP_UP => Some(SHARP.to_string()),
         _ => None,
     };
     let tone = (total.rem_euclid(size) + MIN_DEGREE, octave + total.div_euclid(size), accidental);

@@ -10,6 +10,7 @@
 use crate::chord_text::ChordScale;
 use crate::chord_tones::{chord_tones, Tone};
 use crate::patterns::value;
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::checking::InvalidValue;
@@ -40,13 +41,16 @@ fn inverted(pitches: &[i64], inversion: usize) -> Vec<i64> {
     pitches
         .iter()
         .enumerate()
-        .map(|(place, pitch)| if place < moved { pitch + 12 } else { *pitch })
+        .map(|(place, pitch)| if place < moved { pitch + HALF_STEPS_PER_OCTAVE } else { *pitch })
         .collect()
 }
 
 /// A chord's pitches in an inversion, moved so many octaves.
 fn voiced(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
-    inverted(pitches, inversion).into_iter().map(|pitch| pitch + shift * 12).collect()
+    inverted(pitches, inversion)
+        .into_iter()
+        .map(|pitch| pitch + shift * HALF_STEPS_PER_OCTAVE)
+        .collect()
 }
 
 /// A note, given as a degree, an octave and an accidental, as half steps in a scale.
@@ -59,7 +63,7 @@ fn half_steps_of(tone: &Tone, scale: &ChordScale) -> i64 {
         Some(file_format::Accidental::FLAT) => -1,
         _ => 0,
     };
-    (octave + octaves_up) * 12 + scale.shape[place as usize] + shift
+    (octave + octaves_up) * HALF_STEPS_PER_OCTAVE + scale.shape[place as usize] + shift
 }
 
 /// The octave a step's note plays in: its own, or the default where it has none.

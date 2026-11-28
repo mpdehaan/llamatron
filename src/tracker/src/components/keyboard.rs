@@ -4,6 +4,7 @@
 //! A two-octave keyboard drawn in text (the Python components/keyboard.py), showing which keys a scale uses: the black keys
 //! on a row above the white keys, the scale's keys filled and the rest hatched, and the names beneath bracketing the root.
 
+use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::values::generated::note::SHARP_NAMES;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_names::fill;
@@ -17,6 +18,11 @@ const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
 const WHITE_ROW_INDENT: usize = 4;
 const BLACK_KEY_SHIFT: usize = 2;
+/// The pieces a white key's row is drawn in, its key and the gap after it; the row the keys' names stand on; and the
+/// halves either side of a centered name.
+const PIECES_A_KEY: usize = 2;
+const NAMES_ROW: usize = 2;
+const HALVES: i64 = 2;
 
 pub struct Keyboard {
     pub root: String,
@@ -37,7 +43,7 @@ pub enum KeyKind {
 pub type KeyRow = Vec<(String, Option<KeyKind>)>;
 
 /// How many keys the keyboard has, numbered from its lowest C.
-const KEY_COUNT: i64 = OCTAVES as i64 * 12;
+const KEY_COUNT: i64 = OCTAVES as i64 * HALF_STEPS_PER_OCTAVE;
 
 /// The keys of the keyboard a chord's notes are, as numbers from the lowest C: the root in the first octave and each note
 /// after it the next key up of its name, an inversion's lowest notes an octave higher, and a note past the last key an
@@ -46,21 +52,30 @@ pub fn chord_keys(note_names: &[String], inversion: Option<usize>, doubling: Opt
     let mut keys: Vec<i64> = Vec::new();
     let mut last = -1;
     for name in note_names {
-        let mut key = semitones_above_c(name).unwrap_or(0).rem_euclid(12);
+        let mut key = semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE);
         while key <= last {
-            key += 12;
+            key += HALF_STEPS_PER_OCTAVE;
         }
         last = key;
         keys.push(key);
     }
     let raised = inversion.unwrap_or(0).min(keys.len());
     for key in keys.iter_mut().take(raised) {
-        *key += 12;
+        *key += HALF_STEPS_PER_OCTAVE;
     }
     if let Some(doubling) = doubling {
         keys = doubled_keys(&keys, doubling);
     }
-    let mut shown: Vec<i64> = keys.into_iter().map(|key| if key < KEY_COUNT { key } else { key % 12 + 12 }).collect();
+    let mut shown: Vec<i64> = keys
+        .into_iter()
+        .map(|key| {
+            if key < KEY_COUNT {
+                key
+            } else {
+                key % HALF_STEPS_PER_OCTAVE + HALF_STEPS_PER_OCTAVE
+            }
+        })
+        .collect();
     shown.sort_unstable();
     shown.dedup();
     shown
@@ -78,12 +93,12 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
     // The places are a slice's, a negative one counted from the end.
     let at = |place: i64| if place < 0 { (count + place).max(0) } else { place.min(count) } as usize;
     let (from, to) = (at(first), last.map_or(by_pitch.len(), at));
-    let added: Vec<i64> = by_pitch[from..to.max(from)].iter().map(|key| key + octaves * 12).collect();
+    let added: Vec<i64> = by_pitch[from..to.max(from)].iter().map(|key| key + octaves * HALF_STEPS_PER_OCTAVE).collect();
     let mut every: Vec<i64> = keys.iter().chain(&added).copied().collect();
     every.sort_unstable();
     every.dedup();
     if every.first().is_some_and(|lowest| *lowest < 0) {
-        every = every.into_iter().map(|key| key + 12).collect();
+        every = every.into_iter().map(|key| key + HALF_STEPS_PER_OCTAVE).collect();
     }
     every
 }
@@ -91,14 +106,14 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
 /// The three lines of one octave of keys, one key filled and its name bracketed: the keyswitch note picker's keys.
 pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
     let keyboard = Keyboard {
-        root: SHARP_NAMES[pitch_class.rem_euclid(12) as usize].to_string(),
+        root: SHARP_NAMES[pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize].to_string(),
         half_steps: Vec::new(),
-        chord: vec![pitch_class.rem_euclid(12)],
+        chord: vec![pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE)],
     };
     let rows = keyboard.rows();
-    let pieces = 1 + WHITE_KEYS.len() * 2;
+    let pieces = 1 + WHITE_KEYS.len() * PIECES_A_KEY;
     let width = WHITE_ROW_INDENT + WHITE_KEYS.len() * KEY_STRIDE;
-    let names: String = rows[2][0].0.chars().take(width).collect();
+    let names: String = rows[NAMES_ROW][0].0.chars().take(width).collect();
     vec![
         rows[0][..pieces].to_vec(),
         rows[1][..pieces].to_vec(),
@@ -117,12 +132,12 @@ fn centered(text: &str, width: usize) -> String {
 
 impl Keyboard {
     fn root_pitch_class(&self) -> i64 {
-        semitones_above_c(&self.root).unwrap_or(0).rem_euclid(12)
+        semitones_above_c(&self.root).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
     }
 
     fn pitch_classes(&self) -> Vec<i64> {
         let root = self.root_pitch_class();
-        self.half_steps.iter().map(|step| (root + step).rem_euclid(12)).collect()
+        self.half_steps.iter().map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
     }
 
     fn key_text(&self, pitch_class: i64) -> &'static str {
@@ -192,7 +207,7 @@ impl Keyboard {
         for (pitch_class, column) in &keys {
             if black_after(*pitch_class) == Some(root) {
                 let name = named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, self.root.as_str().into())]);
-                let start = (*column as i64 + BLACK_KEY_SHIFT as i64 + (KEY_WIDTH as i64 - name.chars().count() as i64).div_euclid(2)) as usize;
+                let start = (*column as i64 + BLACK_KEY_SHIFT as i64 + (KEY_WIDTH as i64 - name.chars().count() as i64).div_euclid(HALVES)) as usize;
                 put(&mut characters, start, &name);
             }
         }
@@ -207,7 +222,7 @@ impl Keyboard {
     fn key_kind(&self, key: i64) -> KeyKind {
         if self.chord.contains(&key) {
             KeyKind::Chord
-        } else if self.pitch_classes().contains(&key.rem_euclid(12)) {
+        } else if self.pitch_classes().contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE)) {
             KeyKind::Scale
         } else {
             KeyKind::Outside
@@ -232,7 +247,7 @@ impl Keyboard {
         let mut white: KeyRow = vec![(" ".repeat(WHITE_ROW_INDENT), None)];
         for octave in 0..OCTAVES as i64 {
             for pitch_class in WHITE_KEYS {
-                let first = octave * 12;
+                let first = octave * HALF_STEPS_PER_OCTAVE;
                 match black_after(pitch_class) {
                     Some(after) => black.push(self.key_piece(first + after)),
                     None => black.push((" ".repeat(KEY_WIDTH), None)),
