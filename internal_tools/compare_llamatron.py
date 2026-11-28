@@ -35,7 +35,10 @@ TOP = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOP / 'python' / 'src'))
 from llamatron_tools.safe_yaml import load_safely  # noqa: E402
 
-RUST = TOP / 'src' / 'target' / 'release' / 'llamatron-compare'
+# The comparer run: the release build's, unless the variable names another, from the top folder, as the commit check
+# names its own build's.
+COMPARER_VARIABLE = 'LLAMATRON_COMPARER'
+RUST = TOP / os.environ.get(COMPARER_VARIABLE, pathlib.Path('src') / 'target' / 'release' / 'llamatron-compare')
 EXAMPLES = TOP / 'examples'
 FROZEN = TOP / 'py_legacy' / 'frozen_test_data'
 # The test sets, which the frozen answers name test_data/...
