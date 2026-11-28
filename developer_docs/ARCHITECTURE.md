@@ -17,12 +17,13 @@ A set is a text file holding songs, like the songs of one concert. It names
 patterns of notes, scales, generators, chains and grooves, which every song in
 it shares, and each song names tracks to play patterns on, scenes that put
 patterns on tracks, and settings like the tempo and scale. The tracker, the
-text UI, edits that file. Exporting reads the file into objects, plays one
-song's patterns out into finished clips of notes, arranges the clips in a grid
-of scenes by tracks, and writes the grid out as an Ableton Live set, as MIDI
-files or as a WAV file. Playing in real time sends the same notes to a
-synthesizer or a DAW as the song plays, or to llamatron's own built-in synths
-and FluidSynth, which make the sound inside llamatron.
+text UI, edits that file and plays it. Playing reads the file into objects,
+plays one song's patterns out into finished clips of notes, and arranges the
+clips in a grid of scenes by tracks. Real time sends those notes as the song
+plays, and again as it is edited, to llamatron's own built-in synths and
+FluidSynth, which make the sound inside llamatron, or to a synthesizer or a
+DAW over MIDI. Exporting writes the same grid out as an Ableton Live set, as
+MIDI files or as a WAV file.
 
 ## Conceptual Structure
 
