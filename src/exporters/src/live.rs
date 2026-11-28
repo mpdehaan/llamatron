@@ -19,6 +19,11 @@ use std::io::Read;
 /// The template that comes with the program.
 pub const DEFAULT_TEMPLATE: &[u8] = include_bytes!("../templates/live12.als");
 const EMPTY_CLIP_BEATS: i128 = 4;
+/// The beats of a whole note, as Live counts time in beats.
+const BEATS_A_WHOLE_NOTE: i128 = 4;
+/// The digits Python's '{:.17g}' keeps, and the smallest exponent it writes plainly.
+const SIGNIFICANT_DIGITS: i32 = 17;
+const SMALLEST_PLAIN_EXPONENT: i32 = -4;
 const NOTE_OFF_VELOCITY: &str = "64";
 const NO_GROOVE: &str = "-1";
 const BEFORE_CLIP: &str = "-63072000";
@@ -38,12 +43,12 @@ fn general_17(value: f64) -> String {
     let scientific = format!("{value:.16e}");
     let (digits, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
     let exponent: i32 = exponent.parse().unwrap_or(0);
-    if !(-4..17).contains(&exponent) {
+    if !(SMALLEST_PLAIN_EXPONENT..SIGNIFICANT_DIGITS).contains(&exponent) {
         let digits = digits.trim_end_matches('0').trim_end_matches('.');
         let sign = if exponent < 0 { '-' } else { '+' };
         return format!("{digits}e{sign}{:02}", exponent.abs());
     }
-    let places = (16 - exponent).max(0) as usize;
+    let places = (SIGNIFICANT_DIGITS - 1 - exponent).max(0) as usize;
     let fixed = format!("{value:.places$}");
     if fixed.contains('.') {
         fixed.trim_end_matches('0').trim_end_matches('.').to_string()
@@ -54,7 +59,7 @@ fn general_17(value: f64) -> String {
 
 /// A fraction of a whole note as beats, in the way Live writes numbers.
 fn beats(whole_notes: Rational) -> String {
-    general_17((whole_notes * Rational::whole(4)).to_float())
+    general_17((whole_notes * Rational::whole(BEATS_A_WHOLE_NOTE)).to_float())
 }
 
 /// A tempo as Python's str writes it: the song's a whole number where it is one, every other a float.
@@ -84,7 +89,7 @@ fn set_value(element: &mut Element, path: &str, value: &str) -> Rendered<()> {
 }
 
 fn live_time_signature(signature: &TimeSignature) -> i64 {
-    let doublings = 63 - (signature.get_unit() as u64).leading_zeros() as i64;
+    let doublings = (u64::BITS - 1) as i64 - (signature.get_unit() as u64).leading_zeros() as i64;
     (signature.get_beats() - 1) + LIVE_SIGNATURE_UNIT_STEP * doublings
 }
 
@@ -145,7 +150,7 @@ fn scene_starts(grid: &Grid) -> Rendered<Vec<Rational>> {
         let length = row_length(row)?;
         now = now
             + if length == Rational::ZERO {
-                Rational::new(EMPTY_CLIP_BEATS, 4)
+                Rational::new(EMPTY_CLIP_BEATS, BEATS_A_WHOLE_NOTE)
             } else {
                 length
             };
@@ -404,7 +409,7 @@ fn build_clip(
                 + if length > Rational::ZERO {
                     length
                 } else {
-                    Rational::new(EMPTY_CLIP_BEATS, 4)
+                    Rational::new(EMPTY_CLIP_BEATS, BEATS_A_WHOLE_NOTE)
                 };
             element.set("Time", &beats(start));
             set_value(&mut element, "CurrentStart", &beats(start))?;

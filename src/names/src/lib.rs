@@ -10,6 +10,7 @@ pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;
 pub mod keys;
+pub mod midi;
 pub mod scenario;
 pub mod spec;
 pub mod wire;
