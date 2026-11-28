@@ -166,13 +166,15 @@ impl Clip {
     /// silence, so that the section lasts exactly end less start.
     pub fn section(&self, start: Rational, end: Rational) -> Rendered<Clip> {
         if start < Rational::ZERO || end <= start {
-            return Err(RenderError::Refused(named(
-                errors::ERR_INVALID_SECTION,
-                &[
-                    (fill::START, (start).to_string().into()),
-                    (fill::END, (end).to_string().into()),
-                ],
-            )));
+            return Err(llamatron_strings::out_of_line(|| {
+                RenderError::Refused(named(
+                    errors::ERR_INVALID_SECTION,
+                    &[
+                        (fill::START, (start).to_string().into()),
+                        (fill::END, (end).to_string().into()),
+                    ],
+                ))
+            }));
         }
         let mut sounds = Vec::new();
         let mut sound_start = Rational::ZERO;

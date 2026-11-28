@@ -235,13 +235,15 @@ pub fn load(text: &str) -> Result<Data, NotYaml> {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
             other => builder.take(other).map_err(|problem| {
-                NotYaml(named(
-                    errors::ERR_YAML_PROBLEM_AT_LINE,
-                    &[
-                        (fill::PROBLEM, (problem).into()),
-                        (fill::LINE, (mark.line()).to_string().into()),
-                    ],
-                ))
+                llamatron_strings::out_of_line(|| {
+                    NotYaml(named(
+                        errors::ERR_YAML_PROBLEM_AT_LINE,
+                        &[
+                            (fill::PROBLEM, (problem).into()),
+                            (fill::LINE, (mark.line()).to_string().into()),
+                        ],
+                    ))
+                })
             })?,
         }
     }

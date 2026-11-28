@@ -551,10 +551,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let setlist = self.realizer.setlist();
         let named = setlist.get_named_scale(&name).ok_or_else(|| {
-            crate::error::RenderError::Refused(llamatron_strings::named(
-                llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
-                &[(file_format::SongSetting::SCALE, name.as_str().into())],
-            ))
+            llamatron_strings::out_of_line(|| {
+                crate::error::RenderError::Refused(llamatron_strings::named(
+                    llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
+                    &[(file_format::SongSetting::SCALE, name.as_str().into())],
+                ))
+            })
         })?;
         let pattern = setlist
             .get_pattern(&self.clip_slot.get_pattern_name())

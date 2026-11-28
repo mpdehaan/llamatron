@@ -334,6 +334,14 @@ fn padded(sign: &str, body: &str, width: usize, fill_character: char, align: cha
     }
 }
 
+/// Build what a rare failure reports out of the way of the code around it: marked cold and never inlined, so that
+/// writing a message on a per-note path leaves that path as small, and as fast, as it is without one.
+#[cold]
+#[inline(never)]
+pub fn out_of_line<T>(build: impl FnOnce() -> T) -> T {
+    build()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -8,5 +8,5 @@ pub mod fill;
 pub mod plugin_texts;
 pub mod texts;
 
-pub use fill::{fill, named, Value};
+pub use fill::{fill, named, out_of_line, Value};
 pub use texts::*;
