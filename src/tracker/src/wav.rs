@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The WAV export (the Python exporters/wave_fluidsynth.py, built_in_wave.py and wave_level.py): the tracks that play through
+//! The WAV export: the tracks that play through
 //! FluidSynth, written as the General MIDI export writes them and played by FluidSynth's program faster than real time, and
 //! the tracks on built-in instruments, read back in seconds and rendered by the backend's renderer here, mixed into one 16-bit file,
 //! then normalized, its loudest moment 1 dB below full scale, as the demos' WAV files are.
