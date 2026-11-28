@@ -169,6 +169,8 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
 
 #[cfg(not(target_os = "macos"))]
 fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
+    use llamatron_names::fill;
+    use llamatron_strings::{errors, named};
     let output = midir::MidiOutput::new(wire::LLAMATRON)
         .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
     let found = output
@@ -179,7 +181,15 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failed> {
                 .port_name(port)
                 .is_ok_and(|found| found == name || found.starts_with(name))
         })
-        .ok_or_else(|| Failed(wire::PORT, format!("no MIDI destination is called {name}")))?;
+        .ok_or_else(|| {
+            Failed(
+                wire::PORT,
+                named(
+                    errors::ERR_NO_SUCH_MIDI_DESTINATION,
+                    &[(fill::NAME, (name).to_string().into())],
+                ),
+            )
+        })?;
     output
         .connect(&found, wire::LLAMATRON)
         .map_err(|problem| Failed(wire::PORT, problem.to_string()))

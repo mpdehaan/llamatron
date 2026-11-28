@@ -521,6 +521,7 @@ dependencies = [
  "libc",
  "libloading",
  "llamatron-names",
+ "llamatron-strings",
  "log",
  "midir",
  "rmpv",
@@ -570,6 +571,7 @@ dependencies = [
  "llamatron-math",
  "llamatron-model",
  "llamatron-names",
+ "llamatron-strings",
 ]
 
 [[package]]

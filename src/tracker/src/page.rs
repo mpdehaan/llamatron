@@ -5,7 +5,7 @@
 //! status line, a rule and the legend; and what every page answers, its keys, what a key does, and its crumbs and theme.
 
 use llamatron_names::characters;
-use llamatron_names::{file_format, fill};
+use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
@@ -338,11 +338,12 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
         .take(width)
         .collect();
     let (red, green, blue) = themes::caption_color(theme);
-    let style = RichStyle::parse(&format!(
-        "bold {} on {}",
-        RichStyle::rgb((red, green, blue)),
-        RichStyle::rgb(theme)
-    ));
+    let style = RichStyle::parse(&RichStyle::words_of(&[
+        words::BOLD,
+        &RichStyle::rgb((red, green, blue)),
+        words::ON,
+        &RichStyle::rgb(theme),
+    ]));
     let mut lines = vec![first, second, Text::with_style(&stripe, style)];
     if height >= ROOM_FOR_THE_GAP {
         lines.push(Text::default());

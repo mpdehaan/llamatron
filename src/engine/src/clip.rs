@@ -7,6 +7,9 @@
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_names::fill;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::error::{RenderError, Rendered};
 use crate::generators::timing::NudgePlan;
@@ -163,8 +166,12 @@ impl Clip {
     /// silence, so that the section lasts exactly end less start.
     pub fn section(&self, start: Rational, end: Rational) -> Rendered<Clip> {
         if start < Rational::ZERO || end <= start {
-            return Err(RenderError::Refused(format!(
-                "a section must start at 0 or later and end after it starts, got {start} to {end}"
+            return Err(RenderError::Refused(named(
+                errors::ERR_INVALID_SECTION,
+                &[
+                    (fill::START, (start).to_string().into()),
+                    (fill::END, (end).to_string().into()),
+                ],
             )));
         }
         let mut sounds = Vec::new();

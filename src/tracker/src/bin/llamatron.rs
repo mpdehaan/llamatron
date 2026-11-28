@@ -47,7 +47,10 @@ fn main() -> ExitCode {
     let asked = match asked(std::env::args().skip(1).collect()) {
         Ok(asked) => asked,
         Err(problem) => {
-            eprintln!("llamatron: {problem}");
+            eprintln!(
+                "{}",
+                named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (problem).into())])
+            );
             eprintln!("{}", cli::MSG_CLI_USAGE);
             return ExitCode::FAILURE;
         }
@@ -71,7 +74,10 @@ fn main() -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("llamatron: {error}");
+            eprintln!(
+                "{}",
+                named(cli::MSG_CLI_PROBLEM, &[(fill::PROBLEM, (error).into())])
+            );
             ExitCode::FAILURE
         }
     }

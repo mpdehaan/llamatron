@@ -11,8 +11,10 @@
 
 use std::f64::consts::{PI, TAU};
 
+use llamatron_names::words;
 use llamatron_strings::texts::about;
 
+use crate::style::Style;
 use crate::text::{centered_start, Text};
 use crate::visualizers::picture::CHANNELS;
 
@@ -160,7 +162,7 @@ fn fade_level(elapsed: f64, seconds: Option<f64>) -> f64 {
 fn shaded(color: Rgb, level: f64) -> String {
     let step = (level.clamp(0.0, 1.0) * LEVEL_STEPS).round() / LEVEL_STEPS;
     let [red, green, blue] = color.map(|channel| (channel * step).round() as i64);
-    format!("rgb({red},{green},{blue}) {ON_BLACK}")
+    Style::words_of(&[&Style::rgb_parts(red, green, blue), ON_BLACK])
 }
 
 /// One cell of the title: its character and its style, or None for black.
@@ -168,7 +170,7 @@ type Cell = Option<(char, String)>;
 
 /// One line of the title from its cells, a run of one style at a time.
 fn drawn_line(cells: &[Cell]) -> Text {
-    let black = format!("default {ON_BLACK}");
+    let black = Style::words_of(&[words::DEFAULT, ON_BLACK]);
     let mut line = Text::default();
     let mut run = String::new();
     let mut style: Option<String> = None;

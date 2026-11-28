@@ -10,8 +10,11 @@ use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::generated::file_format::MatrixSetting;
 use llamatron_model::schema::generated::limits::LFO_COUNT;
 use llamatron_names::characters;
+use llamatron_names::fill;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, spec, words};
 use llamatron_strings::marks;
+use llamatron_strings::named;
 
 use crate::generated::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
 use crate::instrument_sound::Sound;
@@ -176,7 +179,15 @@ fn asheville(sound: &Sound) -> Vec<(&'static str, Data)> {
     let panel = |name: &str| Data::Float(setting(name).as_whole().unwrap_or(0) as f64 / PANEL_TOP);
     let oscillators = (1..=PANEL_OSCILLATORS)
         .map(|number| {
-            let own = |name: &str| setting(&format!("osc{number}_{name}"));
+            let own = |name: &str| {
+                setting(&named(
+                    name_templates::OSCILLATOR_SETTING,
+                    &[
+                        (fill::NUMBER, (number).to_string().into()),
+                        (fill::NAME, (name).to_string().into()),
+                    ],
+                ))
+            };
             let range = own(spec::RANGE);
             let half_steps = FOOTAGES
                 .iter()
@@ -683,7 +694,18 @@ fn taps(sound: &Sound, number: usize) -> Data {
     let synced = !matches!(sound.effect_setting(number, spec::SYNC), Data::Bool(false));
     let taps = (1..=LAST_TAP)
         .map(|tap| {
-            let setting = |name: &str| sound.effect_setting(number, &format!("tap{tap}_{name}"));
+            let setting = |name: &str| {
+                sound.effect_setting(
+                    number,
+                    &named(
+                        name_templates::TAP_SETTING,
+                        &[
+                            (fill::NUMBER, (tap).to_string().into()),
+                            (fill::NAME, (name).to_string().into()),
+                        ],
+                    ),
+                )
+            };
             let time = if synced {
                 let division = setting(spec::DIVISION);
                 let quarters = DELAY_DIVISIONS

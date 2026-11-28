@@ -4,6 +4,8 @@
 //! The theme colors (the Python interface/tracker/themes.py): each kind of page has a color of its own, drawn as a stripe
 //! under the header in place of its rule.
 
+use crate::style::Style;
+
 pub type Color = (u8, u8, u8);
 
 pub const SONGS: Color = (0, 90, 255);
@@ -72,7 +74,7 @@ const TEXT_LUMINANCE: f64 = 0.3;
 /// A style naming a theme's color toned for text, the hue kept.
 pub fn text_style(color: Color) -> String {
     let (red, green, blue) = balanced_to(color, TEXT_LUMINANCE);
-    format!("rgb({red},{green},{blue})")
+    Style::rgb_parts(red.into(), green.into(), blue.into())
 }
 
 fn balanced_to(color: Color, target: f64) -> Color {

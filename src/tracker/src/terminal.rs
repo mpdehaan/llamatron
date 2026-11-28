@@ -18,6 +18,7 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_names::characters;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, keys, words};
 use llamatron_strings::{messages, named};
 
@@ -430,9 +431,13 @@ fn color_of(name: &str) -> Option<Color> {
 fn key_name(pressed: &KeyEvent, takes_text: bool) -> Option<String> {
     let shift = pressed.modifiers.contains(KeyModifiers::SHIFT);
     let name = match pressed.code {
-        KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => {
-            format!("ctrl+{}", character.to_ascii_lowercase())
-        }
+        KeyCode::Char(character) if pressed.modifiers.contains(KeyModifiers::CONTROL) => named(
+            name_templates::CONTROL_KEY,
+            &[(
+                fill::KEY,
+                (character.to_ascii_lowercase()).to_string().into(),
+            )],
+        ),
         KeyCode::Char(characters::SPACE) => keys::SPACE.to_string(),
         KeyCode::Char(character) if takes_text => character.to_string(),
         KeyCode::Char(character) => character.to_lowercase().to_string(),

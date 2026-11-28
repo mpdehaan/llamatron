@@ -7,7 +7,10 @@
 //! and the clip's outside, each side's lanes carried across the edges.
 
 use llamatron_math::Rational;
+use llamatron_names::fill;
 use llamatron_names::words;
+use llamatron_strings::errors;
+use llamatron_strings::named;
 
 use crate::clip::{Clip, Control};
 use crate::error::{RenderError, Rendered};
@@ -58,9 +61,15 @@ impl Blend<'_> {
     pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Sound>> {
         let total = clip.total_length()?;
         if self.target.total_length()? != total {
-            return Err(RenderError::Refused(format!(
-                "a morph's patterns last {total} and {}",
-                self.target.total_length()?
+            return Err(RenderError::Refused(named(
+                errors::ERR_MORPH_LENGTHS_DIFFER,
+                &[
+                    (fill::TOTAL, (total).to_string().into()),
+                    (
+                        fill::OTHER,
+                        (self.target.total_length()?).to_string().into(),
+                    ),
+                ],
             )));
         }
         let (start, end) = self.region(clip)?;

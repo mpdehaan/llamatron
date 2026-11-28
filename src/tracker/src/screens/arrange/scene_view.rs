@@ -148,11 +148,11 @@ enum RollRow {
 
 /// The style that draws a color, on a background color or the terminal's own.
 fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
-    let mut words = Style::rgb(color);
+    let mut written = Style::rgb(color);
     if let Some(background) = background {
-        words = format!("{words} on {}", Style::rgb(background));
+        written = Style::words_of(&[&written, words::ON, &Style::rgb(background)]);
     }
-    Style::parse(&words)
+    Style::parse(&written)
 }
 
 /// The lane of the drum lanes a drum note goes in, counted from the bottom.
@@ -997,7 +997,10 @@ impl SceneView {
         while lines.len() < height {
             lines.push(Text::default());
         }
-        let band = Style::parse(&format!("on {}", Style::rgb(self.border_color())));
+        let band = Style::parse(&Style::words_of(&[
+            words::ON,
+            &Style::rgb(self.border_color()),
+        ]));
         let band_width = width - SIDES * INSET;
         let band_height = height - SIDES * INSET;
         let top = INSET;

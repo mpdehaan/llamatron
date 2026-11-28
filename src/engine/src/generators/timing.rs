@@ -9,7 +9,10 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{number, time_length, TimeLength};
+use llamatron_names::fill;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, words};
+use llamatron_strings::named;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -41,7 +44,10 @@ impl StepRow {
         bar: Rational,
     ) -> Rendered<Option<StepRow>> {
         let steps: Vec<bool> = settings
-            .get(&format!("{part}_steps"))
+            .get(&named(
+                name_templates::TIMING_PART_STEPS,
+                &[(fill::PART, (part).to_string().into())],
+            ))
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
@@ -51,7 +57,10 @@ impl StepRow {
             return Ok(None);
         }
         let step = match settings
-            .get(&format!("{part}_step"))
+            .get(&named(
+                name_templates::TIMING_PART_STEP,
+                &[(fill::PART, (part).to_string().into())],
+            ))
             .filter(|step| !step.is_null())
         {
             None => pattern_step,
@@ -75,7 +84,10 @@ impl StepRow {
 
 fn amount<'a>(settings: &'a Data, part: &str) -> Option<&'a Data> {
     settings
-        .get(&format!("{part}_amount"))
+        .get(&named(
+            name_templates::TIMING_PART_AMOUNT,
+            &[(fill::PART, (part).to_string().into())],
+        ))
         .filter(|amount| !amount.is_null())
 }
 

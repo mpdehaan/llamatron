@@ -16,7 +16,10 @@ use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_e
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::characters;
+use llamatron_names::fill;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, midi, words};
+use llamatron_strings::named;
 
 const TICKS_PER_BEAT: i128 = 480;
 const BEATS_PER_WHOLE_NOTE: i128 = 4;
@@ -439,14 +442,21 @@ pub fn clip_tree(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
                     format!("{numbered}-{}", safe_file_name(named))
                 }
             };
-            let filename = format!(
-                "{name}_clip_{}-{}.mid",
-                part(words::S, row_number, &row.name),
-                part(
-                    file_format::GateModifier::TRIPLET,
-                    track_number,
-                    &column.name
-                )
+            let filename = named(
+                name_templates::MIDI_CLIP_FILE,
+                &[
+                    (fill::NAME, (name).to_string().into()),
+                    (fill::SCENE, (part(words::S, row_number, &row.name)).into()),
+                    (
+                        fill::TRACK,
+                        (part(
+                            file_format::GateModifier::TRIPLET,
+                            track_number,
+                            &column.name,
+                        ))
+                        .into(),
+                    ),
+                ],
             );
             let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
             let signature = clip.time_signature.unwrap_or(grid.time_signature);
@@ -555,9 +565,15 @@ pub fn song_file_of(
         ));
     }
     let filename = if general_midi {
-        format!("{name}_gm.mid")
+        named(
+            name_templates::MIDI_GM_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        )
     } else {
-        format!("{name}.mid")
+        named(
+            name_templates::MIDI_SONG_FILE,
+            &[(fill::NAME, (name).to_string().into())],
+        )
     };
     Ok((filename, midi_file(MULTI_TRACK_FILE, tracks)))
 }
@@ -569,12 +585,21 @@ pub fn stems(grid: &Grid, name: &str) -> Rendered<Vec<MidiExport>> {
     let mut files = Vec::new();
     for (number, column) in sounding(grid).into_iter().enumerate() {
         let filename = if column.name.is_empty() {
-            format!("{name}_stem_{:03}.mid", number + 1)
+            named(
+                name_templates::MIDI_STEM_FILE,
+                &[
+                    (fill::NAME, (name).to_string().into()),
+                    (fill::NUMBER, (number + 1).to_string().into()),
+                ],
+            )
         } else {
-            format!(
-                "{name}_stem_{:03}-{}.mid",
-                number + 1,
-                safe_file_name(&column.name)
+            named(
+                name_templates::MIDI_NAMED_STEM_FILE,
+                &[
+                    (fill::NAME, (name).to_string().into()),
+                    (fill::NUMBER, (number + 1).to_string().into()),
+                    (fill::TRACK, (safe_file_name(&column.name)).into()),
+                ],
             )
         };
         let mut events = conductor_events(grid, &starts);

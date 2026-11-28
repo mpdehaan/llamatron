@@ -20,6 +20,7 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named, names};
 
@@ -147,7 +148,13 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
 fn tempo_ramp(scene: &Scene, way: &str, base: Rational) -> Option<TempoRamp> {
     let written = |part: &str| {
         scene
-            .get_written(&format!("tempo_{way}_{part}"))
+            .get_written(&named(
+                name_templates::TEMPO_RAMP_SETTING,
+                &[
+                    (fill::WAY, (way).to_string().into()),
+                    (fill::PART, (part).to_string().into()),
+                ],
+            ))
             .filter(|value| !value.is_null())
     };
     let over = written(file_format::RampPart::OVER)?.as_whole()?;
@@ -388,9 +395,12 @@ impl<'a> SongRealizer<'a> {
     }
 
     pub fn track(&self, name: &str) -> Rendered<&'a Track> {
-        self.song
-            .get_track(name)
-            .ok_or_else(|| RenderError::Refused(format!("no track called ({name})")))
+        self.song.get_track(name).ok_or_else(|| {
+            RenderError::Refused(named(
+                errors::ERR_NO_SUCH_TRACK,
+                &[(fill::TRACK, (name).to_string().into())],
+            ))
+        })
     }
 
     /// Every written-out scene's finished clips.
@@ -847,7 +857,12 @@ impl<'a> SongRealizer<'a> {
             .borrow()
             .get(&scene.number)
             .cloned()
-            .ok_or_else(|| RenderError::Refused(format!("{} cannot be played", scene.describe())))
+            .ok_or_else(|| {
+                RenderError::Refused(named(
+                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                    &[(fill::SCENE, (scene.describe()).into())],
+                ))
+            })
     }
 
     /// A scene's draws' values from where they start: found by playing where a statement can cut a clip of it short, and
@@ -901,7 +916,10 @@ impl<'a> SongRealizer<'a> {
             }
             self.get_timeline(scene)?;
             return self.counted.borrow().get(&key).cloned().ok_or_else(|| {
-                RenderError::Refused(format!("{} cannot be played", scene.describe()))
+                RenderError::Refused(named(
+                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                    &[(fill::SCENE, (scene.describe()).into())],
+                ))
             });
         }
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
@@ -938,9 +956,9 @@ impl<'a> SongRealizer<'a> {
                 timeline: Rc::clone(timeline),
             },
             None => {
-                return Err(RenderError::Refused(format!(
-                    "{} has no guess",
-                    scene.describe()
+                return Err(RenderError::Refused(named(
+                    errors::ERR_SCENE_HAS_NO_GUESS,
+                    &[(fill::SCENE, (scene.describe()).into())],
                 )))
             }
         };
@@ -1086,10 +1104,12 @@ impl<'a> SongRealizer<'a> {
     ) -> Rendered<Rational> {
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.get_pattern_names() {
-            let pattern = self
-                .setlist
-                .get_pattern(&name)
-                .ok_or_else(|| RenderError::Refused(format!("no pattern called ({name})")))?;
+            let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
+                RenderError::Refused(named(
+                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                    &[(fill::NAME, (name).to_string().into())],
+                ))
+            })?;
             one_pass = one_pass + self.setlist.get_pattern_length(pattern);
         }
         Ok(one_pass)
@@ -1101,10 +1121,12 @@ impl<'a> SongRealizer<'a> {
         };
         let mut one_pass = Rational::ZERO;
         for name in clip_slot.get_pattern_names() {
-            let pattern = self
-                .setlist
-                .get_pattern(&name)
-                .ok_or_else(|| RenderError::Refused(format!("no pattern called ({name})")))?;
+            let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
+                RenderError::Refused(named(
+                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                    &[(fill::NAME, (name).to_string().into())],
+                ))
+            })?;
             one_pass = one_pass + self.setlist.get_pattern_length(pattern);
         }
         Ok(Rational::whole(clip_slot.get_repeat() as i128) * one_pass)
@@ -1277,8 +1299,9 @@ impl<'a> SongRealizer<'a> {
                 };
             }
         }
-        Err(RenderError::Refused(format!(
-            "no chain or generator called ({name})"
+        Err(RenderError::Refused(named(
+            errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR,
+            &[(fill::NAME, (name).to_string().into())],
         )))
     }
 
@@ -1290,8 +1313,12 @@ impl<'a> SongRealizer<'a> {
             .map(|plugin| plugin.section)
             .unwrap_or("");
         let Some(Item::Generator(settings)) = self.setlist.get_item(section, name) else {
-            return Err(RenderError::Refused(format!(
-                "no {kind} generator called ({name})"
+            return Err(RenderError::Refused(named(
+                errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
+                &[
+                    (fill::KIND, (kind).to_string().into()),
+                    (fill::NAME, (name).to_string().into()),
+                ],
             )));
         };
         let data = settings.to_data();
@@ -1649,7 +1676,10 @@ impl<'a> SongRealizer<'a> {
                 .get(&scene.number)
                 .copied()
                 .ok_or_else(|| {
-                    RenderError::Refused(format!("{} cannot be played", scene.describe()))
+                    RenderError::Refused(named(
+                        errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                        &[(fill::SCENE, (scene.describe()).into())],
+                    ))
                 });
         }
         if scene.scene.every_clip_loops() {

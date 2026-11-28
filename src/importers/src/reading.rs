@@ -7,7 +7,10 @@
 //! its track ends, and is counted; a part keeps its channel's CC messages and the General MIDI program its channel is set to.
 
 use llamatron_math::Rational;
+use llamatron_names::fill;
 use llamatron_names::midi;
+use llamatron_strings::importing;
+use llamatron_strings::named;
 
 const DRUM_CHANNEL: i64 = 9;
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.
@@ -479,7 +482,12 @@ fn read_track(
     }
     let name = track_name
         .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| format!("track {numbered}"));
+        .unwrap_or_else(|| {
+            named(
+                importing::MSG_IMPORTED_TRACK_NAME,
+                &[(fill::NUMBER, (numbered).to_string().into())],
+            )
+        });
     *numbered += 1;
     contents.parts.extend(parts_of_track(
         &name,
