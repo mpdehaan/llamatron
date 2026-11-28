@@ -454,6 +454,10 @@ impl Patch {
         alive && !ended && !voice.silent
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the audio thread's per-sample loop, whose state stays in locals across the voice's chunk for speed"
+    )]
     fn sound_voice(&mut self, voice: &mut Voice, first: i64, offset: usize, count: usize) {
         let rate = self.rate;
         let glide = self.glide;

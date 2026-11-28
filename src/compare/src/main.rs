@@ -1276,8 +1276,51 @@ fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec<Data> {
     results
 }
 
+/// The edits of a song's first scene: a scene added and copied after it, the scene removed, and its first clip removed.
+fn scene_edits(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    data: &Data,
+    song: &str,
+) -> Vec<Data> {
+    use llamatron_model::objects::edits::*;
+    let mut results = Vec::new();
+    let scenes = setlist
+        .get_song(song)
+        .map_or(Vec::new(), |held| held.scenes().to_vec());
+    let Some(scene) = scenes.first() else {
+        return results;
+    };
+    results.push(edit_of(
+        words::ADD_SCENE,
+        song,
+        ADDED,
+        added_scene(data, song, 0, ADDED),
+    ));
+    results.push(edit_of(
+        words::COPY_SCENE,
+        song,
+        ADDED,
+        copied_scene(data, song, 0, ADDED),
+    ));
+    results.push(edit_of(
+        words::REMOVE_SCENE,
+        song,
+        "",
+        removed_scene(data, song, 0),
+    ));
+    if let Some((track, _)) = scene.clip_slots().first() {
+        results.push(edit_of(
+            words::REMOVE_CLIP,
+            song,
+            track,
+            removed_clip(data, song, 0, track),
+        ));
+    }
+    results
+}
+
 /// The edits of a song's first track and first scene: the track renamed, copied, deleted, moved and sorted, tracks
-/// added, the song fractured, and a scene added, copied and removed, with its first clip.
+/// added, the song fractured, and the scene's own edits.
 fn song_edits(
     setlist: &llamatron_model::objects::setlist::Setlist,
     data: &Data,
@@ -1365,38 +1408,7 @@ fn song_edits(
         added_track(data, song, ADDED, Some(0), false, None),
     ));
     results.push(edit_of(words::FRACTURE, song, "", fractured(data, song).0));
-    let scenes = setlist
-        .get_song(song)
-        .map_or(Vec::new(), |held| held.scenes().to_vec());
-    let Some(scene) = scenes.first() else {
-        return results;
-    };
-    results.push(edit_of(
-        words::ADD_SCENE,
-        song,
-        ADDED,
-        added_scene(data, song, 0, ADDED),
-    ));
-    results.push(edit_of(
-        words::COPY_SCENE,
-        song,
-        ADDED,
-        copied_scene(data, song, 0, ADDED),
-    ));
-    results.push(edit_of(
-        words::REMOVE_SCENE,
-        song,
-        "",
-        removed_scene(data, song, 0),
-    ));
-    if let Some((track, _)) = scene.clip_slots().first() {
-        results.push(edit_of(
-            words::REMOVE_CLIP,
-            song,
-            track,
-            removed_clip(data, song, 0, track),
-        ));
-    }
+    results.extend(scene_edits(setlist, data, song));
     results
 }
 
@@ -1651,6 +1663,10 @@ fn chord_text_results(setlist: &llamatron_model::objects::setlist::Setlist) -> V
 
 /// The edits the comparison makes to a pattern, each named for the edit, a step and the middle of the pattern among
 /// them.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a table of the edits the comparison makes to a pattern, one entry each"
+)]
 fn edits_of_pattern(original: &llamatron_model::objects::pattern::Pattern) -> Vec<Edit<'_>> {
     let steps = original.get_steps() as usize;
     let middle = steps / HALVES;
@@ -2029,6 +2045,10 @@ fn go_to_field(tracker: &mut llamatron_tracker::app::Tracker, label: &str) -> Re
 }
 
 /// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a table of the documents' screenshots, one entry each"
+)]
 fn shots() -> Vec<Shot> {
     let keys = |list: &[&str]| {
         list.iter()
