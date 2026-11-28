@@ -435,13 +435,6 @@ fn gauge(
     )
 }
 
-fn with_names(mut field: Field, names: Vec<String>) -> Field {
-    if let FieldKind::Choice { names: held, .. } = &mut field.kind {
-        *held = Some(names);
-    }
-    field
-}
-
 /// A choice among values, each shown by its name.
 /// The part whose types are filters, and how a choice that is no name, such as (none), begins.
 const FILTER_PART: &str = spec::FILTER;
@@ -472,16 +465,14 @@ fn chosen(id: usize, label: &str, choices: &[&str], names: &[String], current: &
         .position(|choice| *choice == current)
         .unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
-    with_names(
-        Field::choice(
-            id,
-            label,
-            choices.iter().map(|choice| choice.to_string()).collect(),
-            current,
-            Some(shown),
-        ),
-        names.to_vec(),
+    Field::choice(
+        id,
+        label,
+        choices.iter().map(|choice| choice.to_string()).collect(),
+        current,
+        Some(shown),
     )
+    .with_names(names.to_vec())
 }
 
 fn names_in(table: &[(&str, &str)], choices: &[&str]) -> Vec<String> {
