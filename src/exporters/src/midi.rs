@@ -12,7 +12,7 @@
 use llamatron_engine::clip::Clip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::{Grid, GridColumn, GridRow};
-use llamatron_engine::timing::{keyswitch_events, timed_events};
+use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::file_format;
@@ -36,11 +36,8 @@ const NOTE_OFF_VELOCITY: u8 = 64;
 const DRUM_CHANNEL: u8 = 9;
 /// The channels the melodic tracks take in turn, every channel but the drums'.
 const MELODIC_CHANNELS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
-/// A minute's seconds and the quarter note's unit, by which mido's bpm2tempo turns a tempo into a file's; common time's
-/// beats and unit, the signature a file falls back on; and latin-1's end, past which a character is written as a
-/// question mark.
-const SECONDS_A_MINUTE: f64 = 60.0;
-const QUARTER_UNIT: f64 = 4.0;
+/// Common time's beats and unit, the signature a file falls back on; and latin-1's end, past which a character is
+/// written as a question mark.
 const COMMON_TIME: i64 = 4;
 const LATIN1_END: u32 = 256;
 const MIDI_CLOCKS_PER_WHOLE_NOTE: i128 = 96;
@@ -63,7 +60,7 @@ fn ticks(length: Rational) -> i128 {
 
 /// A tempo as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo works it out.
 fn tempo_value(tempo: f64) -> i64 {
-    (SECONDS_A_MINUTE * midi::MICROSECONDS_A_SECOND / tempo * QUARTER_UNIT / QUARTER_UNIT).round_ties_even() as i64
+    microseconds_a_quarter(tempo)
 }
 
 /// Text as a MIDI file holds it, latin-1, a character it hasn't a question mark.
@@ -555,8 +552,6 @@ struct TempoMap {
     changes: Vec<(i128, i64)>,
 }
 
-/// The tempo a MIDI file plays at before it sets one, 120 quarter notes a minute.
-const FIRST_TEMPO: i64 = 500_000;
 const MICROSECONDS_PER_MINUTE: f64 = 60_000_000.0;
 
 impl TempoMap {
@@ -574,7 +569,7 @@ impl TempoMap {
     /// The tempo from the start and at each change, in seconds and quarter notes a minute.
     fn tempos(&self) -> Vec<(f64, f64)> {
         let quarters_a_minute = |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
-        let mut tempos = vec![(0.0, quarters_a_minute(FIRST_TEMPO))];
+        let mut tempos = vec![(0.0, quarters_a_minute(midi::DEFAULT_TEMPO))];
         for (change, changed) in &self.changes {
             let at = self.seconds(*change);
             if at <= 0.0 {
@@ -590,7 +585,7 @@ impl TempoMap {
     fn seconds(&self, tick: i128) -> f64 {
         let mut seconds = 0.0;
         let mut at = 0;
-        let mut tempo = FIRST_TEMPO;
+        let mut tempo = midi::DEFAULT_TEMPO;
         for (change, changed) in &self.changes {
             if *change >= tick {
                 break;
