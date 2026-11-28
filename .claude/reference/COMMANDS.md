@@ -14,8 +14,8 @@ holds the retired Python program and its frozen answers, read-only, and none of 
 
 ```
 sh setup.sh                    # once: .venv for the tools from python/requirements.txt, then sh build.sh
-sh build.sh                    # llamatron and its backend built into src/target/release/, offering to install Rust first
-                               #   (internal_tools/build_backend.sh checks the toolchain: Apple's command line tools, ALSA's headers, Rust)
+sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build;
+                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
 ```
 
