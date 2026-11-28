@@ -21,7 +21,7 @@ they meet.
 
 ## Names, Trademarks and Brands
 
-- No file MUST hold a copyrighted term, a trademark or brand information, such as a product's or a manufacturer's name,
+- A file MUST NOT hold a copyrighted term, a trademark or brand information, such as a product's or a manufacturer's name,
   unless the user waives it for an explicit reference. The waivers:
   - a file format llamatron writes or reads, named even after a product, such as "Ableton Live set" and `--to ableton`;
   - llamatron's inspirations, Ableton's Session View, the Elektron Monomachine and the Sequentix Cirklon, in `README.md`,

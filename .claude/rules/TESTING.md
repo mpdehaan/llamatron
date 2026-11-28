@@ -14,8 +14,7 @@ internal_tools/check_before_commit.sh                              # before comm
 - The commit check runs rustfmt, clippy with every warning an error, the tests and a build of its own side by side, then
   the comparisons the changed crates can affect and the crash sweep, side by side, on that build. Its build, the
   commit-check profile, is as optimized as the release but quick to rebuild, every export held byte for byte as the
-  release's are; `build.sh` always makes the full release, and the push tests it. Read its real exit code; never pipe it through `tail`. There is no git hook, and none
-  MUST be added.
+  release's are; `build.sh` always makes the full release, and the push tests it. Read its real exit code; never pipe it through `tail`. There is no git hook, and one MUST NOT be added.
 - A commit is made only after the check's exit code has been read as 0, in a step of its own, never chained after the
   check in one command.
 - `internal_tools/push_all.sh` runs every check and every comparison before any push, whatever changed.
@@ -72,10 +71,8 @@ internal_tools/check_before_commit.sh                              # before comm
 
 ## How tests are written
 
-- Tests follow every rule of `.claude/rules/STYLE.md`; values a test names are named (`let seed = 7;`), and limits come from the
-  program's constants.
-- A test names its values as the code does (`.claude/rules/STYLE.md`): every setting, source, kind and number is a
-  constant or a named `let`, never text or a number typed in place.
+- Tests follow every rule of `.claude/rules/STYLE.md`: every setting, source, kind and number a test names is a constant
+  or a named `let` (`let seed = 7;`), and limits come from the program's constants.
 - **A UI test reads the page, as a Selenium test does** (the user's rule): it draws the screen as a person sees it and
   decides everything from what is drawn. It finds a field, a tab, a heading, a cell or a choice by its drawn label; moves the
   cursor with the arrows until the drawn `▶` or box is on it, never by a count of presses and never by setting a page's
@@ -93,7 +90,8 @@ internal_tools/check_before_commit.sh                              # before comm
 - Keep the suite small: test a behavior once, at the layer a person meets it. Nothing the compiler guarantees is tested.
 - Tests walk the registries (`.claude/rules/STYLE.md`) and never list components or pages by hand. A test fails for a
   file in a component folder that no registry names, and for a registered page the key tour cannot reach.
-- Tests use the program's contract, its public types, functions and the document's methods, never a type's private parts.
+- A test of a crate's behavior uses its public contract, its types, functions and the document's methods; an inline unit
+  test MAY reach its own module's private parts, and no further.
 - A test starts from a named scenario, a set or a document made by a shared helper and named for what it holds, so that
   tests of the same thing start alike.
 - A written file is checked by reading it back, never by matching its text. Random outcomes set a seed.
