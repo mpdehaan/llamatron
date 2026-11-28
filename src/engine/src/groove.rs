@@ -13,20 +13,21 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::checking::written_length;
 use llamatron_model::schema::generated::file_format::Section;
 use llamatron_model::schema::generated::limits::MAX_GROOVE_CELL_LENGTH;
+use llamatron_names::words;
 
 const PERCENT: i128 = 100;
 const DEFAULT_CELL_LENGTH: &str = "1/16";
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
 pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
-    ("none", [0; 16], (1, 16)),
+    (words::NONE, [0; 16], (1, 16)),
     ("swing 54", [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8], (1, 16)),
     ("swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 16)),
     ("swing 62", [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24], (1, 16)),
     ("swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 16)),
     ("8th swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 8)),
     ("8th swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 8)),
-    ("push", [0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16], (1, 16)),
+    (words::PUSH, [0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16], (1, 16)),
 ];
 
 #[derive(Clone, Debug, PartialEq)]

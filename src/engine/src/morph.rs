@@ -16,6 +16,8 @@ pub const LEFT: &str = words::LEFT;
 pub const RIGHT: &str = words::RIGHT;
 const AMOUNT_PRECISION: i128 = 1_000_000;
 const ALL_OF_THE_TARGET: i128 = 100;
+/// The halves a middle morph splits the clip into.
+const HALVES: i128 = 2;
 
 pub struct Blend<'c> {
     pub target: &'c Clip,
@@ -28,7 +30,7 @@ impl Blend<'_> {
     pub fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
         let total = clip.total_length()?;
         let share = total * self.amount.limit_denominator(AMOUNT_PRECISION) / Rational::whole(ALL_OF_THE_TARGET);
-        let half = Rational::whole(2);
+        let half = Rational::whole(HALVES);
         let (start, end) = match self.mode.as_str() {
             LEFT => (Rational::ZERO, share),
             RIGHT => (total - share, total),

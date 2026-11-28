@@ -29,7 +29,12 @@ pub struct Statement {
 
 const COMPARING: &[&str] = &["<", "<=", "=", ">=", ">", "!="];
 const ARITHMETIC: &[&str] = &["+", "-", "%", "*", "/"];
-const PARITY: &[&str] = &["odd", "even"];
+const PARITY: &[&str] = &[file_format::Operator::ODD, file_format::Operator::EVEN];
+/// Where each part of a statement stands in a step's parts: the draw, the operator, the value, the comparison and what
+/// it is compared against.
+const VALUE_PLACE: usize = 2;
+const COMPARISON_PLACE: usize = 3;
+const AGAINST_PLACE: usize = 4;
 const MAX_STATEMENT_NUMBER: i64 = 999;
 
 fn operand(value: &Data) -> Option<Operand> {
@@ -75,7 +80,7 @@ impl Statement {
         let operator = parts.get(1).copied().flatten()?.python_str();
         let present = |place: usize| parts.get(place).copied().flatten();
         let statement = if PARITY.contains(&operator.as_str()) {
-            if present(2).is_some() || present(3).is_some() || present(4).is_some() {
+            if present(VALUE_PLACE).is_some() || present(COMPARISON_PLACE).is_some() || present(AGAINST_PLACE).is_some() {
                 return None;
             }
             Statement {
@@ -86,22 +91,22 @@ impl Statement {
                 against: None,
             }
         } else if COMPARING.contains(&operator.as_str()) {
-            if present(3).is_some() || present(4).is_some() {
+            if present(COMPARISON_PLACE).is_some() || present(AGAINST_PLACE).is_some() {
                 return None;
             }
             Statement {
                 register,
                 operator,
-                value: Some(operand(present(2)?)?),
+                value: Some(operand(present(VALUE_PLACE)?)?),
                 comparison: None,
                 against: None,
             }
         } else if ARITHMETIC.contains(&operator.as_str()) {
-            let value = operand(present(2)?)?;
+            let value = operand(present(VALUE_PLACE)?)?;
             if (operator == "%" || operator == "/") && value == Operand::Number(0) {
                 return None;
             }
-            let comparison = present(3)?.python_str();
+            let comparison = present(COMPARISON_PLACE)?.python_str();
             if !COMPARING.contains(&comparison.as_str()) {
                 return None;
             }
@@ -110,7 +115,7 @@ impl Statement {
                 operator,
                 value: Some(value),
                 comparison: Some(comparison),
-                against: Some(operand(present(4)?)?),
+                against: Some(operand(present(AGAINST_PLACE)?)?),
             }
         } else {
             return None;
