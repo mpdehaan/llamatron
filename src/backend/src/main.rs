@@ -112,16 +112,11 @@ fn main() {
             sender::coremidi::list_destinations();
             0
         } else if found.sending {
-            daemon::sending::serve(output.clone(), &mut input)
+            daemon::sending::serve(&output, &mut input)
         } else if found.rendering {
-            daemon::render(found.rate, output.clone(), &mut input)
+            daemon::render(found.rate, &output, &mut input)
         } else {
-            daemon::play(
-                found.block,
-                found.device.as_deref(),
-                output.clone(),
-                &mut input,
-            )
+            daemon::play(found.block, found.device.as_deref(), &output, &mut input)
         }
     }))
     .unwrap_or_else(|_| {

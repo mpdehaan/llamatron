@@ -484,7 +484,7 @@ impl Form for SongPage {
                     if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
                         setlist.get_item_mut(Section::SONGS, &name)
                     {
-                        song.set_style(genre, subgenre, variant);
+                        song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
                     }
                 });
                 return;

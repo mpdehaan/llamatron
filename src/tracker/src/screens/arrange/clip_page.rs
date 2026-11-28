@@ -110,7 +110,7 @@ impl ClipPage {
     }
 
     /// Store the clip's list of patterns.
-    fn write_patterns(&self, app: &mut App, names: Vec<String>) {
+    fn write_patterns(&self, app: &mut App, names: &[String]) {
         let list = Data::List(names.iter().map(|name| Data::text(name)).collect());
         self.write(app, ClipSlotSetting::PATTERNS, Some(list));
     }
@@ -178,7 +178,7 @@ impl ClipPage {
     fn add_named(&self, app: &mut App, name: &str) {
         let mut names = self.pattern_names(app);
         names.push(name.to_string());
-        self.write_patterns(app, names);
+        self.write_patterns(app, &names);
     }
 
     /// Make a blank pattern of the clip's kind, named as typed, and put it at the end of the clip's list; a name taken is
@@ -223,7 +223,7 @@ impl ClipPage {
             return;
         }
         names.remove(place);
-        self.write_patterns(app, names);
+        self.write_patterns(app, &names);
     }
 
     /// Pick up the pattern at a place in the list, to carry it with the arrows.
@@ -270,7 +270,7 @@ impl ClipPage {
             app.document.continue_edit();
         }
         names.swap(carrying.place, to);
-        self.write_patterns(app, names);
+        self.write_patterns(app, &names);
         self.carrying = Some(Carrying {
             place: to,
             carried: true,

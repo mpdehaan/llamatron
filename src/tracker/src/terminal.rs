@@ -41,7 +41,7 @@ const LIGHTS: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// Open the tracker on a set's file, or on a new set where none is named, do what the launch asks, and run it until it
 /// quits.
-pub fn run(path: Option<&Path>, launch: Launch) -> Result<(), String> {
+pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
     let preferences = crate::preferences::Preferences::config_path()
         .map(|config| crate::preferences::Preferences::read(&config))
         .unwrap_or_default();
@@ -99,10 +99,10 @@ pub fn run(path: Option<&Path>, launch: Launch) -> Result<(), String> {
     }
     // A recording opens on its title, and opens Arrange when the launch says to start; any other launch starts at once.
     if !launch.for_recording {
-        start(&mut tracker, &launch);
+        start(&mut tracker, launch);
     }
     let mut running = Running::new(launch.clone());
-    let finished = run_keys(&mut tracker, &mut running, &launch);
+    let finished = run_keys(&mut tracker, &mut running, launch);
     tracker.app.transport.close();
     tracker.app.preview.close();
     end_terminal();

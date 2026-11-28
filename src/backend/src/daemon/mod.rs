@@ -164,7 +164,7 @@ pub(crate) fn item(message: &Value, place: usize) -> Option<&Value> {
 pub fn play(
     block: usize,
     device: Option<&str>,
-    output: Output,
+    output: &Output,
     input: &mut dyn protocol::Inbox,
 ) -> i32 {
     let mut player = match Player::start(block, device) {
@@ -172,7 +172,7 @@ pub fn play(
         Err(problem) => {
             log::error!("could not start: {problem}");
             tell(
-                &output,
+                output,
                 &message(
                     protocol::FAILED,
                     vec![problem.code().into(), problem.to_string().into()],
@@ -188,7 +188,7 @@ pub fn play(
         player.delay * MILLISECONDS_A_SECOND
     );
     tell(
-        &output,
+        output,
         &message(
             protocol::READY,
             vec![player.rate.into(), player.delay.into()],
@@ -206,7 +206,7 @@ pub fn play(
                 break;
             }
         };
-        if !take_message(&received, &mut player, &mut hits, &output) {
+        if !take_message(&received, &mut player, &mut hits, output) {
             break;
         }
     }
@@ -215,7 +215,7 @@ pub fn play(
     let statistics = statistics_of(&player);
     player.stop();
     drop(player);
-    tell(&output, &message(protocol::STATISTICS, vec![statistics]));
+    tell(output, &message(protocol::STATISTICS, vec![statistics]));
     log::info!("{}", wire::CLOSED);
     0
 }
@@ -426,7 +426,7 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
 }
 
 /// Render notes timed from zero into WAV files as the tracker asks, with no sound card.
-pub fn render(rate: f64, output: Output, input: &mut dyn protocol::Inbox) -> i32 {
+pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i32 {
     log::info!("rendering at {rate} Hz");
     let mut engine = Engine::new(rate, None);
     let mut hits = HitStore::default();
@@ -479,7 +479,7 @@ pub fn render(rate: f64, output: Output, input: &mut dyn protocol::Inbox) -> i32
                     }
                     Err(problem) => failed_fluid(&problem),
                 };
-                tell(&output, &answer);
+                tell(output, &answer);
             }
             protocol::MIDI => {
                 for midi in midi_of(item(&received, 1)) {
@@ -502,7 +502,7 @@ pub fn render(rate: f64, output: Output, input: &mut dyn protocol::Inbox) -> i32
                     .and_then(as_number)
                     .unwrap_or(0.0);
                 let answer = render_file(&mut engine, &path, seconds);
-                tell(&output, &answer);
+                tell(output, &answer);
                 engine = Engine::new(rate, None);
             }
             other => log::warn!("a message of a kind the daemon does not know: {other}"),
