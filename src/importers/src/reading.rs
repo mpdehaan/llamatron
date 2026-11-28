@@ -271,6 +271,70 @@ fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T)
     kept
 }
 
+/// Add an item to its channel's list, the channel's list made where it has none yet.
+fn push_on_channel<T>(by_channel: &mut Vec<(i64, Vec<T>)>, channel: i64, item: T) {
+    match by_channel.iter_mut().find(|(found, _)| *found == channel) {
+        Some((_, items)) => items.push(item),
+        None => by_channel.push((channel, vec![item])),
+    }
+}
+
+/// End every note still held at a track's end, each a note to the end where it started before it; how many there were.
+fn end_held_notes(
+    held: &[Held],
+    end: Rational,
+    notes_by_channel: &mut Vec<(i64, Vec<PartNote>)>,
+) -> i64 {
+    let mut unended = 0;
+    for ((channel, pitch), starts) in held {
+        for (start, velocity) in starts {
+            unended += 1;
+            if end > *start {
+                let note = PartNote {
+                    start: *start,
+                    end,
+                    pitch: *pitch,
+                    velocity: *velocity,
+                };
+                push_on_channel(notes_by_channel, *channel, note);
+            }
+        }
+    }
+    unended
+}
+
+/// A track's parts, one a channel that plays notes, in the order of the channels, each with its notes in time order,
+/// its CC messages and its program.
+fn parts_of_track(
+    name: &str,
+    mut notes_by_channel: Vec<(i64, Vec<PartNote>)>,
+    controls_by_channel: &[(i64, Vec<HeardControl>)],
+    programs: &[(i64, i64)],
+) -> Vec<MidiPart> {
+    notes_by_channel.sort_by_key(|(channel, _)| *channel);
+    let mut parts = Vec::new();
+    for (channel, mut notes) in notes_by_channel {
+        notes.sort();
+        let controls = controls_by_channel
+            .iter()
+            .find(|(found, _)| *found == channel)
+            .map(|(_, controls)| controls.clone())
+            .unwrap_or_default();
+        let program = programs
+            .iter()
+            .find(|(found, _)| *found == channel)
+            .map(|(_, program)| *program);
+        parts.push(MidiPart {
+            name: name.to_string(),
+            channel,
+            notes,
+            controls,
+            program,
+        });
+    }
+    parts
+}
+
 /// What a MIDI file's bytes hold: a part for each channel of each track that plays notes.
 pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
     let mut bytes = Bytes { data, place: 0 };
@@ -329,24 +393,14 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                         programs_in_file.push((channel, program));
                     }
                 }
-                Message::Control(channel, number, value) => match controls_by_channel
-                    .iter_mut()
-                    .find(|(found, _)| *found == channel)
-                {
-                    Some((_, controls)) => controls.push(HeardControl {
+                Message::Control(channel, number, value) => {
+                    let control = HeardControl {
                         time,
                         number,
                         value,
-                    }),
-                    None => controls_by_channel.push((
-                        channel,
-                        vec![HeardControl {
-                            time,
-                            number,
-                            value,
-                        }],
-                    )),
-                },
+                    };
+                    push_on_channel(&mut controls_by_channel, channel, control);
+                }
                 Message::NoteOn(channel, note, velocity) if velocity > 0 => {
                     match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
                         Some((_, starts)) => starts.push((time, velocity)),
@@ -368,39 +422,13 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                             pitch: note,
                             velocity,
                         };
-                        match notes_by_channel
-                            .iter_mut()
-                            .find(|(found, _)| *found == channel)
-                        {
-                            Some((_, notes)) => notes.push(note),
-                            None => notes_by_channel.push((channel, vec![note])),
-                        }
+                        push_on_channel(&mut notes_by_channel, channel, note);
                     }
                 }
                 _ => {}
             }
         }
-        let end = whole_notes(tick);
-        for ((channel, pitch), starts) in &held {
-            for (start, velocity) in starts {
-                unended += 1;
-                if end > *start {
-                    let note = PartNote {
-                        start: *start,
-                        end,
-                        pitch: *pitch,
-                        velocity: *velocity,
-                    };
-                    match notes_by_channel
-                        .iter_mut()
-                        .find(|(found, _)| found == channel)
-                    {
-                        Some((_, notes)) => notes.push(note),
-                        None => notes_by_channel.push((*channel, vec![note])),
-                    }
-                }
-            }
-        }
+        unended += end_held_notes(&held, whole_notes(tick), &mut notes_by_channel);
         controls_without_notes += controls_by_channel
             .iter()
             .filter(|(channel, _)| !notes_by_channel.iter().any(|(found, _)| found == channel))
@@ -413,26 +441,12 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| format!("track {numbered}"));
         numbered += 1;
-        notes_by_channel.sort_by_key(|(channel, _)| *channel);
-        for (channel, mut notes) in notes_by_channel {
-            notes.sort();
-            let controls = controls_by_channel
-                .iter()
-                .find(|(found, _)| *found == channel)
-                .map(|(_, controls)| controls.clone())
-                .unwrap_or_default();
-            let program = programs
-                .iter()
-                .find(|(found, _)| *found == channel)
-                .map(|(_, program)| *program);
-            parts.push(MidiPart {
-                name: name.clone(),
-                channel,
-                notes,
-                controls,
-                program,
-            });
-        }
+        parts.extend(parts_of_track(
+            &name,
+            notes_by_channel,
+            &controls_by_channel,
+            &programs,
+        ));
     }
     for part in &mut parts {
         if part.program.is_none() {
