@@ -50,9 +50,10 @@ them, the screenshots or the website.
 - Pronouns: name the thing first; a pronoun MAY follow only where it can mean nothing else.
 - Commands as a person types them: `llamatron`, `./llamatron.sh`, the scripts; never `.venv/bin/...`. Installing says
   `sh setup.sh`; only the Installing page explains the virtual environment. Setup MUST NOT need `make`.
-- Music first, reference second: what a player does that the feature stands for, when a musician reaches for it, what is heard
-  with and without it, in words a school band student follows, with a small example; the settings table after. The same holds
-  when Claude explains a feature to the user.
+- Concise, like a reference manual: a sentence or two saying why a feature is useful, then the reference, its settings
+  table after. No excess words: no filler, no phrase that restates what the sentence already makes clear, no padding a
+  chatbot would write. When Claude explains a feature to the user, it still starts from what a player does that the
+  feature stands for, with a small example.
 - American spelling everywhere, in every document, the user's own included, and in the code and its comments: color,
   center, behavior (the user's rule); a British spelling is corrected wherever it is found.
 - Prose flows in full sentences, without chatbot phrases ("Let's dive in."). Say a thing once and link the rest.
