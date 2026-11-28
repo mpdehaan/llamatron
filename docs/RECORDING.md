@@ -5,7 +5,7 @@ back: the staged visualizer takes, batch recording with `record_all.sh`, the
 preview, the demo's name crossing the screen and the scene announcements.
 
 This page covers making a video of the tracker playing a set, with the sound
-of synthesizers or FluidSynth. One command records a take: the tracker opens
+of synthesizers, the built-in synths or FluidSynth. One command records a take: the tracker opens
 on the splash, moves to Arrange, plays the song from the top and quits when it
 ends, while the Mac records the terminal window and the sound. The recorder
 works on a Mac alone, needing one audio driver, and builds on
@@ -13,8 +13,9 @@ works on a Mac alone, needing one audio driver, and builds on
 
 ## Requirements
 
-The recorder needs a MIDI port, a loopback audio device, a Multi-Output
-Device, Screen Recording permission and Xcode's command line tools.
+The recorder needs a loopback audio device, Screen Recording permission and
+Xcode's command line tools, and, to play through a DAW, a MIDI port and a
+Multi-Output Device.
 [Recording](INSTALLING_RECORDING.md), under Installing, sets each up.
 
 ## Takes

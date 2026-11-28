@@ -35,7 +35,7 @@ General MIDI sound.
 Under its GM sound, a FluidSynth instrument's Engine tab has a Pan: where the
 instrument stands between the speakers, from 0%, hard left, to 100%, hard
 right, 50%, the middle, unless set. Once set, each clip sends it as CC 10
-after the General MIDI sound, and the MIDI (General MIDI) and WAV (FluidSynth)
+after the General MIDI sound, and the MIDI (General MIDI) and WAV
 exports place the track there too.
 
 Every example's tracks play through FluidSynth instruments, with a drum kit

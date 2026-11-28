@@ -2,8 +2,8 @@
 
 llamatron runs in a terminal on a Mac, and on Linux for everything but
 FluidSynth's installer. This page covers installing llamatron and one
-optional component, FluidSynth, which plays every demo with no other
-synthesizer. [Getting Started](GETTING_STARTED.md) comes next.
+optional component, FluidSynth, which plays every demo but the synth demos;
+they and the built-in synths need nothing installed. [Getting Started](GETTING_STARTED.md) comes next.
 
 ## Requirements
 
@@ -44,10 +44,9 @@ script in `user_scripts/` and `internal_tools/` runs from there too.
 
 ## FluidSynth (Optional)
 
-FluidSynth is a free software synthesizer. With it, every demo plays as it
-comes, with no other synthesizer, no DAW and no MIDI setup, and a song can be
-exported as a WAV file. Install it to hear the demos at once, or where no
-synthesizer or DAW is set up; skip it where everything plays through other
+FluidSynth is a free software synthesizer. With it, every demo plays with no
+other synthesizer, no DAW and no MIDI setup. Install it to hear every demo at
+once; skip it where everything plays on the built-in synths or through other
 instruments. On a Mac, from the project folder:
 
 ```
