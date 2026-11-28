@@ -19,6 +19,7 @@ use crate::registers::{holds, Registers};
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::statements::Statement;
 use crate::tables::{doubled_notes, fixed_chord, gate_modifier};
+use crate::units::{DRAW_COUNT, HALF_STEPS_PER_OCTAVE, STATEMENT_KINDS};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::fundamentals::role_of;
@@ -159,24 +160,38 @@ struct StepValues {
     bass_octave: bool,
     keyswitch: Vec<i64>,
     chord_scale: Option<String>,
-    cc: [Option<i64>; 4],
+    cc: [Option<i64>; CC_LANES],
     slide: bool,
     grab: bool,
     // What the step adds of each draw's value to its note and its velocity, which draws it resets, and its statements.
-    note_adds: [i64; 8],
-    velocity_adds: [i64; 8],
-    resets: [bool; 8],
-    statements: [Option<Statement>; 3],
+    note_adds: [i64; DRAW_COUNT],
+    velocity_adds: [i64; DRAW_COUNT],
+    resets: [bool; DRAW_COUNT],
+    statements: [Option<Statement>; STATEMENT_KINDS],
+}
+
+/// The CC lanes a step holds.
+const CC_LANES: usize = 4;
+
+/// The kinds of a draw's rows in a pattern: what a step adds of the draw to its note and its velocity, and whether it
+/// resets it.
+#[derive(Clone, Copy)]
+enum DrawRow {
+    Note,
+    Velocity,
+    Reset,
 }
 
 impl StepValues {
     /// The draws the step's rows use, each once, in the draws' order.
     fn draws_used(&self) -> Vec<usize> {
-        (0..8).filter(|name| self.note_adds[*name] != 0 || self.velocity_adds[*name] != 0).collect()
+        (0..DRAW_COUNT)
+            .filter(|name| self.note_adds[*name] != 0 || self.velocity_adds[*name] != 0)
+            .collect()
     }
 
     fn draws_reset(&self) -> Vec<usize> {
-        (0..8).filter(|name| self.resets[*name]).collect()
+        (0..DRAW_COUNT).filter(|name| self.resets[*name]).collect()
     }
 }
 
@@ -243,14 +258,14 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
             }
         }
     }
-    for name in 0..8 {
-        for (rows, kind) in [(&NOTE_ROWS, 0), (&VELOCITY_ROWS, 1), (&RESET_ROWS, 2)] {
+    for name in 0..DRAW_COUNT {
+        for (rows, kind) in [(&NOTE_ROWS, DrawRow::Note), (&VELOCITY_ROWS, DrawRow::Velocity), (&RESET_ROWS, DrawRow::Reset)] {
             let Some(values) = pattern.row(rows[name]) else { continue };
             for (step, value) in steps.iter_mut().zip(values) {
                 match kind {
-                    0 => step.note_adds[name] = whole(value).unwrap_or(0),
-                    1 => step.velocity_adds[name] = whole(value).unwrap_or(0),
-                    _ => step.resets[name] = truthy(value),
+                    DrawRow::Note => step.note_adds[name] = whole(value).unwrap_or(0),
+                    DrawRow::Velocity => step.velocity_adds[name] = whole(value).unwrap_or(0),
+                    DrawRow::Reset => step.resets[name] = truthy(value),
                 }
             }
         }
@@ -290,7 +305,7 @@ pub struct PatternPlayer<'a> {
     hearing: Option<Hearing>,
     effects: RefCell<StepEffects>,
     // Which of the song's draws a statement reading them draws from.
-    redrawing: [bool; 8],
+    redrawing: [bool; DRAW_COUNT],
 }
 
 /// The drifts a clip hears: the song's play of them, the ones its chains name, where each one's clock starts, and where the
@@ -309,7 +324,7 @@ impl<'a> PatternPlayer<'a> {
             grab: None,
             hearing: None,
             effects: RefCell::new(StepEffects::default()),
-            redrawing: [false; 8],
+            redrawing: [false; DRAW_COUNT],
             setlist,
             scene_number,
             scale_name,
@@ -327,7 +342,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// The player knowing which of the song's draws redraw in conditions.
-    pub fn redrawing(self, redrawing: [bool; 8]) -> PatternPlayer<'a> {
+    pub fn redrawing(self, redrawing: [bool; DRAW_COUNT]) -> PatternPlayer<'a> {
         PatternPlayer { redrawing, ..self }
     }
 
@@ -443,7 +458,7 @@ impl<'a> PatternPlayer<'a> {
                 break;
             }
             let muted = !counting && statement_holds(MUTE);
-            let current = if uses_registers { registers.at_step(moment) } else { [0; 8] };
+            let current = if uses_registers { registers.at_step(moment) } else { [0; DRAW_COUNT] };
             // A step with no note can send CC values too.
             for (lane, value) in values.cc.iter().enumerate() {
                 if let Some(value) = value {
@@ -480,9 +495,9 @@ impl<'a> PatternPlayer<'a> {
             let mut note_moved = 0;
             if uses_registers && draws {
                 if !drum {
-                    note_moved += (0..8).map(|name| current[name] * values.note_adds[name]).sum::<i64>();
+                    note_moved += (0..DRAW_COUNT).map(|name| current[name] * values.note_adds[name]).sum::<i64>();
                 }
-                velocity_added += (0..8).map(|name| current[name] * values.velocity_adds[name]).sum::<i64>();
+                velocity_added += (0..DRAW_COUNT).map(|name| current[name] * values.velocity_adds[name]).sum::<i64>();
             }
             if let Some(hearing) = &self.hearing {
                 let effects = hearing
@@ -613,7 +628,7 @@ impl<'a> PatternPlayer<'a> {
             midi: number,
             velocity: Some(velocity),
             glide,
-            name: SHARP_NAMES[number.rem_euclid(12) as usize],
+            name: SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         };
         let scale = if drum { None } else { self.clip_scale.as_ref() };
         let root = along_scale(note, shift, scale).unwrap_or(note);
@@ -756,12 +771,14 @@ impl<'a> PatternPlayer<'a> {
         let bass =
             scale_sound(&scale, degree + steps, shift, half_steps, first.length, first.velocity, false).map_err(|problem| RenderError::Refused(problem.0))?;
         let lowest = notes.iter().map(|note| note.midi).min().unwrap_or(bass.midi);
-        let Some(bass) = bass.half_step((lowest - 1 - bass.midi).div_euclid(12) * 12) else {
+        let Some(bass) = bass.half_step((lowest - 1 - bass.midi).div_euclid(HALF_STEPS_PER_OCTAVE) * HALF_STEPS_PER_OCTAVE) else {
             return Ok(sound);
         };
         let mut under = vec![bass];
         if values.bass_octave {
-            let Some(below) = bass.half_step(-12) else { return Ok(sound) };
+            let Some(below) = bass.half_step(-HALF_STEPS_PER_OCTAVE) else {
+                return Ok(sound);
+            };
             under.insert(0, below);
         }
         under.extend(notes);
@@ -771,7 +788,7 @@ impl<'a> PatternPlayer<'a> {
     /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums.
     fn notes_per_octave(&self, drum: bool) -> Rendered<i64> {
         let Some(name) = self.scale_name.as_ref().filter(|_| !drum) else {
-            return Ok(12);
+            return Ok(HALF_STEPS_PER_OCTAVE);
         };
         let scale = self
             .named_scale(name)?
@@ -1017,7 +1034,7 @@ fn doubled(sound: Sound, doubling: &str) -> Sound {
     let end = last.map(place).unwrap_or(by_pitch.len());
     let start = place(first);
     let copied: Vec<NoteSound> = if start < end { by_pitch[start..end].to_vec() } else { Vec::new() };
-    let half_steps = octaves * 12;
+    let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
     let mut held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
     for note in copied {
         if held.contains(&(note.midi + half_steps)) {

@@ -34,3 +34,7 @@ pub const MINOR_SIXTH: i64 = 8;
 pub const MAJOR_SIXTH: i64 = 9;
 pub const MINOR_SEVENTH: i64 = 10;
 pub const MAJOR_SEVENTH: i64 = 11;
+
+/// The song's draws, AD to HD, and the kinds of statement a step holds.
+pub const DRAW_COUNT: usize = 8;
+pub const STATEMENT_KINDS: usize = 3;

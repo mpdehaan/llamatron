@@ -9,6 +9,7 @@
 
 use crate::order::{chosen_move, walk_order};
 use crate::statements::Statement;
+use crate::units::DRAW_COUNT;
 use llamatron_math::{PythonRandom, Rational};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::DRAW_NAMES;
@@ -16,8 +17,14 @@ use llamatron_names::file_format;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+/// How far before a track's own change a step takes its draws, and its statements read the values, as numerators over
+/// denominators: for the first step of a pass, and for a later one; and how far before a clip's start its resets fall.
+const DRAWS_PLACES: ((i128, i128), (i128, i128)) = ((2, 5), (3, 4));
+const READS_PLACES: ((i128, i128), (i128, i128)) = ((3, 10), (1, 2));
+const CLIP_START_PLACE: (i128, i128) = (9, 10);
+
 /// Every draw's value, in the draws' order.
-pub type Values = [i64; 8];
+pub type Values = [i64; DRAW_COUNT];
 
 /// The place of a draw by its name, AD first.
 pub fn draw_place(name: &str) -> Option<usize> {
@@ -67,20 +74,20 @@ impl Draw {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawPlay {
     draws: Rc<Vec<Draw>>,
-    taken: [Option<usize>; 8],
-    places: [Option<i64>; 8],
-    rounds: [Option<Vec<usize>>; 8],
-    last: [Option<usize>; 8],
+    taken: [Option<usize>; DRAW_COUNT],
+    places: [Option<i64>; DRAW_COUNT],
+    rounds: [Option<Vec<usize>>; DRAW_COUNT],
+    last: [Option<usize>; DRAW_COUNT],
 }
 
 impl DrawPlay {
     pub fn new(draws: Rc<Vec<Draw>>) -> DrawPlay {
         DrawPlay {
             draws,
-            taken: [None; 8],
-            places: [None; 8],
+            taken: [None; DRAW_COUNT],
+            places: [None; DRAW_COUNT],
             rounds: Default::default(),
-            last: [None; 8],
+            last: [None; DRAW_COUNT],
         }
     }
 
@@ -131,7 +138,7 @@ impl DrawPlay {
         std::array::from_fn(|name| self.last[name].and_then(|place| self.draws[name].slots[place]).unwrap_or(0))
     }
 
-    fn places(&self) -> [Option<usize>; 8] {
+    fn places(&self) -> [Option<usize>; DRAW_COUNT] {
         self.last
     }
 }
@@ -148,7 +155,7 @@ pub struct Timeline {
 }
 
 /// The slot each of the eight draws last took its value from, None for one that has drawn nothing yet.
-pub type DrawPlaces = [Option<usize>; 8];
+pub type DrawPlaces = [Option<usize>; DRAW_COUNT];
 
 impl Timeline {
     /// The timeline the changes make from the values the scene starts with and where its draws stand, None in a song whose
@@ -207,7 +214,7 @@ impl Timeline {
     }
 
     /// What a comparison of two settlings of a scene asks: where the draws stand once it is over.
-    pub fn end_places(&self) -> Option<[Option<usize>; 8]> {
+    pub fn end_places(&self) -> Option<[Option<usize>; DRAW_COUNT]> {
         self.draws.as_ref().map(DrawPlay::places)
     }
 }
@@ -215,19 +222,15 @@ impl Timeline {
 /// How far before a track's own change a step takes its draws, and its statements read the values: the first step of a pass
 /// after any step before it, and after its own draws.
 fn draws_place(first: bool) -> Rational {
-    if first {
-        Rational::new(2, 5)
-    } else {
-        Rational::new(3, 4)
-    }
+    let (first_place, later_place) = DRAWS_PLACES;
+    let (numerator, denominator) = if first { first_place } else { later_place };
+    Rational::new(numerator, denominator)
 }
 
 fn reads_place(first: bool) -> Rational {
-    if first {
-        Rational::new(3, 10)
-    } else {
-        Rational::new(1, 2)
-    }
+    let (first_place, later_place) = READS_PLACES;
+    let (numerator, denominator) = if first { first_place } else { later_place };
+    Rational::new(numerator, denominator)
 }
 
 /// How a clip's steps meet the draws.
@@ -287,7 +290,7 @@ impl Registers {
     pub fn at_step(&self, time: Rational) -> Values {
         match self {
             Registers::Reader { timeline, place } => timeline.values_at(time, *place),
-            _ => [0; 8],
+            _ => [0; DRAW_COUNT],
         }
     }
 
@@ -306,7 +309,7 @@ impl Registers {
         let Some(changes) = self.changes() else { return };
         changes.borrow_mut().push(Change {
             time: Rational::ZERO,
-            place: self.place() - Rational::new(9, 10),
+            place: self.place() - Rational::new(CLIP_START_PLACE.0, CLIP_START_PLACE.1),
             draws: Vec::new(),
             resets: resets.to_vec(),
         });

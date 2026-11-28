@@ -21,7 +21,7 @@ use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::sound::Sound;
 use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
-use crate::units::{milliseconds_as_whole_notes, DEFAULT_TEMPO, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
+use crate::units::{milliseconds_as_whole_notes, DEFAULT_TEMPO, DRAW_COUNT, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
 use llamatron_math::Rational;
 use llamatron_math::{PythonRandom, Seed};
 use llamatron_model::file::data::Data;
@@ -42,9 +42,6 @@ use llamatron_strings::{errors, named, names};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-
-/// The song's draws, AD to HD.
-const DRAW_COUNT: usize = 8;
 
 /// A scene's place in the song, counted from 1, with the name and scale it plays with.
 pub struct WrittenScene<'a> {
