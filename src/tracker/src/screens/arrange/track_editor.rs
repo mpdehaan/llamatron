@@ -23,7 +23,7 @@ use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
-use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
+use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
@@ -41,8 +41,6 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 const NAME: usize = 0;
-/// How many ids each built-in tab's fields have to themselves.
-const BUILT_IN_IDS: usize = 1000;
 /// The fields' ids, past the built-in tabs' own.
 const FIRST_OWN: usize = 10_000;
 
@@ -97,23 +95,11 @@ impl TrackEditor {
                 .map(|whole| whole as i64)
         };
         if (BUILT_IN_IDS..FIRST_OWN).contains(&id) {
-            let kinds = built_in_kinds();
-            let Some(kind) = kinds.get(id / BUILT_IN_IDS - 1).copied() else {
-                return false;
-            };
             let built_ins = track.get_written(TrackSetting::BUILT_IN);
-            let Some((setting, value)) = arrange_tabs::built_in_edit(
-                app,
-                built_ins,
-                kind,
-                BUILT_IN_IDS * (id / BUILT_IN_IDS),
-                id,
-                edit,
-            ) else {
+            let Some(value) = arrange_tabs::built_ins_after(app, built_ins, id, edit) else {
                 return false;
             };
-            let built_ins = arrange_tabs::with_built_in(built_ins, kind, setting, value);
-            self.write(app, TrackSetting::BUILT_IN, built_ins);
+            self.write(app, TrackSetting::BUILT_IN, value);
             return true;
         }
         let number = match edit {
@@ -126,19 +112,7 @@ impl TrackEditor {
             }
             // A track's instrument is changed, never taken away: its picker offers only the instruments of its kind.
             (INSTRUMENT, Edit::Enter) => {
-                let role = if track.is_drum() {
-                    file_format::InstrumentRole::PERCUSSION
-                } else {
-                    file_format::InstrumentRole::NORMAL
-                };
-                let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
-                let current = track.get_instrument_name();
-                arrange_tabs::ask_name(
-                    app,
-                    labels::MSG_INSTRUMENT_LABEL,
-                    instruments,
-                    current.as_deref(),
-                );
+                ask_instrument(app, track.is_drum(), track.get_instrument_name().as_deref());
             }
             (INSTRUMENT, Edit::Choice(chosen)) => {
                 self.write(app, TrackSetting::INSTRUMENT, Some(Data::text(chosen)));
@@ -161,21 +135,10 @@ impl TrackEditor {
                 arrange_tabs::groove_answer(chosen),
             ),
             (GROOVE, Edit::Adjust(offset)) => {
-                let names = crate::settings::sorted_names(
-                    &crate::screens::set::grooves_page::groove_names(app),
-                );
-                let mut choices = vec![None, Some(Data::Bool(false))];
-                choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
                 let current = track
                     .get_written(TrackSetting::GROOVE)
-                    .filter(|value| !value.is_null())
-                    .cloned();
-                let place = choices
-                    .iter()
-                    .position(|choice| *choice == current)
-                    .unwrap_or(0) as i64;
-                let chosen =
-                    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone();
+                    .filter(|value| !value.is_null());
+                let chosen = stepped_groove(app, current, *offset);
                 self.write(app, TrackSetting::GROOVE, chosen);
             }
             (GROOVE, Edit::Clear) => self.write(app, TrackSetting::GROOVE, None),
@@ -188,25 +151,9 @@ impl TrackEditor {
             (LOWEST_OCTAVE | HIGHEST_OCTAVE, Edit::Adjust(offset)) => {
                 let lowest = whole(TrackSetting::LOWEST_OCTAVE).unwrap_or(MIN_OCTAVE);
                 let highest = whole(TrackSetting::HIGHEST_OCTAVE).unwrap_or(MAX_OCTAVE);
-                if id == LOWEST_OCTAVE {
-                    let moved = (lowest + offset)
-                        .clamp(MIN_OCTAVE, MAX_OCTAVE)
-                        .clamp(MIN_OCTAVE, highest);
-                    self.write(
-                        app,
-                        TrackSetting::LOWEST_OCTAVE,
-                        (moved != MIN_OCTAVE).then_some(Data::Whole(moved as i128)),
-                    );
-                } else {
-                    let moved = (highest + offset)
-                        .clamp(MIN_OCTAVE, MAX_OCTAVE)
-                        .clamp(lowest, MAX_OCTAVE);
-                    self.write(
-                        app,
-                        TrackSetting::HIGHEST_OCTAVE,
-                        (moved != MAX_OCTAVE).then_some(Data::Whole(moved as i128)),
-                    );
-                }
+                let (setting, value) =
+                    octave_bound_after(id == LOWEST_OCTAVE, (lowest, highest), *offset);
+                self.write(app, setting, value);
             }
             (DEFAULT_VELOCITY | ACCENT | VELOCITY, _) => {
                 let setting = match id {
@@ -224,18 +171,8 @@ impl TrackEditor {
                 }
             }
             (cc, _) if (FIRST_CC..FIRST_CC + CC_LANES).contains(&cc) => {
-                let mut lanes: Vec<Data> = track
-                    .get_written(TrackSetting::CC)
-                    .and_then(Data::as_list)
-                    .map(<[Data]>::to_vec)
-                    .unwrap_or_default();
-                lanes.resize(CC_LANES, Data::Null);
-                lanes[cc - FIRST_CC] =
-                    number.map_or(Data::Null, |number| Data::Whole(number as i128));
-                let value = lanes
-                    .iter()
-                    .any(|lane| !lane.is_null())
-                    .then_some(Data::List(lanes));
+                let value =
+                    cc_lanes_after(track.get_written(TrackSetting::CC), cc - FIRST_CC, number);
                 self.write(app, TrackSetting::CC, value);
             }
             _ => return false,
@@ -243,184 +180,14 @@ impl TrackEditor {
         true
     }
 
-    /// Why the track cannot be made a drum track, or the other way, where its instrument is of the other role.
+    /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().get_track(&self.name)
     }
 
     fn settings_tab(&self, app: &App, track: &Track) -> Tab {
-        let song = app.document.song();
-        let setlist = app.document.get_setlist();
-        let mut id = FIRST_OWN;
-        let mut next = || {
-            id += 1;
-            id
-        };
-        let instrument = track
-            .get_instrument_name()
-            .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-        let drum = matches!(
-            track.get_written(TrackSetting::DRUM),
-            Some(Data::Bool(true))
-        );
-        let mute = matches!(
-            track.get_written(TrackSetting::MUTE),
-            Some(Data::Bool(true))
-        );
-        let groove = match track.get_written(TrackSetting::GROOVE) {
-            None | Some(Data::Null) => {
-                let scenes_choose = song.scenes().iter().any(|scene| {
-                    scene
-                        .get_written(SceneSetting::GROOVE)
-                        .is_some_and(|value| !value.is_null())
-                });
-                if scenes_choose {
-                    marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string()
-                } else {
-                    let song_groove = song
-                        .get_written(SongSetting::GROOVE)
-                        .and_then(Data::as_str)
-                        .unwrap_or(file_format::MatrixSource::NONE);
-                    named(
-                        marks::MSG_SONG_GROOVE_SHOWN,
-                        &[(fill::GROOVE, song_groove.into())],
-                    )
-                }
-            }
-            Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
-            Some(value) => value.as_str().unwrap_or("").to_string(),
-        };
-        let groove_cleared = if song.scenes().iter().any(|scene| {
-            scene
-                .get_written(SceneSetting::GROOVE)
-                .is_some_and(|value| !value.is_null())
-        }) {
-            legends::MSG_FROM_SCENE_OR_SONG_WHAT
-        } else {
-            legends::MSG_FROM_SONG_WHAT
-        };
-        let routing = vec![
-            Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
-                .with_enter(legends::What::CHOOSE),
-            // A track is a drum track or a melodic one from when it is made, and never changes.
-            Field::custom(
-                next(),
-                labels::MSG_KIND_LABEL,
-                if drum {
-                    labels::MSG_DRUM_TRACK_KIND
-                } else {
-                    labels::MSG_MELODIC_TRACK_KIND
-                },
-            ),
-            Field::toggle(next(), labels::MSG_MUTE_LABEL, mute),
-            Field::custom(next(), labels::MSG_GROOVE_LABEL, &groove)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(groove_cleared),
-        ];
-        let transpose = if drum {
-            Field::custom(
-                next(),
-                labels::MSG_TRANSPOSE_LABEL,
-                marks::MSG_DRUM_TRACK_SHOWN,
-            )
-        } else {
-            let number = whole(track.get_written(TrackSetting::TRANSPOSE)).unwrap_or(0);
-            let shown = if number == 0 {
-                "0".to_string()
-            } else {
-                format!("{number:+}")
-            };
-            Field::number(
-                next(),
-                labels::MSG_TRANSPOSE_LABEL,
-                Some(number),
-                Some(-MAX_TRANSPOSE),
-                Some(MAX_TRANSPOSE),
-                0,
-                Some(shown),
-            )
-            .with_clear("0")
-        };
-        let lowest = whole(track.get_written(TrackSetting::LOWEST_OCTAVE)).unwrap_or(MIN_OCTAVE);
-        let highest = whole(track.get_written(TrackSetting::HIGHEST_OCTAVE)).unwrap_or(MAX_OCTAVE);
-        let octave = |id: usize, label: &str, octave: i64, default: i64| {
-            Field::custom(id, label, &shown_octave(setlist, octave).to_string())
-                .with_adjust()
-                .with_enter(legends::What::EDIT)
-                .with_clear(&shown_octave(setlist, default).to_string())
-        };
-        let velocity_above = song.default_velocity_of(track, setlist);
-        let has_instrument = song.instrument_of(track, setlist).is_some();
-        let velocity_shown = if track.get_default_velocity().is_some() {
-            None
-        } else if has_instrument {
-            Some(named(
-                marks::MSG_FROM_INSTRUMENT_SHOWN,
-                &[(fill::VALUE, velocity_above.into())],
-            ))
-        } else {
-            Some(velocity_above.to_string())
-        };
-        let velocity_cleared = if has_instrument {
-            legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
-        } else {
-            MAX_VELOCITY.to_string()
-        };
-        let accent = song.accent_of(track, setlist);
-        let percent = whole(track.get_written(TrackSetting::VELOCITY)).unwrap_or(UNCHANGED_PERCENT);
-        let notes = vec![
-            transpose,
-            octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
-            octave(
-                next(),
-                labels::MSG_HIGHEST_OCTAVE_LABEL,
-                highest,
-                MAX_OCTAVE,
-            ),
-            Field::number(
-                next(),
-                labels::MSG_DEFAULT_VELOCITY_LABEL,
-                Some(velocity_above),
-                Some(MIN_VELOCITY),
-                Some(MAX_VELOCITY),
-                velocity_above,
-                velocity_shown,
-            )
-            .with_clear(&velocity_cleared),
-            Field::number(
-                next(),
-                labels::MSG_ACCENT_LABEL,
-                Some(accent),
-                Some(0),
-                Some(MOST_TRACK_ACCENT),
-                0,
-                Some(named(
-                    marks::MSG_ACCENT_SHOWN,
-                    &[(fill::ACCENT, accent.into())],
-                )),
-            )
-            .with_clear(&named(
-                marks::MSG_ACCENT_SHOWN,
-                &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())],
-            )),
-            Field::number(
-                next(),
-                labels::MSG_VELOCITY_PERCENT_LABEL,
-                Some(percent),
-                Some(MIN_VELOCITY_PERCENT),
-                Some(MAX_VELOCITY_PERCENT),
-                UNCHANGED_PERCENT,
-                Some(named(
-                    marks::MSG_PERCENT_SHOWN,
-                    &[(fill::PERCENT, percent.into())],
-                )),
-            )
-            .with_clear(&named(
-                marks::MSG_PERCENT_SHOWN,
-                &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
-            )),
-        ];
+        let routing = routing_fields(app, track, FIRST_OWN + 1);
+        let notes = note_fields(app, track, FIRST_OWN + 1 + routing.len());
         Tab::new(
             labels::MSG_SETTINGS_TAB,
             vec![
@@ -641,6 +408,258 @@ fn instruments_of_role(app: &App, role: &str) -> Vec<String> {
         }
     }
     names
+}
+
+/// The track's routing column: its instrument, its kind, which never changes, Mute and its groove, ids from the first
+/// given.
+fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
+    let song = app.document.song();
+    let mut id = first_id - 1;
+    let mut next = || {
+        id += 1;
+        id
+    };
+    let instrument = track
+        .get_instrument_name()
+        .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
+    let drum = matches!(
+        track.get_written(TrackSetting::DRUM),
+        Some(Data::Bool(true))
+    );
+    let mute = matches!(
+        track.get_written(TrackSetting::MUTE),
+        Some(Data::Bool(true))
+    );
+    let groove = match track.get_written(TrackSetting::GROOVE) {
+        None | Some(Data::Null) => {
+            let scenes_choose = song.scenes().iter().any(|scene| {
+                scene
+                    .get_written(SceneSetting::GROOVE)
+                    .is_some_and(|value| !value.is_null())
+            });
+            if scenes_choose {
+                marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string()
+            } else {
+                let song_groove = song
+                    .get_written(SongSetting::GROOVE)
+                    .and_then(Data::as_str)
+                    .unwrap_or(file_format::MatrixSource::NONE);
+                named(
+                    marks::MSG_SONG_GROOVE_SHOWN,
+                    &[(fill::GROOVE, song_groove.into())],
+                )
+            }
+        }
+        Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
+        Some(value) => value.as_str().unwrap_or("").to_string(),
+    };
+    let groove_cleared = if song.scenes().iter().any(|scene| {
+        scene
+            .get_written(SceneSetting::GROOVE)
+            .is_some_and(|value| !value.is_null())
+    }) {
+        legends::MSG_FROM_SCENE_OR_SONG_WHAT
+    } else {
+        legends::MSG_FROM_SONG_WHAT
+    };
+    vec![
+        Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
+            .with_enter(legends::What::CHOOSE),
+        // A track is a drum track or a melodic one from when it is made, and never changes.
+        Field::custom(
+            next(),
+            labels::MSG_KIND_LABEL,
+            if drum {
+                labels::MSG_DRUM_TRACK_KIND
+            } else {
+                labels::MSG_MELODIC_TRACK_KIND
+            },
+        ),
+        Field::toggle(next(), labels::MSG_MUTE_LABEL, mute),
+        Field::custom(next(), labels::MSG_GROOVE_LABEL, &groove)
+            .with_adjust()
+            .with_enter(legends::What::CHOOSE)
+            .with_clear(groove_cleared),
+    ]
+}
+
+/// The track's notes column: Transpose, its octave range, Default velocity, Accent and Velocity, ids from the first given.
+fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
+    let song = app.document.song();
+    let setlist = app.document.get_setlist();
+    let drum = matches!(
+        track.get_written(TrackSetting::DRUM),
+        Some(Data::Bool(true))
+    );
+    let mut id = first_id - 1;
+    let mut next = || {
+        id += 1;
+        id
+    };
+    let transpose = transpose_field(next(), track, drum);
+    let lowest = whole(track.get_written(TrackSetting::LOWEST_OCTAVE)).unwrap_or(MIN_OCTAVE);
+    let highest = whole(track.get_written(TrackSetting::HIGHEST_OCTAVE)).unwrap_or(MAX_OCTAVE);
+    let octave = |id: usize, label: &str, octave: i64, default: i64| {
+        Field::custom(id, label, &shown_octave(setlist, octave).to_string())
+            .with_adjust()
+            .with_enter(legends::What::EDIT)
+            .with_clear(&shown_octave(setlist, default).to_string())
+    };
+    let velocity_above = song.default_velocity_of(track, setlist);
+    let has_instrument = song.instrument_of(track, setlist).is_some();
+    let velocity_shown = if track.get_default_velocity().is_some() {
+        None
+    } else if has_instrument {
+        Some(named(
+            marks::MSG_FROM_INSTRUMENT_SHOWN,
+            &[(fill::VALUE, velocity_above.into())],
+        ))
+    } else {
+        Some(velocity_above.to_string())
+    };
+    let velocity_cleared = if has_instrument {
+        legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
+    } else {
+        MAX_VELOCITY.to_string()
+    };
+    let accent = song.accent_of(track, setlist);
+    let percent = whole(track.get_written(TrackSetting::VELOCITY)).unwrap_or(UNCHANGED_PERCENT);
+    vec![
+        transpose,
+        octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
+        octave(
+            next(),
+            labels::MSG_HIGHEST_OCTAVE_LABEL,
+            highest,
+            MAX_OCTAVE,
+        ),
+        Field::number(
+            next(),
+            labels::MSG_DEFAULT_VELOCITY_LABEL,
+            Some(velocity_above),
+            Some(MIN_VELOCITY),
+            Some(MAX_VELOCITY),
+            velocity_above,
+            velocity_shown,
+        )
+        .with_clear(&velocity_cleared),
+        Field::number(
+            next(),
+            labels::MSG_ACCENT_LABEL,
+            Some(accent),
+            Some(0),
+            Some(MOST_TRACK_ACCENT),
+            0,
+            Some(named(
+                marks::MSG_ACCENT_SHOWN,
+                &[(fill::ACCENT, accent.into())],
+            )),
+        )
+        .with_clear(&named(
+            marks::MSG_ACCENT_SHOWN,
+            &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())],
+        )),
+        Field::number(
+            next(),
+            labels::MSG_VELOCITY_PERCENT_LABEL,
+            Some(percent),
+            Some(MIN_VELOCITY_PERCENT),
+            Some(MAX_VELOCITY_PERCENT),
+            UNCHANGED_PERCENT,
+            Some(named(
+                marks::MSG_PERCENT_SHOWN,
+                &[(fill::PERCENT, percent.into())],
+            )),
+        )
+        .with_clear(&named(
+            marks::MSG_PERCENT_SHOWN,
+            &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
+        )),
+    ]
+}
+
+/// A track's Transpose: half steps up or down, shown with their sign; a drum track's notes are drums and do not move.
+fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
+    if drum {
+        Field::custom(id, labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN)
+    } else {
+        let number = whole(track.get_written(TrackSetting::TRANSPOSE)).unwrap_or(0);
+        let shown = if number == 0 {
+            "0".to_string()
+        } else {
+            format!("{number:+}")
+        };
+        Field::number(
+            id,
+            labels::MSG_TRANSPOSE_LABEL,
+            Some(number),
+            Some(-MAX_TRANSPOSE),
+            Some(MAX_TRANSPOSE),
+            0,
+            Some(shown),
+        )
+        .with_clear("0")
+    }
+}
+
+/// Ask which instrument a track plays, among the instruments of its kind, drum or not.
+fn ask_instrument(app: &mut App, drum: bool, current: Option<&str>) {
+    let role = if drum {
+        file_format::InstrumentRole::PERCUSSION
+    } else {
+        file_format::InstrumentRole::NORMAL
+    };
+    let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
+    arrange_tabs::ask_name(app, labels::MSG_INSTRUMENT_LABEL, instruments, current);
+}
+
+/// The groove a step of `[` or `]` gives from the one written: from above first, then off, then the set's grooves by
+/// name, stopping at both ends.
+fn stepped_groove(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
+    let names =
+        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let mut choices = vec![None, Some(Data::Bool(false))];
+    choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
+    let place = choices
+        .iter()
+        .position(|choice| choice.as_ref() == current)
+        .unwrap_or(0) as i64;
+    choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
+}
+
+/// The track's lowest or highest octave after a step, kept within the octaves and on its side of the other end, and
+/// left out of the file at the end of the octaves it stands at by default.
+fn octave_bound_after(
+    lowest_end: bool,
+    (lowest, highest): (i64, i64),
+    offset: i64,
+) -> (&'static str, Option<Data>) {
+    if lowest_end {
+        let moved = (lowest + offset)
+            .clamp(MIN_OCTAVE, MAX_OCTAVE)
+            .clamp(MIN_OCTAVE, highest);
+        let value = (moved != MIN_OCTAVE).then_some(Data::Whole(moved as i128));
+        return (TrackSetting::LOWEST_OCTAVE, value);
+    }
+    let moved = (highest + offset)
+        .clamp(MIN_OCTAVE, MAX_OCTAVE)
+        .clamp(lowest, MAX_OCTAVE);
+    let value = (moved != MAX_OCTAVE).then_some(Data::Whole(moved as i128));
+    (TrackSetting::HIGHEST_OCTAVE, value)
+}
+
+/// The track's CC numbers with one lane's number typed or cleared, left out of the file where every lane is blank.
+fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> Option<Data> {
+    let mut lanes: Vec<Data> = written
+        .and_then(Data::as_list)
+        .map(<[Data]>::to_vec)
+        .unwrap_or_default();
+    lanes.resize(CC_LANES, Data::Null);
+    lanes[lane] = number.map_or(Data::Null, |number| Data::Whole(number as i128));
+    lanes
+        .iter()
+        .any(|lane| !lane.is_null())
+        .then_some(Data::List(lanes))
 }
 
 #[cfg(test)]
