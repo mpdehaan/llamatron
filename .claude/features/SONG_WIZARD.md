@@ -7,6 +7,11 @@ library's rules and `.claude/format/EXAMPLES.md` the rules for the sets in `exam
 
 ## The User's Rules
 
+- **The Rust port is not bound to the Python's way.** Porting the wizard to Rust is a chance to make its music better:
+  how the Python builds a song is no argument for building it the same way. Each part of the wizard is designed from
+  the notes in `.claude/notes/music_theory/` (HARMONY, MELODY, PHRASING, SONG_STRUCTURE, RHYTHM_AND_GROOVE and the
+  rest), read before it is built, and the rock findings and other ideas in `WIZARD_IDEAS.md` go in as it is built;
+  where the notes and the Python disagree, the notes win, and a change of how the music sounds is named for the user.
 - **It fetches nothing and looks nothing up.** No code of the song wizard reads the internet, searches for lyrics or tablature,
   lists sites that have them, or finds a song or an artist for someone. It may read the corpus files for the mashups. No test
   holds this; it is kept by reading.
