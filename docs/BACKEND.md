@@ -19,17 +19,13 @@ it is a library of its own, so that another program can drive it too.
 
 llamatron links the backend as a library and runs it on threads of its
 own: the sender while a song or a preview plays, and the renderer for the WAV
-export's built-in tracks, each handed its messages through a channel. The same
-code also builds as a program, `llamatron-backend`, which another program can
-start and speak the same messages to through its standard input and output:
+export's built-in tracks, each handed its messages through a channel:
 
 - **`send`**: the real-time sender, which sends every event on time through
   the MIDI ports, the built-in synths and FluidSynth (`sender/`,
   `daemon/sending.rs`).
-- **`play`**: the built-in synths alone.
 - **`render`**: no sound card; it plays the WAV export's built-in tracks into
   a file, as fast as it can.
-- **`ports`**: lists the computer's MIDI destinations, a line each, and ends.
 
 | Direction | Message | What it carries |
 | --- | --- | --- |
@@ -156,18 +152,15 @@ repeated faults until Ctrl+T.
 
 ## Never Left Behind
 
-The engine exits when its input closes, which happens when the tracker closes
-it or the tracker itself ends, however it ends. It also watches its parent
-process and exits if that disappears, and on Linux the system tells it at
-once. The tracker, for its part, asks it to close, waits two seconds and then
-ends it. A problem inside the audio thread plays silence and is counted, never
-stopping the sound card's stream, and a problem anywhere else is written to
-the log in `~/.llamatron/` and told to the tracker.
+The engine ends when its channel closes, which happens when the tracker closes
+it or the tracker itself ends, however it ends. A problem inside the audio
+thread plays silence and is counted, never stopping the sound card's stream,
+and a problem anywhere else is told to the tracker.
 
 ## Rendering a WAV File
 
 The WAV export plays the built-in tracks through the same engine, offline: the
-tracker starts it with `llamatron-backend render`, sends the instruments and
+tracker runs the renderer on a thread of its own, sends the instruments and
 every note timed from the song's start, and the engine plays them through the
 same voices and the same safety guard into a file, as fast as it can.
 
