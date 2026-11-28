@@ -299,6 +299,105 @@ fn is_shared(tag: &str) -> bool {
         })
 }
 
+/// The template's MIDI clip, which every clip of the set is built from, found in its first MIDI track's clip slots.
+fn clip_prototype_of(prototype: &Element) -> Rendered<Element> {
+    let mut found = Vec::new();
+    prototype
+        .find("DeviceChain/MainSequencer/ClipSlotList")
+        .ok_or_else(|| {
+            RenderError::Refused("the Live template's track has no clip slots".to_string())
+        })?
+        .each(&mut found);
+    found
+        .into_iter()
+        .find(|element| element.tag == "MidiClip")
+        .cloned()
+        .ok_or_else(|| {
+            RenderError::Refused("the Live template's first MIDI track has no clip".to_string())
+        })
+}
+
+/// A track's CC lanes, each a CC's number and the id of its automation target.
+fn controllers_of(track: &Element) -> Vec<(i64, String)> {
+    track
+        .find("DeviceChain/MainSequencer/MidiControllers")
+        .map(|controllers| {
+            controllers
+                .children
+                .iter()
+                .filter_map(|item| {
+                    Some((
+                        item.tag.split('.').nth(1)?.parse::<i64>().ok()? - FIRST_CC_TARGET,
+                        item.get("Id")?.to_string(),
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Fill a track's clip slots, one a scene, each holding its clip where the track plays one there, its frozen slots
+/// empty, and its arrangement with each clip at its start.
+fn fill_clips(
+    track: &mut Element,
+    grid: &Grid,
+    clip_prototype: &Element,
+    (clips, starts): (&[Option<&Clip>], &[Rational]),
+    (color, controllers): (&str, &[(i64, String)]),
+) -> Rendered<()> {
+    let Some(slots) = track.find_mut("DeviceChain/MainSequencer/ClipSlotList") else {
+        return refused("the Live template's track has no clip slots");
+    };
+    let Some(mut empty_slot) = slots.children.first().cloned() else {
+        return refused("the Live template's track has no clip slot");
+    };
+    if let Some(value) = empty_slot.find_mut("ClipSlot/Value") {
+        value.children.clear();
+    }
+    let mut built_slots = Vec::new();
+    for (place, clip) in clips.iter().enumerate() {
+        let mut slot = empty_slot.clone();
+        slot.set("Id", &place.to_string());
+        if let Some(clip) = clip {
+            let element = build_clip(grid, clip_prototype, clip, place, color, controllers, None)?;
+            if let Some(value) = slot.find_mut("ClipSlot/Value") {
+                value.children.push(element);
+            }
+        }
+        built_slots.push(slot);
+    }
+    slots.children = built_slots;
+    if let Some(frozen) = track.find_mut("DeviceChain/FreezeSequencer/ClipSlotList") {
+        frozen.children = (0..grid.rows.len())
+            .map(|place| {
+                let mut slot = empty_slot.clone();
+                slot.set("Id", &place.to_string());
+                slot
+            })
+            .collect();
+    }
+    let mut arranged = Vec::new();
+    for (place, (clip, start)) in clips.iter().zip(starts).enumerate() {
+        if let Some(clip) = clip {
+            arranged.push(build_clip(
+                grid,
+                clip_prototype,
+                clip,
+                place,
+                color,
+                controllers,
+                Some(*start),
+            )?);
+        }
+    }
+    if let Some(events) =
+        track.find_mut("DeviceChain/MainSequencer/ClipTimeable/ArrangerAutomation/Events")
+    {
+        events.children = arranged;
+    }
+    Ok(())
+}
+
 fn build_tracks(
     grid: &Grid,
     live_set: &mut Element,
@@ -317,22 +416,7 @@ fn build_tracks(
     let Some(prototype) = midi_tracks.first().cloned() else {
         return refused("the Live template has no MIDI track");
     };
-    let clip_prototype = {
-        let mut found = Vec::new();
-        prototype
-            .find("DeviceChain/MainSequencer/ClipSlotList")
-            .ok_or_else(|| {
-                RenderError::Refused("the Live template's track has no clip slots".to_string())
-            })?
-            .each(&mut found);
-        found
-            .into_iter()
-            .find(|element| element.tag == "MidiClip")
-            .cloned()
-            .ok_or_else(|| {
-                RenderError::Refused("the Live template's first MIDI track has no clip".to_string())
-            })?
-    };
+    let clip_prototype = clip_prototype_of(&prototype)?;
     let colors: Vec<String> = midi_tracks
         .iter()
         .map(|track| {
@@ -375,21 +459,7 @@ fn build_tracks(
             "DeviceChain/Mixer/Speaker/Manual",
             live_boolean(!column.mute),
         )?;
-        let controllers: Vec<(i64, String)> = track
-            .find("DeviceChain/MainSequencer/MidiControllers")
-            .map(|controllers| {
-                controllers
-                    .children
-                    .iter()
-                    .filter_map(|item| {
-                        Some((
-                            item.tag.split('.').nth(1)?.parse::<i64>().ok()? - FIRST_CC_TARGET,
-                            item.get("Id")?.to_string(),
-                        ))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let controllers = controllers_of(&track);
         let clips: Vec<Option<&Clip>> = grid
             .rows
             .iter()
@@ -400,64 +470,13 @@ fn build_tracks(
                     .map(|(_, clip)| clip)
             })
             .collect();
-        let Some(slots) = track.find_mut("DeviceChain/MainSequencer/ClipSlotList") else {
-            return refused("the Live template's track has no clip slots");
-        };
-        let Some(mut empty_slot) = slots.children.first().cloned() else {
-            return refused("the Live template's track has no clip slot");
-        };
-        if let Some(value) = empty_slot.find_mut("ClipSlot/Value") {
-            value.children.clear();
-        }
-        let mut built_slots = Vec::new();
-        for (place, clip) in clips.iter().enumerate() {
-            let mut slot = empty_slot.clone();
-            slot.set("Id", &place.to_string());
-            if let Some(clip) = clip {
-                let element = build_clip(
-                    grid,
-                    &clip_prototype,
-                    clip,
-                    place,
-                    color,
-                    &controllers,
-                    None,
-                )?;
-                if let Some(value) = slot.find_mut("ClipSlot/Value") {
-                    value.children.push(element);
-                }
-            }
-            built_slots.push(slot);
-        }
-        slots.children = built_slots;
-        if let Some(frozen) = track.find_mut("DeviceChain/FreezeSequencer/ClipSlotList") {
-            frozen.children = (0..grid.rows.len())
-                .map(|place| {
-                    let mut slot = empty_slot.clone();
-                    slot.set("Id", &place.to_string());
-                    slot
-                })
-                .collect();
-        }
-        let mut arranged = Vec::new();
-        for (place, (clip, start)) in clips.iter().zip(starts).enumerate() {
-            if let Some(clip) = clip {
-                arranged.push(build_clip(
-                    grid,
-                    &clip_prototype,
-                    clip,
-                    place,
-                    color,
-                    &controllers,
-                    Some(*start),
-                )?);
-            }
-        }
-        if let Some(events) =
-            track.find_mut("DeviceChain/MainSequencer/ClipTimeable/ArrangerAutomation/Events")
-        {
-            events.children = arranged;
-        }
+        fill_clips(
+            &mut track,
+            grid,
+            &clip_prototype,
+            (&clips, starts),
+            (color, &controllers),
+        )?;
         built.push(track);
     }
     built.extend(
