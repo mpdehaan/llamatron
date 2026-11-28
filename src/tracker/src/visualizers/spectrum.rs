@@ -10,7 +10,7 @@
 //! eight steps a row, colored up its height from green through yellow to red, held under a ceiling so that it never
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
-use super::picture::{color_style, filled_style, Color};
+use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, Hearing, Mode, FULL_VELOCITY};
 use crate::text::Text;
 use llamatron_names::words;
@@ -21,6 +21,8 @@ pub const OPTION: &str = words::SPECTRUM;
 const BAR_COLUMNS: usize = 2;
 /// The fewest rows a gradient spreads over, its two ends.
 const FEWEST_ROWS: usize = 2;
+/// Two neighbouring colors of the gradient, a value blended between.
+const PAIR: usize = 2;
 const GAP_COLUMNS: usize = 1;
 const LOWEST_PITCH: i64 = 28;
 const HIGHEST_PITCH: i64 = 100;
@@ -55,10 +57,10 @@ fn bands_across(width: usize) -> usize {
 /// The color at a height up a bar, from 0 at the bottom to 1 at the top, through the gradient's colors.
 fn gradient_color(height: f64) -> Color {
     let place = height.clamp(0.0, 1.0) * (GRADIENT.len() - 1) as f64;
-    let lower = (place as usize).min(GRADIENT.len() - 2);
+    let lower = (place as usize).min(GRADIENT.len() - PAIR);
     let share = place - lower as f64;
     let mut color = [0; 3];
-    for channel in 0..3 {
+    for channel in 0..CHANNELS {
         let (low, high) = (GRADIENT[lower][channel] as f64, GRADIENT[lower + 1][channel] as f64);
         color[channel] = (low + (high - low) * share) as i32;
     }
