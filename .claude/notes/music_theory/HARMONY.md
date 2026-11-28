@@ -182,6 +182,20 @@ in the mode. (practice)
   rests. A solo in the wrong mode over a modal loop is the commonest wrong
   note in rock.
 
+What a study of classic rock measured of the modes:
+
+- Rock's whole collection is major and natural minor together, every degree
+  but the flat second and the sharp fourth. Songs use a part of it, and pure
+  modes are rare. Modes are best used as names for marker chords. (measured)
+- On the line of fifths (b6 b3 b7 4 1 5 2 6 3 7) the modes lie in order and
+  are heard from bright to dark in that order. A section that moves flatward
+  darkens and toughens; one that moves sharpward brightens. Sectional shifts
+  between verse, chorus and bridge are common, and a brief flatward turn
+  (bVI or bVII to I) often ends a chorus. (practice; the brightness order
+  measured)
+- A minor third all through a section that turns major at its close is
+  rock's picardy third. (practice)
+
 ## The Adventurous Pop Writer of the Mid-Sixties
 
 One strand of sixties pop took harmony and arrangement much further than its
@@ -250,3 +264,39 @@ to be used as a color with its own share. (practice)
 - The form is what a learner memorises: strains labelled, each printed once with its repeat, the key marked where it
   changes. The page of chord changes, which keys stay and which move, with how often the song makes each move, is the best
   teaching page a packet has.
+
+## Measured: Rock Harmony, Chord by Chord
+
+From a study of two hundred classic rock songs, mostly of the 1960s and
+1970s and with little country, so true of canonical rock more than of every
+subgenre.
+
+- In canonical rock, IV is the commonest chord after I, more common than V.
+  bVII and vi form a second tier, and ii is about half as common again. I,
+  IV, V, bVII and vi make up nearly nine chords in ten. (measured)
+- Rock chords have little direction: the chords just before and just after
+  the tonic come in nearly the same shares, and each root motion is as
+  common upward as downward. Motions grow rarer with distance on the circle
+  of fifths. (measured)
+- A V just before I nearly always follows IV, as IV V I. IV is reached from
+  V, bVII and vi alike. vi seldom leads straight home. (measured)
+- Flat-side chords (bVII, bIII, bVI) come together in the same songs, as do
+  the sharp-side minors (ii, iii, vi). A loop mixing the two groups is
+  unusual. (measured)
+- Nearly every rock chord is in root position, about nineteen in twenty, and
+  three in four are major. (measured)
+- About three songs in five close their sections on the tonic as the tune
+  ends. V is the commonest chord before that close and IV a close second.
+  A half close uses V. (measured)
+- Plagal idioms: the plagal stop (the band hits IV on a phrase's fourth bar
+  and stops, the voice running on into the next section's tonic); the grand
+  plagal close near the end with a long hold; IV in place of an expected I;
+  bVII before IV, making IV briefly sound like home. (practice)
+- The home chord is heard from where it falls (the downbeats of bars 1 and
+  3 of a four-bar group), how long it lasts, and what the tune dwells on.
+  The order of the chords adds little. A loop whose tonic falls only on
+  weak bars is heard in another key. (measured)
+- Bridges sound unsettled because they keep the tonic off the strong bars.
+  (practice)
+- Refine "home, away and wanting home": these jobs are weak in rock, where
+  IV is both away and the commonest way home. (measured)
