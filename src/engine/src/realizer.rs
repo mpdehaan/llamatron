@@ -950,6 +950,37 @@ impl<'a> SongRealizer<'a> {
         let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
         Ok((clip, registers.get_changes()))
     }
+    /// How long each clip of a scene that no statement cuts short and that does not loop lasts, played once; where
+    /// nothing in the scene ends, the scene is refused, or each of its clips goes round once, as any scene whose every
+    /// clip loops.
+    fn fixed_lengths(
+        &self,
+        scene: &WrittenScene<'a>,
+        every: &[&str],
+        cut: &[&str],
+        none_ending: bool,
+    ) -> Rendered<Vec<Rational>> {
+        let mut fixed = Vec::new();
+        for track in every {
+            let clip_slot = scene.scene.get_clip_slot(track);
+            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
+                fixed.push(self.played_once(scene, track)?);
+            }
+        }
+        if !(none_ending && fixed.is_empty()) {
+            return Ok(fixed);
+        }
+        if !self.looping_scenes_go_round {
+            return Err(RenderError::Refused(named(
+                errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
+                &[(words::SCENE, scene.describe().as_str().into())],
+            )));
+        }
+        for track in every {
+            fixed.push(self.played_once(scene, track)?);
+        }
+        Ok(fixed)
+    }
 
     /// The draws' values through a scene in which a step's statement can stop a clip or start a pattern over, finding how long
     /// its clips and the scene last: each such clip is played first as if no other track drew, the scene's timeline made from
@@ -977,25 +1008,7 @@ impl<'a> SongRealizer<'a> {
             .copied()
             .filter(|track| !ending.contains(track))
             .collect();
-        let mut fixed = Vec::new();
-        for track in &every {
-            let clip_slot = scene.scene.get_clip_slot(track);
-            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
-                fixed.push(self.played_once(scene, track)?);
-            }
-        }
-        if ending.is_empty() && fixed.is_empty() {
-            // Nothing in the scene ends: it is refused, or goes round once, as any scene whose every clip loops.
-            if !self.looping_scenes_go_round {
-                return Err(RenderError::Refused(named(
-                    errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
-                    &[(words::SCENE, scene.describe().as_str().into())],
-                )));
-            }
-            for track in &every {
-                fixed.push(self.played_once(scene, track)?);
-            }
-        }
+        let fixed = self.fixed_lengths(scene, &every, &cut, ending.is_empty())?;
         let guess = Rc::new(RefCell::new(PythonRandom::new(Seed::Whole(0))));
         self.guesses.borrow_mut().insert(
             number,

@@ -241,6 +241,42 @@ fn whole(value: &Data) -> Option<i64> {
 fn text(value: &Data) -> Option<String> {
     (!value.is_null()).then(|| value.python_str())
 }
+/// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages
+/// and keyswitches before it; nothing at all where it was cut at its start. Done says whether the statement ended the
+/// clip rather than only starting the pattern over.
+fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pass> {
+    if end <= Rational::ZERO {
+        return Ok(Pass {
+            sounds: Vec::new(),
+            tied_from_before: Rational::ZERO,
+            length: Rational::ZERO,
+            done,
+            controls: Vec::new(),
+            keyswitches: Vec::new(),
+        });
+    }
+    let cut = crate::clip::Clip::of(played.sounds, None).section(Rational::ZERO, end)?;
+    Ok(Pass {
+        sounds: cut.sounds,
+        tied_from_before: played.tied_from_before.min(end),
+        length: end,
+        done,
+        controls: played
+            .controls
+            .into_iter()
+            .filter(|control| control.time < end)
+            .collect(),
+        keyswitches: played
+            .keyswitches
+            .into_iter()
+            .filter(|slots| slots.start < end)
+            .map(|slots| SwitchedSlots {
+                end: slots.end.min(end),
+                ..slots
+            })
+            .collect(),
+    })
+}
 
 /// Every step's values on the rows a pass plays.
 fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
@@ -439,6 +475,26 @@ impl<'a> PatternPlayer<'a> {
         self.setlist.get_pattern_length(pattern)
     }
 
+    /// What one step does to the song's draws: the draws it resets, then those its rows use and those its statements
+    /// read that redraw in conditions, each once.
+    fn draws_of(&self, step: &StepValues) -> StepDraws {
+        let mut drawn = step.draws_used();
+        for statement in step.statements.iter().flatten() {
+            drawn.extend(
+                statement
+                    .draws_read()
+                    .into_iter()
+                    .filter(|name| self.redrawing[*name]),
+            );
+        }
+        drawn.sort();
+        drawn.dedup();
+        StepDraws {
+            resets: step.draws_reset(),
+            drawn,
+        }
+    }
+
     /// One pass through a pattern, its steps in the pattern's direction unless direction overrides it.
     /// start is where the pass starts in the clip, where a grab step looks; grabs says whether the pass's grab steps grab,
     /// which only the clip's own patterns do.
@@ -478,29 +534,9 @@ impl<'a> PatternPlayer<'a> {
         let uses_registers = has_statements || draws;
         let counting = registers.is_counting();
         // What each step draws: the draws its rows use and those its statements read that redraw in conditions.
-        let step_draws: Option<Vec<StepDraws>> =
-            (changes_registers && (uses_draws || self.redraws_in_statements(&values))).then(|| {
-                values
-                    .iter()
-                    .map(|step| {
-                        let mut drawn = step.draws_used();
-                        for statement in step.statements.iter().flatten() {
-                            drawn.extend(
-                                statement
-                                    .draws_read()
-                                    .into_iter()
-                                    .filter(|name| self.redrawing[*name]),
-                            );
-                        }
-                        drawn.sort();
-                        drawn.dedup();
-                        StepDraws {
-                            resets: step.draws_reset(),
-                            drawn,
-                        }
-                    })
-                    .collect()
-            });
+        let step_draws: Option<Vec<StepDraws>> = (changes_registers
+            && (uses_draws || self.redraws_in_statements(&values)))
+        .then(|| values.iter().map(|step| self.draws_of(step)).collect());
         // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the pattern over.
         let mut cut_at: Option<usize> = None;
         let mut done = false;
@@ -621,49 +657,18 @@ impl<'a> PatternPlayer<'a> {
             )?;
             sounding.push((time, step_sound));
         }
-        let sounds = in_sequence(&sounding, pass_length, step_length);
-        let tied_from_before = step_length * Rational::whole(leading_ties as i128);
-        let Some(cut_at) = cut_at else {
-            return Ok(Pass {
-                sounds,
-                tied_from_before,
-                length: pass_length,
-                done: false,
-                controls,
-                keyswitches,
-            });
+        let played = Pass {
+            sounds: in_sequence(&sounding, pass_length, step_length),
+            tied_from_before: step_length * Rational::whole(leading_ties as i128),
+            length: pass_length,
+            done: false,
+            controls,
+            keyswitches,
         };
-        // What the pass played before its statement cut it, a note still sounding cut there.
-        let end = step_length * Rational::whole(cut_at as i128);
-        if end <= Rational::ZERO {
-            return Ok(Pass {
-                sounds: Vec::new(),
-                tied_from_before: Rational::ZERO,
-                length: Rational::ZERO,
-                done,
-                controls: Vec::new(),
-                keyswitches: Vec::new(),
-            });
+        match cut_at {
+            Some(cut_at) => cut_short(played, step_length * Rational::whole(cut_at as i128), done),
+            None => Ok(played),
         }
-        let cut = crate::clip::Clip::of(sounds, None).section(Rational::ZERO, end)?;
-        Ok(Pass {
-            sounds: cut.sounds,
-            tied_from_before: tied_from_before.min(end),
-            length: end,
-            done,
-            controls: controls
-                .into_iter()
-                .filter(|control| control.time < end)
-                .collect(),
-            keyswitches: keyswitches
-                .into_iter()
-                .filter(|slots| slots.start < end)
-                .map(|slots| SwitchedSlots {
-                    end: slots.end.min(end),
-                    ..slots
-                })
-                .collect(),
-        })
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
