@@ -860,13 +860,10 @@ impl Form for ClipPage {
             .is_some_and(|value| !value.is_null());
         if grabs {
             let setlist = app.document.get_setlist();
-            let any = clip.get_pattern_names().iter().any(|name| {
-                setlist.get_pattern(name).is_some_and(|pattern| {
-                    pattern.row(file_format::Row::GRAB).is_some_and(|steps| {
-                        steps.iter().any(|step| matches!(step, Data::Bool(true)))
-                    })
-                })
-            });
+            let any = clip
+                .get_pattern_names()
+                .iter()
+                .any(|name| setlist.get_pattern(name).is_some_and(has_grab_steps));
             if !any {
                 lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Style::DIM));
             }
@@ -1130,6 +1127,13 @@ fn ask_direction(app: &mut App, current: &str) {
         choices,
         current,
     );
+}
+
+/// Whether a pattern has a step whose Grab row is on.
+fn has_grab_steps(pattern: &llamatron_model::objects::pattern::Pattern) -> bool {
+    pattern
+        .row(file_format::Row::GRAB)
+        .is_some_and(|steps| steps.iter().any(|step| matches!(step, Data::Bool(true))))
 }
 
 #[cfg(test)]

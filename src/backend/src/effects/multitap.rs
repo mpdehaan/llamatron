@@ -312,15 +312,7 @@ impl MultiTap {
         for tap in self.taps.iter_mut() {
             match change {
                 Change::Glide => tap.behind += (tap.target - tap.behind) * glide_share,
-                Change::Fade if tap.fade < 1.0 => {
-                    tap.fade = (tap.fade + tap.fade_step).min(1.0);
-                    if tap.fade >= 1.0 {
-                        tap.from = tap.behind;
-                        if let Some(waiting) = tap.waiting.take() {
-                            start_fade(tap, waiting, rate);
-                        }
-                    }
-                }
+                Change::Fade if tap.fade < 1.0 => fade_on(tap, rate),
                 Change::Fade => {}
             }
         }
@@ -359,6 +351,19 @@ impl MultiTap {
 }
 
 /// Start a tap's crossfade from where it reads now to a new time, over half the new delay, held between 10 and 500 ms.
+/// Move a tap's crossfade on a sample, and where it is done, start the fade to the time waiting for it.
+#[inline]
+fn fade_on(tap: &mut Tap, rate: f64) {
+    tap.fade = (tap.fade + tap.fade_step).min(1.0);
+    if tap.fade < 1.0 {
+        return;
+    }
+    tap.from = tap.behind;
+    if let Some(waiting) = tap.waiting.take() {
+        start_fade(tap, waiting, rate);
+    }
+}
+
 fn start_fade(tap: &mut Tap, target: f64, rate: f64) {
     let seconds = (FADE_SHARE * target / rate).clamp(SHORTEST_FADE_SECONDS, LONGEST_FADE_SECONDS);
     tap.from = tap.behind;

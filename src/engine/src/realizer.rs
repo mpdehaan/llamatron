@@ -405,18 +405,7 @@ impl<'a> SongRealizer<'a> {
         for scene in &self.scenes {
             let mut clips = Vec::new();
             for track in &tracks {
-                if let Some(mut clip) = self.get_clip(scene, track)? {
-                    // The groove goes on last, so that generators, grabs and lengths never see it.
-                    clip.groove = self.groove_at(scene, track)?;
-                    clip.strum = self.strum_plan(scene, track)?;
-                    self.chord_counts
-                        .borrow_mut()
-                        .insert((scene.number, track.clone()), chords_in(&clip));
-                    clip.nudge = self.nudge_plan(scene, track)?;
-                    clip.handed = self.handed_notes(scene, track)?;
-                    if !clip.keyswitches.is_empty() {
-                        clip.keyswitch_lead = self.keyswitch_lead(scene, track)?;
-                    }
+                if let Some(clip) = self.finished_clip(scene, track)? {
                     clips.push((track.clone(), clip));
                 }
             }
@@ -723,6 +712,26 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The finished clip a track plays in a written-out scene, or None where it plays nothing there.
+    /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
+    /// track plays nothing there.
+    fn finished_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
+        let Some(mut clip) = self.get_clip(scene, track)? else {
+            return Ok(None);
+        };
+        // The groove goes on last, so that generators, grabs and lengths never see it.
+        clip.groove = self.groove_at(scene, track)?;
+        clip.strum = self.strum_plan(scene, track)?;
+        self.chord_counts
+            .borrow_mut()
+            .insert((scene.number, track.to_string()), chords_in(&clip));
+        clip.nudge = self.nudge_plan(scene, track)?;
+        clip.handed = self.handed_notes(scene, track)?;
+        if !clip.keyswitches.is_empty() {
+            clip.keyswitch_lead = self.keyswitch_lead(scene, track)?;
+        }
+        Ok(Some(clip))
+    }
+
     pub fn get_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(None);
@@ -815,16 +824,7 @@ impl<'a> SongRealizer<'a> {
                 None => {
                     let mut start = values;
                     if let Some(draws) = &mut draws {
-                        if written.first_play {
-                            for name in written
-                                .scene
-                                .get_written(SceneSetting::RESET_DRAWS)
-                                .map(draws_named)
-                                .unwrap_or_default()
-                            {
-                                draws.reset(name);
-                            }
-                        }
+                        reset_on_first_play(draws, written);
                         start = draws.values();
                     }
                     match self.timeline_of(written, start, draws.as_ref()) {
@@ -1079,6 +1079,22 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
+    /// How long one pass through a clip's patterns lasts.
+    fn one_pass_length(
+        &self,
+        clip_slot: &llamatron_model::objects::song::ClipSlot,
+    ) -> Rendered<Rational> {
+        let mut one_pass = Rational::ZERO;
+        for name in clip_slot.get_pattern_names() {
+            let pattern = self
+                .setlist
+                .get_pattern(&name)
+                .ok_or_else(|| RenderError::Refused(format!("no pattern called ({name})")))?;
+            one_pass = one_pass + self.setlist.get_pattern_length(pattern);
+        }
+        Ok(one_pass)
+    }
+
     fn played_once(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Rational::ZERO);
@@ -1653,13 +1669,7 @@ impl<'a> SongRealizer<'a> {
         let mut length = Rational::ZERO;
         for (_, clip_slot) in scene.scene.clip_slots() {
             if !clip_slot.loops() {
-                let mut one_pass = Rational::ZERO;
-                for name in clip_slot.get_pattern_names() {
-                    let pattern = self.setlist.get_pattern(&name).ok_or_else(|| {
-                        RenderError::Refused(format!("no pattern called ({name})"))
-                    })?;
-                    one_pass = one_pass + self.setlist.get_pattern_length(pattern);
-                }
+                let one_pass = self.one_pass_length(clip_slot)?;
                 length = length.max(Rational::whole(clip_slot.get_repeat() as i128) * one_pass);
             }
         }
@@ -1846,4 +1856,19 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
         }
     }
     None
+}
+
+/// Reset the draws a scene names to reset, on the scene's first play.
+fn reset_on_first_play(draws: &mut DrawPlay, written: &WrittenScene<'_>) {
+    if !written.first_play {
+        return;
+    }
+    let named = written
+        .scene
+        .get_written(SceneSetting::RESET_DRAWS)
+        .map(draws_named)
+        .unwrap_or_default();
+    for name in named {
+        draws.reset(name);
+    }
 }

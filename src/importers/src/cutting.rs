@@ -380,21 +380,29 @@ impl<'v> Cutter<'v> {
                     line += length;
                     continue;
                 }
-                let last_cut = cuts[cuts.len() - 1];
-                let before = (last_cut + 1..line).rev().find(|step| self.can_cut(*step));
-                let after = self.cut_after(line + 1);
-                for step in [before, Some(after)].into_iter().flatten() {
-                    if cuts[cuts.len() - 1] < step && step < end {
-                        cuts.push(step);
-                        off += 1;
-                    }
-                }
+                off += self.cut_near(&mut cuts, line, end);
                 line = start
                     + ((cuts[cuts.len() - 1].max(line) - start).div_euclid(length) + 1) * length;
             }
         }
         cuts.push(self.end);
         (cuts, off)
+    }
+
+    /// Cut at the nearest steps that can be cut before and after a line that cannot, where they fall after the last
+    /// cut and before the end, and return how many cuts were made off the line.
+    fn cut_near(&self, cuts: &mut Vec<i64>, line: i64, end: i64) -> i64 {
+        let last_cut = cuts[cuts.len() - 1];
+        let before = (last_cut + 1..line).rev().find(|step| self.can_cut(*step));
+        let after = self.cut_after(line + 1);
+        let mut off = 0;
+        for step in [before, Some(after)].into_iter().flatten() {
+            if cuts[cuts.len() - 1] < step && step < end {
+                cuts.push(step);
+                off += 1;
+            }
+        }
+        off
     }
 
     /// A voice's clip from start to end at the longest step size that sends its CC messages as the file does, or keeps them

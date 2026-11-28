@@ -229,11 +229,7 @@ pub fn explore(
                         panic: None,
                     });
                     if seen.insert(kind) {
-                        for key in offered {
-                            let mut deeper = path.clone();
-                            deeper.push(key);
-                            next.push(deeper);
-                        }
+                        next.extend(deeper_paths(&path, offered));
                     }
                 }
                 Reached::Refused(problem) => return Err(problem),
@@ -350,4 +346,16 @@ fn keys_to_press(tracker: &Tracker) -> Vec<String> {
         }
     }
     keys
+}
+
+/// The paths one key further than a path, one for each key offered at its end.
+fn deeper_paths<Key: Clone>(path: &[Key], offered: Vec<Key>) -> Vec<Vec<Key>> {
+    offered
+        .into_iter()
+        .map(|key| {
+            let mut deeper = path.to_vec();
+            deeper.push(key);
+            deeper
+        })
+        .collect()
 }
