@@ -92,7 +92,9 @@ built.
 
 ## The Documents and the Tools
 
-- **Page tests that read the page**, built on shared widgets and a layout map, in this order:
+- **Page tests that read the page**, built on shared widgets and a layout map, in this order (the research for its
+  widgets, their kinds, the one layout pass, the junction function, the viewport and a migration, is in
+  `.claude/notes/ui/WIDGET_MODEL.md`, with its open questions, discussed before this is designed):
   1. The widgets consolidated, needing no design decision: one cell-width measure, with `fit`, padding, slicing and the
      canvas in cells and one way of centring; one stepping helper taking a direction value, replacing every comparison
      of a key's name; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
