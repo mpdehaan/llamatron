@@ -259,7 +259,10 @@ impl MidiImport {
     }
 
     /// What the import had to change, each a sentence with its count, in the order the dialog says them.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "its values become one struct with the call-naming work"
+    )]
     fn warnings(
         &self,
         voices: &[Voice],
