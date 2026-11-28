@@ -447,12 +447,11 @@ impl SongWriter<'_> {
             .map(|(name, _)| name.clone())
             .collect();
         let mut first_track: Vec<(CutPattern, String)> = Vec::new();
-        for scene in &self.cut.scenes {
-            for clip in &scene.clips {
-                for pattern in &clip.patterns {
-                    if !first_track.iter().any(|(found, _)| found == pattern) {
-                        first_track.push((pattern.clone(), track_names[clip.voice].clone()));
-                    }
+        let clips = self.cut.scenes.iter().flat_map(|scene| &scene.clips);
+        for clip in clips {
+            for pattern in &clip.patterns {
+                if !first_track.iter().any(|(found, _)| found == pattern) {
+                    first_track.push((pattern.clone(), track_names[clip.voice].clone()));
                 }
             }
         }

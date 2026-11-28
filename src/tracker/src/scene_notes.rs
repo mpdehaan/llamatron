@@ -60,15 +60,33 @@ const SCENES: &str = file_format::Section::SCENES;
 const SONGS: &str = file_format::Section::SONGS;
 const PATTERNS: &str = file_format::Section::PATTERNS;
 
+/// Take a setting's names out of a set's item.
+fn forget(item: &mut Data, names: &[&str]) {
+    for name in names {
+        item.remove(name);
+    }
+}
+
+/// A scene's data with its clips' chains and shapes taken out.
+fn forget_in_clips(scene: &mut Data) {
+    let Some(Data::Map(clips)) = scene.get(TRACKS).cloned() else {
+        return;
+    };
+    let clips = clips
+        .into_iter()
+        .map(|(track, mut clip)| {
+            forget(&mut clip, &[CHAINS]);
+            forget(&mut clip, &SHAPE_SETTINGS);
+            (track, clip)
+        })
+        .collect();
+    scene.set(TRACKS, Data::Map(clips));
+}
+
 /// A set's data with everything that works after the patterns taken out, so that a song is realized as written: the
 /// chains, the grooves, the shapes, and the patterns' probability and the steps' statements.
 fn as_written(set: &Data) -> Data {
     let mut set = set.clone();
-    let forget = |item: &mut Data, names: &[&str]| {
-        for name in names {
-            item.remove(name);
-        }
-    };
     if let Some(Data::Map(patterns)) = set.get(PATTERNS).cloned() {
         let mut kept = Vec::new();
         for (name, mut pattern) in patterns {
@@ -99,17 +117,7 @@ fn as_written(set: &Data) -> Data {
                     .map(|mut scene| {
                         forget(&mut scene, &[SceneSetting::CHAINS, SceneSetting::GROOVE]);
                         forget(&mut scene, &SHAPE_SETTINGS);
-                        if let Some(Data::Map(clips)) = scene.get(TRACKS).cloned() {
-                            let clips = clips
-                                .into_iter()
-                                .map(|(track, mut clip)| {
-                                    forget(&mut clip, &[CHAINS]);
-                                    forget(&mut clip, &SHAPE_SETTINGS);
-                                    (track, clip)
-                                })
-                                .collect();
-                            scene.set(TRACKS, Data::Map(clips));
-                        }
+                        forget_in_clips(&mut scene);
                         scene
                     })
                     .collect();

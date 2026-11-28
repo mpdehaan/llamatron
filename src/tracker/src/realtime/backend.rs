@@ -231,15 +231,8 @@ impl BackendSender {
         let load = sender.load.clone();
         std::thread::spawn(move || {
             while let Ok(message) = answered.recv() {
-                let items = message.as_array();
-                if items
-                    .and_then(|items| items.first())
-                    .and_then(Value::as_str)
-                    == Some(llamatron_backend::protocol::LOAD)
-                {
-                    if let Some(report) = items.and_then(|items| items.get(1)) {
-                        load.take(report);
-                    }
+                if let Some(report) = load_report(&message) {
+                    load.take(report);
                 }
             }
         });
@@ -416,6 +409,16 @@ fn audio_device() -> Value {
 
 /// The environment variable a development check names its audio device by.
 const AUDIO_DEVICE_VARIABLE: &str = "LLAMATRON_AUDIO_DEVICE";
+
+/// The load report a message of the sender's carries, or None for any other message.
+fn load_report(message: &Value) -> Option<&Value> {
+    let items = message.as_array()?;
+    let is_load = items.first().and_then(Value::as_str) == Some(llamatron_backend::protocol::LOAD);
+    if !is_load {
+        return None;
+    }
+    items.get(1)
+}
 
 #[cfg(test)]
 mod tests {

@@ -698,6 +698,29 @@ fn timelines(
     Ok(texts.join("\n").trim_end_matches('\n').to_string())
 }
 
+/// A rendered clip's lines: its length, then each note's start, end, pitch and velocity, then each CC message.
+fn clip_lines(
+    track: &str,
+    clip: &llamatron_engine::clip::Clip,
+) -> llamatron_engine::error::Rendered<Vec<String>> {
+    let (notes, length) = llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
+    let mut lines = vec![format!("  {track} length {length}")];
+    for note in notes {
+        lines.push(format!(
+            "    {} {} {} {}",
+            note.start, note.end, note.midi_number, note.velocity
+        ));
+    }
+    for control in &clip.controls {
+        let slide = if control.slide { "True" } else { "False" };
+        lines.push(format!(
+            "    cc {} {} {} {slide}",
+            control.time, control.number, control.value
+        ));
+    }
+    Ok(lines)
+}
+
 fn rendered_songs(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> llamatron_engine::error::Rendered<String> {
@@ -726,22 +749,7 @@ fn rendered_songs(
                 let Some((_, clip)) = row.clips.iter().find(|(found, _)| found == track) else {
                     continue;
                 };
-                let (notes, length) =
-                    llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
-                lines.push(format!("  {track} length {length}"));
-                for note in notes {
-                    lines.push(format!(
-                        "    {} {} {} {}",
-                        note.start, note.end, note.midi_number, note.velocity
-                    ));
-                }
-                for control in &clip.controls {
-                    let slide = if control.slide { "True" } else { "False" };
-                    lines.push(format!(
-                        "    cc {} {} {} {slide}",
-                        control.time, control.number, control.value
-                    ));
-                }
+                lines.extend(clip_lines(track, clip)?);
             }
         }
         texts.push(lines.join("\n"));

@@ -233,18 +233,22 @@ impl<R: OneRow> OneRowEditor<R> {
             let moved = (here.unwrap_or(NO_VALUE_COUNTS_AS) + offset).clamp(-most, most);
             self.row.set_value(app, step, Some(moved));
         } else if item.is(&Keys::TYPE) {
+            // The digit added to what was typed, or the digit alone where that is out of range.
+            let in_range = |text: &String| {
+                text.parse::<i64>()
+                    .ok()
+                    .filter(|typed| (LOWEST_TYPED..=most).contains(typed))
+            };
+            let typed = [format!("{}{key}", self.typed), key.to_string()]
+                .into_iter()
+                .find_map(|text| in_range(&text).map(|typed| (text, typed)));
             let mut number = None;
-            for text in [format!("{}{key}", self.typed), key.to_string()] {
-                if let Ok(typed) = text.parse::<i64>() {
-                    if (LOWEST_TYPED..=most).contains(&typed) {
-                        if !self.typed.is_empty() && text != key {
-                            app.document.continue_edit();
-                        }
-                        self.typed = text;
-                        number = Some(typed);
-                        break;
-                    }
+            if let Some((text, typed)) = typed {
+                if !self.typed.is_empty() && text != key {
+                    app.document.continue_edit();
                 }
+                self.typed = text;
+                number = Some(typed);
             }
             let Some(number) = number else {
                 self.typed.clear();

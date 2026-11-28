@@ -730,29 +730,7 @@ impl ArrangePage {
                     Self::bind(&Keys::ADD_CLIP),
                     Self::bind(&Keys::BLANK_PATTERN),
                 ]),
-                Some(_) => {
-                    if real_time {
-                        if app
-                            .transport
-                            .is_clip_playing(self.row.get().max(0) as usize, track)
-                        {
-                            keys.push(Self::bind(&Keys::STOP_CLIP));
-                        } else {
-                            keys.push(Self::bind(&Keys::PLAY_CLIP));
-                        }
-                    }
-                    keys.extend(
-                        [
-                            &Keys::EDIT_CLIP,
-                            &Keys::OPEN_PATTERN,
-                            &Keys::CUT_CLIP,
-                            &Keys::COPY_CLIP,
-                            &Keys::DELETE_CLIP,
-                        ]
-                        .into_iter()
-                        .map(Self::bind),
-                    );
-                }
+                Some(_) => keys.extend(self.clip_keys(app, track, real_time)),
             }
         }
         keys.extend(self.mute_keys(app));
@@ -760,6 +738,32 @@ impl ArrangePage {
             keys.extend(self.paste_key());
         }
         keys.push(Self::bind(&Keys::INSERT_SCENE));
+        keys
+    }
+
+    /// The keys of the clip under the cursor: play or stop it where the song plays in real time, then edit, open its
+    /// pattern, cut, copy and delete.
+    fn clip_keys(&self, app: &App, track: &str, real_time: bool) -> Vec<KeyItem> {
+        let mut keys = Vec::new();
+        if real_time {
+            let row = self.row.get().max(0) as usize;
+            if app.transport.is_clip_playing(row, track) {
+                keys.push(Self::bind(&Keys::STOP_CLIP));
+            } else {
+                keys.push(Self::bind(&Keys::PLAY_CLIP));
+            }
+        }
+        keys.extend(
+            [
+                &Keys::EDIT_CLIP,
+                &Keys::OPEN_PATTERN,
+                &Keys::CUT_CLIP,
+                &Keys::COPY_CLIP,
+                &Keys::DELETE_CLIP,
+            ]
+            .into_iter()
+            .map(Self::bind),
+        );
         keys
     }
 
@@ -772,7 +776,6 @@ impl ArrangePage {
         }
     }
 
-    /// Whether the cursor is on a cell with details: a track's name, a scene's name or a clip.
     /// Change the current song, as one edit of the set.
     fn change_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
         let name = app.document.get_current_song_name().to_string();
@@ -830,14 +833,7 @@ impl ArrangePage {
                 } else {
                     to_row + 1
                 };
-                Self::change_song(app, |song| {
-                    let mut at = cut.row;
-                    while at != to {
-                        let step = if to > at { 1 } else { -1 };
-                        song.move_scene(at, step);
-                        at = (at as i64 + step) as usize;
-                    }
-                });
+                Self::change_song(app, |song| move_scene_to(song, cut.row, to));
                 self.row.set(to as i64);
             }
             Moving::Track => {
@@ -2142,6 +2138,16 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
         text: fit_aligned(legends::What::ADD, width, Align::Center),
         kind: Kind::Plain,
     });
+}
+
+/// Move a song's scene from one place to another, a place at a time, as M carries it.
+fn move_scene_to(song: &mut llamatron_model::objects::song::Song, from: usize, to: usize) {
+    let mut at = from;
+    while at != to {
+        let step = if to > at { 1 } else { -1 };
+        song.move_scene(at, step);
+        at = (at as i64 + step) as usize;
+    }
 }
 
 #[cfg(test)]
