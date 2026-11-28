@@ -26,13 +26,31 @@ const RINGING_SECONDS: f64 = 0.5;
 const CHUNK: usize = 256;
 /// How far a first note runs on into a second, as a glided step's does.
 const OVERLAP_SECONDS: f64 = 0.02;
+/// A note's velocity as the backend takes it, its share of MIDI's top; how long after a note's end its tail is heard
+/// from; a fifth above the tests' pitch, which a glide moves to; how loud a mix of two waves stands over one; how far
+/// apart each note's start may be; how many windows of a second the loudness is read in, and the windows passed over
+/// while the note settles; and how far a steady note's loudness swings, and a beating one's, at least.
+const MIDI_TOP: f64 = 127.0;
+const TAIL_AFTER_SECONDS: f64 = 0.05;
+const FIFTH: f64 = 7.0;
+const MIX_LOUDER: f64 = 2.0;
+const STARTS_APART: f64 = 1.5;
+const WINDOWS_A_SECOND: f64 = 50.0;
+const SETTLING_WINDOWS: usize = 5;
+const STEADY_SWING: f64 = 1.1;
+const BEATING_SWING: f64 = 1.3;
+/// The second note ends a held note after it starts, and the playing runs three held notes long; a glide plays the
+/// overlap twice over.
+const NOTES_HELD: i64 = 2;
+const PLAYED_HELD: i64 = 3;
+const OVERLAPS_PLAYED: i64 = 2;
 use support::DRUMS_FROM;
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
 const TRIALS_FILE: &str = "tests/data/sounds/synth_trials.yml";
-const TRIALS: &str = "trials";
-const TRIAL_NAME: &str = "name";
-const BEFORE: &str = "before";
-const AFTER: &str = "after";
+const TRIALS: &str = scenario::TRIALS;
+const TRIAL_NAME: &str = llamatron_names::fill::NAME;
+const BEFORE: &str = llamatron_names::words::BEFORE;
+const AFTER: &str = llamatron_names::words::AFTER;
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
 const TRIED_ATTACK_MS: i128 = 10;
@@ -162,17 +180,17 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         kind,
         instrument: 0,
         pitch,
-        velocity: VELOCITY * 127.0,
+        velocity: VELOCITY * MIDI_TOP,
         hit: None,
     };
     engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));
     engine.schedule(note(held, llamatron_backend::engine::NOTE_ON, second));
     engine.schedule(note(held + overlap, llamatron_backend::engine::NOTE_OFF, first));
-    engine.schedule(note(2 * held, llamatron_backend::engine::NOTE_OFF, second));
+    engine.schedule(note(NOTES_HELD * held, llamatron_backend::engine::NOTE_OFF, second));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut out = Vec::new();
     let mut start = 0;
-    while start < 3 * held {
+    while start < PLAYED_HELD * held {
         engine.render(start, &mut left, &mut right);
         out.extend_from_slice(&left);
         start += CHUNK as i64;
@@ -180,11 +198,20 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     out
 }
 
+/// A value squared.
+fn squared(value: f64) -> f64 {
+    value * value
+}
+
+/// The energy of some samples: the sum of their squares.
+fn energy_of(samples: &[f32]) -> f64 {
+    samples.iter().map(|sample| squared(*sample as f64)).sum()
+}
+
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
 fn differs(first: &[f32], second: &[f32]) -> bool {
-    let energy = |samples: &[f32]| samples.iter().map(|sample| (*sample as f64).powi(2)).sum::<f64>();
-    let difference: f64 = first.iter().zip(second).map(|(a, b)| (*a as f64 - *b as f64).powi(2)).sum();
-    let louder = energy(first).max(energy(second));
+    let difference: f64 = first.iter().zip(second).map(|(a, b)| squared(*a as f64 - *b as f64)).sum();
+    let louder = energy_of(first).max(energy_of(second));
     louder > 0.0 && difference > LEAST_CHANGE * louder
 }
 
@@ -467,14 +494,14 @@ fn every_control_tried_apart_changes_the_sound() {
 
 /// The energy of a playing from a time on, in seconds from the note's start.
 fn energy_after(playing: &[f32], seconds: f64) -> f64 {
-    playing[(seconds * RATE) as usize..].iter().map(|sample| (*sample as f64).powi(2)).sum()
+    energy_of(&playing[(seconds * RATE) as usize..])
 }
 
 /// An effect heard alone at a Mix of 100 still sounds, as a person hears it on an engine's defaults: MultiTap's echoes
 /// ring on after the note, and every other effect plays the note through it.
 #[test]
 fn every_effect_at_full_mix_sounds() {
-    let after_the_note = HELD_SECONDS + 0.05;
+    let after_the_note = HELD_SECONDS + TAIL_AFTER_SECONDS;
     let full_mix = 100;
     let asheville = (spec::ENGINE, text(spec::ASHEVILLE));
     let through = |effect: &str| {
@@ -568,7 +595,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
 /// rule for every synth). The first note's voice is the one still sounding, at the second note's pitch.
 #[test]
 fn every_engine_slides_a_glided_step_without_striking_it_again() {
-    let (first, second) = (PITCH, PITCH + 7.0);
+    let (first, second) = (PITCH, PITCH + FIFTH);
     let held = (HELD_SECONDS * RATE) as i64;
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
     let (first_voice, glide_ms) = (1, 60);
@@ -588,7 +615,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             kind,
             instrument: 0,
             pitch,
-            velocity: VELOCITY * 127.0,
+            velocity: VELOCITY * MIDI_TOP,
             hit: None,
         };
         engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));
@@ -596,7 +623,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
         engine.schedule(note(held + overlap, llamatron_backend::engine::NOTE_OFF, first));
         let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
         let mut start = 0;
-        while start < held + 2 * overlap {
+        while start < held + OVERLAPS_PLAYED * overlap {
             engine.render(start, &mut left, &mut right);
             start += CHUNK as i64;
         }
@@ -630,9 +657,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
         ]);
         let out = played_notes(&instrument(played_sound), &notes);
         let note = out.len() / notes.len();
-        (0..notes.len())
-            .map(|n| out[n * note..(n + 1) * note].iter().map(|sample| (*sample as f64).powi(2)).sum::<f64>())
-            .collect::<Vec<f64>>()
+        (0..notes.len()).map(|n| energy_of(&out[n * note..(n + 1) * note])).collect::<Vec<f64>>()
     };
     let saw_alone = [
         (spec::OSC1_WAVE, text(spec::SAW)),
@@ -648,19 +673,19 @@ fn oscillators_in_tune_mix_rather_than_lock() {
     let saw = energy(&saw_alone);
     let mixed = energy(&saw_and_square);
     let average = |energies: &[f64]| energies.iter().sum::<f64>() / energies.len() as f64;
-    assert!(average(&mixed) > 2.0 * average(&saw), "{} against {}", average(&mixed), average(&saw));
+    assert!(average(&mixed) > MIX_LOUDER * average(&saw), "{} against {}", average(&mixed), average(&saw));
     let spread = mixed.iter().cloned().fold(f64::MIN, f64::max) / mixed.iter().cloned().fold(f64::MAX, f64::min);
-    assert!(spread > 1.5, "each note starts the oscillators afresh: {spread}");
+    assert!(spread > STARTS_APART, "each note starts the oscillators afresh: {spread}");
 }
 
 /// The loudness of each fiftieth of a second of the held part of a note, as the root of its mean square.
 fn window_levels(samples: &[f32]) -> Vec<f64> {
-    let window = (RATE / 50.0) as usize;
+    let window = (RATE / WINDOWS_A_SECOND) as usize;
     let held = (HELD_SECONDS * RATE) as usize;
-    let settled = window * 5;
+    let settled = window * SETTLING_WINDOWS;
     samples[settled..held]
         .chunks(window)
-        .map(|chunk| (chunk.iter().map(|sample| (*sample as f64).powi(2)).sum::<f64>() / chunk.len() as f64).sqrt())
+        .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
         .collect()
 }
 
@@ -700,10 +725,11 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
         most / least
     };
     let steady = swing(0);
-    let beating = swing(10);
+    let drifting_by = 10;
+    let beating = swing(drifting_by);
     // A window not lining up with the wave's cycle leaves a few percent even when nothing beats.
-    assert!(steady < 1.1, "steady without Drift: {steady:.3}");
-    assert!(beating > 1.3, "beating with Drift: {beating:.3}");
+    assert!(steady < STEADY_SWING, "steady without Drift: {steady:.3}");
+    assert!(beating > BEATING_SWING, "beating with Drift: {beating:.3}");
 }
 
 /// Every engine of notes, walked from the engine list, plays the same note the same way every time, so that every
@@ -804,7 +830,7 @@ fn every_source_moves_a_snails_weighting() {
         file_format::SoundPart::ENV1.to_string(),
         format!("cc{control}"),
     ] {
-        let routes = [heard.clone(), route(&source, "lfo1_slow", full)];
+        let routes = [heard.clone(), route(&source, spec::LFO1_SLOW, full)];
         let moved = slow_path_under_a_note(&snail_instrument(0, &routes), control);
         assert_ne!(unmoved, moved, "{source} moves Slow");
     }
@@ -824,7 +850,7 @@ fn a_snail_moves_its_destinations_and_its_settings_move_it() {
         }
     }
     let quickest_seconds = 5;
-    let routed = [route("lfo1_slow_y", cutoff, full)];
+    let routed = [route(spec::LFO1_SLOW_Y, cutoff, full)];
     assert_ne!(
         slow_path(&snail_instrument(center, &routed)),
         slow_path(&snail_instrument(leaning, &routed)),
