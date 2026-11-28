@@ -7,6 +7,7 @@
 //! them how long it plays.
 
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
 use llamatron_model::schema::generated::file_format::{
@@ -617,67 +618,9 @@ impl ClipPage {
             Field::toggle(LOOP, labels::MSG_LOOP_LABEL, clip.loops()),
         ];
         if repeat > 1 {
-            let target = clip
-                .get_written(ClipSlotSetting::MORPH_TO)
-                .and_then(Data::as_str);
-            order_fields.push(
-                Field::custom(
-                    MORPH_TO,
-                    labels::MSG_MORPH_TO_LABEL,
-                    target.unwrap_or(marks::MSG_NONE_SHOWN),
-                )
-                .with_enter(legends::What::CHOOSE)
-                .with_clear(marks::MSG_NONE_SHOWN),
-            );
-            if target.is_some() {
-                let style = clip
-                    .get_written(ClipSlotSetting::MORPH_STYLE)
-                    .and_then(Data::as_str)
-                    .unwrap_or(FIRST_MORPH_STYLE);
-                order_fields.push(
-                    Field::custom(MORPH_STYLE, labels::MSG_MORPH_DIRECTION_LABEL, style)
-                        .with_adjust()
-                        .with_enter(legends::What::NEXT),
-                );
-            }
+            order_fields.extend(morph_fields(clip));
         }
-        let written_action = clip
-            .get_written(ClipSlotSetting::FOLLOW_ACTION)
-            .and_then(Data::as_str);
-        let action = written_action
-            .or_else(|| {
-                setlist
-                    .get_written(SetlistSetting::DEFAULT_FOLLOW_ACTION)
-                    .and_then(Data::as_str)
-            })
-            .unwrap_or(DEFAULT_FOLLOW_ACTION)
-            .to_string();
-        let action_name = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
-        let shown = if written_action.is_none() {
-            named(
-                marks::MSG_FROM_SET_SHOWN,
-                &[(fill::VALUE, action_name.as_str().into())],
-            )
-        } else {
-            action_name
-        };
-        let mut action_field = Field::choice(
-            FOLLOW_ACTION,
-            labels::MSG_FOLLOW_ACTION_LABEL,
-            FOLLOW_ACTION_CHOICES
-                .iter()
-                .map(|choice| choice.to_string())
-                .collect(),
-            &action,
-            Some(shown),
-        );
-        action_field = action_field.with_names(
-            FOLLOW_ACTION_CHOICES
-                .iter()
-                .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
-                .collect(),
-        );
-        order_fields.push(action_field);
+        order_fields.push(follow_action_field(setlist, clip));
         let scale = match clip.get_scale_name() {
             Some(own) => own,
             None => {
@@ -1077,6 +1020,76 @@ fn lined_up(rows: &[(String, String)]) -> Vec<String> {
             .to_string()
         })
         .collect()
+}
+
+/// A repeating clip's morph: the pattern it morphs to, and, where it has one, how.
+fn morph_fields(clip: &ClipSlot) -> Vec<Field> {
+    let mut fields = Vec::new();
+    let target = clip
+        .get_written(ClipSlotSetting::MORPH_TO)
+        .and_then(Data::as_str);
+    fields.push(
+        Field::custom(
+            MORPH_TO,
+            labels::MSG_MORPH_TO_LABEL,
+            target.unwrap_or(marks::MSG_NONE_SHOWN),
+        )
+        .with_enter(legends::What::CHOOSE)
+        .with_clear(marks::MSG_NONE_SHOWN),
+    );
+    if target.is_some() {
+        let style = clip
+            .get_written(ClipSlotSetting::MORPH_STYLE)
+            .and_then(Data::as_str)
+            .unwrap_or(FIRST_MORPH_STYLE);
+        fields.push(
+            Field::custom(MORPH_STYLE, labels::MSG_MORPH_DIRECTION_LABEL, style)
+                .with_adjust()
+                .with_enter(legends::What::NEXT),
+        );
+    }
+    fields
+}
+
+/// The clip's follow action, from the set's default where the clip has none of its own, each choice shown by its name.
+fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
+    let written_action = clip
+        .get_written(ClipSlotSetting::FOLLOW_ACTION)
+        .and_then(Data::as_str);
+    let action = written_action
+        .or_else(|| {
+            setlist
+                .get_written(SetlistSetting::DEFAULT_FOLLOW_ACTION)
+                .and_then(Data::as_str)
+        })
+        .unwrap_or(DEFAULT_FOLLOW_ACTION)
+        .to_string();
+    let action_name = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
+    let shown = if written_action.is_none() {
+        named(
+            marks::MSG_FROM_SET_SHOWN,
+            &[(fill::VALUE, action_name.as_str().into())],
+        )
+    } else {
+        action_name
+    };
+    let mut action_field = Field::choice(
+        FOLLOW_ACTION,
+        labels::MSG_FOLLOW_ACTION_LABEL,
+        FOLLOW_ACTION_CHOICES
+            .iter()
+            .map(|choice| choice.to_string())
+            .collect(),
+        &action,
+        Some(shown),
+    );
+    action_field = action_field.with_names(
+        FOLLOW_ACTION_CHOICES
+            .iter()
+            .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
+            .collect(),
+    );
+    action_field
 }
 
 /// The play direction a step of `[` or `]` gives from the one written, from above first, wrapping round its short cycle.
