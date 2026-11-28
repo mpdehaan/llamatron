@@ -94,4 +94,4 @@ them, the screenshots or the website.
   first, reads every change, and only then runs the push; the push's recap says which change of the work each shot
   came from. A change no work explains is a regression, fixed before the push, and brought to the user as a discussion
   only where Claude cannot tell how to fix it.
-- Rewriting history: `.claude/COMPLIANCE.md`.
+- Rewriting history: `.claude/rules/COMMUNICATION.md`, "Building and committing".

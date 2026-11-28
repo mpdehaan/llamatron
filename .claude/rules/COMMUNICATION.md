@@ -72,6 +72,9 @@
 - Commit directly to main as work lands, after `internal_tools/check_before_commit.sh` passes for code. Claude MUST NOT push
   unless asked in that conversation, and then only with `internal_tools/push_all.sh` (`.claude/rules/DOCS.md`). A reply that leaves
   commits waiting says how many.
+- History is rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first. A
+  request to edit git history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is
+  its reason.
 - Commit only the files Claude changed, by name, never `git add -A`; check `git status` first and mention changes Claude did not
   make.
 - Agreed work is built before the next questions, and answers are acted on without asking for confirmation.

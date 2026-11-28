@@ -1,6 +1,6 @@
 # Compliance
 
-The rules for licenses, credits, names and git history, every one the user's. They come before the other rules where
+The rules for licenses, credits and names, every one the user's. They come before the other rules where
 they meet.
 
 ## License
@@ -38,9 +38,3 @@ they meet.
 - Synth and effect designs name no product or maker. Every engine, effect and modulator draws on synthesis ideas that
   many people developed over decades, so each is described by what it does and how it sounds. A design is never held to a
   past instrument, nor made to copy one's design or sound; new ideas are the aim.
-
-## Git History
-
-- History is rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first.
-- A request to edit git history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is its
-  reason.
