@@ -17,6 +17,7 @@ use llamatron_model::schema::generated::file_format::{
 use llamatron_model::schema::generated::limits::{
     MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
 };
+use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill, words};
@@ -280,7 +281,7 @@ impl ClipPage {
 }
 
 fn words(name: &str) -> String {
-    name.replace('_', " ")
+    name.replace(characters::WORD_JOINER, " ")
 }
 
 impl ClipPage {

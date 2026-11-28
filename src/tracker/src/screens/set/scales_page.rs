@@ -6,6 +6,7 @@
 
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
+use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
@@ -82,7 +83,10 @@ impl Listing for ScalesPage {
                 marks::MSG_SCALE_NOTES_TEXT,
                 &[
                     (fill::ROOT, root.as_str().into()),
-                    (fill::KIND, kind.replace('_', " ").as_str().into()),
+                    (
+                        fill::KIND,
+                        kind.replace(characters::WORD_JOINER, " ").as_str().into(),
+                    ),
                 ],
             );
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.get_shape().len());

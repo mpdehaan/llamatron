@@ -5,6 +5,7 @@
 //! it out, and each length read from its text (the getters of the Python model/objects/).
 
 use llamatron_math::Rational;
+use llamatron_names::characters;
 use llamatron_names::{file_format, words};
 
 use crate::file::data::Data;
@@ -127,7 +128,7 @@ impl NamedScale {
                 .python_str()
                 .trim()
                 .to_uppercase()
-                .replace(' ', "_"),
+                .replace(characters::SPACE, "_"),
         )
     }
 

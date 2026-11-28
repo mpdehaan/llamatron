@@ -17,6 +17,7 @@ use llamatron_model::schema::generated::limits::{
     MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
 };
 use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
@@ -586,7 +587,7 @@ fn direction_choices() -> Vec<String> {
                 .iter()
                 .find(|(each, _)| each == name)
                 .map_or("", |(_, said)| *said);
-            (name.replace('_', " "), said)
+            (name.replace(characters::WORD_JOINER, " "), said)
         })
         .collect();
     let widest = rows

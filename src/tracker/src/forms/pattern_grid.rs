@@ -11,6 +11,12 @@ use llamatron_strings::{labels, marks, named};
 use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style, SPACE};
 use crate::text::Text;
 
+/// A note's bar drawn solid, shaded and hollow: the full and heavy shade blocks, and their hollow forms.
+const FULL_BLOCK: char = '█';
+const LIGHT_SHADE: char = '░';
+const DARK_SHADE: char = '▓';
+const MEDIUM_SHADE: char = '▒';
+
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
@@ -348,7 +354,7 @@ pub fn roll_cell(cell: &RollCell) -> Text {
         CellKind::Note => {
             let bar = solid_note_cell(cell);
             if cell.hollow {
-                bar.translated(&[('█', '░'), ('▓', '▒')])
+                bar.translated(&[(FULL_BLOCK, LIGHT_SHADE), (DARK_SHADE, MEDIUM_SHADE)])
             } else {
                 bar
             }

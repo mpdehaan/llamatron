@@ -60,7 +60,7 @@ fn gradient_color(height: f64) -> Color {
     let place = height.clamp(0.0, 1.0) * (GRADIENT.len() - 1) as f64;
     let lower = (place as usize).min(GRADIENT.len() - PAIR);
     let share = place - lower as f64;
-    let mut color = [0; 3];
+    let mut color = [0; CHANNELS];
     for channel in 0..CHANNELS {
         let (low, high) = (
             GRADIENT[lower][channel] as f64,

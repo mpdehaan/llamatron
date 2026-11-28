@@ -14,6 +14,9 @@ use std::ffi::{c_char, c_double, c_int, c_void, CString};
 use libloading::Library;
 use llamatron_names::fluid_calls;
 
+/// The end of a C string, which a value passed to FluidSynth may not hold.
+const NUL: char = '\0';
+
 /// A pitch bend's high byte stands seven bits up, MIDI's data bytes being seven bits each; and the two channels of
 /// FluidSynth's scratch, left and right.
 const SEVEN_BITS: i32 = 7;
@@ -130,7 +133,7 @@ fn calls_of(library: &Library) -> Result<Calls, FluidProblem> {
 
 fn text(value: &str) -> CString {
     // The names and paths given never hold a zero byte; one that did would be cut there, and the call would fail and say so.
-    CString::new(value.replace('\0', "")).unwrap_or_default()
+    CString::new(value.replace(NUL, "")).unwrap_or_default()
 }
 
 impl Fluid {

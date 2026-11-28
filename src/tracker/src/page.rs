@@ -4,6 +4,7 @@
 //! A page (the Python screens/shared/page.py): a full screen drawn as lines of styled text, the header, the page's body, the
 //! status line, a rule and the legend; and what every page answers, its keys, what a key does, and its crumbs and theme.
 
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
@@ -364,7 +365,7 @@ fn header_line(
     mark: &str,
     center: Option<&str>,
 ) -> Text {
-    let mut characters = vec![' '; width];
+    let mut characters = vec![characters::SPACE; width];
     let put = |characters: &mut Vec<char>, start: usize, text: &str| {
         for (offset, character) in text.chars().enumerate() {
             if start + offset < characters.len() {

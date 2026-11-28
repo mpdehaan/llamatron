@@ -9,6 +9,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::generated::file_format::MatrixSetting;
 use llamatron_model::schema::generated::limits::LFO_COUNT;
+use llamatron_names::characters;
 use llamatron_names::{file_format, spec, words};
 use llamatron_strings::marks;
 
@@ -715,7 +716,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
                 .get(end)
                 .and_then(Data::as_str)
                 .and_then(|name| name.strip_prefix(LFO_SOURCE_PREFIX))
-                .and_then(|rest| rest.split('_').next())
+                .and_then(|rest| rest.split(characters::WORD_JOINER).next())
                 .and_then(|number| number.parse::<usize>().ok());
             if let Some(number) = number {
                 read.push(number);

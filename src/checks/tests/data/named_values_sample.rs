@@ -36,5 +36,9 @@ fn sample(amount: f64, values: &[f64]) {
     assert!(moved, "the A gauge moves Slow"); // 48 kHz
     let knobs = vec![0.0; 128]; // flagged
     let found = matches!(value, Some(3)); // flagged
-    let octal = matches!(digit, '0'..='7');
+    let octal = matches!(digit, '0'..='7'); // flagged
+    let words = name.split('_'); // flagged
+    let joiner = '_';
+    let sum = [0; 3]; // flagged
+    let blank = [0; CHANNELS];
 }

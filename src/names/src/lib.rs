@@ -6,6 +6,7 @@
 //! wrong is a name the compiler does not know.
 
 #[rustfmt::skip]
+pub mod characters;
 pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;

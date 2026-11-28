@@ -18,7 +18,7 @@ pub struct Conversion {
 
 /// A version's three numbers, or None for text that is not one.
 pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
-    let parts: Vec<&str> = text.split('.').collect();
+    let parts: Vec<&str> = text.split(characters::VERSION_SEPARATOR).collect();
     let [first, second, build] = parts.as_slice() else {
         return None;
     };
@@ -36,6 +36,8 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// The version a file was saved by, if it says.
+use llamatron_names::characters;
+
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
     data.get(VERSION)
         .and_then(Data::as_str)

@@ -10,6 +10,7 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -109,7 +110,7 @@ pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
 
 /// A name the tracker makes up from a label: lowercase, an underscore where a space would be.
 fn suggested_word(label: &str) -> String {
-    label.trim().to_lowercase().replace(' ', "_")
+    label.trim().to_lowercase().replace(characters::SPACE, "_")
 }
 
 /// What takes a generator chosen or made, by its kind and name.

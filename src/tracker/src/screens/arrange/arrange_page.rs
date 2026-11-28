@@ -15,6 +15,7 @@ use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::generated::file_format::{
     ClipSlotSetting, SceneSetting, TrackSetting,
 };
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
@@ -1444,7 +1445,7 @@ impl ArrangePage {
         let scene = &app.document.song().scenes()[index];
         let mut name = scene_name(scene, index);
         if scene.get_repeat() > DEFAULT_REPEAT {
-            name.push(' ');
+            name.push(characters::SPACE);
             name.push_str(&named(
                 marks::MSG_REPEAT_MARK,
                 &[(fill::REPEAT, scene.get_repeat().into())],
@@ -1454,7 +1455,7 @@ impl ArrangePage {
             scene.get_written(SceneSetting::LAUNCH_TOGETHER),
             Some(Data::Bool(false))
         ) {
-            name.push(' ');
+            name.push(characters::SPACE);
             name.push_str(marks::MSG_LAUNCH_APART_MARK);
         }
         let length = clock(lengths.scene_seconds(index));

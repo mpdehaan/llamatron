@@ -813,7 +813,7 @@ impl<'a> SongRealizer<'a> {
         if let Some(found) = self.timelines.borrow().get(&scene.number) {
             return Ok(Rc::clone(found));
         }
-        let mut values: Values = [0; 8];
+        let mut values: Values = [0; DRAW_COUNT];
         let mut draws = self
             .uses_draws
             .then(|| DrawPlay::new(Rc::clone(&self.draws)));

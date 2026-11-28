@@ -4,6 +4,7 @@
 //! How the things a set holds are named (the Python model/objects/naming.py): a copy's name, a name nothing has yet, and the
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
+use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::file_format;
 use llamatron_names::fill;
@@ -15,7 +16,9 @@ const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;
 
 fn is_separator(character: char) -> bool {
-    character.is_whitespace() || character == '_' || character == '-'
+    character.is_whitespace()
+        || character == characters::WORD_JOINER
+        || character == characters::NAME_DASH
 }
 
 /// A name's words, what joins its number to them and the number it ends in, like ("verse", "-", 1), or None where it

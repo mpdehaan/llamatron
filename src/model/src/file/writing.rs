@@ -6,6 +6,7 @@
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
+use llamatron_names::characters;
 use llamatron_names::words;
 
 use crate::file::data::{json_text, load, yaml_float, Data};
@@ -92,7 +93,7 @@ fn reads_back_as_itself(text: &str) -> bool {
     let Some(first) = characters.next() else {
         return false;
     };
-    let plain_first = first.is_ascii_alphanumeric() || first == '_';
+    let plain_first = first.is_ascii_alphanumeric() || first == characters::WORD_JOINER;
     let plain_rest = characters
         .all(|character| character.is_ascii_alphanumeric() || "_#./ -".contains(character));
     plain_first
@@ -143,19 +144,22 @@ fn notes(written: &str) -> Vec<String> {
         return vec![setting(key, &text(&Data::text(written)))];
     }
     // A block whose first line starts with a space says how far it is indented, which YAML can't work out from that line.
-    let indent = if written.trim_start_matches('\n').starts_with(' ') {
+    let indent = if written
+        .trim_start_matches(characters::NEWLINE)
+        .starts_with(characters::SPACE)
+    {
         "2"
     } else {
         ""
     };
     let mut chomp = "-";
     let mut body = written;
-    if let Some(trimmed) = written.strip_suffix('\n') {
+    if let Some(trimmed) = written.strip_suffix(characters::NEWLINE) {
         chomp = if written.ends_with("\n\n") { "+" } else { "" };
         body = trimmed;
     }
     let mut lines = vec![format!("{key}: |{indent}{chomp}")];
-    lines.extend(body.split('\n').map(|line| {
+    lines.extend(body.split(characters::NEWLINE).map(|line| {
         if line.is_empty() {
             String::new()
         } else {
@@ -394,7 +398,7 @@ fn joined(sections: &[Vec<String>]) -> String {
     };
     let mut written = first.join("\n");
     for section in rest {
-        written.push_str(if written.ends_with('\n') {
+        written.push_str(if written.ends_with(characters::NEWLINE) {
             "\n"
         } else {
             "\n\n"
