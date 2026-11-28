@@ -7,6 +7,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::song::Song;
 use llamatron_model::schema::generated::defaults;
 use llamatron_model::schema::generated::file_format::{
     Section, SongSetting, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
@@ -100,20 +101,6 @@ impl Form for SongPage {
 
     fn form(&self, app: &App) -> Vec<Node> {
         let song = app.document.song();
-        let tempo = number_text(&song.get_tempo());
-        let tempo_number = tempo.split('.').next().and_then(|whole| whole.parse().ok());
-        let tempo_field = Field::number(
-            TEMPO,
-            labels::MSG_TEMPO_LABEL,
-            tempo_number,
-            Some(MIN_TEMPO),
-            Some(MAX_TEMPO),
-            0,
-            Some(named(
-                marks::MSG_TEMPO_SHOWN,
-                &[(fill::TEMPO, tempo.as_str().into())],
-            )),
-        );
         let entry_size = song_text(song, SongSetting::ENTRY_SIZE)
             .unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
         let scale = song
@@ -123,56 +110,12 @@ impl Form for SongPage {
             .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string());
         let genre = song_text(song, SongSetting::GENRE);
         let subgenre = song_text(song, SongSetting::SUBGENRE);
-        let subgenres: &[&str] = genre
-            .as_deref()
-            .and_then(|genre| SUBGENRES.iter().find(|(found, _)| *found == genre))
-            .map_or(&[], |(_, found)| found);
-        let variants: &[&str] = VARIANTS
-            .iter()
-            .find(|(found, _)| Some(*found) == genre.as_deref())
-            .and_then(|(_, by_subgenre)| {
-                by_subgenre
-                    .iter()
-                    .find(|(found, _)| Some(*found) == subgenre.as_deref())
-            })
-            .map_or(&[], |(_, found)| found);
-        let response = song_text(song, SongSetting::LIVE_RESPONSIVENESS)
-            .unwrap_or_else(|| defaults::DEFAULT_LIVE_RESPONSIVENESS.to_string());
-        let response_names = LIVE_RESPONSIVENESSES
-            .iter()
-            .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
-            .collect();
-        let response_field = Field::choice(
-            LIVE_RESPONSE,
-            labels::MSG_LIVE_RESPONSIVENESS_LABEL,
-            LIVE_RESPONSIVENESSES
-                .iter()
-                .map(|each| each.to_string())
-                .collect(),
-            &response,
-            Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
-        )
-        .with_names(response_names);
+        let (subgenres, variants) = style_choices(genre.as_deref(), subgenre.as_deref());
         let preview = song_text(song, SongSetting::PREVIEW_INSTRUMENT)
             .unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
-        let visualizer = song_text(song, SongSetting::VISUALIZER);
-        let first = labels::MSG_SETS_VISUALIZER_CHOICE;
-        let mut choices = vec![first.to_string()];
-        choices.extend(VISUALIZER_NAMES.iter().map(|name| name.to_string()));
-        let mut names = vec![first.to_string()];
-        names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
-        let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
-        let visualizer_field = Field::choice(
-            VISUALIZER,
-            labels::MSG_VISUALIZER_LABEL,
-            choices,
-            visualizer.as_deref().unwrap_or(first),
-            Some(shown),
-        )
-        .with_names(names);
         let fields = vec![
             Field::name(NAME, app.document.get_current_song_name()),
-            tempo_field,
+            tempo_field(song),
             Field::custom(
                 TIME_SIGNATURE,
                 labels::MSG_TIME_SIGNATURE_LABEL,
@@ -204,12 +147,12 @@ impl Form for SongPage {
                 variants,
                 song_text(song, SongSetting::VARIANT),
             ),
-            response_field,
+            response_field(song),
             Field::custom(PREVIEW, labels::MSG_PREVIEW_INSTRUMENT_LABEL, &preview)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET),
-            visualizer_field,
+            visualizer_field(song),
             Field::button(
                 EXPORT,
                 labels::PageName::EXPORT,
@@ -246,6 +189,84 @@ impl Form for SongPage {
             write_song(app, setting, value);
         }
     }
+}
+
+/// The song's Tempo, in beats a minute.
+fn tempo_field(song: &Song) -> Field {
+    let tempo = number_text(&song.get_tempo());
+    let tempo_number = tempo.split('.').next().and_then(|whole| whole.parse().ok());
+    Field::number(
+        TEMPO,
+        labels::MSG_TEMPO_LABEL,
+        tempo_number,
+        Some(MIN_TEMPO),
+        Some(MAX_TEMPO),
+        0,
+        Some(named(
+            marks::MSG_TEMPO_SHOWN,
+            &[(fill::TEMPO, tempo.as_str().into())],
+        )),
+    )
+}
+
+/// The subgenres a genre offers and the variants a subgenre offers, none for a style not chosen.
+fn style_choices(
+    genre: Option<&str>,
+    subgenre: Option<&str>,
+) -> (&'static [&'static str], &'static [&'static str]) {
+    let subgenres: &[&str] = genre
+        .and_then(|genre| SUBGENRES.iter().find(|(found, _)| *found == genre))
+        .map_or(&[], |(_, found)| found);
+    let variants: &[&str] = VARIANTS
+        .iter()
+        .find(|(found, _)| Some(*found) == genre)
+        .and_then(|(_, by_subgenre)| {
+            by_subgenre
+                .iter()
+                .find(|(found, _)| Some(*found) == subgenre)
+        })
+        .map_or(&[], |(_, found)| found);
+    (subgenres, variants)
+}
+
+/// How soon an edit is heard while the song plays, each choice shown by its name.
+fn response_field(song: &Song) -> Field {
+    let response = song_text(song, SongSetting::LIVE_RESPONSIVENESS)
+        .unwrap_or_else(|| defaults::DEFAULT_LIVE_RESPONSIVENESS.to_string());
+    let response_names = LIVE_RESPONSIVENESSES
+        .iter()
+        .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
+        .collect();
+    Field::choice(
+        LIVE_RESPONSE,
+        labels::MSG_LIVE_RESPONSIVENESS_LABEL,
+        LIVE_RESPONSIVENESSES
+            .iter()
+            .map(|each| each.to_string())
+            .collect(),
+        &response,
+        Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
+    )
+    .with_names(response_names)
+}
+
+/// The song's visualizer, the set's first, each mode shown by its name.
+fn visualizer_field(song: &Song) -> Field {
+    let visualizer = song_text(song, SongSetting::VISUALIZER);
+    let first = labels::MSG_SETS_VISUALIZER_CHOICE;
+    let mut choices = vec![first.to_string()];
+    choices.extend(VISUALIZER_NAMES.iter().map(|name| name.to_string()));
+    let mut names = vec![first.to_string()];
+    names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
+    let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
+    Field::choice(
+        VISUALIZER,
+        labels::MSG_VISUALIZER_LABEL,
+        choices,
+        visualizer.as_deref().unwrap_or(first),
+        Some(shown),
+    )
+    .with_names(names)
 }
 
 /// A setting of the song and the value to write, None taking it out of the file.

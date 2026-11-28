@@ -52,6 +52,91 @@ const TRACK_INSTRUMENT_DEFAULT: usize = 16;
 
 pub struct FilePage;
 
+/// The set's setting and the value an edit writes on the page, None taking it out of the file, or None where the edit
+/// writes nothing so.
+fn written(app: &App, id: usize, edit: &Edit) -> Option<(&'static str, Option<Data>)> {
+    let setlist = app.document.get_setlist();
+    let whole = |name: &str, default: i64| {
+        setlist
+            .get_written(name)
+            .and_then(Data::as_whole)
+            .map_or(default, |whole| whole as i64)
+    };
+    let octave = |current: i64, offset: i64| (current + offset).clamp(MIN_OCTAVE, MAX_OCTAVE);
+    match (id, edit) {
+        (TITLE | AUTHOR | DESCRIPTION, Edit::Text(text)) => {
+            let setting = match id {
+                TITLE => SetlistSetting::TITLE,
+                AUTHOR => SetlistSetting::AUTHOR,
+                _ => SetlistSetting::DESCRIPTION,
+            };
+            let text = text.trim();
+            Some((setting, (!text.is_empty()).then(|| Data::text(text))))
+        }
+        (FOLLOW, Edit::Choice(chosen)) => Some((
+            SetlistSetting::DEFAULT_FOLLOW_ACTION,
+            Some(Data::text(chosen)),
+        )),
+        (PROTECTED, Edit::Toggle(on)) => Some((SetlistSetting::PROTECTED, Some(Data::Bool(*on)))),
+        (DRUM_OCTAVE, Edit::Adjust(offset)) => {
+            let current = whole(
+                SetlistSetting::DEFAULT_DRUM_OCTAVE,
+                defaults::DEFAULT_DRUM_OCTAVE,
+            );
+            Some((
+                SetlistSetting::DEFAULT_DRUM_OCTAVE,
+                Some(Data::Whole(octave(current, *offset) as i128)),
+            ))
+        }
+        (OCTAVE, Edit::Adjust(offset)) => {
+            let current = whole(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE);
+            Some((
+                SetlistSetting::DEFAULT_OCTAVE,
+                Some(Data::Whole(octave(current, *offset) as i128)),
+            ))
+        }
+        (OCTAVE_LABELS, Edit::Choice(chosen)) => {
+            Some((SetlistSetting::OCTAVE_LABELS, Some(Data::text(chosen))))
+        }
+        (STEP_SIZE, Edit::Choice(chosen)) => {
+            Some((SetlistSetting::STEP_SIZE, Some(Data::text(chosen))))
+        }
+        (VISUALIZER, Edit::Choice(chosen)) => {
+            let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
+            Some((
+                SetlistSetting::VISUALIZER,
+                llamatron_model::objects::song::sensible_visualizer(value),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// Ask which modes the visualizer key leaves out, in a list where each can be on or off.
+fn ask_hidden_visualizers(app: &mut App) {
+    let names: Vec<String> = VISUALIZER_NAMES
+        .iter()
+        .map(|name| mode_name(name))
+        .collect();
+    let picked = hidden_visualizers(app.document.get_setlist());
+    let then: crate::screens::dialogs::PickedThen =
+        Box::new(|app: &mut App, picked: Vec<String>| {
+            let value = (!picked.is_empty())
+                .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
+            app.document.change_set(|setlist| {
+                setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
+            });
+        });
+    let dialog = crate::screens::dialogs::PickManyDialog::new(
+        labels::MSG_HIDE_VISUALIZERS_LABEL,
+        strings(VISUALIZER_NAMES),
+        names,
+        picked,
+        then,
+    );
+    app.show_page(Box::new(dialog));
+}
+
 fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| value.to_string()).collect()
 }
@@ -423,64 +508,7 @@ impl Form for FilePage {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let setlist = app.document.get_setlist();
-        let whole = |name: &str, default: i64| {
-            setlist
-                .get_written(name)
-                .and_then(Data::as_whole)
-                .map_or(default, |whole| whole as i64)
-        };
-        let octave = |current: i64, offset: i64| (current + offset).clamp(MIN_OCTAVE, MAX_OCTAVE);
-        let written: Option<(&str, Option<Data>)> = match (id, &edit) {
-            (TITLE | AUTHOR | DESCRIPTION, Edit::Text(text)) => {
-                let setting = match id {
-                    TITLE => SetlistSetting::TITLE,
-                    AUTHOR => SetlistSetting::AUTHOR,
-                    _ => SetlistSetting::DESCRIPTION,
-                };
-                let text = text.trim();
-                Some((setting, (!text.is_empty()).then(|| Data::text(text))))
-            }
-            (FOLLOW, Edit::Choice(chosen)) => Some((
-                SetlistSetting::DEFAULT_FOLLOW_ACTION,
-                Some(Data::text(chosen)),
-            )),
-            (PROTECTED, Edit::Toggle(on)) => {
-                Some((SetlistSetting::PROTECTED, Some(Data::Bool(*on))))
-            }
-            (DRUM_OCTAVE, Edit::Adjust(offset)) => {
-                let current = whole(
-                    SetlistSetting::DEFAULT_DRUM_OCTAVE,
-                    defaults::DEFAULT_DRUM_OCTAVE,
-                );
-                Some((
-                    SetlistSetting::DEFAULT_DRUM_OCTAVE,
-                    Some(Data::Whole(octave(current, *offset) as i128)),
-                ))
-            }
-            (OCTAVE, Edit::Adjust(offset)) => {
-                let current = whole(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE);
-                Some((
-                    SetlistSetting::DEFAULT_OCTAVE,
-                    Some(Data::Whole(octave(current, *offset) as i128)),
-                ))
-            }
-            (OCTAVE_LABELS, Edit::Choice(chosen)) => {
-                Some((SetlistSetting::OCTAVE_LABELS, Some(Data::text(chosen))))
-            }
-            (STEP_SIZE, Edit::Choice(chosen)) => {
-                Some((SetlistSetting::STEP_SIZE, Some(Data::text(chosen))))
-            }
-            (VISUALIZER, Edit::Choice(chosen)) => {
-                let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
-                Some((
-                    SetlistSetting::VISUALIZER,
-                    llamatron_model::objects::song::sensible_visualizer(value),
-                ))
-            }
-            _ => None,
-        };
-        if let Some((setting, value)) = written {
+        if let Some((setting, value)) = written(app, id, &edit) {
             app.document
                 .change_set(|setlist| setlist.set_written(setting, value));
             return;
@@ -490,28 +518,7 @@ impl Form for FilePage {
             return;
         }
         if id == HIDDEN && edit == Edit::Enter {
-            // The modes left out of the visualizer key, picked in a list where each can be on or off.
-            let names: Vec<String> = VISUALIZER_NAMES
-                .iter()
-                .map(|name| mode_name(name))
-                .collect();
-            let picked = hidden_visualizers(app.document.get_setlist());
-            let then: crate::screens::dialogs::PickedThen =
-                Box::new(|app: &mut App, picked: Vec<String>| {
-                    let value = (!picked.is_empty())
-                        .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
-                    app.document.change_set(|setlist| {
-                        setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
-                    });
-                });
-            let dialog = crate::screens::dialogs::PickManyDialog::new(
-                labels::MSG_HIDE_VISUALIZERS_LABEL,
-                strings(VISUALIZER_NAMES),
-                names,
-                picked,
-                then,
-            );
-            app.show_page(Box::new(dialog));
+            ask_hidden_visualizers(app);
             return;
         }
         if let (TRACK_INSTRUMENT_DEFAULT, Edit::Choice(chosen)) = (id, &edit) {
