@@ -7,7 +7,7 @@ Demos](../DEMOS.md) lists every demo.
 - [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
 - [Density](#edm_density): `edm_density.yml`
-- [Baroque Hoedown](#mainstreet_hoedown): `mainstreet_hoedown.yml`
+- [Synthesizer Hoedown](#mainstreet_hoedown): `mainstreet_hoedown.yml`
 - [Synthesizer Novelty Tune](#microwave_snacks): `microwave_snacks.yml`
 - [Minimal Techno](#minimal_techno): `minimal_techno.yml`
 - [Directions](#mtn_king_direction): `10_mtn_king_direction.yml`
@@ -71,7 +71,7 @@ the arp and the lead trade places across the second drop.
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
 
 <a id="mainstreet_hoedown"></a>
-## Baroque Hoedown: `mainstreet_hoedown.yml`
+## Synthesizer Hoedown: `mainstreet_hoedown.yml`
 
 An original Baroque hoedown for a synthesizer. A hoedown first, cheerful and
 bouncing, played on old synthesizers: a boom-chick bass and harpsichord, a
