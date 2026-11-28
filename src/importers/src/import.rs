@@ -194,7 +194,7 @@ impl MidiImport {
                 part,
                 choices.chords,
                 choices.controls,
-                Some(in_key.clone()),
+                Some(&in_key),
             ));
         }
         let end = parts

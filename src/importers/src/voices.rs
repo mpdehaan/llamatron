@@ -103,7 +103,7 @@ pub fn voices_of(
     part: &MidiPart,
     chords: bool,
     controls: bool,
-    in_key: Option<Vec<i64>>,
+    in_key: Option<&[i64]>,
 ) -> Vec<Voice> {
     let mut voices = if part.is_drums() {
         drum_voices(part)
@@ -111,7 +111,7 @@ pub fn voices_of(
         let mut voices = Vec::new();
         for (name, notes, from_top) in hands(part) {
             let units = if chords {
-                chord_units(&notes, in_key.clone())
+                chord_units(&notes, in_key.map(<[i64]>::to_vec))
             } else {
                 notes.iter().map(Played::single).collect()
             };
@@ -120,7 +120,7 @@ pub fn voices_of(
             voices.extend(named_voices(
                 &name,
                 false,
-                lines_of(units, from_top, !monophonic),
+                lines_of(&units, from_top, !monophonic),
             ));
         }
         let sound = part.program.map(|program| program + 1).unwrap_or(1);
@@ -260,7 +260,7 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
             .filter(|note| note.pitch == pitch)
             .map(Played::single)
             .collect();
-        voices.extend(named_voices(&name, true, lines_of(units, true, false)));
+        voices.extend(named_voices(&name, true, lines_of(&units, true, false)));
     }
     voices
 }
@@ -363,7 +363,7 @@ fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
 
 /// The units in voices: each at its start into the first voice free then, ranked from the top or the bottom, more voices
 /// made as they are needed; where may_ring, a voice is free too while what it plays rings on under the unit, which is marked.
-fn lines_of(units: Vec<Played>, from_top: bool, may_ring: bool) -> Vec<Vec<Played>> {
+fn lines_of(units: &[Played], from_top: bool, may_ring: bool) -> Vec<Vec<Played>> {
     let mut starts: Vec<Rational> = Vec::new();
     let mut by_start: HashMap<Rational, Vec<usize>> = HashMap::new();
     for (place, unit) in units.iter().enumerate() {

@@ -39,7 +39,7 @@ impl GroupedChoiceDialog {
     /// Take the groups in the order shown, each a heading and its choices, the headings open, and what takes the answer.
     pub fn new(
         title: &str,
-        groups: Vec<(String, Vec<String>)>,
+        groups: &[(String, Vec<String>)],
         opened: std::collections::HashSet<String>,
         then: Then,
     ) -> GroupedChoiceDialog {

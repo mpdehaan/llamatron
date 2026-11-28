@@ -165,14 +165,14 @@ impl Arp {
                     *length,
                 )),
                 Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
-                    lowest_to_highest(notes),
+                    &lowest_to_highest(notes),
                     length.unwrap_or(Rational::ZERO),
                     random,
                     scale,
                 )?),
                 Sound::Note(note) if self.plays_single_notes() => {
                     result.extend(self.arpeggiate_chord(
-                        vec![*note],
+                        std::slice::from_ref(note),
                         note.length.unwrap_or(Rational::ZERO),
                         random,
                         scale,
@@ -186,12 +186,12 @@ impl Arp {
 
     fn arpeggiate_chord(
         &self,
-        chord: Vec<NoteSound>,
+        chord: &[NoteSound],
         length: Rational,
         random: &mut PythonRandom,
         scale: Option<&Scale>,
     ) -> Rendered<Vec<Sound>> {
-        let notes = self.climb(&chord)?;
+        let notes = self.climb(chord)?;
         let pattern = self.pattern(&notes);
         let mut result = Vec::new();
         let mut remaining = length;

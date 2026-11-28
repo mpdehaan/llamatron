@@ -276,7 +276,7 @@ fn render_built_in(
                 kept.push(answer.clone());
             }
         });
-    llamatron_backend::daemon::render(SAMPLE_RATE as f64, output, &mut inbox);
+    llamatron_backend::daemon::render(SAMPLE_RATE as f64, &output, &mut inbox);
     let answers = answers.lock().map(|held| held.clone()).unwrap_or_default();
     let rendered = answers.iter().any(|answer| {
         answer
