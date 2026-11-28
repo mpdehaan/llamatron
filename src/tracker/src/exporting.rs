@@ -77,20 +77,23 @@ fn choose_export(app: &mut App) {
 fn export_chosen(app: &mut App, kind: &'static str) {
     if kind != WAV {
         export_as(app, kind);
-    } else if !crate::wav::fluidsynth_installed() {
-        let lines = vec![errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()];
-        app.show_page(Box::new(MessageDialog::new(
-            errors::ERR_CANT_EXPORT_TITLE,
-            lines,
-        )));
-    } else {
-        let lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
-        let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false)
-            .then(Box::new(move |app: &mut App, _: &Answer| {
-                export_as(app, kind);
-            }));
-        app.show_page(Box::new(question));
+        return;
     }
+    // Tracks through FluidSynth with no FluidSynth to play them are silent in the export, which the question says.
+    let mut lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
+    let silent = crate::wav::fluidsynth_tracks(&app.document);
+    if !silent.is_empty() && !crate::wav::fluidsynth_installed() {
+        lines.push(named(
+            messages::MSG_WAV_WITHOUT_FLUIDSYNTH,
+            &[(fill::TRACKS, silent.join(", ").as_str().into())],
+        ));
+    }
+    let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false).then(
+        Box::new(move |app: &mut App, _: &Answer| {
+            export_as(app, kind);
+        }),
+    );
+    app.show_page(Box::new(question));
 }
 
 /// Write a kind of export, asking first the first time this session a Live set would be written over, since work done in
