@@ -1,8 +1,8 @@
 version: 1.0.591
-title: Not star trek
+title: Space TV
 description: "a majestic symphonic space-opera theme"
 notes: |
-  Not star trek: a majestic symphonic space-opera theme. Rebuild version 3.
+  Space TV: a majestic symphonic space-opera theme. Rebuild version 3.
 
   A trumpet fanfare in dotted rhythms and leaps over brass chords, timpani and a marching snare,
   turning through the borrowed chords bVI and bVII back to I; a lyrical second theme on the strings; a
@@ -23,7 +23,7 @@ notes: |
   beats are lighter; a note pushed ahead of the beat and held over it is accented. The kick, snare and
   crashes are as the drummer plays them.
 
-  Run it with: llamatron examples/by_genre/soundtrack/not_star_trek.yml
+  Run it with: llamatron examples/by_genre/soundtrack/space_tv.yml
 
   Scene 1, opening, 4 bars.
   Scene 2, fanfare, 16 bars.
@@ -150,7 +150,7 @@ instruments:
   - { name: drum kit, device: "*FluidSynth" }
 
 songs:
-  - name: not_star_trek
+  - name: space_tv
     tempo: 106
     scale: D Major
     genre: Soundtrack
