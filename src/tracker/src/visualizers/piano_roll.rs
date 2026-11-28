@@ -190,7 +190,7 @@ impl PianoRoll {
     fn follow(&mut self, elapsed: f64, pitch_rows: usize) {
         let (Some(lowest), Some(highest)) = (self.lowest, self.highest) else { return };
         let wanted = if ((highest - lowest) as usize) < pitch_rows {
-            (lowest + highest) as f64 / 2.0
+            (lowest + highest) as f64 / HALVES
         } else {
             let sounding: Vec<i64> = self
                 .notes

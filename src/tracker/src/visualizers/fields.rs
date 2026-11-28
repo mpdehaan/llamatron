@@ -10,6 +10,7 @@
 //! shifts keep the water exact and fast.
 
 use super::picture::{Color, Picture, CHANNELS};
+use super::squared;
 
 /// A disc's weight at its middle, and the shift that divides by it.
 const FULL_WEIGHT: f64 = 256.0;
@@ -73,12 +74,12 @@ pub fn ripple_step(current: &Field, previous: &Field, damping_shift: i32) -> Fie
 /// The weights of a soft disc of a radius in cells, falling from FULL_WEIGHT at its middle to nothing at its rim, as rows
 /// of a square two radii and one across.
 fn disc_kernel(radius: usize) -> Vec<Vec<i32>> {
-    let span = 2 * radius + 1;
+    let span = radius + radius + 1;
     (0..span)
         .map(|down| {
             (0..span)
                 .map(|across| {
-                    let distance = ((down as f64 - radius as f64).powi(2) + (across as f64 - radius as f64).powi(2)).sqrt();
+                    let distance = (squared(down as f64 - radius as f64) + squared(across as f64 - radius as f64)).sqrt();
                     let falling = (1.0 - distance / (radius as f64 + 1.0)).clamp(0.0, 1.0);
                     (falling * falling * FULL_WEIGHT) as i32
                 })
@@ -117,7 +118,7 @@ pub fn add_disc(field: &mut Field, row: i64, column: i64, radius: usize, amount:
 /// Add a soft disc of a color into a picture used as a field of color, its middle adding the color's amounts.
 pub fn add_color_disc(picture: &mut Picture, row: i64, column: i64, radius: usize, amount: Color) {
     for (place, weight) in disc_places(picture.rows, picture.columns, row, column, radius) {
-        for channel in 0..3 {
+        for channel in 0..CHANNELS {
             picture.cells[place][channel] += (weight * amount[channel]) >> WEIGHT_SHIFT;
         }
     }
@@ -165,13 +166,14 @@ mod tests {
         let (middle, radius, depth, damping) = (10, 2, 2000, 5);
         add_disc(&mut water, middle, middle, radius, depth);
         let mut largest_late = 0;
-        for step in 0..400 {
+        let (steps, late, settled_share) = (400, 300, 10);
+        for step in 0..steps {
             let next = ripple_step(&water, &before, damping);
             before = std::mem::replace(&mut water, next);
-            if step > 300 {
+            if step > late {
                 largest_late = largest_late.max(water.cells.iter().map(|value| value.abs()).max().unwrap_or(0));
             }
         }
-        assert!(largest_late < depth / 10, "{largest_late}");
+        assert!(largest_late < depth / settled_share, "{largest_late}");
     }
 }

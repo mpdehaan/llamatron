@@ -26,6 +26,14 @@ use llamatron_names::file_format;
 #[cfg(test)]
 use llamatron_names::spec;
 
+/// A value squared, as the modes' distances are reckoned.
+pub fn squared(value: f64) -> f64 {
+    value * value
+}
+
+/// Halves, by which the modes find the middle of a span.
+pub const HALVES: f64 = 2.0;
+
 /// A song plays at 120 quarter notes a minute when nothing says otherwise, which is what motion is scaled against.
 pub const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
 /// The longest a frame is taken to have lasted, in seconds, however late it comes, so that nothing jumps after a pause.

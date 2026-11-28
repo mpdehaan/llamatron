@@ -13,12 +13,20 @@
 use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
 use super::picture::CHANNELS;
 use super::picture::{Color, Painter, Picture};
+use super::{squared, HALVES};
 use super::{Hearing, FULL_VELOCITY};
 use llamatron_names::words;
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
+/// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each
+/// channel does across them.
+const GREEN_SEXTANT: f64 = 2.0;
+const BLUE_SEXTANT: f64 = 4.0;
+const GREEN_RISING_BLUE: i64 = 2;
+const BLUE_FALLING_GREEN: i64 = 3;
+const BLUE_RISING_RED: i64 = 4;
 
 pub const OPTION: &str = words::PLASMA;
 
@@ -78,9 +86,9 @@ fn hue_of(color: Color) -> f64 {
     let sextant = if most == red {
         ((green - blue) / range).rem_euclid(SEXTANTS)
     } else if most == green {
-        (blue - red) / range + 2.0
+        (blue - red) / range + GREEN_SEXTANT
     } else {
-        (red - green) / range + 4.0
+        (red - green) / range + BLUE_SEXTANT
     };
     sextant / SEXTANTS
 }
@@ -94,9 +102,9 @@ fn color_of_hue(hue: f64) -> [f64; CHANNELS] {
     let [red, green, blue] = match sextant {
         0 => [1.0, rising, 0.0],
         1 => [falling, 1.0, 0.0],
-        2 => [0.0, 1.0, rising],
-        3 => [0.0, falling, 1.0],
-        4 => [rising, 0.0, 1.0],
+        GREEN_RISING_BLUE => [0.0, 1.0, rising],
+        BLUE_FALLING_GREEN => [0.0, falling, 1.0],
+        BLUE_RISING_RED => [rising, 0.0, 1.0],
         _ => [1.0, 0.0, falling],
     };
     [red * WHOLE, green * WHOLE, blue * WHOLE]
@@ -131,7 +139,7 @@ pub struct Plasma {
     nudge: f64,
     energy: Energy,
     colors: BTreeMap<usize, Color>,
-    palette: Vec<[f64; 3]>,
+    palette: Vec<[f64; CHANNELS]>,
     limiter: Limiter,
 }
 
@@ -188,12 +196,12 @@ impl Painter for Plasma {
     fn resized(&mut self, columns: usize, rows: usize) {
         self.rows = rows * SUPERSAMPLE;
         self.columns = columns * SUPERSAMPLE;
-        let corner = (HALF * HALF * 2.0).sqrt();
+        let corner = (HALF * HALF + HALF * HALF).sqrt();
         self.edges = (0..self.rows * self.columns)
             .map(|place| {
                 let down = (place / self.columns.max(1)) as f64 / self.rows.max(1) as f64;
                 let across = (place % self.columns.max(1)) as f64 / self.columns.max(1) as f64;
-                let reach = ((down - HALF).powi(2) + (across - HALF).powi(2)).sqrt() / corner;
+                let reach = (squared(down - HALF) + squared(across - HALF)).sqrt() / corner;
                 1.0 + EDGE_BOOST * reach
             })
             .collect();
@@ -214,12 +222,12 @@ impl Painter for Plasma {
             let down = row as f64 / self.rows.max(1) as f64;
             for column in 0..self.columns {
                 let across = column as f64 / self.columns.max(1) as f64;
-                let ring = ((down - middle_down).powi(2) + ((across - middle_across) * RING_STRETCH_ACROSS).powi(2)).sqrt();
+                let ring = (squared(down - middle_down) + squared((across - middle_across) * RING_STRETCH_ACROSS)).sqrt();
                 let value = (TAU * ACROSS_WAVES * stretch * across + time * ACROSS_SPEED).sin()
                     + (TAU * DOWN_WAVES * stretch * down + time * DOWN_SPEED).sin()
                     + (TAU * DIAGONAL_WAVES * (across + down) + time * DIAGONAL_SPEED).sin()
                     + (TAU * RING_WAVES * stretch * ring - time * RING_SPEED).sin();
-                let place = (((value + WAVE_COUNT) / (2.0 * WAVE_COUNT)) * (PALETTE_SIZE - 1) as f64) as usize;
+                let place = (((value + WAVE_COUNT) / (HALVES * WAVE_COUNT)) * (PALETTE_SIZE - 1) as f64) as usize;
                 let lift = brightness * self.edges[row * self.columns + column];
                 cells.push(self.palette[place.min(PALETTE_SIZE - 1)].map(|channel| (channel * lift) as i32));
             }

@@ -9,7 +9,7 @@
 //! octave sets how bright it is. The limiter holds the picture's mean brightness under a level, changing its gain only
 //! slowly, and caps every channel below white: the visualizer never strobes or flashes brightly.
 
-use super::picture::{Color, Picture};
+use super::picture::{Color, Picture, CHANNELS};
 
 /// Each track's color, in the song's order, going round.
 pub const TRACK_COLORS: [Color; 8] = [
@@ -50,7 +50,7 @@ pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
     let height = ((pitch as f64 - LOWEST_PITCH) / (HIGHEST_PITCH - LOWEST_PITCH)).clamp(0.0, 1.0);
     let brightness = DIMMEST + (BRIGHTEST - DIMMEST) * height;
     let mut color = [0; 3];
-    for channel in 0..3 {
+    for channel in 0..CHANNELS {
         let mixed = base[channel] as f64 + (lean[channel] - base[channel]) as f64 * PITCH_LEAN * in_octave;
         color[channel] = (mixed * brightness) as i32;
     }
@@ -123,7 +123,7 @@ impl Limiter {
     /// A picture whose mean brightness is held under the level and within the rise and fall allowed over the seconds since
     /// the last, every channel under the ceiling.
     pub fn limited(&mut self, mut picture: Picture, seconds: f64) -> Picture {
-        let channels = (picture.cells.len() * 3).max(1) as f64;
+        let channels = (picture.cells.len() * CHANNELS).max(1) as f64;
         let mean = picture.cells.iter().flatten().map(|channel| *channel as f64).sum::<f64>() / channels;
         let mut wanted = mean.min(self.mean_level);
         if let Some(shown) = self.shown {
@@ -141,6 +141,7 @@ impl Limiter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::visualizers::picture::CHANNEL_TOP;
 
     /// However bright the picture underneath turns at once, the limiter lets its mean rise only by its rise a second.
     #[test]
@@ -148,11 +149,12 @@ mod tests {
         let (mean_level, ceiling, rise, fall, most_gain) = (70.0, 225, 50.0, 40.0, 1.5);
         let mut limiter = Limiter::new(mean_level, ceiling, rise, fall, most_gain);
         let frame_seconds = 0.05;
-        let dark = Picture::filled(4, 4, [10, 10, 10]);
+        let (size, dark_level, white) = (4, 10, [CHANNEL_TOP; CHANNELS]);
+        let dark = Picture::filled(size, size, [dark_level; CHANNELS]);
         limiter.limited(dark, frame_seconds);
-        let white = Picture::filled(4, 4, [255, 255, 255]);
+        let white = Picture::filled(size, size, white);
         let shown = limiter.limited(white, frame_seconds);
         let brightest = shown.cells.iter().flatten().max().copied().unwrap_or(0);
-        assert!(f64::from(brightest) <= 10.0 + rise * frame_seconds + 1.0, "{brightest}");
+        assert!(f64::from(brightest) <= f64::from(dark_level) + rise * frame_seconds + 1.0, "{brightest}");
     }
 }
