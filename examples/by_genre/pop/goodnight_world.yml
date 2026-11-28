@@ -1,10 +1,8 @@
 version: 1.0.591
 title: Goodnight world
-description: "an early eighties synth-pop song in the manner of Sweet Dreams (Eurythmics), with a melody of its own"
+description: "an early eighties synth-pop song"
 notes: |
-  Goodnight world: an early eighties synth-pop song in the manner of Sweet Dreams (Eurythmics), with a
-  melody of its own. This is a homage to Sweet Dreams (Eurythmics): its chords, form, sounds and drums
-  follow that work as Claude knows it, and every tune and rhythm here is new. Rebuild version 5.
+  Goodnight world: an early eighties synth-pop song. Rebuild version 5.
 
   A two-bar synth riff in eighths, two synths an octave apart, over i for a bar and VI and v for half
   a bar each; a pre-chorus on VI V i iv and a bridge on a suspended i and a major IV.
@@ -14,9 +12,6 @@ notes: |
   synths in eighths. Builds: none; sections change by adding and removing layers. Sounds: two synths
   an octave apart on the riff, a string synth, stacked voices. Melody manner: a plain, narrow verse,
   held notes in harmony elsewhere. Form: riff, verse, a contrasting section, an instrumental break.
-
-  Band and song: the duo is known for a commanding voice over machines; the song for its hypnotic two-
-  bar riff, its stark beat and its layered wordless voices.
 
   Checklist: it is good and memorable because the riff never stops and everything else is simple
   enough to chant. The hook is the riff; the emotion is cool and a little menacing; the lift is the
