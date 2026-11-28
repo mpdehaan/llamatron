@@ -49,17 +49,17 @@ internal_tools/check_before_commit.sh                              # before comm
   such as a rename, a moved setting, a new default or a migration of an older layout, is checked by a scratchpad
   test, written and run in `/tmp/claude/llamatron/` while the change is made and never committed; what lasts of it is
   held by a general test, such as every set in the test data opening and playing. A committed test is named for the
-  behaviour it holds, never for a change ("no longer", "is renamed", "now"). A bug's test holds the behaviour the bug
+  behavior it holds, never for a change ("no longer", "is renamed", "now"). A bug's test holds the behavior the bug
   broke.
-- Every behaviour has a test, at the layer a person meets it: model rules, what a file refuses, what each page's keys do to the
+- Every behavior has a test, at the layer a person meets it: model rules, what a file refuses, what each page's keys do to the
   set, what the exporters write. Complex scenarios, not one happy path.
 - Every setting a page can write is played by the render: a test writes each setting of every object's table and exports
   the set (`src/engine/tests/every_setting_plays.rs`).
 - A feature no example uses deserves a discussion of how to feature it: in a learning example, where the examples stay
   progressive and no advanced or niche feature is hidden in an earlier one; in a demo it serves, rewritten only with the
   user's say-so; or, where it is too unusual for a person working through the examples, in test data. Until then its own
-  tests hold it. A coverage report, run by the commit check, names every setting and pattern row no example uses, as a
-  warning.
+  tests hold it. A coverage report, run by the commit check, is to name every setting and pattern row no example uses, as
+  a warning; it is not yet built.
 - A condition-specific shortcut MUST have tests of both paths.
 - A bug fixed comes with the test that would have caught it.
 - A built-in synth's control, engine or effect is tested as a person plays it: the sound the tracker writes, through
@@ -84,16 +84,17 @@ internal_tools/check_before_commit.sh                              # before comm
   One shared screen reader in the test support does the reading, and a test starts from a scenario helper there. The same
   holds for the screenshots.
 - Keys are pressed by binding, never as letters; text the program shows is checked through its constant.
-- **Layout is checked without baselines**: at every place the key tour reaches, at 80x24 and 160x50, no line overflows,
-  every box joint meets its neighbours' arms, a focused layer has one cursor, a column's values start in line, a table's
+- **Layout is checked without baselines** (not yet built; until then the key tour's crash sweep and each widget's
+  unit tests stand): at every place the key tour reaches, at 80x24 and 160x50, no line overflows,
+  every box joint meets its neighbors' arms, a focused layer has one cursor, a column's values start in line, a table's
   widths hold as its values step, and the legend and F1 fit 80x24; each low-level widget has unit tests of its widths,
   joints, scrolling and search.
 - A test asserts on a named part (the set's data, the status line, a field's shown value), never on a whole screen.
-- Keep the suite small: test a behaviour once, at the layer a person meets it. Nothing the compiler guarantees is tested.
+- Keep the suite small: test a behavior once, at the layer a person meets it. Nothing the compiler guarantees is tested.
 - Tests walk the registries (`.claude/rules/STYLE.md`) and never list components or pages by hand. A test fails for a
   file in a component folder that no registry names, and for a registered page the key tour cannot reach.
 - Tests use the program's contract, its public types, functions and the document's methods, never a type's private parts.
 - A test starts from a named scenario, a set or a document made by a shared helper and named for what it holds, so that
   tests of the same thing start alike.
 - A written file is checked by reading it back, never by matching its text. Random outcomes set a seed.
-- Unit tests sit inline in the file they test; tests of a crate's behaviour as a whole sit in the crate's `tests/` folder.
+- Unit tests sit inline in the file they test; tests of a crate's behavior as a whole sit in the crate's `tests/` folder.

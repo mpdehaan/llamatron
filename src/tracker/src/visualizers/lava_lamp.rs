@@ -10,7 +10,7 @@
 //!   pushing a little every frame, so a long note sends a thicker train of waves without knowing how long it is. A drum's
 //!   splash is smaller.
 //! - Each blob glows its color into a color field, brighter as its track plays, which fades and bleeds into its
-//!   neighbours every frame, so colors meet and mix.
+//!   neighbors every frame, so colors meet and mix.
 //! - The picture is the color field seen through the water: each cell takes its color from a little way along the
 //!   water's slope, and a soft highlight follows the slope, so the waves show as ripples in the color.
 //! - The view turns a little back and forth and zooms with a gentle pulse on each beat; then it is averaged down to the big
@@ -202,7 +202,7 @@ impl LavaLamp {
         }
     }
 
-    /// Fade the color field and bleed it into its neighbours, then let each blob glow its color into it, brighter as its
+    /// Fade the color field and bleed it into its neighbors, then let each blob glow its color into it, brighter as its
     /// track plays.
     fn glow(&mut self, seconds: f64) {
         for cell in &mut self.color.cells {

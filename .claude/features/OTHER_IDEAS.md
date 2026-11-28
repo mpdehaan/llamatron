@@ -131,7 +131,7 @@ built.
   `--record-approved-export-change`, every example changed since the freeze given llamatron's own (`.claude/rules/TESTING.md`).
   The screen reader reads the layout map and checks that each thing is drawn where the map says. Layout checks run at
   every place the key tour reaches, at 80x24 and 160x50, with no baselines: no line overflows (none cut silently), every
-  box joint meets its neighbours' arms, one cursor in a focused layer, a column's values start in line, a table's widths
+  box joint meets its neighbors' arms, one cursor in a focused layer, a column's values start in line, a table's widths
   hold as its values step, and the legend and F1 fit 80x24; each low-level widget has unit tests of its widths, joints,
   scrolling and search. Every test's set is a data file read by a shared scenario helper. Among the first page tests,
   the main screen's contents in full, read as a person does: every cell drawn once with its key and its page's name,
@@ -139,7 +139,7 @@ built.
   The scene page's remarks, its length and Problem lines, fit 80x24, as the layout checks will hold.
   4. Action tables for Arrange, the pattern editor and the main screen, so that the keys a page shows and the keys it
      answers come from one list; and `.claude/tracker/` rewritten to describe the Rust's widgets and paths.
-  With it, the tests the review found thin: the engine's, the exporters' and the importers' behaviour tested at their own
+  With it, the tests the review found thin: the engine's, the exporters' and the importers' behavior tested at their own
   layer, the command line's tests through constants and a working folder of their own, and `synth_controls` made faster.
 - **The coverage report**: a tool in `internal_tools/`, run by the commit check as a warning, listing every setting of
   every object and generator and every pattern row that no example uses, built from the file format's tables; then a

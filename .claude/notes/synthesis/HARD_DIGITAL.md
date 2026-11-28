@@ -6,15 +6,15 @@ digital oscillators, phase distortion and the errors of phase accumulators and s
 divider chains, chaotic maps and automata played as audio, Walsh-function and fractal synthesis, the glitch techniques
 of buffers and converters, circuit-bent toys written as algorithms, the harsh-noise wall, and the destroyer
 distortions that end in folding, wrapping, masking, rectifying and collapsing the sample rate. Each section gives what
-a musician hears, the exact algorithm with its constants, the open implementations that realise it with their
-licences, the controls that make it playable, its cost per sample in a real-time callback that allocates nothing and
+a musician hears, the exact algorithm with its constants, the open implementations that realize it with their
+licenses, the controls that make it playable, its cost per sample in a real-time callback that allocates nothing and
 takes no lock, and its hazards.
 
 Related chapters: `ENGINES_RESEARCH.md` (sections 10 to 12: the chip voices, bytebeat in brief, noise and glitch
 voices), `QUALITY_RESEARCH.md` (section 1 on band-limited steps, section 5 on antiderivative anti-aliasing, section 6
 on drive and bitcrushing, section 12 on numerical hygiene), `EFFECTS_RESEARCH.md` (section 11, stutter and beat
 repeat), `MODULATORS_RESEARCH.md` (chaotic systems at control rate, the random looping shift register) and
-`BITCRUSHING.md` (quantisation, dither, rate reduction and converter color in depth; this chapter refers there rather
+`BITCRUSHING.md` (quantization, dither, rate reduction and converter color in depth; this chapter refers there rather
 than repeating it).
 
 Notation. `fs` is the output sample rate. Integer operators are written as in C and Rust: `>>` and `<<` shifts, `&`
@@ -189,7 +189,7 @@ between tone and noise without a change of pitch.
 | 1983 home console | 15 bits | bits 0 and 1 (long); 0 and 6 (short) | CPU clock 1.79 MHz divided by one of 16 periods: 4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068 | one bit; the channel is silent while bit 0 is 1 |
 | 1989 handheld console | 15 bits, or 7 | bits 0 and 1 | 524288 Hz / r / 2^(s + 1), with r = 0 read as 0.5 | one bit |
 
-Open references: MAME's sound devices (`src/devices/sound/`, each file's licence in its header: the 1979 chip's, the
+Open references: MAME's sound devices (`src/devices/sound/`, each file's license in its header: the 1979 chip's, the
 1978 generator's and the 1980 generator's BSD-3-Clause, the 1977 console's GPL-2.0-or-later); Game_Music_Emu
 (LGPL-2.1-or-later) for the 1983 console and the handheld; reSID (GPL-2.0-or-later) for the 1982 chip. The 1978
 generator's register, from MAME: `rng = (rng >> 1) | (((rng & 1) ^ ((rng >> 3) & 1)) << 16)`.
@@ -285,7 +285,7 @@ on each clock:
 ```
 
 The loop length runs from a few clocks (a tone with a random wave shape, re-drawn each note from a new seed) to
-thousands (noise with a faint periodicity, a "grain" that the ear locks onto). A second control quantises the values
+thousands (noise with a faint periodicity, a "grain" that the ear locks onto). A second control quantizes the values
 to 2 to 64 levels, from a random square wave to a random staircase. Clock tracking the note makes it an oscillator
 whose every note has its own random timbre: re-seeding per note is the musical "strike".
 
@@ -298,7 +298,7 @@ low-pass to high-pass, and both through band-passes at `f0` and `f1`:
 ```
 f0 = note frequency, f1 = f0 shifted by -24 to +24 semitones by a control, clock from note -24 to note 128
 q  = 0.5 * 2^(morph * 120 / 12)                 // resonance up to self-ringing
-gain = 1 / sqrt((0.5 + q) * 40 * f0)            // f0 normalised to the sample rate: keeps level steady as q and f0 move
+gain = 1 / sqrt((0.5 + q) * 40 * f0)            // f0 normalized to the sample rate: keeps level steady as q and f0 move
 ```
 
 The gain law is worth copying: a resonant band-pass on white noise passes power in proportion to its bandwidth, so the
@@ -346,7 +346,7 @@ exact fractional time (`QUALITY_RESEARCH.md`, 6.2; `plaits/dsp/fx/sample_rate_re
 - **A master clock divided.** Divide-down organs took every note from one clock near 2 MHz divided by twelve integers;
   the top-octave divisors are 239 for the top C, then 253, 268, 284, 301, 319, 338, 358, 379, 402, 426 and 451 for the
   notes below it, each within a few cents of equal temperament, every octave below made by binary division.
-- **Period quantisation.** A chip plays `f = C / (k N)` with an integer `N`, so a note's error is up to half a step of
+- **Period quantization.** A chip plays `f = C / (k N)` with an integer `N`, so a note's error is up to half a step of
   `N`: about `866 / N` cents. Low notes (large `N`) are nearly exact; high notes are audibly sharp or flat, which is part
   of the chip sound. A model computes `N = round(C / (k f))` and plays `C / (k N)`, with the clock `C` as a control.
 
@@ -526,7 +526,7 @@ With two phases `a` and `b` (frequencies `fa`, `fb`):
 ### 5.3 Masks, thresholds and overflow in one oscillator
 
 Surge XT's Alias oscillator (`surge-synthesizer/surge`, `src/common/dsp/oscillators/AliasOscillator.cpp`,
-GPL-3.0-or-later), whose source opens "This oscillator is intentionally bad!", is a compact catalogue of bit tricks on
+GPL-3.0-or-later), whose source opens "This oscillator is intentionally bad!", is a compact catalog of bit tricks on
 one 8-bit phase:
 
 ```
@@ -611,7 +611,7 @@ Digital oscillators couple in ways that differ from analog cross-modulation beca
 
 - **Integer frequency modulation.** Adding one oscillator's output, scaled, to another's phase increment (FM) or phase
   (PM, `ENGINES_RESEARCH.md`, section 1). At low resolutions (an 8-bit modulator, a 16-bit increment) the modulation is
-  stepped, and the carrier's pitch jumps between quantised values: a buzzing, granular FM.
+  stepped, and the carrier's pitch jumps between quantized values: a buzzing, granular FM.
 - **Sync and reset by a bit.** One counter's top-bit edge resets another (hard sync), or a chosen lower bit does, so the
   reset happens at a multiple of the master frequency.
 - **A loop of two.** One oscillator modulates the other's frequency while the second modulates the first's pulse width:
@@ -662,7 +662,7 @@ the spurs into noise; leaving it undithered keeps the tonal, "whistling" artefac
 
 ### 7.3 Low-resolution wavetables
 
-- **Length and bits.** A table of `L` steps and `B` bits: quantisation noise about `6.02 B + 1.76` dB below a full-scale
+- **Length and bits.** A table of `L` steps and `B` bits: quantization noise about `6.02 B + 1.76` dB below a full-scale
   sine; reading without interpolation adds noise falling about 6 dB per doubling of `L`, with linear interpolation about
   12 dB per doubling (F. R. Moore, "Table lookup noise for sinusoidal digital oscillators", Computer Music Journal 1(2),
   1977). The handheld console's 32 steps of 4 bits and the 8-bit, 256-step tables of early digital synthesizers are the
@@ -738,7 +738,7 @@ A delay loop with gain above one and a bounded nonlinearity self-oscillates; the
 - **Clipping** in the loop: a squealing, pitched tone at the loop's delay, like a no-input mixer.
 - **Wrapping** (integer overflow) in the loop: the loop cannot blow up, since wrap is bounded, but it becomes chaotic
   noise rather than a tone; a filter in the loop colors it.
-- **Rate reduction or quantisation** in the loop: each pass degrades the signal further; the hold adds its own pitch.
+- **Rate reduction or quantization** in the loop: each pass degrades the signal further; the hold adds its own pitch.
 - **Progressive degradation.** `src/noise-plethora/plugins/P_GlitchLoop.hpp` (`VCVRack/Befaco`, GPL-3.0-or-later)
   plays a buffer of noise in a loop, writing each sample back crushed, and losing a fraction of a bit per pass; when the
   depth reaches one bit it refills with fresh noise: a sound that decays in resolution rather than in level.
@@ -749,8 +749,8 @@ blocker inside the loop prevents that. Every loop has an escape check and reset 
 ### 9.4 Cellular automata
 
 An elementary cellular automaton is a row of cells, each 0 or 1, whose next state depends on itself and its two
-neighbours by a rule numbered 0 to 255 (Wolfram's code: bit `4l + 2c + r` of the rule number is the new state for
-neighbours `l`, `c`, `r`). A row of 64 cells fits a `u64`, and with wraparound neighbours (`rotate_left(1)` and
+neighbors by a rule numbered 0 to 255 (Wolfram's code: bit `4l + 2c + r` of the rule number is the new state for
+neighbors `l`, `c`, `r`). A row of 64 cells fits a `u64`, and with wraparound neighbors (`rotate_left(1)` and
 `rotate_right(1)`) several rules are a few operations for all 64 cells at once:
 
 ```
@@ -783,7 +783,7 @@ The Collatz rule (`n` even: `n / 2`; odd: `3n + 1`) gives "hailstone" sequences 
 reaching the loop 4, 2, 1. As audio: the low bits of `n` per clock tick (`n & 255`), or its parity as a one-bit
 signal, or its sequence of steps up and down as a melody. Each seed gives a different, unpredictable but repeatable
 shape; when the sequence reaches 1, the next seed (`seed + 1`, or a seeded jump) starts, so the sound evolves through
-neighbouring seeds. Variants with other multipliers (`5n + 1`) diverge for some seeds. Cost: a branch, a shift or a
+neighboring seeds. Variants with other multipliers (`5n + 1`) diverge for some seeds. Cost: a branch, a shift or a
 multiply-add a tick. Hazard: overflow; cap `n` below `2^60` in a `u64`, and restart if exceeded.
 
 ### 9.6 Dynamic stochastic synthesis
@@ -793,7 +793,7 @@ Iannis Xenakis's GENDY (*Formalized Music*, 1992 edition; P. Hoffmann, "The new 
 Music 31(1), 1993) builds each wave cycle from `N` breakpoints, each with an amplitude and a duration that take a random
 walk between mirrors (reflecting barriers) from one cycle to the next, the steps drawn from a chosen distribution
 (Cauchy, logistic, hyperbolic cosine, arcsine, exponential). Narrow walks hold a pitched, buzzing tone; wide ones
-dissolve it into noise and glissandi. SuperCollider's `Gendy1` to `Gendy3` (`server/plugins/GendynUGens.cpp`, GPL-2.0-or-later) realise it. Cost: per
+dissolve it into noise and glissandi. SuperCollider's `Gendy1` to `Gendy3` (`server/plugins/GendynUGens.cpp`, GPL-2.0-or-later) realize it. Cost: per
 breakpoint, two random draws and two mirror reflections, linear interpolation between: about 10 to 20 operations per
 sample for `N` of 8 to 16. Hazard: a duration walking to zero makes a cycle of no length; durations are bounded below.
 
@@ -818,7 +818,7 @@ allocated when the instrument is built, with triggers placed by the song's clock
 
 ### 10.1 Stutter, repeat and beat repeat
 
-A slice of length `L` (1/4 to 1/64 of a beat, triplets included) marked at a quantised trigger is replayed from its
+A slice of length `L` (1/4 to 1/64 of a beat, triplets included) marked at a quantized trigger is replayed from its
 start for a duration, each repeat faded in and out over 1 to 5 ms with a raised cosine. Variations: each repeat shorter
 than the last (a roll that accelerates into a buzz once `L` falls below about 20 ms, a tone at `1 / L`); each repeat read
 slower or faster (a falling or rising pitch); a gate cutting each repeat to a share of its length; a decay per repeat.
@@ -876,7 +876,7 @@ Damage to the sample word, on its 16-bit two's-complement form `w = round(x * 32
 - **Byte swap.** `w = w.swap_bytes()`: the fine detail of the low byte becomes the coarse value, so quiet signals become
   loud noise and loud ones a scrambled buzz. It inverts dynamics, so it is a hazard at low input levels.
 - **Mantissa masking.** On a 32-bit float, keeping only the top `k` of its 23 mantissa bits: `bits & (!0 << (23 - k))`
-  (SuperCollider's `MantissaMask`, GPL-2.0-or-later). The quantisation is relative to the level, so it never gates to
+  (SuperCollider's `MantissaMask`, GPL-2.0-or-later). The quantization is relative to the level, so it never gates to
   silence and stays smooth when quiet: a floating-point crush, gritty only on loud material.
 
 ### 10.7 Dropouts and buffer underruns
@@ -891,7 +891,7 @@ per block:
 - **Hold:** the last sample held: a step to DC, which is always followed by a fade within a few milliseconds and a DC
   blocker, since a held DC wastes headroom and moves speakers.
 - **A disc's skip:** a compact disc's audio is in sectors of 588 stereo frames (1/75 s); a skipping player repeats or
-  jumps whole sectors, and its error concealment holds or interpolates over damaged ones, so skips quantised to 588
+  jumps whole sectors, and its error concealment holds or interpolates over damaged ones, so skips quantized to 588
   frames at 44.1 kHz (or `fs / 75`) sound right.
 
 Cost: under 10 operations a sample beyond the buffer read. All randomness is seeded by block index for repeatable
@@ -1014,7 +1014,7 @@ Float-to-integer conversion is not a wrap in Rust (`as` saturates), so a wrap is
 
 On the signal as a 16-bit (or 8-bit) word `w`:
 
-- **And with a mask** removes chosen bits: masking low bits is quantisation (`BITCRUSHING.md`); masking a middle or top
+- **And with a mask** removes chosen bits: masking low bits is quantization (`BITCRUSHING.md`); masking a middle or top
   bit while keeping lower ones gives a non-monotonic staircase, a harsh, gated distortion unlike any crush.
 - **Exclusive or with a constant** flips bits: flipping the sign bit of an offset-binary word is an inversion of half the
   wave; flipping a middle bit adds a square wave locked to the signal's level crossings.
@@ -1045,8 +1045,8 @@ to destruction:
   (2 to 16 bits), applied together at the output.
 - **Softening.** Airwindows' DeRez2 (`airwindows/airwindows`, MIT) interpolates each held value toward its predecessor by
   the hold's fractional position, mixes the new hold with the previous by a `soften` share, and offers a companding curve
-  `log(1 + 255 |x|) / log(256)` before quantisation, the shape of the 8-bit mu-law telephone codec, so that quiet
-  passages keep resolution. Its quantiser subtracts the step in a `while` loop, whose cost grows with level over step: a
+  `log(1 + 255 |x|) / log(256)` before quantization, the shape of the 8-bit mu-law telephone codec, so that quiet
+  passages keep resolution. Its quantizer subtracts the step in a `while` loop, whose cost grows with level over step: a
   floor division is the bounded form.
 - **Tracking.** A collapse rate that tracks the note (a multiple of its frequency) keeps the aliases harmonic, a
   pitched, chip-like destruction; a fixed rate gives inharmonic, metallic aliases that do not follow the melody.
@@ -1060,8 +1060,8 @@ The order of stages decides the sound:
 | --- | --- |
 | gain, fold, then collapse | rich, harmonic folds turned into a field of aliases: the classic shattered lead |
 | collapse, then gain and fold | the hold's steps are folded: square edges become folded squares, a buzzy, toy-like violence |
-| gain, wrap, crush | tearing spikes quantised: harsh, gated, noisy |
-| crush, then gain | each quantisation step amplified into a square: the input's level becomes a stepped pitch-like buzz |
+| gain, wrap, crush | tearing spikes quantized: harsh, gated, noisy |
+| crush, then gain | each quantization step amplified into a square: the input's level becomes a stepped pitch-like buzz |
 | rectify, then fold | double-density folds, an octave-up roar |
 | fold, rectify, collapse, wrap | total destruction: noise carrying only the input's envelope |
 
@@ -1122,7 +1122,7 @@ half-band up and down about 30 to 40, the hold and the bit operations about 6, t
   platforms as long as every operation is IEEE-specified (addition, multiplication, division, square root) and no
   library transcendental is used; a polynomial sine and exponential of the engine's own make chaotic and feedback sounds
   identical in every export.
-- **Bounded work.** No loop whose count depends on the signal (the `while` quantiser of 13.6), on a formula (bounded at
+- **Bounded work.** No loop whose count depends on the signal (the `while` quantizer of 13.6), on a formula (bounded at
   compile time, 4.6) or on a clock (registers clocked far above `fs` replaced by noise or a step buffer, 2.8).
 
 ## 16. Summary of Costs
@@ -1162,7 +1162,7 @@ Papers and books:
 - E. R. Miranda, Leonardo 28(4), 1995, on cellular-automaton granular synthesis. M. F. Barnsley, *Fractals Everywhere*,
   1988.
 
-Open implementations read for this chapter, with their licences:
+Open implementations read for this chapter, with their licenses:
 
 - `pichenettes/eurorack` (MIT): `plaits/dsp/noise/clocked_noise.h`, `plaits/dsp/noise/particle.h`,
   `plaits/dsp/engine/noise_engine.cc`, `plaits/dsp/engine/particle_engine.cc`, `braids/digital_oscillator.cc`
@@ -1180,6 +1180,6 @@ Open implementations read for this chapter, with their licences:
   later): `source/MCLDUGens/MCLDDistortionUGens.cpp` (`WaveLoss`, `Squiz`).
 - Faust libraries (`grame-cncm/faustlibraries`): `noises.lib` (LGPL-2.1-or-later with an exception), `aanl.lib`
   (antiderivative anti-aliased curves). Csound (LGPL-2.1-or-later): the `fold` opcode.
-- MAME (`mamedev/mame`, each sound device's licence in its header: BSD-3-Clause for the 1978, 1979 and 1980 chips,
+- MAME (`mamedev/mame`, each sound device's license in its header: BSD-3-Clause for the 1978, 1979 and 1980 chips,
   GPL-2.0-or-later for the 1977 console). Game_Music_Emu and `Blip_Buffer` (LGPL-2.1-or-later). reSID
   (GPL-2.0-or-later).

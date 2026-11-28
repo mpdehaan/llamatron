@@ -197,7 +197,7 @@ and it is why `FieldPage::draw` must draw twice to fit its box.
 
 ## 3. How Open-Source Libraries Model This
 
-Each of these is under a licence compatible with GPLv3. The note borrows
+Each of these is under a license compatible with GPLv3. The note borrows
 ideas only; no code is proposed for copying.
 
 ### 3.1 Ratatui (MIT)
@@ -218,7 +218,7 @@ symbol and a style.
   MIT or Apache-2.0).
 - `Block` draws a border and title around an area and hands back
   `inner(area)`, so a widget never computes its own inset.
-- Since 0.30, neighbouring blocks can share an edge (`Spacing::Overlap(1)`
+- Since 0.30, neighboring blocks can share an edge (`Spacing::Overlap(1)`
   on the layout) and join it with `Block::merge_borders(MergeStrategy)`:
   `Replace` overwrites, `Exact` merges two line symbols into the one that
   has both their arms where such a symbol exists, and `Fuzzy` finds the
@@ -654,7 +654,7 @@ and the lines, no baselines:
 
 - no line is wider than the screen, and no spot is cut unless its node
   allows cutting;
-- every box character's arms meet its neighbours' (read back from the
+- every box character's arms meet its neighbors' (read back from the
   drawn characters, so a `Custom` body is checked too);
 - every frame's four edges are drawn;
 - one cursor mark in the focused layer;
@@ -739,7 +739,7 @@ Steps 4 to 8 are its step 2's layout pass. Step 11 is its step 3.
    keep its edges and scroll its list inside, as the tab box now does?
    Recommendation: yes, with the same fewest-rows rule as the tab box.
 6. Where a frame cannot show even its fewest rows, should the page scroll
-   as a whole (today's settings page behaviour) or should the frame shrink
+   as a whole (today's settings page behavior) or should the frame shrink
    below its fewest rows? Recommendation: the page scrolls, as today.
 7. Where two frames meet a mix of weights the box characters lack (a heavy
    edge crossing a double one), should the check refuse the screen, or

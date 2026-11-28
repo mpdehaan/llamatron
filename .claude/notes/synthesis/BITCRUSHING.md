@@ -4,8 +4,8 @@ A chapter on the effects that make a sound worse on purpose, in the particular w
 sample rate, lowering the resolution, switching, inverting and rearranging the bits of each sample, companding, the
 converters of early samplers and their nonlinear ladders, folding, wrapping and rectifying, table waveshapers that use
 the signal as an address, and the wavetable oscillators whose digital roughness is their charm. Each section gives what
-is heard, the principle, the algorithm with its formulas and constants, the open implementations that realise it (each
-named with its licence and file), the cost per sample, and the hazards in an audio callback that must not allocate or
+is heard, the principle, the algorithm with its formulas and constants, the open implementations that realize it (each
+named with its license and file), the cost per sample, and the hazards in an audio callback that must not allocate or
 lock. It builds on `QUALITY_RESEARCH.md`, sections 4 (oversampling), 5 (antiderivative anti-aliasing) and 6.2
 (bitcrushing), which it does not repeat; the telephone codec of `EFFECTS_RESEARCH.md`, section 10, is treated here at
 more length. Hardware is described generically. Costs are counted per sample per channel at 44.1 or 48 kHz unless stated.
@@ -21,7 +21,7 @@ sound, and which part's aliasing is the point.
    at the top rate, so that the clock's aliasing of the input is heard.
 3. **Sample and hold.** At each tick of the clock the input is captured and held. The clock may be far below the host's
    rate, may wander, and may be set continuously.
-4. **Quantiser (the analog-to-digital converter).** The held voltage becomes an integer code of N bits, by rounding or
+4. **Quantizer (the analog-to-digital converter).** The held voltage becomes an integer code of N bits, by rounding or
    truncation, in one of several number formats (section 3.2), linearly or through a companding curve (section 5).
 5. **Code manipulation.** Bits are masked, forced, inverted, reordered; the code may address a table (section 6.4).
 6. **Digital-to-analog converter.** The code becomes a level through a resistor ladder or a current array, whose bit
@@ -63,7 +63,7 @@ which is 1 at DC, -3.92 dB at `fc/2`, -13.5 dB at the first image's peak near `1
 The simplest hold changes its value only on host samples:
 
 - **A fixed integer period.** Hold every `N` samples, `N = round(fs / fc)`; for instance `downSample` in Faust's
-  `basics.lib` (LGPL-2.1 with the Faust exception, which leaves the generated code's licence free): `hold = time %
+  `basics.lib` (LGPL-2.1 with the Faust exception, which leaves the generated code's license free): `hold = time %
   int(SR/freq) == 0`. Only the rates `fs/N` exist: at 48 kHz, 24, 16, 12, 9.6, 8 kHz, then ever closer. A slow sweep
   near the top of the range steps audibly between them.
 - **A carried remainder.** The distortion in Vital's open source release (`src/synthesis/effects/distortion.cpp`,
@@ -157,14 +157,14 @@ above it, turns the effect from noise into timbre. The voice effects of Surge XT
 becomes an offset in semitones added to the note's pitch. After a polyphonic mix there is no single note; a
 per-instrument effect can follow the newest note or the lowest, which suits a bass or a lead.
 
-## 3. Quantisation
+## 3. Quantization
 
 ### 3.1 Rounding, truncation and where zero sits
 
-For a signal `x` in `[-1, 1)` and `N` bits, the step is `q = 2 / 2^N`. The common quantisers differ in where the zero
+For a signal `x` in `[-1, 1)` and `N` bits, the step is `q = 2 / 2^N`. The common quantizers differ in where the zero
 of the signal falls:
 
-| Quantiser | Formula | Zero in | Low-level behaviour |
+| Quantizer | Formula | Zero in | Low-level behavior |
 | --- | --- | --- | --- |
 | Mid-tread rounding | `q·round(x/q)` | a level | silence stays silent; quiet signals gate to zero below `q/2` |
 | Mid-riser | `q·(floor(x/q) + 1/2)` | a boundary | no zero level: silence becomes an idle buzz between `±q/2` if any noise is present |
@@ -180,7 +180,7 @@ repeated subtraction of the step, which is exact but costs a loop whose length g
 floor is the constant-time equivalent).
 
 A fractional bit depth, `2^(b-1)` levels for a real `b`, lets a knob sweep smoothly; the step widths then change
-continuously, and the error pattern moves with them, a sound of its own. Crossfading between the neighbouring whole
+continuously, and the error pattern moves with them, a sound of its own. Crossfading between the neighboring whole
 depths keeps each staircase exact.
 
 ### 3.2 Number formats and what a bit means in each
@@ -201,7 +201,7 @@ one sound.
 
 ### 3.3 Gating and the quiet end
 
-Below one step, a quantised signal is silence (mid-tread) or a square wave of one step (mid-riser, or any quantiser
+Below one step, a quantized signal is silence (mid-tread) or a square wave of one step (mid-riser, or any quantizer
 after a DC offset). As a note decays, an undithered crusher first adds harsh odd harmonics that follow the note, then
 breaks it into a buzzing pulse wave, then cuts it to silence: the "gated" quality of a low-bit crush. Some hardware
 offers this as a noise gate deliberately: the lowest codes forced to zero so that the hiss between notes vanishes. A
@@ -210,11 +210,11 @@ it chattering.
 
 ### 3.4 Dither and noise shaping
 
-Dither decorrelates the quantisation error from the signal (Lipshitz, Wannamaker and Vanderkooy, 1992): triangular
+Dither decorrelates the quantization error from the signal (Lipshitz, Wannamaker and Vanderkooy, 1992): triangular
 (TPDF) noise of `±1` step peak, the sum of two independent uniform noises each `±q/2`, added before rounding, makes the
 error's first two moments independent of the signal. The crushed sound then becomes the signal plus a steady hiss at
 about `-6.02·N - 1.76 + 4.77 dB` relative to full-scale sine, and low-level detail survives below one step instead of
-gating. Faust's `misceffects.lib`, `dither` and `dither_shaped` (MIT), are the plainest open realisations:
+gating. Faust's `misceffects.lib`, `dither` and `dither_shaped` (MIT), are the plainest open realizations:
 
 ```
 dither(nbits):   y = round((x + d)·S) / S,   S = 2^(nbits-1),   d = (u1 + u2)·0.5/S
@@ -301,7 +301,7 @@ The same table gives the curve's antiderivative cheaply, should the curve ever b
 against the host (section 9): with prefix sums `P[c] = Σ_(j<c) level[j]` (also rebuilt at control rate), the
 antiderivative at a real code position `v` is `P[floor(v)] + level[floor(v)]·frac(v)`, two reads and a multiply-add,
 and first-order antiderivative anti-aliasing (`QUALITY_RESEARCH.md`, section 5.1) follows. This generalises section
-5.3 of that chapter's quantiser row to any 8-bit curve.
+5.3 of that chapter's quantizer row to any 8-bit curve.
 
 ### 4.4 Level, DC and loudness
 
@@ -335,7 +335,7 @@ eight segments each doubling the step of the one below. `pichenettes/eurorack`, 
 (MIT), implement the segmented encoder by comparisons and the decoder by a 256-entry table; that module stores its
 low-fidelity grain buffer as 8-bit mu-law codes, at half the rate, through a filtered 2:1 resampler. Airwindows' DeRez2
 (MIT) uses the continuous mu-law curve around its truncation for a softer crush; Faust's `ba.mulaw_bitcrusher`
-(`basics.lib`) compresses, quantises and expands. Bit operations on a companded code are a different instrument from
+(`basics.lib`) compresses, quantizes and expands. Bit operations on a companded code are a different instrument from
 those on a linear code (section 4): muting a segment bit moves a level by whole octaves of loudness, while the mantissa
 bits are a fine grain at every level.
 
@@ -343,11 +343,11 @@ bits are a fine grain at every level.
 
 Several 1980s instruments extended a 12-bit converter's range with a gain stage switched in octave steps: a mantissa of
 10 to 12 bits and an exponent of 2 or 3 bits, `y = m · 2^(e - E)`. The step is fine near silence and coarse at full
-scale, a staircase companding in 6 dB segments. The quantisation error follows the level as in mu-law but with an
+scale, a staircase companding in 6 dB segments. The quantization error follows the level as in mu-law but with an
 audible change of grain at each segment boundary, and the gain stage's own switching adds a small glitch where a note
 crosses one. Dexed (`source/engine/EngineMkI.cpp`, GPL-3.0-or-later) models related arithmetic for an early FM
 operator: a sine read from a 10-bit log table, the envelope added in the log domain, an exponential table and a right
-shift by the exponent, with the sign carried separately: sign-magnitude, log-domain quantisation, whose grain is part of
+shift by the exponent, with the sign carried separately: sign-magnitude, log-domain quantization, whose grain is part of
 that instrument's sound.
 
 ### 5.3 The ladder's errors
@@ -366,7 +366,7 @@ so that each code's level is off by a fixed amount that depends on which bits it
 - **Integral nonlinearity (INL):** a bow of the whole curve, a gentle even- or odd-order distortion.
 
 Two dynamic effects add to these: a **glitch** at each major-carry transition (a spike while the switches settle, a few
-hundred nanoseconds, modelled as a short impulse proportional to the number of bits that change), and the **slew** of
+hundred nanoseconds, modeled as a short impulse proportional to the number of bits that change), and the **slew** of
 the output amplifier, which rounds large steps. Because the errors are a property of each code, the model costs nothing
 per sample beyond the table of section 4.3: the `ε_k` are drawn once from the instrument's seed when the table is
 built, so every render is the same and two instruments differ like two units.
@@ -384,7 +384,7 @@ From published descriptions of 8-bit and 12-bit samplers and drum machines of th
   sample's own spectrum against the fixed rate, worse for upward transposition.
 - **Output filters.** Some had tracking multi-pole filters per voice (a steep, smooth top); some a fixed filter, so that
   low notes kept their images, the "crunch" of pitched-down drums; some none at all.
-- **The 12-bit grain.** 72 dB of range in principle, much less in practice after the analog stages; quantisation that
+- **The 12-bit grain.** 72 dB of range in principle, much less in practice after the analog stages; quantization that
   gates quiet tails; companding in some to stretch 8 or 12 bits.
 
 A converter emulation is therefore a choice of five independent things: bits and format, companding or not, the
@@ -435,7 +435,7 @@ gain (Faust's `aanl.lib` notes this). The forms in open code:
 
 A folder with a plain gain control, the gain before a fixed threshold, is the most direct interface; at a gain of 1 a
 signal within full scale passes untouched, so the control's lowest setting leaves the sound alone. Folding before a
-quantiser folds the continuous signal; folding the code after it folds the staircase, and the steps fold with it.
+quantizer folds the continuous signal; folding the code after it folds the staircase, and the steps fold with it.
 
 ### 6.2 Wrapping
 
@@ -476,17 +476,17 @@ destroyed, ordered so that the next table is a more extreme version of the last.
   control before the table, tilting the spectrum dark or bright, changes how the table is swept: bass-heavy material
   sweeps it slowly and evenly, bright material jumps across it.
 - **Interpolation.** Read without interpolation, the curve is a staircase of 256 levels through the table, an 8-bit
-  quantiser with arbitrary levels (section 4.3 applies). With linear interpolation, `pichenettes/eurorack`,
+  quantizer with arbitrary levels (section 4.3 applies). With linear interpolation, `pichenettes/eurorack`,
   `plaits/dsp/engine/waveshaping_engine.cc` (MIT), reads a 256-entry 16-bit table at `127·x + 128`, interpolates
-  between neighbours, and crossfades between two adjacent tables by a shape control, then folds the result.
+  between neighbors, and crossfades between two adjacent tables by a shape control, then folds the result.
 - **Seeded noise tables.** `sst-waveshapers`, `Fuzzes.h` (GPL-3.0-or-later), fills 1024-entry tables with the identity
   plus seeded uniform noise, spread evenly, or concentrated near zero by `e^(-20x²)`, or near the ends by `x⁴`, from
   a portable fixed linear congruential generator (multiplier 48271, modulus `2^31 - 1`, seed 2112) so that the tables
   are identical on every platform: a fuzz whose roughness is a property of the curve, not of time.
-- **Morphing.** Crossfading the outputs of two tables read at the same address moves between them; quantising the
+- **Morphing.** Crossfading the outputs of two tables read at the same address moves between them; quantizing the
   crossfade to a few steps gives a stepped morph (section 7).
-- **Pre and post.** Quantising before the table changes which entries are reached (a 3-bit input visits only eight);
-  quantising after it crushes the shaped result; a mask before it skips ranges of the table.
+- **Pre and post.** Quantizing before the table changes which entries are reached (a 3-bit input visits only eight);
+  quantizing after it crushes the shaped result; a mask before it skips ranges of the table.
 - **Taming by pitch.** Every table with corners aliases on high notes. Plaits' waveshaping engine reduces the shaping
   amount as the fundamental rises (its `Tame(f0, slope, ...)` estimates how rich the spectrum is from the pitch), a cheap
   way to keep a synthesizer voice clean; an effect after a polyphonic mix cannot know the pitch, and relies on running
@@ -509,7 +509,7 @@ samples.
 Single-cycle wavetable oscillators of the late 1980s and the 2000s are loved for a roughness that is entirely digital.
 Its causes, each reproducible:
 
-- **8-bit waves.** Quantising a single-cycle wave leaves an error that repeats with the wave: it adds harmonics, not
+- **8-bit waves.** Quantizing a single-cycle wave leaves an error that repeats with the wave: it adds harmonics, not
   hiss. A static 8-bit wave is bright and buzzy but clean; only when the wave or the pitch moves does the error become a
   shimmer.
 - **Drop-sample reading.** Reading `T[floor(phase·L)]` without interpolation at the host rate is a hold of the table's
@@ -521,10 +521,10 @@ Its causes, each reproducible:
   the steps are harmonic (images at `k·L·f0 ± n·f0`) and a fixed output filter lets them through for low notes. This is
   a cleaner, more "in tune" grit than fixed-rate drop-sample reading.
 - **Tables arranged in a cube.** Waves addressed by two or three coordinates (wave, bank, set), each moved by a slider
-  and a control voltage. Crossfading between neighbours on each axis is the morph; disabling the crossfade, or quantising
+  and a control voltage. Crossfading between neighbors on each axis is the morph; disabling the crossfade, or quantizing
   it, makes it stepped. `pichenettes/eurorack`, `plaits/dsp/engine/wavetable_engine.cc` (MIT), arranges 8 by 8 waves in
   each of several banks, reads each 128-sample wave by Hermite interpolation, and blends across three axes (eight reads a
-  sample); a "quantisation" amount, rising over the upper part of one control, replaces each coordinate's fractional
+  sample); a "quantization" amount, rising over the upper part of one control, replaces each coordinate's fractional
   part by `clamp(16·(frac - 0.5), -0.5, 0.5) + 0.5`, a crossfade squeezed into a sixteenth of each step, so the morph
   goes from smooth to stepped continuously. The coordinates are smoothed by one-poles whose coefficient follows the
   pitch, so that a stepped morph clicks less on low notes.
@@ -582,7 +582,7 @@ cancels except for the distortion, a striking effect when it is wanted and a nui
 | Input gain and clip | against the host rate | no | ADAA, at 2x if hard (`QUALITY_RESEARCH.md`, sections 4 and 5) |
 | The clock's sampling of the input | about the clock | yes: the sound | kept; an optional tracking pre-filter for a clean setting |
 | The hold's steps | against the host rate | no | fractional hold with polyBLEP steps (section 2.3) |
-| Quantiser, bits, tables, folds inside the clocked stages | about the clock | yes: the sound | kept; their steps ride the hold's BLEP |
+| Quantizer, bits, tables, folds inside the clocked stages | about the clock | yes: the sound | kept; their steps ride the hold's BLEP |
 | The same stages run at the host rate (no reduction) | against the host rate | no | ADAA by prefix-sum tables (section 4.3) or closed forms (6.1), or keep a clock always below the host rate |
 | Shapers outside the clocked stages | against the host rate | no | ADAA, 2x or both |
 | Tracking oscillators, sub-octave squares | against the host rate | no | BLEP at each jump |
@@ -598,8 +598,8 @@ keeps every clocked stage in the clock's domain, and the problem of the fifth ro
   the effect, rebuilt in place when a setting changes. Rebuilding 256 entries costs about a microsecond: once per block
   at most, never per sample.
 - **Conversion to a code.** In Rust, `f32 as u8` and `f64 as i32` saturate at the type's limits and turn NaN into 0,
-  so a code is always in range without undefined behaviour: `((x + 1.0) * 128.0).floor() as i32`, clamped to `0..=255`,
-  then `as usize` for the read. A clamp before the conversion makes the edge behaviour explicit (the top code reached
+  so a code is always in range without undefined behavior: `((x + 1.0) * 128.0).floor() as i32`, clamped to `0..=255`,
+  then `as usize` for the read. A clamp before the conversion makes the edge behavior explicit (the top code reached
   at `1 - 1/128`).
 - **Bit operations are cheap and branch-free.** `(code & keep) ^ invert` on a `u8`; masks precomputed from the
   switches. A rebuilt table makes even these unnecessary in the hot loop.
@@ -651,7 +651,7 @@ drive's oversampling is half: roughly 40 to 70 ns a sample per channel, well ins
 
 ## 12. Open Projects Consulted
 
-| Project | Licence | What was read |
+| Project | License | What was read |
 | --- | --- | --- |
 | `pichenettes/eurorack` | MIT | `plaits/dsp/fx/sample_rate_reducer.h` (fractional hold with polyBLEP); `plaits/dsp/engine/waveshaping_engine.cc` and `plaits/resources/lookup_tables.py` (256-entry tables addressed by the signal, crossfaded, a Hermite-read fold, pitch-dependent taming); `plaits/dsp/engine/wavetable_engine.cc` (a wave cube with Hermite reads, stepped morph, integrated tables); `clouds/dsp/mu_law.h`, `mu_law.cc` and `granular_processor.cc` (segmented mu-law, 8-bit companded low-fidelity buffers at half rate); `warps/dsp/modulator.cc`, `modulator.h` and `resources/lookup_tables.py` (XOR of two 16-bit signals, a tabulated fold, 6x oversampling) |
 | Surge XT, `sst-effects` | GPL-3.0-or-later | `include/sst/voice-effects/distortion/BitCrusher.h`: whole-sample hold with a carried phase, truncation toward zero with a zero-point offset, key-tracked rate and cutoff, a state-variable filter in three modes |

@@ -5,7 +5,7 @@ modulation, stacked unison and chord voices, wavetables, additive and West Coast
 transistor combo), string machines and synth brass, formant choirs and linear-predictive speech, physical models
 (plucked, struck, bowed and blown), the piano, chip voices, bytebeat, noise and glitch voices, analog and digital drum
 machines, and drones. Each section gives what a musician hears, the principle and algorithm, the open implementations
-that realise it (with their licences), the cost per voice per sample in a real-time callback, and its hazards. The
+that realize it (with their licenses), the cost per voice per sample in a real-time callback, and its hazards. The
 analog building blocks (oscillator anti-aliasing, filters, envelopes, the low-pass gate, the analog drum circuits) are
 in `QUALITY_RESEARCH.md`; the effects in `EFFECTS_RESEARCH.md`.
 
@@ -87,7 +87,7 @@ Many saws detuned around a note: the dance-music lead of the late 1990s and afte
 ### 2.2 Unison in general
 
 N voices of any waveform, detuned over a spread (linearly in cents, or by a curve that keeps the inner voices close),
-panned across the stereo field when stereo exists, each with its own drift. Level normalisation of about `1/sqrt(N)`
+panned across the stereo field when stereo exists, each with its own drift. Level normalization of about `1/sqrt(N)`
 keeps loudness even as N changes. Surge XT's oscillators (GPL-3.0-or-later) and Vital (GPL-3.0) both offer unison with
 spread and stereo controls. Cost scales with N: seven polyBLEP saws are about 50 operations a voice.
 
@@ -117,7 +117,7 @@ spectral warps is block-rate work.
 A sum of sines at harmonics (or stretched partials), their levels from a few macro controls: a spectral centroid
 (where the energy peaks), a width (how many partials around it), odd against even balance, and a tilt. Cheap sines come
 from rotating phasors: each partial a complex number multiplied by its fixed rotation each sample (four multiplies and
-two adds), renormalised occasionally, or from a Chebyshev recurrence `sin((n+1)x) = 2 cos x sin(nx) - sin((n-1)x)`,
+two adds), renormalized occasionally, or from a Chebyshev recurrence `sin((n+1)x) = 2 cos x sin(nx) - sin((n-1)x)`,
 which computes all harmonics of one fundamental with one multiply-add each. Partials above Nyquist are skipped.
 `plaits/dsp/engine/additive_engine.h` (MIT) sums up to 24 or more harmonics with bump-shaped amplitude profiles.
 Cost: 2 to 6 operations a partial; 32 partials about 100 a voice.
@@ -146,7 +146,7 @@ Drawbars set each footage's level in nine steps of about 3 dB. Character:
 
 - **Foldback.** The wheels run out at both ends: the highest footages of the top keys fold back an octave, and the
   lowest wheels of the 16' are reused, so the timbre changes slightly across the keyboard.
-- **Leakage and crosstalk.** Neighbouring wheels leak into each pickup at -40 to -60 dB, a faint halo of other pitches
+- **Leakage and crosstalk.** Neighboring wheels leak into each pickup at -40 to -60 dB, a faint halo of other pitches
   that is part of the sound.
 - **Wheel waveform.** Not pure sines: the low wheels carry a little of their harmonics, the high wheels are nearly pure.
 - **Key click.** The nine contacts close at slightly different moments and bounce, so each note starts with a short
@@ -198,7 +198,7 @@ add a divide-down source, a formant-style fixed filter and a "growl" (fast modul
 ### 6.3 Physical brass
 
 A lip-reed model: the lips as a mass-spring resonator driven by mouth pressure, the bore as a delay-line waveguide, the
-bell as a high-pass reflection filter. Perry Cook's Synthesis ToolKit (`thestk/stk`, a permissive MIT-style licence)
+bell as a high-pass reflection filter. Perry Cook's Synthesis ToolKit (`thestk/stk`, a permissive MIT-style license)
 has `Brass` built this way; it is sensitive to its parameters and needs tuning per register.
 
 ## 7. Choirs and Formant Voices
@@ -244,7 +244,7 @@ Cost: three to five SVFs and a source, 40 to 60 operations a voice.
 The late-1970s talking toys used linear predictive coding: speech stored as frames of a tenth-order all-pole filter's
 reflection coefficients, an energy and a pitch, played 40 frames a second (25 ms each) at an 8 kHz rate. A voiced frame
 excites the filter with a periodic pulse at its pitch; an unvoiced frame (pitch zero) with noise. The coefficients are
-quantised coarsely (energy about 4 bits, pitch about 6, the first two reflection coefficients 5 bits each, the next
+quantized coarsely (energy about 4 bits, pitch about 6, the first two reflection coefficients 5 bits each, the next
 five 4 bits and the last three 3 bits), which, with the 8 kHz rate and the lattice's fixed-point arithmetic, gives the
 voice its buzzy, robotic character.
 
@@ -269,7 +269,7 @@ library that plays the toy chips' original bitstreams with their coefficient tab
 Frames need not come from recorded speech. From formant targets (frequencies F and bandwidths B for each of five
 formants), each formant gives a pole pair at radius `r = exp(-π B / fs)` and angle `θ = 2π F / fs`; multiplying the
 five second-order factors gives the tenth-order polynomial; the step-down (backward Levinson) recursion turns it into
-reflection coefficients. Quantising those to the toy's bit widths reproduces its character; consonants are short
+reflection coefficients. Quantizing those to the toy's bit widths reproduces its character; consonants are short
 unvoiced or mixed frames with high-frequency targets (an "s" is noise with energy above 4 kHz, which at 8 kHz must be
 folded to the top of the band).
 
@@ -325,7 +325,7 @@ A digital waveguide (two delay lines either side of the bow point, reflecting at
 nonlinear friction junction: the string's velocity at the bow relative to the bow's velocity determines the friction
 force through a hyperbolic or exponential curve, giving the stick-slip motion (Smith, "Physical Audio Signal
 Processing", online book, CCRMA). Bow pressure and velocity set whether the note speaks, squeaks or crunches. STK's
-`Bowed` (`thestk/stk`, MIT-style) and `elements/dsp/` of `pichenettes/eurorack` (MIT, its exciter's bow mode) realise it.
+`Bowed` (`thestk/stk`, MIT-style) and `elements/dsp/` of `pichenettes/eurorack` (MIT, its exciter's bow mode) realize it.
 Cost: 20 to 40 operations a voice.
 
 ### 9.4 Blown pipes
@@ -345,8 +345,8 @@ bridge; a felt hammer whose contact time shortens and stiffness rises with veloc
 nonlinear spring force `F = K x^p`, p about 2.5, after Stulov and others); the soundboard's response; sympathetic
 resonance with the dampers up. Approaches: additive or modal banks per note with inharmonic partials and velocity-
 dependent spectra (moderate cost, controllable); waveguides with dispersion all-passes and a commuted soundboard
-(Bank, Välimäki and colleagues, 2000s, "Physics-based sound synthesis of the piano"); the Faust physical modelling
-library includes a commuted piano model (licence noted per function). Cost: 40 to 200 operations a voice.
+(Bank, Välimäki and colleagues, 2000s, "Physics-based sound synthesis of the piano"); the Faust physical modeling
+library includes a commuted piano model (license noted per function). Cost: 40 to 200 operations a voice.
 
 ## 10. Chip Voices
 
@@ -355,9 +355,9 @@ library includes a commuted piano model (licence noted per function). Cost: 40 t
 Two pulse channels (duty 12.5, 25, 50 or 75 %, from an 11-bit period timer and an 8-step sequencer), a triangle of 32
 four-bit steps (a staircase, never quite a triangle, with its own aliasing and a gentle "buzz"), a noise channel from a
 15-bit linear feedback shift register (feedback from bits 0 and 1 for long noise, bits 0 and 6 for the short, tonal
-"metallic" loop), and a sample channel. Each channel's frequency is a timer of the CPU clock, so pitches are quantised
+"metallic" loop), and a sample channel. Each channel's frequency is a timer of the CPU clock, so pitches are quantized
 and notes slightly out of tune in a characteristic way. Shay Green's Blip_Buffer and Nes_Snd_Emu, in Game_Music_Emu
-(LGPL-2.1-or-later), synthesise such channels by **band-limited step synthesis**: every change of the chip's output
+(LGPL-2.1-or-later), synthesize such channels by **band-limited step synthesis**: every change of the chip's output
 level is added to the output buffer as a band-limited step from a table, so the square waves and staircases are free
 of aliasing that the chip would not have made, at a cost per transition rather than per sample.
 
@@ -400,7 +400,7 @@ sample. Hazard: division and modulo by zero must be defined (as zero), and shift
   1477, 1633 Hz); dial tone 350 and 440 Hz; ring-back 440 and 480 Hz with a cadence; busy 480 and 620 Hz.
 - **Modem handshake.** A sequence of answer tones (a 2100 Hz tone with phase reversals), frequency-shift keyed carriers
   (pairs such as 1070/1270 Hz and 2025/2225 Hz for the early low-speed standard), then bursts of noise-like
-  wide-band phase-modulated training signals; synthesised as tones and filtered noise switched by a timeline.
+  wide-band phase-modulated training signals; synthesized as tones and filtered noise switched by a timeline.
 - **Bit-crushed and shift-register noise.** Shift registers of various lengths and tap sets give noises from hiss to
   pitched buzz; clocking them at note pitch makes them tonal.
 - **Spread oscillator banks.** Many oscillators whose frequencies spread from a detuned unison through harmonic ratios
@@ -413,14 +413,14 @@ The analog drum circuits are in `QUALITY_RESEARCH.md`, section 9. Engine-level p
 - **The 1980 analog machine.** Bridged-T bass drum with long decays, two-resonator snare with noise, six-square metal
   for hats and cymbal, cowbell of two squares, clap of retriggered noise, toms and congas as resonators, rim shot, claves
   and maracas (a very short high resonator, and gated high-passed noise). `pichenettes/eurorack`, `plaits/dsp/drums/`
-  (MIT) realises the bass drum, snare and hats.
+  (MIT) realizes the bass drum, snare and hats.
 - **The 1983 analog-and-sample machine.** A punchier bass drum (an oscillator with a fast pitch drop and a waveshaper
   rounding a triangle toward a sine, plus a click and noise), a noisier snare (two oscillators with pitch drop and more,
   longer noise with a "snappy" level), toms with noise; its hats and cymbals were 6-bit samples on the original, so a
-  synthesised version uses the six-square metal with a brighter band-pass, or filtered noise with metallic resonances.
+  synthesized version uses the six-square metal with a brighter band-pass, or filtered noise with metallic resonances.
 - **Accent.** Both machines have a global accent that raises level and brightness of accented steps; in a model,
   velocity or an accent flag scales excitation and opens the tone filters.
-- **Rendering.** A hit can be synthesised in full when its note arrives, on another thread, and cached for replay; the
+- **Rendering.** A hit can be synthesized in full when its note arrives, on another thread, and cached for replay; the
   callback then mixes stored samples. Seeding each hit's noise from its identity keeps renders bit-identical.
 
 ## 14. Drones

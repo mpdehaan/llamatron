@@ -1,6 +1,6 @@
 # How llamatron's Rust is written
 
-The rules for llamatron's Rust, all of `src/` (the user's, 263). Claude writes and maintains it alone (256), so it is held to a
+The rules for llamatron's Rust, all of `src/` (the user's). Claude writes and maintains it alone, so it is held to a
 standard a person who does not know Rust can trust: it builds itself, explains itself and fails safely.
 
 ## The user's rules
@@ -14,21 +14,21 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   under `#[expect(clippy::expect_used, reason = ...)]` saying what keeps it true; errors carry context and
   reach people as messages from `src/strings/src/texts/`; a panic is caught at every edge of a thread of its own, the
   sender's, the renderer's and the audio callback's, and never unwinds across it.
-- Every safety check of `realtime/synth_process/safety.py` is kept, whatever a patch does, and none can be turned off
+- Every safety check of the backend's `src/backend/src/engine/safety.rs` is kept, whatever a patch does, and none can be turned off
   (`.claude/features/REALTIME_PLAYBACK.md`, "Protections whatever the patch").
 - No zombie processes: whatever Rust starts, a thread or a process, ends when its owner ends, the parent's death detected and
   answered, and every stream closed on the way out.
 - The visualizers are ported from the retired Python's constants and intent, not screen for screen: the comparisons do not hold
   them, and their algorithms may be made better, remembering a person is watching (the user's direction).
-- `setup.sh` and `build.sh` build llamatron on the user's computer, offering to install Rust first (257 B); a prebuilt
+- `setup.sh` and `build.sh` build llamatron on the user's computer, offering to install Rust first; a prebuilt
   program comes later (OTHER_IDEAS.md, GitHub Actions).
 
 ## The code
 
-- Licences, credits and the code taken from open projects: `.claude/COMPLIANCE.md`.
+- Licenses, credits and the code taken from open projects: `.claude/COMPLIANCE.md`.
 
 - Every crate the UI uses (the tracker and its drawing) is approved by the user before it is added: Claude
-  proposes it with what it does, who maintains it, how widely it is used and its licence, and waits for the yes.
+  proposes it with what it does, who maintains it, how widely it is used and its license, and waits for the yes.
 
 - `src/` is one Cargo workspace, a crate a layer (names, math, strings, model, engine, exporters, importers, backend, tracker), all
   building into `src/target/`; a crate uses only the crates its manifest names, so the compiler keeps the layering.
@@ -46,8 +46,9 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   `src/Cargo.toml` and their thresholds in `src/clippy.toml`, `cargo fmt` applied at 100 columns; each module's `use` lines in three blocks a blank line apart, std's, then
   other crates' (the workspace's own among them), then this crate's, held by `check-import-groups` (`src/checks`); both run by `internal_tools/check_before_commit.sh` when a file
   under `src/` changed, with `cargo test`.
-- `missing_docs_in_private_items` is warned and denied by the commit check, modules are `pub(crate)` unless another crate
-  uses them, and no file holds a file-wide `allow(dead_code)`: each turned on for a crate as that crate is cleaned to meet it.
+- Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
+  `missing_docs_in_private_items` is not yet on: it is turned on crate by crate, as each crate is cleaned to meet it,
+  and the commit check denies it from then on.
 - No new name, comment or page refers to the retired Python or to "not ported"; existing ones are removed when their code
   is touched, and nothing not ported is reachable from a key.
 - The code MAY do what only macOS offers where it helps, such as its audio threads' scheduling, and MUST do a
@@ -64,13 +65,13 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - Names read as English, as `.claude/rules/STYLE.md` asks; every public item documented; a module holds one subject;
   functions short enough to read at a glance, long only where a hot loop is faster so, with a comment saying why.
 - **Tests are lean** (the user's rule): nothing the compiler guarantees is tested (types, exhaustive
-  matches, named fields, a crate's declared dependencies); behaviour is tested once, at the layer a person meets it; and the
+  matches, named fields, a crate's declared dependencies); behavior is tested once, at the layer a person meets it; and the
   comparison harnesses, every example's exports and every page's screen text over a tour of both programs, stand for the
   rest. The retired Python's last outputs stay as a benchmark (`py_legacy/frozen_test_data/`) until llamatron's own baselines
   take over, made again on purpose as the program evolves.
 - An improvement to how a built-in filter sounds MAY be built without asking (the user's standing yes), reported in
   the recap with what changed and the timing before and after.
-- Behaviour is held, not samples: better synthesis is welcome wherever it suits the instrument (the user's direction),
+- Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument (the user's direction),
   chosen and tested on purpose.
 - Timings are measured before and after a change, as the render's are (`.claude/rules/PRINCIPLES.md`, "Headroom is the
   budget").

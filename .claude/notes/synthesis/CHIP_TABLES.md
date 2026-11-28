@@ -1,7 +1,7 @@
 # Chip Tables: the Measured and Derived Data of Three Sound Chips
 
 The numbers that make three classic sound chips sound as they do, where each number comes from (measured on real
-chips, read from die photographs, or derived from a circuit), which open project holds it and under which licence,
+chips, read from die photographs, or derived from a circuit), which open project holds it and under which license,
 and how each is rendered at a host sample rate in a real-time callback that neither allocates nor locks. The three
 chips are:
 
@@ -21,7 +21,7 @@ chapter holds the exact data and the methods that are specific to the chips.
 
 Contents:
 
-1. Sources and their licences
+1. Sources and their licenses
 2. Which aliasing belongs to the chip
 3. Band-limiting a chip at the host rate
 4. The 1982 home computer's sound chip
@@ -32,15 +32,15 @@ Contents:
 9. Hazards at a glance
 10. References
 
-## 1. Sources and Their Licences
+## 1. Sources and Their Licenses
 
-A chip's behaviour is a fact; the code and the prose that describe it are works under a licence. A program under
-GPL-3.0-or-later may take code from a project whose licence is compatible with GPLv3, crediting it; it must not take
+A chip's behavior is a fact; the code and the prose that describe it are works under a license. A program under
+GPL-3.0-or-later may take code from a project whose license is compatible with GPLv3, crediting it; it must not take
 code from a project under GPL-2.0-only, which cannot be combined with GPLv3 code. Numbers measured on hardware
 (a period table, a filter corner) can be checked against several independent sources, and where a GPL-2.0-only
 project is the only one to hold a number, the number is verified elsewhere before use.
 
-| Project or document | Licence | Compatible with GPLv3 | What it holds |
+| Project or document | License | Compatible with GPLv3 | What it holds |
 | --- | --- | --- | --- |
 | reSID, Dag Lem (`daglem/reSID`; the copy in VICE; `libsidplayfp/resid`) | GPL-2.0-or-later | yes | the 1982 chip: cycle-exact digital part, ladder DAC model, sampled combined waveforms, envelope tables, transistor-level filter for each revision, output stage |
 | reSIDfp in libresidfp (`libsidplayfp/libresidfp`), Leandro Nini and Antti Lankila | GPL-2.0-or-later | yes | the 1982 chip: parametric combined-waveform model fitted to new samplings, DAC with leakage and saturation, filter op-amp models, noise write-back |
@@ -48,18 +48,18 @@ project is the only one to hold a number, the number is verified elsewhere befor
 | SID-Article (`libsidplayfp/SID-Article`) | CC0-1.0 | yes | a written description of the 1982 chip's internals |
 | libsidplayfp's transistor-level simulation of the chip | MIT | yes | a transistor-level simulation of the chip's digital part, from die photographs |
 | VICE | GPL-2.0-or-later | yes | carries reSID, and its own faster chip model |
-| SameBoy, Lior Halphon (`LIJI32/SameBoy`) | MIT (Expat) | yes | the 1989 handheld: every channel, per-model quirks, wave memory at power-on, the high-pass, and a band-limited step synthesiser |
+| SameBoy, Lior Halphon (`LIJI32/SameBoy`) | MIT (Expat) | yes | the 1989 handheld: every channel, per-model quirks, wave memory at power-on, the high-pass, and a band-limited step synthesizer |
 | Pan Docs (`gbdev/pandocs`) | CC0-1.0 | yes | the handheld's registers, clocks, DAC, mixer and high-pass, in prose and formulas |
-| mGBA, Jeffrey Pfau | MPL-2.0 | yes (MPL 2.0 permits GPL as a secondary licence) | the handheld's sound unit |
+| mGBA, Jeffrey Pfau | MPL-2.0 | yes (MPL 2.0 permits GPL as a secondary license) | the handheld's sound unit |
 | Gambatte, Sindre Aamås | GPL-2.0-only | **no** | the handheld's sound unit; not to be read for implementation |
 | Game_Music_Emu and Blip_Buffer, Shay Green (`libgme/game-music-emu`) | LGPL-2.1-or-later | yes | band-limited step synthesis; both consoles' sound units |
 | Mesen2, Sour (`SourMesen/Mesen2`) | GPL-3.0 | yes | the 1983 console: channels, period, length and frame tables (NTSC and PAL), mixer |
 | Nestopia UE (`0ldsk00l/nestopia`) | GPL-2.0-or-later | yes | the 1983 console's sound unit |
 | FCEUX (`TASEmulators/fceux`) | GPL-2.0-or-later | yes | the 1983 console's sound unit |
-| the 1983 console's developer community wiki, and blargg's reference notes it cites | no licence stated | facts only | the mixer formulas and their table forms, the output filters, every channel's tables |
+| the 1983 console's developer community wiki, and blargg's reference notes it cites | no license stated | facts only | the mixer formulas and their table forms, the output filters, every channel's tables |
 | MAME | per file (BSD-3-Clause or GPL-2.0-or-later) | per file | other chips (`HARD_DIGITAL.md`, 2.5) |
 
-Where a fact appears only in a source with no stated licence, the number is cited and the code is written from the
+Where a fact appears only in a source with no stated license, the number is cited and the code is written from the
 number, or taken from a compatible project that holds the same number (Mesen2 holds every table of the 1983 console;
 Pan Docs, under CC0, every formula of the handheld).
 
@@ -76,7 +76,7 @@ back to an unrelated frequency, an alias the chip never made.
 | --- | --- | --- |
 | Four-bit staircases (the handheld's wave, the console's triangle) | the steps' images at 32 k ± h times the fundamental, up to half the host rate | the same images above half the rate folded down |
 | Pulses at the chip's duty cycles | every harmonic of the pulse | folded harmonics, heard as rough inharmonic tones on high notes |
-| Pitch quantised to a period register | the detuning of each note, several cents to tens of cents at the top | none: the quantisation is in the chip |
+| Pitch quantized to a period register | the detuning of each note, several cents to tens of cents at the top | none: the quantization is in the chip |
 | A converter's uneven steps (the 1982 chip's ladder) | the bent saw and the extra harmonics the unevenness adds | aliases of those harmonics |
 | Noise clocked by a shift register | the spectrum of a zero-order-held random sequence at the register's clock, with its nulls at multiples of the clock | aliasing of the held steps when the clock is near or above the host rate |
 | The console's triangle at ultrasonic periods | an inaudible ultrasonic tone and the level it rests at | a loud alias of that ultrasonic tone |
@@ -121,12 +121,12 @@ Two points matter for chips in particular:
   Inside the usual melodic range the error is a near-constant offset with steps of a few tenths of a decibel at each
   boundary; at the top, where a pulse sweep, an arpeggio or a high lead reaches, the narrow pulse jumps by up to
   11 dB. With one gain per waveform, taken from the level holding all harmonics, each harmonic keeps its amplitude in
-  every level and the top levels peak below one, which is the chip's own behaviour: a narrow pulse heard as a lone
+  every level and the top levels peak below one, which is the chip's own behavior: a narrow pulse heard as a lone
   fundamental is quiet. The same gain also keeps the chip's relative loudness between waveforms: on the handheld a
   12.5 % pulse has about 3.6 dB less power than a 50 % one at the same volume setting, and it should.
 - **Levels per octave.** A level built for the top of its octave leaves a note at the bottom of the octave with no
   harmonic above a quarter of the host rate (`WAVETABLES.md`, 2.2). For a chip, whose brightness is its identity, two
-  levels an octave (top of spectrum at a level's bottom 17 kHz at 48 kHz) or a crossfade between neighbouring levels
+  levels an octave (top of spectrum at a level's bottom 17 kHz at 48 kHz) or a crossfade between neighboring levels
   keep the staircase's upper images through each octave.
 
 A lowest level whose harmonic limit exceeds half the table length keeps all `N/2 - 1` harmonics and no Gibbs ripple,
@@ -139,7 +139,7 @@ tables.
 
 ### 3.2 Band-limited steps
 
-Blip_Buffer (Shay Green, LGPL-2.1-or-later, in Game_Music_Emu) and SameBoy's own synthesiser (MIT, "loosely based on"
+Blip_Buffer (Shay Green, LGPL-2.1-or-later, in Game_Music_Emu) and SameBoy's own synthesizer (MIT, "loosely based on"
 the same author's band-limited synthesis notes) treat the chip's output as a sequence of level changes at exact
 times. Each change `delta` at time `t` (in output samples, fractional) adds `delta` times a band-limited step to an
 accumulation buffer; the output is the running sum. Because the chip's output is piecewise constant, this is exact:
@@ -154,7 +154,7 @@ master[i], i in 0 .. WIDTH*PHASES:
     window = a0 - a1 cos(2 pi i / M) + a2 cos(4 pi i / M)     // exact Blackman: a0 = 7938/18608,
                                                              // a1 = 9240/18608, a2 = 1430/18608
     angle  = (i - M/2) * pi / PHASES * 15/16                 // cutoff at 15/16 of half the host rate
-    master[i] = sinc(angle) * window,  then normalised to sum 1
+    master[i] = sinc(angle) * window,  then normalized to sum 1
 steps[phase][k] = sum over j in 0 .. PHASES of master[k*PHASES - phase + j]   // one tap = a box of PHASES sub-samples
 steps[phase][WIDTH/2] += 1.0 - sum_k steps[phase][k]                           // every phase sums exactly to 1
 ```
@@ -273,7 +273,7 @@ Each 12-bit output word drives a converter built as an R-2R ladder (reSID `dac.h
   gain, an affine map that changes nothing audible once the cycle's offset is removed and its level set. It matters
   only together with a nonlinearity after it.
 - **Saturation** (reSIDfp, first revision only, applied to the waveform converter): `y = 1.1 x - 0.11 x^3` on the
-  normalised output, described by its authors as a rough model of the two source followers at the converter's and
+  normalized output, described by its authors as a rough model of the two source followers at the converter's and
   the volume multiplier's outputs. It bows the saw's top slightly.
 - **The zero level.** The voice's output is `(wave_dac(word) - wave_dac(zero)) * env_dac(envelope)`, with `zero` at
   `0x380` on the first revision (reSID `voice.cc`, measured; reSIDfp makes it adjustable from `0x380` to `0x580`) and
@@ -286,7 +286,7 @@ Each 12-bit output word drives a converter built as an R-2R ladder (reSID `dac.h
 ### 4.3 Combined waveforms
 
 Selecting two or more waveforms at once connects their outputs to the same 12 output lines. Each line is pulled low by
-any selected waveform whose bit is 0, so the result is close to a bitwise AND, and neighbouring lines pull each other
+any selected waveform whose bit is 0, so the result is close to a bitwise AND, and neighboring lines pull each other
 down further through the shared wiring. The notes of the combined-waveforms project record what the die shows:
 selecting the triangle grounds the output's lowest bit; selecting the saw disables the triangle's fold, so saw plus
 triangle is the saw ANDed with itself shifted left by one (`saw & (saw << 1)`); selecting the pulse interconnects all
@@ -307,7 +307,7 @@ first; newer samplings avoid it.
 **Parametric model (reSIDfp `WaveformCalculator.cpp`).** reSIDfp computes the tables instead, from a model fitted by
 Monte Carlo search to samplings of several chips (the combined-waveforms project). For a base word (`tri` for pulse
 plus triangle, `saw` for pulse plus saw, `saw & (saw << 1)` for saw plus triangle and for all three), each set bit is
-weakened by its zero neighbours:
+weakened by its zero neighbors:
 
 ```
 bit[i] = (word >> i) & 1;  bit[11] *= topbit
@@ -438,7 +438,7 @@ mixed, with a 4-bit resonance and an 11-bit cutoff. The two revisions differ com
   1.07869, 1, 0.916168, 0.83908, 0.770492, 0.7, 0.641317, 0.587356, 0.539344, 0.5, 0.458084, 0.41954, 0.385246.
 
 **The output stage** of the computer (reSID `extfilt.h`; reSIDfp `ExternalFilter.cpp`): a first-order low-pass of
-10 kohm and 1 nF, 15.9 kHz, and a first-order high-pass of 10 uF into the load, 1.6 Hz into 10 kohm, modelled at 16 Hz
+10 kohm and 1 nF, 15.9 kHz, and a first-order high-pass of 10 uF into the load, 1.6 Hz into 10 kohm, modeled at 16 Hz
 (a 1 kohm load) so that the signal settles; reSIDfp makes the load adjustable, 1.6 to 15.9 Hz.
 
 **In a callback.** reSIDfp builds its op-amp and transistor tables (tens of thousands of entries) when the chip model
@@ -567,7 +567,7 @@ clock  = 262144 / (r * 2^s) Hz, r = 0 read as 0.5; s of 14 or 15 stops the clock
 
 ### 5.8 Rendering
 
-The pulses and the wave are fixed cycles at a quantised frequency: tables, or steps (SameBoy's 64-tap kernel). The
+The pulses and the wave are fixed cycles at a quantized frequency: tables, or steps (SameBoy's 64-tap kernel). The
 noise is a held two-level sequence on the clock grid: steps at low clocks, averaging at high ones (3.4). The levels
 are the channel's digital values through the negative-slope converter, the master volume, and the high-pass of 5.5,
 which in a callback is one multiply-add a sample with its coefficient worked out once for the host rate.
@@ -743,13 +743,13 @@ rate, `a = exp(-2 pi f_c / f_s)`, worked out once.
 - **Integer chip state, float output.** The registers, accumulators and counters are integers of their real widths
   (`u32` masked to 23, 15 or 24 bits), stepped exactly; only the converter's output is a float. The chip's arithmetic
   is then the chip's, with no drift.
-- **Normalisation per waveform, by the chip's own scale.** A chip's waveforms share one converter, so their relative
+- **Normalization per waveform, by the chip's own scale.** A chip's waveforms share one converter, so their relative
   levels are the chip's: a 12.5 % pulse at volume 15 is quieter than a 50 % one, a 25 % output level on the wave
   channel is a quarter. One gain per chip (its converter's full scale) keeps that; one gain per waveform, taken from
   the level holding every harmonic, at least keeps each waveform even across the keyboard; a gain per mip level does
   neither (3.1).
 - **Offsets.** Each cycle's average is taken out before band-limiting (`X[0] = 0`), and where a chip's offset steps
-  are part of its sound (5.4, 6.3), the high-pass that removes them is modelled instead, after the steps.
+  are part of its sound (5.4, 6.3), the high-pass that removes them is modeled instead, after the steps.
 - **Memory.** A 2048-sample table of 32-bit floats is 8 KiB; twelve octave levels are 96 KiB a cycle, two an octave
   192 KiB. Shared by reference, the chips' cycles (four duties, a few shapes of wave memory, the 32-step triangle, two
   revisions' saw, triangle and four combinations) stay within a few megabytes.
@@ -794,13 +794,13 @@ Each of the following measures one property against a number in this chapter:
 | A loud whine where the console's triangle should be silent | the ultrasonic triangle aliased | silence it, or hold its average, below a period of 2 or 3 |
 | Pulses louder together than on the chip, the triangle unaffected by the sample channel | a linear mixer | the mixer's formulas or tables |
 | A test of the converter that passes for the wrong reason | an affine leakage term dominating the lowest bits | test the ladder's weights without leakage |
-| An emulator's tables used under an incompatible licence | GPL-2.0-only source (Gambatte) | the same numbers from a compatible source (SameBoy, Pan Docs, mGBA) |
+| An emulator's tables used under an incompatible license | GPL-2.0-only source (Gambatte) | the same numbers from a compatible source (SameBoy, Pan Docs, mGBA) |
 
 ## 10. References
 
 Open code read for this chapter:
 
-| Project | Licence | Files |
+| Project | License | Files |
 | --- | --- | --- |
 | reSID (`daglem/reSID`), Dag Lem | GPL-2.0-or-later | `src/dac.h`, `src/wave.h`, `src/wave.cc`, `src/envelope.h`, `src/envelope.cc`, `src/filter.h`, `src/filter.cc`, `src/extfilt.h`, `src/voice.cc`, `src/samp2src.pl`, `src/NEWS` |
 | reSID 1.0 as kept by libsidplayfp (`libsidplayfp/resid`) | GPL-2.0-or-later | `filter.h`, and the header of the later revision's filter |
@@ -809,9 +809,9 @@ Open code read for this chapter:
 | SameBoy (`LIJI32/SameBoy`), Lior Halphon | MIT (Expat) | `Core/apu.c` (duties, noise, high-pass, band-limited steps), `Core/apu.h`, and the core's power-on code (wave memory at power-on) |
 | Game_Music_Emu (`libgme/game-music-emu`), Shay Green | LGPL-2.1-or-later | `gme/Blip_Buffer.cpp` and `.h`, and its oscillator and sound-unit modules for both consoles |
 | Mesen2 (`SourMesen/Mesen2`) | GPL-3.0 | the APU channel sources `SquareChannel.h`, `TriangleChannel.h`, `NoiseChannel.h`, `DeltaModulationChannel.cpp`, `ApuLengthCounter.h`, `ApuFrameCounter.h`, and its sound mixer |
-| Nestopia UE, FCEUX | GPL-2.0-or-later | licence headers checked; same tables as Mesen2 |
-| mGBA | MPL-2.0 | licence header checked |
-| Gambatte | GPL-2.0-only | licence header checked; not read further |
+| Nestopia UE, FCEUX | GPL-2.0-or-later | license headers checked; same tables as Mesen2 |
+| mGBA | MPL-2.0 | license header checked |
+| Gambatte | GPL-2.0-only | license header checked; not read further |
 
 Documents:
 
@@ -823,4 +823,4 @@ Documents:
   converters and the filter.
 - Nini, L., and Mueller, D. The internals documentation and transistor-level schematics of the 1982 chip
   (`libsidplayfp/SID_schematics`), and the SID-Article (CC0-1.0).
-- Green, S. Notes on band-limited sound synthesis, the basis of Blip_Buffer and of SameBoy's synthesiser.
+- Green, S. Notes on band-limited sound synthesis, the basis of Blip_Buffer and of SameBoy's synthesizer.

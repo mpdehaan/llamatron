@@ -3,7 +3,7 @@
 A chapter on how analog tape records and plays sound, what it does to the sound, and how open implementations model it
 in real time: the physics, the algorithms, their costs, and the details that matter for a per-instrument effect run a
 sample at a time in an audio callback that must not allocate or lock. Machines are described generically. Open projects
-are named with their licences; papers are cited by author, title and year.
+are named with their licenses; papers are cited by author, title and year.
 
 ## 1. The Path Through a Tape Machine
 
@@ -58,7 +58,7 @@ D. C. Jiles and D. L. Atherton, "Theory of ferromagnetic hysteresis", Journal of
 - Anhysteretic magnetisation `Man = Ms L(Q)`, with the Langevin function `L(x) = coth(x) - 1/x` (series `x/3` near zero).
 - The differential equation, in the time-domain form used by M. Holters and U. Zölzer, "Circuit simulation with
   inductors and transformers based on the Jiles-Atherton model of magnetization", DAFx 2016, and by J. Chowdhury,
-  "Real-time physical modelling for analog tape machines", DAFx 2019:
+  "Real-time physical modeling for analog tape machines", DAFx 2019:
 
 ```
 dM/dt = [ (1-c) δM (Man - M) / ((1-c) δ k - α (Man - M))  +  c (Ms/a) L'(Q) ] · dH/dt
@@ -71,7 +71,7 @@ where `δ = sign(dH/dt)`, `δM` is 1 when `δ` and `Man - M` agree in sign and 0
 (coercivity: the loop's width) and `c` (reversibility: the share of the change that is reversible, which narrows the
 loop as it rises).
 
-What is heard: a soft, mostly odd-harmonic saturation whose curve depends on the direction the signal is travelling,
+What is heard: a soft, mostly odd-harmonic saturation whose curve depends on the direction the signal is traveling,
 so that the transfer is a loop rather than a line. That memory adds a small level- and frequency-dependent phase lag and
 a gentle low-level softening, and is the difference between "tape" and a static soft clipper. It is most audible on
 low-frequency, high-level material, where the loop is traversed slowly and widely.
@@ -92,7 +92,7 @@ The solvers in that source (`HysteresisProcessing.h`), each per oversampled samp
 | RK4 | 4 | explicit; the DAFx 2019 paper's solver |
 | Newton-Raphson, 4 iterations | 1 + 4 × (function and its derivative) | implicit trapezoidal, step `T/1.9` in the code |
 | Newton-Raphson, 8 iterations | 1 + 8 × (function and its derivative) | the most accurate and costly |
-| State transition network | a small neural network | trained per bias width (JSON models in the source); after J. Parker, F. Esqueda and A. Bergner, "Modelling of nonlinear state-space systems using a deep neural network", DAFx 2019 |
+| State transition network | a small neural network | trained per bias width (JSON models in the source); after J. Parker, F. Esqueda and A. Bergner, "Modeling of nonlinear state-space systems using a deep neural network", DAFx 2019 |
 
 Each evaluation of `dM/dt` costs one hyperbolic tangent (for `coth`), three or four divisions and some twenty-five
 multiplications. On a current desktop core in double precision that is roughly 50 to 80 cycles. The paper replaces
@@ -112,7 +112,7 @@ Safeguards in that source, each needed in any implementation:
 The mapping from musical controls to the model in that source (`cook`): `Ms = 0.5 + 1.5 (1 - sat)`,
 `a = Ms / (0.01 + 6 drive)`, `c = sqrt(1 - width) - 0.01`, `k = 0.47875`, `α = 1.6e-3`. The control named "bias" there
 sets the loop width `c` rather than injecting a bias tone; the earlier mode that did inject a real bias sine needs very
-high oversampling (the paper used 16 times, since the modelled machine biased at 55 kHz).
+high oversampling (the paper used 16 times, since the modeled machine biased at 55 kHz).
 
 ### 3.3 A Cheaper Jiles-Atherton
 
@@ -127,7 +127,7 @@ under GPL version 2 or later, so it can be combined with GPL-3.0 code) takes a l
 - Four substeps a sample, at H values interpolated by a cubic Hermite (Catmull-Rom tangents) between the last two
   samples: a cheap form of oversampling for the state, though the output is still at the base rate, so it does not
   remove the aliasing of the output's harmonics.
-- `M` is clamped to ±1, a 7 Hz second-order high pass removes DC, and the gain is normalised by the small-signal slope
+- `M` is clamped to ±1, a 7 Hz second-order high pass removes DC, and the gain is normalized by the small-signal slope
   `c Ms / a`.
 
 Cost: four `tanh` and four divisions a sample, about 120 to 200 cycles at the base rate.
@@ -204,7 +204,7 @@ therefore produces the right speed dependence by itself.
 
 A real machine is aligned so that its record equalisation makes the overall response flat at a low reference level up to
 its rated limit; a model that applies the full physical losses without the compensating record boost comes out far too
-dull. Modelled losses are best understood as what remains after alignment: the rated roll-off of the speed, plus any
+dull. Modeled losses are best understood as what remains after alignment: the rated roll-off of the speed, plus any
 extra spacing from wear.
 
 ### 4.2 Realising the Losses as a Filter
@@ -276,7 +276,7 @@ above it, so hiss at the output is flat below the corner and rises about 6 dB pe
 losses bring it down. Its spectrum therefore follows the equalisation standard: a ferric cassette's 120 µs corner gives
 its bright, airy hiss from 1.3 kHz up; 15 ips at 35 µs rises only above 4.5 kHz.
 
-A faithful and cheap realisation: Gaussian or uniform white noise through a first-order high shelf turning over at the
+A faithful and cheap realization: Gaussian or uniform white noise through a first-order high shelf turning over at the
 standard's corner, added between the saturator and the playback losses, so that the loss filters, the head bump and any
 dropout shape the hiss as they shape the music. Cost: a random number (an xorshift and a conversion), one shelf, one
 add: about 8 to 12 operations.
@@ -292,7 +292,7 @@ floor relative to full scale is the ratio above plus that headroom.
 
 Tape also adds noise that rides on the signal: particle clumping and surface roughness (asperities) modulate the
 recorded level and the head-tape contact, so a loud sustained tone carries a halo of noise in sidebands around it.
-Scrape flutter (6.3) adds to it. It is modelled as the signal multiplied by `1 + n(t)`, with `n` a low-level band-limited
+Scrape flutter (6.3) adds to it. It is modeled as the signal multiplied by `1 + n(t)`, with `n` a low-level band-limited
 noise, or as noise scaled by an envelope follower of the signal. The CHOW source's Degrade stage offers the second form:
 uniform noise multiplied by a level detector's output, its envelope time set from 20 ms to 5 s.
 
@@ -356,7 +356,7 @@ creative widening, not a property of real tape.
 
 ### 7.3 Speed Variation as a Time-Varying Delay
 
-A playback speed ratio `r(t) = 1 + ε(t)` reads the recording at time `τ(t) = ∫ r dt`, which an effect realises as a delay
+A playback speed ratio `r(t) = 1 + ε(t)` reads the recording at time `τ(t) = ∫ r dt`, which an effect realizes as a delay
 line read `d(t)` samples behind the write point, with `ε(t) = -d'(t)`: a growing delay lowers the pitch, a shrinking one
 raises it. For a sinusoidal component of delay amplitude `A` seconds at rate `f`, the peak speed deviation is
 `2π f A`; conversely a target peak deviation `p` at rate `f` needs `A = p / (2π f)`:
@@ -423,7 +423,7 @@ depth tied to the machine's condition:
 - Scrape: band-pass noise around 1 to 5 kHz at a very small depth, or the same noise applied as amplitude modulation,
   since its effect is sidebands rather than pitch.
 
-Sines are produced without calling `sin` by a rotating phasor (a complex multiply per sample, renormalised every few
+Sines are produced without calling `sin` by a rotating phasor (a complex multiply per sample, renormalized every few
 hundred samples) or a second-order resonator, about 4 to 6 operations each; harmonics come from the phasor's powers. Slow
 random parts are generated at a control rate and interpolated. Altogether 20 to 40 operations a sample.
 
@@ -584,11 +584,11 @@ How the stages combine, as a listener hears them:
 
 ## 13. Open Projects Consulted
 
-| Project | Licence | What it models (verified by reading its source) |
+| Project | License | What it models (verified by reading its source) |
 | --- | --- | --- |
 | CHOW Tape Model (AnalogTapeModel), Jatin Chowdhury | GPL-3.0 | input filters, a compression stage, emphasis shelves around Jiles-Atherton hysteresis (RK2, RK4, Newton-Raphson 4 and 8, a state transition network, an older mode with a real bias tone), chew, degrade, wow (cosine plus Ornstein-Uhlenbeck, drift) and flutter (three measured harmonics) in a Lagrange-interpolated delay, loss FIR with head bump, azimuth |
 | Surge XT, its Tape effect | GPL-3.0-or-later | a port of the CHOW stages: emphasis, hysteresis, loss filter, chew, degrade; no wow or flutter in that effect (`src/common/dsp/effects/chowdsp/`) |
-| Airwindows, Chris Johnson | MIT | ToTape9: an emphasis pair, randomised-cycle flutter, slew-chain bias, tiny hysteresis, slew-dependent averaging around a sine-series saturator, saturating head bump, clipper; Flutter2; IronOxide5 with speed-dependent tapering and flutter; and many related tape processes (ToTape5 to 8, Tape, TapeHack, TapeBias, TapeDust, FromTape) not read in full |
+| Airwindows, Chris Johnson | MIT | ToTape9: an emphasis pair, randomized-cycle flutter, slew-chain bias, tiny hysteresis, slew-dependent averaging around a sine-series saturator, saturating head bump, clipper; Flutter2; IronOxide5 with speed-dependent tapering and flutter; and many related tape processes (ToTape5 to 8, Tape, TapeHack, TapeBias, TapeDust, FromTape) not read in full |
 | Faust libraries | `hysteresis.lib` LGPL-2.1-only; `aanl.lib` parts MIT | a tanh-based Jiles-Atherton with four Hermite-interpolated substeps; first- and second-order antiderivative antialiasing |
 | ZetaCarinaeModules, Michael Hampton | GPL-3.0 | the Ornstein-Uhlenbeck process the CHOW source adapts (credited in its comments; not read directly) |
 | Vital (its open source release) | GPL-3.0 | no tape stage: its effects folder holds compressor, delay, distortion, phaser and reverb |
@@ -604,8 +604,8 @@ from operation counts); the head bump frequencies, which vary with head geometry
   magnetic properties using the theory of ferromagnetic hysteresis", IEEE Transactions on Magnetics, vol. 28, 1992.
 - M. Holters and U. Zölzer, "Circuit simulation with inductors and transformers based on the Jiles-Atherton model of
   magnetization", DAFx, 2016.
-- J. Chowdhury, "Real-time physical modelling for analog tape machines", DAFx, 2019.
-- J. Parker, F. Esqueda and A. Bergner, "Modelling of nonlinear state-space systems using a deep neural network", DAFx,
+- J. Chowdhury, "Real-time physical modeling for analog tape machines", DAFx, 2019.
+- J. Parker, F. Esqueda and A. Bergner, "Modeling of nonlinear state-space systems using a deep neural network", DAFx,
   2019.
 - J. Parker, V. Zavalishin and E. Le Bihan, "Reducing the aliasing of nonlinear waveshaping using continuous-time
   convolution", DAFx, 2016.

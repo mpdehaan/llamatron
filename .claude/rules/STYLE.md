@@ -9,6 +9,13 @@ language, is held to exactly the same standard as the program itself: no rule he
 
 ## Readability
 
+- **The rules come before the code nearby.** Claude reads the rules of the code it changes before changing it; code
+  nearby that breaks a rule is evidence of how the program works, never a precedent.
+- **A function touched is brought up to standard.** When a change is done, every function it touched meets these
+  rules, the work kept to those functions; where that would change an export or cost time on a timing path, it is
+  named in the recap first.
+- **Code reads like a book.** A reader follows what a function does from its names, its order and its shape, without
+  its comments.
 - **Bounds for stepping**: moving through a list goes through the one stepping helper, which handles an empty list. A
   direction is a value, such as up or left, never a key's name compared as text.
 - **Readable over clever.** Explicit, simple, flat; errors never pass silently. Code a reader must stop to work out is allowed
@@ -36,7 +43,7 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **A function reads like a book**:
   1. One thing a line: a chain is named first, `let band = choices.band();`, then used.
   2. One level per function, top to bottom.
-  3. Values travelling together are a missing type, proposed to the user.
+  3. Values traveling together are a missing type, proposed to the user.
   4. Statements over expressions where a statement reads more plainly.
   5. Names read as English, without repeating the type's name.
   6. A helper MUST mean something: its name says a thing a reader would name and its body reads plainly.
@@ -50,7 +57,7 @@ language, is held to exactly the same standard as the program itself: no rule he
 
 ## Objects
 
-- **Behaviour lives with the data it is about**: everything about a pattern is on the pattern. The one exception is
+- **Behavior lives with the data it is about**: everything about a pattern is on the pattern. The one exception is
   musicianship: what a musician does to a pattern, such as inverting, developing or voice leading it, lives apart from the
   pattern's storage and works through its methods.
 - **A type is a thing a reader would name**: a player, a cursor, a run of passes. Before adding a function, name the thing it
@@ -88,8 +95,8 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **Arrays stay arrays.** List-like data is stored as real values (sixteen booleans, never `'x...x...'`), in files and in
   memory. Display strings are made where shown.
 - **Keys.** Every binding is in one table, a class for each page, dialog and component, each binding its keys, the name the
-  legend shows and what it does; a page binds only its class's bindings. A key is written only as a `Key::` constant, and a
-  test holds that no class binds a key twice or shadows an everywhere key. UX rules are in `.claude/rules/UX.md`.
+  legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names
+  crate's `keys`; a test that no class binds a key twice or shadows an everywhere key is not yet built. UX rules are in `.claude/rules/UX.md`.
 
 ## Performance
 

@@ -14,7 +14,7 @@ callback). Where those notes already settle a point, this one points to them
 and goes further rather than repeating them.
 
 Every source named here is a paper, a book or an open project with its
-licence. No commercial product, brand or maker is named. Every proposal is
+license. No commercial product, brand or maker is named. Every proposal is
 described by what it does, never given a name a person would see: the names
 are the user's.
 
@@ -59,12 +59,12 @@ suit plucked basses and harps, koto and kalimba-like figures, sitar drones,
 slow bowed pads, breathy flutes and reedy leads, and the uncanny sounds
 between them, such as a string blown or a tube plucked.
 
-### 1.2 The principle: travelling waves in delay lines
+### 1.2 The principle: traveling waves in delay lines
 
 D'Alembert's solution of the ideal wave equation, `∂²y/∂t² = c² ∂²y/∂x²`, is
-any shape travelling right plus any shape travelling left: `y(x, t) = y⁺(x −
+any shape traveling right plus any shape traveling left: `y(x, t) = y⁺(x −
 ct) + y⁻(x + ct)`. Sampled in time at `T` and in space at `X = cT`, each
-travelling wave is a delay line, one sample a spatial step, and the physical
+traveling wave is a delay line, one sample a spatial step, and the physical
 displacement at a point is the sum of the two lines there (J. O. Smith,
 "Physical Modeling Using Digital Waveguides", *Computer Music Journal* 16(4),
 1992; and his online book *Physical Audio Signal Processing*, CCRMA, which is
@@ -125,7 +125,7 @@ Application to Real-Time Sound Synthesis", *JAES* 44(5), 1996; B. Bank and V.
 Välimäki, "Robust Loss Filter Design for Digital Waveguide Synthesis of String
 Tones", *IEEE Signal Processing Letters*, 2003). The filter's magnitude must
 stay below one at every frequency: with `g < 1` and the form above, it does.
-Low notes ring longer in life than the loop's natural behaviour gives, since a
+Low notes ring longer in life than the loop's natural behavior gives, since a
 low note passes the filter fewer times a second; computing `g` from the wanted
 `T60` at each note, as above, settles that without the older decay-stretching
 trick.
@@ -177,7 +177,7 @@ lot gives bell-like, metallic clang, a sound of its own.
 **Nonlinearities.**
 
 - *Tension modulation*: a hard pluck stretches the string, raising its pitch
-  until the energy dies; modelled by shortening the line by an amount
+  until the energy dies; modeled by shortening the line by an amount
   proportional to the loop's smoothed energy (T. Tolonen, V. Välimäki and M.
   Karjalainen, "Modeling of Tension Modulation Nonlinearity in Plucked
   Strings", *IEEE Transactions on Speech and Audio Processing*, 2000). The
@@ -205,11 +205,11 @@ velocity at the bow, `v_s`, is the sum of the two waves arriving there; the
 difference `Δv = v_bow − v_s` passes through a friction curve giving a
 reflection `r(Δv)`, and `r · Δv` is added to both outgoing waves. The
 Synthesis ToolKit's bow table (STK, Perry R. Cook and Gary P. Scavone,
-`thestk/stk`, a permissive MIT-style licence, `BowTable.h`) is `r = min(1,
+`thestk/stk`, a permissive MIT-style license, `BowTable.h`) is `r = min(1,
 (|slope · (Δv + offset)| + 0.75)^(−4))`, the slope set by bow force: high
 force sticks longer. The physics behind it is M. E. McIntyre, R. T. Schumacher
 and J. Woodhouse, "On the Oscillations of Musical Instruments", *JASA* 74(5),
-1983, and the stick-slip "Helmholtz motion" it produces is a travelling
+1983, and the stick-slip "Helmholtz motion" it produces is a traveling
 corner, which is why a bowed string is a sawtooth.
 
 The playable range is Schelleng's: for a bow speed `v` and position `β`, the
@@ -266,7 +266,7 @@ to thousands of operations a sample and disperses unevenly; the modal bank of
 
 ### 1.7 Open implementations to learn from
 
-| Project | Licence | What to read |
+| Project | License | What to read |
 | --- | --- | --- |
 | Synthesis ToolKit, `thestk/stk` (Cook and Scavone) | MIT-style | `Plucked`, `Mandolin` (commuted), `Bowed`, `BowTable`, `Flute`, `JetTable`, `Clarinet`, `ReedTable`, `Saxofony`, `Brass`, `BandedWG`, `StifKarp` |
 | `pichenettes/eurorack` | MIT | `plaits/dsp/physical_modelling/string.h` (dispersion, damping, bridge buzz); `elements/dsp/` (exciter with bow, blow and strike, string and tube resonators); `rings/dsp/string.cc` |
@@ -500,7 +500,7 @@ both, which the user decides.
 
 ### 2.6 Open implementations to learn from
 
-| Project | Licence | What to read |
+| Project | License | What to read |
 | --- | --- | --- |
 | Csound, `scanu`, `scanu2`, `scans`, `scanmap`, `scantable` | LGPL-2.1 | the update with a connection matrix, masses, centering and damping tables, the hammer's initial shape, audio input as force, and the trajectory table |
 | The original paper, Verplank, Mathews and Shaw 2000 | (paper) | the separation of haptic and audio rates and the examples of strings and rings |
@@ -531,7 +531,7 @@ one oversampled ladder filter on each.
   pushed to one side scans as a DC offset; a DC blocker after the scan, and a
   mean subtracted from the shape before the table is built.
 - *Loudness*: a settling shape loses amplitude as it smooths. The engine
-  normalises the scanned wave's level slowly, or offers that as a setting,
+  normalizes the scanned wave's level slowly, or offers that as a setting,
   since a musician sometimes wants the decay.
 - *Clicks*: the hammer adds a smooth shape (a raised cosine across a few
   masses), never a jump of one mass; re-striking adds to the motion.
@@ -584,7 +584,7 @@ Matrix source that rings and settles when struck.
 
 ### 3.1 What a musician hears and reaches for
 
-A voice is recognised by its formants: the resonances of the throat and mouth
+A voice is recognized by its formants: the resonances of the throat and mouth
 that stay put while the pitch moves. Sing "ah" on any note and the peaks near
 700 and 1,100 Hz stay; change to "ee" and they jump to 300 and 2,300 Hz. A
 synthesizer that places such peaks independently of pitch sounds vocal, from a
@@ -624,7 +624,7 @@ The LF pulse has a corner at closure and so must be band-limited. The clean
 way in llamatron is the `WAVETABLES.md` way: tables of the LF pulse's
 derivative for a dozen `Rd` values, each with its band-limited mip levels,
 built when the instrument is compiled, the oscillator crossfading between
-neighbouring `Rd` tables. Aspiration noise (filtered noise, gated by the
+neighboring `Rd` tables. Aspiration noise (filtered noise, gated by the
 glottal cycle so that it pulses with the voice, as real breath does) and
 jitter (a fraction of a percent of random period variation, seeded) and
 shimmer (a similar random amplitude variation) bring it alive; without them
@@ -637,7 +637,7 @@ even a perfect vowel sounds like a machine.
   flaw is that the levels between vowels must be supplied, and band-passes in
   parallel cancel partly where they overlap, so alternate signs (as Klatt's
   parallel branch does) or a cascade is needed for natural vowels.
-- *Cascade*: second-order resonators in series, each normalised to unit gain
+- *Cascade*: second-order resonators in series, each normalized to unit gain
   at DC, `H_k(z) = (1 − 2r cos θ + r²) / (1 − 2r cos θ z⁻¹ + r² z⁻²)`, with `r
   = e^(−π B / fs)` and `θ = 2π F / fs`. The relative levels of the formants
   then come out right by themselves, as they do in a real tract (D. H. Klatt,
@@ -646,7 +646,7 @@ even a perfect vowel sounds like a machine.
   modulation the same resonance is built as an SVF with its gain set to match.
 - *A tube model*: a Kelly-Lochbaum chain of 20 to 44 sections (section 1.2)
   whose cross-sections are the tract's shape, with a nasal branch for "m" and
-  "n". The open project Pink Trombone (Neil Thapen, MIT licence) is an
+  "n". The open project Pink Trombone (Neil Thapen, MIT license) is an
   excellent, small reference: a 44-section tract with a nasal tract, an
   LF-style glottis, and the tract run twice a sample for stability and a
   better top. Formants are not set directly but emerge from the shape, which
@@ -732,7 +732,7 @@ clean vowel.
 
 A vowel control should be a single gauge sliding through an ordered list of
 vowels (for example u, o, a, e, i, the order of the vowel triangle's rim, so
-that neighbours sound like neighbours). Each formant's frequency and bandwidth
+that neighbors sound like neighbors). Each formant's frequency and bandwidth
 is interpolated in the logarithm of frequency (so that a glide is even to the
 ear), and its level in decibels. A second gauge, Formant Shift, multiplies
 every formant frequency by a ratio of up to an octave either way: lower is a
@@ -743,7 +743,7 @@ envelope on it makes each note say "ya" or "wow".
 
 ### 3.6 Open implementations to learn from
 
-| Project | Licence | What to read |
+| Project | License | What to read |
 | --- | --- | --- |
 | Csound, `fof`, `fof2`, `fog`, `vosim`, and its manual's tables of formant values | LGPL-2.1 | FOF grains with attack and decay windows, octaviation |
 | Pink Trombone (Neil Thapen) | MIT | a Kelly-Lochbaum tract with nasal branch and LF glottis, in a few hundred lines |
@@ -867,7 +867,7 @@ Signal Processor", *CMJ* 12(2), 1988). The building block is one grain:
 where `w` is a window over the grain's duration `D`, `s` the source read from
 position `p₀` at rate `r` (1 for original pitch, 2 an octave up, −1 reversed),
 with a gain and a pan. A stream of grains is scheduled by a density (grains a
-second) and has, per grain, randomised offsets: position spray, pitch spray,
+second) and has, per grain, randomized offsets: position spray, pitch spray,
 duration spray, pan spray, reverse probability, all from a seeded source.
 
 **Windows.** The window decides how smooth a grain is. A Hann window `(1 − cos
@@ -882,7 +882,7 @@ grain and is useful only as a deliberately glitchy choice.
 
 **Overlap and amplitude.** With `n` grains overlapping on average, their sum
 grows as `n` for correlated material (a held tone, grains in phase) and as
-`√n` for uncorrelated (sprayed positions); normalising by `1/√n` is a fair
+`√n` for uncorrelated (sprayed positions); normalizing by `1/√n` is a fair
 compromise, and a gentle limiter after guards the correlated case.
 
 **Synchronous and asynchronous streams.** Grains at regular intervals
@@ -971,7 +971,7 @@ Forward stretching (faster than real time) is possible only within the
 look-ahead llamatron gives an effect by starting notes early (see below).
 
 **Spectral freeze.** A phase vocoder (FFT size 2048, hop 512) holds the
-magnitudes of one frame and resynthesises them with phases that advance at
+magnitudes of one frame and resynthesizes them with phases that advance at
 each bin's frequency, plus a little seeded randomness: an infinitely
 sustained, perfectly smooth hold of a chord, more glassy and less grainy than
 a granular freeze. `rustfft` is already a backend crate; its plans and buffers
@@ -994,12 +994,12 @@ the delay's length so that a delay line costs no lateness. A granular effect
 can ask for the same: with a look-ahead of `L` ms, grains can read up to `L`
 ms of what is "about to" sound, so that a reversed grain can swell into a
 note's attack exactly on time, and a stretch can run ahead briefly. This is
-new behaviour and the look-ahead would be a setting the user sees and agrees
+new behavior and the look-ahead would be a setting the user sees and agrees
 to.
 
 ### 4.5 Open implementations to learn from
 
-| Project | Licence | What to read |
+| Project | License | What to read |
 | --- | --- | --- |
 | `pichenettes/eurorack`, `clouds/dsp/` | MIT | a complete granular processor: `granular_sample_player.h`, `grain.h` (pre-computed window and interpolation per grain), the WSOLA pitch shifter and time stretcher (`wsola_sample_player.h`), the looping delay, the phase-vocoder "spectral" mode (`pvoc/`), a diffuser and reverb after; buffers in 8 or 16 bits as a color |
 | Surge XT, its port of the same granular processor as an effect | GPL-3.0-or-later | the same algorithm inside a synth's effect slot, with parameter smoothing and tempo sync |
@@ -1105,7 +1105,7 @@ a Snail scatter them.
 ### 5.1 The instrument and its sound
 
 The instrument this chapter models is a keyboard of the 1960s in which every
-key has its own length of magnetic tape, a few metres long, holding a
+key has its own length of magnetic tape, a few meters long, holding a
 recording of a real instrument playing that key's note: a string section, a
 solo flute, a choir. Pressing a key presses its tape against a capstan that is
 always turning, through a pinch roller on the key's lever, and pulls the tape
@@ -1127,7 +1127,7 @@ are breathy and wistful, the strings lush but slightly unsteady, the choir
 ghostly: the sound of late-1960s psychedelic and progressive records and of
 much later film and pop music reaching for nostalgia.
 
-### 5.2 What must be modelled
+### 5.2 What must be modeled
 
 The instrument's sound has two layers, and each needs a different kind of
 synthesis:
@@ -1291,8 +1291,8 @@ from the head gap and spacing (`TAPE.md`, section 4), a head bump of a few
 decibels at 50 to 150 Hz, a little saturation if the strip was recorded hot.
 The heads read several recordings side by side; a head between two positions
 reads both, faintly, a mixture some players used; and a correctly placed head
-still picks up a little of the neighbouring track, crosstalk 30 to 40 dB down.
-The crosstalk is cheap to offer once the neighbouring source's tape is
+still picks up a little of the neighboring track, crosstalk 30 to 40 dB down.
+The crosstalk is cheap to offer once the neighboring source's tape is
 rendered too.
 
 **Hiss that follows the keys.** Each strip moving past its head adds its own
@@ -1323,11 +1323,11 @@ note's length as a tape sped up would.
 There is no open model of this instrument to read. Its parts are all in the
 open literature and projects already named: the bowed strings, blown tubes and
 choirs of chapters 1 and 3 (STK, `pichenettes/eurorack`, Csound, Pink
-Trombone, with their licences); the tape of `TAPE.md` (its chapter 13 lists
+Trombone, with their licenses); the tape of `TAPE.md` (its chapter 13 lists
 the open tape projects, such as chowdsp's tape model under GPL-3.0); the room
 of `EFFECTS_RESEARCH.md`; the speed curves of a transport are ordinary
 mechanics (a mass driven by friction through a spring, a second-order lag).
-The behaviours described in 5.4 and 5.5 (the length of tape, the spring
+The behaviors described in 5.4 and 5.5 (the length of tape, the spring
 return, the partial rewind, the shared capstan and its load, the heads across
 several tracks) are well documented in histories of electronic instruments and
 in owners' accounts; their exact values vary from instrument to instrument and
@@ -1392,7 +1392,7 @@ being pushed.
 - **An engine in which each key plays its own length of tape synthesized when
   the instrument is compiled**, holding a string section, a flute or a choir
   made by llamatron's own bowed-string, blown-tube and choir models through a
-  modelled room and two generations of tape, each key a separate seeded
+  modeled room and two generations of tape, each key a separate seeded
   performance; with the transport of each key (engagement scoop, release
   slowdown, run-out after a set length, spring return with partial rewind),
   the shared capstan's wow and flutter sagging under many keys, the head's
@@ -1432,7 +1432,7 @@ being pushed.
 | Scanned synthesis | A timbre that moves by itself, physically, under gesture: a self-sweeping wavetable no other engine gives | 30 to 180 | a scanned mass-string oscillator; the same driven by audio; a mass network as a modulator | a timbre-shaking resonator (experimental) |
 | Formants | Voices, vowels and bodies independent of pitch; the warmth of a real glottal source; the planned choir | 20 to 250 | glottal-pulse oscillator; formant-grain oscillator; choir engine; vocal-tract tube engine | vowel filter; fixed-body resonance; envelope-following talking filter |
 | Granular | Separation of pitch from time: freeze, clouds, shifting, scattered echoes; llamatron's effects chain has none of this today | 20 a grain; 160 to 800 an effect | swarm oscillator; scrubbed-sound oscillator; formant-grain mode | granular delay; freeze; pitch shifter; shimmer in a reverb; cloud; spectral freeze; slowed-time texture; windowed stutters |
-| Tape-replay keys | A beloved vintage instrument rebuilt from llamatron's own synthesis, and a new architecture: synthesis rendered once at compile, mechanism modelled at play | 60 to 120 at play | the per-key tape engine; its live form; the playback mechanism as a wrapper | shared-capstan wow with load sag; hiss that follows the notes; second-generation tape |
+| Tape-replay keys | A beloved vintage instrument rebuilt from llamatron's own synthesis, and a new architecture: synthesis rendered once at compile, mechanism modeled at play | 60 to 120 at play | the per-key tape engine; its live form; the playback mechanism as a wrapper | shared-capstan wow with load sag; hiss that follows the notes; second-generation tape |
 
 ### 6.2 An order to build them in
 

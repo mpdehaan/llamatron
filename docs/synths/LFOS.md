@@ -96,7 +96,7 @@ sources, such as its envelopes and Velocity, from the newest note, since a
 Snail belongs to the whole instrument.
 
 Each circuit is a slow chaotic electronic circuit, two integrators, an inverter
-and a switch, modelled part for part with its op-amps' limits, stepped on a
+and a switch, modeled part for part with its op-amps' limits, stepped on a
 clock of its own so that its path never depends on the sample rate.
 
 ## How the LFOs Are Built

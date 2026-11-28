@@ -81,7 +81,7 @@ than a library tanh. Newton's method needs the derivative only roughly, so 1 −
 No two ladders are matched. Two spreads matter to the sound:
 
 - The capacitors' tolerance, commonly ±2 to 5%, spreads the four poles, softening the knee and moving the resonant
-  peak. A spread of ±1.5% keeps the filter recognisably itself.
+  peak. A spread of ±1.5% keeps the filter recognizably itself.
 - Each pair's base-emitter mismatch of 1 to 3 mV is an offset o_i of 0.02 to 0.06 in units of 2V_t. An offset bends a
   pair's curve to one side, which adds even harmonics, the ones a perfectly matched model lacks. Written as
   tanh(u + o) − tanh(o), the curve still passes through zero at rest, so that silence stays silent; tanh(o) is worked

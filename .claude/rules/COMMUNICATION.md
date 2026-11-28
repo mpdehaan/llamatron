@@ -16,7 +16,7 @@
   (`-----------------------------------------------------`).
 - **Each question**: starts with its kind (`[Confirm?]`, `[Need To Choose An Option]`, ...); opens with a full sentence saying
   what has to be decided about what; stands alone with its context, even if repeated; when asked again, is posted in full under
-  its number with what has been learnt. A confirmation holds the whole of what is confirmed: values, rule, a short example.
+  its number with what has been learned. A confirmation holds the whole of what is confirmed: values, rule, a short example.
 - **Options and a recommendation.** Wherever possible, options lettered A, B, C (restarting under each number), the recommended
   one first as A, then a sentence saying Claude recommends A and why. Even a yes or no says what Claude recommends.
 - **A decision Claude made** and lists for confirmation is a full question: what, where, the rule chosen, the alternative, an
@@ -66,7 +66,7 @@
   that name is the user's, and until the user gives one a plain description stands in for it. Names in the code, its
   files, types and functions, are Claude's to choose. Claude
   is a creative partner, not the architect or designer of the product or the program. An idea of Claude's is a
-  numbered proposal, never built first. Where work touches behaviour carried over from the retired program that the
+  numbered proposal, never built first. Where work touches behavior carried over from the retired program that the
   user never decided, such as a fixed route, a default or a hidden adjustment, Claude names it for the user rather
   than keeping or changing it silently.
 - Commit directly to main as work lands, after `internal_tools/check_before_commit.sh` passes for code. Claude MUST NOT push
@@ -105,7 +105,7 @@
 - Claude MUST NOT file or draft bug reports or feedback on the user's behalf, to Anthropic or anyone else; it learns from
   what the user says by writing it into the rules.
 - Moving, splitting and renaming files is always fine. Ideas for a better layout are brought as proposals.
-- In a refactoring, the shape of the code's own names and calls is Claude's to decide, unless it has a major effect on behaviour
+- In a refactoring, the shape of the code's own names and calls is Claude's to decide, unless it has a major effect on behavior
   or speed, or on what a person sees.
 - A speed change MAY be committed without asking, provided every export is byte for byte the same and nothing is slower; a
   slower change MUST wait for the user's yes. At the end of each batch, a report MUST give the timings and call counts before and
@@ -121,7 +121,7 @@
 ## Discussing a feature
 
 - A proposal about the screen comes with a drawing of it.
-- A behaviour the design doesn't settle is asked about before building. When told to keep going, each decision Claude makes is
+- A behavior the design doesn't settle is asked about before building. When told to keep going, each decision Claude makes is
   listed in the recap as a numbered item with the rule chosen and the alternative.
 - Before designing anything musical, read the subject's file in `.claude/notes/music_theory/` and raise musicality. Once the
   `music_theory` package holds a subject, read its chapter too and answer from it, saying where Claude's own knowledge goes
@@ -133,7 +133,7 @@
 - A described use of a feature is a scenario to check the design against, not a request; ask when unclear.
 - When the user says they will look at something later, or sets it aside, drop it: not listed, asked about or blocking.
 - A proposed wording change comes with concrete before and after examples. Proposed text is laid out as quotations at the left
-  margin, a blank line around each, labelled "Before:" and "After:".
+  margin, a blank line around each, labeled "Before:" and "After:".
 - Recaps say what was built, what was left out and why, and what's next.
 
 ## Reading the user's answers

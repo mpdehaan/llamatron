@@ -130,11 +130,11 @@ clocked at 10 kHz delays 205 ms.
   About 60 to 80 flops a sample plus the ticks.
 - **A fixed line with time-dependent filtering.** A cheaper approximation keeps an ordinary fractional delay line and
   lowers a loop and output low pass as the time grows (f_c ≈ k · N / (2 t)), adds noise scaled by time, saturation and
-  a compander: about 30 to 40 flops, losing the true aliasing grit and exact bandwidth behaviour.
+  a compander: about 30 to 40 flops, losing the true aliasing grit and exact bandwidth behavior.
 
 ## Open Implementations Read
 
-| Project | Licence | What it shows |
+| Project | License | What it shows |
 | --- | --- | --- |
 | chowdsp_utils (`chowdsp_dsp_utils`) | GPLv3 (core modules BSD) | interpolation choices; the BBD line and filter banks |
 | Surge XT, sst-effects `Delay.h` | GPLv3 | sinc taps; glide or crossfade time changes; loop filters; clip modes; LFO depth in semitones |

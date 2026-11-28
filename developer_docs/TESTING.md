@@ -76,7 +76,7 @@ documents are rebuilt, and the screenshots retaken, only before a push.
 
 ## Writing a Test
 
-- Test a behaviour once, at the layer a person meets it, and nothing the
+- Test a behavior once, at the layer a person meets it, and nothing the
   compiler already guarantees.
 - A test of a page reaches its place by what is under the cursor, never by
   counting key presses, so that it still works when a field is added above.

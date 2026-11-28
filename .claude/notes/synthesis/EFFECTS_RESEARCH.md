@@ -5,7 +5,7 @@ delay-line infrastructure, chorus, ensemble, flanger, phaser, tremolo and auto-p
 reverbs (Schroeder and Moorer, feedback delay networks, the Griesinger-Dattorro plate, the 1980s studio-reverb style),
 the spring reverb, tape echo, telephone and radio color, stutter and beat repeat, equalisers, a multiband "spectral"
 band filter, and a wandering-delay "variance" effect. Each section gives what a musician hears, the principle, the
-algorithm with its constants, the open implementations that realise it (with licences), the cost per sample, and the
+algorithm with its constants, the open implementations that realize it (with licenses), the cost per sample, and the
 hazards in an audio callback that must not allocate or lock. Tape saturation, wow and flutter are treated in
 `TAPE.md`; delay lines, multi-tap delays and the bucket-brigade device at more length in `DELAYS.md`.
 
@@ -65,7 +65,7 @@ anti-alias and reconstruction filters around the chip (steep low-passes around 8
 clock), the clock's own aliasing at long delays, a compander's breathing, and a little noise. Holters and Parker ("A
 combined model for a bucket brigade device and its input and output filters", DAFx 2018) give the efficient model:
 the input and output filters expressed as parallel complex one-poles evaluated at the clock instants, the delay line
-running at the clock rate. `chowdsp_utils`, module `chowdsp_dsp_utils/Delay/BBD` (GPL-3.0) realises it. Cost: a
+running at the clock rate. `chowdsp_utils`, module `chowdsp_dsp_utils/Delay/BBD` (GPL-3.0) realizes it. Cost: a
 handful of complex one-poles per clock tick plus bookkeeping, roughly 40 to 80 operations a sample for a stereo pair.
 
 ### 2.4 The string ensemble
@@ -107,14 +107,14 @@ Feedback from the cascade's output to its input sharpens notches into peaks.
   six-stage pedals). Spreading the stages' frequencies spreads the notches and sounds more like a flanger.
 - **Analog character.** The pedal phasers use JFETs or OTAs as variable resistors; a JFET's resistance depends on its
   drain-source voltage, so loud signals shift the notches (a level-dependent wobble), and its control law is
-  nonlinear, so the sweep lingers at one end. Modelled by warping the LFO and adding a small signal-dependent term to
+  nonlinear, so the sweep lingers at one end. Modeled by warping the LFO and adding a small signal-dependent term to
   the break frequency.
 - **Modulation-safe stages.** A one-pole all-pass in zero-delay form (`y = 2 lp(x) - x` with a TPT low-pass) stays
   smooth under fast sweeps.
 - **Open:** `sst-effects/Phaser.h` (GPL-3.0-or-later, read for this chapter): stages are biquad all-passes whose
   centers are spread as `2^((i+1) 2/N)` around the center, a sharpness control on Q, stereo LFO offset, feedback scaled
   by 0.95, and a tone low-pass and high-pass on the wet path; Vital's `src/synthesis/effects/phaser.cpp` (GPL-3.0);
-  the Faust library's phaser functions (licence per function, noted in each).
+  the Faust library's phaser functions (license per function, noted in each).
 - **Cost:** 4 to 12 stages of 3 to 5 operations, about 20 to 60 operations a sample a channel.
 
 ## 5. Tremolo and Auto-Pan
@@ -231,7 +231,7 @@ the style of the 1980s studio reverberators, at a 29761 Hz design rate; its leng
    second all-pass, -121 from its second delay.
 
 The modulated all-passes smear the tank's modes so that no metallic ring builds up, and give the faint chorus of the
-style. `pichenettes/eurorack`, `clouds/dsp/fx/reverb.h` (MIT, read for this chapter) realises the same Griesinger
+style. `pichenettes/eurorack`, `clouds/dsp/fx/reverb.h` (MIT, read for this chapter) realizes the same Griesinger
 topology at 32 kHz with its own lengths (input all-passes 113, 162, 241 and 399; tank all-passes 1653, 2038, 1913 and
 1663; delays 3411 and 4782), a single diffusion coefficient (0.625), two slow LFOs (0.5 and 0.3 Hz) modulating the
 first diffuser and one tank delay, and 16-bit storage. Dattorro's paper also discusses the center-tap feedback chorus
@@ -243,7 +243,7 @@ sample for a stereo output, under 100 KB of memory at 48 kHz.
 The digital reverberators of the 1980s kept their tanks small (memory was dear) and hid it with **random modulation
 of delay lengths**: each tank delay's read point wanders smoothly and independently, so the modes never settle and the
 tail sounds larger and lusher, at the price of slight pitch movement. Freeverb3's "progenitor" algorithms
-(GPL-2.0-or-later) reconstruct this family: nested all-pass tanks with randomised modulation, bass and treble
+(GPL-2.0-or-later) reconstruct this family: nested all-pass tanks with randomized modulation, bass and treble
 multipliers of the decay time, and a crossover so that the low end decays at its own rate. The modulation source is a
 smoothed random value per delay, at 0.5 to 2 Hz with depth of a few samples to tens of samples.
 
@@ -316,7 +316,7 @@ delay (`DELAYS.md`).
 - **Small transducers.** A peak of 4 to 8 dB around 1 to 2 kHz (the earpiece's resonance), and a soft, asymmetric clip
   (the carbon microphone's nonlinearity) driven by level.
 - **Codec.** Downsampling to 8 kHz with a hold, and 8-bit mu-law or A-law companding (the ITU G.711 curves:
-  `y = sign(x) ln(1 + μ|x|)/ln(1 + μ)` with μ = 255), so quantisation noise follows the level.
+  `y = sign(x) ln(1 + μ|x|)/ln(1 + μ)` with μ = 255), so quantization noise follows the level.
 - **Line.** Hum at 50 or 60 Hz and its harmonics, faint noise, occasional dropouts.
 - **Radio variants.** AM radio: a band-pass of 100 Hz to 5 kHz, light compression; walkie-talkie: 300 Hz to 3 kHz,
   heavy clipping, a squelch noise burst at note end.
@@ -326,7 +326,7 @@ delay (`DELAYS.md`).
 
 A captured slice of the recent sound replayed in rhythm: the glitch fills of electronic music.
 
-- **Capture.** A circular buffer always records (a few seconds, allocated at build time). On a trigger quantised to
+- **Capture.** A circular buffer always records (a few seconds, allocated at build time). On a trigger quantized to
   the song's grid, a slice of a chosen length (1/4 to 1/64 of a beat, or triplet) is marked.
 - **Repeat.** The slice is replayed from its start for the stutter's duration; each repeat gets a short fade-in and
   fade-out (1 to 5 ms raised cosine) so the joins do not click; the slice length may shrink each repeat (a roll that
@@ -371,7 +371,7 @@ analysis half of a vocoder. Moving the band levels in patterns (a tilt sweeping,
 ### 14.2 Designs
 
 - **Parallel band-passes.** Each band a second-order (or cascaded fourth-order) band-pass at its center, constant Q.
-  The sum is not flat: there are ripples between bands, and the phase of neighbouring bands differs, so with all
+  The sum is not flat: there are ripples between bands, and the phase of neighboring bands differs, so with all
   levels at unity the sound is colored. Acceptable as an effect; Q of about 2 to 4 for third-octave bands, 1.4 for
   octave bands.
 - **Crossover trees.** Successive Linkwitz-Riley splits give bands whose sum is an all-pass: unity levels reproduce the
@@ -385,7 +385,7 @@ analysis half of a vocoder. Moving the band levels in patterns (a tilt sweeping,
 - **Short-time Fourier transform.** Exact and flexible (any number of bands), but adds a frame of latency (10 to 40 ms)
   and costs an FFT a hop; a filter bank suits a synthesizer's chain better.
 - **Open:** Surge XT's vocoder (GPL-3.0-or-later) runs up to 20 biquad bands in SIMD; the Faust standard library's
-  filter banks (Julius O. Smith's `mth_octave_filterbank` among them; licence per function, mostly MIT-style).
+  filter banks (Julius O. Smith's `mth_octave_filterbank` among them; license per function, mostly MIT-style).
 
 ### 14.3 Band levels and smoothing
 

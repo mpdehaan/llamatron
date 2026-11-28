@@ -15,7 +15,7 @@ before working on the library, a demo or a generator. The file names no band, ar
 - The code decides. While the generator runs, nothing outside llamatron's code makes a choice about the song, and the plan the
   generator prints shows every choice.
 - Every value says where it came from: measured from how many pieces of which source, or a recipe Claude wrote. What the code
-  learnt from data and what Claude put there are never mixed without saying so.
+  learned from data and what Claude put there are never mixed without saying so.
 - Generic is better. A style, an example or a remark the user gives is a case to check the design against, never something to
   lean the library toward.
 - Capabilities are never overstated, least of all when the user asks what Claude thinks.
@@ -47,7 +47,7 @@ before working on the library, a demo or a generator. The file names no band, ar
 Every dataset has errors. A source is measured on its own before it is pooled, only its sound fields are used, and each finding
 records the sources it stands on. A source with a known fault in one field is left out for that field alone and never thrown
 away whole. Scholarly sources count fully, recorded performances nearly so, crowd-made sources below half; where crowd-made
-files are all a kind of music has, they are what it is learnt from, at their low weight and said to be so, and one kind's norms
+files are all a kind of music has, they are what it is learned from, at their low weight and said to be so, and one kind's norms
 never stand in for another's. The same creator spelled differently across sources is resolved to one identity before anything
 is merged or counted (`corpus/identities.py`).
 

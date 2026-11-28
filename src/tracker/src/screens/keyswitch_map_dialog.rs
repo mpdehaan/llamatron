@@ -44,7 +44,7 @@ const NOTE_CELL: usize = 1;
 /// What takes the ten slots, in order, on OK.
 pub type SlotsMapped = dyn Fn(&mut App, Vec<Keyswitch>);
 
-/// Answers with the ten slots on OK, or nothing when cancelled.
+/// Answers with the ten slots on OK, or nothing when canceled.
 pub struct KeyswitchMapDialog {
     title: String,
     /// The slots as they are being changed, shared with the prompt that names one.
