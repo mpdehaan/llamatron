@@ -25,6 +25,12 @@ use llamatron_names::file_format;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
+/// The main screen's grid of cells, three columns of six rows, its last column, and the row its file bar starts on.
+const GRID_COLUMNS: usize = 3;
+const GRID_ROWS: usize = 6;
+const LAST_COLUMN: usize = GRID_COLUMNS - 1;
+const FILE_BAR_ROWS_FROM: usize = 4;
+
 const COLUMNS: usize = 3;
 const GRID_WIDTH: usize = 80;
 const CELL_GAP: usize = 1;
@@ -49,7 +55,7 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     file_format::Section::CHAINS,
 ];
 
-type Grid = [[&'static Binding; 3]; 6];
+type Grid = [[&'static Binding; GRID_COLUMNS]; GRID_ROWS];
 
 /// The cells by the geometry drawn, six rows of three.
 fn rows() -> Grid {
@@ -65,7 +71,7 @@ fn rows() -> Grid {
 
 /// What a cell is called: the page its key opens, or the name of the action.
 fn cell_name(binding: &'static Binding) -> &'static str {
-    let names: [(&'static Binding, &'static str); 5] = [
+    let names: &[(&'static Binding, &'static str)] = &[
         (&PageKeys::SAVE, labels::PageName::SAVE),
         (&Keys::OPEN_SET_HERE, labels::PageName::OPEN),
         (&Keys::EXPORT_HERE, labels::PageName::EXPORT),
@@ -174,7 +180,7 @@ impl MainPage {
     }
 
     fn in_bar(&self) -> bool {
-        rows()[4..].iter().any(|row| row.iter().any(|cell| same(cell, self.chosen)))
+        rows()[FILE_BAR_ROWS_FROM..].iter().any(|row| row.iter().any(|cell| same(cell, self.chosen)))
     }
 
     fn move_cursor(&mut self, key: &str) {
@@ -273,13 +279,13 @@ impl MainPage {
         Some(setlist.items(section).len().to_string())
     }
 
-    fn column_widths(&self) -> [usize; 3] {
+    fn column_widths(&self) -> [usize; GRID_COLUMNS] {
         let room = GRID_WIDTH - CELL_GAP * (COLUMNS - 1);
         let other = room / COLUMNS;
         [room - other * (COLUMNS - 1), other, other]
     }
 
-    fn column_lefts(&self, widths: &[usize; 3]) -> [usize; 3] {
+    fn column_lefts(&self, widths: &[usize; GRID_COLUMNS]) -> [usize; GRID_COLUMNS] {
         let mut lefts = [0; 3];
         let mut left = 0;
         for (place, width) in widths.iter().enumerate() {
@@ -343,7 +349,7 @@ impl MainPage {
         }
     }
 
-    fn draw_bar(&self, canvases: &mut [Canvas], rows: &[[&'static Binding; 3]], lefts: &[usize; 3], width: usize) {
+    fn draw_bar(&self, canvases: &mut [Canvas], rows: &[[&'static Binding; GRID_COLUMNS]], lefts: &[usize; GRID_COLUMNS], width: usize) {
         let in_bar = self.in_bar();
         let edge = RichStyle::parse(if in_bar { Style::SELECTED_EDGE } else { Style::DIM });
         self.draw_box(canvases, 0, width, in_bar, &edge);
@@ -407,7 +413,7 @@ impl Page for MainPage {
         let rows = rows();
         let widths = self.column_widths();
         let lefts = self.column_lefts(&widths);
-        let total = lefts[2] + widths[2];
+        let total = lefts[LAST_COLUMN] + widths[LAST_COLUMN];
         let mut grid: Vec<Canvas> = (0..(1 + BUTTON_ROWS) * CELL_LINES).map(|_| Canvas::new(total)).collect();
         self.draw_cell(app, &mut grid[..CELL_LINES], 0, &Keys::ARRANGE, same(self.chosen, &Keys::ARRANGE), total);
         for (number, row) in rows[1..1 + BUTTON_ROWS].iter().enumerate() {
@@ -477,7 +483,10 @@ mod tests {
             labels::PageName::GROOVES,
             labels::PageName::INSTRUMENTS,
         ];
-        for (width, height) in [(80, 24), (160, 50)] {
+        for (width, height) in [
+            (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT),
+            (crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT),
+        ] {
             let screen: String = tracker.screen(width, height).iter().map(|line| line.text() + "\n").collect();
             for page in pages {
                 let cell = format!(" {page} ");

@@ -4,19 +4,19 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the Python program's: its attributes, then its color, then `on` its background.
 
-use llamatron_names::file_format;
-/// The attributes a style may set, in the order Rich writes them.
 use llamatron_names::words;
+
+/// The attributes a style may set, in the order Rich writes them.
 const ATTRIBUTES: [&str; 13] = [
     words::BOLD,
-    file_format::ChordSymbol::DIMINISHED,
+    words::DIM,
     words::ITALIC,
     words::UNDERLINE,
     words::BLINK,
     words::BLINK2,
     words::REVERSE,
     words::CONCEAL,
-    file_format::VactrolLight::STRIKE,
+    words::STRIKE,
     words::UNDERLINE2,
     words::FRAME,
     words::ENCIRCLE,
@@ -26,7 +26,7 @@ const ATTRIBUTES: [&str; 13] = [
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Style {
     /// Each attribute on, off, or left to the style under this one.
-    attributes: [Option<bool>; 13],
+    attributes: [Option<bool>; ATTRIBUTES.len()],
     pub color: Option<String>,
     pub bgcolor: Option<String>,
 }
@@ -37,7 +37,7 @@ impl Style {
         let mut style = Style::default();
         let mut words = text.split_whitespace().peekable();
         while let Some(word) = words.next() {
-            if word == file_format::LfoSetting::ON {
+            if word == words::ON {
                 style.bgcolor = words.next().map(str::to_string);
                 continue;
             }

@@ -20,6 +20,9 @@ use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, named};
 use std::cell::Cell;
 
+/// The gap after the widest label, before the values.
+const LABEL_GAP: usize = 2;
+
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;
 /// The fewest rows a tab box cut to fit its page still shows.
@@ -513,7 +516,7 @@ impl<F: Form> FieldPage<F> {
             .map(|field| field.drawn_label(Self::is_open(app, field)).chars().count())
             .max()
             .unwrap_or(0)
-            + 2
+            + LABEL_GAP
     }
 
     /// The page's lines for a height: drawn whole, and where they are too tall and hold a tab box, drawn again with the

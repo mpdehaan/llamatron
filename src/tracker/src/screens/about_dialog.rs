@@ -17,6 +17,9 @@ use llamatron_names::fill;
 use llamatron_strings::named;
 use llamatron_strings::texts::about;
 
+/// The most lines a quote takes that leaves room for a blank line over it.
+const SHORT_QUOTE_LINES: usize = 2;
+
 /// What the speech bubble is drawn with: its top and bottom rules, as wide as the text and the space either side of it.
 const BUBBLE_TOP_CHARACTER: &str = "_";
 const BUBBLE_BOTTOM_CHARACTER: &str = "-";
@@ -86,7 +89,7 @@ impl AboutDialog {
         words.push(about::MSG_ABOUT_WEB.to_string());
         words.push(about::MSG_ABOUT_BLOG.to_string());
         words.push(named(about::MSG_ABOUT_MORE, &[(fill::SITE, about::MSG_SITE.into())]));
-        if quote.len() <= 2 {
+        if quote.len() <= SHORT_QUOTE_LINES {
             words.push(String::new());
         }
         let short = quote.len() == 1;
