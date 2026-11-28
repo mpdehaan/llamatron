@@ -6,7 +6,7 @@
 //! together. Each sound is built as the Instrument page writes it and played by the engine the audio thread runs, in
 //! blocks of a fixed size, every block timed; a block's budget is how long its frames last at the rate. The report
 //! gives each sound's share of a block for one voice, and how many instruments of it, each playing all its voices, fit
-//! before the slowest block passes the budget.
+//! before all but a hundredth of the blocks pass the budget.
 
 use std::time::Instant;
 
@@ -35,6 +35,8 @@ const NOTE_SECONDS: f64 = 0.04;
 const RUNS: usize = 2;
 /// The step by which the count of instruments grows until one does not fit, and the halving after.
 const DOUBLING: usize = 2;
+/// The share of blocks faster than the one the count is decided by.
+const NEARLY_SLOWEST_SHARE: f64 = 0.99;
 /// The most instruments tried, past which a sound is reported as fitting more.
 const MOST_INSTRUMENTS: usize = 64;
 /// The first note's pitch and the step between the voices' pitches, so that no two voices play one note.
@@ -67,10 +69,16 @@ struct Trial {
     sound: Data,
 }
 
-/// What a trial measured at a rate: a block's mean and slowest time with one instrument, and how many instruments fit.
+/// A trial's block times: the mean, the time only a hundredth of the blocks passed, and the slowest, in seconds.
+struct Timing {
+    mean: f64,
+    nearly_slowest: f64,
+    slowest: f64,
+}
+
+/// What a trial measured at a rate: its block times with one instrument, and how many instruments fit.
 struct Measured {
-    mean_one: f64,
-    slowest_one: f64,
+    one: Timing,
     fitting: usize,
 }
 
@@ -243,8 +251,8 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
 }
 
 /// Play instruments of a sound, each voice running up and down a scale, every voice sounding at once, and return a
-/// block's mean and slowest time, in seconds.
-fn played(sound: &Data, instruments: usize, rate: f64) -> Result<(f64, f64), String> {
+/// block's mean, nearly slowest and slowest time, in seconds.
+fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String> {
     let mut engine = Engine::new(rate, None);
     let note_samples = (NOTE_SECONDS * rate) as i64;
     let mut order = 0;
@@ -271,15 +279,27 @@ fn played(sound: &Data, instruments: usize, rate: f64) -> Result<(f64, f64), Str
     }
     let blocks = (run().count() as i64 * note_samples) as usize / BLOCK_FRAMES;
     let (mut left, mut right) = (vec![0.0; BLOCK_FRAMES], vec![0.0; BLOCK_FRAMES]);
-    let (mut total, mut slowest) = (0.0, 0.0_f64);
+    let mut times = Vec::with_capacity(blocks);
     for block in 0..blocks {
         let began = Instant::now();
         engine.render((block * BLOCK_FRAMES) as i64, &mut left, &mut right);
-        let took = began.elapsed().as_secs_f64();
-        total += took;
-        slowest = slowest.max(took);
+        times.push(began.elapsed().as_secs_f64());
     }
-    Ok((total / blocks.max(1) as f64, slowest))
+    let mean = times.iter().sum::<f64>() / blocks.max(1) as f64;
+    times.sort_by(f64::total_cmp);
+    let nearly_slowest = times
+        .get(
+            ((times.len() as f64 * NEARLY_SLOWEST_SHARE) as usize)
+                .min(times.len().saturating_sub(1)),
+        )
+        .copied()
+        .unwrap_or(0.0);
+    let slowest = times.last().copied().unwrap_or(0.0);
+    Ok(Timing {
+        mean,
+        nearly_slowest,
+        slowest,
+    })
 }
 
 /// The half steps of the scale run each voice plays: up an octave of the major scale and back down, twice.
@@ -290,13 +310,14 @@ fn run() -> impl Iterator<Item = f64> {
     std::iter::repeat_n(once, RUNS).flatten()
 }
 
-/// How many instruments of a sound fit before the slowest block passes the budget, found by doubling and then
-/// halving, and its times with one instrument.
+/// How many instruments of a sound fit before the block slower than all but a hundredth passes the budget, so that one
+/// interruption of the operating system does not decide it, found by doubling and then halving, and its times with
+/// one instrument.
 fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
     let budget = BLOCK_FRAMES as f64 / rate;
-    let (mean_one, slowest_one) = played(sound, 1, rate)?;
+    let one = played(sound, 1, rate)?;
     let fits = |instruments: usize| -> Result<bool, String> {
-        Ok(played(sound, instruments, rate)?.1 <= budget)
+        Ok(played(sound, instruments, rate)?.nearly_slowest <= budget)
     };
     let (mut fitting, mut failing) = (0, MOST_INSTRUMENTS + 1);
     let mut tried = 1;
@@ -317,8 +338,7 @@ fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
         }
     }
     Ok(Measured {
-        mean_one,
-        slowest_one,
+        one,
         fitting: fitting.min(MOST_INSTRUMENTS),
     })
 }
@@ -326,17 +346,18 @@ fn measured(sound: &Data, rate: f64) -> Result<Measured, String> {
 /// The report's line for one sound.
 fn line(name: &str, held: &Measured, rate: f64) -> String {
     let budget = BLOCK_FRAMES as f64 / rate;
-    let per_voice = held.mean_one / MAX_VOICES as f64;
+    let per_voice = held.one.mean / MAX_VOICES as f64;
     let more = if held.fitting >= MOST_INSTRUMENTS {
         "+"
     } else {
         ""
     };
     format!(
-        "  {name:<22} {:>7.1} µs a voice  {:>5.2}% of a block a voice  slowest block of 8 voices {:>6.1} µs  fits {:>3}{more} instruments ({:>4}{more} voices)",
+        "  {name:<22} {:>7.1} µs a voice  {:>5.2}% of a block a voice  blocks of 8 voices: 99th {:>6.1} µs, slowest {:>6.1} µs  fits {:>3}{more} instruments ({:>4}{more} voices)",
         per_voice * MICROSECONDS,
         per_voice / budget * PERCENT,
-        held.slowest_one * MICROSECONDS,
+        held.one.nearly_slowest * MICROSECONDS,
+        held.one.slowest * MICROSECONDS,
         held.fitting,
         held.fitting * MAX_VOICES as usize,
     )
@@ -347,7 +368,7 @@ fn costliest<'a>(results: &'a [(&'static str, String, Measured)], kind: &str) ->
     results
         .iter()
         .filter(|(found, _, _)| *found == kind)
-        .max_by(|one, other| one.2.mean_one.total_cmp(&other.2.mean_one))
+        .max_by(|one, other| one.2.one.mean.total_cmp(&other.2.one.mean))
         .map(|(_, name, _)| name.as_str())
 }
 
