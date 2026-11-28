@@ -18,9 +18,10 @@ the others:
   as [MIDI Setup](MIDI_SETUP.md) describes;
 - through FluidSynth, a General MIDI player llamatron starts by itself.
 
-To set it up, add an instrument on the Instruments page, `I` on the main
-screen: a built-in synth, one of this computer's MIDI output ports and a
-channel, or FluidSynth. Then choose that instrument in each track's editor.
+To set it up, open a track's instrument on the Instruments page, `I` on the
+main screen, and choose its Engine: a built-in synth, one of this computer's
+MIDI output ports and a channel, or FluidSynth. A track's editor can choose
+another instrument for it.
 
 As soon as a track plays through an instrument that can sound, Arrange has its
 play controls: a `▶ song` button in
@@ -77,8 +78,8 @@ While something plays, Arrange shows what is playing:
   busy follows it, `synth 12%`, and any dropouts, moments the engine was too
   late and the sound card played silence, as `synth 12%, 2 dropouts`.
 
-These are llamatron's only colors, and the shapes change too, so the state
-shows without the colors.
+The shapes change as well as the colors, so the state shows without the
+colors.
 
 ## Live Editing
 

@@ -26,7 +26,7 @@ draws and scenes.
 | [Installing](INSTALLING.md) | Installing llamatron, and why and when to install FluidSynth. |
 | [FluidSynth](FLUIDSYNTH.md) | The software synthesizer that plays every demo with no setup: installing it, and how the tracker uses it. |
 | [Recording](INSTALLING_RECORDING.md) | What recording videos needs installed and set up: BlackHole, a Multi-Output Device, permissions and Xcode's tools. |
-| [Building llamatron](BUILDING_THE_BACKEND.md) | Building the program that plays the built-in synths and FluidSynth and sends MIDI, with one script that offers to install what it needs. |
+| [Building llamatron](BUILDING_THE_BACKEND.md) | Building llamatron from its source, with one script that offers to install what it needs. |
 
 ### Getting Started
 
@@ -172,10 +172,10 @@ and each of its parts.
 | [Synths](SYNTHS.md) | The built-in synths' design, their engines and how the sound is made. |
 | [Oscillators](synths/OSCILLATORS.md) | Each engine's oscillators and the Voice settings. |
 | [Envelopes](synths/ENVELOPES.md) | Every envelope type, and how each moves. |
-| [LFOs](synths/LFOS.md) | The Modulators tab: four LFOs. |
+| [LFOs](synths/LFOS.md) | The Modulators tab: four modulators, each an LFO or a Snail. |
 | [Filters](synths/FILTERS.md) | Every filter type and the low-pass gate. |
 | [Amp](synths/AMP.md) | The Amp each note ends in: Clean, Transistor, OTA and the low-pass gate. |
-| [Effects](synths/EFFECTS.md) | Drive, Bitcrush and the effects planned. |
+| [Effects](synths/EFFECTS.md) | Drive, Bitcrush, Bax and MultiTap, and the effects planned. |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what. |
 
 ### Standard Engines
@@ -191,7 +191,7 @@ and each of its parts.
 | Page | What it covers |
 | --- | --- |
 | [Oh3](synths/engines/OH3.md) | The acid bass. |
-| [Asheville](synths/engines/ASHEVILLE.md) | Planned. |
+| [Asheville](synths/engines/ASHEVILLE.md) | The three-oscillator mono synth, its ladder filter and drift. |
 | [Monorail](synths/engines/MONORAIL.md) | Planned. |
 
 #### Analog Poly

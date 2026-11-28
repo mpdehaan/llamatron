@@ -34,7 +34,7 @@ again does nothing that's already done.
 
 ## Tracker Integration
 
-- **Instruments.** An instrument whose Device is `*FluidSynth` plays through
+- **Instruments.** An instrument whose Engine is Sampled (FluidSynth) plays through
   FluidSynth; [Instruments](INSTRUMENTS.md) describes the setting, its
   automatic channels and its General MIDI sound. Every demo's instruments play
   this way.

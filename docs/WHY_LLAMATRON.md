@@ -101,17 +101,19 @@ should share one shape.
 There are many kinds, all listed together on the Generators page:
 
 - **Arpeggiators**, which turn chords into lines, and **Ratchets**, a
-  pattern's row that turns a step into quick repeats (see the Monomachine,
+  pattern's row that turns a step into quick repeats (see the Cirklon,
   below).
-- **Progressions**, which move a figure written over one chord through a chord
-  progression, and **VoiceLeading**, which plays each chord in the inversion
-  nearest the one before.
-- **Strums**, which spread a chord's notes in time like a guitarist's hand.
-- **Densities, Swells and Articulates**, which shape how many notes play, how
-  loud and how long, ramping across a clip or a section, for builds,
+- **Chords**, which move a figure written over one chord through a chord
+  progression, and voice each chord nearest the one before.
+- **Guitarify**, which strums a chord's notes in time like a guitarist's hand.
+- **Shapes**, Density, Swell and Articulate, which shape how many notes play,
+  how loud and how long, ramping across a clip or a section, for builds,
   crescendos and fades.
 - **Timing**, rows of steps that slide notes into the next, shorten them, or
   push them early and late, each on its own cycle against the pattern.
+- **Phrasing**, which delivers a tune in lines, with a breath, a rise and a
+  fall.
+- **Musician**, which plays a part as a player of the band would.
 - **Drifts**, one slow process for the whole song that moves velocity,
   probability, degrees, the scale or the root from one version to another as
   the song goes on.
@@ -121,8 +123,7 @@ There are many kinds, all listed together on the Generators page:
 Each generator says when it starts over: with every clip, the first time each
 scene plays, or never, carrying on along the song from its top, so that a
 progression or an arpeggio can run across scenes rather than restarting at
-every clip. Every generator that draws anything at random draws it from the
-song's seed.
+every clip.
 
 ## Cirklon Influences
 
@@ -180,10 +181,9 @@ llamatron has many more ways to introduce randomness than a DAW's clip editor:
 probability per step, random and brownian play directions, random arpeggiator
 orders, drifts that wander between two versions of a part, draws dealt in a
 random order, and chains of generators that stack all of these on a clip.
-Every one of them is seeded. A song with no seed renders a new take each time.
-A song with a seed renders the same take every time, and changing the seed
-gives a different one that can be kept. While a song plays in real time, one
-take is kept for the whole play, so that an edit changes only what was edited.
+Every play and every export is a new take. While a song plays in real time,
+one take is kept for the whole play, so that an edit changes only what was
+edited.
 
 Randomness never changes a length. A note that probability drops becomes a
 rest of the same length, and a random direction plays the same number of

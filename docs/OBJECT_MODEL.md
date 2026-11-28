@@ -38,7 +38,7 @@ Save As follow.
 | Follow action | What a clip's Follow action does in real-time playback, unless the clip sets its own: "With Scene", "Next" or "Off". No export reads it. `ENTER` chooses. |
 | Drum octave | The octave a new drum note gets. |
 | Octave | The octave a new note gets, in the set's octave labels. |
-| Step size | How long each step of a pattern is, unless the pattern sets its own, from 1/64 to a whole note. `ENTER` chooses from the list. A pattern's own step size is set in the pattern editor with `E`. |
+| Step size | How long each step of a pattern is, unless the pattern sets its own, from 1/64 to a whole note. `ENTER` chooses from the list. A pattern's own step size is set in the pattern editor through `R` (Reconfigure). |
 
 **Global**
 
@@ -126,12 +126,12 @@ in every song.
 | Time signature | Beats over a note value, 4/4 to start. `[` and `]` step through the common ones, and `ENTER` types any other, such as 7/8. The time signature changes nothing about when notes play: the pattern editor marks its beats with bold numbers and double lines, real-time launches wait for its bars, and the exports carry it so that Live and other DAWs draw the right bars. A pattern can have its own, set in the pattern editor through `R` (Reconfigure). |
 | Entry size | How long a note placed on a pattern's piano roll lasts, when the pattern doesn't set its own: one of the step sizes, or `(one step)` of the pattern, which a new song starts with. `[` and `]` step through the sizes, `ENTER` picks one from a list, and `Bksp` goes back to one step. |
 | Scale | The song's scale, from the Scales page; a scene or a clip can use another. `Bksp` sets no scale, in which case patterns with degrees can't play or export. |
-| Seed | With no seed, which a new song starts with, every play and export is a new take: the notes probability drops, random play directions and random arpeggiators all come out differently each time. A seed plays the same take every time, and a different seed gives a different take. `Bksp` clears it. |
 | Groove | The swing or other timing feel every clip plays with, unless its scene or track chooses another, from the Grooves page. `none`, which a new song starts with, plays straight. `[` and `]` step through the grooves, and `ENTER` picks one from a list. |
 | Genre | What kind of music the song is, such as Folk or Electronic, chosen from a list, "(undefined)" until chosen. `ENTER` chooses it and `Bksp` clears it. [About Demos](DEMOS.md) groups the examples by genre. |
 | Subgenre | A subgenre of the song's Genre, for a genre that has subgenres, chosen from a list. A Mashup's Subgenre is the genre it is mashed with. |
 | Variant | A variant of the song's Subgenre, for a subgenre that has variants, chosen from a list. |
 | Live response | When an edit made while the song plays is heard: "next bar", the default, "clip restart", at each playing clip's next pass, or "ASAP", at once. |
+| Visualizer | The visualizer mode Arrange's visualizer key shows first for this song, in place of the File/Global page's. `ENTER` chooses. |
 | Preview instrument | The instrument that Listen plays a pattern through. `(General MIDI piano)`, which a new song starts with, plays a pattern on General MIDI's piano through FluidSynth. `[` and `]` step through the set's instruments, `ENTER` picks one, and `Bksp` clears. |
 | Export | `ENTER` here exports this song, the same as `Ctrl+X` anywhere, asking which kind of output first. |
 
@@ -148,7 +148,5 @@ scale, groove, draws, tracks and scenes. Patterns are stored the way the
 editor shows them, with one list per row, so a change in the tracker makes a
 small change to the file. Every setting has a default, so a file can leave out
 anything it doesn't need, and a file written by an older version still loads:
-a file saved before llamatron 1.0.39 held one song and becomes a set of one
-song named after the file, and a file saved before llamatron 1.0.30, which
-stored Live's octave numbering, is moved up when it loads and written the new
-way when saved.
+a file saved before llamatron 1.0.30, which stored Live's octave numbering, is
+moved up when it loads and written the new way when saved.

@@ -39,8 +39,7 @@ Light blue lines run between the tracks and under each scene, so that the grid
 is easy to follow, and green lines frame the headings: the double line right
 of the scene names, the line under the track names, and the double line
 between the main and the drum tracks. A double-lined box inside a cell marks whatever the cursor
-is on: a clip, a scene, a track name, or an empty group's `+`. Under the
-track names a `+` column holds nothing, so the arrows pass over it. The arrows move the box around the grid. When there
+is on: a clip, a scene, a track name, or an empty group's `+`. The arrows move the box around the grid. When there
 are more tracks or scenes than fit, the clips scroll while the track names and
 the scene column stay in place. An empty cell is blank until the cursor
 reaches it, when it shows `+` and `add`.
@@ -83,6 +82,7 @@ The keys depend on what is under the cursor:
 | Anywhere | `D` | Show or hide the details of every cell (see Details View below) |
 | A track's name, a scene's name or a clip | `Tab` | Lock into its details to pick, open, add or remove chains and open other settings (see Details View below) |
 | A scene's name | `V` | Open Scene View, the scene's notes laid out by track (see Scene View below) |
+| Anywhere | `Z` | Show the next visualizer mode over the clips, and after the last, the clips again (see [Visualizers](VISUALIZERS.md)) |
 | Anywhere | `F` | Fracture: give every clip a pattern of its own, after asking (see Fracture below) |
 
 

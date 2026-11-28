@@ -8,7 +8,8 @@ patterns, tracks, scenes and clips that a band of that genre would play, and
 the result is an ordinary song of the set, every note of which can be edited
 afterwards on Arrange and in the pattern editor.
 
-`W` on the main screen opens the wizard. Nothing in the set changes until
+The song wizard returns in a later version of llamatron; until then `W` on the
+main screen says so, and this page describes the wizard as it was. Nothing in the set changes until
 Apply, and undo then takes the whole song away again. Each run makes a
 different song from the same choices.
 

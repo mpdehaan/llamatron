@@ -9,7 +9,7 @@ change how the pattern plays there. This page covers the clip page.
 
 A clip sits where a scene's row and a track's column meet on Arrange, so the
 clip page's crumb pairs the two, such as `ARRANGE › clip: (verse, bass)`. The
-crumbs always say where `ESC` goes back to. The pattern editor opened with `P`
+crumbs always say where `ESC` goes back to. The pattern editor opened with `J`
 from a clip reads `ARRANGE › pattern: bass line` when opened from Arrange,
 `ARRANGE › clip: (verse, bass) › pattern: bass line` when opened from the clip
 page, and `PATTERNS › bass line` only when the Patterns page opened it.

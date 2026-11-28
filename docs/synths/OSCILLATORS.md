@@ -15,6 +15,12 @@ Engine tab, and are described at the end of this page.
 
 [Basic](engines/BASIC.md) describes it.
 
+## Asheville
+
+![The Oscillators tab of Asheville](../screenshots/synth_asheville.svg)
+
+[Asheville](engines/ASHEVILLE.md) describes it.
+
 ## SID
 
 ![The Oscillators tab of SID](../screenshots/synth_sid.svg)

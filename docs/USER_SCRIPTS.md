@@ -116,7 +116,8 @@ Parameters:
 Turns every demo into a WAV file in `output/previews/` in one go: it makes the
 previews first, plays each through FluidSynth, which it installs the first
 time, and evens out their loudness. Use it to have every demo as audio to play
-or share.
+or share. The synth demos come out on General MIDI's sounds this way;
+`--to wav` on one of them renders it on its built-in synths.
 
 ```
 sh user_scripts/demos_to_wavs.sh
@@ -164,8 +165,9 @@ Parameters:
 
 ## Recording Videos
 
-Recording is coming back to llamatron, which is now written in Rust; until it
-does, these scripts are not part of it.
+Recording single takes is back in llamatron with `record.sh`; batch
+recording, the scrolling words and the scene announcements are still to come
+back.
 
 Every recording script needs the setup that
 [Recording](INSTALLING_RECORDING.md), under Installing, describes: BlackHole,
@@ -174,19 +176,20 @@ Screen Recording permission for your terminal, and Xcode's command line tools.
 
 The visualizer modes a recording can show are `lava_lamp`, `piano_roll`,
 `spectrum`, `llamas`, `hypercube`, `pipes`, `plasma`, `maze`, `mystify`,
-`laser_llama`, `mandelbrot`, `digital_rain` and `cycle`.
+`laser_llama`, `mandelbrot`, `digital_rain` and `cycle`; of these,
+`lava_lamp`, `piano_roll`, `spectrum`, `plasma` and `cycle` play now.
 
 ### `record.sh`
 
 Records a video of the tracker playing a set on Arrange. `--sound` says where
 the sound comes from: `daw`, the default, plays the set's tracks over MIDI
 into your DAW, so the song sounds as your own instruments play it, and
-`fluidsynth` plays the set's own FluidSynth instruments, so no DAW is needed,
-the simplest recording. With `--interactive` you perform the take: nothing
+`own`, or its old name `fluidsynth`, plays the set's own instruments, the
+built-in synths and FluidSynth, so no DAW is needed, the simplest recording. With `--interactive` you perform the take: nothing
 plays until you press `Space` on Arrange's corner, and stopping there, or
 `ESC`, ends it, so that you can launch scenes and edit as the song plays. A
 take of a visualizer opens on the title and READY and fills the screen with
-the visualizer in its frame, unless `--plain` is given.
+the visualizer in its frame.
 
 ```
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth
@@ -199,25 +202,20 @@ sh user_scripts/record.sh my_set.yml --interactive --use-driver "IAC"
 Parameters:
 
 - `SET`: the set to record, such as `examples/learning/01_hello_world.yml`.
-- `--sound SOUND`: `daw`, the default, or `fluidsynth`.
+- `--sound SOUND`: `daw`, the default, or `own` (also `fluidsynth`).
 - `--interactive`: perform the take yourself.
 - `--visualizer MODE`: record this visualizer mode rather than the clips.
 - `--clips`: record the clips on Arrange, without asking.
 - `--detail`: record the clips on Arrange with the Details View open, as `D`
   shows it, without asking; it cannot be combined with `--visualizer`.
-- `--plain`: with `--visualizer`, show the visualizer over Arrange's clip
-  area, the older style, rather than the title, READY and the framed
-  visualizer.
-- `--no-alternate`: show the visualizer alone in the frame, rather than the
-  clips and the visualizer by turns every ten seconds.
 - `--batch`: record the take as one of a batch video's, from the window's
-  cells alone.
+  cells alone; not back yet.
 - `--scroll-text WORDS`: the words that cross the screen after the opening
-  splash, in place of `DEMO:` and the set's name from its file.
+  splash, in place of `DEMO:` and the set's name from its file; not back yet.
 - `--no-scroll`: show no words crossing the screen after the opening splash.
 - `--announce`: show each scene's name as the scene starts, such as `SCENE:
   verse`, near the bottom of the screen, in place of the visualizer modes'
-  names.
+  names; not back yet.
 - `--audio-device DEVICE`: the audio input device to record the sound from,
   the first whose name holds this text.
 - `--max-seconds SECONDS`: the longest the take may run.
@@ -235,38 +233,12 @@ With `--sound daw`:
 - `--track-assign CHANNELS`: a channel for each track in the song's order,
   such as `1,1,2`, with `-` to keep a track's own instrument.
 
-With `--sound fluidsynth`:
+With `--sound own`:
 
-- `--fluidsynth-output DEVICE`: the audio output FluidSynth plays to, such as
-  a Multi-Output Device that reaches the recorded one too; the recorded device
-  unless given.
+- `--sound-output DEVICE`, or its old name `--fluidsynth-output`: the audio
+  output llamatron plays to, such as a Multi-Output Device that reaches the
+  recorded one too; the recorded device unless given.
 
 ### `record_all.sh`
 
-Records a video of every example through FluidSynth, shortest first, each
-showing the visualizer mode its pairing gives it, and leaves out any example
-whose video is already recorded. Use it to make videos of every demo for
-uploading.
-
-```
-sh user_scripts/record_all.sh
-LLAMATRON_BATCH_RECORD_MAX=2 sh user_scripts/record_all.sh
-```
-
-Parameters:
-
-- `--audio-device DEVICE`: the audio input device to record the sound from,
-  the first whose name holds this text.
-- `--fluidsynth-output DEVICE`: the audio output FluidSynth plays to, such as
-  a Multi-Output Device that reaches the recorded one too.
-- `--window-id ID`: the id of the window to record, when the terminal program
-  cannot be asked.
-- `--go`: start at once, without waiting for ENTER after the list of takes.
-- `--no-scroll`: show no words crossing the screen after each take's title.
-- `--announce`: show each scene's name as the scene starts, such as `SCENE:
-  verse`, near the bottom of each video.
-
-Environment:
-
-- `LLAMATRON_BATCH_RECORD_MAX`: record only this many examples, the shortest,
-  such as `2` to try it first.
+Recording a video of every example in one run is still to come back.

@@ -95,10 +95,13 @@ together.
 | Folder | What it holds |
 | --- | --- |
 | `protocol/` | The messages, and reading the tracker's values with a default for anything left out. |
-| `daemon/` | The two ways of running, playing and rendering, and the drum hits rendered as notes arrive. |
+| `daemon/` | The two ways of running, sending and rendering, and the drum hits rendered as notes arrive. |
+| `sender/` | The real-time sender, and on macOS its hand-off to CoreMIDI. |
 | `audio/` | The sound card's stream and its callback, the clock, and WAV files. |
 | `engine/` | Notes and MIDI scheduled at exact samples, the mix, and the safety guard. |
-| `voice/` | The parts of a built-in instrument's voice, and the patch that plays them together. |
+| `instrument/` | The patch that plays a built-in instrument's parts together, and the Amp. |
+| `oscillators/`, `envelopes/`, `filters/`, `modulation/`, `effects/` | Each part of a voice, a file for each type. |
+| `registry.rs` | The registries, the one place each part is built from by its name. |
 | `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |
 | `dsp/` | Filters' building blocks and a seeded random source, which every part shares. |
@@ -110,9 +113,9 @@ the same parts the Instrument page shows.
 
 | Part | File | What it does |
 | --- | --- | --- |
-| Oscillators | `oscillators/` (a file each), `oscillators/tables.rs` | The raw sound: Basic's band-limited waveforms, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
+| Oscillators | `oscillators/` (a file each), `oscillators/tables.rs` | The raw sound: Basic's band-limited waveforms, Asheville's three analog oscillators, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
 | Env1, Env2, Env3 | `envelopes/` (a file each) | Env1 shapes the loudness, Env2 the filter's sweep, Env3 whatever the Mod Matrix sends it to: ADSR, AR, ASR, the SID chip's ADSR, the vactrol, the acid gate and the chip's sixteen steps. |
-| LFO1 to LFO4 | `modulation/lfos.rs` | Slow movement for the mod matrix. |
+| Mod 1 to Mod 4 | `modulation/lfos.rs`, `modulation/snail.rs` | The LFOs and the Snail, movement for the Mod Matrix. |
 | Filter | `filters/mod.rs` | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
 | Matrix | `modulation/matrix.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
 | FX1, FX2 | `effects/` | Bitcrush, Drive, Bax and MultiTap, a file each. |
@@ -120,8 +123,8 @@ the same parts the Instrument page shows.
 `instrument/patch.rs` puts the parts together into an instrument and plays its
 notes one sample at a time. The filters are zero-delay-feedback models: each
 sample, the filter's loop is solved exactly, so that the cutoff can sweep as
-fast as an envelope moves it without stepping or blowing up, and the ladder at
-full resonance rings on by itself as the hardware does.
+fast as an envelope moves it without stepping or blowing up, and at full
+resonance rings when the sound excites it and always dies away.
 
 The drum machine, MechaDrum (`drums/`), renders each hit whole when its note
 first arrives, from its five knobs, and replays it. The acoustic tom is a

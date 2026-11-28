@@ -26,8 +26,7 @@ Guitarify has two modes, its Mode the first setting on its page:
 | Direction | The order the strings sound in: "by the beat", the default, down on each beat and up between, as a hand moves; "down", low to high; "up", high to low; "down up", alternating chord by chord. |
 
 Spread, Fade, Loose timing and Upstroke strings are as Strokes describes
-below. A chord's strum is drawn from the song's seed, so it plays the same
-every time. The last Guitarify in Strum mode a clip's chains name strums the
+below. The last Guitarify in Strum mode a clip's chains name strums the
 clip; a single note is left alone.
 
 ## Shape
