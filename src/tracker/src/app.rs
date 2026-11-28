@@ -12,6 +12,12 @@ use crate::screens::main_page::MainPage;
 use crate::text::Text;
 use llamatron_names::fill;
 
+/// The smallest screen every page fits, and the large one every page is checked at too.
+pub const SMALL_WIDTH: usize = 80;
+pub const SMALL_HEIGHT: usize = 24;
+pub const LARGE_WIDTH: usize = 160;
+pub const LARGE_HEIGHT: usize = 50;
+
 /// The dim line above the legend: what the last key did, or why it did nothing, in amber.
 #[derive(Default)]
 pub struct StatusLine {

@@ -421,7 +421,7 @@ mod tests {
         tracker.settle();
         let most_presses = 40;
         for _ in 0..most_presses {
-            let screen = tracker.screen(80, 24);
+            let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
             let on_new = screen
                 .iter()
                 .map(|line| line.text())
@@ -433,7 +433,11 @@ mod tests {
             tracker.press(llamatron_names::keys::DOWN);
         }
         tracker.press(first_key(&FieldKeys::ENTER));
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(
             screen.iter().any(|line| line.contains(llamatron_strings::messages::MSG_UNSAVED_TITLE)),
             "{screen:#?}"

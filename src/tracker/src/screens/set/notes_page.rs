@@ -353,7 +353,11 @@ mod tests {
         tracker.app.show_page(Box::new(page));
         tracker.settle();
         tracker.press(first_key(&Keys::CLEAR));
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(screen.iter().any(|line| line.contains(messages::MSG_CLEAR_NOTES_TITLE)));
         assert!(!stored_text(&tracker.app).is_empty(), "nothing cleared before the answer");
         tracker.press(first_key(&ConfirmKeys::SELECT));

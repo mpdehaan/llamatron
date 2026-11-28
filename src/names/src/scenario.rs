@@ -4,6 +4,7 @@
 //! The made-up names the tests' sets give their objects, such as a pattern called lead.
 
 pub const ABLETON: &str = "ableton";
+pub const BASS: &str = "bass";
 pub const BOOL: &str = "bool";
 pub const CHOICE: &str = "choice";
 pub const CHOICES: &str = "choices";

@@ -21,7 +21,7 @@ use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::sound::Sound;
 use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
-use crate::units::{milliseconds_as_whole_notes, DEFAULT_TEMPO, DRAW_COUNT, PERCENT, WHOLE_NOTE_SECONDS_AT_ONE};
+use crate::units::{milliseconds_as_whole_notes, percent_of, DEFAULT_TEMPO, DRAW_COUNT, WHOLE_NOTE_SECONDS_AT_ONE};
 use llamatron_math::Rational;
 use llamatron_math::{PythonRandom, Seed};
 use llamatron_model::file::data::Data;
@@ -105,7 +105,7 @@ fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
 fn scaled_tempo(tempo: Rational, percent: &Data) -> Option<Rational> {
-    let scaled = tempo * exact(percent)? / Rational::whole(PERCENT);
+    let scaled = percent_of(tempo, exact(percent)?);
     Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
 }
 

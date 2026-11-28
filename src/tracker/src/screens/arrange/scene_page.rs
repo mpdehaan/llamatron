@@ -17,6 +17,7 @@ use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Scene;
@@ -52,7 +53,7 @@ fn tempo_text(tempo: Rational) -> String {
 
 /// A percentage of a tempo.
 fn scaled(tempo: Rational, percent: Rational) -> Rational {
-    tempo * percent / Rational::whole(100)
+    percent_of(tempo, percent)
 }
 
 fn rational(value: Option<&Data>) -> Option<Rational> {
@@ -133,7 +134,7 @@ impl ScenePage {
     }
 
     fn song_tempo(app: &App) -> Rational {
-        rational(app.document.song().get_written(SongSetting::TEMPO)).unwrap_or(Rational::whole(120))
+        rational(app.document.song().get_written(SongSetting::TEMPO)).unwrap_or(Rational::whole(DEFAULT_TEMPO))
     }
 
     /// The tempo the scene plays at: the song's, scaled by its own percentage where it has one.
@@ -440,7 +441,11 @@ mod tests {
         tracker.settle();
         let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
         // The remarks stand under every setting, below the bottom of 80x24.
-        let screen: Vec<String> = tracker.screen(160, 50).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(screen.iter().any(|line| line.starts_with(shown.trim_end())), "{screen:#?}");
     }
 }

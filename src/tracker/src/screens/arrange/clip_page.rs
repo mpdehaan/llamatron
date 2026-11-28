@@ -33,6 +33,9 @@ use llamatron_names::spec;
 use llamatron_names::words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
+/// The fewest plays a clip morphs across, two.
+const REPEATED: i64 = 2;
+
 const NAME: usize = 0;
 const PATTERN_ORDER: usize = 1;
 const DIRECTION: usize = 2;
@@ -288,7 +291,7 @@ impl ClipPage {
             (REPEAT, Edit::Number(repeat)) => {
                 let repeat = (*repeat).max(1);
                 self.write(app, ClipSlotSetting::REPEAT, (repeat != 1).then_some(Data::Whole(repeat as i128)));
-                if repeat < 2 {
+                if repeat < REPEATED {
                     self.write(app, ClipSlotSetting::MORPH_TO, None);
                     self.write(app, ClipSlotSetting::MORPH_STYLE, None);
                 }
@@ -900,8 +903,12 @@ mod tests {
         page.write_edit(&mut tracker.app, GRAB_TRACK, &Edit::Choice(file_format::Row::BASS.to_string()));
         tracker.settle();
         assert_eq!(tracker.depth(), pages + 1);
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
-        let circle = ["lead", "bass"].join(marks::MSG_CIRCLE_ARROW);
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
+        let circle = [llamatron_names::scenario::LEAD, llamatron_names::scenario::BASS].join(marks::MSG_CIRCLE_ARROW);
         assert!(screen.iter().any(|line| line.contains(llamatron_strings::errors::ERR_CIRCULAR_GRAB_TITLE)));
         assert!(screen.iter().any(|line| line.contains(&circle)), "the circle shown: {screen:#?}");
         let song = tracker.app.document.song();
@@ -932,7 +939,7 @@ mod tests {
 
     /// The drawn line the cursor's mark is on.
     fn cursor_line(tracker: &Tracker) -> String {
-        let screen = tracker.screen(80, 24);
+        let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
         let line = screen
             .iter()
             .map(|line| line.text())
@@ -994,7 +1001,11 @@ mod tests {
         let mut tracker = clip_of_two_patterns();
         tracker.press(first_key(&Keys::ADD_PATTERN));
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(
             screen.iter().any(|line| line.contains(file_format::SectionKind::BRIDGE)) && !screen.iter().any(|line| line.contains(llamatron_names::words::BEAT)),
             "{screen:#?}"
@@ -1023,7 +1034,11 @@ mod tests {
         let page = ClipPage::new(0, llamatron_names::words::LEAD.to_string());
         page.write_edit(&mut tracker.app, GRAB_TRACK, &Edit::Enter);
         tracker.settle();
-        let screen: Vec<String> = tracker.screen(80, 24).iter().map(|line| line.text()).collect();
+        let screen: Vec<String> = tracker
+            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
+            .iter()
+            .map(|line| line.text())
+            .collect();
         assert!(
             screen.iter().any(|line| line.contains(llamatron_strings::errors::ERR_NO_OTHER_TRACKS_TITLE)),
             "{screen:#?}"
