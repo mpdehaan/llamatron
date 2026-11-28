@@ -134,7 +134,7 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `scenario`, `spec`, `wire`, `words` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `file_format`, `fill`, `fluid_calls`, `keys`, `midi`, `scenario`, `spec`, `wav`, `wire`, `words` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own, and which the llamatron-backend program runs for any other front end. | `audio`, `daemon`, `drums`, `dsp`, `effects`, `engine`, `envelopes`, `filters`, `fluid`, `instrument`, `modulation`, `oscillators`, `protocol`, `registry`, `sender` |
 | checks | `src/checks/` | The check of named values' reader of Rust (.claude/rules/STYLE.md, "Every value with a meaning is named"): each file named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line, as `path:line: literal`. |  |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `number`, `python_random`, `rational` |

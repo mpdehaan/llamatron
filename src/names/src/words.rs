@@ -526,7 +526,6 @@ pub const VERY_HIGH: &str = "very_high";
 pub const VOICE_LEADING: &str = "voice_leading";
 pub const VOICING: &str = "voicing";
 pub const WARPZONE: &str = "warpzone";
-pub const WAV_DATA_CHUNK: &[u8] = b"data";
 pub const WAV: &str = "wav";
 pub const WHERE: &str = "where";
 pub const WHITE: &str = "white";
