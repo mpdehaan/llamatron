@@ -43,6 +43,47 @@ fn whole(value: Option<&Data>) -> Option<i64> {
         .map(|whole| whole as i64)
 }
 
+/// A draw's slots as the cells of its strip: each a number within the draw's values, blank where the slot holds none,
+/// typed with a prompt naming the draw and the slot.
+fn slot_cells(
+    name: &str,
+    base: usize,
+    slots: &[Option<i64>],
+    (lowest, highest): (i64, i64),
+) -> Vec<Field> {
+    let start = lowest.max(0.min(highest));
+    slots
+        .iter()
+        .enumerate()
+        .map(|(slot, value)| {
+            let shown = if value.is_none() {
+                Some(String::new())
+            } else {
+                None
+            };
+            Field::number(
+                base + FIRST_SLOT + slot,
+                labels::MSG_DRAW_STRIP_LABEL,
+                *value,
+                Some(lowest),
+                Some(highest),
+                start,
+                shown,
+            )
+            .with_clear(legends::What::CLEAR)
+            .titled(&named(
+                messages::MSG_DRAW_SLOT_PROMPT,
+                &[
+                    (fill::NAME, name.into()),
+                    (fill::PLACE, (slot + 1).into()),
+                    (fill::LOWEST, lowest.into()),
+                    (fill::HIGHEST, highest.into()),
+                ],
+            ))
+        })
+        .collect()
+}
+
 impl DrawsPage {
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
         let song = app.document.song();
@@ -71,37 +112,7 @@ impl DrawsPage {
             written(DrawSetting::CONDITIONS_REDRAW),
             Some(Data::Bool(true))
         );
-        let start = lowest.max(0.min(highest));
-        let cells = slots
-            .iter()
-            .enumerate()
-            .map(|(slot, value)| {
-                let shown = if value.is_none() {
-                    Some(String::new())
-                } else {
-                    None
-                };
-                Field::number(
-                    base + FIRST_SLOT + slot,
-                    labels::MSG_DRAW_STRIP_LABEL,
-                    *value,
-                    Some(lowest),
-                    Some(highest),
-                    start,
-                    shown,
-                )
-                .with_clear(legends::What::CLEAR)
-                .titled(&named(
-                    messages::MSG_DRAW_SLOT_PROMPT,
-                    &[
-                        (fill::NAME, name.into()),
-                        (fill::PLACE, (slot + 1).into()),
-                        (fill::LOWEST, lowest.into()),
-                        (fill::HIGHEST, highest.into()),
-                    ],
-                ))
-            })
-            .collect();
+        let cells = slot_cells(name, base, &slots, (lowest, highest));
         let mut strip = Field::cells(base + STRIP, labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
         // The slot this draw last took its value from lights while the song plays.
         let lit = app
