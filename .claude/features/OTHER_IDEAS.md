@@ -34,7 +34,9 @@ built.
   Rust code expert, run on the Fable model where it can be, reads all the code for ways to reduce duplication and make
   it clearer, and suggests rules like Python's "flat is better than nested" and clarity over cleverness, except where
   critical performance needs the less clear way because the clearer one is slower; how the rules can say this better;
-  and how they can ask that a function being worked on is always brought up to standard as a whole.
+  and how they can ask that a function being worked on is always brought up to standard as a whole. The aim is code
+  that reads like a book: clear, obvious and illuminating to read in itself, which is not a change to how it is
+  commented.
 
 ## The Model
 
