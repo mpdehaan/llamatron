@@ -126,8 +126,7 @@ impl FilePage {
                 current,
             )),
         );
-        set_names(
-            &mut field,
+        field = field.with_names(
             words
                 .iter()
                 .map(|word| named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, word))
@@ -150,8 +149,7 @@ impl FilePage {
             &follow,
             Some(named_in(labels::MSG_FOLLOW_ACTION_NAMES, &follow)),
         );
-        set_names(
-            &mut follow_field,
+        follow_field = follow_field.with_names(
             FOLLOW_ACTION_CHOICES
                 .iter()
                 .map(|choice| named_in(labels::MSG_FOLLOW_ACTION_NAMES, choice))
@@ -221,8 +219,7 @@ impl FilePage {
             &labels_now,
             Some(named_in(labels::MSG_OCTAVE_LABEL_NAMES, &labels_now)),
         );
-        set_names(
-            &mut octave_labels_field,
+        octave_labels_field = octave_labels_field.with_names(
             OCTAVE_LABEL_CHOICES
                 .iter()
                 .map(|choice| named_in(labels::MSG_OCTAVE_LABEL_NAMES, choice))
@@ -276,7 +273,7 @@ impl FilePage {
             current.as_deref().unwrap_or(first),
             Some(shown),
         );
-        set_names(&mut visualizer, names);
+        visualizer = visualizer.with_names(names);
         let hidden = hidden_visualizers(setlist);
         let hidden_shown = if hidden.is_empty() {
             marks::MSG_NONE_SHOWN.to_string()
@@ -323,13 +320,6 @@ impl FilePage {
 fn save_config(app: &mut App) {
     if let Err(problem) = app.preferences.save() {
         app.refuse(&problem);
-    }
-}
-
-/// A choice's names in its picker, where they aren't the choices themselves.
-fn set_names(field: &mut Field, names: Vec<String>) {
-    if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
-        *held = Some(names);
     }
 }
 

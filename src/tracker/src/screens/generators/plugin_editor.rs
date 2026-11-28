@@ -737,9 +737,7 @@ impl<'a> Made<'a> {
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
         let mut field = Field::choice(id, label, choices, &current, Some(name(&current)))
             .with_clear(&name(first));
-        if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
-            *held = Some(names);
-        }
+        field = field.with_names(names);
         field
     }
 
@@ -869,20 +867,17 @@ impl<'a> Made<'a> {
                 .map_or(current.clone(), |(_, name)| name.to_string())
         });
         let mut field = Field::choice(id, label, choices.clone(), &current, shown);
-        if let (Some(names), crate::forms::nodes::Kind::Choice { names: held, .. }) =
-            (names, &mut field.kind)
-        {
-            *held = Some(
-                choices
-                    .iter()
-                    .map(|choice| {
-                        names
-                            .iter()
-                            .find(|(found, _)| plain_text(found) == *choice)
-                            .map_or(choice.clone(), |(_, name)| name.to_string())
-                    })
-                    .collect(),
-            );
+        if let Some(names) = names {
+            let shown_names = choices
+                .iter()
+                .map(|choice| {
+                    names
+                        .iter()
+                        .find(|(found, _)| plain_text(found) == *choice)
+                        .map_or(choice.clone(), |(_, name)| name.to_string())
+                })
+                .collect();
+            field = field.with_names(shown_names);
         }
         vec![field]
     }
@@ -1027,9 +1022,7 @@ impl<'a> Made<'a> {
             &current,
             Some(named_in(labels::MSG_RESTART_NAMES, &current)),
         );
-        if let crate::forms::nodes::Kind::Choice { names: held, .. } = &mut field.kind {
-            *held = Some(names);
-        }
+        field = field.with_names(names);
         vec![field]
     }
 
