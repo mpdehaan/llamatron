@@ -57,6 +57,12 @@ STORE_TRUE = 'store_true'
 FAILED = 'FAILED: '
 SHOWN = 120
 # The steps whose answers are frozen.
+# The steps llamatron alone answers, which the Python never had: the WAV of each song played only on the built-in synths.
+WAV = 'wav'
+OWN_STEPS = (WAV,)
+# The screen tour's step, and the argument naming the step to run.
+SCREENS_STEP = 'screens'
+STEP_ARGUMENT = 'step'
 STEPS = ('load', 'layout', 'migrate', 'save', 'edits', 'pattern_edits', 'render', 'timeline', 'player', 'midi', 'live', 'import')
 # Where the screen tour's baseline is kept, git-ignored, first copied from the frozen one.
 KEPT = TOP / '.cache' / 'compare_llamatron'
@@ -79,6 +85,8 @@ def kept_python(step, path):
     key = key_of(path)
     if key in OLDER_LAYOUTS:
         return OLDER
+    if step in OWN_STEPS:
+        return CHANGED
     index = json.loads((ANSWERS / step / 'index.json').read_text(encoding='utf-8'))
     if index.get(key) != hashlib.sha256(path.read_bytes()).hexdigest():
         return CHANGED
@@ -143,6 +151,8 @@ def answer_of(code, printed, wrong):
     """Return what llamatron made of a set: its output, or that the set waits on a part not ported, or what went wrong."""
     if code == NOT_PORTED:
         return NotPorted(wrong.strip())
+    if code == DOES_NOT_APPLY:
+        return NOT_APPLICABLE
     if code != 0:
         return FAILED + wrong.strip()
     return printed.rstrip('\n')
@@ -175,8 +185,14 @@ def rust(command, path):
     return rust_answers(command, [path])[0]
 
 
-# What llamatron-compare exits with for a set using a part of the program not ported yet.
+# What llamatron-compare exits with for a set using a part of the program not ported yet, and for a set the step is
+# not one for.
 NOT_PORTED = 3
+DOES_NOT_APPLY = 4
+
+
+# What llamatron made of a set a step is not one for.
+NOT_APPLICABLE = object()
 
 
 class NotPorted(str):
@@ -417,13 +433,13 @@ def screen_difference(*, size, number, python, port):
 
 def main():
     made = argparse.ArgumentParser(prog='compare_llamatron.py', description='Hold llamatron2 to the Python program.')
-    made.add_argument('step', choices=sorted([*STEPS, 'screens']))
+    made.add_argument(STEP_ARGUMENT, choices=sorted([*STEPS, *OWN_STEPS, SCREENS_STEP]))
     made.add_argument('--only', help='only the sets whose path holds this text')
     made.add_argument('--differences', type=int, help='for screens, how many differing stops to show, three unless given')
     made.add_argument('--baseline', action='store_true', help='for screens, keep the stops that differ now, so that only others fail')
     made.add_argument(RECORD_FLAG, dest=RECORD_OPTION, action=STORE_TRUE, help="record llamatron's answers as approved for the sets the frozen answers cannot hold")
     options = made.parse_args()
-    if options.step == 'screens':
+    if options.step == SCREENS_STEP:
         return compare_screens(shown_most=options.differences, baseline=options.baseline)
     found = [*EXAMPLES.rglob('*.yml'), *TEST_SETS.rglob('*.yml')]
     if options.step == 'import':
@@ -448,8 +464,11 @@ def main():
             older += 1
             continue
         if python == CHANGED:
-            changed += 1
             port = ports[path]
+            if port is NOT_APPLICABLE:
+                skipped += 1
+                continue
+            changed += 1
             demo_failing = path.is_relative_to(EXAMPLES) and isinstance(port, str) and port.startswith(FAILED)
             if options.record and not isinstance(port, NotPorted) and not demo_failing:
                 recorded[path] = port

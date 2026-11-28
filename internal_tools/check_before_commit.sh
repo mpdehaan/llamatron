@@ -71,11 +71,15 @@ if [ -n "$changed" ]; then
     for path in $changed; do
         case "$path" in
             src/model/*|src/math/*|src/strings/*|src/compare/*|src/Cargo.*|examples/*|py_legacy/*|internal_tools/*)
-                add load layout migrate save edits pattern_edits render timeline player midi live import screens ;;
-            src/engine/*) add render timeline player midi live import screens ;;
+                add load layout migrate save edits pattern_edits render timeline player midi live import wav screens ;;
+            src/engine/*) add render timeline player midi live import wav screens ;;
             src/exporters/*) add midi live ;;
             src/importers/*) add import ;;
             src/tracker/*) add edits timeline player screens ;;
+        esac
+        # The built-in synths' sound, held by the WAV of each song played on them alone, besides any step above.
+        case "$path" in
+            src/backend/*|src/exporters/*|src/tracker/src/wav.rs|src/tracker/src/sound_spec.rs|src/tracker/src/instrument_sound.rs) add wav ;;
         esac
     done
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps
