@@ -350,9 +350,15 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         DEFAULT_TICKS_PER_BEAT
     };
     let whole_notes = |tick: u64| Rational::new(tick as i128, ticks_per_beat * BEATS_A_WHOLE_NOTE);
-    let mut parts = Vec::new();
-    let (mut tempos, mut time_signatures, mut keys) = (Vec::new(), Vec::new(), Vec::new());
-    let (mut unended, mut left_out, mut controls_without_notes) = (0, 0, 0);
+    let mut contents = MidiContents {
+        parts: Vec::new(),
+        tempos: Vec::new(),
+        time_signatures: Vec::new(),
+        keys: Vec::new(),
+        unended: 0,
+        left_out: 0,
+        controls_without_notes: 0,
+    };
     let mut numbered = 1;
     let mut programs_in_file: Vec<(i64, i64)> = Vec::new();
     while bytes.place + midi::CHUNK_ID_BYTES + midi::CHUNK_LENGTH_BYTES <= data.len() {
@@ -362,93 +368,15 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
         if name != midi::TRACK_CHUNK {
             continue;
         }
-        let mut tick = 0u64;
-        let mut track_name: Option<String> = None;
-        let mut held: Vec<Held> = Vec::new();
-        let mut notes_by_channel: Vec<(i64, Vec<PartNote>)> = Vec::new();
-        let mut controls_by_channel: Vec<(i64, Vec<HeardControl>)> = Vec::new();
-        let mut programs: Vec<(i64, i64)> = Vec::new();
-        for (delta, message) in track_messages(&chunk)? {
-            tick += delta;
-            let time = whole_notes(tick);
-            match message {
-                Message::TrackName(text) if track_name.is_none() => {
-                    track_name = Some(
-                        text.trim_matches(|character| " \t:".contains(character))
-                            .to_string(),
-                    );
-                }
-                Message::Tempo(tempo) => tempos.push(Change { time, value: tempo }),
-                Message::TimeSignature(beats, unit) => time_signatures.push(Change {
-                    time,
-                    value: (beats, unit),
-                }),
-                Message::Key(key) => keys.push(Change { time, value: key }),
-                Message::LeftOut => left_out += 1,
-                Message::Program(channel, program) => {
-                    if !programs.iter().any(|(found, _)| *found == channel) {
-                        programs.push((channel, program));
-                    }
-                    if !programs_in_file.iter().any(|(found, _)| *found == channel) {
-                        programs_in_file.push((channel, program));
-                    }
-                }
-                Message::Control(channel, number, value) => {
-                    let control = HeardControl {
-                        time,
-                        number,
-                        value,
-                    };
-                    push_on_channel(&mut controls_by_channel, channel, control);
-                }
-                Message::NoteOn(channel, note, velocity) if velocity > 0 => {
-                    match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
-                        Some((_, starts)) => starts.push((time, velocity)),
-                        None => held.push(((channel, note), vec![(time, velocity)])),
-                    }
-                }
-                Message::NoteOn(channel, note, _) | Message::NoteOff(channel, note) => {
-                    let Some((_, starts)) = held
-                        .iter_mut()
-                        .find(|(key, starts)| *key == (channel, note) && !starts.is_empty())
-                    else {
-                        continue;
-                    };
-                    let (start, velocity) = starts.remove(0);
-                    if time > start {
-                        let note = PartNote {
-                            start,
-                            end: time,
-                            pitch: note,
-                            velocity,
-                        };
-                        push_on_channel(&mut notes_by_channel, channel, note);
-                    }
-                }
-                _ => {}
-            }
-        }
-        unended += end_held_notes(&held, whole_notes(tick), &mut notes_by_channel);
-        controls_without_notes += controls_by_channel
-            .iter()
-            .filter(|(channel, _)| !notes_by_channel.iter().any(|(found, _)| found == channel))
-            .map(|(_, controls)| controls.len() as i64)
-            .sum::<i64>();
-        if notes_by_channel.is_empty() {
-            continue;
-        }
-        let name = track_name
-            .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| format!("track {numbered}"));
-        numbered += 1;
-        parts.extend(parts_of_track(
-            &name,
-            notes_by_channel,
-            &controls_by_channel,
-            &programs,
-        ));
+        read_track(
+            &chunk,
+            &whole_notes,
+            &mut contents,
+            &mut programs_in_file,
+            &mut numbered,
+        )?;
     }
-    for part in &mut parts {
+    for part in &mut contents.parts {
         if part.program.is_none() {
             part.program = programs_in_file
                 .iter()
@@ -456,16 +384,110 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
                 .map(|(_, program)| *program);
         }
     }
-    keys.sort_by_key(|change: &Change<String>| change.time);
-    Ok(MidiContents {
-        parts,
-        tempos: from_the_start(tempos, midi::DEFAULT_TEMPO),
-        time_signatures: from_the_start(time_signatures, (COMMON_TIME, COMMON_TIME)),
-        keys,
-        unended,
-        left_out,
-        controls_without_notes,
-    })
+    contents
+        .keys
+        .sort_by_key(|change: &Change<String>| change.time);
+    contents.tempos = from_the_start(contents.tempos, midi::DEFAULT_TEMPO);
+    contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
+    Ok(contents)
+}
+
+/// Read one track chunk into what the file holds: its tempos, time signatures and keys, a part for each channel that
+/// plays notes, named for the track or numbered, and the counts of what the import had to change; each channel's first
+/// program is kept, and the file's too.
+fn read_track(
+    chunk: &[u8],
+    whole_notes: &dyn Fn(u64) -> Rational,
+    contents: &mut MidiContents,
+    programs_in_file: &mut Vec<(i64, i64)>,
+    numbered: &mut i64,
+) -> Result<(), NotMidi> {
+    let mut tick = 0u64;
+    let mut track_name: Option<String> = None;
+    let mut held: Vec<Held> = Vec::new();
+    let mut notes_by_channel: Vec<(i64, Vec<PartNote>)> = Vec::new();
+    let mut controls_by_channel: Vec<(i64, Vec<HeardControl>)> = Vec::new();
+    let mut programs: Vec<(i64, i64)> = Vec::new();
+    for (delta, message) in track_messages(chunk)? {
+        tick += delta;
+        let time = whole_notes(tick);
+        match message {
+            Message::TrackName(text) if track_name.is_none() => {
+                track_name = Some(
+                    text.trim_matches(|character| " \t:".contains(character))
+                        .to_string(),
+                );
+            }
+            Message::Tempo(tempo) => contents.tempos.push(Change { time, value: tempo }),
+            Message::TimeSignature(beats, unit) => contents.time_signatures.push(Change {
+                time,
+                value: (beats, unit),
+            }),
+            Message::Key(key) => contents.keys.push(Change { time, value: key }),
+            Message::LeftOut => contents.left_out += 1,
+            Message::Program(channel, program) => {
+                if !programs.iter().any(|(found, _)| *found == channel) {
+                    programs.push((channel, program));
+                }
+                if !programs_in_file.iter().any(|(found, _)| *found == channel) {
+                    programs_in_file.push((channel, program));
+                }
+            }
+            Message::Control(channel, number, value) => {
+                let control = HeardControl {
+                    time,
+                    number,
+                    value,
+                };
+                push_on_channel(&mut controls_by_channel, channel, control);
+            }
+            Message::NoteOn(channel, note, velocity) if velocity > 0 => {
+                match held.iter_mut().find(|(key, _)| *key == (channel, note)) {
+                    Some((_, starts)) => starts.push((time, velocity)),
+                    None => held.push(((channel, note), vec![(time, velocity)])),
+                }
+            }
+            Message::NoteOn(channel, note, _) | Message::NoteOff(channel, note) => {
+                let Some((_, starts)) = held
+                    .iter_mut()
+                    .find(|(key, starts)| *key == (channel, note) && !starts.is_empty())
+                else {
+                    continue;
+                };
+                let (start, velocity) = starts.remove(0);
+                if time > start {
+                    let note = PartNote {
+                        start,
+                        end: time,
+                        pitch: note,
+                        velocity,
+                    };
+                    push_on_channel(&mut notes_by_channel, channel, note);
+                }
+            }
+            _ => {}
+        }
+    }
+    contents.unended += end_held_notes(&held, whole_notes(tick), &mut notes_by_channel);
+    contents.controls_without_notes += controls_by_channel
+        .iter()
+        .filter(|(channel, _)| !notes_by_channel.iter().any(|(found, _)| found == channel))
+        .map(|(_, controls)| controls.len() as i64)
+        .sum::<i64>();
+    if notes_by_channel.is_empty() {
+        return Ok(());
+    }
+    let name = track_name
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| format!("track {numbered}"));
+    *numbered += 1;
+    contents.parts.extend(parts_of_track(
+        &name,
+        notes_by_channel,
+        &controls_by_channel,
+        &programs,
+    ));
+    Ok(())
 }
 
 /// What a list of changes in time order sets at a time: the last change at or before it.
