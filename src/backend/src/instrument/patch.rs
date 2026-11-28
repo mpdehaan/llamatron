@@ -495,7 +495,6 @@ impl Patch {
         let lit_of = |levels: &[f64; ENVELOPE_COUNT]| -> [f64; ENVELOPE_COUNT] {
             std::array::from_fn(|place| levels[place] * velocity_of[place])
         };
-        let snail_reads = &modular.snail_reads;
         let mut sources = Sources {
             velocity: voice.level,
             random: voice.random,
@@ -519,23 +518,7 @@ impl Patch {
                     .release_at
                     .map(|released| (released - voice.start) as f64 / rate),
             };
-            let short = voice.short_decay;
-            sources.envelopes[ENV1_PLACE] =
-                modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
-            if wants_env2 {
-                sources.envelopes[ENV2_PLACE] = modular.envelopes[ENV2_PLACE].level(
-                    &mut voice.envelopes[ENV2_PLACE],
-                    note,
-                    short,
-                );
-            }
-            if modular.reads_env3 {
-                sources.envelopes[ENV3_PLACE] = modular.envelopes[ENV3_PLACE].level(
-                    &mut voice.envelopes[ENV3_PLACE],
-                    note,
-                    None,
-                );
-            }
+            envelope_levels(modular, voice, note, wants_env2, &mut sources.envelopes);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
             for (number, (lfo, values)) in sources
@@ -550,7 +533,9 @@ impl Patch {
                     None => values[offset + place],
                 };
             }
-            for (slot, output) in snail_reads.iter().copied() {
+            // Read by place, so that no borrow of the sound is held across the filter's stage, which changes it.
+            for read in 0..modular.snail_reads.len() {
+                let (slot, output) = modular.snail_reads[read];
                 sources.snails[slot][output] = bank.snail_now[slot]
                     .get(offset + place)
                     .map_or(0.0, |outputs| outputs[output]);
@@ -613,22 +598,15 @@ impl Patch {
                     &lit_of(&sources.envelopes),
                 );
                 wave = gate.process(&mut voice.gates[FILTER_GATE], wave, light, gate_note);
-            } else if let Some(filter) = &modular.filter {
-                let mut octaves = moved.cutoff;
-                if modular.env2_to_filter {
-                    octaves += sources.envelopes[1]
-                        * (filter.amount + voice.accent_depth)
-                        * ENVELOPE_OCTAVES;
-                }
-                if filter.key_track != 0.0 {
-                    octaves += filter.key_track * (voice.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
-                }
-                if modular.own_filter {
-                    wave = filter.process(&mut voice.filter, wave, octaves, moved.resonance);
-                } else if is_newest {
-                    modular.shared_octaves[offset + place] = octaves;
-                    modular.shared_resonance[offset + place] = moved.resonance;
-                }
+            } else if modular.filter.is_some() {
+                let env2 = sources.envelopes[ENV2_PLACE];
+                wave = filter_stage(
+                    modular,
+                    voice,
+                    wave,
+                    (&moved, env2),
+                    (offset + place, is_newest),
+                );
             }
             let moved_amp = if moved.amp == 0.0 {
                 1.0
@@ -806,6 +784,62 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         newest: u64::MAX,
         random: Random::new(RANDOM_SEED),
     }
+}
+
+/// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, its decay short where the note asks,
+/// and Env 3 where the matrix reads it. Inlined into the voice's per-sample loop.
+#[inline]
+fn envelope_levels(
+    modular: &Modular,
+    voice: &mut Voice,
+    note: NoteTime,
+    wants_env2: bool,
+    levels: &mut [f64; ENVELOPE_COUNT],
+) {
+    levels[ENV1_PLACE] =
+        modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
+    if wants_env2 {
+        levels[ENV2_PLACE] = modular.envelopes[ENV2_PLACE].level(
+            &mut voice.envelopes[ENV2_PLACE],
+            note,
+            voice.short_decay,
+        );
+    }
+    if modular.reads_env3 {
+        levels[ENV3_PLACE] =
+            modular.envelopes[ENV3_PLACE].level(&mut voice.envelopes[ENV3_PLACE], note, None);
+    }
+}
+
+/// A sample through the filter: its cutoff, in octaves, moved by the matrix, Env 2 through the filter's amount and the
+/// note's accent, and key tracking; filtered by the voice's own filter, or, for a filter the voices share, its cutoff
+/// and resonance kept by the newest voice for the shared filter to read. Inlined into the voice's per-sample loop.
+#[inline]
+fn filter_stage(
+    modular: &mut Modular,
+    voice: &mut Voice,
+    wave: f64,
+    (moved, env2): (&Moved, f64),
+    (at, is_newest): (usize, bool),
+) -> f64 {
+    let Some(filter) = &modular.filter else {
+        return wave;
+    };
+    let mut octaves = moved.cutoff;
+    if modular.env2_to_filter {
+        octaves += env2 * (filter.amount + voice.accent_depth) * ENVELOPE_OCTAVES;
+    }
+    if filter.key_track != 0.0 {
+        octaves += filter.key_track * (voice.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
+    }
+    if modular.own_filter {
+        return filter.process(&mut voice.filter, wave, octaves, moved.resonance);
+    }
+    if is_newest {
+        modular.shared_octaves[at] = octaves;
+        modular.shared_resonance[at] = moved.resonance;
+    }
+    wave
 }
 
 #[cfg(test)]
