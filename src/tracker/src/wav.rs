@@ -95,18 +95,7 @@ pub fn fluidsynth_installed() -> bool {
 /// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
 pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), String> {
     let setlist = document.get_setlist();
-    let song = document.song();
-    let instrument_of = |track: &str| -> Option<&llamatron_model::objects::setlist::Instrument> {
-        let name = song
-            .get_track(track)?
-            .get_written(TrackSetting::INSTRUMENT)?
-            .as_str()?
-            .to_string();
-        match setlist.get_item(Section::INSTRUMENTS, &name) {
-            Some(Item::Instrument(instrument)) => Some(instrument),
-            _ => None,
-        }
-    };
+    let instrument_of = |track: &str| instrument_of(document, track);
     let sounding: Vec<&str> = grid
         .columns
         .iter()
@@ -115,12 +104,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         .collect();
     let on_fluidsynth: Vec<String> = sounding
         .iter()
-        .filter(|track| {
-            instrument_of(track)
-                .and_then(|held| held.get_written(InstrumentSetting::DEVICE))
-                .and_then(Data::as_str)
-                == Some(FLUIDSYNTH_DEVICE)
-        })
+        .filter(|track| plays_on_fluidsynth(document, track))
         .map(|track| track.to_string())
         .collect();
     let drums_from = crate::settings::drums_from(setlist);
@@ -141,16 +125,15 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
             built_in.push((spec, timed));
         }
     }
-    if on_fluidsynth.is_empty() && built_in.is_empty() {
-        return Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string());
-    }
-    if !on_fluidsynth.is_empty() && !fluidsynth_installed() {
-        return Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string());
-    }
+    let (through_fluidsynth, _) = what_sounds(
+        !on_fluidsynth.is_empty(),
+        !built_in.is_empty(),
+        fluidsynth_installed(),
+    )?;
 
     let scratch = Scratch::new()?;
     let mut parts = Vec::new();
-    if !on_fluidsynth.is_empty() {
+    if through_fluidsynth {
         let kept =
             |column: &llamatron_engine::realizer::GridColumn| on_fluidsynth.contains(&column.name);
         let (_, midi) =
@@ -166,6 +149,65 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         parts.push(read_wave(&rendered)?);
     }
     write_mix(path, &parts)
+}
+
+/// A track's instrument in the current song, or None for a track with none.
+fn instrument_of<'a>(
+    document: &'a Document,
+    track: &str,
+) -> Option<&'a llamatron_model::objects::setlist::Instrument> {
+    let name = document
+        .song()
+        .get_track(track)?
+        .get_written(TrackSetting::INSTRUMENT)?
+        .as_str()?
+        .to_string();
+    match document.get_setlist().get_item(Section::INSTRUMENTS, &name) {
+        Some(Item::Instrument(instrument)) => Some(instrument),
+        _ => None,
+    }
+}
+
+/// Whether a track's instrument plays through FluidSynth.
+fn plays_on_fluidsynth(document: &Document, track: &str) -> bool {
+    instrument_of(document, track)
+        .and_then(|held| held.get_written(InstrumentSetting::DEVICE))
+        .and_then(Data::as_str)
+        == Some(FLUIDSYNTH_DEVICE)
+}
+
+/// The current song's unmuted tracks whose instrument plays through FluidSynth, which a WAV export leaves silent where
+/// FluidSynth is not installed.
+pub fn fluidsynth_tracks(document: &Document) -> Vec<String> {
+    let song = document.song();
+    song.get_track_names()
+        .into_iter()
+        .filter(|track| {
+            song.get_track(track).is_some_and(|held| {
+                !matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true)))
+            })
+        })
+        .filter(|track| plays_on_fluidsynth(document, track))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the
+/// built-in synths' tracks, where there are any; refused where neither sounds. A track with no instrument is silent and
+/// asks nothing.
+fn what_sounds(
+    fluidsynth_tracks: bool,
+    built_in_tracks: bool,
+    installed: bool,
+) -> Result<(bool, bool), String> {
+    let through_fluidsynth = fluidsynth_tracks && installed;
+    if through_fluidsynth || built_in_tracks {
+        return Ok((through_fluidsynth, built_in_tracks));
+    }
+    if fluidsynth_tracks {
+        return Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string());
+    }
+    Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
 }
 
 /// A refused render's reason.
@@ -447,4 +489,46 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
     let partial = path.with_extension("wav.part");
     std::fs::write(&partial, bytes).map_err(|error| format!("{}: {error}", partial.display()))?;
     std::fs::rename(&partial, path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn built_in_tracks_export_without_fluidsynth_and_its_tracks_stay_silent() {
+        let (fluidsynth_tracks, built_in_tracks, installed) = (true, true, false);
+        assert_eq!(
+            what_sounds(fluidsynth_tracks, built_in_tracks, installed),
+            Ok((false, true))
+        );
+        let only_built_in = (false, true, false);
+        assert_eq!(
+            what_sounds(only_built_in.0, only_built_in.1, only_built_in.2),
+            Ok((false, true))
+        );
+    }
+
+    #[test]
+    fn fluidsynth_tracks_sound_where_it_is_installed() {
+        let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, true);
+        assert_eq!(
+            what_sounds(fluidsynth_tracks, built_in_tracks, installed),
+            Ok((true, false))
+        );
+    }
+
+    #[test]
+    fn an_export_where_nothing_can_sound_is_refused_saying_why() {
+        let only_fluidsynth_missing = what_sounds(true, false, false);
+        assert_eq!(
+            only_fluidsynth_missing,
+            Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
+        );
+        let no_instrument_sounds = what_sounds(false, false, true);
+        assert_eq!(
+            no_instrument_sounds,
+            Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
+        );
+    }
 }
