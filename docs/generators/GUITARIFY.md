@@ -1,21 +1,19 @@
 # Guitarify
 
-A keyboard plays a chord as a stack of notes struck together and held. A
-guitar plays the same chord across six strings, one note a string, and a hand
-strikes those strings in a rhythm: a strum down, a strum up, a muted strum,
-the bass string, one string picked alone. Guitarify plays a clip's chords and
-notes that way, on any instrument, so a pattern that is only a row of chords
-becomes a strummed or picked part.
+Guitarify plays a clip's chords and notes as a guitar does, one note a string,
+struck in a rhythm of strums, mutes, bass notes and picked strings, on any
+instrument, so a pattern that is only a row of chords becomes a strummed or
+picked part.
 
 Guitarify has two modes, its Mode the first setting on its page:
 
 - **Guitar**, the default, plays a part as a guitar's two hands would. It has
-  two halves, and each can be switched off: Shape, the Left Hand, is the
-  fretting hand, which decides the notes of each chord; Strokes, the Right
-  Hand, is the other hand, which decides when each string sounds.
+  two halves, and each can be switched off: Shape, the Left Hand, decides the
+  notes of each chord; Strokes, the Right Hand, decides when each string
+  sounds.
 - **Strum** leaves the chords as written and strums each one at the very end
-  of the clip, after its chains and its shapes, the way a hand crosses the
-  strings: its notes start one after another, each lasting to the chord's end.
+  of the clip, after its chains and its shapes: its notes start one after
+  another, each lasting to the chord's end.
   It has a Direction and shares Spread, Fade, Loose timing and Upstroke
   strings with Guitar mode, so switching modes keeps them.
 
@@ -45,7 +43,7 @@ root out last.
 | Position | Where the hand is: "open", which uses the open strings and the first three frets, or a fret from 1 to 12, which uses that fret and the three above. |
 | Capo | The fret a capo clamps, which raises every string. |
 | Strings | How many strings are played, from 3 to 6, counted from the highest, so 4 leaves out the two lowest. |
-| Single notes | What becomes of a step that holds one note: "leave" keeps the note; "power chord" plays the root, the fifth above and the octave on the low strings; "scale chord" plays the chord the note's place in the scale builds; "octave" adds the same note an octave up; "third above" adds the scale's third above the note, as two guitars play one tune in harmony; "double stop" adds the note a fourth below. |
+| Single notes | What becomes of a step that holds one note: "leave" keeps the note; "power chord" plays the root, the fifth above and the octave on the low strings; "scale chord" plays the chord the note's place in the scale builds; "octave" adds the same note an octave up; "third above" adds the scale's third above the note; "double stop" adds the note a fourth below. |
 | Color | How every chord is voiced: "as written"; "add 9", which adds the ninth; "sus 2" and "sus 4", which move the third down or up to the neighboring note; "no third", which leaves the third out. |
 
 ## Strokes
@@ -106,17 +104,15 @@ Switch on the Guitarify tab of a clip or a track, or add a Guitarify to a
 chain, as `guitarify: name`, and give clips that chain. A Progression before
 the Guitarify in the same chain moves one written chord through a song's
 chords, and the Guitarify then plays each.
-`examples/learning/21_guitarify.yml` plays twenty short scenes, each a way a
-guitar is played, from one pattern of chords a scene.
 
 ## Settings by Genre
 
 The Guitarify demo, `examples/learning/21_guitarify.yml`, plays twenty short
-examples, each a scene of its own on one guitar. The table lists, for each
-example, the fields of the Guitarify editor that were changed from their
-defaults, under the editor's two sections, with the values as the editor shows
-them. An empty cell means every field of that section was left alone. The
-demo's tracks are named after their guitars, and the tempo is the scene's.
+examples, each a scene of its own on one guitar, from one pattern of chords a
+scene. The table lists the fields of each example's Guitarify changed from
+their defaults, as the editor shows them; an empty cell means every field of
+that section was left alone. The tracks are named after their guitars, and the
+tempo is the scene's.
 
 | Genre | Example Name | Guitar | BPM | Shape | Strokes |
 | --- | --- | --- | --- | --- | --- |
@@ -143,6 +139,6 @@ demo's tracks are named after their guitars, and the tempo is the scene's.
 
 A Bar shown as custom was written by hand in the bar editor: quiet loud plays
 two bars picked string by string and then two strummed, and last chord three
-bars strummed and then one rolled from the bass string up. Opening the demo
-and pressing `ENTER` on the Bar of each shows the strokes. A switch that is
-on, which the editor shows as `●`, is written as on.
+bars strummed and then one rolled from the bass string up. `ENTER` on the
+Bar of each in the demo shows the strokes. A switch the editor shows as `●` is
+written as on.

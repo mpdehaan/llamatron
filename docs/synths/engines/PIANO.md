@@ -1,7 +1,6 @@
 # Piano
 
 Piano is a planned standard engine, a classic keyboard. It is agreed and not
-built yet; this page will describe it, with its Oscillators tab and how it is
-made, once it is.
+built yet.
 
 [Synths](../../SYNTHS.md) lists every engine.

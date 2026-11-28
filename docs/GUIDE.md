@@ -1,17 +1,15 @@
 # llamatron
 
-llamatron is a tracker for the terminal: a composing environment where songs
-are built from shared patterns, scales and generators, arranged in scenes, and
-played. It plays in real time on its own built-in synths, through MIDI
-hardware, software synthesizers or a DAW, or through FluidSynth with no setup
-at all, and keeps playing while the song is edited, every change heard as it
-is made. A song can stay in llamatron to the end, or be exported to Ableton
-Live sets, MIDI files and WAV audio, to be finished in any DAW.
+llamatron is a tracker for the terminal: songs are built from shared
+patterns, scales and generators, arranged in scenes, and played in real time
+on its built-in synths, through MIDI hardware, software synthesizers or a DAW,
+or through FluidSynth with no setup. It keeps playing while the song is
+edited. A song can stay in llamatron to the end, or be exported as an Ableton
+Live set, MIDI files or WAV audio.
 
-A file holds a set of songs, like the songs of one concert. The patterns,
-scales, generators, chains, grooves and instruments belong to the set, and
-every song shares them; each song has its own tempo, scale, groove, tracks,
-draws and scenes.
+A file holds a set of songs. The patterns, scales, generators, chains, grooves
+and instruments belong to the set; each song has its own tempo, scale, groove,
+tracks, draws and scenes.
 
 ## Intro
 
@@ -51,10 +49,9 @@ draws and scenes.
 ## Demo Songs
 
 **[▶ See every demo song](DEMOS.md)**: each example set, what it plays,
-how long it lasts and which features it shows, with videos to watch. Every
-demo plays through FluidSynth or, for the synth demos, on the built-in synths:
-open one, press `A` for Arrange, move to the top left corner and press
-`Space`.
+how long it lasts and which features it shows, with videos. Every demo plays
+through FluidSynth or, for the synth demos, on the built-in synths: open one,
+press `A` for Arrange, move to the top left corner and press `Space`.
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
@@ -101,8 +98,8 @@ The demo songs played wholly on llamatron's built-in synths.
 
 ## Objects
 
-Each object of a set has a page in the tracker and a page here, with its
-settings and keys; `F1` on any page of the tracker lists its keys too.
+Each object of a set has a page in the tracker and a page here; `F1` on any
+page of the tracker lists its keys.
 
 | Object | Key on the main screen | Page |
 | --- | --- | --- |
@@ -120,8 +117,7 @@ settings and keys; `F1` on any page of the tracker lists its keys too.
 ## Generators
 
 A generator changes how a clip's notes are played, without changing its
-pattern. The overview describes what every generator shares, and each
-generator has a page of its own.
+pattern.
 
 | What it covers | Page |
 | --- | --- |
@@ -152,12 +148,10 @@ generator has a page of its own.
 
 ## MIDI & Performance
 
-llamatron is an instrument to perform with as well as to compose on: a song
-plays in real time while you edit it, every change heard as you make it,
-scenes and clips launched by hand in time with the bar, a visualizer drawn
-from the notes, and a take recorded as a video. Playing Live covers the
-performing; MIDI Setup covers connecting outboard synthesizers and Ableton
-Live.
+A song plays in real time while it is edited, scenes and clips launched by
+hand in time with the bar, with a visualizer drawn from the notes and a take
+recorded as a video. Playing Live covers performing; MIDI Setup covers
+connecting outboard synthesizers and Ableton Live.
 
 | Page | What it covers |
 | --- | --- |

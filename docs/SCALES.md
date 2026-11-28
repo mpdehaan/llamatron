@@ -7,17 +7,14 @@ page covers the Scales page and editing a scale.
 
 ## Named Scales
 
-A scale is a root note and a kind, such as C major, under a name of your
-choosing. Scales belong to the set, so every song can use them, and a new set
-has one scale, called `scale-1`, which is C major. A new scale is named by its
-number, `scale-2`, `scale-3`, as every new thing is, and keeps that name until
-you rename it.
+A scale is a root note and a kind, such as C major, under any name. Scales
+belong to the set, and a new set has one scale, `scale-1`, C major. A new
+scale is named by its number, `scale-2`, `scale-3`, until renamed.
 
-The name can be anything, and that freedom is the point: call a scale `main`
-and use it everywhere, and changing what `main` is later moves the whole song
-into the new key. The song chooses a scale, each scene can choose another, and
-each clip can choose its own. A clip plays in its own scale when it has one,
-otherwise in its scene's, and otherwise in the song's.
+A scale called `main` and used everywhere moves the whole song into a new key
+when `main` is changed. The song chooses a scale, each scene can choose
+another, and each clip can choose its own. A clip plays in its own scale when
+it has one, otherwise in its scene's, and otherwise in the song's.
 
 ## Scales Page
 
@@ -49,7 +46,7 @@ underneath and how many songs and scenes use the scale.
 
 A scale named after its root and kind, such as `C_major`, as an import names
 its scales, is renamed as its root and kind change, so that the name keeps
-saying what the scale plays. A name of your own, such as `main`, stays as it
+saying what the scale plays. Any other name, such as `main`, stays as it
 is, and so does a name of that default form when the new name is already
 taken.
 
@@ -59,8 +56,7 @@ Under the settings, a two-octave keyboard shows the scale. The black keys sit
 on a row above the white keys, each between the two white keys it belongs to;
 the scale's keys are filled (`███`) and the rest hatched (`░░░`), and the root
 is bracketed in the row of names beneath, such as `[F]`, or under its black
-key, such as `[Bb]`. The keyboard redraws as Root and Kind change, so a glance
-shows where the scale's half steps fall:
+key, such as `[Bb]`. The keyboard redraws as Root and Kind change:
 
 ```
       ░░░ ░░░     ░░░ ░░░ ███     ░░░ ░░░     ░░░ ░░░ ███

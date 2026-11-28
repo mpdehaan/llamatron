@@ -1,47 +1,43 @@
 # Amp
 
 The Amp, or VCA, is the last part of every note before the instrument's
-effects: it sets how loud the note sounds, opened by Env 1 as a key is
-played and closed as Env 1 falls. Every voice has its own, as every voice of a
-polysynth has its own VCA, and it always closes when its note ends, so that
-no sound is left droning. It sits on the Amp tab, between the Filter and FX
-tabs, in the order the sound flows: Oscillators, Filter, Amp, FX.
+effects: it sets how loud the note sounds, opened by Env 1 as a key is played
+and closed as Env 1 falls. Every voice has its own, and it always closes when
+its note ends, so no sound is left droning. It sits on the Amp tab, between
+the Filter and FX tabs, in the order the sound flows: Oscillators, Filter,
+Amp, FX.
 
 ## Volume
 
 The Amp tab's Volume, under its Type, is the whole instrument's level, from 0%
-to 150%, 90% unless set. It dims or lifts everything the instrument plays, after
-its effects, as a mixer's fader does, so that one instrument can sit under the
-others without changing how hard its notes drive the Amp or the effects.
+to 150%, 90% unless set. It dims or lifts everything the instrument plays,
+after its effects, without changing how hard its notes drive the Amp or the
+effects.
 
 ## Swappable Amps
 
-An amp looks like the plainest part of a synthesizer, and on paper it only
-turns the sound up and down. In a real instrument it is a circuit with a
-character of its own. The discrete transistor amps of the classic monosynths
-round off loud notes and leak a little of the sound when shut, part of those
-instruments' warmth and drone. The chip amps of later polysynths and modular
-synthesizers open along a steeper curve and saturate more softly. Here the
-Amp's Type chooses the circuit, as an envelope's type chooses its shape, so
-that an engine's oscillator and filter can be heard through another engine's
-amp.
+An amp is a circuit with a character of its own. The discrete transistor amps
+of the classic monosynths round off loud notes and leak a little of the sound
+when shut; the chip amps of later polysynths and modular synthesizers open
+along a steeper curve and saturate more softly. The Amp's Type chooses the
+circuit, so an engine's oscillator and filter can be heard through another
+engine's amp.
 
-Each type saturates the signal itself, so that a loud note, a hot signal
-coming from the filter and a high setting all push it alike, as on the
-hardware. A quiet note passes through almost untouched.
+Each type saturates the signal itself, so a loud note, a hot signal from the
+filter and a high setting all push it alike. A quiet note passes through
+almost untouched.
 
 Every type has a Response, how Env 1 opens it. At 0% the loudness follows the
-envelope straight. Toward 100% it follows an exponential curve, so that a note
-opens later and falls away faster, snappier and more percussive.
+envelope straight. Toward 100% it follows an exponential curve, so a note
+opens later and falls away faster.
 
 Each engine's preset chooses its Amp: Asheville starts on Transistor, the
 others on Clean.
 
 ## Clean
 
-A perfect amp, as the built-in synths have always had: at its defaults the
-note comes out exactly as Env 1 shapes it. Its Character warms it. Turned up,
-it rounds off and gently saturates the loudest moments, as warmer amps do,
+A perfect amp: at its defaults the note comes out exactly as Env 1 shapes it.
+Character, turned up, rounds off and gently saturates the loudest moments,
 leaving the quiet ones alone.
 
 | Setting | Range | What it does |
@@ -53,8 +49,7 @@ leaving the quiet ones alone.
 
 The discrete amp of the classic monosynths. It warms and squashes the
 loudest notes, its Drive pushing it harder, and its Bleed lets a little of the
-sound through when it is shut, the faint drone under a held note's silence on
-those instruments.
+sound through when it is shut.
 
 | Setting | Range | What it does |
 | --- | --- | --- |
@@ -77,7 +72,7 @@ pushing it harder.
 
 A vactrol in the amp's place, the note's last stage: one light-sensitive cell
 that closes the sound and darkens it at once, as a struck or plucked thing
-fades, the classic pluck and bonk of modular synthesizers. It is the same
+fades. It is the same
 gate as the Filter tab's ([Filters](FILTERS.md#low-pass-gate)), with the same
 settings, but here it always closes when its note ends: its Trigger is
 Trigger, a short flash at each note; Gate, lit while the note is held; or Env

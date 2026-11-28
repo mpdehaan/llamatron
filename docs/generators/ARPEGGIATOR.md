@@ -3,8 +3,8 @@
 An arpeggiator plays each chord one note at a time, and keeps going for as
 long as the chord lasts. Rests pass through unchanged. Single notes do too,
 unless the arpeggiator has offsets or an octave range, which let one note make
-a melody. Like every generator, it is put to work through a chain, as
-[Generators](../GENERATORS.md) describes.
+a melody. It is put to work as every generator is
+([Generators](../GENERATORS.md)).
 
 ## Settings
 
@@ -17,7 +17,7 @@ a melody. Like every generator, it is put to work through a chain, as
 | Order | `up` or `down` by pitch, `up_down`, `down_up`, or `random`. |
 | Octave range | Plays the chord again in up to 4 octaves, from 1, which is the chord alone. |
 | Octave jump | `after chord` plays the whole chord before moving up an octave, so C E G becomes C E G C E G; `after each note` plays each note in every octave first, so it becomes C C E E G G. |
-| Offsets | The arpeggiator's own steps, as on a groovebox. `ENTER` edits them, and `Bksp` removes them. |
+| Offsets | The arpeggiator's own steps. `ENTER` edits them, and `Bksp` removes them. |
 | Restart | When it starts over, as [Generators](../GENERATORS.md#restart) describes. |
 
 ## Offsets

@@ -1,37 +1,35 @@
 # Architecture
 
-This is a tour of llamatron's code for people who want to understand how it
-works without editing it: its parts, how a song travels through them, and the
-rules the code keeps. The [guide](../docs/GUIDE.md) says how to use the
-program, and `CLAUDE.md` holds the rules for whoever edits the code, with the
-detailed notes beside it in `.claude/`.
+A tour of llamatron's code for readers who won't edit it: its parts, how a
+song travels through them, and the rules the code keeps. The
+[guide](../docs/GUIDE.md) says how to use the program, and `CLAUDE.md` holds
+the rules for whoever edits the code, with the detailed notes in `.claude/`.
 
-The source is on GitHub, at
+The source is at
 [github.com/mpdehaan/llamatron](https://github.com/mpdehaan/llamatron), where
 every file this page names can be read. llamatron is written in Rust, all of
 it under `src/`, one Cargo workspace.
 
 ## Overview
 
-A set is a text file holding songs, like the songs of one concert. It names
-patterns of notes, scales, generators, chains and grooves, which every song
-shares, and each song names tracks to play patterns on, scenes that put
-patterns on tracks, and settings such as the tempo and scale. The tracker, the
-text UI, edits that file and plays it. Playing reads the file into objects,
-plays one song's patterns into finished clips of notes, and arranges the clips
-in a grid of scenes by tracks. Real time sends those notes as the song plays,
-and again as it is edited, to the built-in synths and FluidSynth, which make
-the sound inside llamatron, or to a synthesizer or DAW over MIDI. Exporting
-writes the same grid as an Ableton Live set, MIDI files or a WAV file.
+A set is a text file holding songs. It names patterns of notes, scales,
+generators, chains and grooves, which every song shares, and each song names
+tracks to play patterns on, scenes that put patterns on tracks, and settings
+such as the tempo and scale. The tracker, the text UI, edits that file and
+plays it. Playing reads the file into objects, plays one song's patterns into
+finished clips of notes, and arranges the clips in a grid of scenes by tracks.
+Real time sends those notes as the song plays, and again as it is edited, to
+the built-in synths and FluidSynth inside llamatron, or to a synthesizer or
+DAW over MIDI. Exporting writes the same grid as an Ableton Live set, MIDI
+files or a WAV file.
 
 ## Conceptual Structure
 
-What a set holds and how its parts refer to one another, as a composer thinks
-of them; the code's class layout and the file format follow it closely, if not
-exactly. A set is one file. Everything above the songs is shared by every
-song, and everything inside a song is its own. A clip is where a scene meets a
-track: the one pattern that track plays while that scene plays, with the
-settings for that playing.
+What a set holds and how its parts refer to one another; the code's layout and
+the file format follow it closely. Everything above the songs is shared by
+every song, and everything inside a song is its own. A clip is where a scene
+meets a track: the one pattern that track plays while that scene plays, with
+the settings for that playing.
 
 ```mermaid
 erDiagram
@@ -60,24 +58,23 @@ erDiagram
     STEP }o--o{ DRAWS : "takes and uses"
 ```
 
-A song picks a scale, and a scene can pick another, so a clip's degrees become
-notes in its scene's scale or else the song's. A pattern belongs to no song,
-so one riff can play in every song of the set, on any track, through any
-chain. A chain is a list of generators, each named once in the set and usable
-in any chain. Draws are eight short lists of numbers a song's steps take from
-as it plays, shared by every track. The time signature and step size are set
-on the song and can be overridden on a pattern, and the tempo on a scene. A
-groove is a row of timing amounts that moves notes off the grid when a song is
-played: the song chooses one, and a scene or track can choose another or
-switch grooving off, the track's choice winning over the scene's.
+A clip's degrees become notes in its scene's scale or else the song's. A
+pattern belongs to no song, so one riff can play in every song, on any track,
+through any chain. Each generator is named once in the set and usable in any
+chain. Draws are eight short lists of numbers a song's steps take from as it
+plays, shared by every track. The time signature and step size are set on the
+song and can be overridden on a pattern, and the tempo on a scene. A groove is
+a row of timing amounts that moves notes off the grid: the song chooses one,
+and a scene or track can choose another or switch grooving off, the track's
+choice winning over the scene's.
 
 ## Subsystems
 
-llamatron is built like a car: a few large subsystems, each made of parts,
-rather than layers running all the way across. Each subsystem is a crate, a
-Rust library under `src/`, and a crate can use only the crates its manifest
-names, so the compiler keeps a lower part from reaching into a higher one. The
-arrows below say which crate uses which.
+llamatron is built of a few large subsystems, each made of parts, rather than
+layers running all the way across. Each subsystem is a crate, a Rust library
+under `src/`, and a crate can use only the crates its manifest names, so the
+compiler keeps a lower part from reaching into a higher one. The arrows below
+say which crate uses which.
 
 <!-- generated by internal_tools/make_diagrams.py: crates -->
 ```mermaid
@@ -149,35 +146,32 @@ flowchart TD
 ### The Set
 
 The model crate models what a set file holds, and is the only part that knows
-the file format; everything else works with its objects. Its values are the
-musical words the rest of the program speaks, a note, a chord, a scale, a
-time signature, none of which can change once made (`src/model/src/values/`).
-Its objects are what the file stores: the set
-(`src/model/src/objects/setlist.rs`), each song with its tracks, scenes and
-clips (`src/model/src/objects/song.rs`), the patterns
+the file format. Its values are the musical words the rest of the program
+speaks, a note, a chord, a scale, a time signature, none of which can change
+once made (`src/model/src/values/`). Its objects are what the file stores: the
+set (`src/model/src/objects/setlist.rs`), each song with its tracks, scenes
+and clips (`src/model/src/objects/song.rs`), the patterns
 (`src/model/src/objects/pattern.rs`), and the named scales, generators,
 chains, grooves and instruments. The set owns the shared sections and the
 songs, and a song owns its tracks, scenes and draws, so a rename in either
 updates every reference.
 
 Its schema describes once what a set file may hold, each setting's name, range
-and default and each row of a pattern, in one description that reading a file
-and every change both ask (`src/model/src/schema/checking.rs`). Its file part
-reads and writes the YAML (`src/model/src/file/`), and moves a file saved by
-an older version to the current layout through the migrations
-(`src/model/src/file/migrations.rs`), so the rest of llamatron knows one
-layout.
+and default and each row of a pattern, which reading a file and every change
+both ask (`src/model/src/schema/checking.rs`). Its file part reads and writes
+the YAML (`src/model/src/file/`), and moves a file saved by an older version
+to the current layout through the migrations
+(`src/model/src/file/migrations.rs`).
 
 ### The Engine
 
 The engine crate makes a song into music. The Realizer
 (`src/engine/src/realizer.rs`) walks each scene and plays each clip's pattern
-as many times as it repeats, applying everything that changes the notes: the
-scale, the track's transpose, probability, ratchets, ties, glide, play
-directions, grabs from other tracks, draws and morphs. One clip is played by
-`src/engine/src/clip_player.rs` and one pass through a pattern by
-`src/engine/src/pattern_player.rs`, the place to read what a tie or a ratchet
-does.
+as many times as it repeats, applying the scale, the track's transpose,
+probability, ratchets, ties, glide, play directions, grabs from other tracks,
+draws and morphs. One clip is played by `src/engine/src/clip_player.rs` and
+one pass through a pattern by `src/engine/src/pattern_player.rs`, the place to
+read what a tie or a ratchet does.
 
 The generators change a clip's notes after the Realizer has played them, so an
 arpeggiator doesn't care whether its chords came from degrees, grabs or draws.
@@ -194,39 +188,34 @@ The exporters write a played song's grid: a Live set with the clips in Session
 View and the scenes laid out in Arrangement View
 (`src/exporters/src/live.rs`), and one MIDI file, a file per track, a file per
 clip for other DAWs, or a General MIDI file (`src/exporters/src/midi.rs`).
-They know only the grid, not patterns or scenes as the file has them, which is
-why every kind lays the scenes out the same way. The time signature travels
-the whole way without changing a note: the grid carries it, and the writers
-put it in each file, so a DAW draws its bars where the song's beats are. The
-WAV export plays the song through the built-in synths and FluidSynth
-(`src/tracker/src/wav.rs`).
+They know only the grid, which is why every kind lays the scenes out the same
+way. The grid carries the time signature, and the writers put it in each file,
+so a DAW draws its bars where the song's beats are. The WAV export plays the
+song through the built-in synths and FluidSynth (`src/tracker/src/wav.rs`).
 
-The MIDI import (`src/importers/src/import.rs`) goes the other way: it reads a
-MIDI file, finds its keys and chords, cuts it into patterns and writes a song
-of tracks, patterns and scenes.
+The MIDI import (`src/importers/src/import.rs`) reads a MIDI file, finds its
+keys and chords, cuts it into patterns and writes a song of tracks, patterns
+and scenes.
 
 ### Real Time
 
-Real time plays a song as it happens. The tracker's transport
-(`src/tracker/src/realtime/transport.rs`) is its one door: it works out where
-each track plays, renders the song into a score
-(`src/tracker/src/realtime/score.rs`), and hands it to the player
+The tracker's transport (`src/tracker/src/realtime/transport.rs`) is real
+time's one door: it works out where each track plays, renders the song into a
+score (`src/tracker/src/realtime/score.rs`), and hands it to the player
 (`src/tracker/src/realtime/player.rs`), which launches scenes and clips as
-each clip's Follow action and each scene's Launch together say, so a song
-plays from the top as the export plays. An edit made while a song plays is
-rendered again with the same seed once the keys settle, and taken from the
-moment the song's live response says. The pattern preview, which plays
-Listen, has its own transport (`src/tracker/src/realtime/preview.rs`), so it
-plays beside the song.
+each clip's Follow action and each scene's Launch together say. An edit made
+while a song plays is rendered again with the same seed once the keys settle,
+and taken from the moment the song's live response says. The pattern preview,
+which plays Listen, has its own transport
+(`src/tracker/src/realtime/preview.rs`), so it plays beside the song.
 
 The backend sends each event at its moment (`src/backend/`, described in
-[Backend](../docs/BACKEND.md)), on threads of its own inside llamatron, so
-drawing a page never makes a note late. On macOS it hands each event to
-CoreMIDI, the system's MIDI service, a little ahead and stamped with its
-moment, so it is sent on time however busy the computer is; on other systems
-it sends each event as its moment comes. The same backend plays the built-in
-synths and FluidSynth, so they and MIDI share one clock. Every thread ends
-with the tracker, and every sounding note is let go.
+[Backend](../docs/BACKEND.md)), on threads of its own, so drawing a page never
+makes a note late. On macOS it hands each event to CoreMIDI, the system's MIDI
+service, a little ahead and stamped with its moment; on other systems it sends
+each event as its moment comes. The same backend plays the built-in synths and
+FluidSynth, so they and MIDI share one clock. Every thread ends with the
+tracker, and every sounding note is let go.
 
 ### The Song Wizard
 
@@ -242,24 +231,22 @@ of styled text, a header, its body, the status line and the legend of its
 keys, and says what each key does. The pages are in folders by what they edit
 (`src/tracker/src/screens/`): the set's own pages, Arrange and its clip, scene
 and track pages, the pattern editor, and the generators. A settings page says
-only its form, the fields, tabs and buttons it shows, and what each edit
-stores; the settings page (`src/tracker/src/screens/field_page.rs`) draws it
-and moves its cursor, so every settings page behaves alike.
+only its fields, tabs and buttons and what each edit stores; the settings page
+(`src/tracker/src/screens/field_page.rs`) draws it and moves its cursor, so
+every settings page behaves alike.
 
-The tracker holds the set in a document (`src/tracker/src/document.rs`), which
-knows the file the set came from, the current song and whether there are
-unsaved changes. Each page reads and changes the set only through it. Undo and
-redo keep the set as each key left it (`src/tracker/src/history.rs`). Every
-key binding is in one table, a class for each page, dialog and component
-(`src/tracker/src/generated/keybindings.rs`), so a key is changed in one
-place.
+The document (`src/tracker/src/document.rs`) holds the set, the file it came
+from, the current song and whether there are unsaved changes; each page reads
+and changes the set only through it. Undo and redo keep the set as each key
+left it (`src/tracker/src/history.rs`). Every key binding is in one table, a
+class for each page, dialog and component
+(`src/tracker/src/generated/keybindings.rs`).
 
 ### Foundations
 
 The math crate holds exact arithmetic for lengths and times
 (`src/math/src/rational.rs`) and the source of random numbers. The strings
-crate holds every word the program shows (`src/strings/src/texts/`), so a
-wording is read and changed in one place.
+crate holds every word the program shows (`src/strings/src/texts/`).
 
 ## Song Data Flow
 
@@ -278,32 +265,30 @@ wording is read and changed in one place.
 
 ## Code Rules
 
-A reader will notice these everywhere; they are deliberate:
+These are deliberate:
 
 - **Every value is checked where it's set.** Each setting is described once,
   and an object's setter and loading a file both ask the description, so a
-  tracker page, the command line and a file get the same answer about what's
-  allowed, with the same message. A pattern's rows work the same way: a file,
-  a key press and the range the pattern editor steps through all come from
-  each row's one description. A file's value that is only out of range is the
-  one thing put right rather than refused, and only after asking: the
-  description knows the nearest value allowed, the tracker lists what would
-  change in a dialog before it opens the set, and the command line refuses
-  such a file. Opening a file never changes it.
+  tracker page, the command line and a file get the same answer, with the same
+  message. A pattern's rows work the same way: a file, a key press and the
+  range the pattern editor steps through all come from each row's one
+  description. A file's value that is only out of range is put right rather
+  than refused, and only after asking: the description knows the nearest value
+  allowed, the tracker lists what would change in a dialog before it opens the
+  set, and the command line refuses such a file. Opening a file never changes
+  it.
 - **Objects talk through methods.** A class reads another's data with a getter
   and changes it with a setter that checks the value. No class reaches into
   another's fields, and the classes holding musical values, such as `Note`,
   `Chord` and `Scale`, can't change after they're made.
 - **Every word the program shows is a constant.** Error messages are in one
-  file and the tracker's words in others, so wording is read and edited in one
-  place and a typo in a file key can't happen. The same goes for numbers with
-  a meaning, such as a range's limits.
+  file and the tracker's words in others, so a typo in a file key can't
+  happen. The same goes for numbers with a meaning, such as a range's limits.
 - **Time is exact.** Lengths and positions are fractions, never decimals, so a
   triplet is exactly a third and the files that come out are the same every
   time.
 - **Binding is as late as possible.** A degree stays a degree until the clip
-  that plays it knows its scale, so changing a scene's scale changes every
-  clip in it.
+  that plays it knows its scale.
 - **Every setting has a default.** A file that leaves a setting out, one from
   an older version included, still loads, so a new setting needs no
   migration.
@@ -322,7 +307,7 @@ A reader will notice these everywhere; they are deliberate:
 Adding a setting to a song touches the same places every time: the file
 format's names, its default, its description, which holds its check, the
 player or writer that uses it, the page that edits it, the guide, and a test,
-each a short, local change, which is what the rules above are for.
+each a short, local change.
 
 The checks run the real program. llamatron was held, step by step, to the
 program it replaced: every example and test set loaded, saved, edited,

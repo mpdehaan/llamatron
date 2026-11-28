@@ -3,9 +3,8 @@
 ![A hocket's settings, naming its source
 track](../screenshots/hocket_editor.svg)
 
-A Hocket shares one track's notes out among other tracks, one note each, as a
-hocket in early music passes a melody between singers. Its Source Track names
-the track whose notes it shares.
+A Hocket shares one track's notes out among other tracks, one note each. Its
+Source Track names the track whose notes it shares.
 
 ## Turn Order
 
@@ -17,15 +16,14 @@ passes whole to one track. The notes handed out are the source's notes as they
 come out of the source clip's chain. Each keeps the source's pitch, timing,
 length and velocity, and then moves with the hocketing track's groove, Rush
 and Drag as the track's own notes do, but not with the track's Transpose or
-the generators after the Hocket in its chain, so that the melody stays whole.
+the generators after the Hocket in its chain.
 
 The source track plays its own pattern as ever, with nothing of the Hocket
 applied to it, so turn its Mute on in the track editor to hear only the
 hocket; a muted source still hands out its notes. A hocketing track also plays
 its own pattern's notes, besides those it is handed, so a pattern of rests
-plays only the hocket. The usual use is four tracks on four patches of one
-synth, or four instances of a monosynth with slightly different settings in
-the DAW, trading a lead line so that no one sound plays every note.
+plays only the hocket. A typical use is four tracks on four patches of one
+synth trading a lead line.
 
 ## Settings
 

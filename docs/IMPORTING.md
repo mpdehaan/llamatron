@@ -1,15 +1,14 @@
 # Importing
 
-A MIDI file, from a DAW, a website or anywhere else, can become a song of the
-set, with its tracks, patterns and scenes worked out for you, playing every
-note the file plays. This page covers the import dialog and what an import
-makes.
+A MIDI file can become a song of the set, its tracks, patterns and scenes
+worked out, playing every note the file plays. This page covers the import
+dialog and what an import makes.
 
 ## Starting an Import
 
 `L` on the main screen, or `ENTER` on the main screen's Load MIDI cell,
 imports a MIDI file as a new song of the set, named after the file. The file
-picker starts in your home directory, where `ENTER` goes into a folder or
+picker starts in the home directory, where `ENTER` goes into a folder or
 picks a `.mid` file. A dialog then says what the file holds, its tracks, bars,
 time signature, tempo and keys, and asks how to import it.
 
@@ -24,11 +23,11 @@ time signature, tempo and keys, and asks how to import it.
 | Import CCs | On to begin with. Each track of the file brings in up to four CCs, one for each of a track's CC lanes: first the mod wheel (CC 1), volume (CC 7) and the sustain pedal (CC 64), in that order and only those the track sends, then the track's other CCs, the most sent first, such as a filter sweep. A sweep comes in as values with Slide on. CCs past the fourth are left out, as is pitch bend, which isn't a CC and which llamatron can't send; the dialog says what was left out. When off, no CC comes in. |
 | Step size | "auto", the longest step the file's notes fit, worked out for each pattern, or a fixed size from 1/32 to 1/4 for every pattern. On "auto", a file played by hand, whose notes sit a little either side of the beat, goes on the longest step nearly all of them fall near, and a file played too freely for any on 1/64 notes. |
 
-The dialog works the import out again whenever a setting changes, so the line
-under the settings always says how many tracks, patterns and scenes the import
-will make, and anything it has to change, such as notes moved to the nearest
-step. When many notes sit a little off the steps, as a swing, a groove or a
-live performance plays them, the warning says so; the import moves them to the
+The dialog works the import out again whenever a setting changes, and the line
+under the settings says how many tracks, patterns and scenes the import will
+make, and anything it has to change, such as notes moved to the nearest
+step. When many notes sit a little off the steps, as swing or a live
+performance plays them, the warning says so; the import moves them to the
 nearest step and makes no groove.
 
 `ENTER` on the Import button, below the settings, imports, and `ESC` or CANCEL
@@ -50,13 +49,13 @@ The song plays every note the file plays, for as long as the file plays it.
   tracks lettered `a`, `b` and so on, except that a note or chord held while
   the same hand plays on rings under the next notes with its Gate, so a
   pianist's hand stays one track. A line played legato, each note held a
-  little into the next, as a horn or a voice slurs, stays one track, each
+  little into the next, stays one track, each
   slurred note with Glide, so a monosynth slides across it; the dialog says
   how many notes glide, since Glide runs a note on by its own small amount
   rather than the file's. Each track plays through an instrument
   named after the General MIDI sound the file sets for it, such as
   `drawbar_organ`, or `acoustic_grand_piano` where the file sets none, played
-  through FluidSynth until you choose a device on the Instruments page; drum
+  through FluidSynth until a device is chosen on the Instruments page; drum
   tracks play through `drums`.
 - **Patterns** are reused: a phrase that returns uses its pattern again, and a
   bar played several times becomes one pattern with the clip's Repeat set.

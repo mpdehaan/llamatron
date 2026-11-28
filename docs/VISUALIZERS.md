@@ -1,23 +1,20 @@
 # Visualizers
 
-The visualizers are coming back to llamatron, which is now written in Rust.
-The lava lamp, the piano roll, the spectrum, the plasma and the cycle play now,
-and the other modes below follow.
+The lava lamp, the piano roll, the spectrum, the plasma and the cycle play
+now; the other modes below are coming back.
 
 While a song plays in real time, Arrange can show a visualizer in place of its
-clips: a moving picture in full color, drawn in the terminal from the notes
-being played. The track names and scene names stay where they are, so the
-song's shape stays visible around the picture. This page covers showing a
-visualizer, every mode, and recording a visualizer.
+clips: a moving picture in full color, drawn from the notes being played. The
+track names and scene names stay where they are. This page covers showing a
+visualizer, every mode, and recording one.
 
 [A video of the visualizers playing a
 song](https://www.youtube.com/watch?v=yt9NffJ1HF4) is on YouTube.
 
 ## Visualizer Controls
 
-Visualizers need real-time playback, so a track of the song has to play
-through an instrument that can sound, as every example's do. On Arrange,
-these keys control the visualizer:
+Visualizers need a track of the song to play through an instrument that can
+sound. On Arrange:
 
 | Key | What it does |
 | --- | --- |
@@ -26,13 +23,12 @@ these keys control the visualizer:
 | `ESC` | Bring the clips back, staying on Arrange. |
 
 A visualizer can show while nothing plays, and follows the music once the song
-starts with `Space` on the corner. When the mode changes, the mode's name
-shows near the bottom for eight seconds, steady, and then goes away.
+starts with `Space` on the corner. When the mode changes, its name shows near
+the bottom for eight seconds.
 
 A visualizer hears the notes as they are played, with their tracks, pitches
-and velocities, and the song's beat. It never hears the sound itself, so a
-visualizer works the same through FluidSynth, a hardware synthesizer or a DAW,
-and never knows a note before the note plays.
+and velocities, and the song's beat, never the sound itself, so it works the
+same whatever plays the sound, and never knows a note before it plays.
 
 ## Modes
 
@@ -75,5 +71,5 @@ The mode names on the command line are `lava_lamp`, `piano_roll`, `spectrum`,
 `piano_roll`, `spectrum`, `plasma` and `cycle` play now, and
 `./llamatron.sh --list-visualizers` prints them, each with its name.
 
-Every visualizer can be recorded into a video with its sound, as
-[Recording](RECORDING.md) describes.
+Every visualizer can be recorded into a video with its sound
+([Recording](RECORDING.md)).

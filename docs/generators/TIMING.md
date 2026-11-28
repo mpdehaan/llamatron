@@ -10,9 +10,8 @@ notes starting on its lit steps in its own way:
   the Rush and the Drag moves its note by the difference.
 - **Shorten** plays the note short, its Shorten amount of its length, the rest
   of its place silent.
-- **Glide** runs the note into the next one, as the pattern's Glide row does,
-  so that a synth with glide turned on slides between the two. A note before a
-  rest, or before the same pitch, has nothing to glide into.
+- **Glide** runs the note into the next one, as the pattern's Glide row does.
+  A note before a rest, or before the same pitch, has nothing to glide into.
 
 The Glide runs first and then the Shorten, so a note on a step lit in both
 glides and isn't shortened; the Rush and the Drag move the notes after every

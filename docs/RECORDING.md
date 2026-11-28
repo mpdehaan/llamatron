@@ -4,20 +4,18 @@ Single takes with `record.sh` work in llamatron's Rust version. Still to come
 back: the staged visualizer takes, batch recording with `record_all.sh`, the
 preview, the demo's name crossing the screen and the scene announcements.
 
-This page covers making a video of the tracker playing a set, for YouTube and
-similar sites, with the sound of synthesizers or FluidSynth. One command
-records a take: the tracker opens on the splash, moves to Arrange, plays the
-song from the top and quits when it ends, while the Mac records the terminal
-window and the sound. The recorder works on a Mac alone, needing only one
-audio driver, and builds on [MIDI Setup](MIDI_SETUP.md).
+This page covers making a video of the tracker playing a set, with the sound
+of synthesizers or FluidSynth. One command records a take: the tracker opens
+on the splash, moves to Arrange, plays the song from the top and quits when it
+ends, while the Mac records the terminal window and the sound. The recorder
+works on a Mac alone, needing one audio driver, and builds on
+[MIDI Setup](MIDI_SETUP.md).
 
 ## Requirements
 
 The recorder needs a MIDI port, a loopback audio device, a Multi-Output
 Device, Screen Recording permission and Xcode's command line tools.
-[Recording](INSTALLING_RECORDING.md), under Installing, sets each up and
-explains why the Multi-Output Device is best kept for recording: it can make
-the Mac's sound substantially quieter.
+[Recording](INSTALLING_RECORDING.md), under Installing, sets each up.
 
 ## Takes
 
@@ -29,9 +27,8 @@ sh user_scripts/record.sh examples/learning/01_hello_world.yml
 ```
 
 The recorder asks whether the take shows the clips on Arrange or a visualizer
-mode over the clip area. `01_hello_world.yml`, three seconds of a C major
-scale on two tracks, is the best set to record first. Any set can be
-recorded, with the options below:
+mode over the clip area. `01_hello_world.yml`, three seconds long, is the set
+to record first. Any set can be recorded, with the options below:
 
 ```
 sh user_scripts/record.sh examples/learning/11_sailor_arpeggiator.yml
@@ -60,10 +57,9 @@ QuickTime file, which YouTube accepts as it is.
 
 ### FluidSynth Takes
 
-Every example plays through FluidSynth as it comes, so a take of an example
-needs no DAW, MIDI port or Live set. With FluidSynth installed
-([FluidSynth](FLUIDSYNTH.md)), it needs only BlackHole, Screen Recording
-permission and Xcode's command line tools from the
+A take of an example needs no DAW, MIDI port or Live set. With FluidSynth
+installed ([FluidSynth](FLUIDSYNTH.md)), it needs only BlackHole, Screen
+Recording permission and Xcode's command line tools from the
 [requirements](INSTALLING_RECORDING.md):
 
 ```
@@ -83,7 +79,7 @@ sh user_scripts/record.sh --sound fluidsynth examples/learning/01_hello_world.ym
 
 Only the recorder sends llamatron's own sound anywhere but the Mac's usual
 output, through the `LLAMATRON_AUDIO_DEVICE` environment variable it sets for
-the take, so playing a set in the tracker never needs BlackHole.
+the take.
 
 ### Performed Takes
 
@@ -95,9 +91,9 @@ sh user_scripts/record.sh --interactive examples/learning/01_hello_world.yml
 sh user_scripts/record.sh --sound fluidsynth --interactive examples/learning/01_hello_world.yml
 ```
 
-After the splash, Arrange waits with the cursor on the corner at the top
-left, where `▶ song` shows, and nothing plays until `Space` there. Then
-anything Arrange does can be used. To end the take, press `Space` on the
+After the splash, Arrange waits with the cursor on the corner, where `▶ song`
+shows, and nothing plays until `Space` there; then anything Arrange does can
+be used. To end the take, press `Space` on the
 corner, which now shows `■ song`, or `ESC` anywhere on Arrange: what played
 rings out, the splash shows again, and the tracker quits. A song whose every
 clip loops, which an ordinary take refuses, can be performed. The take ends
@@ -154,13 +150,12 @@ To watch a mode without recording:
 internal_tools/preview_visualizer.sh examples/learning/01_hello_world.yml
 ```
 
-The preview is still to come back; this is how it worked. It set up the set
-as the recorder does, with one instrument per channel on the IAC bus, opened
-the tracker on Arrange with the visualizer showing, played the song from the
-top and quit at its end. It recorded no video and needed no BlackHole, so the
-DAW played through the speakers. It asked which mode to show; its options
-were the recorder's `--use-driver` and `--track-assign`, and `--visualizer
-NAME`:
+The preview is still to come back; this is how it worked. It set up the set as
+the recorder does, with one instrument per channel on the IAC bus, opened the
+tracker on Arrange with the visualizer showing, played the song from the top
+and quit at its end, recording nothing and needing no BlackHole. It asked
+which mode to show; its options were the recorder's `--use-driver` and
+`--track-assign`, and `--visualizer NAME`:
 
 ```
 internal_tools/preview_visualizer.sh examples/by_genre/electronic/minimal_techno.yml --visualizer lava_lamp
@@ -201,9 +196,8 @@ itself. They can be used directly; none works with `--to`.
 - **`--launch-for-recording`** opens on the splash for six seconds, shows it
   again for six seconds after the song ends, leaves the save mark off the
   header, and refuses a song with a scene whose every clip loops, since
-  real-time playback waits on such a scene and the recording would never end.
-  Turn Loop off on one of its clips to record it; a looping clip beside one
-  that ends is fine, since the scene below cuts the loop.
+  the recording would never end. Turn Loop off on one of its clips; a looping
+  clip beside one that ends is fine.
 - **`--interactive`** is a launch for recording that plays nothing by itself:
   after the splash, Arrange waits for the song to be started, and the take
   ends when everything is stopped or Arrange is left; then the splash shows
@@ -222,7 +216,7 @@ from right to left. `--scroll-text WORDS` on `record.sh` shows other words,
 and `--no-scroll` none.
 
 A recording that plays by itself draws a blue box around the playing scene's
-name, to show it on a small screen, and no box around Arrange's cursor; an
+name and no box around Arrange's cursor; an
 `--interactive` take keeps the cursor's box and has no blue box.
 `--announce`, on `record.sh` and `record_all.sh`, shows each scene's name as
 it starts, such as `SCENE: verse`, in reverse video near the bottom for eight

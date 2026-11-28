@@ -44,11 +44,9 @@ scene is in that state.
 
 ## Tempo Ramps
 
-A band easing into a song, a DJ set creeping a few beats a minute faster over
-ten minutes, a last chorus slowing to a stop: each is a tempo that moves
-gradually. On the Tempo Ramps tab, Ramp In starts at the scene's first bar,
-and Ramp Out is counted back from its last bar. Without a ramp, a scene plays
-at one tempo throughout.
+A tempo ramp moves the tempo gradually, such as a set creeping faster or a
+last chorus slowing to a stop. On the Tempo Ramps tab, Ramp In starts at the
+scene's first bar, and Ramp Out is counted back from its last bar.
 
 Each column, Ramp In and Ramp Out, holds Start, End and Over:
 
@@ -60,20 +58,17 @@ Each column, Ramp In and Ramp Out, holds Start, End and Over:
 
 A ramp needs its bars and a start or an end; `Bksp` makes a field blank. The
 tempo changes at every step, the set's step size, a sixteenth note unless
-changed, so a ramp is a slope, never a stair of bars: a note mid-bar is
-already a little faster than the one before, and a ramp of 1 BPM over 64 bars
-is as smooth as one of 40 BPM over 2. A scene that repeats counts its bars
-across all its repeats, so one ramp runs once through the whole scene. Where
-the two ramps overlap, Ramp In wins. Between them the scene plays at its own
-tempo, and neither changes anything after the scene: the next scene starts at
-its own tempo, so a tempo that should stay where a ramp took it is set as the
-next scene's Tempo.
+changed, so a ramp is a slope, never a stair of bars. A scene that repeats
+counts its bars across all its repeats, so one ramp runs once through the
+whole scene. Where the two ramps overlap, Ramp In wins. Between them the scene
+plays at its own tempo, and neither changes anything after the scene: the next
+scene starts at its own tempo, so a tempo that should stay where a ramp took
+it is set as the next scene's Tempo.
 
 In an example scenario, a song plays at 120 and a scene of 8 bars sets Ramp
 In's Start to 50% and Over to 2, and Ramp Out's End to 75% and Over to 1. The
 scene starts at 60, reaches 120 as bar 3 starts, plays bars 3 to 7 at 120,
-and slows through bar 8 to end at 90. A first scene that builds slowly might
-ramp from 50% to 100% over all its bars.
+and slows through bar 8 to end at 90.
 
 `examples/by_genre/electronic/minimal_techno.yml` climbs from 126 to 132
 across its last five scenes, each scene's Tempo Ramp In taking all its bars to
@@ -87,22 +82,21 @@ A Live set follows a ramp in Arrangement View only: see
 
 ## Velocity and Velocity Ramps
 
-A band plays a verse quietly and a chorus loudly, a song fades in from
-nothing, a last chorus fades away. A scene's Velocity plays every note of the
-scene at that percentage of its written velocity, so accents and soft notes
+A scene's Velocity plays every note of the scene at that percentage of its
+written velocity, so accents and soft notes
 keep their proportions: 100% is as written, 50% half as hard, 0% as soft as a
 note can be, and above 100% harder, each note stopping at the top MIDI
 velocity.
 
 Velocities stack: an instrument's, a track's, a scene's and a clip's each
-scale what the one before gives, as faders on a mixer. In an example scenario,
+scale what the one before gives. In an example scenario,
 a scene at 80% holds a clip at 50%, so the clip plays at 40% of what is
 written; 0% anywhere is silence.
 
-The two ramps are the fades. On the Velocity tab, Ramp In starts at the
-scene's first bar and Ramp Out is counted back from its last. Each is a
-percentage of the level the clip plays at, so a ramp from 0% to 100% fades in
-from silence to that level, whatever it is.
+The two ramps are fades. On the Velocity tab, Ramp In starts at the scene's
+first bar and Ramp Out is counted back from its last. Each is a percentage of
+the level the clip plays at, so a ramp from 0% to 100% fades in from silence
+to that level.
 
 Each column, Ramp In and Ramp Out, holds Start, End and Over:
 
@@ -129,8 +123,7 @@ own bars counts them over the clip's own play: from where it starts, and back
 from where it ends, which for a looping clip is the end of the scene.
 
 A [Shapes](generators/SHAPES.md) generator's Swell, in a clip's chains, scales
-the same notes again, on top of the scene's and the clip's velocity, so one
-Shapes generator can add accents or a shape of its own to many clips.
+the same notes again, on top of the scene's and the clip's velocity.
 
 In `examples/learning/14_bolero_swell.yml`, each scene's Velocity Ramp In
 starts near where the scene before ended, for one long crescendo:
@@ -138,8 +131,8 @@ starts near where the scene before ended, for one long crescendo:
 ![A scene's Velocity tab, with its Velocity Ramp
 In](screenshots/scene_swell.svg)
 
-How loud a velocity sounds is up to the instrument: some synth presets ignore
-velocity, and then none of this is heard.
+How loud a velocity sounds is up to the instrument; some synth presets ignore
+velocity.
 
 ## Section Shapes
 

@@ -1,15 +1,15 @@
 # Credits
 
-In addition to llamatron, Copyright (C) 2026 Michael DeHaan, released under
-the GNU General Public License, version 3 or later, this code has benefitted
-from research and work from the open source projects below.
+llamatron is Copyright (C) 2026 Michael DeHaan, released under the GNU General
+Public License, version 3 or later. It has benefited from research and work
+from the open source projects below.
 
 ## Code llamatron Uses
 
-llamatron's built-in synths use other people's open work where it already
-models a sound well, only under licenses compatible with llamatron's own. The
-implementations are llamatron's own, read from theirs, and a comment above
-every algorithm in the code names the work it follows and its license.
+llamatron's built-in synths use open work, under licenses compatible with
+llamatron's own, where it already models a sound well. The implementations are
+llamatron's own, read from theirs, and a comment above every algorithm in the
+code names the work it follows and its license.
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
@@ -27,9 +27,8 @@ every algorithm in the code names the work it follows and its license.
 
 ## Research Consulted
 
-These projects were read to check how sounds really behave and to choose
-designs, as references beside the instruments' own manuals; where llamatron
-takes an algorithm from one, it moves to the table above.
+These projects were read to check how sounds behave and to choose designs;
+where llamatron takes an algorithm from one, it moves to the table above.
 
 | Project | License | What was read |
 | --- | --- | --- |
@@ -47,12 +46,11 @@ takes an algorithm from one, it moves to the table above.
 
 llamatron's song wizard is built on music theory measured from public domain
 music, in files that carry no restricting license of their own: scores and
-traditional tunes were read for how real melodies, harmonies
-and phrases behave, and only those measurements went into the program. None
-of the music is shipped with llamatron. Classical and traditional pieces from
-these collections also appear in some of the demos, such as the mashups. The
-song wizard will soon import downloaded corpus songs quickly, as patterns and
-scenes to start from.
+traditional tunes were read for how melodies, harmonies and phrases behave,
+and only those measurements went into the program. None of the music is
+shipped with llamatron. Classical and traditional pieces from these
+collections also appear in some demos, such as the mashups. The song wizard
+will import downloaded corpus songs as patterns and scenes to start from.
 
 | Collection | Edited or kept by | Terms | What it holds | Folder |
 | --- | --- | --- | --- | --- |
@@ -69,9 +67,9 @@ scenes to start from.
 
 ### Downloading the Corpus
 
-The corpus is downloaded only by a person who wants it, for study, into
-`output/corpus/`, which git ignores; nothing downloaded is committed or passed
-on. From llamatron's top folder:
+The corpus is downloaded only on request, for study, into `output/corpus/`,
+which git ignores; nothing downloaded is committed or passed on. From
+llamatron's top folder:
 
 ```
 sh user_scripts/fetch_corpus.sh                 # asks collection by collection, with each one's size and terms

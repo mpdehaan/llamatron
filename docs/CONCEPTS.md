@@ -1,20 +1,14 @@
 # Concepts
 
-The other pages each cover one part of the tracker in full. This page covers
-the ideas that join them, in the order a song grows: hearing it while
-working, moving one figure through chords, shaping sections, adding
-randomness, passing a melody between voices, performing, and recording and
-exporting. Each section gives the idea, then the pages and keys, with links to
-the details. It follows on from the first song of
-[Getting Started](GETTING_STARTED.md): a melody, a kick drum and a scene that
-plays them.
+This page covers the ideas that join the other pages, in the order a song
+grows, each with its pages and keys. It follows on from the first song of
+[Getting Started](GETTING_STARTED.md).
 
 ## Enabling Audio
 
-A song is easiest to write when every change is heard as it is made. llamatron
-plays a set in real time through its instruments, each with an Engine:
-LlamaSynth, one of the built-in synths; Sampled (FluidSynth), the software
-synthesizer the tracker starts itself; or MIDI, a port connected to a
+llamatron plays a set in real time through its instruments, each with an
+Engine: LlamaSynth, one of the built-in synths; Sampled (FluidSynth), the
+software synthesizer the tracker starts itself; or MIDI, a port connected to a
 synthesizer or DAW. Each track plays through an instrument of its own, made
 with the track. While a song plays, every edit on any page is heard, at the
 moment the song's Live response setting says.
@@ -31,11 +25,9 @@ moment the song's Live response setting says.
 
 ## Chord Progressions
 
-A pattern is written once and played in many places, and a generator changes
-how it plays without changing what it says. The most useful case is a chord
-progression: a one-bar figure over chord I, an arpeggio, a bass line or a
-chord, moved through the chords by a Chords generator in Progression mode, so
-one bar becomes a whole section, and changing the progression rewrites the
+A one-bar figure over chord I, such as an arpeggio, a bass line or a chord,
+can be moved through a progression by a Chords generator in Progression mode,
+so one bar becomes a whole section, and changing the progression rewrites the
 section without touching the pattern.
 
 1. On Patterns, `P`, write a one-bar figure on degree 1. See
@@ -59,10 +51,9 @@ finished.
 
 ## Shaping Sections
 
-A section often changes over its length: a build grows denser, a crescendo
-louder, a breakdown thinner. Three settings do this, each a percentage that
-ramps from a start to an end: Density, how many notes play; velocity, how
-loud; and Articulate, how long they sound.
+A build grows denser, a crescendo louder, a breakdown thinner. Three settings
+ramp over a section, each a percentage from a start to an end: Density, how
+many notes play; velocity, how loud; and Articulate, how long they sound.
 
 1. On Arrange, copy a scene with `C` for the next section, and change its
    clips. See [Arrange](ARRANGE.md).
@@ -79,9 +70,8 @@ loud; and Articulate, how long they sound.
 
 ## Introducing Randomness
 
-A part that plays the same every time can sound mechanical. llamatron varies a
-song by chance, under control: every play and every export draws the random
-choices afresh, so each is a new take.
+Every play and every export draws the random choices afresh, so each is a new
+take.
 
 1. On a pattern's rows, set Probability on a few steps, so their notes come
    and go. See [Patterns](PATTERNS.md).
@@ -93,42 +83,35 @@ choices afresh, so each is a new take.
 
 ## Hocketing
 
-A hocket passes a melody between voices, one note each, as singers did in
-early music. One track plays the melody as a source, and a Hocket generator
-deals its notes out among other tracks, so no single sound plays every note.
+A hocket passes a melody between voices, one note each. One track plays the
+melody as a source, and a Hocket generator deals its notes out among other
+tracks.
 
 1. Make a track that plays the melody, and turn its Mute on in the track
    editor, so it is only a source.
 2. Make three or four tracks, each with an instrument and a pattern of rests.
 3. On Generators, add a Hocket, and choose the melody's track on its Source
    Track field.
-4. Put the Hocket's chain on the voices' clips. The voices take turns at the
-   melody, a note each.
+4. Put the Hocket's chain on the voices' clips.
 
 See [Hocket](generators/HOCKET.md). `examples/learning/17_hocket_shanty.yml`
 does this with four voices.
 
 ## Performing
 
-A song can be performed rather than played from the top: scenes and clips are
-launched by hand, held, and changed as they play, every launch landing on the
-next bar.
+Scenes and clips can be launched by hand, held, and changed as they play,
+every launch landing on the next bar.
 
 1. On the Song page, set Live response to "next bar", so edits land on the
    beat, or "ASAP" for at once. See [Object Model](OBJECT_MODEL.md).
 2. Play from Arrange, and launch scenes with `Space` on their names, or a
-   single clip with `Space` on it; each launch waits for the next bar. See
-   [Playing Live](PLAYING_LIVE.md).
+   single clip with `Space` on it. See [Playing Live](PLAYING_LIVE.md).
 3. To hold a section, turn on its clips' Loop on the clip page, and the scene
-   plays on. Then change anything, a scale, a pattern or a generator, and hear
-   it come in.
+   plays on while a scale, a pattern or a generator is changed.
 4. On Arrange, `Z` shows a visualizer over the clips while the song plays. See
    [Visualizers](VISUALIZERS.md).
 
 ## Recording and Exporting
-
-A finished song leaves the tracker as a video, as audio, or as a project to
-finish in a DAW.
 
 - **A video:** `sh user_scripts/record.sh --sound fluidsynth --interactive
   examples/learning/01_hello_world.yml` records a performance of a set,

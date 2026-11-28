@@ -2,24 +2,22 @@
 
 llamatron's backend, in `src/backend/`, plays the built-in synths and
 FluidSynth, and sends every MIDI event on time. This page explains how it
-works and how to change it, for a reader who knows some programming but
-perhaps no Rust. [Building llamatron](BUILDING_THE_BACKEND.md) says how to
-build it.
+works and how to change it, for a reader who may know no Rust. [Building
+llamatron](BUILDING_THE_BACKEND.md) says how to build it.
 
 ## Why It Stands Apart
 
 A synthesizer must hand the sound card a new chunk of sound every few
-milliseconds, on time, every time; a late chunk is heard as a click. Rust
-compiles to native code with no pauses to tidy memory, so one voice of a synth
-costs a few microseconds a chunk. The backend keeps to its own threads, apart
-from the tracker's drawing, so that a page drawn never makes a note late, and
-it is a library of its own, so that another program can drive it too.
+milliseconds; a late chunk is heard as a click. Rust compiles to native code
+with no pauses to tidy memory, so one voice costs a few microseconds a chunk.
+The backend keeps to its own threads, so that drawing a page never makes a
+note late, and is a library of its own, so that another program can drive it
+too.
 
 ## How It Runs
 
-llamatron links the backend as a library and runs it on threads of its
-own: the sender while a song or a preview plays, and the renderer for the WAV
-export's built-in tracks, each handed its messages through a channel:
+llamatron runs the backend on threads of its own, each handed its messages
+through a channel:
 
 - **`send`**: the real-time sender, which sends every event on time through
   the MIDI ports, the built-in synths and FluidSynth (`sender/`,
@@ -38,13 +36,12 @@ export's built-in tracks, each handed its messages through a channel:
 | from the engine | `load` | Twice a second: how busy the engine is, its voices, and any dropouts. |
 | from the engine | `statistics` | As it closes: its timing over the whole run. |
 
-Each message is a MessagePack array, a compact binary form of a list, with its
-length written before it in four bytes, so that the reader always knows where
-one message ends (`src/backend/src/protocol/`).
+Each message is a MessagePack array, a compact binary list, with its length
+written before it in four bytes (`src/backend/src/protocol/`).
 
 A note's time is a moment on the computer's own steady clock, which the
-tracker and the engine both read (`audio/clock.rs`), so that they agree on
-when a note falls without converting anything.
+tracker and the engine both read (`audio/clock.rs`), so they agree on when a
+note falls without converting anything.
 
 ## The Sender
 
@@ -62,8 +59,8 @@ sleeping and then spinning up to it.
 
 ## Threads
 
-Inside the engine, three threads share the work, so that the one that makes
-the sound never waits.
+Three threads share the engine's work, so that the one that makes the sound
+never waits.
 
 - **The reader** reads the tracker's messages. It compiles each instrument,
   building its wavetables, and renders each drum hit the first time it is
@@ -77,18 +74,16 @@ the sound never waits.
   memory either.
 
 The reader and the audio thread pass things through lock-free queues (`rtrb`),
-which one thread fills and the other empties without either ever waiting for
-the other.
+one thread filling and the other emptying without either waiting.
 
 ## Placing a Note on Its Sample
 
-The sound card says, with each chunk, when the chunk's first sample will reach
-the speakers. Every note is held back by the same delay, the card's own
-latency and one chunk, so that a note sent on time is never late. The audio
-thread then counts how many samples into the chunk the note's moment falls,
-and the note starts on exactly that sample, whatever the chunk's size. MIDI
-sent to other devices is held back by the same delay, so the two land
-together.
+With each chunk the sound card says when its first sample will reach the
+speakers. Every note is held back by the same delay, the card's own latency
+and one chunk, so a note sent on time is never late. The audio thread counts
+how many samples into the chunk the note's moment falls, and the note starts
+on exactly that sample, whatever the chunk's size. MIDI sent to other devices
+is held back by the same delay, so the two land together.
 
 ## The Code's Folders
 
@@ -109,7 +104,7 @@ together.
 ## The Voice
 
 Every built-in instrument but the drum machine is a voice of swappable parts,
-the same parts the Instrument page shows.
+those the Instrument page shows.
 
 | Part | File | What it does |
 | --- | --- | --- |
@@ -122,9 +117,9 @@ the same parts the Instrument page shows.
 
 `instrument/patch.rs` puts the parts together into an instrument and plays its
 notes one sample at a time. The filters are zero-delay-feedback models: each
-sample, the filter's loop is solved exactly, so that the cutoff can sweep as
-fast as an envelope moves it without stepping or blowing up, and at full
-resonance rings when the sound excites it and always dies away.
+sample, the filter's loop is solved exactly, so the cutoff can sweep as fast
+as an envelope moves it without stepping or blowing up, and full resonance
+rings when the sound excites it and always dies away.
 
 The drum machine, MechaDrum (`drums/`), renders each hit whole when its note
 first arrives, from its five knobs, and replays it. The acoustic tom is a
@@ -133,8 +128,8 @@ string turned drum.
 
 ## FluidSynth
 
-Where FluidSynth is installed, the engine plays it too, in the same audio
-callback (`fluid/`). The tracker gives it the path of FluidSynth's library,
+Where FluidSynth is installed, the engine plays it in the same audio callback
+(`fluid/`). The tracker gives it the path of FluidSynth's library,
 found beside the installed `fluidsynth` program, and the SoundFont; the engine
 loads the library at run time, so building the engine never needs FluidSynth.
 The MIDI for FluidSynth's instruments arrives timed like every note, and the
@@ -162,10 +157,10 @@ and a problem anywhere else is told to the tracker.
 
 ## Rendering a WAV File
 
-The WAV export plays the built-in tracks through the same engine, offline: the
-tracker runs the renderer on a thread of its own, sends the instruments and
-every note timed from the song's start, and the engine plays them through the
-same voices and the same safety guard into a file, as fast as it can.
+The WAV export plays the built-in tracks offline: the tracker runs the
+renderer on a thread of its own and sends the instruments and every note timed
+from the song's start, and the engine plays them through the same voices and
+safety guard into a file, as fast as it can.
 
 ## Changing the Backend
 
