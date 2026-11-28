@@ -11,3 +11,4 @@ publish = false
 
 [dependencies]
 llamatron-names = { path = "../names" }
+llamatron-math = { path = "../math" }

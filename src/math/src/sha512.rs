@@ -4,7 +4,7 @@
 //! SHA-512 (FIPS 180-4), which Python's random module runs a text seed through: written here, a page of arithmetic,
 //! rather than taken as a crate, and held by the standard's own test vectors.
 
-const ROUND_CONSTANTS: [u64; 80] = [
+const ROUND_CONSTANTS: [u64; ROUNDS] = [
     0x428a2f98d728ae22,
     0x7137449123ef65cd,
     0xb5c0fbcfec4d3b2f,
@@ -98,47 +98,82 @@ const START: [u64; 8] = [
     0x5be0cd19137e2179,
 ];
 
+/// The standard's sizes: a digest of eight 64-bit words, 64 bytes; a block of 128 bytes, its message schedule's first
+/// sixteen words taken from it and the rest of its eighty rounds' words worked out; and the padding, a one bit after the
+/// message, then zeros to 112 bytes of a block, then the message's length in bits, sixteen bytes.
+const WORDS: usize = 8;
+const WORD_BYTES: usize = 8;
+const DIGEST_BYTES: usize = WORDS * WORD_BYTES;
+const BLOCK_BYTES: usize = 128;
+const BLOCK_WORDS: usize = 16;
+const ROUNDS: usize = 80;
+const FIRST_PADDING: u8 = 0x80;
+const LENGTH_AT: usize = 112;
+const BITS_A_BYTE: u128 = 8;
+/// How far back in the schedule each of a new word's parts stands.
+const SCHEDULE_BACK: [usize; 4] = [16, 15, 7, 2];
+/// The schedule's two small sigmas, each two rotations and a shift, and the rounds' two big sigmas, each three rotations.
+const SMALL_SIGMA_0: (u32, u32, u32) = (1, 8, 7);
+const SMALL_SIGMA_1: (u32, u32, u32) = (19, 61, 6);
+const BIG_SIGMA_0: (u32, u32, u32) = (28, 34, 39);
+const BIG_SIGMA_1: (u32, u32, u32) = (14, 18, 41);
+
+/// A sigma of the schedule: two rotations of a word and a shift of it, joined.
+fn small_sigma(word: u64, (first, second, shift): (u32, u32, u32)) -> u64 {
+    word.rotate_right(first) ^ word.rotate_right(second) ^ (word >> shift)
+}
+
+/// A sigma of the rounds: three rotations of a word, joined.
+fn big_sigma(word: u64, (first, second, third): (u32, u32, u32)) -> u64 {
+    word.rotate_right(first) ^ word.rotate_right(second) ^ word.rotate_right(third)
+}
+
 /// The 64-byte digest of some bytes.
-pub fn sha512(message: &[u8]) -> [u8; 64] {
+pub fn sha512(message: &[u8]) -> [u8; DIGEST_BYTES] {
     let mut padded = message.to_vec();
-    padded.push(0x80);
-    while padded.len() % 128 != 112 {
+    padded.push(FIRST_PADDING);
+    while padded.len() % BLOCK_BYTES != LENGTH_AT {
         padded.push(0);
     }
-    padded.extend_from_slice(&((message.len() as u128) * 8).to_be_bytes());
+    padded.extend_from_slice(&((message.len() as u128) * BITS_A_BYTE).to_be_bytes());
     let mut state = START;
-    for block in padded.chunks(128) {
+    for block in padded.chunks(BLOCK_BYTES) {
         compress(&mut state, block);
     }
-    let mut digest = [0u8; 64];
-    for (place, word) in state.iter().enumerate() {
-        digest[place * 8..place * 8 + 8].copy_from_slice(&word.to_be_bytes());
+    let mut digest = [0u8; DIGEST_BYTES];
+    for (bytes, word) in digest.chunks_mut(WORD_BYTES).zip(state) {
+        bytes.copy_from_slice(&word.to_be_bytes());
     }
     digest
 }
 
-fn compress(state: &mut [u64; 8], block: &[u8]) {
-    let mut schedule = [0u64; 80];
-    for (place, word) in schedule.iter_mut().take(16).enumerate() {
-        let mut bytes = [0u8; 8];
-        bytes.copy_from_slice(&block[place * 8..place * 8 + 8]);
-        *word = u64::from_be_bytes(bytes);
+/// One block's compression of the state, by the standard's eighty rounds.
+fn compress(state: &mut [u64; WORDS], block: &[u8]) {
+    let mut schedule = [0u64; ROUNDS];
+    for (word, bytes) in schedule.iter_mut().zip(block.chunks(WORD_BYTES)).take(BLOCK_WORDS) {
+        let mut read = [0u8; WORD_BYTES];
+        read.copy_from_slice(bytes);
+        *word = u64::from_be_bytes(read);
     }
-    for place in 16..80 {
-        let low = schedule[place - 15].rotate_right(1) ^ schedule[place - 15].rotate_right(8) ^ (schedule[place - 15] >> 7);
-        let high = schedule[place - 2].rotate_right(19) ^ schedule[place - 2].rotate_right(61) ^ (schedule[place - 2] >> 6);
-        schedule[place] = schedule[place - 16].wrapping_add(low).wrapping_add(schedule[place - 7]).wrapping_add(high);
+    let [sixteen_back, fifteen_back, seven_back, two_back] = SCHEDULE_BACK;
+    for place in BLOCK_WORDS..ROUNDS {
+        let low = small_sigma(schedule[place - fifteen_back], SMALL_SIGMA_0);
+        let high = small_sigma(schedule[place - two_back], SMALL_SIGMA_1);
+        schedule[place] = schedule[place - sixteen_back]
+            .wrapping_add(low)
+            .wrapping_add(schedule[place - seven_back])
+            .wrapping_add(high);
     }
     let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = *state;
-    for place in 0..80 {
-        let big_e = e.rotate_right(14) ^ e.rotate_right(18) ^ e.rotate_right(41);
+    for place in 0..ROUNDS {
+        let big_e = big_sigma(e, BIG_SIGMA_1);
         let choice = (e & f) ^ (!e & g);
         let first = h
             .wrapping_add(big_e)
             .wrapping_add(choice)
             .wrapping_add(ROUND_CONSTANTS[place])
             .wrapping_add(schedule[place]);
-        let big_a = a.rotate_right(28) ^ a.rotate_right(34) ^ a.rotate_right(39);
+        let big_a = big_sigma(a, BIG_SIGMA_0);
         let majority = (a & b) ^ (a & c) ^ (b & c);
         let second = big_a.wrapping_add(majority);
         (h, g, f, e, d, c, b, a) = (g, f, e, d.wrapping_add(first), c, b, a, first.wrapping_add(second));

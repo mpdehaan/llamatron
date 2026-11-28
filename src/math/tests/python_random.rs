@@ -13,6 +13,9 @@ const STEP_PLACE: usize = 2;
 
 const CASES: &str = include_str!("data/python_random_cases.txt");
 const WEIGHTS: [f64; 4] = [1.0, 2.0, 3.0, 0.5];
+/// Each case draws three times in a row, and the table holds more than a hundred cases.
+const DRAWS_A_CASE: usize = 3;
+const FEWEST_CASES: usize = 100;
 
 fn joined<T: ToString>(items: impl IntoIterator<Item = T>) -> String {
     items.into_iter().map(|item| item.to_string()).collect::<Vec<_>>().join(",")
@@ -68,9 +71,9 @@ fn every_call_draws_what_cpython_drew() {
             scenario::WHOLE => PythonRandom::new(Seed::Whole(seed.parse().expect("a whole seed"))),
             _ => PythonRandom::new(Seed::Text(seed)),
         };
-        let results: Vec<String> = (0..3).map(|_| drawn(&mut generator, call, &arguments)).collect();
+        let results: Vec<String> = (0..DRAWS_A_CASE).map(|_| drawn(&mut generator, call, &arguments)).collect();
         assert_eq!(results.join(";"), expected, "{kind} seed {seed:?}, {call}({arguments:?})");
         checked += 1;
     }
-    assert!(checked > 100);
+    assert!(checked > FEWEST_CASES);
 }
