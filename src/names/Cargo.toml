@@ -10,3 +10,6 @@ description = "Every name llamatron uses as a value, defined once at the bottom 
 publish = false
 
 [dependencies]
+
+[lints]
+workspace = true

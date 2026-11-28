@@ -21,7 +21,6 @@ pub mod spectrum;
 pub mod warp;
 
 use crate::text::Text;
-#[cfg(test)]
 use llamatron_names::file_format;
 #[cfg(test)]
 use llamatron_names::spec;
@@ -125,7 +124,7 @@ const BUILT: [&str; 5] = [
 /// The modes built so far, by their names in a set file, in the order the visualizer key steps through them, the mode of
 /// modes last.
 pub fn ported_modes() -> Vec<&'static str> {
-    llamatron_model::schema::generated::file_format::VISUALIZER_NAMES
+    file_format::VISUALIZER_NAMES
         .iter()
         .copied()
         .filter(|name| BUILT.contains(name))

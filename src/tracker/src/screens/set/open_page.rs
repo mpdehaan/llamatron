@@ -348,8 +348,7 @@ mod corrections_tests {
     /// then opens unsaved.
     #[test]
     fn a_corrected_set_opens_unsaved_after_yes() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/data/velocity_too_loud.yml");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/velocity_too_loud.yml");
         let opened = Document::open_corrected(&path).expect("the set opens corrected");
         let synth = |drum: bool| {
             crate::track_instrument::new_track_instrument(

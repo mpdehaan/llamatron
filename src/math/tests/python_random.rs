@@ -60,6 +60,10 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
         }
         scenario::SAMPLE => joined(generator.sample_places(whole(0) as usize, whole(1) as usize)),
         scenario::GAUSS => python_float(generator.gauss(arguments[0], arguments[1])),
+        #[expect(
+            clippy::panic,
+            reason = "a case the test cannot draw is the test's own failure"
+        )]
         other => panic!("a call the cases name that the test does not know: {other}"),
     }
 }

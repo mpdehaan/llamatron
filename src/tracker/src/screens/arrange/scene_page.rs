@@ -83,7 +83,7 @@ impl ScenePage {
     /// Write one of the scene's settings, or take it out of the file with None.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         arrange_tabs::write_in_song(app, |song| {
-            song.set_scene_written(self.index, setting, value)
+            song.set_scene_written(self.index, setting, value);
         });
     }
 
@@ -124,7 +124,7 @@ impl ScenePage {
                 );
             }
             (SCALE, Edit::Choice(chosen)) => {
-                self.write(app, SceneSetting::SCALE, arrange_tabs::chosen_name(chosen))
+                self.write(app, SceneSetting::SCALE, arrange_tabs::chosen_name(chosen));
             }
             (GROOVE, Edit::Enter) => {
                 let current = scene.get_written(SceneSetting::GROOVE).cloned();
@@ -418,7 +418,7 @@ impl Form for ScenePage {
         let store = Box::new(move |app: &mut App, new: &str| {
             let value = Some(Data::text(new));
             arrange_tabs::write_in_song(app, |song| {
-                song.set_scene_written(index, SceneSetting::NAME, value.clone())
+                song.set_scene_written(index, SceneSetting::NAME, value.clone());
             });
         });
         crate::screens::rename::ask_song_name(

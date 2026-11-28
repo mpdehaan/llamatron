@@ -336,13 +336,13 @@ fn gauge_text(
         (number - lowest) as f64 / (highest - lowest) as f64
     };
     let gauge = gauge_bar(share, cells);
-    let value = if divisor != 1 {
+    let value = if divisor == 1 {
+        named(unit, &[(fill::NUMBER, number.into())])
+    } else {
         named(
             unit,
             &[(fill::NUMBER, (number as f64 / divisor as f64).into())],
         )
-    } else {
-        named(unit, &[(fill::NUMBER, number.into())])
     };
     named(
         marks::MSG_SOUND_GAUGE,
@@ -793,8 +793,8 @@ impl InstrumentEditor {
     /// in it is written as none, and a map with nothing in any slot leaves the setting out of the file.
     fn open_keyswitch_map(&self, app: &mut App) {
         let keyswitches = crate::keyswitches::keyswitches_of(app, Some(&self.name));
-        let title = llamatron_strings::named(
-            llamatron_strings::messages::MSG_KEYSWITCH_MAP_TITLE,
+        let title = named(
+            messages::MSG_KEYSWITCH_MAP_TITLE,
             &[(spec::INSTRUMENT, self.name.as_str().into())],
         );
         let name = self.name.clone();
@@ -822,11 +822,8 @@ impl InstrumentEditor {
                     .any(|slot| !slot.is_null())
                     .then_some(Data::List(written));
                 app.document.change_set(|setlist| {
-                    if let Some(llamatron_model::objects::setlist::Item::Instrument(held)) = setlist
-                        .get_item_mut(
-                            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
-                            &name,
-                        )
+                    if let Some(Item::Instrument(held)) =
+                        setlist.get_item_mut(Section::INSTRUMENTS, &name)
                     {
                         held.set_written(spec::KEYSWITCHES, value);
                     }
@@ -2620,16 +2617,12 @@ impl Form for InstrumentEditor {
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = llamatron_model::schema::generated::file_format::Section::INSTRUMENTS;
+        let section = Section::INSTRUMENTS;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(
-            app,
-            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
-            &self.name,
-        )
+        crate::page::named_exists(app, Section::INSTRUMENTS, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -3196,7 +3189,7 @@ mod tests {
             .iter()
             .find_map(|node| match node {
                 Node::TabBox(tab_box) => Some(tab_box.tabs.clone()),
-                _ => None,
+                Node::Field(_) => None,
             })
             .expect("a tab box");
         let labels_shown = tabs.iter().map(|tab| tab.label.clone()).collect();
@@ -3549,7 +3542,7 @@ mod tests {
                     .iter()
                     .find_map(|node| match node {
                         Node::TabBox(tab_box) => Some(tab_box),
-                        _ => None,
+                        Node::Field(_) => None,
                     })
                     .expect("a tab box");
                 for tab in &tab_box.tabs {
@@ -3580,7 +3573,7 @@ mod tests {
             .iter()
             .find_map(|node| match node {
                 Node::TabBox(tab_box) => Some(tab_box),
-                _ => None,
+                Node::Field(_) => None,
             })
             .expect("a tab box");
         let oscillators = tab_box
@@ -3744,7 +3737,7 @@ mod tests {
             .iter()
             .find_map(|node| match node {
                 Node::TabBox(tab_box) => Some(tab_box),
-                _ => None,
+                Node::Field(_) => None,
             })
             .expect("a tab box");
         let matrix = tab_box

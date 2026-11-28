@@ -140,13 +140,13 @@ impl PatternsPage {
         if self.on_tabs {
             match (&chosen, item) {
                 (PatternTab::Group(group), item) if item.is(&Keys::RENAME) => {
-                    self.rename_group(app, group)
+                    self.rename_group(app, group);
                 }
                 (PatternTab::Group(group), item) if item.is(&Keys::COPY) => {
-                    self.copy_group(app, group)
+                    self.copy_group(app, group);
                 }
                 (PatternTab::Group(group), item) if item.is(&Keys::UNGROUP) => {
-                    self.ungroup(app, group)
+                    self.ungroup(app, group);
                 }
                 (PatternTab::Group(_), item) if item.is(&Keys::ADD) => self.add(app),
                 (PatternTab::New, item) if item.is(&Keys::NEW_GROUP) => self.new_group(app),
@@ -192,7 +192,7 @@ impl PatternsPage {
             Listed::Pattern(name) if item.is(&Keys::GROUP) => self.choose_group(app, &name),
             Listed::Pattern(_) if item.is(&Keys::ADD) => self.add(app),
             Listed::NewPattern(_) if item.is(&Keys::NEW_PATTERN) || item.is(&Keys::ADD) => {
-                self.add(app)
+                self.add(app);
             }
             Listed::NewGroup if item.is(&Keys::NEW_GROUP) => self.new_group(app),
             _ => return false,

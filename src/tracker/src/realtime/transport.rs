@@ -33,7 +33,7 @@ const BUILT_IN_PORT_PREFIX: &str = "llamatron built-in";
 const INSTRUMENTS_PER_PORT: usize = 16;
 /// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
 /// FluidSynth's tracks take: the drums' and the melodic ones in turn.
-const BUILT_IN_KIND: &str = file_format::TrackSetting::BUILT_IN;
+const BUILT_IN_KIND: &str = TrackSetting::BUILT_IN;
 const CHANNEL_OFFSET: i64 = 1;
 const MILLISECONDS: f64 = 1000.0;
 const DRUM_CHANNEL: i64 = 9;
@@ -54,7 +54,7 @@ const PERCENT: f64 = 100.0;
 const QUARTERS_A_WHOLE_NOTE: f64 = 4.0;
 const SECONDS_A_MINUTE: f64 = 60.0;
 /// The direction a clip plays its pattern in where neither names one.
-const FORWARD: &str = llamatron_model::schema::generated::file_format::Direction::FORWARD;
+const FORWARD: &str = file_format::Direction::FORWARD;
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
 /// steps as it goes.
@@ -672,7 +672,7 @@ impl Transport {
         self.following = Some(Following {
             revision: document.get_revision(),
             instead: Vec::new(),
-            routes: routes.clone(),
+            routes,
             scenes: scene_names(song),
             tracks: track_names(song),
             seen: document.get_revision(),
@@ -1053,7 +1053,7 @@ mod tests {
             step_sounding(a_step_in(sixth as f64), step_seconds, steps, FORWARD),
             Some(1)
         );
-        let backward = llamatron_model::schema::generated::file_format::Direction::REVERSE_B;
+        let backward = file_format::Direction::REVERSE_B;
         assert_eq!(
             step_sounding(a_step_in(0.0), step_seconds, steps, backward),
             Some(first_backward)
@@ -1063,7 +1063,7 @@ mod tests {
                 a_step_in(0.0),
                 step_seconds,
                 steps,
-                llamatron_model::schema::generated::file_format::Direction::RANDOM
+                file_format::Direction::RANDOM
             ),
             None
         );

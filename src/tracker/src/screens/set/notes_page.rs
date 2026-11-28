@@ -118,7 +118,7 @@ impl NotesPage {
         }
         let text = format!("{}\n", lines.join("\n"));
         app.document.change_set(|setlist| {
-            setlist.set_written(SetlistSetting::NOTES, Some(Data::Text(text)))
+            setlist.set_written(SetlistSetting::NOTES, Some(Data::Text(text)));
         });
     }
 
@@ -306,7 +306,7 @@ impl Page for NotesPage {
             .then(Box::new(
                 |app: &mut App, _: &crate::screens::dialogs::Answer| {
                     app.document
-                        .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None))
+                        .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
                 },
             ));
             app.show_page(Box::new(dialog));

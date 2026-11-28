@@ -396,9 +396,9 @@ mod tests {
                 true,
             ),
             (Row::TIE, Data::Bool(true), false),
-            (file_format::Row::AD_NOTE, Data::Whole(-1), false),
-            (file_format::Row::AD_NOTE, Data::Whole(0), true),
-            (file_format::Row::STOP_C3, Data::text("AD"), false),
+            (Row::AD_NOTE, Data::Whole(-1), false),
+            (Row::AD_NOTE, Data::Whole(0), true),
+            (Row::STOP_C3, Data::text("AD"), false),
         ];
         for (row, value, drum) in &taken {
             assert!(check_step(row, value, *drum).is_ok(), "{row} {value:?}");
@@ -414,8 +414,8 @@ mod tests {
                 false,
             ),
             (Row::TIE, Data::Null, false),
-            (file_format::Row::AD_NOTE, Data::Whole(1), true),
-            (file_format::Row::STOP_C2, Data::text(words::ABOUT), false),
+            (Row::AD_NOTE, Data::Whole(1), true),
+            (Row::STOP_C2, Data::text(words::ABOUT), false),
         ];
         for (row, value, drum) in &refused {
             assert!(check_step(row, value, *drum).is_err(), "{row} {value:?}");

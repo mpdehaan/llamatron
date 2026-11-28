@@ -119,8 +119,8 @@ pub fn song_text(song: &llamatron_model::objects::song::Song, name: &str) -> Opt
 pub fn drums_from(setlist: &Setlist) -> i64 {
     let octave = whole_of(
         setlist,
-        llamatron_names::file_format::SetlistSetting::DEFAULT_DRUM_OCTAVE,
-        llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE,
+        SetlistSetting::DEFAULT_DRUM_OCTAVE,
+        defaults::DEFAULT_DRUM_OCTAVE,
     );
     octave * llamatron_engine::units::HALF_STEPS_PER_OCTAVE
 }

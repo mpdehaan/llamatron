@@ -149,7 +149,7 @@ impl Chain {
         for step in listed {
             match step.as_map() {
                 Some([(Data::Text(kind), Data::Text(name))]) => {
-                    steps.push((kind.clone(), name.clone()))
+                    steps.push((kind.clone(), name.clone()));
                 }
                 _ => {
                     return Err(InvalidValue::new(named(

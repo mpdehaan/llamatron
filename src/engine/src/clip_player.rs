@@ -471,10 +471,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .realizer
             .song()
             .instrument_of(track, setlist)
-            .and_then(|instrument| instrument.get_written(file_format::TrackSetting::VELOCITY));
+            .and_then(|instrument| instrument.get_written(TrackSetting::VELOCITY));
         let outer = [
             percent(instrument),
-            percent(track.get_written(file_format::TrackSetting::VELOCITY)),
+            percent(track.get_written(TrackSetting::VELOCITY)),
         ];
         let velocity = Velocity::of(
             &|name| self.scene.scene.get_written(name).cloned(),
@@ -592,7 +592,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// What the clip plays before any chains: its repeats, or enough passes to fill a length, cut there.
     fn play_passes(
         &self,
-        player: &PatternPlayer,
+        player: &PatternPlayer<'_>,
         scale: Option<Scale>,
         fill: Option<Rational>,
     ) -> Rendered<(Clip, Vec<SwitchedSlots>)> {
@@ -675,7 +675,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn morphed(
         &self,
         played: Pass,
-        player: &PatternPlayer,
+        player: &PatternPlayer<'_>,
         (place, repeat): (i64, i64),
         rolls: &mut DrawnWhenAsked,
         target_order: &mut StepOrder,
@@ -746,7 +746,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// One pass through the clip's patterns in the order given, each played whole after the one before.
     fn play_patterns(
         &self,
-        player: &PatternPlayer,
+        player: &PatternPlayer<'_>,
         names: &[String],
         rolls: &mut DrawnWhenAsked,
         order: &mut StepOrder,
@@ -870,7 +870,7 @@ fn held_through_rests(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
 }
 
 /// The draws a list of them names, by their places, in the draws' order.
-pub fn draws_named(names: &llamatron_model::file::data::Data) -> Vec<usize> {
+pub fn draws_named(names: &Data) -> Vec<usize> {
     let mut places: Vec<usize> = names
         .as_list()
         .unwrap_or(&[])

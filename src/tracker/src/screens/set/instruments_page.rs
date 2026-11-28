@@ -143,7 +143,7 @@ impl Listing for InstrumentsPage {
     /// ENTER opens the instrument's page; adding asks its role, then makes it, off, and opens its page.
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
-            section: file_format::Section::INSTRUMENTS,
+            section: Section::INSTRUMENTS,
             rename_prompt: llamatron_strings::messages::MSG_RENAME_INSTRUMENT_PROMPT,
             what: llamatron_strings::legends::MSG_INSTRUMENT_WHAT,
         })
@@ -189,7 +189,7 @@ impl Listing for InstrumentsPage {
                     return;
                 };
                 app.document.change_set(|setlist| {
-                    setlist.add_item(Section::INSTRUMENTS, &name, Item::Instrument(instrument))
+                    setlist.add_item(Section::INSTRUMENTS, &name, Item::Instrument(instrument));
                 });
                 let page = crate::screens::set::instrument_editor::InstrumentEditor { name };
                 app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));

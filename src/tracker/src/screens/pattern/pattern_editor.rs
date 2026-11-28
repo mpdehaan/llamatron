@@ -205,11 +205,9 @@ impl<'a> Roll<'a> {
             return true;
         }
         let omit = value(self.pattern, Row::OMIT, start).and_then(Data::as_str);
-        llamatron_model::schema::generated::file_format::OMITTED_ROLES
-            .iter()
-            .any(|(name, roles)| {
-                Some(*name) == omit && roles.contains(&file_format::ScaleSetting::ROOT)
-            })
+        file_format::OMITTED_ROLES.iter().any(|(name, roles)| {
+            Some(*name) == omit && roles.contains(&file_format::ScaleSetting::ROOT)
+        })
     }
 
     fn highest_pitch(&self) -> i64 {
@@ -467,7 +465,7 @@ impl PatternEditor {
     }
 
     /// Put the cursor on the pattern's first note, or on the root in the default octave, the first time, and keep it on a row.
-    fn place_cursor(&self, roll: &Roll, rows: &[i64]) -> i64 {
+    fn place_cursor(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
         let pitch = match self.pitch.get() {
             Some(pitch) => pitch,
             None => patterns::note_steps(roll.pattern)
@@ -480,7 +478,7 @@ impl PatternEditor {
         pitch
     }
 
-    fn label_width(&self, app: &App, roll: &Roll) -> usize {
+    fn label_width(&self, app: &App, roll: &Roll<'_>) -> usize {
         let rows_width = self.rows(app).widest_label();
         if roll.pattern.is_drum() {
             return rows_width;
@@ -522,7 +520,7 @@ impl PatternEditor {
         }
     }
 
-    fn row_cursor(&self, rows: &Rows) -> (usize, RowName) {
+    fn row_cursor(&self, rows: &Rows<'_>) -> (usize, RowName) {
         let reachable = rows.reachable();
         let place = self.row.get().min(reachable.len() - 1);
         self.row.set(place);
@@ -570,7 +568,7 @@ impl PatternEditor {
         )
     }
 
-    fn beats(&self, app: &App, roll: &Roll) -> Vec<usize> {
+    fn beats(&self, app: &App, roll: &Roll<'_>) -> Vec<usize> {
         let signature = roll
             .pattern
             .get_time_signature()
@@ -582,19 +580,19 @@ impl PatternEditor {
 
     /// What the header says about the scale, followed by the number of notes the pattern was written for where a scale it
     /// plays under has another number.
-    fn scale_said(&self, app: &App, roll: &Roll) -> String {
+    fn scale_said(&self, app: &App, roll: &Roll<'_>) -> String {
         let said = self.scale_named(app, roll);
         let Some(length) = roll
             .pattern
-            .get_written(file_format::PatternSetting::SCALE_LENGTH)
+            .get_written(PatternSetting::SCALE_LENGTH)
             .and_then(Data::as_whole)
         else {
             return said;
         };
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
-        let unsuited = scales.iter().any(|scale| {
-            crate::patterns::scale_half_steps(roll.setlist, scale).len() as i128 != length
-        });
+        let unsuited = scales
+            .iter()
+            .any(|scale| scale_half_steps(roll.setlist, scale).len() as i128 != length);
         if !unsuited {
             return said;
         }
@@ -609,7 +607,7 @@ impl PatternEditor {
 
     /// What the header says about the scale: the one the rows are drawn in, that there are several, or that drums need
     /// none.
-    fn scale_named(&self, app: &App, roll: &Roll) -> String {
+    fn scale_named(&self, app: &App, roll: &Roll<'_>) -> String {
         if roll.pattern.is_drum() {
             return named(
                 labels::MSG_SCALE_HEADER,
@@ -658,7 +656,7 @@ impl PatternEditor {
                         (fill::KIND, kind.replace('_', " ").as_str().into()),
                     ],
                 );
-                let shown = crate::patterns::shown_scale_name(scale);
+                let shown = patterns::shown_scale_name(scale);
                 named(
                     labels::MSG_SCALE_HEADER,
                     &[(
@@ -682,7 +680,7 @@ impl PatternEditor {
     fn header_lines(
         &self,
         app: &App,
-        roll: &Roll,
+        roll: &Roll<'_>,
         width: usize,
         window: (usize, usize),
         extra: Vec<String>,
@@ -751,12 +749,12 @@ impl PatternEditor {
     }
 
     /// The second header line's cells after Time on the roll: the scale and the entry size.
-    fn roll_extra(&self, app: &App, roll: &Roll) -> Vec<String> {
+    fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
         let entry = app
             .document
             .song()
-            .get_written(llamatron_model::schema::generated::file_format::SongSetting::ENTRY_SIZE);
+            .get_written(file_format::SongSetting::ENTRY_SIZE);
         let pattern_entry = pattern
             .get_written(PatternSetting::ENTRY_SIZE)
             .filter(|value| !value.is_null());
@@ -784,7 +782,7 @@ impl PatternEditor {
         ]
     }
 
-    fn pitches_shown(&self, roll: &Roll, rows: &[i64], pitch: i64, height: usize) -> Vec<i64> {
+    fn pitches_shown(&self, roll: &Roll<'_>, rows: &[i64], pitch: i64, height: usize) -> Vec<i64> {
         let room = height.saturating_sub(LINES_AROUND_ROWS).max(1);
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
         let lines_for = |pitches: &[i64]| {
@@ -831,7 +829,7 @@ impl PatternEditor {
         grid::rule_line(&rule, window.label_width)
     }
 
-    fn pitch_line(&self, roll: &Roll, pitch: i64, cursor_pitch: i64, window: &Window) -> Text {
+    fn pitch_line(&self, roll: &Roll<'_>, pitch: i64, cursor_pitch: i64, window: &Window) -> Text {
         let (first, last, beats, label_width) =
             (window.first, window.last, &window.beats, window.label_width);
         let on_row = pitch == cursor_pitch;
@@ -869,7 +867,7 @@ impl PatternEditor {
 
     fn step_shown(
         &self,
-        roll: &Roll,
+        roll: &Roll<'_>,
         pitch: i64,
         step: usize,
         cursor_step: Option<usize>,
@@ -886,18 +884,18 @@ impl PatternEditor {
         let note_here = start.is_some() && pitch_of_start == Some(pitch);
         let hollow = start.is_some_and(|start| roll.root_is_lifted(start));
         let columns_of = |start: usize| {
-            if step != start + note_span(roll.pattern, start, roll.step_size) - 1 {
-                CELL_WIDTH
-            } else {
+            if step == start + note_span(roll.pattern, start, roll.step_size) - 1 {
                 partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_WIDTH, filled_columns)
+            } else {
+                CELL_WIDTH
             }
         };
         if !note_here {
             if let Some(start) = start.filter(|start| roll.ghost_pitches(*start).contains(&pitch)) {
-                let edge = if start != step {
-                    Edge::Ghost
-                } else {
+                let edge = if start == step {
                     plain_edge
+                } else {
+                    Edge::Ghost
                 };
                 return (
                     edge,
@@ -913,14 +911,14 @@ impl PatternEditor {
         }
         if note_here {
             let start = start.expect("a note covers the step");
-            let edge = if start != step {
+            let edge = if start == step {
+                plain_edge
+            } else {
                 if hollow {
                     Edge::Hollow
                 } else {
                     Edge::Note
                 }
-            } else {
-                plain_edge
             };
             let mark = if start != step {
                 None
@@ -931,10 +929,10 @@ impl PatternEditor {
             } else {
                 None
             };
-            let columns = if step != start + note_span(roll.pattern, start, roll.step_size) - 1 {
-                CELL_WIDTH
-            } else {
+            let columns = if step == start + note_span(roll.pattern, start, roll.step_size) - 1 {
                 partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_WIDTH, filled_columns)
+            } else {
+                CELL_WIDTH
             };
             return (
                 edge,
@@ -955,7 +953,7 @@ impl PatternEditor {
         (plain_edge, RollCell::of(kind, selected))
     }
 
-    fn describe(&self, app: &App, roll: &Roll) -> String {
+    fn describe(&self, app: &App, roll: &Roll<'_>) -> String {
         let step = self.step.get();
         let number = step + 1;
         if !patterns::has_sound(roll.pattern, step) {
@@ -994,7 +992,7 @@ impl PatternEditor {
                 None => named(
                     messages::MSG_DEGREE_WITHOUT_SCALE,
                     &[(
-                        file_format::Row::DEGREE,
+                        Row::DEGREE,
                         value(roll.pattern, Row::DEGREE, step)
                             .and_then(Data::as_whole)
                             .unwrap_or(0)
@@ -1054,7 +1052,7 @@ impl PatternEditor {
     fn note_name(
         &self,
         app: &App,
-        roll: &Roll,
+        roll: &Roll<'_>,
         scale: Option<&str>,
         step: usize,
     ) -> Option<String> {
@@ -1196,7 +1194,7 @@ impl PatternEditor {
     fn with_description(
         &self,
         app: &App,
-        roll: &Roll,
+        roll: &Roll<'_>,
         mut lines: Vec<Text>,
         width: usize,
         height: usize,
@@ -1436,7 +1434,7 @@ impl PatternEditor {
         match crate::screens::listening::pattern_listen_key(app, &self.name) {
             Some(crate::screens::listening::ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
             Some(crate::screens::listening::ListenKey::Stop) => {
-                keys.push(editor(&Keys::STOP_LISTENING))
+                keys.push(editor(&Keys::STOP_LISTENING));
             }
             None => {}
         }
@@ -1457,7 +1455,7 @@ impl Page for PatternEditor {
     }
 
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = llamatron_model::schema::generated::file_format::Section::PATTERNS;
+        let section = Section::PATTERNS;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
@@ -1465,11 +1463,7 @@ impl Page for PatternEditor {
         if llamatron_model::objects::instrument_previews::is_preview(&self.name) {
             return app.document.get_setlist().get_pattern(&self.name).is_some();
         }
-        crate::page::named_exists(
-            app,
-            llamatron_model::schema::generated::file_format::Section::PATTERNS,
-            &self.name,
-        )
+        crate::page::named_exists(app, Section::PATTERNS, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -1568,7 +1562,7 @@ impl Page for PatternEditor {
         match crate::screens::listening::pattern_listen_key(app, &self.name) {
             Some(crate::screens::listening::ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
             Some(crate::screens::listening::ListenKey::Stop) => {
-                keys.push(editor(&Keys::STOP_LISTENING))
+                keys.push(editor(&Keys::STOP_LISTENING));
             }
             None => {}
         }
@@ -1720,9 +1714,7 @@ impl Page for PatternEditor {
                 (fill::WHAT, what.as_str().into()),
                 (
                     fill::NAME,
-                    crate::patterns::shown_pattern_name(&self.name)
-                        .as_str()
-                        .into(),
+                    patterns::shown_pattern_name(&self.name).as_str().into(),
                 ),
             ],
         )
@@ -1772,14 +1764,11 @@ impl PatternEditor {
         let edit = {
             let rows = self.rows(app);
             let (_, row) = self.row_cursor(&rows);
-            let crate::screens::pattern::rows_view::RowName::Row(name) = row else {
+            let RowName::Row(name) = row else {
                 return;
             };
             if !rows
-                .keys(
-                    &crate::screens::pattern::rows_view::RowName::Row(name),
-                    step,
-                )
+                .keys(&RowName::Row(name), step)
                 .iter()
                 .any(|own| own.binding == item.binding)
             {
@@ -1856,7 +1845,7 @@ impl PatternEditor {
                 lowest,
                 highest,
             } => {
-                let label = crate::settings::named_in(labels::MSG_ROW_LABELS, &row);
+                let label = named_in(labels::MSG_ROW_LABELS, &row);
                 let then: crate::screens::dialogs::Then = Box::new(
                     move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
                         let crate::screens::dialogs::Answer::Typed(text) = answer else {
@@ -1898,14 +1887,14 @@ impl PatternEditor {
                             return;
                         };
                         let text = text.trim();
-                        let Ok(length) = llamatron_math::Rational::parse(text) else {
+                        let Ok(length) = Rational::parse(text) else {
                             app.refuse(&named(
                                 llamatron_strings::errors::ERR_NOT_A_LENGTH,
                                 &[(fill::TEXT, text.into())],
                             ));
                             return;
                         };
-                        if length <= llamatron_math::Rational::ZERO || length > most {
+                        if length <= Rational::ZERO || length > most {
                             app.refuse(&named(
                                 llamatron_strings::errors::ERR_LENGTH_OUT_OF_RANGE,
                                 &[(fill::MOST, most.to_string().as_str().into())],
@@ -2015,7 +2004,7 @@ impl PatternEditor {
             })
             .unwrap_or(roll.step_size);
         let grabs = here.is_some_and(|start| {
-            patterns::value(roll.pattern, Row::GRAB, start)
+            value(roll.pattern, Row::GRAB, start)
                 .is_some_and(|grab| matches!(grab, Data::Bool(true)))
         });
         RollPlace {
@@ -2129,17 +2118,17 @@ impl PatternEditor {
         let Some(pattern) = app.document.get_setlist().get_pattern(&self.name) else {
             return;
         };
-        let text_of = |row: &str| match patterns::value(pattern, row, step) {
+        let text_of = |row: &str| match value(pattern, row, step) {
             Some(Data::Text(text)) => Some(text.clone()),
             Some(Data::Whole(whole)) => Some(whole.to_string()),
             _ => None,
         };
         let current = ChordChoice {
             quality: text_of(Row::CHORD),
-            inversion: patterns::value(pattern, Row::INVERSION, step)
+            inversion: value(pattern, Row::INVERSION, step)
                 .and_then(Data::as_whole)
                 .map(|whole| whole as i64),
-            tensions: patterns::value(pattern, Row::TENSION, step)
+            tensions: value(pattern, Row::TENSION, step)
                 .and_then(Data::as_list)
                 .map(|tensions| {
                     tensions
@@ -2241,7 +2230,7 @@ impl PatternEditor {
             .document
             .get_setlist()
             .get_pattern(&self.name)
-            .and_then(|pattern| patterns::value(pattern, Row::KEYSWITCH, step))
+            .and_then(|pattern| value(pattern, Row::KEYSWITCH, step))
             .and_then(Data::as_list)
             .map_or(Vec::new(), |slots| {
                 slots
@@ -2369,10 +2358,10 @@ fn chord_in_words(
     let setlist = app.document.get_setlist();
     let pattern = setlist.get_pattern(name);
     let degree = pattern
-        .and_then(|pattern| patterns::value(pattern, Row::DEGREE, step))
+        .and_then(|pattern| value(pattern, Row::DEGREE, step))
         .and_then(Data::as_whole);
     let accidental = pattern
-        .and_then(|pattern| patterns::value(pattern, Row::ACCIDENTAL, step))
+        .and_then(|pattern| value(pattern, Row::ACCIDENTAL, step))
         .and_then(Data::as_str)
         .map(str::to_string);
     let known = known_scale(app, name).filter(|_| degree.is_some());
@@ -2434,10 +2423,10 @@ fn step_keyboard(
         chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
     };
     let style_of = |kind: Option<KeyKind>| match kind {
-        Some(KeyKind::Chord) => crate::drawing::Style::CHORD_KEY,
-        Some(KeyKind::Scale) => crate::drawing::Style::SCALE_KEY,
-        Some(KeyKind::Outside) => crate::drawing::Style::DIM,
-        None => crate::drawing::Style::PLAIN,
+        Some(KeyKind::Chord) => Style::CHORD_KEY,
+        Some(KeyKind::Scale) => Style::SCALE_KEY,
+        Some(KeyKind::Outside) => Style::DIM,
+        None => Style::PLAIN,
     };
     Some(keyboard_lines(&keyboard.rows(), &style_of))
 }
@@ -2496,8 +2485,7 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/pentatonic_pattern_under_major.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(&text)
-            .expect("the scenario's set is valid");
+        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker
             .app

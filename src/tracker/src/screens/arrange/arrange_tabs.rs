@@ -291,7 +291,7 @@ pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
 
 /// Whether a built-in generator's data says it is switched on, which it is not until enabled.
 pub fn built_in_on(data: Option<&Data>) -> bool {
-    data.and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
+    data.and_then(|settings| settings.get(GENERATOR_ENABLED))
         .is_some_and(|value| matches!(value, Data::Bool(true)))
 }
 
@@ -396,16 +396,12 @@ pub fn built_in_kinds() -> Vec<&'static str> {
 }
 
 /// Change the current song, as one edit of the set.
-pub fn write_in_song(
-    app: &mut App,
-    change: impl FnOnce(&mut llamatron_model::objects::song::Song),
-) {
+pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
-            llamatron_model::schema::generated::file_format::Section::SONGS,
-            &name,
-        ) {
+        if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
+            setlist.get_item_mut(file_format::Section::SONGS, &name)
+        {
             change(song);
         }
     });
@@ -541,7 +537,7 @@ pub fn scale_names(app: &App) -> Vec<String> {
     let names: Vec<String> = app
         .document
         .get_setlist()
-        .items(llamatron_model::schema::generated::file_format::Section::SCALES)
+        .items(file_format::Section::SCALES)
         .iter()
         .map(|(name, _)| name.clone())
         .collect();

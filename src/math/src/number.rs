@@ -251,7 +251,7 @@ impl Hash for Number {
 
 impl fmt::Display for Number {
     /// As Python's str() writes it: `3`, `5/16`, `0.25`.
-    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Number::Whole(whole) => write!(formatter, "{whole}"),
             Number::Exact(rational) => write!(formatter, "{rational}"),

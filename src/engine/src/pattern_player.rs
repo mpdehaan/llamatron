@@ -273,7 +273,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                         .unwrap_or(&[])
                         .iter()
                         .map(Data::python_str)
-                        .collect()
+                        .collect();
                 }
                 Row::OMIT => step.omit = text(value).filter(|omit| !omit.is_empty()),
                 Row::INVERSION => step.inversion = whole(value),
@@ -286,13 +286,14 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                         .unwrap_or(&[])
                         .iter()
                         .filter_map(whole)
-                        .collect()
+                        .collect();
                 }
                 Row::CHORD_SCALE => step.chord_scale = text(value).filter(|kind| !kind.is_empty()),
                 Row::SLIDE => step.slide = truthy(value),
                 Row::GRAB => step.grab = truthy(value),
                 lane => {
-                    step.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] = whole(value)
+                    step.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] =
+                        whole(value);
                 }
             }
         }
@@ -999,8 +1000,8 @@ impl<'a> PatternPlayer<'a> {
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
         self.setlist.get_named_scale(name).ok_or_else(|| {
-            RenderError::Refused(llamatron_strings::named(
-                llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
+            RenderError::Refused(named(
+                errors::ERR_SCENE_NO_SUCH_SCALE,
                 &[(file_format::SongSetting::SCALE, name.into())],
             ))
         })
