@@ -742,13 +742,13 @@ impl ClipPage {
     }
 
     /// A built-in generator's tab, saying so where the clip's own switched on overrides the track's.
-    fn built_in_tab(&self, app: &App, clip: &ClipSlot, kind: &'static str) -> Tab {
+    fn built_in_tab(&self, app: &App, clip: &ClipSlot, kind: &'static str) -> Option<Tab> {
         let place = built_in_kinds()
             .iter()
             .position(|each| *each == kind)
             .unwrap_or(0);
         let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN);
-        let mut tab = arrange_tabs::built_in_tab(app, built_ins, kind, BUILT_IN_IDS * (place + 1));
+        let mut tab = arrange_tabs::built_in_tab(app, built_ins, kind, BUILT_IN_IDS * (place + 1))?;
         let clip_on = built_in_on(built_ins.and_then(|built_ins| built_ins.get(kind)));
         let track_on = app
             .document
@@ -763,7 +763,7 @@ impl ClipPage {
                 &[(fill::WORD, word.as_str().into())],
             )];
         }
-        tab
+        Some(tab)
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -877,7 +877,7 @@ impl Form for ClipPage {
             ),
         ];
         for kind in built_in_kinds() {
-            tabs.push(self.built_in_tab(app, clip, kind));
+            tabs.extend(self.built_in_tab(app, clip, kind));
         }
         tabs.push(arrange_tabs::generators_tab(
             app,

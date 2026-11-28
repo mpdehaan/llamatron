@@ -125,7 +125,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     });
     let mut outputs = Vec::with_capacity(ports.len());
     #[cfg(target_os = "macos")]
-    let mut client = None;
+    let mut client: Option<Arc<coremidi::Client>> = None;
     for port in &ports {
         let output = match (recording, port.kind.as_str(), &shared) {
             (true, _, _) => Output::Recording {
@@ -141,16 +141,16 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
             },
             #[cfg(target_os = "macos")]
             _ => {
-                if client.is_none() {
-                    client = Some(
-                        sender::coremidi::client()
-                            .map_err(|problem| Failed(wire::PORT, problem.to_string()))?,
-                    );
-                }
-                let opened = sender::coremidi::CoreMidiOutput::open(
-                    client.clone().expect("made just above"),
-                    &port.name,
-                );
+                let made = match &client {
+                    Some(made) => made.clone(),
+                    None => {
+                        let made = sender::coremidi::client()
+                            .map_err(|problem| Failed(wire::PORT, problem.to_string()))?;
+                        client = Some(made.clone());
+                        made
+                    }
+                };
+                let opened = sender::coremidi::CoreMidiOutput::open(made, &port.name);
                 Output::CoreMidi(opened.map_err(|problem| Failed(wire::PORT, problem.to_string()))?)
             }
             #[cfg(not(target_os = "macos"))]

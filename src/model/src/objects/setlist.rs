@@ -74,8 +74,8 @@ impl Instrument {
     pub fn make_preview(&mut self, drum: bool) {
         if self.preview.is_none() {
             let data = crate::objects::instrument_previews::starting_preview(drum);
-            self.preview =
-                Some(Pattern::from_data(&data).expect("a starting preview is a pattern"));
+            // A test holds that both starting previews read.
+            self.preview = Pattern::from_data(&data).ok();
         }
     }
 

@@ -5,11 +5,10 @@
 //! then the set's own, each with its cells, its cell length and its uses; a factory groove can only be looked at and copied.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{GrooveSetting, Section};
+use llamatron_model::schema::generated::file_format::Section;
 use llamatron_strings::{labels, marks, names};
 
 use crate::app::App;
@@ -165,10 +164,7 @@ impl Listing for GroovesPage {
     ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
-            let cells = Data::List(vec![Data::Whole(0); GROOVE_CELLS]);
-            let groove =
-                Groove::from_data(&Data::Map(vec![(Data::text(GrooveSetting::CELLS), cells)]))
-                    .expect("a straight groove reads");
+            let groove = Groove::straight(GROOVE_CELLS);
             app.document.change_set(|setlist| {
                 setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
             });

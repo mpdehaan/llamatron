@@ -292,19 +292,20 @@ pub fn built_in_on(data: Option<&Data>) -> bool {
         .is_some_and(|value| matches!(value, Data::Bool(true)))
 }
 
-/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from first_id.
+/// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from first_id;
+/// None for a kind no view describes.
 pub fn built_in_tab(
     app: &App,
     built_ins: Option<&Data>,
     kind: &'static str,
     first_id: usize,
-) -> Tab {
+) -> Option<Tab> {
     let empty = Data::Map(Vec::new());
     let data = built_ins
         .and_then(|built_ins| built_ins.get(kind))
         .unwrap_or(&empty);
-    let mut made = Made::of(app, kind, data, true).counting_from(first_id);
-    made.tab(&tab_label_of(kind))
+    let mut made = Made::of(app, kind, data, true)?.counting_from(first_id);
+    Some(made.tab(&tab_label_of(kind)))
 }
 
 /// The setting an edit of a built-in generator's tab writes and its value, None leaving it out of the file: its Enabled
@@ -327,7 +328,7 @@ pub fn built_in_edit(
     let data = built_ins
         .and_then(|built_ins| built_ins.get(kind))
         .unwrap_or(&empty);
-    let mut made = Made::of(app, kind, data, true).counting_from(first_id);
+    let mut made = Made::of(app, kind, data, true)?.counting_from(first_id);
     let _ = made.tab(&tab_label_of(kind));
     let view = made
         .views()
