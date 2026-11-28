@@ -352,9 +352,9 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 - Saving asks before writing over a file that something else has changed since it was opened or
   saved (`Document.file_changed_elsewhere`).
 - Ctrl+X opens the `ExportDialog` (`interface/tracker/dialogs/export_dialog.py`) of `MSG_EXPORT_CATEGORIES`: Ableton
-  Live set, `MIDI …`, WAV (FluidSynth) (`CATEGORIES`). ENTER on MIDI opens a flyout over it of
+  Live set, `MIDI …`, WAV (`CATEGORIES`). ENTER on MIDI opens a flyout over it of
   `MSG_MIDI_EXPORT_CHOICES` (`MIDI_KINDS`: Stems, Multitrack, Clips, General MIDI), Up and Down to move, ENTER to export
-  (`MSG_EXPORT_WHAT`), ESC closing the flyout alone. Choosing WAV (FluidSynth) (`export_chosen`) first asks with `MSG_WAV_EXPORT_NOTE`
+  (`MSG_EXPORT_WHAT`), ESC closing the flyout alone. Choosing WAV (`export_chosen`) first asks with `MSG_WAV_EXPORT_NOTE`
   that only the tracks through FluidSynth are in it, or tells `ERR_WAV_NEEDS_FLUIDSYNTH` when it isn't
   installed.
 - Export refuses first with the loop errors dialog if a scene can never end. It writes the current

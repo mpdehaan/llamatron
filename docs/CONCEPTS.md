@@ -113,11 +113,11 @@ every launch landing on the next bar.
 
 ## Recording and Exporting
 
-- **A video:** `sh user_scripts/record.sh --sound fluidsynth --interactive
+- **A video:** `sh user_scripts/record.sh --sound own --interactive
   examples/learning/01_hello_world.yml` records a performance of a set,
   ending when it is stopped on the corner; the other recording scripts play a
   set by itself or through a DAW. See [Recording](RECORDING.md).
-- **Audio:** `Ctrl+X` and WAV (FluidSynth) writes the song as a WAV file. See
+- **Audio:** `Ctrl+X` and WAV writes the song as a WAV file. See
   [Exporting](EXPORTING.md).
 - **A DAW project:** `Ctrl+X` and Ableton Live set, or one of the MIDI kinds
   for another DAW, then add instruments, effects and mixing there. See
