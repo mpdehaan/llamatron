@@ -225,26 +225,23 @@ pub fn spot_above(spots: &[Spot], here: usize) -> i64 {
     let Some(band) = bands_in(spots).into_iter().rfind(|band| *band < spot.band) else {
         return ON_TAB_ROW;
     };
-    *column_places(spots, band, column_near(spots, band, spot.column))
+    column_places(spots, band, column_near(spots, band, spot.column))
         .last()
-        .expect("a band has fields") as i64
+        .map_or(ON_TAB_ROW, |place| *place as i64)
 }
 
-fn nearest(spots: &[Spot], places: Vec<usize>, line: i64) -> usize {
+/// The place among some whose field stands nearest a line, the higher of two as near, or None where there are none.
+fn nearest(spots: &[Spot], places: Vec<usize>, line: i64) -> Option<usize> {
     places
         .into_iter()
         .min_by_key(|place| ((spots[*place].line - line).abs(), spots[*place].line))
-        .expect("places to choose from")
 }
 
 /// Where Left or Right leads from the field at a place: the nearest field of the column beside, or the same place.
 pub fn spot_beside(spots: &[Spot], here: usize, direction: i64) -> usize {
     let spot = spots[here];
     let places = column_places(spots, spot.band, spot.column + direction);
-    if places.is_empty() {
-        return here;
-    }
-    nearest(spots, places, spot.line)
+    nearest(spots, places, spot.line).unwrap_or(here)
 }
 
 /// The place of the field standing where a spot of another tab stood.
@@ -253,8 +250,8 @@ pub fn spot_like(spots: &[Spot], spot: Spot) -> usize {
     bands.sort_by_key(|band| (band - spot.band).abs());
     for band in bands {
         let same = column_places(spots, band, spot.column);
-        if !same.is_empty() {
-            return nearest(spots, same, spot.line);
+        if let Some(found) = nearest(spots, same, spot.line) {
+            return found;
         }
     }
     0
@@ -267,10 +264,9 @@ pub fn has_columns_beside(spots: &[Spot], here: usize) -> bool {
         .any(|other| other.band == spot.band && other.column != spot.column)
 }
 
-/// Where Up from under the box leads: the last field of the first column of the last band.
-pub fn spot_from_below(spots: &[Spot]) -> usize {
-    let band = *bands_in(spots).last().expect("a tab with fields");
-    *column_places(spots, band, 0)
-        .last()
-        .expect("a band's first column")
+/// Where Up from under the box leads: the last field of the first column of the last band, or None for a tab with no
+/// fields.
+pub fn spot_from_below(spots: &[Spot]) -> Option<usize> {
+    let band = *bands_in(spots).last()?;
+    column_places(spots, band, 0).last().copied()
 }

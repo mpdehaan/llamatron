@@ -50,16 +50,17 @@ pub fn is_preview(key: &str) -> bool {
     preview_instrument(key).is_some()
 }
 
-/// The hidden chromatic scale on C a tonal preview plays under.
-pub fn preview_scale() -> &'static NamedScale {
-    static SCALE: OnceLock<NamedScale> = OnceLock::new();
-    SCALE.get_or_init(|| {
+/// The hidden chromatic scale on C a tonal preview plays under, read once; a test holds that it reads.
+pub fn preview_scale() -> Option<&'static NamedScale> {
+    static SCALE: OnceLock<Option<NamedScale>> = OnceLock::new();
+    let scale = SCALE.get_or_init(|| {
         let data = Data::Map(vec![
             (Data::text(ScaleSetting::ROOT), Data::text(PREVIEW_ROOT)),
             (Data::text(ScaleSetting::TYPE), Data::text(CHROMATIC)),
         ]);
-        NamedScale::from_data(&data).expect("the chromatic scale on C is a scale")
-    })
+        NamedScale::from_data(&data).ok()
+    });
+    scale.as_ref()
 }
 
 /// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, or a sixteenth-note run up
@@ -99,4 +100,18 @@ pub fn starting_preview(drum: bool) -> Data {
     data.set(Row::DEGREE, Data::List(degrees));
     data.set(Row::OCTAVE, Data::List(octaves));
     data
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::objects::pattern::Pattern;
+
+    #[test]
+    fn the_preview_scale_and_both_starting_previews_read() {
+        assert!(preview_scale().is_some());
+        for drum in [false, true] {
+            assert!(Pattern::from_data(&starting_preview(drum)).is_ok());
+        }
+    }
 }

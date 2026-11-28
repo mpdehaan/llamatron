@@ -417,13 +417,8 @@ impl<'v> Cutter<'v> {
             .find(|clip| clip.controls_moved == 0)
             .or_else(|| clips.iter().find(|clip| clip.error <= CONTROL_TOLERANCE))
             .cloned()
-            .unwrap_or_else(|| {
-                clips
-                    .iter()
-                    .min_by_key(|clip| clip.error)
-                    .cloned()
-                    .expect("a clip has a step size")
-            });
+            .or_else(|| clips.iter().min_by_key(|clip| clip.error).cloned())
+            .unwrap_or_else(|| self.clip_at(voice, start, end, key, self.step_size));
         self.clips
             .borrow_mut()
             .insert((voice, start, end), chosen.clone());
@@ -579,7 +574,7 @@ impl<'v> Cutter<'v> {
                 best = Some(cut);
             }
         }
-        best.expect("a song has a phrase length")
+        best.unwrap_or_else(|| self.cut(self.longest.steps_at(self.step_size)))
     }
 }
 

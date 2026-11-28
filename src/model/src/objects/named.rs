@@ -78,6 +78,14 @@ pub struct Groove {
 }
 
 impl Groove {
+    /// A straight groove of a number of cells, each moving its step by nothing, its cells as long as the default.
+    pub fn straight(cells: usize) -> Groove {
+        Groove {
+            cells: Data::List(vec![Data::Whole(0); cells]),
+            cell_length: None,
+        }
+    }
+
     pub fn from_data(data: &Data) -> Result<Groove, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(

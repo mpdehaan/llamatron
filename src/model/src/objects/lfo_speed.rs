@@ -9,7 +9,7 @@
 /// Each Speed's name in the file and the span of hertz its Rate sweeps, from 0% to 100%.
 pub const SPEEDS: &[(&str, f64, f64)] = &[
     (spec::LOW, 0.01, 1.0),
-    (spec::MEDIUM, 0.1, 20.0),
+    (spec::MEDIUM, DEFAULT_SPAN.0, DEFAULT_SPAN.1),
     (spec::HIGH, 1.0, 100.0),
     (spec::VERY_HIGH, 20.0, 5000.0),
 ];
@@ -17,6 +17,8 @@ pub const SPEEDS: &[(&str, f64, f64)] = &[
 pub const SPEED_NAMES: &[&str] = &[spec::LOW, spec::MEDIUM, spec::HIGH, spec::VERY_HIGH];
 /// The Speed a new LFO has, and the only one a Key ratio is offered at.
 pub const DEFAULT_SPEED: &str = spec::MEDIUM;
+/// The default Speed's lowest and highest rate in hertz, which a name the Speeds do not know takes too.
+const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 pub const AUDIO_SPEED: &str = words::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
@@ -65,9 +67,7 @@ fn span(speed: &str) -> (f64, f64) {
             .find(|(name, ..)| *name == wanted)
             .map(|(_, low, high)| (*low, *high))
     };
-    named(speed)
-        .or_else(|| named(DEFAULT_SPEED))
-        .expect("Medium is a Speed")
+    named(speed).unwrap_or(DEFAULT_SPAN)
 }
 
 /// The hertz a Rate percent gives at a Speed.

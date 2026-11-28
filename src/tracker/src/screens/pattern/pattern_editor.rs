@@ -318,7 +318,8 @@ impl<'a> Roll<'a> {
         rows.iter()
             .find(|row| **row <= pitch)
             .copied()
-            .unwrap_or(*rows.last().expect("the roll has rows"))
+            .or_else(|| rows.last().copied())
+            .unwrap_or(pitch)
     }
 
     fn row_label(&self, pitch: i64) -> String {
@@ -353,8 +354,9 @@ impl<'a> Roll<'a> {
                 .to_string();
         }
         let place = (degree - MIN_DEGREE) as usize;
-        let spelling =
-            Note::new(&root, SPELLING_OCTAVE, None, None, false).expect("a scale's root is a note");
+        let Ok(spelling) = Note::new(&root, SPELLING_OCTAVE, None, None, false) else {
+            return String::new();
+        };
         let sounding = octave
             + (spelling.get_midi_number() + self.scale_steps[place])
                 .div_euclid(HALF_STEPS_PER_OCTAVE)
@@ -910,8 +912,7 @@ impl PatternEditor {
                 );
             }
         }
-        if note_here {
-            let start = start.expect("a note covers the step");
+        if let (true, Some(start)) = (note_here, start) {
             let edge = if start == step {
                 plain_edge
             } else {

@@ -12,7 +12,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::forms::nodes::stepped;
-use crate::generated::tables::{DEFAULT_BAR, READY_BARS};
+use crate::generated::tables::{DEFAULT_READY_BAR, READY_BARS};
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
@@ -45,10 +45,7 @@ fn text_of(value: &Data) -> String {
 impl GuitarBar {
     /// A Guitarify's bar as its settings hold it, the default ready-made bar where they leave it out.
     pub fn of(written: &dyn Fn(&str) -> Option<Data>) -> GuitarBar {
-        let (_, default_cell, default_strokes, default_accents) = READY_BARS
-            .iter()
-            .find(|(name, ..)| *name == DEFAULT_BAR)
-            .expect("the default bar is ready-made");
+        let (_, default_cell, default_strokes, default_accents) = DEFAULT_READY_BAR;
         let bar = written(file_format::GuitarifySetting::BAR);
         let strokes: Vec<String> = bar
             .as_ref()

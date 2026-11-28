@@ -30,23 +30,34 @@ pub static VISUALIZER_MODE_NAMES: &[(&str, &str)] = &[
     (words::CYCLE, "Cycle"),
 ];
 
+/// A ready-made bar: its name, its cell, its strokes and its accents.
+pub type ReadyBar = (
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+    &'static [bool],
+);
+
+/// The bar a new Guitarify plays, and the one a bar left out of its settings takes.
+pub const DEFAULT_READY_BAR: ReadyBar = (
+    file_format::ReadyBar::FOLK_STRUM,
+    "1/8",
+    &[
+        file_format::ChipDirection::DOWN,
+        file_format::Stroke::NOTHING,
+        file_format::ChipDirection::DOWN,
+        file_format::ChipDirection::UP,
+        file_format::Stroke::NOTHING,
+        file_format::ChipDirection::UP,
+        file_format::ChipDirection::DOWN,
+        file_format::ChipDirection::UP,
+    ],
+    &[true, false, false, false, false, false, true, false],
+);
+
 /// Each ready-made bar of strokes a Guitarify offers, by its name: its cell, its strokes and its accents.
-pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
-    (
-        file_format::ReadyBar::FOLK_STRUM,
-        "1/8",
-        &[
-            file_format::ChipDirection::DOWN,
-            file_format::Stroke::NOTHING,
-            file_format::ChipDirection::DOWN,
-            file_format::ChipDirection::UP,
-            file_format::Stroke::NOTHING,
-            file_format::ChipDirection::UP,
-            file_format::ChipDirection::DOWN,
-            file_format::ChipDirection::UP,
-        ],
-        &[true, false, false, false, false, false, true, false],
-    ),
+pub static READY_BARS: &[ReadyBar] = &[
+    DEFAULT_READY_BAR,
     (
         file_format::ReadyBar::BOOM_CHICK,
         "1/8",
@@ -526,7 +537,7 @@ pub static READY_BARS: &[(&str, &str, &[&str], &[bool])] = &[
         ],
     ),
 ];
-pub const DEFAULT_BAR: &str = file_format::ReadyBar::FOLK_STRUM;
+pub const DEFAULT_BAR: &str = DEFAULT_READY_BAR.0;
 
 /// The named progressions in the picker's columns, each by its name with its numerals as written against a major key.
 pub static NAMED_PROGRESSIONS: &[&[(&str, &str)]] = &[

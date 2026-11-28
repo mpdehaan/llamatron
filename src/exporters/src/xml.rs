@@ -77,8 +77,9 @@ impl Element {
 
     /// A new child at the end, with no text, which is returned.
     pub fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
+        let place = self.children.len();
         self.children.push(Element::new(tag, attributes));
-        self.children.last_mut().expect("a child was just added")
+        &mut self.children[place]
     }
 
     /// Every element in this one, this one first, in document order.

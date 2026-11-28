@@ -34,9 +34,7 @@ const NOTE_OFF_VELOCITY: u8 = 64;
 const DRUM_CHANNEL: u8 = 9;
 /// The channels the melodic tracks take in turn, every channel but the drums'.
 const MELODIC_CHANNELS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
-/// Common time's beats and unit, the signature a file falls back on; and latin-1's end, past which a character is
-/// written as a question mark.
-const COMMON_TIME: i64 = 4;
+/// Latin-1's end, past which a character is written as a question mark.
 const LATIN1_END: u32 = 256;
 const MIDI_CLOCKS_PER_WHOLE_NOTE: i128 = 96;
 const THIRTY_SECONDS_PER_QUARTER_NOTE: u8 = 8;
@@ -138,10 +136,7 @@ impl Track {
         match event.kind {
             TIME_SIGNATURE => {
                 let signature =
-                    TimeSignature::new(event.number, event.value).unwrap_or_else(|_| {
-                        TimeSignature::new(COMMON_TIME, COMMON_TIME)
-                            .expect("4/4 is a time signature")
-                    });
+                    TimeSignature::new(event.number, event.value).unwrap_or(TimeSignature::COMMON);
                 let clocks = (signature.beat_length() * Rational::whole(MIDI_CLOCKS_PER_WHOLE_NOTE))
                     .floor() as u8;
                 let denominator = (signature.get_unit() as u32).trailing_zeros() as u8;
@@ -293,8 +288,9 @@ pub fn control_points(clip: &Clip, length: Rational) -> Vec<(i64, Vec<ControlPoi
         {
             Some(place) => &mut lanes[place].1,
             None => {
+                let place = lanes.len();
                 lanes.push((control.number, Vec::new()));
-                &mut lanes.last_mut().expect("a lane was just added").1
+                &mut lanes[place].1
             }
         };
         if lane.last().is_some_and(|(last, _, _)| *last == time) {

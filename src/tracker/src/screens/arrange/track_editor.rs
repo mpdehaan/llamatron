@@ -461,7 +461,7 @@ impl TrackEditor {
     }
 
     /// A built-in generator's tab, with what it says of the clips whose own built-in of its kind overrides it.
-    fn built_in_tab(&self, app: &App, track: &Track, kind: &'static str) -> Tab {
+    fn built_in_tab(&self, app: &App, track: &Track, kind: &'static str) -> Option<Tab> {
         let place = built_in_kinds()
             .iter()
             .position(|each| *each == kind)
@@ -471,7 +471,7 @@ impl TrackEditor {
             track.get_written(TrackSetting::BUILT_IN),
             kind,
             BUILT_IN_IDS * (place + 1),
-        );
+        )?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();
@@ -521,7 +521,7 @@ impl TrackEditor {
                 ],
             )];
         }
-        tab
+        Some(tab)
     }
 
     fn generators_tab(&self, app: &App, track: &Track) -> Tab {
@@ -588,7 +588,7 @@ impl Form for TrackEditor {
         };
         let mut tabs = vec![self.settings_tab(app, track), self.cc_tab(track)];
         for kind in built_in_kinds() {
-            tabs.push(self.built_in_tab(app, track, kind));
+            tabs.extend(self.built_in_tab(app, track, kind));
         }
         tabs.push(self.generators_tab(app, track));
         vec![

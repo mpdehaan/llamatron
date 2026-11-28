@@ -73,7 +73,7 @@ impl Setlist {
     /// The scale of a name, or the hidden chromatic scale on C a tonal preview pattern plays under, by its key.
     pub fn get_named_scale(&self, name: &str) -> Option<&NamedScale> {
         if name == crate::objects::instrument_previews::PREVIEW_SCALE_KEY {
-            return Some(crate::objects::instrument_previews::preview_scale());
+            return crate::objects::instrument_previews::preview_scale();
         }
         match self.get_item(Section::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
@@ -183,9 +183,7 @@ impl Song {
             .get_written(SongSetting::TIME_SIGNATURE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
-        time_signature(&written).unwrap_or_else(|_| {
-            TimeSignature::new(COMMON_TIME, COMMON_TIME).expect("4/4 is a time signature")
-        })
+        time_signature(&written).unwrap_or(TimeSignature::COMMON)
     }
 
     pub fn get_scale_name(&self) -> Option<String> {
@@ -399,10 +397,8 @@ const KEYSWITCH_NOTE: &str = file_format::KeyswitchSetting::NOTE;
 
 /// The highest value a MIDI CC carries, and half of one percent's share of it, rounding a pan to its nearest CC value.
 const HIGHEST_CONTROL_VALUE: i64 = 127;
-/// The step size a set falls back on where its own cannot be read, a sixteenth, and common time, the signature a song
-/// falls back on.
+/// The step size a set falls back on where its own cannot be read, a sixteenth.
 const FALLBACK_STEP_DENOMINATOR: i128 = 16;
-const COMMON_TIME: i64 = 4;
 const PAN_HALF_STEP: i64 = MAX_PAN / 2;
 
 impl Song {

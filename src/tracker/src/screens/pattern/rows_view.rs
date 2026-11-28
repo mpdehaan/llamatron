@@ -579,6 +579,13 @@ impl<'a> Rows<'a> {
             }
             .to_string();
         }
+        // A statement's rows are none of the rows below, so its part is read first.
+        if let Some((kind, place)) = Self::statement_place(name) {
+            return match self.statement(kind, step) {
+                None => marks::MSG_UNSET_MARK.to_string(),
+                Some(parts) => parts[place].map(data_text).unwrap_or_default(),
+            };
+        }
         let held = value(self.pattern, name, step);
         let note = self.is_note(step);
         match name {
@@ -651,13 +658,6 @@ impl<'a> Rows<'a> {
                         marks::MSG_REGISTER_SUBTRACTS.to_string()
                     }
                     _ => marks::MSG_TOGGLE_OFF.to_string(),
-                }
-            }
-            _ if Self::statement_place(name).is_some() => {
-                let (kind, place) = Self::statement_place(name).expect("a statement's row");
-                match self.statement(kind, step) {
-                    None => marks::MSG_UNSET_MARK.to_string(),
-                    Some(parts) => parts[place].map(data_text).unwrap_or_default(),
                 }
             }
             _ if name == Row::TENSION => {

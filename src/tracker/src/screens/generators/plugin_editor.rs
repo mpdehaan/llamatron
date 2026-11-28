@@ -284,14 +284,13 @@ impl<'a> Made<'a> {
     }
 
     /// The fields made from a generator's data, its kind naming its view and its table of settings.
-    pub fn of(app: &'a App, kind: &str, data: &'a Data, built_in: bool) -> Made<'a> {
+    pub fn of(app: &'a App, kind: &str, data: &'a Data, built_in: bool) -> Option<Made<'a>> {
         let view = VIEWS
             .iter()
             .find(|(name, _)| *name == kind)
-            .map(|(_, view)| *view)
-            .expect("every plugin has a view");
+            .map(|(_, view)| *view)?;
         let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
-        Made {
+        Some(Made {
             data,
             table,
             built_in,
@@ -299,7 +298,7 @@ impl<'a> Made<'a> {
             app,
             next_id: NAME,
             views: Vec::new(),
-        }
+        })
     }
 
     /// The fields made from a scene's or a clip's data, which no generator's view describes, for the shapes they hold.
@@ -585,11 +584,8 @@ impl<'a> Made<'a> {
 
     /// A Guitarify's bar as its field shows it: the ready-made bar it is, or custom, with its cells and their length.
     fn bar_shown(&self) -> String {
-        use crate::generated::tables::{DEFAULT_BAR, READY_BARS};
-        let (_, default_cell, default_strokes, default_accents) = READY_BARS
-            .iter()
-            .find(|(name, ..)| *name == DEFAULT_BAR)
-            .expect("the default bar is ready-made");
+        use crate::generated::tables::{DEFAULT_READY_BAR, READY_BARS};
+        let (_, default_cell, default_strokes, default_accents) = DEFAULT_READY_BAR;
         let texts = |value: Option<&Data>| {
             value
                 .and_then(Data::as_list)
@@ -1169,8 +1165,7 @@ impl PluginEditor {
         else {
             return None;
         };
-        let made = Made::of(app, self.kind, settings.written_data(), false);
-        made.mode()
+        Made::of(app, self.kind, settings.written_data(), false)?.mode()
     }
 
     /// Write one of the generator's settings, or take it out of the file with None.
@@ -1568,7 +1563,9 @@ impl PluginEditor {
             return (Vec::new(), Vec::new());
         };
         let data = settings.written_data();
-        let mut made = Made::of(app, self.kind, data, false);
+        let Some(mut made) = Made::of(app, self.kind, data, false) else {
+            return (Vec::new(), Vec::new());
+        };
         let view = made.view;
         let mut fields = vec![Field::name(NAME, &self.name), made.enabled_field()];
         let mode = view.mode.map(|mode| made.chosen(mode));
