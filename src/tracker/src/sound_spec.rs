@@ -23,8 +23,13 @@ const PERCENT: f64 = 100.0;
 const DB_A_POLE: i64 = 6;
 const FOUR_POLES: i64 = 4;
 /// The pulse shares of the chip's duty cycles, and the rise and fall in seconds of each vactrol cell.
-const DUTY_SHARES: [(&str, f64); 4] = [("eighth", 0.125), ("quarter", 0.25), ("half", 0.5), ("three_quarters", 0.75)];
-const ENVELOPE_PARTS: [&str; 3] = ["env1", "env2", "env3"];
+const DUTY_SHARES: [(&str, f64); 4] = [
+    (file_format::Duty::EIGHTH, 0.125),
+    (file_format::Duty::QUARTER, 0.25),
+    (file_format::Duty::HALF, 0.5),
+    (file_format::Duty::THREE_QUARTERS, 0.75),
+];
+const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
 const OSCILLATORS: &str = spec::OSCILLATORS;
 const AMP: &str = spec::AMP;
 /// The low-pass gate's type in the backend's spec, and its type on the Amp tab.
@@ -91,7 +96,10 @@ fn oscillators(sound: &Sound) -> Data {
         ]),
         spec::POCKET => {
             let duty = setting(spec::DUTY);
-            let duty = DUTY_SHARES.iter().find(|(name, _)| duty.as_str() == Some(name)).map_or(0.5, |(_, part)| *part);
+            let duty = DUTY_SHARES
+                .iter()
+                .find(|(name, _)| duty.as_str() == Some(name))
+                .map_or(DEFAULT_DUTY, |(_, part)| *part);
             spec.extend([
                 (spec::CHIP_VOICE, setting(spec::CHIP_VOICE)),
                 (spec::DUTY, Data::Float(duty)),
@@ -111,18 +119,23 @@ fn oscillators(sound: &Sound) -> Data {
 
 /// Each footage's distance from the note in half steps: 8' plays the note, each halving of the pipe an octave up, and
 /// LO, Osc 3's range for an LFO, four octaves under.
-const FOOTAGES: &[(&str, i128)] = &[("lo", -48), ("32", -24), ("16", -12), ("8", 0), ("4", 12), ("2", 24)];
+const FOOTAGES: &[(&str, i128)] = &[(spec::LO, -48), ("32", -24), ("16", -12), ("8", 0), ("4", 12), ("2", 24)];
 /// An Asheville oscillator's Speed that plays the note at its Range, rather than an LFO's rate.
 const AUDIO_SPEED: &str = words::AUDIO;
 /// A knob of the panel's 0 to 10, as the fraction the backend reads.
 const PANEL_TOP: f64 = 10.0;
+/// Asheville's oscillators on its panel; MultiTap's last tap, the one it feeds back from where its settings name none;
+/// and a pulse's duty where its spec names none, a square's.
+const PANEL_OSCILLATORS: i128 = 3;
+const LAST_TAP: i128 = 4;
+const DEFAULT_DUTY: f64 = 0.5;
 
 /// Asheville's panel as the backend reads it: each oscillator's footage in half steps, wave, shape, cents, mix and sub,
 /// and the panel's Model, Character, Noise, Ring, Snap, Drift and Feedback, the knobs as fractions.
 fn asheville(sound: &Sound) -> Vec<(&'static str, Data)> {
     let setting = |name: &str| sound.part_value(OSCILLATORS, name);
     let panel = |name: &str| Data::Float(setting(name).as_whole().unwrap_or(0) as f64 / PANEL_TOP);
-    let oscillators = (1..=3)
+    let oscillators = (1..=PANEL_OSCILLATORS)
         .map(|number| {
             let own = |name: &str| setting(&format!("osc{number}_{name}"));
             let range = own(spec::RANGE);
@@ -166,7 +179,7 @@ fn asheville(sound: &Sound) -> Vec<(&'static str, Data)> {
 
 /// Basic's oscillators that sound, each its waveform, its detune in cents and its level as a fraction, those off left out.
 /// The oscillator types of one oscillator, whose Detune and Fine are the part's own settings.
-const ONE_OSCILLATOR_TYPES: [&str; 3] = ["sid", "pocket", "acid"];
+const ONE_OSCILLATOR_TYPES: [&str; 3] = [spec::SID, spec::POCKET, spec::ACID];
 
 /// A tuning in cents and its Fine in tenths of a cent, together as cents.
 fn cents_with_fine(cents: &Data, fine: &Data) -> f64 {
@@ -223,7 +236,7 @@ const NO_ENVELOPE: &str = spec::NONE;
 fn envelope(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
     let setting = |name: &str| sound.part_value(part, name);
-    let typed = ("type", Data::text(&kind));
+    let typed = (spec::TYPE, Data::text(&kind));
     match kind.as_str() {
         // Off, which only Env2 and Env3 may be, has no settings: the backend holds it at nothing.
         NO_ENVELOPE => mapping(vec![typed]),
@@ -331,7 +344,7 @@ fn gate(sound: &Sound, part: &str) -> Data {
 fn filter(sound: &Sound) -> Data {
     let kind = sound.part_type(FILTER);
     let setting = |name: &str| sound.part_value(FILTER, name);
-    let typed = ("type", Data::text(&kind));
+    let typed = (spec::TYPE, Data::text(&kind));
     match kind.as_str() {
         spec::NONE => mapping(vec![typed]),
         spec::LOW_PASS_GATE => gate(sound, FILTER),
@@ -495,7 +508,7 @@ fn effects(sound: &Sound) -> Data {
             let feedback = share(&sound.effect_setting(number, spec::FEEDBACK), PERCENT);
             set(&mut effect, spec::FEEDBACK, feedback);
             let from = sound.effect_setting(number, spec::FEEDBACK_FROM);
-            let tap = from.as_str().and_then(|tap| tap.parse::<i128>().ok()).unwrap_or(4);
+            let tap = from.as_str().and_then(|tap| tap.parse::<i128>().ok()).unwrap_or(LAST_TAP);
             set(&mut effect, spec::FEEDBACK_FROM, Data::Whole(tap));
         }
         for name in [spec::AMOUNT, spec::MIX, spec::DARKNESS, spec::NOISE, spec::DRIVE, spec::WOW, spec::FLUTTER] {
@@ -530,7 +543,7 @@ pub const DELAY_DIVISIONS: [(&str, f64); 13] = [
 /// its level as a fraction, and whether it sounds.
 fn taps(sound: &Sound, number: usize) -> Data {
     let synced = !matches!(sound.effect_setting(number, spec::SYNC), Data::Bool(false));
-    let taps = (1..=4)
+    let taps = (1..=LAST_TAP)
         .map(|tap| {
             let setting = |name: &str| sound.effect_setting(number, &format!("tap{tap}_{name}"));
             let time = if synced {

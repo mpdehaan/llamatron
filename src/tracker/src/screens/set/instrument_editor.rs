@@ -28,9 +28,11 @@ use llamatron_model::schema::generated::file_format::{
 };
 use llamatron_model::schema::generated::limits::{
     EFFECT_BLOCKS, KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_BITS, MAX_DETUNE_CENTS, MAX_GLIDE_MS, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD,
-    MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MAX_VOICES, MAX_VOLUME_PERCENT, MIN_BITS,
-    MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE, MOST_BAX_DECIBELS,
+    MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MAX_VELOCITY_PERCENT, MAX_VOICES,
+    MAX_VOLUME_PERCENT, MIN_BITS, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE, MIN_VELOCITY_PERCENT,
+    MOST_BAX_DECIBELS,
 };
+use llamatron_model::schema::generated::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::spec;
@@ -157,12 +159,21 @@ const ASHEVILLE_OSCILLATORS: [[&str; 10]; 3] = [
 const AUDIO_SPEED: &str = words::AUDIO;
 const RATE_SUFFIX: &str = "_rate";
 const RANGE_SUFFIX: &str = "_range";
-const ASHEVILLE_PANEL: [&str; 8] = ["model", "character", "noise_level", "ring", "tune_snap", "drift", "feedback_on", "feedback"];
+const ASHEVILLE_PANEL: [&str; 8] = [
+    spec::MODEL,
+    spec::CHARACTER,
+    spec::NOISE_LEVEL,
+    spec::RING,
+    spec::TUNE_SNAP,
+    spec::DRIFT,
+    spec::FEEDBACK_ON,
+    spec::FEEDBACK,
+];
 const CONTINUOUS: &str = spec::CONTINUOUS;
-const ASHEVILLE_SOURCES: [&str; 3] = ["osc1", "osc2", "osc3"];
+const ASHEVILLE_SOURCES: [&str; 3] = [spec::OSC1, spec::OSC2, spec::OSC3];
 /// The destinations that move an engine's one oscillator, which Asheville offers for each of its oscillators instead,
 /// and how each of Asheville's is named: `osc`, its number and `_`.
-const ONE_OSCILLATOR_DESTINATIONS: [&str; 4] = ["pitch", "pulse_width", "detune", "fine"];
+const ONE_OSCILLATOR_DESTINATIONS: [&str; 4] = [spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE];
 const OWN_OSCILLATOR_PREFIX: &str = spec::OSC;
 
 /// Whether the Mod Matrix offers a destination for the engine's oscillators: each of Asheville's alone, an engine of
@@ -180,7 +191,7 @@ fn offered_by_oscillators(name: &str, asheville: bool) -> bool {
 /// An engine of one oscillator's output as a source, which Asheville names by each oscillator instead.
 const ONE_OSCILLATOR_SOURCE: &str = spec::OSC;
 /// The sources a route may read but never scale another by.
-const SOURCES_ONLY: [&str; 1] = ["random"];
+const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 const WAVE_SUFFIX: &str = "_wave";
 const SHAPE_SUFFIX: &str = "_shape";
 const CIRCUIT: &str = words::CIRCUIT;
@@ -200,10 +211,15 @@ const TAP_SETTINGS: [(&str, &str, &str, &str); 4] = [
 ];
 /// The taps MultiTap may feed back from, and how it reaches a changed time.
 const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", "4"];
-const TIME_CHANGES: [&str; 2] = ["fade", "glide"];
+const TIME_CHANGES: [&str; 2] = [spec::FADE, spec::GLIDE];
 /// MultiTap's modes: a clean digital delay, or a bucket-brigade device's darker echoes on one clock.
-const DELAY_MODES: [&str; 2] = ["digital", "analog"];
+const DELAY_MODES: [&str; 2] = [spec::DIGITAL, spec::ANALOG];
 const ANALOG: &str = spec::ANALOG;
+/// The most an instrument's accent adds to a note's velocity; and a Snail's lanes, Slow, Slower and Slowest, by place.
+const MOST_INSTRUMENT_ACCENT: i64 = 127;
+const SLOW_LANE: usize = 0;
+const SLOWER_LANE: usize = 1;
+const SLOWEST_LANE: usize = 2;
 /// The analog device's own settings, each a gauge of percent, with its label.
 const ANALOG_SETTINGS: [(&str, &str); 5] = [
     (spec::DARKNESS, labels::MSG_EFFECT_DARKNESS_LABEL),
@@ -655,8 +671,8 @@ impl InstrumentEditor {
                 ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
                 labels::MSG_DEFAULT_VELOCITY_LABEL,
                 Some(in_effect),
-                Some(1),
-                Some(127),
+                Some(MIN_VELOCITY),
+                Some(MAX_VELOCITY),
                 DEFAULT_VELOCITY,
                 None,
             )
@@ -666,7 +682,7 @@ impl InstrumentEditor {
                 labels::MSG_ACCENT_LABEL,
                 Some(accent),
                 Some(0),
-                Some(127),
+                Some(MOST_INSTRUMENT_ACCENT),
                 DEFAULT_ACCENT,
                 Some(accent_shown(accent)),
             )
@@ -675,8 +691,8 @@ impl InstrumentEditor {
                 ids.at(Write::Setting(InstrumentSetting::VELOCITY)),
                 labels::MSG_VELOCITY_PERCENT_LABEL,
                 percent,
-                Some(0),
-                Some(200),
+                Some(MIN_VELOCITY_PERCENT),
+                Some(MAX_VELOCITY_PERCENT),
                 UNCHANGED,
                 Some(percent_shown(percent.unwrap_or(UNCHANGED))),
             )
@@ -871,12 +887,15 @@ impl InstrumentEditor {
                 ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
                 labels::MSG_CHANNEL_LABEL,
                 Some(channel),
-                Some(1),
-                Some(16),
+                Some(MIN_CHANNEL),
+                Some(MAX_CHANNEL),
                 1,
                 None,
             )
-            .titled(&named(messages::MSG_CHANNEL_PROMPT, &[(fill::LOWEST, 1.into()), (fill::HIGHEST, 16.into())]))
+            .titled(&named(
+                messages::MSG_CHANNEL_PROMPT,
+                &[(fill::LOWEST, MIN_CHANNEL.into()), (fill::HIGHEST, MAX_CHANNEL.into())],
+            ))
         };
         let sound = instrument
             .get_written(InstrumentSetting::GM_SOUND)
@@ -1377,9 +1396,9 @@ impl InstrumentEditor {
             Self::slot_type_field(sound, ids, number),
             Self::weighting_field(sound, ids, number, spec::SLOW, labels::MSG_SNAIL_SLOW_LABEL),
             Self::weighting_field(sound, ids, number, spec::SLOWER, labels::MSG_SNAIL_SLOWER_LABEL),
-            Self::lane_speed_field(sound, ids, number, 0, labels::MSG_SNAIL_SLOW_SPEED_LABEL),
-            Self::lane_speed_field(sound, ids, number, 1, labels::MSG_SNAIL_SLOWER_SPEED_LABEL),
-            Self::lane_speed_field(sound, ids, number, 2, labels::MSG_SNAIL_SLOWEST_SPEED_LABEL),
+            Self::lane_speed_field(sound, ids, number, SLOW_LANE, labels::MSG_SNAIL_SLOW_SPEED_LABEL),
+            Self::lane_speed_field(sound, ids, number, SLOWER_LANE, labels::MSG_SNAIL_SLOWER_SPEED_LABEL),
+            Self::lane_speed_field(sound, ids, number, SLOWEST_LANE, labels::MSG_SNAIL_SLOWEST_SPEED_LABEL),
             Field::toggle(
                 ids.at(Write::Item(spec::LFOS, number, spec::ON)),
                 &named(labels::MSG_LFO_ON_LABEL, &[(fill::NUMBER, number.into())]),
@@ -1525,7 +1544,7 @@ impl InstrumentEditor {
             let template = if decibels > 0 { marks::MSG_LIFT_DB_SHOWN } else { marks::MSG_DB_SHOWN };
             named(template, &[(fill::NUMBER, decibels.into())])
         };
-        let share = (decibels + MOST_BAX_DECIBELS) as f64 / (2 * MOST_BAX_DECIBELS) as f64;
+        let share = (decibels + MOST_BAX_DECIBELS) as f64 / (MOST_BAX_DECIBELS + MOST_BAX_DECIBELS) as f64;
         let bar = gauge_bar(share, BLOCK_CELLS);
         let value = named(
             marks::MSG_SOUND_GAUGE,
@@ -2240,7 +2259,8 @@ mod tests {
         let source = format!("{CONTROL_PREFIX}{control}");
         let field = InstrumentEditor::source_field(1, labels::MSG_SLOT_SOURCE_LABEL, &source, false, false, &NO_SNAILS);
         assert_eq!(field.value(), labels::MSG_MIDI_CC_CHOICE);
-        let beside = InstrumentEditor::control_beside(0, 2, labels::MSG_SLOT_SOURCE_CC_LABEL, &source);
+        let (place, id) = (0, 2);
+        let beside = InstrumentEditor::control_beside(place, id, labels::MSG_SLOT_SOURCE_CC_LABEL, &source);
         assert_eq!(beside.field.map(|field| field.value().to_string()), Some(control.to_string()));
         let (source_place, cc_field) = (0, 2);
         let other = InstrumentEditor::control_beside(source_place, cc_field, labels::MSG_SLOT_SOURCE_CC_LABEL, spec::LFO1);
@@ -2277,29 +2297,33 @@ mod tests {
                 .clone()
         };
         let synced = fields_of(&[]);
+        let (first_tap_level, mix_percent) = (70, 35);
         let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
         let tapped = |label: &str, tap: usize| named(label, &[(fill::NUMBER, 1.into()), (fill::TAP, tap.into())]);
         let taps: Vec<&Field> = synced.iter().filter(|field| field.is_cells()).collect();
-        assert_eq!(taps.len(), 4);
+        let (tap_count, time_cell) = (4, 2);
+        assert_eq!(taps.len(), tap_count);
         let times: Vec<String> = taps.iter().map(|tap| tap.cells[1].value().trim_end().to_string()).collect();
         assert_eq!(times, ["1/8", "1/4", "1/4d", "1/2"]);
         assert!(taps.iter().all(|tap| tap.cells[0].is_toggle() && tap.cells[0].value() == marks::MSG_TOGGLE_ON));
-        assert!(taps[0].cells[2]
+        assert!(taps[0].cells[time_cell]
             .value()
-            .ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, 70.into())])));
+            .ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, first_tap_level.into())])));
         assert_eq!(taps[0].label, tapped(labels::MSG_EFFECT_TAP_LABEL, 1));
         let mix = synced.last().expect("a Mix last");
         assert_eq!(mix.label, numbered(labels::MSG_EFFECT_MIX_LABEL));
         assert!(
-            mix.value().ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, 35.into())])),
+            mix.value()
+                .ends_with(&named(marks::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, mix_percent.into())])),
             "{}",
             mix.value()
         );
         let free = fields_of(&[(spec::SYNC, Data::Bool(false))]);
+        let first_tap_milliseconds = 250;
         let first = free.iter().find(|field| field.is_cells()).expect("a tap row");
         assert_eq!(
             first.cells[1].value().trim_end(),
-            named(marks::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, 250.into())])
+            named(marks::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, first_tap_milliseconds.into())])
         );
         let second_off = fields_of(&[(spec::TAP2_ON, Data::Bool(false))]);
         let switches: Vec<bool> = second_off
@@ -2395,7 +2419,8 @@ mod tests {
         );
         let center = named(marks::MSG_PAN_CENTER_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
         assert!(fields[1].value().ends_with(&center), "{}", fields[1].value());
-        assert_eq!(fields[2].value(), marks::MSG_AUTO_CHANNEL_SHOWN);
+        let channel_place = 2;
+        assert_eq!(fields[channel_place].value(), marks::MSG_AUTO_CHANNEL_SHOWN);
         let drums = engine_app(
             fish(&[
                 (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
