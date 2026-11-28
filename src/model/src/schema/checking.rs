@@ -124,6 +124,62 @@ pub fn plain_data(plain: &Plain) -> Data {
     }
 }
 
+/// A whole number within the bounds a setting has, refused with the nearest whole number that fits.
+fn whole_number(
+    name: &str,
+    value: &Data,
+    (lowest, highest): (Option<i64>, Option<i64>),
+    error: &str,
+) -> Result<(), InvalidValue> {
+    let fits = value.as_whole().is_some_and(|whole| {
+        lowest.is_none_or(|low| whole >= low as i128)
+            && highest.is_none_or(|high| whole <= high as i128)
+    });
+    if fits {
+        return Ok(());
+    }
+    let bound = |bound: Option<i64>| bound.map(Value::from).unwrap_or(Value::Text("None".into()));
+    let result = refused(
+        error,
+        &[
+            (file_format::FileLayout::NAME, name.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+            (spec::LOWEST, bound(lowest)),
+            (spec::HIGHEST, bound(highest)),
+            (spec::MOST, bound(highest)),
+        ],
+    );
+    result.map_err(|refusal| InvalidValue {
+        nearest: nearest_whole(value, lowest, highest),
+        ..refusal
+    })
+}
+
+/// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
+fn choice(
+    name: &str,
+    value: &Data,
+    choices: &[Plain],
+    default: Option<Plain>,
+    error: &str,
+) -> Result<(), InvalidValue> {
+    if choices.iter().any(|choice| is_choice(value, choice)) {
+        return Ok(());
+    }
+    let nearest = default
+        .map(|choice| NearestValue::Value(plain_data(&choice)))
+        .unwrap_or(NearestValue::LeftOut);
+    let result = refused(
+        error,
+        &[
+            (file_format::FileLayout::NAME, name.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+            (words::CHOICES, listed(&plain_texts(choices)).into()),
+        ],
+    );
+    result.map_err(|refusal| InvalidValue { nearest, ..refusal })
+}
+
 /// Check a value against a setting's description, the song or set given for one that names something.
 pub fn check(
     setting: &Setting,
@@ -153,52 +209,12 @@ pub fn check(
             lowest,
             highest,
             error,
-        } => {
-            let fits = value.as_whole().is_some_and(|whole| {
-                lowest.is_none_or(|low| whole >= low as i128)
-                    && highest.is_none_or(|high| whole <= high as i128)
-            });
-            if fits {
-                return Ok(());
-            }
-            let bound =
-                |bound: Option<i64>| bound.map(Value::from).unwrap_or(Value::Text("None".into()));
-            let result = refused(
-                error,
-                &[
-                    (file_format::FileLayout::NAME, name.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                    (spec::LOWEST, bound(lowest)),
-                    (spec::HIGHEST, bound(highest)),
-                    (spec::MOST, bound(highest)),
-                ],
-            );
-            result.map_err(|refusal| InvalidValue {
-                nearest: nearest_whole(value, lowest, highest),
-                ..refusal
-            })
-        }
+        } => whole_number(name, value, (lowest, highest), error),
         Described::Choice {
             choices,
             default,
             error,
-        } => {
-            if choices.iter().any(|choice| is_choice(value, choice)) {
-                return Ok(());
-            }
-            let nearest = default
-                .map(|choice| NearestValue::Value(plain_data(&choice)))
-                .unwrap_or(NearestValue::LeftOut);
-            let result = refused(
-                error,
-                &[
-                    (file_format::FileLayout::NAME, name.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                    (words::CHOICES, listed(&plain_texts(choices)).into()),
-                ],
-            );
-            result.map_err(|refusal| InvalidValue { nearest, ..refusal })
-        }
+        } => choice(name, value, choices, default, error),
         Described::TimeLength {
             most,
             blank_allowed,
@@ -428,7 +444,8 @@ fn named_in(context: Option<&dyn Context>, test: impl Fn(&dyn Context) -> bool) 
     context.is_none_or(test)
 }
 
-/// A setting's own check, ported from the Python function its description names.
+/// A setting's own check, ported from the Python function its description names: each check a line, the longer ones
+/// functions of their own below.
 fn checked(
     function: Check,
     arguments: &[Plain],
@@ -436,444 +453,490 @@ fn checked(
     context: Option<&dyn Context>,
 ) -> Result<(), InvalidValue> {
     let shown = || Value::from(value);
+    let as_value = || vec![(file_format::StatementPart::VALUE, shown())];
+    let named_as = |fill_name: &'static str| move || vec![(fill_name, shown())];
     match function {
-        Check::ChecksCheckName => {
-            if value.is_null() || value.as_str().is_some() {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_INVALID_NAME,
-                &[(file_format::FileLayout::NAME, shown())],
-            )
-        }
-        Check::ChecksNumber => number(value).map(|_| ()),
+        Check::ChecksCheckName => refused_unless(
+            value.is_null() || value.as_str().is_some(),
+            errors::ERR_INVALID_NAME,
+            named_as(file_format::FileLayout::NAME),
+        ),
+        Check::ChecksNumber | Check::TimingModelCheckGlide => number(value).map(|_| ()),
         Check::ChecksTimeLength => time_length(value).map(|_| ()),
         Check::ChecksTimeSignature => time_signature(value).map(|_| ()),
-        Check::SceneCheckSceneName => {
-            if value.as_str().is_some() {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_SCENE_NAME_NOT_TEXT,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::SceneCheckScaleName => match value {
-            Data::Null => Ok(()),
-            Data::Text(name) if named_in(context, |song| song.has_scale(name)) => Ok(()),
-            _ => refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(fill::SCALE, shown())]),
-        },
-        Check::SongCheckScaleName => match value {
-            Data::Null => Ok(()),
-            Data::Text(name) if named_in(context, |song| song.has_scale(name)) => Ok(()),
-            _ => refused(errors::ERR_SONG_NO_SUCH_SCALE, &[(fill::SCALE, shown())]),
-        },
-        Check::ClipSlotCheckScaleName => match value {
-            Data::Text(name) if named_in(context, |song| song.has_scale(name)) => Ok(()),
-            _ => refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(fill::SCALE, shown())]),
-        },
-        Check::SceneCheckTempoPercent => {
-            let percent = number(value)?;
-            let fits = Rational::whole(limits::MIN_TEMPO_PERCENT as i128) <= percent
-                && percent <= Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_TEMPO_PERCENT,
-                &[
-                    (spec::LOWEST, limits::MIN_TEMPO_PERCENT.into()),
-                    (spec::HIGHEST, limits::MAX_TEMPO_PERCENT.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::ClipSlotCheckPatternName => match value {
-            Data::Text(name) if named_in(context, |song| song.has_pattern(name)) => Ok(()),
-            _ => refused(
-                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                &[(fill::NAME, shown())],
-            ),
-        },
-        Check::ClipSlotCheckPatternNames => {
-            let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
-                return refused(
-                    errors::ERR_NOT_PATTERN_NAMES,
-                    &[(file_format::StatementPart::VALUE, shown())],
-                );
-            };
-            let Some(song) = context else { return Ok(()) };
-            for name in &names {
-                if !song.has_pattern(name) {
-                    return refused(
-                        errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                        &[(file_format::FileLayout::NAME, (*name).into())],
-                    );
-                }
-            }
-            let drums = names
-                .iter()
-                .filter(|name| song.is_drum_pattern(name))
-                .count();
-            if drums != 0 && drums != names.len() {
-                return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
-            }
-            Ok(())
-        }
-        Check::ClipSlotCheckGrabTrackName => match value {
-            Data::Text(name) if named_in(context, |song| song.has_track(name)) => Ok(()),
-            _ => refused(errors::ERR_NO_GRAB_TRACK, &[(fill::NAME, shown())]),
-        },
-        Check::ChainCheckChainNames => {
-            let Some(names) = names_in(value) else {
-                return refused(
-                    errors::ERR_NOT_CHAIN_NAMES,
-                    &[(file_format::StatementPart::VALUE, shown())],
-                );
-            };
-            for name in names {
-                if !named_in(context, |set| set.has_generator_named(name)) {
-                    return refused(
-                        errors::ERR_NO_GENERATOR_CALLED,
-                        &[(fill::NAME, name.into())],
-                    );
-                }
-            }
-            Ok(())
-        }
-        Check::GrooveCheckGrooveChoice => match value {
-            Data::Null | Data::Bool(false) => Ok(()),
-            Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
-            Data::Text(_) => refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, shown())]),
-            _ => refused(
-                errors::ERR_GROOVE_NOT_NAME_OR_FALSE,
-                &[(file_format::StatementPart::VALUE, shown())],
-            ),
-        },
-        Check::SongCheckGrooveName => match value {
-            Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
-            _ => refused(errors::ERR_SONG_NO_SUCH_GROOVE, &[(fill::NAME, shown())]),
-        },
-        Check::SongCheckPreviewInstrument => match value {
-            Data::Null => Ok(()),
-            Data::Text(name) if named_in(context, |song| song.has_instrument(name)) => Ok(()),
-            _ => refused(
-                errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
-                &[(fill::NAME, shown())],
-            ),
-        },
-        Check::TrackCheckInstrumentName => match value {
-            Data::Text(name) if named_in(context, |song| song.has_instrument(name)) => Ok(()),
-            _ => refused(errors::ERR_NO_SUCH_INSTRUMENT, &[(fill::NAME, shown())]),
-        },
-        Check::SongCheckWizardChoices => match value {
-            Data::Null | Data::Map(_) => Ok(()),
-            _ => refused(
-                errors::ERR_SONG_BAD_WIZARD,
-                &[(file_format::StatementPart::VALUE, shown())],
-            ),
-        },
+        Check::SceneCheckSceneName => refused_unless(
+            value.as_str().is_some(),
+            errors::ERR_SCENE_NAME_NOT_TEXT,
+            as_value,
+        ),
+        Check::SceneCheckScaleName => SCENE_SCALE.check(value, context),
+        Check::SongCheckScaleName => SONG_SCALE.check(value, context),
+        Check::ClipSlotCheckScaleName => CLIP_SCALE.check(value, context),
+        Check::SceneCheckTempoPercent => tempo_percent(value),
+        Check::ClipSlotCheckPatternName => CLIP_PATTERN.check(value, context),
+        Check::ClipSlotCheckPatternNames => pattern_names(value, context),
+        Check::ClipSlotCheckGrabTrackName => GRAB_TRACK.check(value, context),
+        Check::ChainCheckChainNames => chain_names(value, context),
+        Check::GrooveCheckGrooveChoice => groove_choice(value, context),
+        Check::SongCheckGrooveName => SONG_GROOVE.check(value, context),
+        Check::SongCheckPreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
+        Check::TrackCheckInstrumentName => TRACK_INSTRUMENT.check(value, context),
+        Check::SongCheckWizardChoices => refused_unless(
+            matches!(value, Data::Null | Data::Map(_)),
+            errors::ERR_SONG_BAD_WIZARD,
+            as_value,
+        ),
         Check::SetlistNeverRefused | Check::SongNeverRefused => Ok(()),
         Check::SetlistCheckVersion => {
-            if is_version(value) {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_SONG_BAD_VERSION,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
+            refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value)
         }
-        Check::TrackCheckCcNumbers => {
-            let lanes = file_format::CC_ROWS.len();
-            let fits = value.as_list().is_some_and(|numbers| {
-                numbers.len() == lanes
-                    && numbers.iter().all(|number| {
-                        number.is_null()
-                            || number.as_whole().is_some_and(|whole| {
-                                (MIN_CC_NUMBER as i128..=MAX_CC_NUMBER as i128).contains(&whole)
-                            })
-                    })
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_CC_NUMBERS,
-                &[
-                    (words::LANES, lanes.into()),
-                    (spec::LOWEST, MIN_CC_NUMBER.into()),
-                    (spec::HIGHEST, MAX_CC_NUMBER.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::TraitsCheckResetDraws => {
-            let fits = names_in(value).is_some_and(|names| {
-                names
-                    .iter()
-                    .all(|name| file_format::DRAW_NAMES.contains(name))
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_RESET_DRAWS,
-                &[
-                    (words::NAMES, listed(file_format::DRAW_NAMES).into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::DrawCheckSlots => {
-            let fits = value.as_list().is_some_and(|slots| {
-                (limits::MIN_DRAW_SLOTS as usize..=limits::MAX_DRAW_SLOTS as usize)
-                    .contains(&slots.len())
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_DRAW_SLOTS,
-                &[
-                    (spec::LOWEST, limits::MIN_DRAW_SLOTS.into()),
-                    (spec::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::DriftModelCheckRoot => match value {
-            Data::Text(name) if ROOT_NAMES.contains(&name.as_str()) => Ok(()),
-            _ => refused(
-                errors::ERR_DRIFT_BAD_ROOT,
-                &[
-                    (words::ROOTS, listed(ROOT_NAMES).into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            ),
-        },
-        Check::DriftModelCheckScaleName => match value {
-            Data::Text(name) if !name.is_empty() => Ok(()),
-            _ => refused(
-                errors::ERR_DRIFT_BAD_SCALE,
-                &[(file_format::StatementPart::VALUE, shown())],
-            ),
-        },
-        Check::ChordsModelCheckProgressionChords => {
-            let fits = value.as_list().is_some_and(|chords| {
-                (limits::MIN_PROGRESSION_CHORDS as usize..=limits::MAX_PROGRESSION_CHORDS as usize)
-                    .contains(&chords.len())
-                    && chords.iter().all(|degree| {
-                        degree.as_whole().is_some_and(|whole| {
-                            (limits::MIN_PROGRESSION_DEGREE as i128
-                                ..=limits::MAX_PROGRESSION_DEGREE as i128)
-                                .contains(&whole)
-                        })
-                    })
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_PROGRESSION_CHORDS,
-                &[
-                    (spec::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
-                    (spec::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
-                    (spec::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::ChordsModelRowOfCheck => {
-            let allowed: Vec<Data> = match arguments.first() {
-                Some(Plain::List(items)) => items.iter().map(plain_data).collect(),
-                _ => Vec::new(),
-            };
-            let fits = value.as_list().is_some_and(|values| {
-                values
-                    .iter()
-                    .all(|item| item.is_null() || allowed.contains(item))
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_PROGRESSION_ROW,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::ChordsModelTensionsRow => {
-            let is_tensions = |item: &Data| {
-                item.as_list().is_some_and(|tensions| {
-                    let mut seen: Vec<&Data> = Vec::new();
-                    !tensions.is_empty()
-                        && tensions.iter().all(|tension| {
-                            let fresh = !seen.contains(&tension);
-                            seen.push(tension);
-                            fresh
-                                && tension.as_str().is_some_and(|name| {
-                                    file_format::TENSIONS
-                                        .iter()
-                                        .any(|(known, _)| *known == name)
-                                })
-                        })
-                })
-            };
-            let fits = value.as_list().is_some_and(|values| {
-                values
-                    .iter()
-                    .all(|item| item.is_null() || is_tensions(item))
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_PROGRESSION_TENSIONS,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::GuitarifyModelCheckGuitarBar => {
-            let fits = value.as_list().is_some_and(|strokes| {
-                !strokes.is_empty()
-                    && strokes.iter().all(|stroke| {
-                        stroke
-                            .as_str()
-                            .is_some_and(|name| file_format::STROKES.contains(&name))
-                    })
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_GUITAR_BAR,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::GuitarifyModelCheckGuitarAccents => {
-            let fits = value.as_list().is_some_and(|accents| {
-                accents.iter().all(|accent| matches!(accent, Data::Bool(_)))
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_GUITAR_ACCENTS,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::TimingStepRowCheckStepRow => {
-            let fits = value.as_list().is_some_and(|steps| {
-                (limits::MIN_STEP_ROW as usize..=limits::MAX_STEP_ROW as usize)
-                    .contains(&steps.len())
-                    && steps.iter().all(|step| matches!(step, Data::Bool(_)))
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_STEP_ROW,
-                &[(file_format::StatementPart::VALUE, shown())],
-            )
-        }
-        Check::TimingModelCheckGlide => number(value).map(|_| ()),
-        Check::ArpModelCheckArpOffsets => match value {
-            Data::List(_) => Ok(()),
-            _ => refused(
-                errors::ERR_GENERATOR_BAD_OFFSETS,
-                &[(words::PROBLEM, shown())],
-            ),
-        },
+        Check::TrackCheckCcNumbers => cc_numbers(value),
+        Check::TraitsCheckResetDraws => reset_draws(value),
+        Check::DrawCheckSlots => draw_slots(value),
+        Check::DriftModelCheckRoot => drift_root(value),
+        Check::DriftModelCheckScaleName => refused_unless(
+            value.as_str().is_some_and(|name| !name.is_empty()),
+            errors::ERR_DRIFT_BAD_SCALE,
+            as_value,
+        ),
+        Check::ChordsModelCheckProgressionChords => progression_chords(value),
+        Check::ChordsModelRowOfCheck => progression_row(arguments, value),
+        Check::ChordsModelTensionsRow => progression_tensions(value),
+        Check::GuitarifyModelCheckGuitarBar => guitar_bar(value),
+        Check::GuitarifyModelCheckGuitarAccents => guitar_accents(value),
+        Check::TimingStepRowCheckStepRow => step_row(value),
+        Check::ArpModelCheckArpOffsets => refused_unless(
+            matches!(value, Data::List(_)),
+            errors::ERR_GENERATOR_BAD_OFFSETS,
+            named_as(words::PROBLEM),
+        ),
         Check::BuiltInSoundCheckSound
         | Check::BuiltInsCheckBuiltIns
-        | Check::MusicianModelCheckMusicianBySection => match value {
-            Data::Map(_) => Ok(()),
-            _ => refused(
-                errors::ERR_NOT_SETTINGS,
-                &[(file_format::StatementPart::VALUE, shown())],
-            ),
-        },
-        Check::InstrumentCheckKeyswitches => {
-            let fits = value
-                .as_list()
-                .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_KEYSWITCHES,
-                &[
-                    (words::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::InstrumentCheckPreview => match value {
-            Data::Map(_) => Ok(()),
-            _ => refused(
-                errors::ERR_NOT_SETTINGS,
-                &[(file_format::StatementPart::VALUE, shown())],
-            ),
-        },
-        Check::GrooveCheckCells => {
-            let fits = groove_amounts(value).is_some_and(|amounts| {
-                amounts.iter().all(|amount| {
-                    (limits::MIN_GROOVE_AMOUNT as i128..=limits::MAX_GROOVE_AMOUNT as i128)
-                        .contains(amount)
-                })
-            });
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_BAD_GROOVE_CELLS,
-                &[
-                    (words::FEWEST, limits::MIN_GROOVE_CELLS.into()),
-                    (spec::MOST, limits::MAX_GROOVE_CELLS.into()),
-                    (spec::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
-                    (spec::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Check::NamedScaleCheckRoot => match value {
-            Data::Text(root) if crate::values::note::semitones_above_c(root).is_some() => Ok(()),
-            _ => refused(
-                errors::ERR_EXPECTED_ROOT_NOTE,
-                &[(file_format::ScaleSetting::ROOT, shown())],
-            ),
-        },
-        Check::NamedScaleCheckKind => {
-            // A file's scale type is read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
-            let member = value.python_str().trim().to_uppercase().replace(' ', "_");
-            if crate::values::scale::ScaleType::named(&member).is_some() {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_UNKNOWN_SCALE_TYPE,
-                &[
-                    (file_format::FileLayout::KIND, shown()),
-                    (
-                        words::NAMES,
-                        crate::values::scale::ScaleType::file_names()
-                            .join(", ")
-                            .into(),
-                    ),
-                ],
-            )
-        }
-        Check::ConditionsStatementsSettingCheck => {
-            let fits = value
-                .as_list()
-                .is_some_and(|statements| statements.len() <= limits::MAX_STATEMENTS as usize);
-            if fits {
-                return Ok(());
-            }
-            refused(
-                errors::ERR_TOO_MANY_STATEMENTS,
-                &[
-                    (spec::MOST, limits::MAX_STATEMENTS.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
+        | Check::MusicianModelCheckMusicianBySection
+        | Check::InstrumentCheckPreview => refused_unless(
+            matches!(value, Data::Map(_)),
+            errors::ERR_NOT_SETTINGS,
+            as_value,
+        ),
+        Check::InstrumentCheckKeyswitches => keyswitches(value),
+        Check::GrooveCheckCells => groove_cells(value),
+        Check::NamedScaleCheckRoot => scale_root(value),
+        Check::NamedScaleCheckKind => scale_kind(value),
+        Check::ConditionsStatementsSettingCheck => statement_count(value),
     }
+}
+
+/// Whether a check that looks a name up takes a value left blank.
+#[derive(Clone, Copy, PartialEq)]
+enum Blank {
+    Allowed,
+    Refused,
+}
+
+/// Passed where it fits, otherwise refused with a message and the fields it is filled with, made only when refused.
+fn refused_unless(
+    fits: bool,
+    template: &str,
+    fields: impl FnOnce() -> Vec<(&'static str, Value)>,
+) -> Result<(), InvalidValue> {
+    if fits {
+        return Ok(());
+    }
+    refused(template, &fields())
+}
+
+/// A check that a value names something the set or song has: whether it may be blank, the question asked of the set
+/// or song, and the refusal and the field it names the value in.
+struct Lookup {
+    blank: Blank,
+    has: fn(&dyn Context, &str) -> bool,
+    refusal: &'static str,
+    fill: &'static str,
+}
+
+impl Lookup {
+    /// Passed where the value names something the set or song has, or where there is nothing to ask; a blank value
+    /// passed only where blank is allowed.
+    fn check(&self, value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+        let fits = match value {
+            Data::Null => self.blank == Blank::Allowed,
+            Data::Text(name) => named_in(context, |song| (self.has)(song, name)),
+            _ => false,
+        };
+        refused_unless(fits, self.refusal, || vec![(self.fill, Value::from(value))])
+    }
+}
+
+/// A scene's scale: blank, or a scale the song has.
+const SCENE_SCALE: Lookup = Lookup {
+    blank: Blank::Allowed,
+    has: |song, name| song.has_scale(name),
+    refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
+    fill: fill::SCALE,
+};
+
+/// A song's scale: blank, or a scale the set has.
+const SONG_SCALE: Lookup = Lookup {
+    blank: Blank::Allowed,
+    has: |song, name| song.has_scale(name),
+    refusal: errors::ERR_SONG_NO_SUCH_SCALE,
+    fill: fill::SCALE,
+};
+
+/// A clip's scale: a scale the song has.
+const CLIP_SCALE: Lookup = Lookup {
+    blank: Blank::Refused,
+    has: |song, name| song.has_scale(name),
+    refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
+    fill: fill::SCALE,
+};
+
+/// A clip's pattern: a pattern the song has.
+const CLIP_PATTERN: Lookup = Lookup {
+    blank: Blank::Refused,
+    has: |song, name| song.has_pattern(name),
+    refusal: errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+    fill: fill::NAME,
+};
+
+/// A clip's grab track: a track the song has.
+const GRAB_TRACK: Lookup = Lookup {
+    blank: Blank::Refused,
+    has: |song, name| song.has_track(name),
+    refusal: errors::ERR_NO_GRAB_TRACK,
+    fill: fill::NAME,
+};
+
+/// A song's groove: a groove the set has.
+const SONG_GROOVE: Lookup = Lookup {
+    blank: Blank::Refused,
+    has: |song, name| song.has_groove(name),
+    refusal: errors::ERR_SONG_NO_SUCH_GROOVE,
+    fill: fill::NAME,
+};
+
+/// A song's preview instrument: blank, or an instrument the set has.
+const PREVIEW_INSTRUMENT: Lookup = Lookup {
+    blank: Blank::Allowed,
+    has: |song, name| song.has_instrument(name),
+    refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
+    fill: fill::NAME,
+};
+
+/// A track's instrument: an instrument the set has.
+const TRACK_INSTRUMENT: Lookup = Lookup {
+    blank: Blank::Refused,
+    has: |song, name| song.has_instrument(name),
+    refusal: errors::ERR_NO_SUCH_INSTRUMENT,
+    fill: fill::NAME,
+};
+
+/// A value as the only field of a refusal.
+fn as_value_of(value: &Data) -> Vec<(&'static str, Value)> {
+    vec![(file_format::StatementPart::VALUE, Value::from(value))]
+}
+
+/// A scene's tempo as a percent of the song's, within its bounds.
+fn tempo_percent(value: &Data) -> Result<(), InvalidValue> {
+    let percent = number(value)?;
+    let fits = Rational::whole(limits::MIN_TEMPO_PERCENT as i128) <= percent
+        && percent <= Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
+    refused_unless(fits, errors::ERR_BAD_TEMPO_PERCENT, || {
+        vec![
+            (spec::LOWEST, limits::MIN_TEMPO_PERCENT.into()),
+            (spec::HIGHEST, limits::MAX_TEMPO_PERCENT.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A clip's patterns: names, at least one, each a pattern the song has, all drum patterns or none.
+fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+    let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
+        return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
+    };
+    let Some(song) = context else { return Ok(()) };
+    if let Some(missing) = names.iter().find(|name| !song.has_pattern(name)) {
+        return refused(
+            errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+            &[(file_format::FileLayout::NAME, (*missing).into())],
+        );
+    }
+    let drums = names
+        .iter()
+        .filter(|name| song.is_drum_pattern(name))
+        .count();
+    if drums != 0 && drums != names.len() {
+        return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
+    }
+    Ok(())
+}
+
+/// A chain's generators: names, each a generator the set has.
+fn chain_names(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+    let Some(names) = names_in(value) else {
+        return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
+    };
+    match names
+        .into_iter()
+        .find(|name| !named_in(context, |set| set.has_generator_named(name)))
+    {
+        Some(missing) => refused(
+            errors::ERR_NO_GENERATOR_CALLED,
+            &[(fill::NAME, missing.into())],
+        ),
+        None => Ok(()),
+    }
+}
+
+/// A groove chosen: blank, off, or a groove the song has.
+fn groove_choice(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+    match value {
+        Data::Null | Data::Bool(false) => Ok(()),
+        Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
+        Data::Text(_) => refused(
+            errors::ERR_NO_SUCH_GROOVE,
+            &[(fill::NAME, Value::from(value))],
+        ),
+        _ => refused(errors::ERR_GROOVE_NOT_NAME_OR_FALSE, &as_value_of(value)),
+    }
+}
+
+/// A track's CC numbers: one a lane, each blank or a CC's number.
+fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
+    let lanes = file_format::CC_ROWS.len();
+    let is_cc_number = |number: &Data| {
+        number.is_null()
+            || number.as_whole().is_some_and(|whole| {
+                (MIN_CC_NUMBER as i128..=MAX_CC_NUMBER as i128).contains(&whole)
+            })
+    };
+    let fits = value
+        .as_list()
+        .is_some_and(|numbers| numbers.len() == lanes && numbers.iter().all(is_cc_number));
+    refused_unless(fits, errors::ERR_BAD_CC_NUMBERS, || {
+        vec![
+            (words::LANES, lanes.into()),
+            (spec::LOWEST, MIN_CC_NUMBER.into()),
+            (spec::HIGHEST, MAX_CC_NUMBER.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// The draws a pattern or clip resets: names of draws.
+fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
+    let fits = names_in(value).is_some_and(|names| {
+        names
+            .iter()
+            .all(|name| file_format::DRAW_NAMES.contains(name))
+    });
+    refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
+        vec![
+            (words::NAMES, listed(file_format::DRAW_NAMES).into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A draw's slots: a list of a count within its bounds.
+fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
+    let slot_counts = limits::MIN_DRAW_SLOTS as usize..=limits::MAX_DRAW_SLOTS as usize;
+    let fits = value
+        .as_list()
+        .is_some_and(|slots| slot_counts.contains(&slots.len()));
+    refused_unless(fits, errors::ERR_BAD_DRAW_SLOTS, || {
+        vec![
+            (spec::LOWEST, limits::MIN_DRAW_SLOTS.into()),
+            (spec::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A chord progression's chords: a count within its bounds, each a degree within its bounds.
+fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
+    let counts = limits::MIN_PROGRESSION_CHORDS as usize..=limits::MAX_PROGRESSION_CHORDS as usize;
+    let degrees = limits::MIN_PROGRESSION_DEGREE as i128..=limits::MAX_PROGRESSION_DEGREE as i128;
+    let is_degree = |degree: &Data| {
+        degree
+            .as_whole()
+            .is_some_and(|whole| degrees.contains(&whole))
+    };
+    let fits = value
+        .as_list()
+        .is_some_and(|chords| counts.contains(&chords.len()) && chords.iter().all(is_degree));
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_CHORDS, || {
+        vec![
+            (spec::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
+            (spec::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
+            (spec::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A chord progression's row: each value blank or one of those the row allows, given as the check's argument.
+fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), InvalidValue> {
+    let allowed: Vec<Data> = match arguments.first() {
+        Some(Plain::List(items)) => items.iter().map(plain_data).collect(),
+        _ => Vec::new(),
+    };
+    let fits = value.as_list().is_some_and(|values| {
+        values
+            .iter()
+            .all(|item| item.is_null() || allowed.contains(item))
+    });
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_ROW, || as_value_of(value))
+}
+
+/// A chord's tensions: at least one, each a tension known by name, none twice.
+fn is_tensions(item: &Data) -> bool {
+    let Some(tensions) = item.as_list() else {
+        return false;
+    };
+    let mut seen: Vec<&Data> = Vec::new();
+    for tension in tensions {
+        let known = tension.as_str().is_some_and(|name| {
+            file_format::TENSIONS
+                .iter()
+                .any(|(known, _)| *known == name)
+        });
+        if seen.contains(&tension) || !known {
+            return false;
+        }
+        seen.push(tension);
+    }
+    !tensions.is_empty()
+}
+
+/// A chord progression's tensions row: each value blank or a chord's tensions.
+fn progression_tensions(value: &Data) -> Result<(), InvalidValue> {
+    let fits = value.as_list().is_some_and(|values| {
+        values
+            .iter()
+            .all(|item| item.is_null() || is_tensions(item))
+    });
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || {
+        as_value_of(value)
+    })
+}
+
+/// A Guitarify's bar: at least one stroke, each a stroke known by name.
+fn guitar_bar(value: &Data) -> Result<(), InvalidValue> {
+    let is_stroke = |stroke: &Data| {
+        stroke
+            .as_str()
+            .is_some_and(|name| file_format::STROKES.contains(&name))
+    };
+    let fits = value
+        .as_list()
+        .is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
+    refused_unless(fits, errors::ERR_BAD_GUITAR_BAR, || as_value_of(value))
+}
+
+/// A row of steps on or off, of a count within its bounds.
+fn step_row(value: &Data) -> Result<(), InvalidValue> {
+    let counts = limits::MIN_STEP_ROW as usize..=limits::MAX_STEP_ROW as usize;
+    let fits = value.as_list().is_some_and(|steps| {
+        counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
+    });
+    refused_unless(fits, errors::ERR_BAD_STEP_ROW, || as_value_of(value))
+}
+
+/// An instrument's keyswitches: one a slot.
+fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
+    let fits = value
+        .as_list()
+        .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
+    refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
+        vec![
+            (words::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A groove's cells: a count within its bounds, each an amount within its bounds.
+fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
+    let amounts = limits::MIN_GROOVE_AMOUNT as i128..=limits::MAX_GROOVE_AMOUNT as i128;
+    let fits = groove_amounts(value)
+        .is_some_and(|cells| cells.iter().all(|amount| amounts.contains(amount)));
+    refused_unless(fits, errors::ERR_BAD_GROOVE_CELLS, || {
+        vec![
+            (words::FEWEST, limits::MIN_GROOVE_CELLS.into()),
+            (spec::MOST, limits::MAX_GROOVE_CELLS.into()),
+            (spec::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
+            (spec::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
+fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
+    let member = value.python_str().trim().to_uppercase().replace(' ', "_");
+    let fits = crate::values::scale::ScaleType::named(&member).is_some();
+    refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
+        vec![
+            (file_format::FileLayout::KIND, Value::from(value)),
+            (
+                words::NAMES,
+                crate::values::scale::ScaleType::file_names()
+                    .join(", ")
+                    .into(),
+            ),
+        ]
+    })
+}
+
+/// A step's statements: no more than its most.
+fn statement_count(value: &Data) -> Result<(), InvalidValue> {
+    let fits = value
+        .as_list()
+        .is_some_and(|statements| statements.len() <= limits::MAX_STATEMENTS as usize);
+    refused_unless(fits, errors::ERR_TOO_MANY_STATEMENTS, || {
+        vec![
+            (spec::MOST, limits::MAX_STATEMENTS.into()),
+            (file_format::StatementPart::VALUE, Value::from(value)),
+        ]
+    })
+}
+
+/// A Drift's root: a note's name.
+fn drift_root(value: &Data) -> Result<(), InvalidValue> {
+    refused_unless(
+        value
+            .as_str()
+            .is_some_and(|name| ROOT_NAMES.contains(&name)),
+        errors::ERR_DRIFT_BAD_ROOT,
+        || {
+            vec![
+                (words::ROOTS, listed(ROOT_NAMES).into()),
+                (file_format::StatementPart::VALUE, Value::from(value)),
+            ]
+        },
+    )
+}
+
+/// A Guitarify's accents: each on or off.
+fn guitar_accents(value: &Data) -> Result<(), InvalidValue> {
+    refused_unless(
+        value
+            .as_list()
+            .is_some_and(|accents| accents.iter().all(|accent| matches!(accent, Data::Bool(_)))),
+        errors::ERR_BAD_GUITAR_ACCENTS,
+        || as_value_of(value),
+    )
+}
+
+/// A scale's root: a note's name.
+fn scale_root(value: &Data) -> Result<(), InvalidValue> {
+    refused_unless(
+        value
+            .as_str()
+            .is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
+        errors::ERR_EXPECTED_ROOT_NOTE,
+        || vec![(file_format::ScaleSetting::ROOT, Value::from(value))],
+    )
 }
