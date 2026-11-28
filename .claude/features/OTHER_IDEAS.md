@@ -26,6 +26,12 @@ built.
   file has changed in git, and reports what the most changed files suggest: a restructuring that would read more
   plainly to a person, or that would need fewer changes as the program grows.
 
+- **The documentation review's suggestions**: after every value is named, the review in
+  `.claude/notes/docs/DOCS_REVIEW.md` is worked through: every shot made to show its own screen, the song wizard's panels
+  added to the screenshot list, the home folder in a shot shown as `~`, the out-of-date facts corrected, and its new
+  screenshots and other suggestions brought to the user. No document mentions a song's seed, which is not offered to a
+  person.
+
 - **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
   never joining constants whose values only happen to agree: the texts above all, the numbers too.
@@ -59,7 +65,9 @@ built.
   progress bar.
 - **The corpus browser** (a tree by source, genre, composer and work, importing a piece into a song) and a Download / Reinstall
   of the collection, as a later source for the Import Wizard.
-- **The remaining visualizer modes**, all but Piano Roll, Spectrum and Cycle, each from the Python's intent.
+- **The remaining visualizer modes**, all but Piano Roll, Spectrum and Cycle, each from the Python's intent. MilkDrop is
+  not ported but removed, from the lists of modes, the set file's words and the documents; Mystify is renamed Polygons,
+  the set file's word `polygons`.
 - **CoreMIDI's -304** (MIDIClientCreate refused): watch whether it returns.
 - **The Hue Bridge Pro lighting**: A subject to discuss.
 
