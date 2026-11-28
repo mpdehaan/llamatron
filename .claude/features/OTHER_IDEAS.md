@@ -44,6 +44,10 @@ built.
   that reads like a book: clear, obvious and illuminating to read in itself, which is not a change to how it is
   commented.
 
+- **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
+  links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
+  place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.
+
 ## The Model
 
 - **CC ramps** on a scene (954, 955 open).
