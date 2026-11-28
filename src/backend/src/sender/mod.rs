@@ -91,13 +91,7 @@ pub fn run(mut engine: SenderEngine, commands: Receiver<SenderCommand>, delay: f
         let mut wait = None;
         if let (Some(due), true) = (due, engine.is_started()) {
             let left = due - engine.elapsed();
-            if !engine.spins() {
-                if left <= 0.0 {
-                    engine.send_due();
-                    continue;
-                }
-                wait = Some(left);
-            } else {
+            if engine.spins() {
                 if left <= SPIN_SECONDS {
                     while engine.elapsed() < due {
                         std::hint::spin_loop();
@@ -106,6 +100,12 @@ pub fn run(mut engine: SenderEngine, commands: Receiver<SenderCommand>, delay: f
                     continue;
                 }
                 wait = Some((left - SPIN_SECONDS).min(SLEEP_SLICE_SECONDS));
+            } else {
+                if left <= 0.0 {
+                    engine.send_due();
+                    continue;
+                }
+                wait = Some(left);
             }
         }
         let command = match wait {

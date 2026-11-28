@@ -170,7 +170,7 @@ impl App {
                 )
             };
             let (main, drum) = (instrument(false), instrument(true));
-            match crate::document::Document::new_set(main, drum) {
+            match Document::new_set(main, drum) {
                 Ok(document) => {
                     app.document = document;
                     app.say(llamatron_strings::messages::MSG_STARTED_NEW);
@@ -259,7 +259,7 @@ impl Tracker {
     }
 
     /// The keys the top page offers where its cursor is, each binding with the keys that press it.
-    pub fn offered_keys(&self) -> Vec<crate::keys::KeyItem> {
+    pub fn offered_keys(&self) -> Vec<KeyItem> {
         self.top().page_key_table(&self.app)
     }
 

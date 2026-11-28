@@ -27,7 +27,7 @@ const NEW_PATTERN_PLACE: usize = 0;
 const OWN_PATTERNS: usize = 1;
 
 /// Where Arrange's cursor goes once a dialog has answered: a scene's place, or the row of track names, and a column.
-pub fn cursor_row(row: i64, column: usize) -> String {
+pub(super) fn cursor_row(row: i64, column: usize) -> String {
     format!("{row}:{column}")
 }
 
@@ -64,7 +64,7 @@ impl ArrangePage {
                 .then(Box::new(|app: &mut App, _: &Answer| {
                     match app.document.fracture() {
                         Ok(copies) if copies.is_empty() => {
-                            app.say(messages::MSG_NOTHING_TO_FRACTURE)
+                            app.say(messages::MSG_NOTHING_TO_FRACTURE);
                         }
                         Ok(copies) => app.say(&named(
                             messages::MSG_FRACTURED,

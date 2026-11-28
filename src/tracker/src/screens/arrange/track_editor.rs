@@ -123,7 +123,7 @@ impl TrackEditor {
         };
         match (id, edit) {
             (MUTE, Edit::Toggle(on)) => {
-                self.write(app, TrackSetting::MUTE, on.then_some(Data::Bool(true)))
+                self.write(app, TrackSetting::MUTE, on.then_some(Data::Bool(true)));
             }
             // A track's instrument is changed, never taken away: its picker offers only the instruments of its kind.
             (INSTRUMENT, Edit::Enter) => {
@@ -142,7 +142,7 @@ impl TrackEditor {
                 );
             }
             (INSTRUMENT, Edit::Choice(chosen)) => {
-                self.write(app, TrackSetting::INSTRUMENT, Some(Data::text(chosen)))
+                self.write(app, TrackSetting::INSTRUMENT, Some(Data::text(chosen)));
             }
             (GROOVE, Edit::Enter) => {
                 let current = track
@@ -481,7 +481,7 @@ impl TrackEditor {
                 continue;
             };
             let on = clip
-                .get_written(file_format::TrackSetting::BUILT_IN)
+                .get_written(TrackSetting::BUILT_IN)
                 .and_then(|built_ins| built_ins.get(kind))
                 .and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
                 .is_some_and(|value| matches!(value, Data::Bool(true)));
@@ -542,16 +542,12 @@ impl Form for TrackEditor {
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = llamatron_model::schema::generated::file_format::Section::TRACKS;
+        let section = Section::TRACKS;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(
-            app,
-            llamatron_model::schema::generated::file_format::Section::TRACKS,
-            &self.name,
-        )
+        crate::page::named_exists(app, Section::TRACKS, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -638,7 +634,7 @@ fn instruments_of_role(app: &App, role: &str) -> Vec<String> {
             continue;
         };
         let held = instrument
-            .get_written(llamatron_model::schema::generated::file_format::InstrumentSetting::ROLE)
+            .get_written(file_format::InstrumentSetting::ROLE)
             .and_then(Data::as_str)
             .unwrap_or(file_format::InstrumentRole::NORMAL);
         if held == role {
@@ -714,21 +710,17 @@ mod tests {
         );
         tracker.press(first_key(&FieldKeys::ENTER));
         assert_eq!(tracker.top().name(), "PromptDialog");
-        type_name(
-            &mut tracker,
-            file_format::Row::BASS,
-            file_format::SongSetting::GROOVE,
-        );
+        type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
         assert_eq!(
             track_names(&tracker),
-            vec![file_format::SongSetting::GROOVE, words::LEAD]
+            vec![SongSetting::GROOVE, words::LEAD]
         );
         assert!(
             tracker
                 .top()
                 .crumbs(&tracker.app)
                 .iter()
-                .any(|crumb| crumb.contains(file_format::SongSetting::GROOVE)),
+                .any(|crumb| crumb.contains(SongSetting::GROOVE)),
             "the page follows the rename"
         );
     }

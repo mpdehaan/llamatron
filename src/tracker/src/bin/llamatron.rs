@@ -101,7 +101,7 @@ fn asked(arguments: Vec<String>) -> Result<Asked, String> {
         match word.as_str() {
             "--to" => {
                 asked.kind =
-                    Some(value_after(&mut words).unwrap_or_else(|| default_kind.to_string()))
+                    Some(value_after(&mut words).unwrap_or_else(|| default_kind.to_string()));
             }
             "--song" => asked.song = value_after(&mut words),
             "--out" => asked.out = value_after(&mut words).map(PathBuf::from),
@@ -119,10 +119,10 @@ fn asked(arguments: Vec<String>) -> Result<Asked, String> {
                 asked.launch.interactive = true;
             }
             "--visualizer" => {
-                asked.launch.visualizer = Some(visualizer_named(value_after(&mut words))?)
+                asked.launch.visualizer = Some(visualizer_named(value_after(&mut words))?);
             }
             "--max-seconds" => {
-                asked.launch.max_seconds = Some(seconds_named(value_after(&mut words))?)
+                asked.launch.max_seconds = Some(seconds_named(value_after(&mut words))?);
             }
             option if option.starts_with("--") => {
                 return Err(named(

@@ -586,10 +586,9 @@ impl ArrangePage {
     fn change_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
         let name = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
-                llamatron_model::schema::generated::file_format::Section::SONGS,
-                &name,
-            ) {
+            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
+                setlist.get_item_mut(file_format::Section::SONGS, &name)
+            {
                 change(song);
             }
         });
@@ -771,7 +770,7 @@ impl ArrangePage {
                 &track,
                 TrackSetting::MUTE,
                 (!muted).then_some(Data::Bool(true)),
-            )
+            );
         });
     }
 
@@ -862,12 +861,12 @@ impl ArrangePage {
             Section::GROOVES => {
                 app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
                     crate::screens::set::groove_editor::GrooveEditor { name: target.name },
-                )))
+                )));
             }
             Section::INSTRUMENTS => {
                 app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
                     crate::screens::set::instrument_editor::InstrumentEditor { name: target.name },
-                )))
+                )));
             }
             // The Add chain line is answered by its own key, so no other kind of line comes here.
             _ => {}
@@ -921,15 +920,14 @@ impl ArrangePage {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
-                llamatron_model::schema::generated::file_format::Section::SONGS,
-                &song_name,
-            ) {
+            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
+                setlist.get_item_mut(file_format::Section::SONGS, &song_name)
+            {
                 match &cell {
                     CellPlace::Track(name) => song.set_track_written(name, setting, value),
                     CellPlace::Scene(index) => song.set_scene_written(*index, setting, value),
                     CellPlace::Clip(index, track) => {
-                        song.set_clip_written(*index, track, setting, value)
+                        song.set_clip_written(*index, track, setting, value);
                     }
                 }
             }
@@ -1713,9 +1711,10 @@ impl Page for ArrangePage {
                 } else {
                     keys.push(Self::bind(&Keys::OPEN_DETAIL));
                 }
-                if target.as_ref().is_some_and(|target| {
-                    target.kind == llamatron_model::schema::generated::file_format::Section::CHAINS
-                }) {
+                if target
+                    .as_ref()
+                    .is_some_and(|target| target.kind == file_format::Section::CHAINS)
+                {
                     keys.push(Self::bind(&Keys::REMOVE_CHAIN));
                 }
             }
@@ -1920,7 +1919,7 @@ impl Page for ArrangePage {
                 return;
             };
             self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
-            app.say(llamatron_strings::messages::MSG_COPIED_CLIP);
+            app.say(messages::MSG_COPIED_CLIP);
         } else if item.is(&Keys::EDIT_CLIP) {
             let Some(track) = self.cursor_track(app) else {
                 return;
@@ -2253,10 +2252,11 @@ mod tests {
             .get_track(track)
             .and_then(|held| held.get_instrument_name())
             .expect("an instrument");
-        let instrument = match app.document.get_setlist().get_item(
-            llamatron_model::schema::generated::file_format::Section::INSTRUMENTS,
-            &name,
-        ) {
+        let instrument = match app
+            .document
+            .get_setlist()
+            .get_item(file_format::Section::INSTRUMENTS, &name)
+        {
             Some(Item::Instrument(held)) => held.to_data(),
             _ => panic!("the instrument {name}"),
         };
@@ -2304,10 +2304,10 @@ mod tests {
         // When the next track's name is an instrument's already, its instrument counts up from the name.
         let taken = ArrangePage::tracks(&app);
         let next = llamatron_model::objects::naming::new_track_name(
-            llamatron_strings::names::MSG_NEW_MAIN_TRACK_WORD,
+            names::MSG_NEW_MAIN_TRACK_WORD,
             &taken,
         );
-        let instruments = llamatron_model::schema::generated::file_format::Section::INSTRUMENTS;
+        let instruments = file_format::Section::INSTRUMENTS;
         let (held, _) = instrument_of(&app, &drum);
         app.document
             .rename_named(instruments, &held, &next)
@@ -2344,10 +2344,7 @@ mod tests {
         let original = page.cursor_track(&app).expect("the new track");
         let copy = app
             .document
-            .copy_named(
-                llamatron_model::schema::generated::file_format::Section::TRACKS,
-                &original,
-            )
+            .copy_named(file_format::Section::TRACKS, &original)
             .expect("the copy");
         app.document
             .give_track_own_instrument(&copy)
@@ -2365,10 +2362,7 @@ mod tests {
         let (mut app, mut page) = drums_first();
         for name in [words::LEAD, file_format::Row::BASS] {
             app.document
-                .delete_named(
-                    llamatron_model::schema::generated::file_format::Section::TRACKS,
-                    name,
-                )
+                .delete_named(file_format::Section::TRACKS, name)
                 .expect("the track deletes");
         }
         assert_eq!(ArrangePage::places(&app)[0], Place::Add { drum: false });
@@ -2602,8 +2596,7 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/clip_and_a_generator.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(&text)
-            .expect("the scenario's set is valid");
+        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker.press(first_key(&crate::keybindings::MainPage::ARRANGE));
         // Arrange opens on the scene's name; the clip is the cell to its right.

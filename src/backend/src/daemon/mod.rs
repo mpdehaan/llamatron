@@ -559,6 +559,11 @@ pub fn watch_parent() {
         if unsafe { libc::getppid() } != parent {
             log::info!("the tracker has gone; exiting");
             let _ = io::stderr().flush();
+            // The daemon ends with its tracker, as no process llamatron starts may outlive its owner.
+            #[expect(
+                clippy::exit,
+                reason = "the daemon ends at once when its parent has gone"
+            )]
             std::process::exit(0);
         }
     });

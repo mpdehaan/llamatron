@@ -102,7 +102,7 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
     let mut player = None;
     let (mut rate, mut delay) = (0.0, 0.0);
     if wants_sound {
-        let block = crate::protocol::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
+        let block = protocol::values::number(opened, wire::BLOCK, DEFAULT_BLOCK) as usize;
         let device = field(opened, wire::DEVICE).and_then(Value::as_str);
         let started = Player::start(block, device)
             .map_err(|problem| Failed(problem.code(), problem.to_string()))?;
@@ -142,11 +142,11 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
             _ => {
                 if client.is_none() {
                     client = Some(
-                        crate::sender::coremidi::client()
+                        sender::coremidi::client()
                             .map_err(|problem| Failed(wire::PORT, problem.to_string()))?,
                     );
                 }
-                let opened = crate::sender::coremidi::CoreMidiOutput::open(
+                let opened = sender::coremidi::CoreMidiOutput::open(
                     client.clone().expect("made just above"),
                     &port.name,
                 );

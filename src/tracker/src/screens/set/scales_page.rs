@@ -15,7 +15,6 @@ use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::generated::file_format::Section;
-use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
@@ -106,7 +105,7 @@ impl Listing for ScalesPage {
 
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
-            section: file_format::Section::SCALES,
+            section: Section::SCALES,
             rename_prompt: llamatron_strings::messages::MSG_RENAME_SCALE_PROMPT,
             what: llamatron_strings::legends::MSG_SCALE_WHAT,
         })
@@ -122,7 +121,7 @@ impl Listing for ScalesPage {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             // A new scale is C major, named by its number as every new thing is, and opens on its page to be changed.
             let name = app.document.new_name(
-                file_format::Section::SCALES,
+                Section::SCALES,
                 llamatron_strings::names::MSG_NEW_SCALE_WORD,
             );
             if let Err(problem) = app.document.add_scale(&name) {

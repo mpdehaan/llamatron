@@ -638,7 +638,7 @@ pub fn timed_track(grid: &Grid, track: &str) -> Rendered<Option<TimedTrack>> {
             NOTE_ON | NOTE_OFF => timed.notes.push((now, event.number, 0)),
             CONTROL_CHANGE if ENDING_CONTROLS.contains(&event.number) => timed.endings.push(now),
             CONTROL_CHANGE if event.number != CLIP_START_CONTROL => {
-                timed.controls.push((now, event.number, event.value))
+                timed.controls.push((now, event.number, event.value));
             }
             _ => {}
         }

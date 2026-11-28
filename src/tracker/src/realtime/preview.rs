@@ -580,12 +580,12 @@ fn one_clip_song(
     if drum {
         track_data.set(file_format::TrackSetting::DRUM, Data::Bool(true));
     }
-    let mut song_tracks = match song.get(file_format::Section::TRACKS) {
+    let mut song_tracks = match song.get(Section::TRACKS) {
         Some(Data::Map(pairs)) => pairs.clone(),
         _ => Vec::new(),
     };
     song_tracks.push((Data::text(track), track_data));
-    song.set(file_format::Section::TRACKS, Data::Map(song_tracks));
+    song.set(Section::TRACKS, Data::Map(song_tracks));
     let mut clip = Data::Map(vec![(
         Data::text(file_format::ClipSlotSetting::PATTERN),
         Data::text(pattern),
@@ -597,16 +597,13 @@ fn one_clip_song(
         );
     }
     if let Some(scale) = scale {
-        clip.set(file_format::SongSetting::SCALE, Data::text(scale));
+        clip.set(SongSetting::SCALE, Data::text(scale));
     }
     // A scene's data holds its clips by their tracks' names, as the set's data does, not the file's list of clips.
     let clips = Data::Map(vec![(Data::text(track), clip)]);
     song.set(
-        file_format::Section::SCENES,
-        Data::List(vec![Data::Map(vec![(
-            Data::text(file_format::Section::TRACKS),
-            clips,
-        )])]),
+        Section::SCENES,
+        Data::List(vec![Data::Map(vec![(Data::text(Section::TRACKS), clips)])]),
     );
     song.set(SongSetting::LIVE_RESPONSIVENESS, Data::text(CLIP_RESTART));
 }
@@ -882,8 +879,8 @@ mod tests {
                 .is_some(),
             "an instrument's preview"
         );
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(BUILT_IN_PREVIEW_SET)
-            .expect("the scenario's set is valid");
+        let setlist =
+            Setlist::read_text(BUILT_IN_PREVIEW_SET).expect("the scenario's set is valid");
         let with_a_pattern = Document::new(setlist, None);
         let pattern = "tune";
         let (copy, track, _) =
@@ -899,8 +896,8 @@ mod tests {
     /// Listening to a pattern through a built-in Preview instrument plays that synth, not a port with no name.
     #[test]
     fn a_pattern_listens_through_a_built_in_preview_instrument() {
-        let setlist = llamatron_model::objects::setlist::Setlist::read_text(BUILT_IN_PREVIEW_SET)
-            .expect("the scenario's set is valid");
+        let setlist =
+            Setlist::read_text(BUILT_IN_PREVIEW_SET).expect("the scenario's set is valid");
         let document = Document::new(setlist, None);
         let route = pattern_route(&document, spec::TUNE);
         assert_eq!(route.sound.as_deref(), Some("lead synth"));

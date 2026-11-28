@@ -510,7 +510,7 @@ impl Form for FilePage {
                     let value = (!picked.is_empty())
                         .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
                     app.document.change_set(|setlist| {
-                        setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value)
+                        setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
                     });
                 });
             let dialog = crate::screens::dialogs::PickManyDialog::new(
@@ -621,7 +621,7 @@ mod tests {
         let mut document =
             crate::document::Document::open(&path).expect("the scenario's set opens");
         document.change_set(|setlist| {
-            setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)))
+            setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)));
         });
         let mut tracker = crate::app::Tracker::new(document);
         tracker
@@ -655,7 +655,7 @@ mod tests {
         assert!(
             screen
                 .iter()
-                .any(|line| line.contains(llamatron_strings::messages::MSG_UNSAVED_TITLE)),
+                .any(|line| line.contains(messages::MSG_UNSAVED_TITLE)),
             "{screen:#?}"
         );
         assert_eq!(
@@ -665,9 +665,6 @@ mod tests {
         );
         tracker.press(first_key(&ConfirmKeys::ANSWER));
         assert_eq!(tracker.app.document.get_path(), None);
-        assert_eq!(
-            tracker.app.status.text(),
-            llamatron_strings::messages::MSG_STARTED_NEW
-        );
+        assert_eq!(tracker.app.status.text(), messages::MSG_STARTED_NEW);
     }
 }

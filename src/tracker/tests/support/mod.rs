@@ -15,10 +15,10 @@ use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::sound_spec::synth_spec;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
-pub const DRUMS_FROM: i64 = 36;
+pub(crate) const DRUMS_FROM: i64 = 36;
 
 /// A map of settings, built as data.
-pub fn settings(pairs: &[(&str, Data)]) -> Data {
+pub(crate) fn settings(pairs: &[(&str, Data)]) -> Data {
     Data::Map(
         pairs
             .iter()
@@ -28,12 +28,12 @@ pub fn settings(pairs: &[(&str, Data)]) -> Data {
 }
 
 /// A list of settings maps, built as data.
-pub fn list(items: Vec<Data>) -> Data {
+pub(crate) fn list(items: Vec<Data>) -> Data {
     Data::List(items)
 }
 
 /// A built-in instrument, made up for a test, playing a sound.
-pub fn built_in(sound: Data) -> Instrument {
+pub(crate) fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(scenario::TRIED)),
         (
@@ -47,6 +47,6 @@ pub fn built_in(sound: Data) -> Instrument {
 }
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
-pub fn spec_of(sound: Data) -> Data {
+pub(crate) fn spec_of(sound: Data) -> Data {
     synth_spec(&Sound::of(&built_in(sound)), DRUMS_FROM)
 }

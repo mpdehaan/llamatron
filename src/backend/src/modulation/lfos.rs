@@ -327,10 +327,10 @@ impl LfoBank {
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
         let frames = frames.min(MOST_FRAMES);
-        if !self.rate_routes.is_empty() {
-            self.advance_moving_rates(frames);
-        } else {
+        if self.rate_routes.is_empty() {
             self.advance_lfos(frames);
+        } else {
+            self.advance_moving_rates(frames);
         }
         if self.snails.iter().any(Option::is_some) {
             self.advance_snails(frames, controls, noted);

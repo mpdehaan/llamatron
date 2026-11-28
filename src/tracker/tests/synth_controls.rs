@@ -715,7 +715,7 @@ fn every_drum_knob_changes_the_hit() {
     let (lowest, highest) = (0.0, 127.0);
     let note = 60.0;
     let mut unwired = Vec::new();
-    for machine in llamatron_model::schema::generated::file_format::DRUM_MACHINES {
+    for machine in file_format::DRUM_MACHINES {
         for (place, knob) in knob_names.iter().enumerate() {
             let hit_at = |value: f64| {
                 let mut knobs = [middle; 5];
@@ -790,7 +790,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let held = (HELD_SECONDS * RATE) as i64;
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
     let (first_voice, glide_ms) = (1, 60);
-    for engine_name in llamatron_model::schema::generated::file_format::SOUND_ENGINES
+    for engine_name in file_format::SOUND_ENGINES
         .iter()
         .filter(|name| **name != file_format::TrackSetting::DRUM)
     {

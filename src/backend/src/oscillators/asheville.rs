@@ -324,7 +324,7 @@ impl Asheville {
         match self.character {
             Character::Warm => {}
             Character::ColdStart => {
-                cents += COLD_CENTS * (-began / COLD_SETTLING_SECONDS).exp() * slow(0)
+                cents += COLD_CENTS * (-began / COLD_SETTLING_SECONDS).exp() * slow(0);
             }
             Character::Worn => {
                 cents += WORN_CENTS[place];

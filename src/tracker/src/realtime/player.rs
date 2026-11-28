@@ -297,11 +297,11 @@ impl Player {
             let moment = self.moments.remove(place);
             match moment.kind {
                 MomentKind::ClipDone => {
-                    self.clip_done(moment.scene, &moment.tracks[0], moment.time)
+                    self.clip_done(moment.scene, &moment.tracks[0], moment.time);
                 }
                 MomentKind::SceneDone => self.scene_done(sender, now, moment.scene, moment.time),
                 MomentKind::LaunchScene => {
-                    self.launch_scene(sender, now, moment.scene, moment.time)
+                    self.launch_scene(sender, now, moment.scene, moment.time);
                 }
                 MomentKind::LaunchClips => {
                     for track in &moment.tracks {

@@ -38,7 +38,7 @@ pub const CHORD: &str = words::CHORD_SECTION;
 pub const TIMING: &str = words::TIMING;
 pub const KEYSWITCH: &str = words::KEYSWITCH_SECTION;
 pub const ADVANCED: &str = words::ADVANCED;
-pub const CC: &str = file_format::TrackSetting::CC;
+pub const CC: &str = TrackSetting::CC;
 pub const DRAW_APPLY: &str = words::DRAW_APPLY;
 pub const STOP_WHEN: &str = words::STOP_WHEN;
 pub const RESTART_WHEN: &str = words::RESTART_WHEN;
@@ -175,7 +175,7 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
         DRAW_APPLY => draw_rows(),
         STOP_WHEN => statements(file_format::StepStatement::STOP),
         RESTART_WHEN => statements(file_format::LfoSetting::RESTART),
-        _ => statements(file_format::TrackSetting::MUTE),
+        _ => statements(TrackSetting::MUTE),
     }
 }
 
@@ -713,9 +713,7 @@ impl<'a> Rows<'a> {
 
     pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
         use bindings::*;
-        let of = |class: &'static bindings::KeyClass, binding: &'static bindings::Binding| {
-            KeyItem::of(class, binding)
-        };
+        let of = |class: &'static KeyClass, binding: &'static Binding| KeyItem::of(class, binding);
         let RowName::Row(name) = row else {
             let RowName::Section(section) = row else {
                 unreachable!()
@@ -1236,7 +1234,7 @@ impl<'a> Rows<'a> {
                 step,
                 RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))),
             );
-            edit.typed = Some(typed_edit.typed);
+            edit.typed = Some(typed_edit.text);
             edit.continues = typed_edit.continues;
             return edit;
         }
@@ -1260,7 +1258,7 @@ impl<'a> Rows<'a> {
             };
             let stored = number - shown_octave(self.setlist, 0);
             let mut edit = RowEdit::write(Row::OCTAVE, Some(Data::Whole(stored as i128)));
-            edit.typed = Some(typed_edit.typed);
+            edit.typed = Some(typed_edit.text);
             edit.continues = typed_edit.continues;
             return edit;
         }
@@ -1274,7 +1272,7 @@ impl<'a> Rows<'a> {
                 };
             };
             let mut edit = RowEdit::write(row, Some(Data::Whole(number as i128)));
-            edit.typed = Some(typed_edit.typed);
+            edit.typed = Some(typed_edit.text);
             edit.continues = typed_edit.continues;
             return edit;
         }
@@ -1418,7 +1416,7 @@ impl<'a> Rows<'a> {
             let mut choices = vec![described.blank];
             choices.extend(described.choices.iter().copied());
             let blank = plain_data(&described.blank);
-            let now = held.clone().unwrap_or(blank);
+            let now = held.unwrap_or(blank);
             let place = choices
                 .iter()
                 .position(|choice| plain_data(choice) == now)
@@ -1703,7 +1701,7 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
 /// of range, or none where neither fits; extending the number continues the same edit, so that typing 12 is one undo step.
 struct Typed {
     number: Option<i64>,
-    typed: String,
+    text: String,
     continues: bool,
 }
 
@@ -1714,7 +1712,7 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> Typed {
                 let continues = !typed.is_empty() && text != digit;
                 return Typed {
                     number: Some(number),
-                    typed: text,
+                    text,
                     continues,
                 };
             }
@@ -1722,7 +1720,7 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> Typed {
     }
     Typed {
         number: None,
-        typed: String::new(),
+        text: String::new(),
         continues: false,
     }
 }

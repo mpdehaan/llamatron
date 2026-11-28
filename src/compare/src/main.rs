@@ -666,10 +666,7 @@ fn live_edit_lines(
         if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
             setlist.get_item_mut(Section::SONGS, name)
         {
-            song.set_written(
-                SongSetting::TEMPO,
-                Some(llamatron_model::file::data::Data::Whole(LIVE_EDIT_TEMPO)),
-            );
+            song.set_written(SongSetting::TEMPO, Some(Data::Whole(LIVE_EDIT_TEMPO)));
         }
     });
     sender.lines.push("edit asap".to_string());
@@ -856,7 +853,7 @@ fn exported_live(
                 lines.push(format!("{name} {digest}"));
             }
             Err(llamatron_engine::error::RenderError::Refused(_)) => {
-                lines.push(format!("{name} refused"))
+                lines.push(format!("{name} refused"));
             }
         }
     }
@@ -881,7 +878,7 @@ fn json_written(data: &Data, out: &mut String) {
                     '\\' => out.push_str("\\\\"),
                     '\n' => out.push_str("\\n"),
                     character if (character as u32) < FIRST_PRINTABLE => {
-                        out.push_str(&format!("\\u{:04x}", character as u32))
+                        out.push_str(&format!("\\u{:04x}", character as u32));
                     }
                     character => out.push(character),
                 }
@@ -993,7 +990,7 @@ fn import_choices(
         &holding,
         &ImportChoices {
             unique_names: false,
-            ..start.clone()
+            ..start
         },
     );
     let mut names: Vec<String> = holding
@@ -1592,8 +1589,18 @@ fn rational_text(value: llamatron_math::Rational) -> String {
     }
 }
 
+/// One of the pattern edits the comparison runs: its name and the edit itself.
+type Edit<'a> = (
+    &'a str,
+    Box<
+        dyn Fn(
+                &mut llamatron_model::objects::pattern::Pattern,
+            ) -> Result<(), llamatron_model::schema::checking::InvalidValue>
+            + 'a,
+    >,
+);
+
 fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
-    use llamatron_model::objects::pattern::Pattern;
     let mut results = Vec::new();
     // Every chord's name and numeral, each root with each chord a beat can be heard as, in the set's first scale and in none.
     let first_scale = setlist
@@ -1611,9 +1618,7 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
     let symbols: Vec<&str> = llamatron_engine::tables::FIXED_CHORDS
         .iter()
         .map(|(symbol, _)| *symbol)
-        .filter(|symbol| {
-            !llamatron_model::schema::generated::file_format::INTERVAL_CHORDS.contains(symbol)
-        })
+        .filter(|symbol| !file_format::INTERVAL_CHORDS.contains(symbol))
         .collect();
     for scale in first_scale.into_iter().map(Some).chain([None]) {
         let mut texts = Vec::new();
@@ -1647,14 +1652,7 @@ fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> Str
         };
         let steps = original.get_steps() as usize;
         let middle = steps / HALVES;
-        type Edit<'a> = (
-            &'a str,
-            Box<
-                dyn Fn(&mut Pattern) -> Result<(), llamatron_model::schema::checking::InvalidValue>
-                    + 'a,
-            >,
-        );
-        let mut edits: Vec<Edit> = vec![
+        let mut edits: Vec<Edit<'_>> = vec![
             (
                 words::SET_VALUE,
                 Box::new(|pattern| {

@@ -738,7 +738,7 @@ impl ModMatrix {
                 Destination::OscPitch(place) => moved.osc_pitch[place] += value,
                 Destination::OscWidth(place) => moved.osc_width[place] += value,
                 Destination::OscDetune(place) | Destination::OscFine(place) => {
-                    moved.osc_cents[place] += value
+                    moved.osc_cents[place] += value;
                 }
                 Destination::Cutoff => moved.cutoff += value,
                 Destination::Resonance => moved.resonance += value,

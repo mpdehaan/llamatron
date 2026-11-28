@@ -306,7 +306,7 @@ fn open_stream(
         cpal::SampleFormat::F32 => device.build_output_stream(
             config,
             move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
-                callback.play(out, info, |sample| sample)
+                callback.play(out, info, |sample| sample);
             },
             on_error,
             None,
@@ -314,7 +314,7 @@ fn open_stream(
         cpal::SampleFormat::I16 => device.build_output_stream(
             config,
             move |out: &mut [i16], info: &cpal::OutputCallbackInfo| {
-                callback.play(out, info, |sample| (sample * i16::MAX as f32) as i16)
+                callback.play(out, info, |sample| (sample * i16::MAX as f32) as i16);
             },
             on_error,
             None,
@@ -322,7 +322,7 @@ fn open_stream(
         cpal::SampleFormat::I32 => device.build_output_stream(
             config,
             move |out: &mut [i32], info: &cpal::OutputCallbackInfo| {
-                callback.play(out, info, |sample| (sample as f64 * i32::MAX as f64) as i32)
+                callback.play(out, info, |sample| (sample as f64 * i32::MAX as f64) as i32);
             },
             on_error,
             None,

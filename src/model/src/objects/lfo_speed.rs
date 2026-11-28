@@ -96,8 +96,8 @@ mod tests {
     /// A division's cycle in quarter notes: a quarter one, a dotted eighth three quarters of one, an eighth triplet a third.
     #[test]
     fn a_division_lasts_its_quarter_notes() {
-        assert_eq!(quarters_of("1/4"), 1.0);
         const EIGHTH_TRIPLET: f64 = 1.0 / 3.0;
+        assert_eq!(quarters_of("1/4"), 1.0);
         let (dotted_eighth, four_bars, exact) = (0.75, 16.0, 1e-12);
         assert_eq!(quarters_of("1/8d"), dotted_eighth);
         assert!((quarters_of("1/8t") - EIGHTH_TRIPLET).abs() < exact);

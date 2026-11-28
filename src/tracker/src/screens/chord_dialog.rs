@@ -569,14 +569,14 @@ impl Page for ChordDialog {
             match key {
                 llamatron_names::keys::LEFT => self.part = self.parts[place.saturating_sub(1)],
                 llamatron_names::keys::RIGHT => {
-                    self.part = self.parts[(place + 1).min(self.parts.len() - 1)]
+                    self.part = self.parts[(place + 1).min(self.parts.len() - 1)];
                 }
                 llamatron_names::keys::UP => {
-                    self.places[self.part] = self.places[self.part].saturating_sub(1)
+                    self.places[self.part] = self.places[self.part].saturating_sub(1);
                 }
                 _ => {
                     self.places[self.part] =
-                        (self.places[self.part] + 1).min(self.count(self.part) - 1)
+                        (self.places[self.part] + 1).min(self.count(self.part) - 1);
                 }
             }
         } else if item.is(&Keys::NEXT_LIST) {

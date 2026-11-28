@@ -44,7 +44,7 @@ fn ljust(text: &str, width: usize) -> String {
 /// The lines a field is drawn as, the cursor on it where here is true, its label as wide as label_width.
 pub fn field_lines(
     field: &Field,
-    looks: &Looks,
+    looks: &Looks<'_>,
     here: bool,
     label_width: usize,
     width: usize,
@@ -129,7 +129,7 @@ fn statement_rule(left: &str, joint: &str, right: &str) -> Text {
 
 fn statement_row_lines(
     row: &Field,
-    looks: &Looks,
+    looks: &Looks<'_>,
     here: bool,
     first: bool,
     last: bool,
@@ -180,7 +180,7 @@ fn indented(line: &Text) -> Text {
     result
 }
 
-fn cells_line(row: &Field, looks: &Looks, here: bool, label_width: usize) -> Text {
+fn cells_line(row: &Field, looks: &Looks<'_>, here: bool, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
     line.append(
@@ -207,7 +207,7 @@ fn cells_line(row: &Field, looks: &Looks, here: bool, label_width: usize) -> Tex
 
 fn table_row_line(
     row: &Field,
-    looks: &Looks,
+    looks: &Looks<'_>,
     here: bool,
     label_width: usize,
     widths: &[usize],
@@ -239,7 +239,7 @@ fn slot_text(value: &str) -> String {
 
 fn strip_lines(
     strip: &Field,
-    looks: &Looks,
+    looks: &Looks<'_>,
     here: bool,
     width: usize,
     lit: Option<usize>,
@@ -380,7 +380,7 @@ pub struct BoxWindow {
 }
 
 /// The rows inside a tab box, the tallest tab's, so that changing tab never moves what is under the box.
-pub fn box_rows(looks: &Looks, tab_box: &TabBox, width: usize) -> usize {
+pub fn box_rows(looks: &Looks<'_>, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
     tab_box
         .tabs
@@ -398,7 +398,7 @@ pub const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 /// ON_TAB_ROW, the place of the field it is on among the chosen tab's, or None outside the box. A window, where given,
 /// shows only its most rows, scrolled to keep the cursor's row in sight.
 pub fn box_lines(
-    looks: &Looks,
+    looks: &Looks<'_>,
     tab_box: &TabBox,
     chosen: usize,
     cursor: Option<i64>,
@@ -485,7 +485,7 @@ pub fn boxed_tabs(
 }
 
 /// Where each of a tab's fields is drawn in a box of a width.
-pub fn spots_of(looks: &Looks, tab: &Tab, width: usize) -> Vec<Spot> {
+pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
     let inner = inner_width(width);
     let mut spots: Vec<Spot> = (0..tab.top.len())
         .map(|place| Spot {
@@ -532,7 +532,7 @@ pub fn spots_of(looks: &Looks, tab: &Tab, width: usize) -> Vec<Spot> {
 }
 
 fn tab_contents(
-    looks: &Looks,
+    looks: &Looks<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<i64>,
@@ -574,7 +574,7 @@ fn tab_contents(
 }
 
 fn bands(
-    looks: &Looks,
+    looks: &Looks<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<i64>,
@@ -640,7 +640,7 @@ fn bands(
 }
 
 fn drawn_columns(
-    looks: &Looks,
+    looks: &Looks<'_>,
     tab: &Tab,
     inner: usize,
     cursor: Option<i64>,
@@ -777,7 +777,7 @@ fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
 }
 
 fn column_lines(
-    looks: &Looks,
+    looks: &Looks<'_>,
     column: &crate::forms::tab_box::TabColumn,
     inner: usize,
     cursor: Option<usize>,

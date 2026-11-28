@@ -479,7 +479,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The groove a track's clip plays with in a written-out scene: its track's choice, else its scene's, else its song's.
-    fn groove_at(&self, scene: &WrittenScene, track: &str) -> Rendered<Option<Groove>> {
+    fn groove_at(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Option<Groove>> {
         let song_groove = Data::text(defaults::DEFAULT_GROOVE);
         let choices = [
             self.track(track)?.get_written(TrackSetting::GROOVE),
@@ -599,7 +599,7 @@ impl<'a> SongRealizer<'a> {
         Ok(pool)
     }
 
-    fn plays_source(&self, scene: &WrittenScene, source: &str) -> bool {
+    fn plays_source(&self, scene: &WrittenScene<'_>, source: &str) -> bool {
         self.song.get_track(source).is_some() && scene.scene.get_clip_slot(source).is_some()
     }
 
@@ -671,12 +671,10 @@ impl<'a> SongRealizer<'a> {
 
     /// The seed a clip's strum draws its loose timing from: one the render draws once from its own seed, made different for
     /// every scene and track.
-    fn strum_seed(&self, scene: &WrittenScene, track: &str) -> Option<i128> {
+    fn strum_seed(&self, scene: &WrittenScene<'_>, track: &str) -> Option<i128> {
         let seed = self.seed? as i128;
-        let drawn = llamatron_math::PythonRandom::new(llamatron_math::Seed::Whole(
-            seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET,
-        ))
-        .randrange_to(STRUM_SEEDS);
+        let drawn = PythonRandom::new(Seed::Whole(seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET))
+            .randrange_to(STRUM_SEEDS);
         let place = self
             .song
             .get_track_names()
@@ -765,12 +763,12 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a step of the pattern a track's clip plays in a scene can stop the clip or start the pattern over.
-    fn cuts_passes(&self, scene: &WrittenScene, track: &str) -> bool {
+    fn cuts_passes(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
         self.patterns_hold(scene, track, &[STOP_REGISTER_ROW, RESTART_REGISTER_ROW])
     }
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
-    pub fn fills_its_scene(&self, scene: &WrittenScene, track: &str) -> bool {
+    pub fn fills_its_scene(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
         scene
             .scene
             .get_clip_slot(track)
@@ -778,7 +776,7 @@ impl<'a> SongRealizer<'a> {
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
-    fn patterns_hold(&self, scene: &WrittenScene, track: &str, rows: &[&str]) -> bool {
+    fn patterns_hold(&self, scene: &WrittenScene<'_>, track: &str, rows: &[&str]) -> bool {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return false;
         };
@@ -798,7 +796,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether any clip of a scene can be cut short by the draws, so that its length and its draws are found together.
-    fn is_settled_by_playing(&self, scene: &WrittenScene) -> bool {
+    fn is_settled_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
         scene
             .scene
             .get_track_names()
@@ -1074,7 +1072,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
-    fn played_once(&self, scene: &WrittenScene, track: &str) -> Rendered<Rational> {
+    fn played_once(&self, scene: &WrittenScene<'_>, track: &str) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
@@ -1110,7 +1108,7 @@ impl<'a> SongRealizer<'a> {
                 errors::ERR_CIRCULAR_GRAB,
                 &[
                     (words::SCENE, scene.describe().as_str().into()),
-                    (file_format::ClipSlotSetting::LOOP, looped.as_str().into()),
+                    (ClipSlotSetting::LOOP, looped.as_str().into()),
                 ],
             )));
         }
@@ -1154,7 +1152,7 @@ impl<'a> SongRealizer<'a> {
                 errors::ERR_CIRCULAR_FOLLOW,
                 &[
                     (words::SCENE, scene.describe().as_str().into()),
-                    (file_format::ClipSlotSetting::LOOP, looped.as_str().into()),
+                    (ClipSlotSetting::LOOP, looped.as_str().into()),
                 ],
             )));
         }
@@ -1215,7 +1213,7 @@ impl<'a> SongRealizer<'a> {
             if let Some(settings) = held {
                 steps.push(ported_step(
                     plugin.name,
-                    llamatron_strings::names::MSG_BUILT_IN_NAME,
+                    names::MSG_BUILT_IN_NAME,
                     settings.clone(),
                 )?);
             }
@@ -1328,7 +1326,7 @@ impl<'a> SongRealizer<'a> {
 
     pub fn keep_end_state(
         &self,
-        scene: &WrittenScene,
+        scene: &WrittenScene<'_>,
         track: &str,
         key: GeneratorKey,
         state: EndState,
@@ -1340,7 +1338,7 @@ impl<'a> SongRealizer<'a> {
 
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
     /// play of this scene, or the song's first.
-    fn run_start(&self, scene: &WrittenScene, restart: Option<&str>) -> usize {
+    fn run_start(&self, scene: &WrittenScene<'_>, restart: Option<&str>) -> usize {
         let here = (scene.number - 1) as usize;
         match restart {
             Some(Restart::WHOLE_SONG) => 0,
@@ -1372,7 +1370,7 @@ impl<'a> SongRealizer<'a> {
     /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
     pub fn chain_step_seed(
         &self,
-        scene: &WrittenScene,
+        scene: &WrittenScene<'_>,
         track: &str,
         index: i128,
     ) -> Rendered<Option<i128>> {
@@ -1418,7 +1416,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a track's clip in a written-out scene plays a drum pattern.
-    pub fn plays_drums(&self, scene: &WrittenScene, track: &str) -> bool {
+    pub fn plays_drums(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return false;
         };
@@ -1460,8 +1458,8 @@ impl<'a> SongRealizer<'a> {
             };
             let mut names = clip.get_pattern_names();
             if let Some(target) = clip
-                .get_written(file_format::ClipSlotSetting::MORPH_TO)
-                .and_then(llamatron_model::file::data::Data::as_str)
+                .get_written(ClipSlotSetting::MORPH_TO)
+                .and_then(Data::as_str)
             {
                 names.push(target.to_string());
             }
@@ -1491,7 +1489,7 @@ impl<'a> SongRealizer<'a> {
                 errors::ERR_CIRCULAR_GRAB,
                 &[
                     (words::SCENE, scene.describe().as_str().into()),
-                    (file_format::ClipSlotSetting::LOOP, looped.as_str().into()),
+                    (ClipSlotSetting::LOOP, looped.as_str().into()),
                 ],
             )));
         }
@@ -1724,7 +1722,7 @@ fn takes_draws(setlist: &Setlist) -> bool {
         .items(Section::PATTERNS)
         .iter()
         .any(|(_, item)| match item {
-            Item::Pattern(pattern) => llamatron_model::schema::generated::file_format::PATTERN_ROWS
+            Item::Pattern(pattern) => file_format::PATTERN_ROWS
                 .iter()
                 .filter(|row| draw_row(row) && **row != file_format::Row::RATCHET_OFFSET)
                 .any(|row| {
@@ -1826,8 +1824,8 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
             let last = path.last().cloned().unwrap_or_default();
             let following = scene
                 .get_clip_slot(&last)
-                .and_then(|clip| clip.get_written(file_format::ClipSlotSetting::GRAB_TRACK))
-                .and_then(llamatron_model::file::data::Data::as_str)
+                .and_then(|clip| clip.get_written(ClipSlotSetting::GRAB_TRACK))
+                .and_then(Data::as_str)
                 .map(str::to_string);
             let Some(following) = following else { break };
             if scene.get_clip_slot(&following).is_none() || path[1..].contains(&following) {
