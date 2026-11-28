@@ -5,7 +5,6 @@
 
 
 pub const MSG_LAVA_LAMP: &str = "Lava lamp";
-pub const MSG_MILKDROP: &str = "MilkDrop";
 pub const MSG_SPECTRUM: &str = "Spectrum";
 pub const MSG_PIANO_ROLL: &str = "Piano roll";
 pub const MSG_PIANO_ROLL_LEGEND_MARK: &str = "■ ";
@@ -18,8 +17,6 @@ pub static MSG_LLAMA_MEDIUM: &[&str] = &["  ^ ^", " (o o)", "  | |", "  | |_____
 pub static MSG_LLAMA_LARGE: &[&str] = &["   ^  ^", "  (o  o)", "   \\  /", "    ||", "    ||_________", "    |          \\", "    |  ______   |", "    || ||    || ||"];
 pub const MSG_HYPERCUBE: &str = "Hypercube";
 pub const MSG_CYCLE: &str = "Cycle";
-pub const MSG_FIREWORKS: &str = "Fireworks";
-pub const MSG_WARPZONE: &str = "WarpZone";
 pub const MSG_PIPES: &str = "Pipes";
 pub const MSG_PLASMA: &str = "Plasma";
 pub const MSG_MAZE: &str = "Maze";
@@ -27,6 +24,5 @@ pub const MSG_MYSTIFY: &str = "Mystify";
 pub const MSG_LASER_LLAMA: &str = "Laser Llama";
 pub static MSG_LASER_LLAMA_DRAWING: &[&str] = &["       ▄▄▄==", "  ^^  /▀▀▀", " (oo)/", "  ||\\_____", "  ||      )", "   || ||"];
 pub const MSG_MANDELBROT: &str = "Mandelbrot";
-pub const MSG_LIFE: &str = "Life";
 pub const MSG_DIGITAL_RAIN: &str = "Digital rain";
 pub const MSG_RAIN_DIGITS: &str = "01";

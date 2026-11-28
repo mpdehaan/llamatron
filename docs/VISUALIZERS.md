@@ -41,18 +41,14 @@ and never knows a note before the note plays.
 | Lava lamp | A blob of color for each track, drifting on a path of its own; every note splashes a ripple into it, held notes keep pushing, and the whole picture turns and breathes with the beat. Dark in silence. |
 | Piano roll | Every note as a bar on a row for its pitch, coming in at the right as it starts and rolling off to the left, a held note growing long. Each track has a color of its own, and the legend across the top names the tracks with notes on the roll, in track order, and drums have lanes of their own at the bottom. The rows stay still while every pitch heard fits them, and otherwise ease slowly toward the notes that sound. |
 | Spectrum | A bar for each band of pitches, low at the left, lifted by each note's velocity, its neighbors a little, falling back steadily, with caps that hang and drop, green to yellow to red. |
-| MilkDrop | A feedback picture in the spirit of the classic: each frame the last one warped, zoomed, turned and swirled, with notes splashed in on a slowly turning circle. |
 | Llamas | An ASCII llama for each track that plays, strolling, turning at the edges, bobbing with the beat and hopping on its notes, growing and glowing as its track gets busier. |
 | Hypercube | A tesseract turning in four dimensions, faster with the tempo, its edges shared out among the tracks' colors and glowing, pulsing with the beat. Bright even in silence. |
-| Fireworks | A rocket for each note, bursting into sparks that fall and fade. |
-| WarpZone | A ball for each track bouncing at the song's tempo, sending out slow rings. |
 | Pipes | The old screensaver's pipes, one for each track, laid as its notes play. |
 | Plasma | Waves of color blended from the playing tracks' colors. |
 | Maze | A maze carved on screen, with a walker for each track. |
 | Mystify | The old screensaver's polygons with trails, over a field of stars, their corners following the held notes. |
 | Laser Llama | A neon sunset over a perspective grid, and a llama firing beams on the notes. |
 | Mandelbrot | The Mandelbrot set turning about a point on its edge, breathing in and out, colored from the tracks' hues. |
-| Life | Conway's Game of Life over a drifting gradient of the tracks' colors, stepping on the beat, with notes seeding new cells. |
 | Digital rain | Green streams of ones and zeros falling down the screen, a stream for each note in the column of its pitch, as bright as the note is loud, the green brightening as more plays. |
 | Cycle | Each mode above in turn, a new one every fifteen seconds. |
 
@@ -74,9 +70,8 @@ A set can open straight onto a visualizer, playing, from the command line:
 ```
 
 The mode names on the command line are `lava_lamp`, `piano_roll`, `spectrum`,
-`milkdrop`, `llamas`, `hypercube`, `fireworks`, `warpzone`, `pipes`, `plasma`,
-`maze`, `mystify`, `laser_llama`, `mandelbrot`, `life`, `digital_rain` and
-`cycle`.
+`llamas`, `hypercube`, `pipes`, `plasma`, `maze`, `mystify`, `laser_llama`,
+`mandelbrot`, `digital_rain` and `cycle`.
 
 Every visualizer can be recorded into a video with its sound, as
 [Recording](RECORDING.md) describes.

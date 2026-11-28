@@ -66,7 +66,7 @@ impl LiveResponsiveness {
 }
 
 pub static LIVE_RESPONSIVENESSES: &[&str] = &["next_bar", "clip_restart", "asap"];
-pub static VISUALIZER_NAMES: &[&str] = &["lava_lamp", "piano_roll", "spectrum", "milkdrop", "llamas", "hypercube", "fireworks", "warpzone", "pipes", "plasma", "maze", "mystify", "laser_llama", "mandelbrot", "life", "digital_rain", "cycle"];
+pub static VISUALIZER_NAMES: &[&str] = &["lava_lamp", "piano_roll", "spectrum", "llamas", "hypercube", "pipes", "plasma", "maze", "mystify", "laser_llama", "mandelbrot", "digital_rain", "cycle"];
 pub struct ScaleSetting;
 
 impl ScaleSetting {

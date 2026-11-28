@@ -173,9 +173,8 @@ Screen Recording permission for your terminal, and Xcode's command line tools.
 [Recording](RECORDING.md) describes the takes themselves.
 
 The visualizer modes a recording can show are `lava_lamp`, `piano_roll`,
-`spectrum`, `milkdrop`, `llamas`, `hypercube`, `fireworks`, `warpzone`,
-`pipes`, `plasma`, `maze`, `mystify`, `laser_llama`, `mandelbrot`, `life`,
-`digital_rain` and `cycle`.
+`spectrum`, `llamas`, `hypercube`, `pipes`, `plasma`, `maze`, `mystify`,
+`laser_llama`, `mandelbrot`, `digital_rain` and `cycle`.
 
 ### `record.sh`
 
