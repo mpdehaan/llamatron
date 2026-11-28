@@ -13,6 +13,8 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 0. SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis researched.
 0. OTHER_IDEAS: The support folder consolidated (after the expert reviews).
 0. OTHER_IDEAS: The code's churn studied (after the expert reviews are discussed).
+0. DESIGNS: The widget model, its steps 1 to 3 (after every value is named).
+0. OTHER_IDEAS: The documentation review's suggestions (after every value is named).
 0. OTHER_IDEAS: Constants of one meaning defined once (after the expert reviews are discussed).
 0. OTHER_IDEAS: The code reviewed for duplication and clarity by the Rust expert (after every other consultation).
 1. SYNTH_IDEAS: Synths on several threads.
