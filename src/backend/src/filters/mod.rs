@@ -521,6 +521,20 @@ mod tests {
 
     /// No filter self-oscillates at any setting: at full Resonance and full Drive an impulse's ringing dies away, and
     /// silence stays silent (`.claude/rules/SYNTHS.md`).
+    /// The loudest an impulse rings in a filter from a number of samples after it, for a quarter of a second.
+    fn loudest_after_ringing(filter: &FilterPart, dies_within: usize) -> f64 {
+        let mut state = FilterState::default();
+        let mut late: f64 = 0.0;
+        for place in 0..dies_within + QUARTER_SECOND {
+            let input = if place == 0 { 1.0 } else { 0.0 };
+            let out = filter.process(&mut state, input, 0.0, 0.0);
+            if place > dies_within {
+                late = late.max(out.abs());
+            }
+        }
+        late
+    }
+
     #[test]
     fn no_filter_rings_on_by_itself() {
         let dies_within = SECOND + SECOND;
@@ -532,15 +546,7 @@ mod tests {
         {
             for cutoff in [low, TRIED_CUTOFF, high] {
                 let filter = part_at(kind, 1.0, 1.0, cutoff);
-                let mut state = FilterState::default();
-                let mut late: f64 = 0.0;
-                for place in 0..dies_within + QUARTER_SECOND {
-                    let input = if place == 0 { 1.0 } else { 0.0 };
-                    let out = filter.process(&mut state, input, 0.0, 0.0);
-                    if place > dies_within {
-                        late = late.max(out.abs());
-                    }
-                }
+                let late = loudest_after_ringing(&filter, dies_within);
                 assert!(late < rung_out, "{kind} at {cutoff} Hz still rings: {late}");
                 let mut quiet = FilterState::default();
                 let silent = (0..SECOND).all(|_| filter.process(&mut quiet, 0.0, 0.0, 0.0) == 0.0);

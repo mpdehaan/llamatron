@@ -45,6 +45,20 @@ impl Picture {
         self.cells[row * self.columns + column]
     }
 
+    /// The sum of each channel over a square of pixels from a corner, a factor wide.
+    fn sum_of_block(&self, top: usize, left: usize, factor: usize) -> Color {
+        let mut sum = [0; CHANNELS];
+        for down in 0..factor {
+            for across in 0..factor {
+                let fine = self.get(top + down, left + across);
+                for channel in 0..CHANNELS {
+                    sum[channel] += fine[channel];
+                }
+            }
+        }
+        sum
+    }
+
     /// The picture averaged down by a factor in each direction, every pixel the mean of the fine ones it covers.
     pub fn derezzed(&self, factor: usize) -> Picture {
         let rows = self.rows / factor;
@@ -53,15 +67,7 @@ impl Picture {
         let mut cells = Vec::with_capacity(rows * columns);
         for row in 0..rows {
             for column in 0..columns {
-                let mut sum = [0; 3];
-                for down in 0..factor {
-                    for across in 0..factor {
-                        let fine = self.get(row * factor + down, column * factor + across);
-                        for channel in 0..CHANNELS {
-                            sum[channel] += fine[channel];
-                        }
-                    }
-                }
+                let sum = self.sum_of_block(row * factor, column * factor, factor);
                 cells.push(sum.map(|channel| channel / count));
             }
         }

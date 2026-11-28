@@ -350,6 +350,22 @@ struct Callback {
 }
 
 impl Callback {
+    /// Write the piece just rendered into the device's frames, one sample a channel: left and right go to the first
+    /// two channels, a mono device takes the left, and any further channel stays silent.
+    #[inline]
+    fn interleave<T: Copy>(&self, frames: &mut [T], convert: &impl Fn(f32) -> T) {
+        for (place, frame) in frames.chunks_exact_mut(self.channels.max(1)).enumerate() {
+            for (channel, slot) in frame.iter_mut().enumerate() {
+                let sample = match channel {
+                    0 => self.left[place],
+                    1 => self.right[place],
+                    _ => 0.0,
+                };
+                *slot = convert(sample);
+            }
+        }
+    }
+
     fn play<T: Copy>(
         &mut self,
         out: &mut [T],
@@ -383,19 +399,8 @@ impl Callback {
                     &mut self.left[..piece],
                     &mut self.right[..piece],
                 );
-                for place in 0..piece {
-                    let frame = (done + place) * self.channels;
-                    // Left and right go to the first two channels; a mono device takes the left, and any further channel
-                    // stays silent.
-                    for channel in 0..self.channels {
-                        let sample = match channel {
-                            0 => self.left[place],
-                            1 => self.right[place],
-                            _ => 0.0,
-                        };
-                        out[frame + channel] = convert(sample);
-                    }
-                }
+                let frames_out = &mut out[done * self.channels..(done + piece) * self.channels];
+                self.interleave(frames_out, &convert);
                 done += piece;
             }
         }));

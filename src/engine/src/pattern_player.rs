@@ -597,12 +597,14 @@ impl<'a> PatternPlayer<'a> {
                 }
             }
             if values.tie {
+                let end = time + step_length;
                 if let Some(place) = tied_to {
-                    sounding[place] = tied(&sounding[place], time + step_length);
-                    if let Some(switch) = switch_tied_to {
-                        keyswitches[switch].end = time + step_length;
-                    }
-                } else if slot == leading_ties {
+                    sounding[place] = tied(&sounding[place], end);
+                }
+                if let (Some(_), Some(switch)) = (tied_to, switch_tied_to) {
+                    keyswitches[switch].end = end;
+                }
+                if tied_to.is_none() && slot == leading_ties {
                     leading_ties += 1;
                 }
                 continue;
@@ -852,11 +854,11 @@ impl<'a> PatternPlayer<'a> {
             Err(problem) => problem,
         };
         if shift != 0 || octaves != 0 {
-            for size in 1..=MAX_OCTAVE_CHANGE {
-                for change in [-size, size] {
-                    if let Ok(sound) = attempt(octave + change)? {
-                        return Ok(sound);
-                    }
+            // The nearest octaves first, below before above.
+            let changes = (1..=MAX_OCTAVE_CHANGE).flat_map(|size| [-size, size]);
+            for change in changes {
+                if let Ok(sound) = attempt(octave + change)? {
+                    return Ok(sound);
                 }
             }
         }

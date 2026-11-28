@@ -708,12 +708,15 @@ impl ModMatrix {
     /// Every Snail output a route reads, by its slot and its place, each once, so that a voice copies only those.
     pub fn snail_outputs_read(&self) -> Vec<(usize, usize)> {
         let mut read = Vec::new();
-        for route in &self.routes {
-            for source in [Some(route.source), route.via].into_iter().flatten() {
-                if let Source::Snail(slot, output) = source {
-                    if !read.contains(&(slot, output)) {
-                        read.push((slot, output));
-                    }
+        let sources = self
+            .routes
+            .iter()
+            .flat_map(|route| [Some(route.source), route.via])
+            .flatten();
+        for source in sources {
+            if let Source::Snail(slot, output) = source {
+                if !read.contains(&(slot, output)) {
+                    read.push((slot, output));
                 }
             }
         }

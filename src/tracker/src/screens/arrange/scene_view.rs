@@ -230,6 +230,20 @@ fn cut(line: &Text, width: usize, pad: bool) -> Text {
 /// A scene's notes worked out, or why the scene cannot be played.
 type Found = Result<std::rc::Rc<SceneNotes>, String>;
 
+/// What one column of a row of the roll shows, before it is drawn a cell for each step of zoom.
+struct DrawnColumn {
+    /// The note's character, or the beat's.
+    character: char,
+    /// The column's style, where it has one of its own.
+    style: Option<Style>,
+    /// Whether a note ends in the column, so that its last cell is left blank to part it from the next.
+    ends: bool,
+    /// Whether notes of more than one track sound there, shown by one mark in the middle.
+    shared: bool,
+    /// Whether no note sounds there.
+    empty: bool,
+}
+
 /// One scene's notes in a read-only roll inside an Inset Window, as written or as played, with a cursor the arrows move,
 /// a zoom and a sidebar of each track's details.
 pub struct SceneView {
@@ -707,27 +721,14 @@ impl SceneView {
                 tracks.sort_unstable();
                 tracks.dedup();
                 let shared = tracks.len() > 1;
-                let middle =
-                    (self.zoom - if ends && self.zoom > 1 { NOTE_ENDS } else { 1 }) / HALVES;
-                for cell in 0..self.zoom {
-                    if ends && self.zoom > 1 && cell == self.zoom - 1 {
-                        line.append(&SPACE.to_string(), Styles::PLAIN);
-                        continue;
-                    }
-                    let mut shown_character = character;
-                    if found.is_empty() && character == BAR_CHARACTER && cell > 0 {
-                        shown_character = SPACE;
-                    }
-                    if shared && cell != middle {
-                        shown_character = SPACE;
-                    }
-                    match &style {
-                        Some(style) => {
-                            line.append_style(&shown_character.to_string(), style.clone())
-                        }
-                        None => line.append(&shown_character.to_string(), Styles::PLAIN),
-                    };
-                }
+                let drawn = DrawnColumn {
+                    character,
+                    style,
+                    ends,
+                    shared,
+                    empty: found.is_empty(),
+                };
+                self.draw_column(&mut line, &drawn);
             }
             lines.push(line);
         }
@@ -784,6 +785,30 @@ impl SceneView {
 
     /// A cell's character and style: its note's; for tracks at once the first's color behind the second's bold X, or for
     /// more the count in black; a line along a C, a mark at a bar, or a blank.
+    /// Draw a row's column a cell for each step of zoom: a note's end left blank, a beat's mark once, and notes of more
+    /// than one track marked in the middle alone.
+    fn draw_column(&self, line: &mut Text, drawn: &DrawnColumn) {
+        let parted = drawn.ends && self.zoom > 1;
+        let middle = (self.zoom - if parted { NOTE_ENDS } else { 1 }) / HALVES;
+        for cell in 0..self.zoom {
+            if parted && cell == self.zoom - 1 {
+                line.append(&SPACE.to_string(), Styles::PLAIN);
+                continue;
+            }
+            let beat_mark_repeats = drawn.empty && drawn.character == BAR_CHARACTER && cell > 0;
+            let off_middle = drawn.shared && cell != middle;
+            let shown = if beat_mark_repeats || off_middle {
+                SPACE
+            } else {
+                drawn.character
+            };
+            match &drawn.style {
+                Some(style) => line.append_style(&shown.to_string(), style.clone()),
+                None => line.append(&shown.to_string(), Styles::PLAIN),
+            };
+        }
+    }
+
     fn cell(
         &self,
         app: &App,

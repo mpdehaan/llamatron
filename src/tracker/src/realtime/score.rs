@@ -212,18 +212,7 @@ impl Score {
                 // clip's events are in time order across every repeat of its scene.
                 let mut events =
                     clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
-                events.sort_by_key(|event| {
-                    (
-                        event.whole,
-                        if event.kind == NOTE_OFF
-                            || event.kind == crate::realtime::timeline::PROGRAM_CHANGE
-                        {
-                            0
-                        } else {
-                            1
-                        },
-                    )
-                });
+                events.sort_by_key(in_time_order);
                 self.events
                     .entry((index, column.name.clone()))
                     .or_default()
@@ -448,6 +437,14 @@ impl Score {
         let played = ((elapsed - row.start) / (clip_seconds / repeat as f64)).floor() as i64;
         Some((repeat - played).max(0))
     }
+}
+
+/// Where an event goes in a clip's time order: by its time, and at one time a note's end and a program change before
+/// anything else, so that a note ending and the next starting at one time never overlap.
+fn in_time_order(event: &Playing) -> (Rational, i64) {
+    let goes_first =
+        event.kind == NOTE_OFF || event.kind == crate::realtime::timeline::PROGRAM_CHANGE;
+    (event.whole, if goes_first { 0 } else { 1 })
 }
 
 #[cfg(test)]

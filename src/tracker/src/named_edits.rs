@@ -781,13 +781,15 @@ fn renamed_group(data: &Data, old: &str, new: &str) -> Data {
             .iter_mut()
             .find(|(key, _)| key.as_str() == Some(PATTERNS))
         {
-            for (_, pattern) in patterns.iter_mut() {
-                if let Data::Map(settings) = pattern {
-                    for (key, value) in settings.iter_mut() {
-                        if key.as_str() == Some(GROUP) && value.as_str() == Some(old) {
-                            *value = Data::text(new);
-                        }
-                    }
+            let settings = patterns
+                .iter_mut()
+                .filter_map(|(_, pattern)| match pattern {
+                    Data::Map(settings) => Some(settings),
+                    _ => None,
+                });
+            for (key, value) in settings.flatten() {
+                if key.as_str() == Some(GROUP) && value.as_str() == Some(old) {
+                    *value = Data::text(new);
                 }
             }
         }

@@ -367,10 +367,10 @@ impl<'a> Made<'a> {
             let mut sections = Vec::new();
             for setting in column.settings {
                 if let SettingView::Section { heading, settings } = setting {
-                    let mut fields = Vec::new();
-                    for inside in settings.iter() {
-                        fields.extend(self.fields_of(inside));
-                    }
+                    let mut fields: Vec<Field> = settings
+                        .iter()
+                        .flat_map(|inside| self.fields_of(inside))
+                        .collect();
                     fields.retain(|field| !field.is_heading());
                     sections.push(TabColumn::new(Some(heading), fields));
                 } else {

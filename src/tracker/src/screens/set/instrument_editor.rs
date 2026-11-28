@@ -2320,6 +2320,28 @@ impl InstrumentEditor {
     }
 
     /// The bitcrusher's fields: its bits, its dither and its rate, chosen among its rates.
+    /// Bax's fields: its Bass and Treble shelves.
+    fn bax_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
+        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
+        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
+        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
+        let mut fields = Vec::new();
+        for (name, label) in [
+            (spec::BASS, labels::MSG_EFFECT_BASS_LABEL),
+            (spec::TREBLE, labels::MSG_EFFECT_TREBLE_LABEL),
+        ] {
+            fields.push(
+                Self::shelf_field(
+                    ids.at(Write::Item(spec::EFFECTS, number, name)),
+                    &numbered(label),
+                    whole(&effect(number, name)),
+                )
+                .with_shown_label(&shown_label(label)),
+            );
+        }
+        fields
+    }
+
     fn bitcrush_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
         let effect = |number: usize, name: &str| sound.effect_setting(number, name);
         let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
@@ -2418,19 +2440,7 @@ impl InstrumentEditor {
                 if chosen_effect == MULTITAP {
                     fields.extend(Self::multitap_fields(sound, number, ids));
                 } else if chosen_effect == BAX {
-                    for (name, label) in [
-                        (spec::BASS, labels::MSG_EFFECT_BASS_LABEL),
-                        (spec::TREBLE, labels::MSG_EFFECT_TREBLE_LABEL),
-                    ] {
-                        fields.push(
-                            Self::shelf_field(
-                                ids.at(Write::Item(spec::EFFECTS, number, name)),
-                                &numbered(label),
-                                whole(&effect(number, name)),
-                            )
-                            .with_shown_label(&shown_label(label)),
-                        );
-                    }
+                    fields.extend(Self::bax_fields(sound, number, ids));
                 } else if chosen_effect == BITCRUSH {
                     fields.extend(Self::bitcrush_fields(sound, number, ids));
                 } else {
@@ -3551,38 +3561,40 @@ mod tests {
         let engines = ENGINES_OF_ROLE
             .iter()
             .flat_map(|(_, engines)| engines.iter().copied());
-        for engine in engines {
-            for effect in llamatron_backend::effects::REGISTRY
+        let pairs = engines.flat_map(|engine| {
+            llamatron_backend::effects::REGISTRY
                 .iter()
-                .map(|entry| entry.name)
-            {
-                let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
-                let app = engine_app(
-                    built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])),
-                    true,
-                );
-                let editor = InstrumentEditor {
-                    name: spec::FISH.to_string(),
-                };
-                let (nodes, _) = editor.built(&app);
-                let tab_box = nodes
+                .map(move |entry| (engine, entry.name))
+        });
+        for (engine, effect) in pairs {
+            let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);
+            let app = engine_app(
+                built_in_fish(sound_of(engine, &[(spec::EFFECTS, effects)])),
+                true,
+            );
+            let editor = InstrumentEditor {
+                name: spec::FISH.to_string(),
+            };
+            let (nodes, _) = editor.built(&app);
+            let tab_box = nodes
+                .iter()
+                .find_map(|node| match node {
+                    Node::TabBox(tab_box) => Some(tab_box),
+                    Node::Field(_) => None,
+                })
+                .expect("a tab box");
+            for tab in &tab_box.tabs {
+                let drawn = tab
+                    .columns
                     .iter()
-                    .find_map(|node| match node {
-                        Node::TabBox(tab_box) => Some(tab_box),
-                        Node::Field(_) => None,
-                    })
-                    .expect("a tab box");
-                for tab in &tab_box.tabs {
-                    for field in tab.columns.iter().flat_map(|column| column.fields.iter()) {
-                        let drawn = [field.drawn_label(true), field.value().to_string()];
-                        for text in drawn {
-                            assert!(
-                                !text.contains(unfilled),
-                                "{engine} with {effect}, {}: {text}",
-                                tab.label
-                            );
-                        }
-                    }
+                    .flat_map(|column| column.fields.iter())
+                    .flat_map(|field| [field.drawn_label(true), field.value().to_string()]);
+                for text in drawn {
+                    assert!(
+                        !text.contains(unfilled),
+                        "{engine} with {effect}, {}: {text}",
+                        tab.label
+                    );
                 }
             }
         }

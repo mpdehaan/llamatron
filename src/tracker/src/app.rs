@@ -386,6 +386,26 @@ impl Tracker {
         self.settle();
     }
 
+    /// Give a dialog's answer to the page under it, then follow what the answer asks: a page opened, names followed,
+    /// or the answered page's cursor moved.
+    fn settle_answer(&mut self, answer: crate::screens::dialogs::Answer) {
+        let answered = self.pages.count() - 1;
+        self.pages.top_mut().answered(&mut self.app, answer);
+        let more = std::mem::take(&mut self.app.requests);
+        for request in more {
+            match request {
+                Request::Open(page) => self.pages.open(page),
+                Request::Renamed(renames) => self.follow_renames(&renames),
+                Request::CursorTo(row) => {
+                    if let Some(page) = self.pages.get_mut(answered) {
+                        page.go_to_row(&self.app, &row);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// Carry out what pages and dialogs asked for since: pages opened, closed and answered, renames followed and rows
     /// gone to.
     pub fn settle(&mut self) {
@@ -394,23 +414,7 @@ impl Tracker {
             match request {
                 Request::Open(page) => self.pages.open(page),
                 Request::Back => self.pages.close_top(),
-                Request::Answer(answer) => {
-                    let answered = self.pages.count() - 1;
-                    self.pages.top_mut().answered(&mut self.app, answer);
-                    let more = std::mem::take(&mut self.app.requests);
-                    for request in more {
-                        match request {
-                            Request::Open(page) => self.pages.open(page),
-                            Request::Renamed(renames) => self.follow_renames(&renames),
-                            Request::CursorTo(row) => {
-                                if let Some(page) = self.pages.get_mut(answered) {
-                                    page.go_to_row(&self.app, &row);
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                }
+                Request::Answer(answer) => self.settle_answer(answer),
                 Request::Renamed(renames) => self.follow_renames(&renames),
                 Request::CursorTo(row) => self.pages.top_mut().go_to_row(&self.app, &row),
             }

@@ -384,6 +384,31 @@ fn on_the_line(begin: usize, end: usize, values: &[Option<i64>], step: usize) ->
 }
 
 /// The value a slide passes through at a time, rounded, as an export sends it.
+/// A slide from a value at a start to a target at an end, as a step's slide sends it.
+struct Slide {
+    start: Rational,
+    value: i64,
+    end: Rational,
+    target: i64,
+}
+
+impl Slide {
+    /// Whether a lane's sent values, their times and values, stray from the slide at any of its steps along the way.
+    fn strays_from(&self, sent: &(Vec<Rational>, Vec<i64>), step: Rational) -> bool {
+        let (times, values) = sent;
+        let mut now = self.start + step;
+        while now < self.end {
+            let found = times.partition_point(|time| *time <= now);
+            let on_the_way = value_on_the_way(self.start, self.value, self.end, self.target, now);
+            if found == 0 || values[found - 1] != on_the_way {
+                return true;
+            }
+            now = now + step;
+        }
+        false
+    }
+}
+
 fn value_on_the_way(start: Rational, value: i64, end: Rational, target: i64, now: Rational) -> i64 {
     (Rational::whole(value as i128)
         + Rational::whole((target - value) as i128) * (now - start) / (end - start))
@@ -471,17 +496,14 @@ fn slides_astray(
                     .as_ref()
                     .and_then(|step| step.values[lane])
                     .unwrap_or(0);
-                let (times, values) = &held[lane];
-                let mut now = begin + slide_step;
-                while now < finish {
-                    let found = times.partition_point(|time| *time <= now);
-                    if found == 0
-                        || values[found - 1] != value_on_the_way(begin, *value, finish, target, now)
-                    {
-                        count += 1;
-                        break;
-                    }
-                    now = now + slide_step;
+                let slide = Slide {
+                    start: begin,
+                    value: *value,
+                    end: finish,
+                    target,
+                };
+                if slide.strays_from(&held[lane], slide_step) {
+                    count += 1;
                 }
             }
         }

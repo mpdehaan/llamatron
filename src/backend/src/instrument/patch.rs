@@ -411,16 +411,8 @@ impl Patch {
         if let Some(released) = voice.release_at {
             if !voice.release_told {
                 voice.release_told = true;
-                if let Sound::Modular(modular) = &mut self.sound {
-                    let (began, ended) = (voice.start as f64 / rate, released as f64 / rate);
-                    for memory in modular
-                        .memory
-                        .iter_mut()
-                        .chain(modular.gate_memory.iter_mut())
-                    {
-                        memory.note_released(began, ended);
-                    }
-                }
+                let (began, ended) = (voice.start as f64 / rate, released as f64 / rate);
+                tell_release(&mut self.sound, began, ended);
             }
             if voice.cut_at.is_none() && (start - released) as f64 > LONGEST_RING_SECONDS * rate {
                 voice.cut_at = Some(start);
@@ -844,6 +836,20 @@ fn filter_stage(
         modular.shared_resonance[at] = moved.resonance;
     }
     wave
+}
+
+/// Tell a sound's modulators that keep a memory of the notes when a note began and was released, in seconds.
+fn tell_release(sound: &mut Sound, began: f64, ended: f64) {
+    let Sound::Modular(modular) = sound else {
+        return;
+    };
+    let memories = modular
+        .memory
+        .iter_mut()
+        .chain(modular.gate_memory.iter_mut());
+    for memory in memories {
+        memory.note_released(began, ended);
+    }
 }
 
 #[cfg(test)]

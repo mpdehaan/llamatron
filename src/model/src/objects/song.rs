@@ -513,15 +513,16 @@ impl Song {
                 ],
             ));
         }
-        for (key, value) in pairs.iter_mut() {
-            if key.as_str() == Some(DrawSetting::SLOTS) {
-                if let Data::List(slots) = value {
-                    for slot in slots.iter_mut() {
-                        if let Some(number) = slot.as_whole() {
-                            *slot = Data::Whole(number.clamp(lowest, highest));
-                        }
-                    }
-                }
+        let slots = pairs
+            .iter_mut()
+            .filter(|(key, _)| key.as_str() == Some(DrawSetting::SLOTS))
+            .filter_map(|(_, value)| match value {
+                Data::List(slots) => Some(slots),
+                _ => None,
+            });
+        for slot in slots.flatten() {
+            if let Some(number) = slot.as_whole() {
+                *slot = Data::Whole(number.clamp(lowest, highest));
             }
         }
         let draw = Draw::from_data(&Data::Map(pairs.clone())).map_err(|problem| problem.message)?;

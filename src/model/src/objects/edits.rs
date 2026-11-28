@@ -111,23 +111,8 @@ pub fn renamed_in_set(set: &Data, section: &str, old: &str, new: &str) -> Data {
 /// every grab from it follows, and so does every generator of the set that names it.
 pub fn renamed_track(set: &Data, song: &str, old: &str, new: &str) -> Data {
     let mut set = set.clone();
-    if let Some(Data::Map(songs)) = entry_mut(&mut set, SONGS) {
-        if let Some((_, held)) = songs
-            .iter_mut()
-            .find(|(name, _)| name.as_str() == Some(song))
-        {
-            if let Some(tracks) = entry_mut(held, TRACKS) {
-                rename_key(tracks, old, new);
-            }
-            if let Some(Data::List(scenes)) = entry_mut(held, SCENES) {
-                for scene in scenes.iter_mut() {
-                    if let Some(clips) = entry_mut(scene, TRACKS) {
-                        rename_key(clips, old, new);
-                    }
-                }
-            }
-            rename_in_song(held, TRACKS, old, new);
-        }
+    if let Some(held) = song_mut(&mut set, song) {
+        rename_track_in_song(held, old, new);
     }
     for (kind, settings) in TRACK_NAMING_SETTINGS {
         let Some(section) = PLUGINS
@@ -414,19 +399,39 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
     if let Some(Data::List(scenes)) = entry_mut(held, SCENES) {
         for scene in scenes.iter_mut() {
             if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                clips.retain(|(each, _)| each.as_str() != Some(name));
-                for (_, clip) in clips.iter_mut() {
-                    if let Data::Map(settings) = clip {
-                        settings.retain(|(key, value)| {
-                            !(key.as_str() == Some(file_format::ClipSlotSetting::GRAB_TRACK)
-                                && value.as_str() == Some(name))
-                        });
-                    }
-                }
+                remove_track_from_clips(clips, name);
             }
         }
     }
     set
+}
+
+/// A song's data with a track renamed: the track, its clips in every scene, and every grab from it.
+fn rename_track_in_song(song: &mut Data, old: &str, new: &str) {
+    if let Some(tracks) = entry_mut(song, TRACKS) {
+        rename_key(tracks, old, new);
+    }
+    if let Some(Data::List(scenes)) = entry_mut(song, SCENES) {
+        for scene in scenes.iter_mut() {
+            if let Some(clips) = entry_mut(scene, TRACKS) {
+                rename_key(clips, old, new);
+            }
+        }
+    }
+    rename_in_song(song, TRACKS, old, new);
+}
+
+/// A scene's clips with a track's taken out, and every clip that grabbed from the track grabbing no more.
+fn remove_track_from_clips(clips: &mut Vec<(Data, Data)>, name: &str) {
+    clips.retain(|(each, _)| each.as_str() != Some(name));
+    for (_, clip) in clips.iter_mut() {
+        if let Data::Map(settings) = clip {
+            settings.retain(|(key, value)| {
+                !(key.as_str() == Some(file_format::ClipSlotSetting::GRAB_TRACK)
+                    && value.as_str() == Some(name))
+            });
+        }
+    }
 }
 
 /// A song's data in a set's, to change.

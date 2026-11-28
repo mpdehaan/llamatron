@@ -114,6 +114,18 @@ fn written_row(row: &str, values: &[Data]) -> Vec<Data> {
     }
 }
 
+/// Fill the steps between two given values of a row from a straight line between them, each step the test passes.
+fn fill_line(values: &mut [Data], (start, end): (usize, usize), filled: impl Fn(usize) -> bool) {
+    let (from, to) = (number(&values[start]), number(&values[end]));
+    for step in start + 1..end {
+        if !filled(step) {
+            continue;
+        }
+        let along = from + (to - from) * (step - start) as f64 / (end - start) as f64;
+        values[step] = Data::Whole((along + ROUNDING).floor() as i128);
+    }
+}
+
 impl Pattern {
     /// A pattern from a file's data, its steps checked and its settings, and each row a list of a value a step.
     pub fn from_data(data: &Data) -> Result<Pattern, InvalidValue> {
@@ -629,15 +641,8 @@ impl Pattern {
                 .map(|(step, _)| step)
                 .collect();
             for pair in given.windows(PAIR) {
-                let (start, end) = (pair[0], pair[1]);
-                let (from, to) = (number(&values[start]), number(&values[end]));
-                for step in start + 1..end {
-                    if notes_only && !sounding[step] {
-                        continue;
-                    }
-                    let along = from + (to - from) * (step - start) as f64 / (end - start) as f64;
-                    values[step] = Data::Whole((along + ROUNDING).floor() as i128);
-                }
+                let filled = |step: usize| !notes_only || sounding[step];
+                fill_line(values, (pair[0], pair[1]), filled);
             }
         }
     }

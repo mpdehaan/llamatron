@@ -120,7 +120,7 @@ impl Hearing {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 struct Reading {
     symbol: &'static str,
     omission: Option<&'static str>,
@@ -200,34 +200,45 @@ fn voicings() -> &'static HashMap<Vec<i64>, Vec<Reading>> {
             for tension in std::iter::once(None).chain(TENSIONS.iter().map(|(name, _)| Some(*name)))
             {
                 for (symbol, shape) in crate_fixed_chords() {
-                    if omission.is_some() && shape.len() != TRIAD {
-                        continue;
-                    }
-                    if tension.is_some() && INTERVAL_CHORDS.contains(symbol) {
-                        continue;
-                    }
-                    let Some(notes) = sounding(shape, omission, tension) else {
-                        continue;
+                    let chord = Reading {
+                        symbol,
+                        omission,
+                        tension,
+                        inversion: 0,
+                        root: 0,
                     };
-                    for inversion in 0..=MOST_INVERSIONS {
-                        let Some(voiced) = inverted(&notes, inversion) else {
-                            continue;
-                        };
-                        let lowest = voiced[0];
-                        let key: Vec<i64> = voiced.iter().map(|note| note - lowest).collect();
-                        table.entry(key).or_default().push(Reading {
-                            symbol,
-                            omission,
-                            tension,
-                            inversion: inversion as i64,
-                            root: -lowest,
-                        });
-                    }
+                    add_inversions(&mut table, shape, chord);
                 }
             }
         }
         table
     })
+}
+
+/// Add every inversion of a chord, from its shape with its omission and tension, to the table of shapes, where the
+/// chord can take them: an omission only on a triad, and a tension never on an interval.
+fn add_inversions(table: &mut HashMap<Vec<i64>, Vec<Reading>>, shape: &[i64], chord: Reading) {
+    if chord.omission.is_some() && shape.len() != TRIAD {
+        return;
+    }
+    if chord.tension.is_some() && INTERVAL_CHORDS.contains(&chord.symbol) {
+        return;
+    }
+    let Some(notes) = sounding(shape, chord.omission, chord.tension) else {
+        return;
+    };
+    for inversion in 0..=MOST_INVERSIONS {
+        let Some(voiced) = inverted(&notes, inversion) else {
+            continue;
+        };
+        let lowest = voiced[0];
+        let key: Vec<i64> = voiced.iter().map(|note| note - lowest).collect();
+        table.entry(key).or_default().push(Reading {
+            inversion: inversion as i64,
+            root: -lowest,
+            ..chord
+        });
+    }
 }
 
 fn crate_fixed_chords() -> &'static [(&'static str, &'static [i64])] {

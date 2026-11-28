@@ -672,6 +672,14 @@ impl GridChoiceDialog {
         turned >= 0 && turned < self.pages.len() as i64
     }
 
+    /// Off the edge of a page goes to the edge of the next one across, but never from the last page round to the
+    /// first.
+    fn turn_off_the_edge(&mut self, step: i64, row: usize, width: usize) {
+        if self.has_page(step) {
+            self.turn(step, row, if step > 0 { 0 } else { width });
+        }
+    }
+
     /// Move the cursor by an arrow: Up and Down within a column or else to the nearest choice of any column, Left and Right
     /// to the next column across that has a choice, or off the page's edge to the next page.
     fn move_cursor(&mut self, key: &str) {
@@ -702,11 +710,7 @@ impl GridChoiceDialog {
             let mut target = column as i64 + step * offset;
             if target < 0 || target >= width as i64 {
                 if self.pages.len() > 1 {
-                    // Off the edge of a page goes to the edge of the next one across, but never from the last page round to
-                    // the first.
-                    if self.has_page(step) {
-                        self.turn(step, row, if step > 0 { 0 } else { width });
-                    }
+                    self.turn_off_the_edge(step, row, width);
                     return;
                 }
                 target = target.rem_euclid(width as i64);

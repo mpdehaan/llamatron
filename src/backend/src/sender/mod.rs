@@ -84,6 +84,15 @@ pub fn events_of(records: &[u8]) -> Vec<Sent> {
         .collect()
 }
 
+/// Spin until the engine's clock reaches a time, for the last moments before an event is due, which a sleep would
+/// overshoot.
+#[inline]
+fn spin_until(engine: &SenderEngine, due: f64) {
+    while engine.elapsed() < due {
+        std::hint::spin_loop();
+    }
+}
+
 /// The sender's thread: send each event when its time comes, taking the reader's commands as they arrive, until told to
 /// close or the reader goes, when every sounding note is stopped first, so that nothing is left stuck on a synthesizer.
 pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: f64) {
@@ -95,9 +104,7 @@ pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: 
             let left = due - engine.elapsed();
             if engine.spins() {
                 if left <= SPIN_SECONDS {
-                    while engine.elapsed() < due {
-                        std::hint::spin_loop();
-                    }
+                    spin_until(&engine, due);
                     engine.send_due();
                     continue;
                 }

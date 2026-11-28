@@ -297,12 +297,13 @@ fn beyond_one_hand(notes: &[PartNote]) -> usize {
     let mut sounding: Vec<(usize, PartNote)> = Vec::new();
     for (place, note) in notes.iter().enumerate() {
         sounding.retain(|(_, before)| before.end > note.start);
-        for (other, before) in &sounding {
-            if (before.pitch - note.pitch).abs() > HAND_REACH {
-                for index in [*other, place] {
-                    if !far.contains(&index) {
-                        far.push(index);
-                    }
+        let out_of_reach = sounding
+            .iter()
+            .filter(|(_, before)| (before.pitch - note.pitch).abs() > HAND_REACH);
+        for (other, _) in out_of_reach {
+            for index in [*other, place] {
+                if !far.contains(&index) {
+                    far.push(index);
                 }
             }
         }
