@@ -559,11 +559,24 @@ impl Engine {
                 return;
             }
         }
+        // An instrument whose every voice is busy takes its oldest and restarts it in place for the new note, as an
+        // analog polysynth reassigns a voice: its oscillators and filter carry on and its envelopes rise from where
+        // they are, with no second voice fading beside it. The voice moves to the end, the newest, so that the next
+        // note takes the next oldest.
+        if voice.hit.is_none() {
+            if let Some(place) = self.oldest_busy_voice(patch.voices, instrument) {
+                patch.begin(&mut voice);
+                voice.restrike_from(&self.voices[place]);
+                self.voices.remove(place);
+                self.voices.push(voice);
+                self.instruments[instrument] = Some(patch);
+                return;
+            }
+        }
         if voice.hit.is_some() {
             self.cut_drums(&patch, instrument, event.sample);
             patch.lfos.note_on();
         } else {
-            self.steal(patch.voices, instrument, event.sample);
             patch.begin(&mut voice);
         }
         self.voices.push(voice);
@@ -624,22 +637,15 @@ impl Engine {
         }
     }
 
-    /// Cut the oldest voices of an instrument past its count of voices, so that a mono instrument plays one note.
-    fn steal(&mut self, most: usize, instrument: usize, sample: i64) {
-        let mut sounding = self
-            .voices
-            .iter()
-            .filter(|voice| voice.instrument == instrument && voice.cut_at.is_none())
-            .count();
-        for voice in self.voices.iter_mut() {
-            if sounding < most {
-                break;
-            }
-            if voice.instrument == instrument && voice.cut_at.is_none() {
-                voice.cut_at = Some(sample);
-                sounding -= 1;
-            }
+    /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
+    /// where it has a voice to spare.
+    fn oldest_busy_voice(&self, most: usize, instrument: usize) -> Option<usize> {
+        let mine = |voice: &Voice| voice.instrument == instrument && voice.cut_at.is_none();
+        let sounding = self.voices.iter().filter(|voice| mine(voice)).count();
+        if sounding < most {
+            return None;
         }
+        self.voices.iter().position(mine)
     }
 }
 
@@ -972,6 +978,39 @@ mod tests {
         assert!(
             engine.voices[0].envelope_starts()[0] > 0.0,
             "Env1 rose from where it was"
+        );
+    }
+
+    /// An instrument whose every voice is busy takes its oldest for a new note and restarts it in place, as an analog
+    /// polysynth reassigns a voice: it never sounds more voices than it may, none fades beside the new note, the new
+    /// note rises from where the taken voice was, and the next note takes the next oldest.
+    #[test]
+    fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
+        let most = 2;
+        let mut engine = Engine::new(RATE, None);
+        engine.set_instrument(0, basic_with_voices(most));
+        let (first, second, third, fourth) = (60.0, 64.0, 67.0, 71.0);
+        let later = 2400;
+        engine.schedule(note(0, NOTE_ON, first));
+        engine.schedule(note(0, NOTE_ON, second));
+        engine.schedule(note(later, NOTE_ON, third));
+        engine.schedule(note(later + later, NOTE_ON, fourth));
+        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+        for chunk in 0..FORTY_CHUNKS {
+            engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        }
+        let pitches: Vec<f64> = engine.voices.iter().map(|voice| voice.pitch).collect();
+        assert_eq!(
+            pitches,
+            vec![third, fourth],
+            "the oldest taken each time, no voice beside"
+        );
+        assert!(
+            engine
+                .voices
+                .iter()
+                .all(|voice| voice.envelope_starts()[0] > 0.0),
+            "each new note rose from where its voice was"
         );
     }
 }
