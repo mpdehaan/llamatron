@@ -43,7 +43,7 @@ read-only beside its frozen answers (`py_legacy/frozen_test_data/`) until the tr
 
 ## Where everything is
 
-Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits, names and git history),
+Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and names),
 `.claude/rules/COMMUNICATION.md` (working with the user), `.claude/rules/STYLE.md` (code rules),
 `.claude/rules/TESTING.md` (tests), `.claude/rules/PRINCIPLES.md` (what decides a close call), `.claude/rules/UX.md` (how the text UI behaves),
 `.claude/rules/RUST.md` (the Rust code), `.claude/rules/SYNTHS.md` (how the built-in synths sound).
