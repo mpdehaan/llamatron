@@ -20,7 +20,7 @@ use llamatron_names::{file_format, spec, words};
 use crate::clip::{Clip, Control};
 use crate::error::Rendered;
 use crate::generators::arp::Arp;
-use crate::generators::chords::ChordsSettings;
+use crate::generators::chords::{ChordsSettings, Continuation};
 use crate::generators::guitarify::Guitarify;
 use crate::generators::musician::{Musician, Surroundings};
 use crate::generators::phrasing::Phrasing;
@@ -30,7 +30,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
 use crate::pattern_player::{Pass, PatternPlayer};
-use crate::realizer::{SongRealizer, WrittenScene};
+use crate::realizer::{ChainStep, GeneratorKey, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
     shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, ARTICULATE,
@@ -230,156 +230,148 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 .or_insert(0);
             let key = (step.kind.clone(), step.name.clone(), *count);
             *count += 1;
-            let mut generator = match step.kind.as_str() {
-                words::CHORDS => {
-                    let settings = ChordsSettings::of(&step.settings)?;
-                    let continuation = self.realizer.continuation(
-                        self.scene,
-                        self.track_name,
-                        &key,
-                        settings.get_restart().as_deref(),
-                    )?;
-                    let followed = match settings.get_mode().as_str() {
-                        words::FOLLOW_PROGRESSION => self.realizer.chords_followed(
-                            self.scene,
-                            self.track_name,
-                            settings.get_chords_from().as_deref(),
-                        )?,
-                        _ => None,
-                    };
-                    Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
-                }
-                // In Strum mode a Guitarify leaves the notes as written and strums the chords at the very end.
-                words::GUITARIFY
-                    if step
-                        .settings
-                        .get(GuitarifySetting::MODE)
-                        .map(Data::python_str)
-                        .as_deref()
-                        == Some(words::STRUM) =>
-                {
-                    Generator::Unchanged
-                }
-                words::GUITARIFY => {
-                    let seed = self.realizer.chain_step_seed(
-                        self.scene,
-                        self.track_name,
-                        index as i128,
-                    )?;
-                    let restart = step
-                        .settings
-                        .get(GENERATOR_RESTART)
-                        .map(|restart| restart.python_str());
-                    let continuation = self.realizer.continuation(
-                        self.scene,
-                        self.track_name,
-                        &key,
-                        restart.as_deref(),
-                    )?;
-                    Generator::Guitarify(Guitarify::of(
-                        &step.settings,
-                        bar,
-                        self.tempo(),
-                        seed,
-                        continuation.offset,
-                    )?)
-                }
-                words::MUSICIAN => {
-                    let chords_from = step
-                        .settings
-                        .get(words::CHORDS_FROM)
-                        .filter(|name| !name.is_null())
-                        .map(Data::python_str);
-                    let tune_from = step
-                        .settings
-                        .get(words::TUNE_FROM)
-                        .filter(|name| !name.is_null())
-                        .map(Data::python_str);
-                    let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
-                        true => None,
-                        false => self.realizer.chords_followed(
-                            self.scene,
-                            self.track_name,
-                            chords_from.as_deref(),
-                        )?,
-                    };
-                    let surroundings = Surroundings {
-                        section: self
-                            .scene
-                            .scene
-                            .get_written(SceneSetting::SECTION)
-                            .filter(|section| !section.is_null())
-                            .map(Data::python_str),
-                        chords,
-                        tune: self.realizer.tune_heard(
-                            self.scene,
-                            self.track_name,
-                            tune_from.as_deref(),
-                        )?,
-                    };
-                    let seed = self.realizer.chain_step_seed(
-                        self.scene,
-                        self.track_name,
-                        index as i128,
-                    )?;
-                    let beat = self.realizer.song().get_time_signature().beat_length();
-                    Generator::Musician(Box::new(Musician::of(
-                        &step.settings,
-                        bar,
-                        beat,
-                        surroundings,
-                        seed,
-                    )))
-                }
-                words::PHRASING => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
-                words::TIMING => {
-                    let restart = step
-                        .settings
-                        .get(GENERATOR_RESTART)
-                        .map(|restart| restart.python_str());
-                    let continuation = self.realizer.continuation(
-                        self.scene,
-                        self.track_name,
-                        &key,
-                        restart.as_deref(),
-                    )?;
-                    Generator::Timing(TimingGenerator::of(
-                        &step.settings,
-                        self.pattern_step()?,
-                        bar,
-                        continuation.offset,
-                    )?)
-                }
-                _ => {
-                    let seed = self.realizer.chain_step_seed(
-                        self.scene,
-                        self.track_name,
-                        index as i128,
-                    )?;
-                    let restart = step
-                        .settings
-                        .get(GENERATOR_RESTART)
-                        .map(|restart| restart.python_str());
-                    let continuation = self.realizer.continuation(
-                        self.scene,
-                        self.track_name,
-                        &key,
-                        restart.as_deref(),
-                    )?;
-                    Generator::Arp(Box::new(Arp::of(
-                        &step.settings,
-                        self.pattern_step()?,
-                        bar,
-                        seed,
-                        continuation.state,
-                    )?))
-                }
-            };
+            let mut generator = self.generator_of(&step, index, &key, bar)?;
             clip = generator.generate(&clip)?;
             self.realizer
                 .keep_end_state(self.scene, self.track_name, key, generator.end_state());
         }
         Ok(clip)
+    }
+
+    /// The generator a step of the clip's chains runs, made from its settings: where it carries on from, its seed along
+    /// the clip's chains, and what it follows.
+    fn generator_of(
+        &self,
+        step: &ChainStep,
+        index: usize,
+        key: &GeneratorKey,
+        bar: Rational,
+    ) -> Rendered<Generator> {
+        let generator = match step.kind.as_str() {
+            words::CHORDS => {
+                let settings = ChordsSettings::of(&step.settings)?;
+                let continuation = self.realizer.continuation(
+                    self.scene,
+                    self.track_name,
+                    key,
+                    settings.get_restart().as_deref(),
+                )?;
+                let followed = match settings.get_mode().as_str() {
+                    words::FOLLOW_PROGRESSION => self.realizer.chords_followed(
+                        self.scene,
+                        self.track_name,
+                        settings.get_chords_from().as_deref(),
+                    )?,
+                    _ => None,
+                };
+                Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
+            }
+            // In Strum mode a Guitarify leaves the notes as written and strums the chords at the very end.
+            words::GUITARIFY
+                if step
+                    .settings
+                    .get(GuitarifySetting::MODE)
+                    .map(Data::python_str)
+                    .as_deref()
+                    == Some(words::STRUM) =>
+            {
+                Generator::Unchanged
+            }
+            words::GUITARIFY => {
+                let seed =
+                    self.realizer
+                        .chain_step_seed(self.scene, self.track_name, index as i128)?;
+                let continuation = self.continuation_of(step, key)?;
+                Generator::Guitarify(Guitarify::of(
+                    &step.settings,
+                    bar,
+                    self.tempo(),
+                    seed,
+                    continuation.offset,
+                )?)
+            }
+            words::MUSICIAN => self.musician_of(step, index, bar)?,
+            words::PHRASING => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
+            words::TIMING => {
+                let continuation = self.continuation_of(step, key)?;
+                Generator::Timing(TimingGenerator::of(
+                    &step.settings,
+                    self.pattern_step()?,
+                    bar,
+                    continuation.offset,
+                )?)
+            }
+            _ => {
+                let seed =
+                    self.realizer
+                        .chain_step_seed(self.scene, self.track_name, index as i128)?;
+                let continuation = self.continuation_of(step, key)?;
+                Generator::Arp(Box::new(Arp::of(
+                    &step.settings,
+                    self.pattern_step()?,
+                    bar,
+                    seed,
+                    continuation.state,
+                )?))
+            }
+        };
+        Ok(generator)
+    }
+
+    /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
+    /// seed along the clip's chains.
+    fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
+        let chords_from = step
+            .settings
+            .get(words::CHORDS_FROM)
+            .filter(|name| !name.is_null())
+            .map(Data::python_str);
+        let tune_from = step
+            .settings
+            .get(words::TUNE_FROM)
+            .filter(|name| !name.is_null())
+            .map(Data::python_str);
+        let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
+            true => None,
+            false => self.realizer.chords_followed(
+                self.scene,
+                self.track_name,
+                chords_from.as_deref(),
+            )?,
+        };
+        let surroundings = Surroundings {
+            section: self
+                .scene
+                .scene
+                .get_written(SceneSetting::SECTION)
+                .filter(|section| !section.is_null())
+                .map(Data::python_str),
+            chords,
+            tune: self
+                .realizer
+                .tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
+        };
+        let seed = self
+            .realizer
+            .chain_step_seed(self.scene, self.track_name, index as i128)?;
+        let beat = self.realizer.song().get_time_signature().beat_length();
+        Ok(Generator::Musician(Box::new(Musician::of(
+            &step.settings,
+            bar,
+            beat,
+            surroundings,
+            seed,
+        ))))
+    }
+
+    /// Where a step of the clip's chains carries on from, as its Restart setting says.
+    fn continuation_of(&self, step: &ChainStep, key: &GeneratorKey) -> Rendered<Continuation> {
+        let restart = step
+            .settings
+            .get(GENERATOR_RESTART)
+            .map(|restart| restart.python_str());
+        self.realizer
+            .continuation(self.scene, self.track_name, key, restart.as_deref())
     }
 
     /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its chains name, else
