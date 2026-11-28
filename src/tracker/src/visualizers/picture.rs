@@ -57,7 +57,7 @@ impl Picture {
                 for down in 0..factor {
                     for across in 0..factor {
                         let fine = self.get(row * factor + down, column * factor + across);
-                        for channel in 0..3 {
+                        for channel in 0..CHANNELS {
                             sum[channel] += fine[channel];
                         }
                     }
@@ -186,12 +186,13 @@ mod tests {
     fn a_picture_draws_as_runs_of_filled_cells() {
         let red: Color = [200, 0, 0];
         let blue: Color = [0, 0, 200];
-        let mut picture = Picture::filled(1, 3, red);
-        picture.cells[2] = blue;
+        let (cells, last) = (3, 2);
+        let mut picture = Picture::filled(1, cells, red);
+        picture.cells[last] = blue;
         let width = 7;
         let lines = pixel_lines(&picture, width, 1);
         let segments = lines[0].segments();
-        assert_eq!(segments[0].text, SPACE.repeat(2 * PIXEL_COLUMNS));
+        assert_eq!(segments[0].text, SPACE.repeat((cells - 1) * PIXEL_COLUMNS));
         assert_eq!(segments[0].style.bgcolor.as_deref(), Some("rgb(200,0,0)"));
         assert_eq!(segments[1].text, SPACE.repeat(PIXEL_COLUMNS));
         assert_eq!(lines[0].cell_len(), width);
