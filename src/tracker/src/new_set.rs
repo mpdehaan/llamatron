@@ -41,42 +41,63 @@ fn map(pairs: Vec<(&str, Data)>) -> Data {
     )
 }
 
+/// The first of a kind's names, such as `scene-1` or `main1`, in the way of joining its template gives.
+fn first_named(template: &str, word: &str) -> String {
+    named(
+        template,
+        &[(fill::BASE, word.into()), (fill::NUMBER, FIRST.into())],
+    )
+}
+
+/// The new song: its tempo and scale, a main track and a drum track each playing its instrument, and one scene whose
+/// main track plays the new pattern.
+fn new_song(main: &str, drum: &str, scene: &str, pattern: &str, scale: &str) -> Data {
+    map(vec![
+        (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
+        (SongSetting::TEMPO, Data::Whole(TEMPO)),
+        (SongSetting::SCALE, Data::text(scale)),
+        (
+            Section::TRACKS,
+            Data::List(vec![
+                map(vec![
+                    (FileLayout::NAME, Data::text(main)),
+                    (TrackSetting::INSTRUMENT, Data::text(main)),
+                ]),
+                map(vec![
+                    (FileLayout::NAME, Data::text(drum)),
+                    (TrackSetting::DRUM, Data::Bool(true)),
+                    (TrackSetting::INSTRUMENT, Data::text(drum)),
+                ]),
+            ]),
+        ),
+        (
+            Section::SCENES,
+            Data::List(vec![map(vec![
+                (FileLayout::NAME, Data::text(scene)),
+                (
+                    FileLayout::CLIPS,
+                    Data::List(vec![map(vec![
+                        (FileLayout::TRACK, Data::text(main)),
+                        (ClipSlotSetting::PATTERN, Data::text(pattern)),
+                    ])]),
+                ),
+            ])]),
+        ),
+    ])
+}
+
 /// The new set, its main and drum tracks playing the instruments given.
 pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, String> {
-    let scale = named(
-        names::MSG_NUMBERED_NAME,
-        &[
-            (fill::BASE, names::MSG_NEW_SCALE_WORD.into()),
-            (fill::NUMBER, FIRST.into()),
-        ],
-    );
-    let pattern = named(
-        names::MSG_NUMBERED_NAME,
-        &[
-            (fill::BASE, names::MSG_NEW_PATTERN_WORD.into()),
-            (fill::NUMBER, FIRST.into()),
-        ],
-    );
-    let scene = named(
-        names::MSG_NUMBERED_NAME,
-        &[
-            (fill::BASE, names::MSG_NEW_SCENE_WORD.into()),
-            (fill::NUMBER, FIRST.into()),
-        ],
-    );
-    let main = named(
+    let scale = first_named(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
+    let pattern = first_named(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
+    let scene = first_named(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
+    let main = first_named(
         names::MSG_JOINED_NUMBERED_NAME,
-        &[
-            (fill::BASE, names::MSG_NEW_MAIN_TRACK_WORD.into()),
-            (fill::NUMBER, FIRST.into()),
-        ],
+        names::MSG_NEW_MAIN_TRACK_WORD,
     );
-    let drum = named(
+    let drum = first_named(
         names::MSG_JOINED_NUMBERED_NAME,
-        &[
-            (fill::BASE, names::MSG_NEW_DRUM_TRACK_WORD.into()),
-            (fill::NUMBER, FIRST.into()),
-        ],
+        names::MSG_NEW_DRUM_TRACK_WORD,
     );
     let degrees = (0..STEPS)
         .map(|step| {
@@ -93,38 +114,7 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         }
         settings
     };
-    let song = map(vec![
-        (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
-        (SongSetting::TEMPO, Data::Whole(TEMPO)),
-        (SongSetting::SCALE, Data::text(&scale)),
-        (
-            Section::TRACKS,
-            Data::List(vec![
-                map(vec![
-                    (FileLayout::NAME, Data::text(&main)),
-                    (TrackSetting::INSTRUMENT, Data::text(&main)),
-                ]),
-                map(vec![
-                    (FileLayout::NAME, Data::text(&drum)),
-                    (TrackSetting::DRUM, Data::Bool(true)),
-                    (TrackSetting::INSTRUMENT, Data::text(&drum)),
-                ]),
-            ]),
-        ),
-        (
-            Section::SCENES,
-            Data::List(vec![map(vec![
-                (FileLayout::NAME, Data::text(&scene)),
-                (
-                    FileLayout::CLIPS,
-                    Data::List(vec![map(vec![
-                        (FileLayout::TRACK, Data::text(&main)),
-                        (ClipSlotSetting::PATTERN, Data::text(&pattern)),
-                    ])]),
-                ),
-            ])]),
-        ),
-    ]);
+    let song = new_song(&main, &drum, &scene, &pattern, &scale);
     let set = map(vec![
         (SetlistSetting::STEP_SIZE, Data::text(STEP_SIZE)),
         (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(DEFAULT_OCTAVE)),
