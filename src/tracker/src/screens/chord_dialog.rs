@@ -22,6 +22,12 @@ use llamatron_model::schema::generated::file_format::TENSIONS;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
+/// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
+/// and gaps take around the shown rows.
+const LISTS: usize = 5;
+const TITLE_LINES: usize = 2;
+const LINES_AROUND_LISTS: usize = 4;
+
 /// The lists, left to right.
 pub const QUALITY_LIST: usize = 0;
 pub const INVERSION_LIST: usize = 1;
@@ -88,7 +94,7 @@ pub struct ChordDialog {
     picked: Vec<String>,
     kind: Option<String>,
     part: usize,
-    places: [usize; 5],
+    places: [usize; LISTS],
     /// The category whose flyout is open, by its row, and the cursor's place in it.
     flyout: Option<usize>,
     flyout_place: usize,
@@ -270,7 +276,7 @@ impl ChordDialog {
     /// and blank ones under them so that the lists line up.
     fn list_lines(&self, part: usize) -> Vec<Text> {
         let (count, cursor, width) = (self.count(part), self.places[part], LIST_WIDTHS[part]);
-        let start = cursor.saturating_sub(SHOWN / 2).min(count.saturating_sub(SHOWN));
+        let start = cursor.saturating_sub(SHOWN / crate::text::HALVES).min(count.saturating_sub(SHOWN));
         let mut lines: Vec<Text> = (start..(start + SHOWN).min(count))
             .map(|place| {
                 let text = fit(&format!("{}{}", cursor_mark(place == cursor), self.row_text(part, place)), width);
@@ -332,7 +338,7 @@ impl ChordDialog {
 
     /// Whether the console is tall enough for the dialog with the keyboard under its sentences.
     fn has_room_for_keyboard(&self, app: &App, width: usize) -> bool {
-        let without = 2 + 1 + SHOWN + 1 + SENTENCE_LINES + 1 + self.legend_lines(width).len() + DIALOG_BORDERS;
+        let without = TITLE_LINES + 1 + SHOWN + 1 + SENTENCE_LINES + 1 + self.legend_lines(width).len() + DIALOG_BORDERS;
         app.screen_height.get() >= without + KEYBOARD_GAP + KEYBOARD_LINES
     }
 
@@ -392,7 +398,7 @@ impl ChordDialog {
             ));
         }
         // The scale types take the room the lists take underneath, so that the sentences and the keys sit where the dialog's do.
-        let mut lines = filled(lines, SHOWN + 4);
+        let mut lines = filled(lines, SHOWN + LINES_AROUND_LISTS);
         lines.extend(self.sentence_lines(app, width));
         lines.push(Text::default());
         lines.extend(legend(&self.keys(app), width));

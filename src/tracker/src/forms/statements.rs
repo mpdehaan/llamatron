@@ -12,8 +12,11 @@ use llamatron_model::schema::generated::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+/// The parts of a statement: its register, its operator, a value, a comparison and what is compared with.
+pub const STATEMENT_PARTS: usize = 5;
+
 /// The widths of a statement's parts: its register, its operator, a value, a comparison and what is compared with.
-pub fn part_widths() -> [usize; 5] {
+pub fn part_widths() -> [usize; STATEMENT_PARTS] {
     let register = labels::MSG_STATEMENT_IGNORED.chars().count();
     let operator = OPERATORS.iter().map(|each| each.chars().count()).max().unwrap_or(0);
     let number = format!("{}", -MAX_STATEMENT_NUMBER).len();

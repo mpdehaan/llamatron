@@ -137,7 +137,7 @@ impl App {
             session: Session::default(),
             fluidsynth_installed: false,
             preferences: crate::preferences::Preferences::default(),
-            screen_height: std::cell::Cell::new(24),
+            screen_height: std::cell::Cell::new(SMALL_HEIGHT),
             requests: Vec::new(),
             quitting: false,
             asking: None,

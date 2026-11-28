@@ -40,8 +40,12 @@ fn switches(grid: &Grid, track: &str) -> Vec<(Rational, Rational, i64)> {
         .collect()
 }
 
+/// The quarter notes of a whole note.
+const QUARTERS_A_WHOLE: i128 = 4;
+
+/// A count of quarter notes as a share of a whole note.
 fn quarter(count: i128) -> Rational {
-    Rational::new(count, 4)
+    Rational::new(count, QUARTERS_A_WHOLE)
 }
 
 /// Sustain sounds under the tied first note, staccato under the third, legato's slot sends nothing; the lead sends each
@@ -50,9 +54,10 @@ fn quarter(count: i128) -> Rational {
 fn each_slot_sends_its_note_as_long_as_the_note_is_written() {
     let grid = keyswitched();
     // Ten milliseconds at 120 beats a minute, in whole notes: a whole note lasts two seconds.
-    let lead = Rational::new(1, 200);
-    let sustain = (Rational::ZERO, quarter(2), SUSTAIN_NOTE);
-    let staccato = (quarter(2), quarter(3), STACCATO_NOTE);
+    let (lead_divisor, sustain_ends, staccato_ends) = (200, 2, 3);
+    let lead = Rational::new(1, lead_divisor);
+    let sustain = (Rational::ZERO, quarter(sustain_ends), SUSTAIN_NOTE);
+    let staccato = (quarter(sustain_ends), quarter(staccato_ends), STACCATO_NOTE);
     assert_eq!(switches(&grid, scenario::LEAD), [sustain, staccato]);
     assert_eq!(switches(&grid, scenario::EARLY), [sustain, (staccato.0 - lead, staccato.1, STACCATO_NOTE)]);
     assert!(switches(&grid, scenario::SAMPLED).is_empty());

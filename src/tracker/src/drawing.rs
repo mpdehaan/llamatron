@@ -7,7 +7,6 @@
 use crate::keys::KeyItem;
 use crate::style::Style as RichStyle;
 use crate::text::Text;
-use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::legends;
@@ -31,7 +30,7 @@ pub struct Style;
 
 impl Style {
     pub const BOLD: &'static str = words::BOLD;
-    pub const DIM: &'static str = file_format::ChordSymbol::DIMINISHED;
+    pub const DIM: &'static str = words::DIM;
     pub const REVERSE: &'static str = words::REVERSE;
     pub const PLAIN: &'static str = "";
     pub const SELECTED_EDGE: &'static str = "";
@@ -132,7 +131,7 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
         Align::Right => format!("{}{text}", " ".repeat(room)),
         // Python's str.center puts the odd space on the right, unless the text's length is odd and the room odd too.
         Align::Center => {
-            let left = room / 2 + (room & width & 1);
+            let left = room / crate::text::HALVES + (room & width & 1);
             format!("{}{text}{}", " ".repeat(left), " ".repeat(room - left))
         }
         Align::Left => format!("{text}{}", " ".repeat(room)),

@@ -8,6 +8,9 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
+/// The line of a strip's six its values stand on, under its top edge, numbers and rule.
+const STRIP_VALUES_LINE: usize = 4;
+
 /// How the tracker draws a field.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Drawn {
@@ -159,7 +162,7 @@ pub struct Field {
 
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
 pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
-    let place = values.iter().position(|value| value == current).unwrap_or(values.len() / 2) as i64;
+    let place = values.iter().position(|value| value == current).unwrap_or(values.len() / crate::text::HALVES) as i64;
     values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }
 
@@ -419,7 +422,7 @@ impl Field {
         match self.drawn {
             Drawn::Button => 1,
             Drawn::CaptionedTableRow { .. } => 1,
-            Drawn::Strip { .. } => 4,
+            Drawn::Strip { .. } => STRIP_VALUES_LINE,
             Drawn::StatementRow { first: true, .. } => 1,
             _ => 0,
         }

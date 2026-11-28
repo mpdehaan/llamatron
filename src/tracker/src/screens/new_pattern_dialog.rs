@@ -17,6 +17,9 @@ use crate::text::Text;
 use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH};
 use llamatron_strings::{labels, marks, messages};
 
+/// The dialog's fields, its scale length and its drum switch.
+const FIELDS: usize = 2;
+
 /// The rows the cursor moves over, in the order drawn.
 const SCALE_LENGTH: usize = 0;
 const DRUM: usize = 1;
@@ -72,7 +75,7 @@ impl NewPatternDialog {
     }
 
     /// Each field's value as shown: a drum pattern's scale length is the blocked cell's mark.
-    fn values(&self) -> [String; 2] {
+    fn values(&self) -> [String; FIELDS] {
         let length = self.scale_length.map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| length.to_string());
         let shown = if self.drum { marks::MSG_BLOCKED_CELL.to_string() } else { length };
         let toggle = if self.drum { marks::MSG_TOGGLE_ON } else { "" };

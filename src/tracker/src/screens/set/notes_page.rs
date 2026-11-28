@@ -18,6 +18,11 @@ use llamatron_names::words;
 use llamatron_strings::{labels, marks, messages};
 use std::cell::Cell;
 
+/// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
+/// wrapped inside, its indent either side.
+const EDIT_MARGIN: usize = 6;
+const WRAP_MARGIN: usize = 4;
+
 /// The two buttons' places, in the order they stand.
 const SAVE: usize = 0;
 /// The blank line and the row of buttons under the text while editing.
@@ -296,7 +301,7 @@ impl Page for NotesPage {
                     shown.push(Text::plain(&format!("{INDENT}{line}")));
                     continue;
                 }
-                let start = self.column.saturating_sub(width.saturating_sub(6));
+                let start = self.column.saturating_sub(width.saturating_sub(EDIT_MARGIN));
                 let mut text = Text::plain(&format!("{INDENT}{}", slice(line, start, self.column)));
                 let under = slice(line, self.column, self.column + 1);
                 text.append(if under.is_empty() { " " } else { &under }, Style::REVERSE);
@@ -319,7 +324,7 @@ impl Page for NotesPage {
         }
         let mut lines = Vec::new();
         for line in stored_lines(app) {
-            let parts = wrapped(&line, width.saturating_sub(4));
+            let parts = wrapped(&line, width.saturating_sub(WRAP_MARGIN));
             if parts.is_empty() {
                 lines.push(Text::plain(INDENT));
             }

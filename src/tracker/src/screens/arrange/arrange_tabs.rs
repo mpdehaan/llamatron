@@ -22,6 +22,9 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, named};
 
+/// The place of a ramp's length, Over, among its start, end and length.
+const OVER_PLACE: usize = 2;
+
 /// A velocity as written, which a level or a ramp leaves alone.
 pub const AS_WRITTEN: i64 = 100;
 const MIN_RAMP_BARS: i64 = 1;
@@ -114,7 +117,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
             );
         }
         id += 1;
-        let over = names[2];
+        let over = names[OVER_PLACE];
         let taken = above(over);
         let shown = match (own(over), taken) {
             (Some(bars), _) => bars_shown(bars),

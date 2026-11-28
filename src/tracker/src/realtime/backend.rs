@@ -376,14 +376,15 @@ mod tests {
             track: words::LEAD.to_string(),
             play: 1,
         };
+        let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = Playing {
             whole: Rational::ZERO,
-            seconds: 0.5,
+            seconds: soon,
             port: words::NOWHERE.to_string(),
             channel: 0,
             kind: crate::realtime::timeline::NOTE_ON,
-            number: 60,
-            value: 100,
+            number: pitch,
+            value: velocity,
             tag: tag.clone(),
             switch: false,
         };
@@ -394,7 +395,7 @@ mod tests {
         sender.stop_all();
         assert!(sender.now() >= 0.0);
         sender.close();
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(closing_milliseconds));
         assert!(!sender.is_running());
     }
 }

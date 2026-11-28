@@ -194,7 +194,7 @@ impl OneRow for OffsetsEditor {
     fn lines(&self, app: &App, heading: &dyn Fn(String, bool, bool) -> GridLine, window: (usize, usize, usize), step: usize) -> Vec<GridLine> {
         let (first, last, height) = window;
         let offsets = self.offsets(app);
-        let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / 2).clamp(1, MAX_GAUGE_LEVELS) as i64;
+        let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / crate::text::HALVES).clamp(1, MAX_GAUGE_LEVELS) as i64;
         let count = last - first;
         let step_text = |place: usize| {
             if place == step {

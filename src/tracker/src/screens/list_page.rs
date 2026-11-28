@@ -18,6 +18,12 @@ use llamatron_names::words;
 use llamatron_strings::{marks, messages, named};
 use std::cell::Cell;
 
+/// The cursor's mark and the gaps around a list's columns; the narrowest a name's column becomes; and the lines over the
+/// list, its headings and the blank line under them.
+const MARK_AND_GAPS: usize = 3;
+const NARROWEST_NAME: usize = 8;
+const HEADING_LINES: usize = 2;
+
 /// A column of a list: its heading, its width, or None for the names' room, and how its values stand in it.
 pub struct ListColumn {
     pub heading: &'static str,
@@ -369,7 +375,7 @@ impl<L: Listing> ListPage<L> {
 /// Each column's width: its own where it has one, and what is left for the names', held to a name's room.
 pub fn column_sizes(columns: &[ListColumn], name_width: Option<usize>, width: usize) -> Vec<usize> {
     let fixed: usize = columns.iter().filter_map(|column| column.width).map(|size| size + 1).sum();
-    let mut flexible = width.saturating_sub(fixed + 3).max(8);
+    let mut flexible = width.saturating_sub(fixed + MARK_AND_GAPS).max(NARROWEST_NAME);
     if let (Some(most), true) = (name_width, columns.len() > 1) {
         flexible = flexible.min(most);
     }
@@ -413,7 +419,7 @@ fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], styl
 
 /// The run of places a list with room for so many shows, keeping the cursor's near the middle and the list full at either end.
 pub fn shown_around(count: usize, at: usize, room: usize) -> std::ops::Range<usize> {
-    let start = (at as i64 - (room / 2) as i64).min(count as i64 - room as i64).max(0) as usize;
+    let start = (at as i64 - (room / crate::text::HALVES) as i64).min(count as i64 - room as i64).max(0) as usize;
     start..(start + room).min(count)
 }
 
@@ -544,10 +550,10 @@ impl<L: Listing> Page for ListPage<L> {
         if matches.is_empty() {
             return lines;
         }
-        let room = height.saturating_sub(2).max(1);
+        let room = height.saturating_sub(HEADING_LINES).max(1);
         let cursor = self.cursor.get();
         let at = matches.iter().position(|place| *place == cursor).unwrap_or(0);
-        let start = (at as i64 - (room / 2) as i64).min(matches.len() as i64 - room as i64).max(0) as usize;
+        let start = (at as i64 - (room / crate::text::HALVES) as i64).min(matches.len() as i64 - room as i64).max(0) as usize;
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(room) {
             let (values, style) = match &rows[*place] {

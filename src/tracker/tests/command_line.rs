@@ -4,6 +4,7 @@
 //! The command line's export, run as a person runs it: `llamatron SET --to KIND`.
 
 use llamatron_names::file_format;
+use llamatron_names::midi;
 use llamatron_names::scenario;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -86,9 +87,10 @@ fn a_general_midi_export_sends_each_panned_instruments_pan() {
     let pan_control = 10u8;
     let (left_channel, middle_channel) = (0u8, 1u8);
     let twenty_percent = 25u8;
-    let sends = |channel: u8| bytes.windows(2).any(|pair| pair == [control_change | channel, pan_control]);
+    let (pair_bytes, message_bytes) = (2, 3);
+    let sends = |channel: u8| bytes.windows(pair_bytes).any(|pair| pair == [control_change | channel, pan_control]);
     assert!(bytes
-        .windows(3)
+        .windows(message_bytes)
         .any(|three| three == [control_change | left_channel, pan_control, twenty_percent]));
     assert!(!sends(middle_channel));
 }
@@ -113,7 +115,7 @@ fn a_soloed_track_is_exported_alone() {
             .expect("an entry")
             .path();
         let bytes = std::fs::read(file).expect("the MIDI file reads back");
-        bytes.windows(4).filter(|four| four == b"MTrk").count()
+        bytes.windows(midi::CHUNK_ID_BYTES).filter(|four| *four == midi::TRACK_CHUNK).count()
     };
     let (tempo_and_one, tempo_and_two) = (2, 3);
     assert_eq!(tracks_in("tests/data/soloed_fluidsynth.yml", scenario::SOLOED), tempo_and_one);

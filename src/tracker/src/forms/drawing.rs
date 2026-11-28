@@ -22,6 +22,11 @@ const INSET: &str = SPACE;
 const TAB_ROW_LINES: usize = 3;
 const NAME_LINE: usize = 1;
 const SPACE_UNDER: usize = 1;
+/// The space either side a table's value is padded with; the strip's two edges; and the bottom line of a button's
+/// three.
+const PADDING: usize = 2;
+const STRIP_EDGES: usize = 2;
+const BOTTOM_LINE: usize = 2;
 const STRIP_PAD: &str = "    ";
 const STRIP_LABEL_WIDTH: usize = 7;
 const STRIP_CELL_WIDTH: usize = 5;
@@ -57,7 +62,7 @@ pub fn field_lines(field: &Field, looks: &Looks, here: bool, label_width: usize,
             line.append(cursor_mark(false), Style::PLAIN);
             line.append(&ljust(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
-                line.append(&ljust(&padded(heading), widths[place] + 2), Style::BOLD);
+                line.append(&ljust(&padded(heading), widths[place] + PADDING), Style::BOLD);
                 line.append(CELL_GAP, Style::PLAIN);
             }
             vec![line, table_row_line(field, looks, here, label_width, widths)]
@@ -147,7 +152,7 @@ fn table_row_line(row: &Field, looks: &Looks, here: bool, label_width: usize, wi
     for (place, cell) in row.cells.iter().enumerate() {
         let on_cell = here && place == looks.cell.min(row.cells.len() - 1);
         line.append(
-            &ljust(&padded(cell.value()), widths[place] + 2),
+            &ljust(&padded(cell.value()), widths[place] + PADDING),
             if on_cell { Style::REVERSE } else { Style::PLAIN },
         );
         line.append(CELL_GAP, Style::PLAIN);
@@ -161,11 +166,11 @@ fn slot_text(value: &str) -> String {
 
 fn strip_lines(strip: &Field, looks: &Looks, here: bool, width: usize, lit: Option<usize>) -> Vec<Text> {
     let count = strip.cells.len();
-    let room = width.saturating_sub(STRIP_PAD.len() + STRIP_LABEL_WIDTH + 2) / (STRIP_CELL_WIDTH + 1);
+    let room = width.saturating_sub(STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES) / (STRIP_CELL_WIDTH + 1);
     let shown = room.min(count).max(1);
     let cell = looks.cell.min(count.saturating_sub(1));
     let first = if here {
-        (cell as i64 - (shown / 2) as i64).min(count as i64 - shown as i64).max(0) as usize
+        (cell as i64 - (shown / crate::text::HALVES) as i64).min(count as i64 - shown as i64).max(0) as usize
     } else {
         0
     };
@@ -243,7 +248,7 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
         }
         lines[1].append(label, if double { Style::BOLD } else { Style::PLAIN });
         lines[1].append(&format!(" {bar}"), Style::PLAIN);
-        lines[2].append(&format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)), Style::PLAIN);
+        lines[BOTTOM_LINE].append(&format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)), Style::PLAIN);
     }
     lines
 }
