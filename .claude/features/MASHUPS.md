@@ -29,13 +29,13 @@ changing a mashup.
   a major version of a minor tune is made, the demo's notes say that it is this demo's doing.
 - **Not one tune many times.** One mashup may use a famous tune; a second mashup takes another work. Pair a tune with the genre it
   already resembles (a gallop with thrash, a funeral march with a brass band's funeral, arpeggios with a synthesizer).
-- **Nothing of the reference band's own songs is quoted.** The band, where one is named, gives the manner only: its drums, its sounds,
-  its devices. Every riff, lick, fill and solo is new.
+- **Nothing but the public-domain work is quoted.** A mashup names only the work it plays; every riff, lick, fill and solo is
+  new, in its genre's manner.
 - **Sounds and range.** Each mashup has its genre's instruments, never the same five. Every pitch stays between 21 and 108, a lead in
   the range the real instrument has. It lasts about three minutes.
 - **The notes of the demo** say, in this order: what is borrowed, from whom and when, and that it is public domain; how it was read
   (from a score of the corpus, or from Claude's knowledge of the score); what is new; then the Subgenre paragraph (drums first, the
-  kick first, tempo, bass, sounds, and the form), the band's manner, and the checklist with the hook, the lift and the contrast.
+  kick first, tempo, bass, sounds, and the form), and the checklist with the hook, the lift and the contrast.
 
 ## Bringing a Classical Work's Notes In
 
@@ -57,8 +57,3 @@ changing a mashup.
   source after every change, so that an inserted section moves them without altering one.
 
 ## Where the Work Is Done
-
-The builders are scripts kept untracked beside the trial sets, in the previews folder's homage trials: one engine that holds a band
-as data (its kits by name, its bass and chord figures by name, its two lead voices, their licks and solo bars) and a form as a list of
-sections, each naming its theme, who carries it, the kit or kits, the figures, the answers, a solo or a riff. A trial is built,
-measured for length and range, rendered and landed one commit a mashup, with its section on its genre's mashup page.

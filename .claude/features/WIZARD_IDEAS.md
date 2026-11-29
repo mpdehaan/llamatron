@@ -166,3 +166,9 @@ for the Rust port; a setting a person sees is named by the user when it is desig
   chords, quiet to a peak) and outside the song (a new groove in a mode, a change of key, a return); jams can be long. The
   "southern epic" ending, a jump in tempo and a long outro, goes with it. The notes are
   `.claude/notes/music_theory/genres/JAM.md`. Touches the wizard's section kinds, the Interplay plan and Intensity.
+
+- **The wizard's unfinished parts**: key changes for a longer song, asking the person about them; in a progression, a
+  quality for every degree, a chord over two bars and a progression's own length; in a solo, stages inside one long solo
+  with the band rising a step a stage, a second player trading, a jam on a vamp, the drum solo's named stages and a
+  closing solo that jumps the tempo; in a riff, a tail that changes into the next chord, the riff thinned to muted roots
+  under the voice, and the guitar alone saying it before the band.

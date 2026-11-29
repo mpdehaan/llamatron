@@ -29,8 +29,8 @@ library's rules and `.claude/format/EXAMPLES.md` the rules for the sets in `exam
 - **The song wizard decides nothing.** A song's picks decide every trait; the song's own material is kept apart from the
   picks, so that a song can be made again with other picks. The theme is full control, with randomness offered when a person
   is unsure, and an input Claude writes may override a great deal.
-- **Structured data, never a string to be parsed**: a bar is a list of named things (`.claude/rules/STYLE.md`, "Data that is an array
-  is held as an array").
+- **Structured data, never a string to be parsed**: a bar is a list of named things (`.claude/rules/STYLE.md`, "Arrays stay
+  arrays").
 - **Easy to change afterwards**: every chord goes through the Progression generator, a strummed guitar through Guitarify, and
   electronic styles use the arpeggiator. Every track is made with a Rush and a Drag, doing nothing until set.
 - **A made song's tracks** are ordered chords first, then the lead and the backing, the bass, and the drums last, for new songs
@@ -110,7 +110,7 @@ A song's `form` is the sections in order, or the name of one of the forms its st
 `form` may give a `length` in seconds and takes the suggested form that comes nearest, or gives neither and takes the
 commonest (`form_of` in `arranger.py`). The user's rule for length: a longer song is never the same form repeated, but more
 themes and changes, so each kind's longer forms are written with a second theme over other chords, a strip-down or another
-breakdown. Key changes for a longer song, and asking the person about them, are wanted and not built. A section in which
+breakdown. A section in which
 nothing of the song's picks plays, such as pads alone in a song with no chord part, is left out.
 
 ## Melody Engines
@@ -360,7 +360,7 @@ clouds; generate and test, with motif development and counterpoint last.
   the bar's first chord (`chord_of`). A Progression holds 32 chords, so shared bars are played only in a run of 16 bars or
   fewer (`fits_by_halves`), a longer run falling back to a chord a bar. The blues' quick change and two five twelve bars
   end on a turnaround of two bars of two chords. Wizard: a section's Chords field takes two chords joined by a dash, such as `1 4 1 1-5`, and
-  refuses more than 16 bars of them. Not built: a quality for every degree, a chord over two bars, a progression's own length.
+  refuses more than 16 bars of them.
 - **Percussion by Energy** (`song_plan: percussion_from:`): the kit's percussion, a tambourine, handclaps or a cowbell, plays
   only in sections of that Energy or more, so that it comes in with the chorus, in rock and in soul and funk (new orleans'
   plays all through, and funk's Energies never fall under it); percussion the song chose itself plays all through, as a
@@ -382,8 +382,6 @@ clouds; generate and test, with motif development and counterpoint last.
   are alike; the hook's line stays the song's. A shape the song gives a place stands over the stage. Rock, sixties pop, soul
   and funk and the blues stage their solos; a blues kind the guitar leads (`lead_solo`) gives the solo to the lead, since no
   player answers there. Wizard: a solo's Shape field on its section's wizard panel says the stage's shape as the plan's.
-  Not built: stages inside one long solo with the band rising a step a stage, a second player trading, a jam on a vamp, the
-  drum solo's named stages, a closing solo that jumps the tempo.
 - **A riff of chords on its accents** (`riffs.heavy_line`, the riff's `notes: chords on the accents`): the root's two-note chord
   on beat 1, two to four accents off the beat as two-note chords at the accent level, the low root short (`gate`) at the ghost
   level or rests between (`between`), one or two `bars` alike, two or three single notes at the end that lead back, half the
@@ -397,8 +395,7 @@ clouds; generate and test, with motif development and counterpoint last.
   arranger never reads the template's. Wizard: the Hooks panel's Riff group has Played by, Heard, Made of, Bars, Between,
   Under the tune and With chords, each setting shown only where it is heard (`riff_settings_offered`), hidden but With chords
   while the notes are written by hand; the riff's picture has the kick's row over it (`riff_kick`) and comes above the hook's
-  while the cursor is on a field of the riff. Not built: a tail that changes into the next chord, the riff thinned to muted
-  roots under the voice, the guitar alone saying it before the band (the Form panel's "riff first" start does that by hand).
+  while the cursor is on a field of the riff.
 - **The riff, a song's second hook** (`wizards/create_song/riffs.py`, `set_riff`, `set_riff_line`, `new_riff`): two bars of single
   notes over the home chord, the second answering the first, played in place of their figures by one player of a figure or by the
   first and the lowest together, in the intro, under the verses, under the choruses or everywhere, through a chain of the
