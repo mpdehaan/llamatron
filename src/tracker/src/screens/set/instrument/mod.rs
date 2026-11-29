@@ -19,7 +19,7 @@ mod slots;
 mod tests;
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
-use llamatron_backend::parts::synth::modulators::lfo::speed as lfo_speed;
+use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;

@@ -24,8 +24,8 @@ use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, NOISE_SEED_SCALE};
-use crate::parts::synth::modulators::lfo::speed as lfo_speed;
 use crate::parts::synth::oscillators::{frequency_of, Moves, OscillatorState};
+use crate::parts::synth::speeds as lfo_speed;
 use crate::protocol::values::{number, truth, word};
 
 /// What an oscillator takes where its spec names none: its shape and its level in the mix, each a share; and the

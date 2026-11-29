@@ -1,10 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts a voice is made of, by kind, each kind's types in a folder of its own.
+//! The parts a voice is made of, by kind, each kind's types in a folder of its own, and what several kinds share: the
+//! speeds an LFO's rate sweeps, which Asheville's oscillators run at too (`speeds`).
 
 pub mod amp;
 pub mod envelopes;
 pub mod filters;
+pub mod low_pass_gate;
 pub mod modulators;
 pub mod oscillators;
+pub mod speeds;
+
+/// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's
+/// place and in the Amp's.
+pub static SHARED: &[&crate::parts::Part] = &[&low_pass_gate::IN_FILTER, &low_pass_gate::IN_AMP];
