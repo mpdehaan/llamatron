@@ -15,7 +15,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
 
 .PHONY: help setup check-tools build run test test-release check compare compare-all compare-tool shots site docs \
-	serve-docs keymap diagrams clean on-main bump push-main publish push
+	serve-docs keymap diagrams clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -78,6 +78,9 @@ on-main:
 bump:  ## raise the version where the program's Rust changed since the last push, committing it
 	.venv/bin/python internal_tools/bump_version.py --before-push
 	git diff --quiet -- src/tracker/src/version.rs || git commit -q -m 'The version is raised for the push.' -- src/tracker/src/version.rs
+
+bump-now:  ## raise the version's build number by hand, with today's date and the time now
+	.venv/bin/python internal_tools/bump_version.py
 
 push-main:
 	git push origin main
