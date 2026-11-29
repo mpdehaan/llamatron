@@ -181,12 +181,17 @@ The professor's research is in `.claude/notes/synthesis/`.
   Each track and bus has a character stage: Drive (compensated, so it changes color rather than loudness), Amount (a blend
   with the stage's clean path) and Character: Tube (a push-pull cell at rest), Warm Tube (a single-ended stage leaning more
   as it gets louder), Iron (a transformer saturating the bass more than the treble), Desk (a class-A amplifier with a light
-  transformer) and Tube and Iron (the whole chain).
+  transformer), Tube and Iron (the whole chain) and Tape Saturator. Tape Saturator gives tape's saturation and tone
+  without the machine's wow, flutter or hiss, which stay with the Tape effect: a soft curve anti-aliased by its
+  antiderivative, between a treble lift and its exact inverse, so that loud highs saturate first and dull while quiet
+  highs stay clean, and a top that closes as the level rises. Besides Drive and Amount it has four controls of its own:
+  Soft Top (how early the treble saturates, 0 to 15 dB of lift), Bump (a low lift of 0 to +3 dB, moving from about 90
+  Hz down to 40 Hz as it rises, saturating so that a long bass note cannot build up), Glue (gentle feed-forward
+  compression, ratio 1 to 2 with a wide knee, a slow attack and a release fast for short peaks and slow for long loud
+  passages, the detector linked across a bus's two channels) and Bias (from under, brighter and grittier with more
+  second harmonic, to over, duller and smoother with less distortion). About 0.5% of a core a stereo track.
   The Mixer page has a few modulators of its own and a Mod Matrix that targets only the mixer, such as an LFO sweeping
   a tilt EQ on a track or a bus.
-- **Tape-style saturation researched**: the professor researches how units that are not tape machines give a tape-like
-  saturation, compression and softening of the top, and what sound effects such a unit achieves, as the starting point
-  for a character of the mixer's.
 - **A tube compressor and limiter**, for buses: a variable-gain tube cell whose distortion grows as it compresses, a soft
   knee hardening toward limiting, a release that follows the program; Input, Threshold, Knee, Time (six settings of its
   own, two following the program), Link (stereo, dual or mid and side), Output, Mix and Color, clean to dirty.
