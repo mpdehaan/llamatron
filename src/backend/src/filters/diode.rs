@@ -165,12 +165,15 @@ impl AcidFilterState {
     /// result through the filters after it.
     #[inline]
     pub fn process(&mut self, input: f64, push: f64) -> f64 {
+        let driven = push != 1.0;
+        // Drive's curve is held at full scale by its own tanh, worked out once a sample rather than at every step.
+        let full_scale = if driven { push.tanh() } else { 1.0 };
         let mut out = 0.0;
         for step in 1..=OVERSAMPLING {
             let share = step as f64 / OVERSAMPLING as f64;
             let mut fed = self.last_input + (input - self.last_input) * share;
-            if push != 1.0 {
-                fed = self.drive_curve.process(fed * push) / push.tanh();
+            if driven {
+                fed = self.drive_curve.process(fed * push) / full_scale;
             }
             let mut sample = self.ladder_step(fed);
             for section in &mut self.decimation {
