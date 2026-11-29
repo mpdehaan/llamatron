@@ -16,10 +16,6 @@ mod oscillators;
 #[cfg(test)]
 mod tests;
 
-use llamatron_backend::parts::effects::multitap::{
-    DELAY_DIVISIONS, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT,
-    MIN_TAP_TONE,
-};
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
@@ -45,6 +41,7 @@ use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
 use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
+use crate::instrument_sound::PresetData;
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
@@ -105,12 +102,6 @@ const ENGINES: &[&str] = &[OFF, MIDI, FLUIDSYNTH, LLAMASYNTH];
 /// The instrument's two roles.
 const NORMAL: &str = file_format::InstrumentRole::NORMAL;
 const PERCUSSION: &str = spec::PERCUSSION;
-/// The cells of a MultiTap tap's level gauge, narrow to share its row with the tap's time.
-const TAP_LEVEL_CELLS: usize = 3;
-/// How wide a tap's time is shown, its widest choice's width, a division such as 1/16t or a time such as 4000 ms, so that
-/// the taps' levels line up.
-const DIVISION_WIDTH: usize = 5;
-const TAP_MS_WIDTH: usize = 7;
 const ARPEGGIO: &str = spec::ARPEGGIO;
 /// A Mod Matrix source that is a MIDI CC is `cc` and its number; the picker's entry that asks for one; the CC it asks
 /// with first, the filter's cutoff by custom, and the highest CC.
@@ -223,85 +214,35 @@ pub struct InstrumentEditor {
     pub name: String,
 }
 
-/// The settings of MultiTap's four taps, by tap: whether it sounds, its time as a division of the beat, its time in
-/// milliseconds, its level.
-const TAP_SETTINGS: [(&str, &str, &str, &str); 4] = [
-    (
-        spec::TAP1_ON,
-        spec::TAP1_DIVISION,
-        spec::TAP1_MS,
-        spec::TAP1_LEVEL,
-    ),
-    (
-        spec::TAP2_ON,
-        spec::TAP2_DIVISION,
-        spec::TAP2_MS,
-        spec::TAP2_LEVEL,
-    ),
-    (
-        spec::TAP3_ON,
-        spec::TAP3_DIVISION,
-        spec::TAP3_MS,
-        spec::TAP3_LEVEL,
-    ),
-    (
-        spec::TAP4_ON,
-        spec::TAP4_DIVISION,
-        spec::TAP4_MS,
-        spec::TAP4_LEVEL,
-    ),
-];
-/// The taps MultiTap may feed back from, and how it reaches a changed time.
-const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", "4"];
-const TIME_CHANGES: [&str; 2] = [spec::FADE, spec::GLIDE];
-/// MultiTap's modes: a clean digital delay, or a bucket-brigade device's darker echoes on one clock.
-const DELAY_MODES: [&str; 2] = [spec::DIGITAL, spec::ANALOG];
-const ANALOG: &str = spec::ANALOG;
 /// The most an instrument's accent adds to a note's velocity; and a Snail's lanes, Slow, Slower and Slowest, by place.
 const MOST_INSTRUMENT_ACCENT: i64 = 127;
 const SLOW_LANE: usize = 0;
 const SLOWER_LANE: usize = 1;
 const SLOWEST_LANE: usize = 2;
-/// The analog device's own settings, each a gauge of percent, with its label.
-const ANALOG_SETTINGS: [(&str, &str); 5] = [
-    (spec::DARKNESS, synths::MSG_EFFECT_DARKNESS_LABEL),
-    (spec::NOISE, synths::MSG_EFFECT_NOISE_LABEL),
-    (spec::DRIVE, synths::MSG_EFFECT_DRIVE_LABEL),
-    (spec::WOW, synths::MSG_EFFECT_WOW_LABEL),
-    (spec::FLUTTER, synths::MSG_EFFECT_FLUTTER_LABEL),
-];
-
-/// The Analog starting point's first, third and fourth taps' levels in percent, the second being off, its feedback in
-/// percent, and its loop's tone and low cut in hertz.
-const ANALOG_TAP1_LEVEL: i128 = 80;
-const ANALOG_TAP3_LEVEL: i128 = 55;
-const ANALOG_TAP4_LEVEL: i128 = 35;
-const ANALOG_FEEDBACK_PERCENT: i128 = 40;
-const ANALOG_TONE_HERTZ: i128 = 3500;
-const ANALOG_LOW_CUT_HERTZ: i128 = 120;
-
-/// Where MultiTap starts when its Mode becomes Analog: a warm dotted echo, the second tap off, fed back from the third,
-/// darker and thinner than the digital delay.
-fn analog_starting_point() -> Vec<(&'static str, Data)> {
-    vec![
-        (spec::MODE, Data::text(ANALOG)),
-        (spec::TAP1_DIVISION, Data::text("1/8d")),
-        (spec::TAP1_LEVEL, Data::Whole(ANALOG_TAP1_LEVEL)),
-        (spec::TAP2_DIVISION, Data::text("1/4")),
-        (spec::TAP2_LEVEL, Data::Whole(0)),
-        (spec::TAP2_ON, Data::Bool(false)),
-        (spec::TAP3_DIVISION, Data::text("1/4d")),
-        (spec::TAP3_LEVEL, Data::Whole(ANALOG_TAP3_LEVEL)),
-        (spec::TAP4_DIVISION, Data::text("1/2")),
-        (spec::TAP4_LEVEL, Data::Whole(ANALOG_TAP4_LEVEL)),
-        (spec::FEEDBACK_FROM, Data::text("3")),
-        (spec::FEEDBACK, Data::Whole(ANALOG_FEEDBACK_PERCENT)),
-        (spec::TONE, Data::Whole(ANALOG_TONE_HERTZ)),
-        (spec::LOW_CUT, Data::Whole(ANALOG_LOW_CUT_HERTZ)),
-    ]
+/// Where an effect block's settings start when one of them takes a value, as its effect's description says: every
+/// setting set with it, or nothing where the effect starts nowhere new on it.
+fn starting_point(
+    sound: &Sound,
+    number: usize,
+    name: &str,
+    value: Option<&Data>,
+) -> Option<Vec<(&'static str, Data)>> {
+    let effect = text(&sound.effect_setting(number, spec::EFFECT));
+    let given = value.and_then(Data::as_str)?;
+    let part = llamatron_backend::parts::effects::effect(&effect)?;
+    let change = part
+        .changes
+        .iter()
+        .find(|change| change.key == name && change.value == given)?;
+    Some(
+        change
+            .sets
+            .iter()
+            .map(|(key, preset)| (*key, preset.to_data()))
+            .collect(),
+    )
 }
 
-/// Whether a switch that is on unless set off is on.
 fn flag_or_on(value: &Data) -> bool {
     !matches!(value, Data::Bool(false))
 }
@@ -1277,10 +1218,11 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
             Some(sound.with_oscillator(number, name, sound_value(value)))
         }
         Write::Knob(place) => Some(sound.with_knob(place, sound_value(value))),
-        Write::Item(spec::EFFECTS, number, spec::MODE)
-            if value.as_ref().and_then(Data::as_str) == Some(ANALOG) =>
+        Write::Item(spec::EFFECTS, number, name)
+            if starting_point(sound, number, name, value.as_ref()).is_some() =>
         {
-            Some(sound.with_item_values(spec::EFFECTS, number, &analog_starting_point()))
+            let sets = starting_point(sound, number, name, value.as_ref()).unwrap_or_default();
+            Some(sound.with_item_values(spec::EFFECTS, number, &sets))
         }
         Write::Item(list, number, name) => {
             let value = match (name, value) {

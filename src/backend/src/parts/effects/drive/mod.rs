@@ -15,7 +15,7 @@ use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
 pub static DRIVE: Part = Part {
     name: spec::DRIVE,
     settings: &[
-        Setting {
+        &Setting {
             key: spec::CURVE,
             label: synths::MSG_EFFECT_CURVE_LABEL,
             control: Control::Named {
@@ -25,7 +25,7 @@ pub static DRIVE: Part = Part {
             default: Preset::Text(spec::WARM),
             read: Read::AsWritten,
         },
-        Setting {
+        &Setting {
             key: spec::AMOUNT,
             label: synths::MSG_EFFECT_AMOUNT_LABEL,
             control: Control::Percent,
@@ -35,4 +35,5 @@ pub static DRIVE: Part = Part {
     ],
     layout: Layout::InOrder,
     starts_on: &[],
+    changes: &[],
 };

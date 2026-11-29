@@ -52,8 +52,70 @@ pub enum Control {
     },
     /// One of a list of sample rates, the first of which leaves the rate as it is.
     SampleRate { rates: &'static [i64] },
-    /// Drawn by its part's own layout, which the part's Layout names.
-    ByLayout,
+    /// A share from none to a most below all, drawn as a gauge.
+    PercentUpTo { most: i64 },
+    /// A frequency in hertz between its ends, drawn as a gauge that grows as the ear hears pitch, stepped coarser as it
+    /// rises.
+    Hertz { lowest: i64, highest: i64 },
+    /// A time in milliseconds between its ends, stepped coarser as it grows.
+    Milliseconds { lowest: i64, highest: i64 },
+    /// A share from none to all, drawn as a gauge of a few cells, narrow enough to share a row.
+    NarrowPercent { cells: usize },
+    /// One of the divisions of the beat, each the first of its pair, shown by its table.
+    Division {
+        divisions: &'static [(&'static str, f64)],
+        shown: &'static [(&'static str, &'static str)],
+    },
+}
+
+/// What decides whether a layout's item shows, or which setting a cell holds.
+#[derive(Clone, Copy, Debug)]
+pub enum Condition {
+    /// The setting of this key is on, as it is unless set off.
+    On(&'static str),
+    /// The setting of this key holds this value.
+    Is(&'static str, &'static str),
+    /// The setting of this key holds anything but this value.
+    IsNot(&'static str, &'static str),
+}
+
+/// One cell of a row: a setting, padded to a width where one is given, or one of two settings, by a condition, each
+/// padded to its own width.
+#[derive(Clone, Copy, Debug)]
+pub enum Cell {
+    Setting(&'static Setting),
+    Either {
+        when: Condition,
+        then: &'static Setting,
+        then_width: usize,
+        otherwise: &'static Setting,
+        otherwise_width: usize,
+    },
+}
+
+/// A row of cells under one label, as a MultiTap tap's; its labels are filled with its place, counted from 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Row {
+    pub label: &'static str,
+    pub shown_label: &'static str,
+    pub place: usize,
+    pub cells: &'static [Cell],
+}
+
+/// One item of a part's layout, top to bottom: a setting, a setting shown only by a condition, or a row of cells.
+#[derive(Clone, Copy, Debug)]
+pub enum LayoutItem {
+    Setting(&'static Setting),
+    When(Condition, &'static Setting),
+    Row(Row),
+}
+
+/// Where a part's settings start when one of them takes a value: the value, and every setting set with it.
+#[derive(Clone, Copy, Debug)]
+pub struct Change {
+    pub key: &'static str,
+    pub value: &'static str,
+    pub sets: &'static [(&'static str, Preset)],
 }
 
 /// How the backend reads a setting: as it is written, or a percentage read as a fraction.
@@ -75,21 +137,22 @@ pub struct Setting {
     pub read: Read,
 }
 
-/// How a part's settings are laid out on its tab: in order, or by a layout of its own, which the page draws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How a part's settings are laid out on its tab: each in order, or by a layout of its own, its items in order.
+#[derive(Clone, Copy, Debug)]
 pub enum Layout {
     InOrder,
-    MultiTap,
+    Items(&'static [LayoutItem]),
 }
 
-/// One part, such as an effect: its name in the set file, its settings, its layout, and the settings it starts on
-/// where they differ from the same setting of the other parts of its kind.
+/// One part, such as an effect: its name in the set file, its settings, its layout, the settings it starts on where they
+/// differ from the same setting of the other parts of its kind, and where its settings start when one takes a value.
 #[derive(Clone, Copy, Debug)]
 pub struct Part {
     pub name: &'static str,
-    pub settings: &'static [Setting],
+    pub settings: &'static [&'static Setting],
     pub layout: Layout,
     pub starts_on: &'static [(&'static str, Preset)],
+    pub changes: &'static [Change],
 }
 
 impl Part {

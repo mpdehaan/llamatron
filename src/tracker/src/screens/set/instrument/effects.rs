@@ -4,7 +4,9 @@
 //! The Effects tab: each effect block, its effect's fields drawn from the effect's description, MultiTap's and its
 //! analog echo's by their own layout.
 
-use llamatron_backend::parts::{effects, Control, Layout, Part, Setting};
+use llamatron_backend::parts::{
+    effects, Cell, Condition, Control, Layout, LayoutItem, Part, Preset, Row, Setting,
+};
 
 use super::*;
 
@@ -41,208 +43,7 @@ impl InstrumentEditor {
         .with_clear(&shown(0))
     }
 
-    /// A MultiTap's fields after its effect: Sync, a row for each tap of its time and level, then Feedback and Tone.
-    pub(super) fn multitap_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
-        let effect = |name: &str| sound.effect_setting(number, name);
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
-        let synced = flag_or_on(&effect(spec::SYNC));
-        let analog = text(&effect(spec::MODE)) == ANALOG;
-        let mut fields = vec![
-            chosen(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::MODE)),
-                &numbered(synths::MSG_EFFECT_MODE_LABEL),
-                &DELAY_MODES,
-                &names_in(labels::MSG_DELAY_MODE_NAMES, &DELAY_MODES),
-                &text(&effect(spec::MODE)),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_MODE_LABEL)),
-            Field::toggle(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::SYNC)),
-                &numbered(synths::MSG_EFFECT_SYNC_LABEL),
-                synced,
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_SYNC_LABEL)),
-        ];
-        // The analog device's one clock always glides, so it has no choice of how a time changes.
-        if !analog {
-            fields.push(
-                chosen(
-                    ids.at(Write::Item(spec::EFFECTS, number, spec::TIME_CHANGE)),
-                    &numbered(synths::MSG_EFFECT_TIME_CHANGE_LABEL),
-                    &TIME_CHANGES,
-                    &names_in(labels::MSG_TIME_CHANGE_NAMES, &TIME_CHANGES),
-                    &text(&effect(spec::TIME_CHANGE)),
-                )
-                .with_shown_label(&shown_label(synths::MSG_EFFECT_TIME_CHANGE_LABEL)),
-            );
-        }
-        for (tap, names) in TAP_SETTINGS.iter().enumerate() {
-            fields.push(Self::tap_row(sound, number, (tap, *names), synced, ids));
-        }
-        fields.push(
-            chosen(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::FEEDBACK_FROM)),
-                &numbered(synths::MSG_EFFECT_FEEDBACK_FROM_LABEL),
-                &FEEDBACK_FROM_TAPS,
-                &names_in(labels::MSG_FEEDBACK_FROM_NAMES, &FEEDBACK_FROM_TAPS),
-                &text(&effect(spec::FEEDBACK_FROM)),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_FEEDBACK_FROM_LABEL)),
-        );
-        fields.push(
-            gauge(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::FEEDBACK)),
-                &numbered(synths::MSG_EFFECT_FEEDBACK_LABEL),
-                whole(&effect(spec::FEEDBACK)),
-                (0, MAX_TAP_FEEDBACK),
-                BLOCK_CELLS,
-                synths::MSG_SOUND_PERCENT_SHOWN,
-                (false, 1),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_FEEDBACK_LABEL)),
-        );
-        let filters = [
-            (
-                spec::TONE,
-                synths::MSG_EFFECT_TONE_LABEL,
-                (MIN_TAP_TONE, MAX_TAP_TONE),
-            ),
-            (
-                spec::LOW_CUT,
-                synths::MSG_EFFECT_LOW_CUT_LABEL,
-                (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
-            ),
-        ];
-        // The echoes' tone and low cut are frequencies, stepped coarser as they rise.
-        for (name, label, bounds) in filters {
-            fields.push(
-                gauge(
-                    ids.at_gauge(Write::Item(spec::EFFECTS, number, name), HERTZ_STRIDES),
-                    &numbered(label),
-                    whole(&effect(name)),
-                    bounds,
-                    BLOCK_CELLS,
-                    synths::MSG_HERTZ_SHOWN,
-                    (true, 1),
-                )
-                .with_shown_label(&shown_label(label)),
-            );
-        }
-        if analog {
-            fields.extend(Self::analog_fields(sound, number, ids));
-        }
-        fields
-    }
-
-    /// The analog echo's own settings, each a percent gauge.
-    pub(super) fn analog_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
-        ANALOG_SETTINGS
-            .iter()
-            .map(|(name, label)| {
-                gauge(
-                    ids.at(Write::Item(spec::EFFECTS, number, name)),
-                    &named(label, &[(fill::NUMBER, number.into())]),
-                    whole(&sound.effect_setting(number, name)),
-                    (0, MAX_PERCENT),
-                    BLOCK_CELLS,
-                    synths::MSG_SOUND_PERCENT_SHOWN,
-                    (false, 1),
-                )
-                .with_shown_label(&shown_label(label))
-            })
-            .collect()
-    }
-
-    /// A multi-tap echo's row for one tap: its switch, its time, as a division of the beat where the echo is synced or
-    /// milliseconds where not, and its level.
-    pub(super) fn tap_row(
-        sound: &Sound,
-        number: usize,
-        (tap, names): (
-            usize,
-            (&'static str, &'static str, &'static str, &'static str),
-        ),
-        synced: bool,
-        ids: &mut Ids,
-    ) -> Field {
-        let effect = |name: &str| sound.effect_setting(number, name);
-        let tapped = |label: &str| {
-            named(
-                label,
-                &[(fill::NUMBER, number.into()), (fill::TAP, (tap + 1).into())],
-            )
-        };
-        let (on, division, ms, level) = names;
-        let switch = Field::toggle(
-            ids.at(Write::Item(spec::EFFECTS, number, on)),
-            &tapped(synths::MSG_EFFECT_TAP_ON_LABEL),
-            flag_or_on(&effect(on)),
-        );
-        let time = if synced {
-            let divisions: Vec<&str> = DELAY_DIVISIONS.iter().map(|(name, _)| *name).collect();
-            chosen(
-                ids.at(Write::Item(spec::EFFECTS, number, division)),
-                &tapped(synths::MSG_EFFECT_TAP_TIME_LABEL),
-                &divisions,
-                &names_in(labels::MSG_DELAY_DIVISION_NAMES, &divisions),
-                &text(&effect(division)),
-            )
-        } else {
-            let milliseconds = whole(&effect(ms));
-            let shown = named(
-                synths::MSG_MILLISECONDS_SHOWN,
-                &[(fill::NUMBER, milliseconds.into())],
-            );
-            Field::number(
-                ids.at_gauge(Write::Item(spec::EFFECTS, number, ms), TIME_STRIDES),
-                &tapped(synths::MSG_EFFECT_TAP_TIME_LABEL),
-                Some(milliseconds),
-                Some(1),
-                Some(MAX_TAP_MS),
-                1,
-                Some(shown),
-            )
-        };
-        let percent = whole(&effect(level));
-        let bar = gauge_bar(percent as f64 / MAX_PERCENT as f64, TAP_LEVEL_CELLS);
-        let value = named(
-            synths::MSG_SOUND_PERCENT_SHOWN,
-            &[(fill::NUMBER, percent.into())],
-        );
-        let shown = named(
-            synths::MSG_NARROW_GAUGE,
-            &[
-                (fill::GAUGE, bar.as_str().into()),
-                (fill::VALUE, value.as_str().into()),
-            ],
-        );
-        let loudness = Field::number(
-            ids.at(Write::Item(spec::EFFECTS, number, level)),
-            &tapped(synths::MSG_EFFECT_TAP_LEVEL_LABEL),
-            Some(percent),
-            Some(0),
-            Some(MAX_PERCENT),
-            0,
-            Some(shown),
-        );
-        let time = time.padded_to(if synced { DIVISION_WIDTH } else { TAP_MS_WIDTH });
-        let row_label = named(
-            synths::MSG_TAP_SHOWN_LABEL,
-            &[(fill::TAP, (tap + 1).into())],
-        );
-        Field::cells(
-            ids.next(),
-            &tapped(synths::MSG_EFFECT_TAP_LABEL),
-            vec![switch, time, loudness],
-        )
-        .stepped()
-        .with_shown_label(&row_label)
-    }
-
-    /// An effect's fields as its description lays them out, in order, each by its kind: a number, a gauge of a share,
-    /// a shelf, a toggle, a choice of names or of sample rates.
+    /// An effect's fields as its description lays them out, in order, each by its kind.
     pub(super) fn described_fields(
         part: &Part,
         sound: &Sound,
@@ -251,61 +52,265 @@ impl InstrumentEditor {
     ) -> Vec<Field> {
         part.settings
             .iter()
-            .filter_map(|setting| Self::described_field(setting, sound, number, ids))
+            .map(|setting| Self::labeled_field(setting, sound, number, ids))
             .collect()
     }
 
-    /// One setting of an effect as its kind shows it, labeled with its block's number; none for a setting its part's
-    /// own layout draws.
-    fn described_field(
-        setting: &Setting,
+    /// An effect's fields by the layout its description gives: each item in order, a setting, one shown only while its
+    /// condition holds, or a row of cells.
+    pub(super) fn laid_out_fields(
+        items: &[LayoutItem],
         sound: &Sound,
         number: usize,
         ids: &mut Ids,
-    ) -> Option<Field> {
-        let value = sound.effect_setting(number, setting.key);
-        let id = ids.at(Write::Item(spec::EFFECTS, number, setting.key));
+    ) -> Vec<Field> {
+        let mut fields = Vec::new();
+        for item in items {
+            match item {
+                LayoutItem::Setting(setting) => {
+                    fields.push(Self::labeled_field(setting, sound, number, ids));
+                }
+                LayoutItem::When(condition, setting) => {
+                    if holds(condition, sound, number) {
+                        fields.push(Self::labeled_field(setting, sound, number, ids));
+                    }
+                }
+                LayoutItem::Row(row) => fields.push(Self::row_field(row, sound, number, ids)),
+            }
+        }
+        fields
+    }
+
+    /// A setting as its kind shows it, labeled with its block's number and its shown label.
+    fn labeled_field(setting: &Setting, sound: &Sound, number: usize, ids: &mut Ids) -> Field {
         let label = named(setting.label, &[(fill::NUMBER, number.into())]);
         let shown_label = named_in(labels::MSG_EFFECT_SHOWN_LABELS, setting.label);
-        let field = match setting.control {
+        Self::described_field(setting, &label, sound, number, ids).with_shown_label(&shown_label)
+    }
+
+    /// A row of cells under one label, each cell's label filled with the block's number and the row's place.
+    fn row_field(row: &Row, sound: &Sound, number: usize, ids: &mut Ids) -> Field {
+        let placed = |label: &str| {
+            named(
+                label,
+                &[(fill::NUMBER, number.into()), (fill::TAP, row.place.into())],
+            )
+        };
+        let cells: Vec<Field> = row
+            .cells
+            .iter()
+            .map(|cell| match cell {
+                Cell::Setting(setting) => {
+                    Self::described_field(setting, &placed(setting.label), sound, number, ids)
+                }
+                Cell::Either {
+                    when,
+                    then,
+                    then_width,
+                    otherwise,
+                    otherwise_width,
+                } => {
+                    let (setting, width) = if holds(when, sound, number) {
+                        (then, then_width)
+                    } else {
+                        (otherwise, otherwise_width)
+                    };
+                    Self::described_field(setting, &placed(setting.label), sound, number, ids)
+                        .padded_to(*width)
+                }
+            })
+            .collect();
+        let shown_label = named(row.shown_label, &[(fill::TAP, row.place.into())]);
+        Field::cells(ids.next(), &placed(row.label), cells)
+            .stepped()
+            .with_shown_label(&shown_label)
+    }
+
+    /// One setting of an effect as its kind shows it, under a label: a number, a gauge, a shelf, a toggle or a choice.
+    fn described_field(
+        setting: &Setting,
+        label: &str,
+        sound: &Sound,
+        number: usize,
+        ids: &mut Ids,
+    ) -> Field {
+        let value = sound.effect_setting(number, setting.key);
+        let write = Write::Item(spec::EFFECTS, number, setting.key);
+        match setting.control {
+            Control::Number { .. } | Control::Milliseconds { .. } => {
+                Self::number_field(setting.control, label, &value, write, ids)
+            }
+            Control::Percent
+            | Control::PercentUpTo { .. }
+            | Control::Hertz { .. }
+            | Control::NarrowPercent { .. } => {
+                Self::gauge_field(setting.control, label, &value, write, ids)
+            }
+            Control::Shelf { most } => Self::shelf_field(ids.at(write), label, whole(&value), most),
+            Control::Toggle => {
+                let on = if setting.default == Preset::Flag(true) {
+                    flag_or_on(&value)
+                } else {
+                    flag(&value)
+                };
+                Field::toggle(ids.at(write), label, on)
+            }
+            Control::Named { .. } | Control::Division { .. } | Control::SampleRate { .. } => {
+                Self::choice_field(setting.control, label, &value, write, ids)
+            }
+        }
+    }
+
+    /// A whole number between its ends, typed or stepped: plain, or milliseconds stepped coarser as they grow.
+    fn number_field(
+        control: Control,
+        label: &str,
+        value: &Data,
+        write: Write,
+        ids: &mut Ids,
+    ) -> Field {
+        let number = whole(value);
+        match control {
+            Control::Milliseconds { lowest, highest } => {
+                let shown = named(
+                    synths::MSG_MILLISECONDS_SHOWN,
+                    &[(fill::NUMBER, number.into())],
+                );
+                let id = ids.at_gauge(write, TIME_STRIDES);
+                Field::number(
+                    id,
+                    label,
+                    Some(number),
+                    Some(lowest),
+                    Some(highest),
+                    lowest,
+                    Some(shown),
+                )
+            }
             Control::Number { lowest, highest } => Field::number(
-                id,
-                &label,
-                Some(whole(&value)),
+                ids.at(write),
+                label,
+                Some(number),
                 Some(lowest),
                 Some(highest),
                 lowest,
                 None,
             ),
-            Control::Percent => gauge(
-                id,
-                &label,
-                whole(&value),
-                (0, MAX_PERCENT),
+            _ => Field::number(ids.at(write), label, Some(number), None, None, 0, None),
+        }
+    }
+
+    /// A gauge: a share in percent up to all or to its most, a frequency in hertz, or a narrow share in a row.
+    fn gauge_field(
+        control: Control,
+        label: &str,
+        value: &Data,
+        write: Write,
+        ids: &mut Ids,
+    ) -> Field {
+        let number = whole(value);
+        match control {
+            Control::PercentUpTo { most } => {
+                Self::percent_gauge(ids.at(write), label, number, most)
+            }
+            Control::Hertz { lowest, highest } => gauge(
+                ids.at_gauge(write, HERTZ_STRIDES),
+                label,
+                number,
+                (lowest, highest),
                 BLOCK_CELLS,
-                synths::MSG_SOUND_PERCENT_SHOWN,
-                (false, 1),
+                synths::MSG_HERTZ_SHOWN,
+                (true, 1),
             ),
-            Control::Shelf { most } => Self::shelf_field(id, &label, whole(&value), most),
-            Control::Toggle => Field::toggle(id, &label, flag(&value)),
-            Control::Named { choices, shown } => {
-                let current = text(&value);
-                let current = if choices.contains(&current.as_str()) {
-                    current
-                } else {
-                    choices[0].to_string()
-                };
-                chosen(id, &label, choices, &names_in(shown, choices), &current)
+            Control::NarrowPercent { cells } => {
+                let bar = gauge_bar(number as f64 / MAX_PERCENT as f64, cells);
+                let percent = named(
+                    synths::MSG_SOUND_PERCENT_SHOWN,
+                    &[(fill::NUMBER, number.into())],
+                );
+                let shown = named(
+                    synths::MSG_NARROW_GAUGE,
+                    &[
+                        (fill::GAUGE, bar.as_str().into()),
+                        (fill::VALUE, percent.as_str().into()),
+                    ],
+                );
+                Field::number(
+                    ids.at(write),
+                    label,
+                    Some(number),
+                    Some(0),
+                    Some(MAX_PERCENT),
+                    0,
+                    Some(shown),
+                )
+            }
+            _ => Self::percent_gauge(ids.at(write), label, number, MAX_PERCENT),
+        }
+    }
+
+    /// A choice: of names, the first where the one written is none of them; of the beat's divisions; or of sample
+    /// rates.
+    fn choice_field(
+        control: Control,
+        label: &str,
+        value: &Data,
+        write: Write,
+        ids: &mut Ids,
+    ) -> Field {
+        match control {
+            Control::Division { divisions, shown } => {
+                let choices: Vec<&str> = divisions.iter().map(|(name, _)| *name).collect();
+                chosen(
+                    ids.at(write),
+                    label,
+                    &choices,
+                    &names_in(shown, &choices),
+                    &text(value),
+                )
             }
             Control::SampleRate { rates } => {
                 let written: Vec<String> = rates.iter().map(|rate| rate.to_string()).collect();
                 let names: Vec<String> = rates.iter().map(|rate| rate_shown(*rate)).collect();
                 let choices: Vec<&str> = written.iter().map(String::as_str).collect();
-                chosen(id, &label, &choices, &names, &whole(&value).to_string())
+                chosen(
+                    ids.at(write),
+                    label,
+                    &choices,
+                    &names,
+                    &whole(value).to_string(),
+                )
             }
-            Control::ByLayout => return None,
-        };
-        Some(field.with_shown_label(&shown_label))
+            Control::Named { choices, shown } => {
+                let current = text(value);
+                let current = if choices.contains(&current.as_str()) {
+                    current
+                } else {
+                    choices[0].to_string()
+                };
+                chosen(
+                    ids.at(write),
+                    label,
+                    choices,
+                    &names_in(shown, choices),
+                    &current,
+                )
+            }
+            _ => chosen(ids.at(write), label, &[], &[], &text(value)),
+        }
+    }
+
+    /// A gauge of a share from none to a most, in percent.
+    fn percent_gauge(id: usize, label: &str, percent: i64, most: i64) -> Field {
+        gauge(
+            id,
+            label,
+            percent,
+            (0, most),
+            BLOCK_CELLS,
+            synths::MSG_SOUND_PERCENT_SHOWN,
+            (false, 1),
+        )
     }
 
     pub(super) fn effects_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
@@ -324,7 +329,7 @@ impl InstrumentEditor {
             )];
             if let Some(part) = effects::effect(&chosen_effect) {
                 let own = match part.layout {
-                    Layout::MultiTap => Self::multitap_fields(sound, number, ids),
+                    Layout::Items(items) => Self::laid_out_fields(items, sound, number, ids),
                     Layout::InOrder => Self::described_fields(part, sound, number, ids),
                 };
                 fields.extend(own);
@@ -348,5 +353,14 @@ impl InstrumentEditor {
         let mut tab = Tab::new(synths::MSG_FX_TAB, columns);
         tab.not_ready = not_ready;
         tab
+    }
+}
+
+/// Whether a layout's condition holds for an effect block: its setting on, or holding a value, or not.
+fn holds(condition: &Condition, sound: &Sound, number: usize) -> bool {
+    match condition {
+        Condition::On(key) => flag_or_on(&sound.effect_setting(number, key)),
+        Condition::Is(key, value) => text(&sound.effect_setting(number, key)) == *value,
+        Condition::IsNot(key, value) => text(&sound.effect_setting(number, key)) != *value,
     }
 }

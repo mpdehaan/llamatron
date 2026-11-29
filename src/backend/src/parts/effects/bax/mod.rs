@@ -17,7 +17,7 @@ const MOST_DECIBELS: i64 = 15;
 pub static BAX: Part = Part {
     name: spec::BAX,
     settings: &[
-        Setting {
+        &Setting {
             key: spec::BASS,
             label: synths::MSG_EFFECT_BASS_LABEL,
             control: Control::Shelf {
@@ -26,7 +26,7 @@ pub static BAX: Part = Part {
             default: Preset::Whole(0),
             read: Read::AsWritten,
         },
-        Setting {
+        &Setting {
             key: spec::TREBLE,
             label: synths::MSG_EFFECT_TREBLE_LABEL,
             control: Control::Shelf {
@@ -38,4 +38,5 @@ pub static BAX: Part = Part {
     ],
     layout: Layout::InOrder,
     starts_on: &[],
+    changes: &[],
 };
