@@ -49,7 +49,7 @@ The rules broken most, each held in full where it points.
    `internal_tools/commit.sh`, naming each file (`.claude/rules/TESTING.md`, "Running").
 6. `sh build.sh` after every change that reaches the program, and nothing read from an older build (COMMUNICATION.md,
    "Building and committing").
-7. Push only when asked, only through `internal_tools/push_all.sh` (`.claude/rules/DOCS.md`).
+7. Push only when asked, only through `make push` (`.claude/rules/DOCS.md`).
 8. No status or plan of work in a tracked file (the mandates above).
 9. Every shown text is a template constant and every value with a meaning is named (`.claude/rules/STYLE.md`).
 10. An example set is rewritten only with the user's yes, and a demo that does not open, play or export is fixed first
@@ -79,7 +79,7 @@ rules" says. The rest is read when the work needs it:
 | An expert agent | `.claude/features/EXPERTS.md`, first |
 | Anything musical | the subject's file in `.claude/notes/music_theory/` (its `README.md` has the rules); add to it as the work teaches |
 | A built-in synth | its chapter in `.claude/notes/synthesis/`, the professor's research, written like a textbook, no commercial reference of any kind; its `README.md` lists them |
-| Any page's keys | `.claude/reference/KEYMAP.md`, written by `internal_tools/key_map.sh`, rerun after changing a key |
+| Any page's keys | `.claude/reference/KEYMAP.md`, written by `make keymap`, rerun after changing a key |
 | A script or tool, or the version | `.claude/reference/COMMANDS.md` |
 | A word the user uses | `.claude/reference/GLOSSARY.md` |
 | How the checks work and where a test goes | `developer_docs/TESTING.md` |
@@ -97,19 +97,21 @@ rules" says. The rest is read when the work needs it:
 `.claude/reference/COMMANDS.md` lists every script; a new or changed script MUST update it and `docs/USER_SCRIPTS.md` in the same change.
 Scripts live in `user_scripts/` for users and `internal_tools/` (the "support folder") for development.
 The top folder holds only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` (llamatron) and
-`Makefile`, the developer's everyday commands, each target a short wrapper of a script; the documents name its targets. Every script
+`Makefile`, the developer's everyday commands, each target short, a task made of others listing them as its
+prerequisites; the documents, the rules and Claude's own work use its targets. Every script
 runs from the top folder wherever started.
 
 ```
-sh setup.sh                                                     # once: the tools' environment, then the build
-sh build.sh                                                     # build llamatron; run it before asking the user to test
+make                                                            # every everyday task, with what it does
+sh setup.sh                                                     # once: make, the tools' environment, then the build
+make build                                                      # build llamatron; run it before asking the user to test
 ./llamatron.sh examples/learning/08_tie.yml                     # the tracker, on a set
-internal_tools/check_before_commit.sh                           # before committing code; check its real exit code
+make check                                                      # before committing code; check its real exit code
 internal_tools/commit.sh FILE... <<'MESSAGE'                   # the only way to commit: the files named, the check passed on code
-.venv/bin/python internal_tools/compare_llamatron.py STEP       # llamatron held to the retired Python's frozen answers
-internal_tools/key_map.sh                                       # rewrite .claude/reference/KEYMAP.md after changing a key
-internal_tools/screenshots.sh                                   # the documents' screenshots, retaken only before a push
-internal_tools/push_all.sh                                      # the only way to push, only when asked
+make compare STEP=render                                        # llamatron held to the retired Python's frozen answers
+make keymap                                                     # rewrite .claude/reference/KEYMAP.md after changing a key
+make docs                                                       # the screenshots and the website, retaken only before a push
+make push                                                       # the only way to push, only when asked
 ```
 
 ## The rules

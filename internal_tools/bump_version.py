@@ -10,7 +10,7 @@ Run from the top folder:
     .venv/bin/python internal_tools/bump_version.py           # 1.1.1 becomes 1.1.2, with today's date and the time now
     .venv/bin/python internal_tools/bump_version.py --before-push   # the same, where Rust under src/ changed since the last push and the version did not
 
-`internal_tools/bump.sh` runs the first, and internal_tools/push_all.sh the second, committing the bump before it runs every
+`internal_tools/bump.sh` runs the first, and make push the second, committing the bump before it runs every
 test: the version and the build date and time are raised once a push rather than with every commit. The version file
 is written whole from its template, `internal_tools/templates/version.rs.template`, never edited by hand or by a text
 replacement, since a replacement that matches nothing changes nothing and says nothing: two commits once went in

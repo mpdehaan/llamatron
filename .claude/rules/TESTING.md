@@ -18,7 +18,7 @@ internal_tools/check_before_commit.sh                              # before comm
 - A commit is made only after the check's exit code has been read as 0, in a step of its own, never chained after the
   check in one command, through `internal_tools/commit.sh`, which refuses code the check has not passed as it stands;
   `.claude/settings.json` denies a plain `git commit`, `git add -A` and `git push`.
-- `internal_tools/push_all.sh` runs every check and every comparison before any push, whatever changed.
+- `make push` runs every test and every comparison before any push, whatever changed.
 - The comparisons (`internal_tools/compare_llamatron.py`) put every example and test set through each step, load, layout,
   migrate, save, edits, pattern edits, render, timeline, player, MIDI, Live and import, and the key tour's screens at 80x24 and
   160x50, and compare what llamatron makes with what the Python made of the same file before it retired
