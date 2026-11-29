@@ -10,8 +10,8 @@
 use std::collections::BTreeSet;
 
 use llamatron_backend::modulation::{lfos, matrix};
-use llamatron_backend::oscillators;
 use llamatron_backend::parts::effects;
+use llamatron_backend::parts::synth::oscillators;
 use llamatron_backend::parts::synth::{amp, envelopes, filters};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{

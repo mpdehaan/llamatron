@@ -26,81 +26,109 @@ impl InstrumentEditor {
 
     pub(super) fn setting_fields(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<Field> {
         let kind = sound.part_type(part);
-        if let Some(described) = crate::tables::sounds::described(&kind) {
-            return Self::described_part_fields(described, sound, part, ids);
-        }
-        let settings = crate::tables::sounds::type_settings(&kind);
-        // A modded setting shows only with the part's Circuit set to Modded.
-        let modded = sound.part_value(part, CIRCUIT).as_str() == Some(MODDED);
-        settings
-            .iter()
-            .filter(|name| modded || !crate::tables::sounds::modded_only(&kind, name))
-            .filter(|name| Self::acts_with(sound, part, name))
-            .map(|name| Self::setting_field(sound, part, &kind, name, ids))
-            .collect()
+        // A type of no description, such as no filter, has no settings.
+        crate::tables::sounds::described(&kind).map_or_else(Vec::new, |described| {
+            Self::described_part_fields(described, sound, part, ids)
+        })
     }
 
     /// A part's fields as its type's description lays them out: each setting in order, or each item of its own layout,
-    /// a setting shown only while its condition holds among the part's settings.
+    /// a setting shown only while its condition holds among the part's settings; a layout in columns stands its
+    /// columns one under another.
     fn described_part_fields(
         described: &Part,
         sound: &Sound,
         part: &'static str,
         ids: &mut Ids,
     ) -> Vec<Field> {
-        let shown: Vec<&Setting> = match described.layout {
-            Layout::InOrder => described.settings.to_vec(),
-            Layout::Items(items) => items
+        match described.layout {
+            Layout::InOrder => described
+                .settings
                 .iter()
-                .filter_map(|item| match item {
-                    LayoutItem::Setting(setting) => Some(*setting),
-                    LayoutItem::When(condition, setting) => {
-                        part_holds(condition, sound, part).then_some(*setting)
-                    }
-                    LayoutItem::Row(_) => None,
-                })
+                .filter(|setting| setting.control != Control::ByTab)
+                .map(|setting| Self::part_field(setting, sound, part, ids))
                 .collect(),
+            Layout::Items(items) => Self::items_fields(items, sound, part, ids),
+            Layout::Columns(columns) => columns
+                .iter()
+                .flat_map(|column| Self::items_fields(column.items, sound, part, ids))
+                .collect(),
+        }
+    }
+
+    /// A part's layout in columns, each column under its heading, the part's own where it names none; none where its
+    /// type is laid out otherwise.
+    pub(super) fn described_columns(
+        sound: &Sound,
+        part: &'static str,
+        ids: &mut Ids,
+    ) -> Option<Vec<TabColumn>> {
+        let kind = sound.part_type(part);
+        let described = crate::tables::sounds::described(&kind)?;
+        let Layout::Columns(columns) = described.layout else {
+            return None;
         };
-        shown
-            .into_iter()
-            .map(|setting| {
-                let label = part_label(part, setting.label);
-                let value = sound.part_value(part, setting.key);
-                let write = Write::Part(part, setting.key);
-                Self::control_field(setting.control, &label, &value, write, ids, GAUGE_CELLS)
-                    .with_shown_label(setting.label)
+        let part_heading = named_in(labels::MSG_PART_HEADINGS, part);
+        let laid_out = columns
+            .iter()
+            .map(|column| {
+                let fields = Self::items_fields(column.items, sound, part, ids);
+                TabColumn::new(Some(column.heading.unwrap_or(&part_heading)), fields)
             })
+            .collect();
+        Some(laid_out)
+    }
+
+    /// The fields of a layout's items that show among a part's settings as they stand.
+    fn items_fields(
+        items: &[LayoutItem],
+        sound: &Sound,
+        part: &'static str,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                LayoutItem::Setting(setting) => Some(*setting),
+                LayoutItem::When(condition, setting) => {
+                    part_holds(condition, sound, part).then_some(*setting)
+                }
+                LayoutItem::Row(_) => None,
+            })
+            .map(|setting| Self::part_field(setting, sound, part, ids))
             .collect()
     }
 
-    /// Whether a setting acts with the part's other settings as they stand: a vactrol's or a gate's Trigger time only
-    /// with its Trigger lighting it by a flash, and a gate's Ping time only with a Ping in its Signal.
-    pub(super) fn acts_with(sound: &Sound, part: &str, name: &str) -> bool {
-        let chosen = |setting: &str| sound.part_value(part, setting).as_str().map(str::to_string);
-        match name {
-            spec::TRIGGER_TIME => chosen(spec::TRIGGER).as_deref() == Some(spec::TRIGGER),
-            spec::PING_TIME => chosen(spec::SIGNAL).as_deref() != Some(spec::OSCILLATOR),
-            _ => true,
-        }
+    /// A described setting's field: a Rate shown with the hertz its Speed gives, an arpeggio's steps, or the field its
+    /// control shows, under its label, with its short label beside it where it has one.
+    fn part_field(setting: &Setting, sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
+        let label = part_label(part, setting.label);
+        let value = sound.part_value(part, setting.key);
+        let write = Write::Part(part, setting.key);
+        let field = match setting.control {
+            Control::Rate { speed } => {
+                let speed = text(&sound.part_value(part, speed));
+                Self::rate_field(&label, &value, &speed, ids.at(write))
+            }
+            Control::Arpeggio => return arpeggio_field(ids.at(write), &value),
+            control => Self::control_field(control, &label, &value, write, ids, GAUGE_CELLS),
+        };
+        field.with_shown_label(setting.shown.unwrap_or(setting.label))
     }
 
-    pub(super) fn setting_field(
-        sound: &Sound,
-        part: &'static str,
-        kind: &str,
-        name: &'static str,
-        ids: &mut Ids,
-    ) -> Field {
-        let value = sound.part_value(part, name);
-        let shown_label = named_in(labels::MSG_PART_SETTING_NAMES, name);
-        let label = part_label(part, &shown_label);
-        if name == ARPEGGIO {
-            return arpeggio_field(ids.at(Write::Part(part, ARPEGGIO)), &value);
-        }
-        let how = crate::tables::sounds::setting_control(kind, name).unwrap_or(Control::Toggle);
-        let write = Write::Part(part, name);
-        let field = Self::control_field(how, &label, &value, write, ids, GAUGE_CELLS);
-        field.with_shown_label(&shown_label)
+    /// A Rate at a Speed: a gauge of its percent, shown with the hertz it gives there.
+    fn rate_field(label: &str, value: &Data, speed: &str, id: usize) -> Field {
+        let percent = whole(value);
+        let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
+        let value = named(
+            synths::MSG_LFO_RATE_SHOWN,
+            &[
+                (fill::PERCENT, percent.into()),
+                (fill::HERTZ, hertz.as_str().into()),
+            ],
+        );
+        let most = lfo_speed::MOST_PERCENT as i64;
+        bounded_gauge(id, label, percent, (0, most), &value)
     }
 
     pub(super) fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {

@@ -37,24 +37,14 @@ pub fn find<Build>(entries: &'static [Entry<Build>], name: &str) -> Option<&'sta
 use llamatron_names::spec;
 #[cfg(test)]
 pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
-    vec![
-        (
-            spec::DRUMS,
-            crate::drums::REGISTRY
-                .iter()
-                .map(|entry| entry.file)
-                .collect(),
-            crate::drums::HELPERS,
-        ),
-        (
-            spec::OSCILLATORS,
-            crate::oscillators::REGISTRY
-                .iter()
-                .map(|entry| entry.file)
-                .collect(),
-            crate::oscillators::HELPERS,
-        ),
-    ]
+    vec![(
+        spec::DRUMS,
+        crate::drums::REGISTRY
+            .iter()
+            .map(|entry| entry.file)
+            .collect(),
+        crate::drums::HELPERS,
+    )]
 }
 
 #[cfg(test)]

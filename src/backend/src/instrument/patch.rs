@@ -23,7 +23,6 @@ use crate::engine::MOST_FRAMES;
 use crate::modulation::lfos::{self, LfoBank, LFO_COUNT};
 use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::modulation::snail::WEIGHTED_COUNT;
-use crate::oscillators::{self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS};
 use crate::parts::effects::{self, Effect};
 use crate::parts::synth::amp::{self, AmpPart};
 use crate::parts::synth::envelopes::{
@@ -32,6 +31,9 @@ use crate::parts::synth::envelopes::{
 };
 use crate::parts::synth::filters::low_pass_gate::{GateNote, GatePart, GateState};
 use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
+use crate::parts::synth::oscillators::{
+    self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS,
+};
 use crate::protocol::values::{field, list, number, truth, word};
 
 /// The level an instrument plays at where its spec names none.
@@ -282,9 +284,11 @@ impl Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         let sound = if word(oscillators, spec::TYPE, spec::BASIC) == oscillators::DRUM {
+            // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
             let choke = field(oscillators, spec::CHOKE)
                 .and_then(crate::protocol::values::as_number)
-                .map(|group| group as i64);
+                .map(|group| group as i64)
+                .filter(|group| *group != 0);
             Sound::Drum(Drum {
                 machine: word(oscillators, spec::MACHINE, spec::KICK).to_string(),
                 knobs: crate::protocol::values::numbers(oscillators, spec::KNOBS),
@@ -770,15 +774,17 @@ impl Patch {
 /// The envelope whose accent adds a sweep of its own to the filter through Env2.
 const ACCENTING_ENVELOPE: &str = spec::ACID_GATE;
 
-/// Cents to a semitone.
+/// Cents to a semitone, and a Fine's tenths to a cent.
 const CENTS_A_SEMITONE: f64 = 100.0;
+const TENTHS_A_CENT: f64 = 10.0;
 
 fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let empty = Value::Nil;
     let oscillator = oscillators::compiled(oscillators, rate);
-    // An engine of one oscillator, such as the SID's, carries its Detune and Fine as one tuning in cents; the engines of
-    // several tune each oscillator their own way and send none.
-    let tuning_cents = number(oscillators, spec::CENTS, 0.0);
+    // An engine of one oscillator, such as the SID's, is tuned by its Detune in cents and its Fine in tenths of one;
+    // the engines of several tune each oscillator their own way and have neither.
+    let tuning_cents = number(oscillators, spec::DETUNE, 0.0)
+        + number(oscillators, spec::FINE, 0.0) / TENTHS_A_CENT;
     let filter_spec = field(spec, spec::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, spec::RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
