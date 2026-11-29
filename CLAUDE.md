@@ -96,7 +96,8 @@ rules" says. The rest is read when the work needs it:
 
 `.claude/reference/COMMANDS.md` lists every script; a new or changed script MUST update it and `docs/USER_SCRIPTS.md` in the same change.
 Scripts live in `user_scripts/` for users and `internal_tools/` (the "support folder") for development.
-The top folder holds only `llamatron.sh`, `setup.sh` (the dependencies, then the build) and `build.sh` (llamatron). Every script
+The top folder holds only `llamatron.sh`, `setup.sh` (the dependencies, then the build), `build.sh` (llamatron) and
+`Makefile`, the developer's everyday commands, each target a short wrapper of a script; the documents name its targets. Every script
 runs from the top folder wherever started.
 
 ```

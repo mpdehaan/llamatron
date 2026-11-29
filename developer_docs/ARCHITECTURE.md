@@ -315,5 +315,5 @@ each a short, local change.
 The checks run the real program. llamatron was held, step by step, to the
 program it replaced: every example and test set loaded, saved, edited,
 rendered, played and exported, and every page the key tour reaches drawn and
-compared, through `internal_tools/compare_llamatron.py`. Its own tests sit
+compared, through `make compare STEP=...`. Its own tests sit
 beside the code they test, in each crate.
