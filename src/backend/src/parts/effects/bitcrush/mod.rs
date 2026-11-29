@@ -22,7 +22,7 @@ pub const CRUSH_RATES: [i64; 11] = [
 pub static BITCRUSH: Part = Part {
     name: spec::BITCRUSH,
     settings: &[
-        Setting {
+        &Setting {
             key: spec::BITS,
             label: synths::MSG_EFFECT_BITS_LABEL,
             control: Control::Number {
@@ -32,14 +32,14 @@ pub static BITCRUSH: Part = Part {
             default: Preset::Whole(8),
             read: Read::AsWritten,
         },
-        Setting {
+        &Setting {
             key: spec::DITHER,
             label: synths::MSG_EFFECT_DITHER_LABEL,
             control: Control::Toggle,
             default: Preset::Flag(false),
             read: Read::AsWritten,
         },
-        Setting {
+        &Setting {
             key: spec::RATE,
             label: synths::MSG_EFFECT_RATE_LABEL,
             control: Control::SampleRate {
@@ -51,4 +51,5 @@ pub static BITCRUSH: Part = Part {
     ],
     layout: Layout::InOrder,
     starts_on: &[],
+    changes: &[],
 };
