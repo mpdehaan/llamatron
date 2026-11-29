@@ -1,0 +1,90 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the engine is sent: notes and the other events of a built-in instrument, MIDI for the sampler, and what it lets go of, each ordered by its sample.
+
+use std::cmp::Ordering;
+
+use super::NOTE_OFF;
+use crate::drums::Hit;
+use crate::fluid::Fluid;
+use crate::instrument::patch::Patch;
+
+/// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
+pub enum Trash {
+    Hit(Hit),
+    Patch(Box<Patch>),
+    Fluid(Box<Fluid>),
+}
+
+/// A MIDI message for FluidSynth at its sample.
+pub struct MidiEvent {
+    pub sample: i64,
+    pub order: u64,
+    pub status: u8,
+    pub first: u8,
+    pub second: u8,
+}
+
+impl PartialEq for MidiEvent {
+    fn eq(&self, other: &Self) -> bool {
+        (self.sample, self.order) == (other.sample, other.order)
+    }
+}
+
+impl Eq for MidiEvent {}
+
+impl PartialOrd for MidiEvent {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for MidiEvent {
+    // Reversed, so that the heap's top is the earliest message, those of one sample in the order they came.
+    fn cmp(&self, other: &Self) -> Ordering {
+        (other.sample, other.order).cmp(&(self.sample, self.order))
+    }
+}
+
+/// Where the engine puts what it lets go of: the housekeeper's queue, or nowhere (offline, where freeing is harmless).
+pub type Bin = Option<rtrb::Producer<Trash>>;
+
+/// One event at its sample.
+pub struct Event {
+    pub sample: i64,
+    pub order: u64,
+    pub kind: i64,
+    pub instrument: usize,
+    pub pitch: f64,
+    pub velocity: f64,
+    pub hit: Option<Hit>,
+}
+
+impl Event {
+    /// A note's end comes before a note's start on one sample, then the order they arrived in.
+    fn key(&self) -> (i64, bool, u64) {
+        (self.sample, self.kind != NOTE_OFF, self.order)
+    }
+}
+
+impl PartialEq for Event {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key()
+    }
+}
+
+impl Eq for Event {}
+
+impl PartialOrd for Event {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Event {
+    // Reversed, so that the heap's top is the earliest event.
+    fn cmp(&self, other: &Self) -> Ordering {
+        other.key().cmp(&self.key())
+    }
+}
