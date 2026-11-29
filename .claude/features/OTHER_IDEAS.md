@@ -226,8 +226,8 @@ built.
   shows.** The visualizer alone, full screen, with no scene bar, no clips and no tracker around it. It doesn't open with the
   splash's sine-wave letters; instead something like a "produced by llamatron" that flies in from the left and then fades
   away, its look to be designed. - **Where it lives.** Not in the GUI: a script run from the command line, given the audio
-  file and the MIDI files. - **What it would mean for the code.** The visualizer modes (`interface/visualizers/`) already
-  draw from what they hear (`interface/visualizers/heard.py`), which the script would feed from the MIDI files by time
+  file and the MIDI files. - **What it would mean for the code.** The visualizer modes (`src/tracker/src/visualizers/`) already
+  draw from what they hear (`src/tracker/src/visualizers/mod.rs`), which the script would feed from the MIDI files by time
   rather than from real-time playback; each frame drawn at a fixed rate, rendered to images rather than to a terminal, and
   joined with the audio into a `.mov` (`ffmpeg`, if installed, or AVFoundation on a Mac). How the visualizer's characters
   and big pixels become video frames, at what resolution, is the main thing to design. - **Undecided.** The audio formats
@@ -262,7 +262,7 @@ built.
   track blocks a later step, which tracks count (every melodic track, or chosen ones), how it meets generators that move
   notes later in the chain, and its name. A mechanism already exists to build on: a grab step already plays from what
   another track plays. The Realizer plays clips when they are first asked for, so a clip that grabs from a track asks for
-  that track's clip, which is played first, and a GrabSource (engine/realizer/grab_source.py) keeps the finished clip's
+  that track's clip, which is played first, and a GrabSource (src/engine/src/grab_source.rs) keeps the finished clip's
   notes by when they start; SongRealizer catches grabs that go round in a circle (_grab_circle). The new row could ask the
   same way: before playing a marked track's clip, ask for every other melodic track's clip in the scene, and keep their
   notes by start, and with their ends, for "is a note sounding at this time". Differences to weigh: a grab names one track,
@@ -359,7 +359,7 @@ built.
   type would be one octave of half steps, as `ScaleType` values are, and a named scale could then use it as its type. The
   user noted that a user's scale type is independent of any root, so it's entered as half steps from the root
   rather than as note names, for instance by toggling keys on the Scale page's keyboard drawn from C
-  (`interface/tracker/components/keyboard.py`). Things to settle: names have to fit the pattern editor's 5-character chord
+  (`src/tracker/src/keys.rs`). Things to settle: names have to fit the pattern editor's 5-character chord
   cell and be told apart from the built-in symbols, the chord and scale pickers would need a page for the song's own, and
   renaming or deleting one has to update or refuse its uses, as with everything else. When custom chord types come, the
   Import Wizard (.claude/planning/DESIGNS.md, its step 4) uses them, the user's wish: notes that start and end
@@ -402,7 +402,7 @@ built.
   it's built, find a good public domain MIDI song that uses pitch bend, for `examples/midi/`, to prove it works by the round
   trip (`py_legacy/internal_tools/test_all_sample_midi_against_import.sh`). Claude offered a fifth kind of lane that a track's CC
   setting names, `PB` say, whose 0 to 127 are sent as pitch bend with 64 as no bend, about 3 cents a level over a bend of
-  two semitones; the Live set already has a pitch bend target on every MIDI track (`exporters/ableton_project.py`).
+  two semitones; the Live set already has a pitch bend target on every MIDI track (`src/exporters/src/live.rs`).
   Once built, the electronic genres use it as a riser and a bass slide.
 - **The program built by GitHub Actions**: llamatron built for each supported platform on each release
   and attached to it; setup.sh downloads the right ones and checks their checksums, so that no one needs Rust installed.
@@ -561,7 +561,7 @@ built.
   grid, and scrolling sideways with it, with the lighter color being `Style.DIM` because the tracker draws with the
   terminal's own colors only. The 80 by 24 budget is the constraint: the grid grows by two lines (the blank one and the
   notes); a drum pattern's row would show the drum note letters and a chord step the chord's name or its lowest note. The
-  defaults shown for a blank cell come from `model/schema/defaults.py` and the set's step size, which the Gate row's default
+  defaults shown for a blank cell come from `src/model/src/schema/generated/defaults.rs` and the set's step size, which the Gate row's default
   is. ### A way home, now that pages can jump `P` (Pattern) was the first jump, and it settled what going back means: ESC
   goes back to the page the jump came from, the crumbs show the path taken (`ARRANGE › clip: (scene 1, lead) › pattern:
   tune`), and a page that comes back redraws from the current set and follows renames. What's left to think about: getting
@@ -596,7 +596,7 @@ built.
   to a lane with no CC number, a condition comparing registers nothing changes, an add past a register's limit, a pattern no
   clip plays, a scene that waits forever. What it needs: a list of checks, each a function of the set returning findings in
   the tracker's words, run on demand from a page or the command line, and perhaps on save; some checks overlap the uses and
-  corrections the tracker already has (`interface/pages/uses.py`, `model/file/corrections.py`), which it would build on
+  corrections the tracker already has (`src/model/src/file/corrections.rs` and the uses the pages list), which it would build on
   rather than repeat. Undecided: where its report shows, whether it can fix what it finds, and which checks come first. The
   user added, while designing Progression: it could flag things that don't make sense, like a progression on a drum track
   (which does nothing), recommend features, and perhaps refactor a song. It also reports on a song and suggests things to
@@ -617,8 +617,8 @@ built.
 - **Exporting to other DAWs**: Today llamatron exports an Ableton Live set, one MIDI file of the whole song, MIDI stems or a
   folder of MIDI clips. Which other DAWs get a project format of their own is to be decided: for now the stems
   and the single MIDI file are the way into any other DAW, and real-time MIDI will be the other. When one is chosen, a new
-  kind is one subclass of `Exporter` (`py_legacy/src/llamatron/exporters/exporter.py`) listed in `py_legacy/src/llamatron/exporters/exports.py`,
-  sharing the note timing in `py_legacy/src/llamatron/engine/timing/timing.py`, so it mainly needs to write the format.
+  kind is one subclass of `Exporter` (`src/exporters/src/`) listed in `src/exporters/src/`,
+  sharing the note timing in `src/engine/src/timing.rs`, so it mainly needs to write the format.
 - **Tidying away unused patterns**: With the MIDI import, since a bad import is undone by
   deleting its song. Deleting a song offers to delete the patterns that song used and no other song uses, in a question that
   lists them. The Patterns page gets a key that deletes every pattern no song uses, after a confirmation that says how many.
@@ -692,8 +692,8 @@ built.
   repeat it. How they're written: by what's selected and what's seen, never by counted presses. "Select Patterns from the
   main menu and press ENTER", "on the Song page, select Tempo and type 124", not "go down three steps", because counts break
   the moment a row is added. Keystrokes are named where they help, in the words the legend uses, and every one of them has
-  to be kept true as keys change: a check like `tests/rules/test_doc_paths.py`'s, reading the key names the tutorials quote
-  against the pages' `keys()`, would keep them honest, and `py_legacy/internal_tools/make_screenshots.py` already regenerates the
+  to be kept true as keys change: a check like `python/tests/test_doc_paths.py`'s, reading the key names the tutorials quote
+  against the pages' `keys()`, would keep them honest, and `internal_tools/screenshots.sh` already regenerates the
   screenshots from the real tracker, so the tutorials' shots join its list and are retaken the same way. The song the
   tutorials build should be a set in `examples/`, so that each step's screenshot comes from a real file and the finished
   song can be loaded to compare.

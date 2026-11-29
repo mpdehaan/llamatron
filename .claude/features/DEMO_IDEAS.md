@@ -61,10 +61,10 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   (edm_density, minimal_techno, mainstreet_hoedown and new ones), then a learning path from hello_world and the Entertainer,
   which uses no features, through each feature simplest first, the order kept in one data file that docs/DEMOS.md's tables
   and the descriptions come from; each demo's entry in docs/DEMOS.md and its set's Notes get generated "Read about it" links
-  to the chapter and heading of every feature it uses (from py_legacy/internal_tools/demo_features.py and a map of features to
+  to the chapter and heading of every feature it uses (from a list of the features each demo uses and a map of features to
   chapters), a test failing when a link is missing or points nowhere. The examples are in examples/learning, examples/other
   and examples/by_genre, where the new demos go by purpose.
-- **Features the demos underuse**: `py_legacy/internal_tools/demo_features.py` (`py_legacy/internal_tools/demo_features.sh`) prints which
+- **Features the demos underuse**: a report of which
   features each set in `examples/` uses, and which none or only one does, so a feature without a demo is a candidate for a
   new demo or for a scene in an existing one. Run once, no set used: conditions, a pattern's own time signature, a
   scene's chains, a track's chains, clip names, a clip's scale, a song seed, or several songs. One set alone used each of:
@@ -78,8 +78,7 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   one song, perhaps at another tempo, scale or time signature, and with each song adding patterns of its own. It should use
   plenty of the other features too, chosen because the music wants them, like the other demos do. Nothing in `examples/`
   plays in 3/4 or 6/8 yet, so at least one song should. It gets an entry in `docs/DEMOS.md`, a description that says what to
-  keep when changing it, and a place in `HAND_WRITTEN` in `tests/app/test_demos.py` unless it's written through
-  `tests/data/demo_sources/make_demos.py`. The genre and the tunes are to be decided with the user first.
+  keep when changing it, and a place in `HAND_WRITTEN` in `src/tracker/tests/every_set_plays.rs`. The genre and the tunes are to be decided with the user first.
 - **Code Examples**: A top-level folder,
   `code_examples/`, of scripts the user calls "code example" tasks, which Claude may generate when asked. Together they show
   the "API" for llamatron, marked unstable, since the classes underneath are internal and change freely. Every code example
@@ -93,7 +92,7 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   better, asks the user and then records them itself in a batch, for the user to upload to YouTube; then the user asks
   Claude to scan the channel, and Claude asks where each video should go before linking it. The batch includes every demo
   song recorded with a visualizer mode chosen at random, one video each. What it would take: -
-  `py_legacy/internal_tools/record_demo.py` already records a set with `--visualizer` or `--clips`, through FluidSynth
+  `user_scripts/record.sh` already records a set with `--visualizer` or `--clips`, through FluidSynth
   (`--fluidsynth`) or a DAW. A batch is a script that walks the examples, picks a mode at random for each (saying which, so
   a take can be repeated, and leaving out `cycle` unless asked), and records them one after another into
   `output/recordings/`, with a list of each file, its set and its mode. - The recordings need the screen and the audio set
