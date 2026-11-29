@@ -10,10 +10,10 @@ use llamatron_backend::instrument::patch::{Patch, Voice};
 use llamatron_model::file::data::{load, Data};
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_names::{file_format, scenario, spec};
-use llamatron_tracker::generated::sounds::{
+use llamatron_tracker::instrument_sound::Sound;
+use llamatron_tracker::tables::sounds::{
     SettingKind, MODDED_SETTINGS, PART_TYPES, SETTING_KINDS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
 };
-use llamatron_tracker::instrument_sound::Sound;
 use support::{built_in, list, settings};
 
 /// The knobs a drum machine's voice has.
@@ -988,7 +988,7 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
 /// peaks under half as much again as full scale. The drum machines are held by their own tests.
 #[test]
 fn every_engine_plays_the_same_twice_within_its_headroom() {
-    use llamatron_tracker::generated::sounds::ENGINES_OF_ROLE;
+    use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
     let normal = "normal";
     let headroom = 1.5f32;
     let engines = ENGINES_OF_ROLE

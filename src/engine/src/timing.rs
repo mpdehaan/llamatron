@@ -6,8 +6,8 @@
 //! that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
 use llamatron_math::Rational;
-use llamatron_model::schema::generated::defaults::KEYSWITCH_VELOCITY;
-use llamatron_model::schema::generated::midi::MAX_VELOCITY;
+use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
+use llamatron_model::schema::tables::midi::MAX_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::fill;
 use llamatron_names::{file_format, words};

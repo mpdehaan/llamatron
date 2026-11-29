@@ -5,10 +5,10 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
-use llamatron_model::schema::generated::file_format::InstrumentSetting;
+use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::generated::sounds::{
+use crate::tables::sounds::{
     Preset, EFFECT_DEFAULTS, EFFECT_OWN_DEFAULTS, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS,
     TYPE_DEFAULTS,
 };
@@ -220,7 +220,7 @@ impl Sound {
             .cloned()
             .unwrap_or(Data::Map(Vec::new()));
         item.get(name).cloned().unwrap_or_else(|| {
-            crate::generated::sounds::OSCILLATOR_DEFAULTS
+            crate::tables::sounds::OSCILLATOR_DEFAULTS
                 .get(name)
                 .map_or(Data::Null, Preset::to_data)
         })

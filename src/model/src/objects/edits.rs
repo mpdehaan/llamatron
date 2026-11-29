@@ -9,8 +9,8 @@ use llamatron_names::{file_format, spec, words};
 
 use crate::file::data::Data;
 use crate::objects::naming::name_order;
-use crate::schema::generated::file_format::TrackSetting;
-use crate::schema::generated::plugins::PLUGINS;
+use crate::schema::tables::file_format::TrackSetting;
+use crate::schema::tables::plugins::PLUGINS;
 
 /// The sections whose items a list of generators names: every plugin's, and the chains.
 const CHAINS: &str = file_format::Section::CHAINS;

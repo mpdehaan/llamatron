@@ -6,8 +6,8 @@
 //! the strip of its slots.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::file_format::{DrawSetting, DRAW_DIRECTIONS, DRAW_NAMES};
+use llamatron_model::schema::tables::limits::{
     MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
 };
 use llamatron_names::fill;
@@ -320,7 +320,7 @@ impl Form for DrawsPage {
         let mut refusal = None;
         app.document.change_set(|setlist| {
             if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
-                llamatron_model::schema::generated::file_format::Section::SONGS,
+                llamatron_model::schema::tables::file_format::Section::SONGS,
                 &song,
             ) {
                 refusal = song.change_draw(name, change).err();

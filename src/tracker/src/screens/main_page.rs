@@ -9,7 +9,7 @@
 //! lays out its block of buttons.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::characters;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};

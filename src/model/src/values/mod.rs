@@ -5,8 +5,8 @@
 //! clip holds, all immutable.
 
 pub mod chord;
-pub mod generated;
 pub mod note;
 pub mod position;
 pub mod scale;
+pub mod tables;
 pub mod time_signature;

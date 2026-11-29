@@ -10,8 +10,8 @@ use llamatron_strings::{errors, named};
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over};
 use crate::schema::checking::{check, InvalidValue};
-use crate::schema::generated::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
-use crate::schema::generated::settings::{self as tables, Setting};
+use crate::schema::tables::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
+use crate::schema::tables::settings::{self as tables, Setting};
 
 /// A scale the set names: a root and a kind.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,8 +120,7 @@ impl Groove {
 
     /// Set how long a cell is, as the file writes it, such as 1/8; the default length is left out of the file.
     pub fn set_cell_length(&mut self, length: &str) {
-        self.cell_length = (length
-            != crate::schema::generated::defaults::DEFAULT_GROOVE_CELL_LENGTH)
+        self.cell_length = (length != crate::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH)
             .then(|| Data::text(length));
     }
 

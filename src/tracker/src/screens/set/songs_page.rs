@@ -151,7 +151,7 @@ fn ask_new_song(app: &mut App) {
         llamatron_strings::messages::MSG_NEW_SONG_PROMPT,
         "",
     );
-    prompt.max_length = Some(llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize);
+    prompt.max_length = Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
     let prompt = prompt.then(Box::new(
         move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
             let crate::screens::dialogs::Answer::Typed(typed) = answer else {

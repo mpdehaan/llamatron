@@ -14,13 +14,13 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::schema::checking::{listed, plain_data, positive_length, written_length, InvalidValue};
-use crate::schema::generated::file_format::{
+use crate::schema::tables::file_format::{
     Row, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
     VALUE_NAMES,
 };
-use crate::schema::generated::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
-use crate::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
+use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
+use crate::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use crate::values::scale::ScaleType;
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.

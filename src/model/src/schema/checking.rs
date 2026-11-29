@@ -15,10 +15,10 @@ use llamatron_names::{fill, spec, words};
 use llamatron_strings::{errors, named, Value};
 
 use crate::file::data::Data;
-use crate::schema::generated::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use crate::schema::generated::settings::{Check, Described, Nearest, Plain, Setting};
-use crate::schema::generated::{file_format, limits};
-use crate::values::generated::note::ROOT_NAMES;
+use crate::schema::tables::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
+use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
+use crate::schema::tables::{file_format, limits};
+use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
 
 /// A value refused, with what is wrong with it, and the value nearest it allowed, where there is one.

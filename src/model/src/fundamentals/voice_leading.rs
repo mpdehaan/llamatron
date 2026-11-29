@@ -4,7 +4,7 @@
 //! Voice leading: moving from one chord to the next with as little
 //! movement as the notes allow. Pitches are MIDI numbers.
 
-use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
+use crate::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
 
 /// How far a voicing's notes move from the chord before: lowest to lowest where both have as many notes, else each note to
 /// the nearest of the chord before.

@@ -14,8 +14,8 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::generated::file_format::{Row, Section, TrackSetting};
-use llamatron_model::schema::generated::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::schema::tables::file_format::{Row, Section, TrackSetting};
+use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::fill;
 
 use crate::uses::clip_slots_naming;
@@ -132,9 +132,14 @@ pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
         };
         for scene in song.scenes() {
             for (_, clip) in scene.clip_slots() {
-                if !clip.get_pattern_names().iter().any(|pattern| pattern == name)
+                if !clip
+                    .get_pattern_names()
+                    .iter()
+                    .any(|pattern| pattern == name)
                     && clip
-                        .get_written(llamatron_model::schema::generated::file_format::ClipSlotSetting::MORPH_TO)
+                        .get_written(
+                            llamatron_model::schema::tables::file_format::ClipSlotSetting::MORPH_TO,
+                        )
                         .and_then(Data::as_str)
                         != Some(name)
                 {

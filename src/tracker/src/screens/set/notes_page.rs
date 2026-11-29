@@ -7,7 +7,7 @@
 use std::cell::Cell;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::SetlistSetting;
+use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::words;

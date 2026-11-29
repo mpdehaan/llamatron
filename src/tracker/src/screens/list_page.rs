@@ -7,7 +7,7 @@
 
 use std::cell::Cell;
 
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{fill, words};
 use llamatron_strings::{marks, messages, named};
 

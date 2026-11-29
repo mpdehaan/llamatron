@@ -7,7 +7,7 @@
 //! made unconfigured, its engine Off, for the Instrument page to finish.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_names::file_format;
 
 use crate::preferences::TrackInstrumentDefault;

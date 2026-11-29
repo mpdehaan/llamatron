@@ -11,8 +11,8 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
-use llamatron_model::schema::generated::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
+use llamatron_model::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::file_format;
 use llamatron_names::name_templates;
 

@@ -5,8 +5,8 @@
 //! generator's kind and name, a generator that comes again counted.
 
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 

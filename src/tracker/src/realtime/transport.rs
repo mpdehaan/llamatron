@@ -10,8 +10,8 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::{file_format, fill};

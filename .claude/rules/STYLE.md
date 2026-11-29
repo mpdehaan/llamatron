@@ -96,7 +96,7 @@ language, is held to exactly the same standard as the program itself: no rule he
   nothing fits says what was checked.
 - **Arrays stay arrays.** List-like data is stored as real values (sixteen booleans, never `'x...x...'`), in files and in
   memory. Display strings are made where shown.
-- **Keys.** Every binding is in one table, `src/tracker/src/generated/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the
+- **Keys.** Every binding is in one table, `src/tracker/src/tables/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the
   legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names
   crate's `keys`. UX rules are in `.claude/rules/UX.md`.
 

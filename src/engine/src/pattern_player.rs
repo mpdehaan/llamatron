@@ -18,14 +18,14 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Song, Track};
 use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::generated::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
+use llamatron_model::schema::tables::file_format::{
     Direction, Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
-use llamatron_model::schema::generated::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
-use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::values::generated::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
+use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
+use llamatron_model::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::values::scale::{Scale, ScaleType};
+use llamatron_model::values::tables::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
 use llamatron_names::characters;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, words};

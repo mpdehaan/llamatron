@@ -14,7 +14,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::{Instrument, Setlist};
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
 #[cfg(test)]

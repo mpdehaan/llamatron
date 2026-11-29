@@ -21,9 +21,9 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::named::plugin_table;
 use crate::objects::step_checks::{check_step, nearest_step};
 use crate::schema::checking::{check, NearestValue};
-use crate::schema::generated::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
-use crate::schema::generated::plugins::PLUGINS;
-use crate::schema::generated::settings::{
+use crate::schema::tables::file_format::{FileLayout, PatternSetting, Section, PATTERN_ROWS};
+use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::settings::{
     Setting, CHAIN, CLIP_SLOT, DRAW, GROOVE, INSTRUMENT, NAMED_SCALE, PATTERN, SCENE, SETLIST,
     SONG, TRACK,
 };

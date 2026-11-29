@@ -5,13 +5,13 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
 };
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT,
 };
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, named};
 

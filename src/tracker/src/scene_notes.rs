@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     SceneSetting, SongSetting, TrackSetting, STATEMENT_OF_ROW,
 };
 use llamatron_names::{file_format, fill};
@@ -297,7 +297,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         None => (
             song.get_written(SongSetting::GROOVE)
                 .and_then(Data::as_str)
-                .unwrap_or(llamatron_model::schema::generated::defaults::DEFAULT_GROOVE)
+                .unwrap_or(llamatron_model::schema::tables::defaults::DEFAULT_GROOVE)
                 .to_string(),
             marks::MSG_SCENE_VIEW_FROM_SONG,
         ),

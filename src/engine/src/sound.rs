@@ -7,12 +7,12 @@
 //! A chord's length is its longest note's.
 
 use llamatron_math::{Number, Rational};
-use llamatron_model::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
-use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::values::generated::note::{
+use llamatron_model::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
+use llamatron_model::schema::tables::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_model::values::note::{semitones_above_c, Note};
+use llamatron_model::values::tables::note::{
     FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, NOTE_NAMES, SHARP_NAMES,
 };
-use llamatron_model::values::note::{semitones_above_c, Note};
 use llamatron_names::fill;
 use llamatron_strings::errors;
 use llamatron_strings::named;
@@ -263,7 +263,7 @@ pub fn scale_sound(
 ) -> Result<NoteSound, OutOfRange> {
     let steps = scale.get_type().get_shape();
     let size = steps.len() as i64;
-    let moved = degree - llamatron_model::values::generated::note::FIRST_DEGREE + scale_notes;
+    let moved = degree - llamatron_model::values::tables::note::FIRST_DEGREE + scale_notes;
     let (octaves, index) = (moved.div_euclid(size), moved.rem_euclid(size));
     let root = scale.get_root();
     let midi = root.get_midi_number()

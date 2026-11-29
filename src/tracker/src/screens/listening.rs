@@ -9,7 +9,7 @@
 //! off, the clip plays through General MIDI in FluidSynth instead.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{Section, TrackSetting};
+use llamatron_model::schema::tables::file_format::{Section, TrackSetting};
 use llamatron_names::fill;
 #[cfg(test)]
 use llamatron_names::spec;

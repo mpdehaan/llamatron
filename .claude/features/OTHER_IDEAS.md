@@ -144,9 +144,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   `python/` package it uses, `bump_version.py`, `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` gives way
   to the website builder's own preview server, and `check_named_values.py` and its test go once no Python tool is left.
   The shell scripts stay as thin starters.
-- **The tracker's tables named for what they are**: `src/tracker/src/generated/` becomes `src/tracker/src/tables/`, the
-  program's own tables of keys, generator pages, synth defaults and the new set, edited by hand, its documentation
-  saying so; the false "generated" banners go, the key bindings are split by page group, each key a `Key::` constant
+- **The tracker's tables named for what they are**: the key bindings of `src/tracker/src/tables/keybindings.rs` are
+  split by page group, each key a `Key::` constant
   and each shown text a strings-crate constant, with a test that no class binds a key twice or shadows an everywhere key.
 - **No YAML in strings**: every set a test starts from held as a string becomes a data file in its crate's
   `tests/data/`, named for what it holds; the synth control trials become data structures; the new-set template is
@@ -550,7 +549,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   grid, and scrolling sideways with it, with the lighter color being `Style.DIM` because the tracker draws with the
   terminal's own colors only. The 80 by 24 budget is the constraint: the grid grows by two lines (the blank one and the
   notes); a drum pattern's row would show the drum note letters and a chord step the chord's name or its lowest note. The
-  defaults shown for a blank cell come from `src/model/src/schema/generated/defaults.rs` and the set's step size, which the Gate row's default
+  defaults shown for a blank cell come from `src/model/src/schema/tables/defaults.rs` and the set's step size, which the Gate row's default
   is. ### A way home, now that pages can jump `P` (Pattern) was the first jump, and it settled what going back means: ESC
   goes back to the page the jump came from, the crumbs show the path taken (`ARRANGE › clip: (scene 1, lead) › pattern:
   tune`), and a page that comes back redraws from the current set and follows renames. What's left to think about: getting

@@ -8,13 +8,13 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{
     Section, SongSetting, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
     VISUALIZER_NAMES,
 };
-use llamatron_model::schema::generated::genres::{GENRES, SUBGENRES, VARIANTS};
-use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::schema::tables::genres::{GENRES, SUBGENRES, VARIANTS};
+use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
@@ -457,7 +457,7 @@ fn ask(app: &mut App, id: usize) {
 
 /// A typed time signature, refused with what it must be where it is none.
 fn typed_time_signature(app: &mut App, text: &str) -> Written {
-    use llamatron_model::values::generated::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
+    use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
     let text = text.trim().to_string();
     if llamatron_model::values::time_signature::TimeSignature::from_text(&text).is_ok() {
         return Some((SongSetting::TIME_SIGNATURE, Some(Data::Text(text))));

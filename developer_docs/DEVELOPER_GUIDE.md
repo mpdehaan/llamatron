@@ -54,7 +54,7 @@ project.
 | A generator | `src/engine/src/generators/` |
 | An export | `src/exporters/src/` |
 | A page or a dialog | `src/tracker/src/screens/`, in folders by what the page edits |
-| A key | `src/tracker/src/generated/keybindings.rs` |
+| A key | `src/tracker/src/tables/keybindings.rs` |
 | A word the program shows | `src/strings/src/texts/` |
 | Real-time playback | `src/tracker/src/realtime/` and `src/backend/` |
 
@@ -108,7 +108,7 @@ page is a small example to read first
 3. What each edit stores: `apply(app, id, edit)` receives the field's id and
    the edit, such as `Edit::Number(7)` or `Edit::Clear`, and changes the set
    through `app.document.change_set`.
-4. Its keys, as a class of its own in `src/tracker/src/generated/keybindings.rs`
+4. Its keys, as a class of its own in `src/tracker/src/tables/keybindings.rs`
    that takes the settings page's shared bindings and adds its own.
 5. Its words, as constants in `src/strings/src/texts/`.
 6. A way in: the page or key that opens it calls
@@ -132,7 +132,7 @@ then all work as on every other field.
 
 ## Keys and Words
 
-Every key binding is in one table, `src/tracker/src/generated/keybindings.rs`:
+Every key binding is in one table, `src/tracker/src/tables/keybindings.rs`:
 a module for each page, dialog and component, each binding the keys that press
 it, the name the legend shows and what it does, and lists saying which
 bindings the legend and the help show. A page offers only its own class's

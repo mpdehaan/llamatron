@@ -13,14 +13,14 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::checking::plain_data;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     RegisterUse, Row, Section, TrackSetting, CC_ROWS, CHORD_SYMBOLS, DIVIDING_OPERATORS,
     DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, GATE_LENGTH_CHOICES,
     OPERATORS, RESULT_COMPARISONS, STATEMENT_ROWS, VALUE_NAMES,
 };
-use llamatron_model::schema::generated::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
-use llamatron_model::schema::generated::rows::{RowDescription, ROW_DESCRIPTIONS};
-use llamatron_model::schema::generated::settings::Plain;
+use llamatron_model::schema::tables::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
+use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
+use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
@@ -1665,7 +1665,7 @@ fn chord_options(row: &str) -> Vec<Option<Data>> {
         );
     } else {
         options.extend(
-            crate::generated::tables::SCALE_TYPES_IN_ORDER
+            crate::tables::choices::SCALE_TYPES_IN_ORDER
                 .iter()
                 .map(|kind| Some(Data::text(kind))),
         );

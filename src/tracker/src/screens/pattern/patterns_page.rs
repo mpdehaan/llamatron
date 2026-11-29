@@ -12,8 +12,8 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{PatternSetting, Section};
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::tables::file_format::{PatternSetting, Section};
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 

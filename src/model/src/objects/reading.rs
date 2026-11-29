@@ -16,12 +16,12 @@ use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{Instrument, Item, Setlist};
 use crate::objects::song::{ClipSlot, Scene, Song, Track};
 use crate::schema::checking::{time_signature, written_length};
-use crate::schema::generated::defaults;
-use crate::schema::generated::file_format::{
+use crate::schema::tables::defaults;
+use crate::schema::tables::file_format::{
     ClipSlotSetting, InstrumentKind, InstrumentSetting, PatternSetting, SceneSetting, Section,
     SetlistSetting, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
-use crate::schema::generated::limits::{MAX_PAN, MAX_STEP_SIZE, MIN_STEPS};
+use crate::schema::tables::limits::{MAX_PAN, MAX_STEP_SIZE, MIN_STEPS};
 use crate::values::note::Note;
 use crate::values::scale::{Scale, ScaleType};
 use crate::values::time_signature::TimeSignature;

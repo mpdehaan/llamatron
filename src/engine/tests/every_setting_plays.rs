@@ -8,8 +8,8 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_model::schema::generated::settings::{
+use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
 use llamatron_names::{file_format, spec, words};

@@ -7,7 +7,7 @@
 //! toggle Space or ENTER flips it, and a drum pattern has no scale length, so that row then shows the blocked cell's mark;
 //! on the buttons Left and Right choose and ENTER presses. ESC cancels.
 
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
 };
 use llamatron_strings::{labels, marks, messages};

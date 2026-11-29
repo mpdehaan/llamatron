@@ -14,9 +14,9 @@ use llamatron_strings::{errors, named};
 use super::{blank, Pattern, REST_ROWS};
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
-use crate::schema::generated::file_format::{PATTERN_ROWS, PITCH_ROWS};
-use crate::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
-use crate::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use crate::schema::tables::file_format::{PATTERN_ROWS, PITCH_ROWS};
+use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
+use crate::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 
 /// The rows the munges read and write by name.
 const DEGREE: &str = file_format::Row::DEGREE;

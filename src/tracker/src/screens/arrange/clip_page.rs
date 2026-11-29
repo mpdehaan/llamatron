@@ -9,12 +9,12 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene};
-use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, PatternSetting, Section, SetlistSetting, TrackSetting, FOLLOW_ACTION_CHOICES,
     PATTERN_ORDERS,
 };
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
 };
 use llamatron_names::characters;
@@ -1080,7 +1080,7 @@ fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
 
 /// The play direction a step of `[` or `]` gives from the one written, from above first, wrapping round its short cycle.
 fn stepped_direction(current: Option<&str>, offset: i64) -> Option<String> {
-    use llamatron_model::schema::generated::file_format::DIRECTIONS;
+    use llamatron_model::schema::tables::file_format::DIRECTIONS;
     let mut options = vec![None];
     options.extend(
         DIRECTIONS
@@ -1096,7 +1096,7 @@ fn stepped_direction(current: Option<&str>, offset: i64) -> Option<String> {
 
 /// Ask which way the clip plays its pattern, or the pattern's own way.
 fn ask_direction(app: &mut App, current: &str) {
-    use llamatron_model::schema::generated::file_format::DIRECTIONS;
+    use llamatron_model::schema::tables::file_format::DIRECTIONS;
     let mut rows = vec![(
         labels::MSG_PATTERN_DIRECTION_OPTION.to_string(),
         legends::MSG_PATTERN_DIRECTION_WHAT.to_string(),

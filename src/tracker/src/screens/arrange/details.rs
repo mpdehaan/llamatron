@@ -14,12 +14,12 @@ use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
-use llamatron_model::schema::generated::defaults::DEFAULT_FOLLOW_ACTION;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
 };
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};

@@ -12,11 +12,9 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::reprs;
 use llamatron_strings::{errors, named, Value};
 
-use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
-use crate::schema::generated::midi::{
-    MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY,
-};
-use crate::values::generated::note::{
+use crate::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
+use crate::schema::tables::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
+use crate::values::tables::note::{
     FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use crate::ValueError;

@@ -12,7 +12,7 @@ use std::process::Command;
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::name_templates;

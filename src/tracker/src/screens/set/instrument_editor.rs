@@ -7,13 +7,13 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
-use llamatron_model::schema::generated::defaults::DEFAULT_PAN;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, BIPOLAR_SOURCES, CURVES, EFFECTS, FILTER_SHARINGS,
     FLUIDSYNTH_DEVICE, LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
 };
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     EFFECT_BLOCKS, KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_BITS, MAX_DETUNE_CENTS, MAX_GLIDE_MS,
     MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN,
     MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE,
@@ -21,9 +21,7 @@ use llamatron_model::schema::generated::limits::{
     MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE,
     MIN_VELOCITY_PERCENT, MOST_BAX_DECIBELS,
 };
-use llamatron_model::schema::generated::midi::{
-    MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY,
-};
+use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
@@ -31,16 +29,16 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::app::App;
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
 use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
-use crate::generated::sounds::{
-    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
-    SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
-};
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::sound_spec::DELAY_DIVISIONS;
+use crate::tables::sounds::{
+    SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
+    SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
+};
 use crate::themes::{self, Color};
 
 const NAME: usize = 0;
@@ -667,7 +665,7 @@ impl InstrumentEditor {
     /// The SID's Arpeggio: ENTER types its semitones apart by spaces, refused on the status line unless whole numbers in
     /// range and few enough, and Bksp clears it back to none.
     fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part: &'static str, edit: Edit) {
-        use llamatron_model::schema::generated::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
+        use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
         let steps: Vec<i64> = match edit {
             Edit::Enter => {
                 let typed: Vec<String> = sound
@@ -1331,8 +1329,7 @@ impl InstrumentEditor {
         settings
             .iter()
             .filter(|name| {
-                modded
-                    || !crate::generated::sounds::MODDED_SETTINGS.contains(&(kind.as_str(), **name))
+                modded || !crate::tables::sounds::MODDED_SETTINGS.contains(&(kind.as_str(), **name))
             })
             .filter(|name| Self::acts_with(sound, part, name))
             .map(|name| Self::setting_field(sound, part, &kind, name, ids))
@@ -2791,7 +2788,7 @@ impl Form for InstrumentEditor {
 
 /// General MIDI's families for the sound picker, each its name with its sounds, each labeled by its number and name.
 fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
-    use llamatron_model::schema::generated::limits::GM_FAMILY_SIZE;
+    use llamatron_model::schema::tables::limits::GM_FAMILY_SIZE;
     labels::MSG_GM_FAMILIES
         .iter()
         .enumerate()

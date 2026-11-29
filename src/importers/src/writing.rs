@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::importing;

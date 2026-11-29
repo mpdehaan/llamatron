@@ -382,7 +382,7 @@ impl Page for ImportDialog {
             let mut prompt =
                 PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
             prompt.max_length =
-                Some(llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize);
+                Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
             app.show_page(Box::new(prompt));
         } else if item.is(&Keys::PRESS) {
             if self.button == IMPORT_BUTTON {

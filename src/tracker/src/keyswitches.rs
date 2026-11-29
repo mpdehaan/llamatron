@@ -6,8 +6,8 @@
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{Section, KEYSWITCH_SLOT_COUNT};
-use llamatron_model::values::generated::note::SHARP_NAMES;
+use llamatron_model::schema::tables::file_format::{Section, KEYSWITCH_SLOT_COUNT};
+use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};
 

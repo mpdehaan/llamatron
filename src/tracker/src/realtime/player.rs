@@ -19,7 +19,7 @@
 
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::schema::generated::file_format::{FollowAction, LiveResponsiveness};
+use llamatron_model::schema::tables::file_format::{FollowAction, LiveResponsiveness};
 
 use crate::realtime::clip_notes;
 use crate::realtime::score::Score;

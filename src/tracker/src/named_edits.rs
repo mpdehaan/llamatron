@@ -10,9 +10,9 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::edits;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::defaults::DEFAULT_TEMPO;
-use llamatron_model::schema::generated::file_format::Section;
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
+use llamatron_model::schema::tables::file_format::Section;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named, names};
 
@@ -188,7 +188,7 @@ impl Document {
     /// track with no instrument.
     pub fn give_track_own_instrument(&mut self, track: &str) -> Result<(), String> {
         use llamatron_model::objects::setlist::Item;
-        use llamatron_model::schema::generated::file_format::TrackSetting;
+        use llamatron_model::schema::tables::file_format::TrackSetting;
         let Some(instrument) = self
             .song()
             .get_track(track)
@@ -341,7 +341,7 @@ impl Document {
             taken.push(copied.clone());
             names.push((name, copied));
         }
-        let most = llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize;
+        let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
         if let Some((_, long)) = names
             .iter()
             .find(|(_, copied)| copied.chars().count() > most)
@@ -430,7 +430,7 @@ impl Document {
                 )
             })
             .collect();
-        let most = llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize;
+        let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
         if let Some(long) = made.iter().find(|part| part.chars().count() > most) {
             return Err(named(
                 errors::ERR_GROUP_COPY_NAME_TOO_LONG,
@@ -586,7 +586,7 @@ impl Document {
         main_instrument: Data,
         drum_instrument: Data,
     ) -> Result<(), String> {
-        use llamatron_model::schema::generated::file_format::TrackSetting;
+        use llamatron_model::schema::tables::file_format::TrackSetting;
         let scale = self.names_of(Section::SCALES).first().cloned();
         let mut song = vec![(
             Data::text(file_format::SongSetting::TEMPO),

@@ -8,10 +8,10 @@ use llamatron_math::Number;
 use llamatron_names::{file_format, spec};
 use llamatron_strings::{errors, named};
 
-use crate::fundamentals::generated::enums::SCALE_TYPES;
-use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;
-use crate::values::generated::note::FIRST_DEGREE;
+use crate::fundamentals::tables::enums::SCALE_TYPES;
+use crate::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
 use crate::values::note::Note;
+use crate::values::tables::note::FIRST_DEGREE;
 use crate::ValueError;
 
 /// A scale type, by the member it is.

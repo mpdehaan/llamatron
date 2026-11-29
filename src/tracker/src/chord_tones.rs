@@ -7,13 +7,11 @@
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
-use llamatron_model::fundamentals::generated::chord_shapes;
 use llamatron_model::fundamentals::role_of;
+use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::generated::file_format::{
-    Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
-};
-use llamatron_model::schema::generated::limits::MIN_DEGREE;
+use llamatron_model::schema::tables::file_format::{Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS};
+use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format;
 
 use crate::chord_text::{borrowed, chord_half_steps, ChordScale};
@@ -289,7 +287,7 @@ fn doubled_tones(
     doubling: Option<&str>,
 ) -> Vec<Tone> {
     let Some(&(_, first, last, octaves)) = doubling.and_then(|doubling| {
-        crate::generated::tables::DOUBLED_NOTES
+        crate::tables::choices::DOUBLED_NOTES
             .iter()
             .find(|(name, ..)| *name == doubling)
     }) else {
