@@ -448,7 +448,7 @@ fn pattern_copy(
         .unwrap_or(file_format::Direction::FORWARD)
         .to_string();
     let passes = passes_to_come_round(held.get_steps() as usize, &direction);
-    let tracks: Vec<&str> = document.song().get_track_names();
+    let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let mut data = setlist.to_data();
     let Some(Data::Map(mut songs)) = data.get(Section::SONGS).cloned() else {
@@ -532,7 +532,7 @@ fn one_clip_copy(
         data.set(Section::SCALES, held);
         scale = Some(name);
     }
-    let tracks: Vec<&str> = document.song().get_track_names();
+    let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let Some(Data::Map(mut songs)) = data.get(Section::SONGS).cloned() else {
         return Err(song_name);
@@ -823,7 +823,11 @@ fn clip_route(document: &Document, index: usize, track: &str) -> Route {
         .scenes()
         .get(index)
         .and_then(|scene| scene.get_clip_slot(track))
-        .and_then(|clip| document.get_setlist().get_pattern(&clip.get_pattern_name()))
+        .and_then(|clip| {
+            document
+                .get_setlist()
+                .get_pattern(&clip.first_pattern_name())
+        })
         .is_some_and(|held| held.is_drum());
     let (channel, program) = if drum_track || drum_pattern {
         (DRUM_CHANNEL, None)

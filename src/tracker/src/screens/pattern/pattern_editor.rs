@@ -138,7 +138,7 @@ impl<'a> Roll<'a> {
             Some(scale) => scale_half_steps(setlist, scale),
             None => (0..size).collect(),
         };
-        let step_size = setlist.get_pattern_step_size(pattern);
+        let step_size = setlist.pattern_step_size(pattern);
         let default_octave = if pattern.is_drum() {
             setlist.get_default_drum_octave()
         } else {
@@ -1748,7 +1748,7 @@ impl Page for PatternEditor {
         };
         let tempo = llamatron_model::schema::checking::number(&song.get_tempo())
             .unwrap_or(Rational::whole(DEFAULT_TEMPO));
-        let seconds = seconds_at(setlist.get_pattern_length(pattern), tempo);
+        let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         Duration::Clock(clock_exact(seconds))
     }
 }
@@ -1983,7 +1983,7 @@ impl PatternEditor {
             drum,
             default_octave,
             scale_size,
-            step_size: setlist.get_pattern_step_size(pattern),
+            step_size: setlist.pattern_step_size(pattern),
         }
     }
 }

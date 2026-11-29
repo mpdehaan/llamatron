@@ -361,7 +361,7 @@ impl<'a> SongRealizer<'a> {
         let Some(scene) = self.scenes.get(place) else {
             return Ok(Vec::new());
         };
-        Ok(self.get_timeline(scene)?.draw_moments().to_vec())
+        Ok(self.draw_timeline(scene)?.draw_moments().to_vec())
     }
 
     pub fn rows_of_scene(&self, index: usize) -> Vec<usize> {
@@ -403,7 +403,7 @@ impl<'a> SongRealizer<'a> {
     pub fn render(&self) -> Rendered<Grid> {
         let tracks: Vec<String> = self
             .song
-            .get_track_names()
+            .track_names()
             .into_iter()
             .map(str::to_string)
             .collect();
@@ -509,7 +509,7 @@ impl<'a> SongRealizer<'a> {
     fn scene_start(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
         let mut start = Rational::ZERO;
         for written in &self.scenes[..(scene.number - 1) as usize] {
-            start = start + self.get_scene_length(written)?;
+            start = start + self.scene_length(written)?;
         }
         Ok(start)
     }
@@ -575,7 +575,7 @@ impl<'a> SongRealizer<'a> {
     /// The tracks of the song whose clips name a generator in a written-out scene, but the source.
     fn pool(&self, scene: &WrittenScene<'a>, name: &str, source: &str) -> Rendered<Vec<String>> {
         let mut pool = Vec::new();
-        for track in self.song.get_track_names() {
+        for track in self.song.track_names() {
             if track != source
                 && self
                     .chains_of(scene, track)?
@@ -598,7 +598,7 @@ impl<'a> SongRealizer<'a> {
         scene: &WrittenScene<'a>,
         source: &str,
     ) -> Rendered<Vec<Vec<NoteEvent>>> {
-        let Some(clip) = self.get_clip(scene, source)? else {
+        let Some(clip) = self.realized_clip(scene, source)? else {
             return Ok(Vec::new());
         };
         let (mut notes, _) = crate::timing::timed_events(&clip, clip.scale.as_ref())?;
@@ -666,7 +666,7 @@ impl<'a> SongRealizer<'a> {
             .randrange_to(STRUM_SEEDS);
         let place = self
             .song
-            .get_track_names()
+            .track_names()
             .iter()
             .position(|name| *name == track)
             .unwrap_or(0) as i128;
@@ -704,11 +704,11 @@ impl<'a> SongRealizer<'a> {
                 &scene
                     .scene
                     .get_clip_slot(track)
-                    .map(|clip| clip.get_pattern_name())
+                    .map(|clip| clip.first_pattern_name())
                     .unwrap_or_default(),
             );
             let pattern_step = pattern
-                .map(|pattern| self.setlist.get_pattern_step_size(pattern))
+                .map(|pattern| self.setlist.pattern_step_size(pattern))
                 .unwrap_or(self.setlist.get_step_size());
             let restart = step.settings.get(GENERATOR_RESTART).map(Data::python_str);
             let offset = self.run_offset(scene, restart.as_deref())?;
@@ -721,7 +721,7 @@ impl<'a> SongRealizer<'a> {
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
     /// track plays nothing there.
     fn finished_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
-        let Some(mut clip) = self.get_clip(scene, track)? else {
+        let Some(mut clip) = self.realized_clip(scene, track)? else {
             return Ok(None);
         };
         // The groove goes on last, so that generators, grabs and lengths never see it.
@@ -738,7 +738,7 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(clip))
     }
 
-    pub fn get_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
+    pub fn realized_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<Clip>> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(None);
         };
@@ -748,7 +748,7 @@ impl<'a> SongRealizer<'a> {
         }
         let registers = Registers::Reader {
             place: self.track_place(track),
-            timeline: self.get_timeline(scene)?,
+            timeline: self.draw_timeline(scene)?,
         };
         let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
         self.clips.borrow_mut().insert(key, clip.clone());
@@ -759,7 +759,7 @@ impl<'a> SongRealizer<'a> {
     fn track_place(&self, track: &str) -> Rational {
         Rational::whole(
             self.song
-                .get_track_names()
+                .track_names()
                 .iter()
                 .position(|name| *name == track)
                 .unwrap_or(0) as i128,
@@ -808,14 +808,14 @@ impl<'a> SongRealizer<'a> {
     fn is_settled_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
         scene
             .scene
-            .get_track_names()
+            .track_names()
             .iter()
             .any(|track| self.cuts_passes(scene, track))
     }
 
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
     /// its first play sent back to their start; a scene before it that can't be played changes nothing.
-    pub fn get_timeline(&self, scene: &WrittenScene<'a>) -> Rendered<Rc<Timeline>> {
+    pub fn draw_timeline(&self, scene: &WrittenScene<'a>) -> Rendered<Rc<Timeline>> {
         if let Some(found) = self.timelines.borrow().get(&scene.number) {
             return Ok(Rc::clone(found));
         }
@@ -889,9 +889,9 @@ impl<'a> SongRealizer<'a> {
         if !self.changes_registers {
             return Ok(Vec::new());
         }
-        let length = self.get_scene_length(scene)?;
+        let length = self.scene_length(scene)?;
         let mut changes = Vec::new();
-        for track in scene.scene.get_track_names() {
+        for track in scene.scene.track_names() {
             let (_, counted) = self.counted_clip(scene, track)?;
             changes.extend(counted.into_iter().filter(|change| {
                 change.time < length
@@ -912,7 +912,7 @@ impl<'a> SongRealizer<'a> {
             if self.guesses.borrow().contains_key(&scene.number) {
                 return self.tried(scene, track);
             }
-            self.get_timeline(scene)?;
+            self.draw_timeline(scene)?;
             return self.counted.borrow().get(&key).cloned().ok_or_else(|| {
                 llamatron_strings::out_of_line(|| {
                     RenderError::Refused(named(
@@ -1014,7 +1014,7 @@ impl<'a> SongRealizer<'a> {
         draws: Option<&DrawPlay>,
     ) -> Rendered<Timeline> {
         let number = scene.number;
-        let every: Vec<&str> = scene.scene.get_track_names();
+        let every: Vec<&str> = scene.scene.track_names();
         let cut: Vec<&str> = every
             .iter()
             .copied()
@@ -1116,7 +1116,7 @@ impl<'a> SongRealizer<'a> {
                     ))
                 })
             })?;
-            one_pass = one_pass + self.setlist.get_pattern_length(pattern);
+            one_pass = one_pass + self.setlist.pattern_length(pattern);
         }
         Ok(one_pass)
     }
@@ -1135,7 +1135,7 @@ impl<'a> SongRealizer<'a> {
                     ))
                 })
             })?;
-            one_pass = one_pass + self.setlist.get_pattern_length(pattern);
+            one_pass = one_pass + self.setlist.pattern_length(pattern);
         }
         Ok(Rational::whole(clip_slot.get_repeat() as i128) * one_pass)
     }
@@ -1168,7 +1168,7 @@ impl<'a> SongRealizer<'a> {
             }));
         }
         self.grabbing.borrow_mut().push(track.to_string());
-        let clip = self.get_clip(scene, other);
+        let clip = self.realized_clip(scene, other);
         self.grabbing.borrow_mut().pop();
         match clip? {
             Some(clip) => Ok(Some(GrabSource::of(&clip)?)),
@@ -1216,7 +1216,7 @@ impl<'a> SongRealizer<'a> {
         self.following
             .borrow_mut()
             .push((scene.number, track.to_string()));
-        let clip = self.get_clip(scene, source);
+        let clip = self.realized_clip(scene, source);
         self.following.borrow_mut().pop();
         clip
     }
@@ -1377,7 +1377,7 @@ impl<'a> SongRealizer<'a> {
             if written.scene.get_clip_slot(track).is_none() {
                 continue;
             }
-            self.get_clip(written, track)?;
+            self.realized_clip(written, track)?;
             if let Some(found) =
                 self.end_states
                     .borrow()
@@ -1428,7 +1428,7 @@ impl<'a> SongRealizer<'a> {
         let start = self.run_start(scene, restart);
         let mut offset = Rational::ZERO;
         for written in &self.scenes[start..(scene.number - 1) as usize] {
-            offset = offset + self.get_scene_length(written)?;
+            offset = offset + self.scene_length(written)?;
         }
         Ok(offset)
     }
@@ -1445,7 +1445,7 @@ impl<'a> SongRealizer<'a> {
         };
         let place = self
             .song
-            .get_track_names()
+            .track_names()
             .iter()
             .position(|name| *name == track)
             .unwrap_or(0) as i128;
@@ -1476,7 +1476,7 @@ impl<'a> SongRealizer<'a> {
         }
         let mut length = Rational::ZERO;
         for written in &self.scenes[start..end] {
-            length = length + self.get_scene_length(written)?;
+            length = length + self.scene_length(written)?;
         }
         Ok(length)
     }
@@ -1487,18 +1487,18 @@ impl<'a> SongRealizer<'a> {
             return false;
         };
         self.setlist
-            .get_pattern(&clip_slot.get_pattern_name())
+            .get_pattern(&clip_slot.first_pattern_name())
             .is_some_and(|pattern| pattern.is_drum())
     }
 
     /// How long a track's clip lasts in a written-out scene, in whole notes, without playing: as long as its scene where it
     /// loops, as long as it played where the draws can cut it short, and otherwise its patterns repeat times.
-    pub fn get_clip_length(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rational> {
+    pub fn clip_length(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
         if self.cuts_passes(scene, track) && !self.fills_its_scene(scene, track) {
-            self.get_scene_length(scene)?;
+            self.scene_length(scene)?;
             if let Some(length) = self
                 .decided
                 .borrow()
@@ -1508,7 +1508,7 @@ impl<'a> SongRealizer<'a> {
             }
         }
         if clip_slot.loops() {
-            return self.get_scene_length(scene);
+            return self.scene_length(scene);
         }
         self.played_once(scene, track)
     }
@@ -1518,7 +1518,7 @@ impl<'a> SongRealizer<'a> {
     /// Refuse a scene whose playing would fail without playing it: a pattern with scale degrees where neither its clip, nor
     /// the scene, nor the song has a scale, or grabs that go round in a circle.
     fn check_plays(&self, scene: &WrittenScene<'a>) -> Rendered<()> {
-        for track in scene.scene.get_track_names() {
+        for track in scene.scene.track_names() {
             let Some(clip) = scene.scene.get_clip_slot(track) else {
                 continue;
             };
@@ -1575,14 +1575,14 @@ impl<'a> SongRealizer<'a> {
                 Some(tempos) => row_seconds_at(tempos, length),
                 None => (length * whole).to_float(),
             };
-            let worked_out = self.get_scene_length(scene).and_then(|length| {
+            let worked_out = self.scene_length(scene).and_then(|length| {
                 self.check_plays(scene)?;
                 let tempos = tempos.clone()?;
                 let mut clips = Vec::new();
-                for track in scene.scene.get_track_names() {
+                for track in scene.scene.track_names() {
                     clips.push((
                         track.to_string(),
-                        seconds_of(self.get_clip_length(scene, track)?, &tempos),
+                        seconds_of(self.clip_length(scene, track)?, &tempos),
                     ));
                 }
                 Ok((seconds_of(length, &tempos), clips))
@@ -1609,7 +1609,7 @@ impl<'a> SongRealizer<'a> {
         let mut exact = Rational::ZERO;
         let mut float: Option<f64> = None;
         for scene in &self.scenes {
-            let length = self.get_scene_length(scene).ok()?;
+            let length = self.scene_length(scene).ok()?;
             match self.tempos_of(scene).ok()? {
                 Some(tempos) => {
                     let seconds = row_seconds_at(&tempos, length);
@@ -1648,7 +1648,7 @@ impl<'a> SongRealizer<'a> {
             .iter()
             .filter(|written| std::ptr::eq(written.scene, played))
         {
-            let own = self.get_scene_length(written)?;
+            let own = self.scene_length(written)?;
             if written.number == scene.number {
                 here = (start, start + own);
             }
@@ -1681,13 +1681,13 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a scene lasts: its longest clip that does not loop, worked out without playing.
-    pub fn get_scene_length(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
+    pub fn scene_length(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
         if let Some(length) = self.lengths.borrow().get(&scene.number) {
             return Ok(*length);
         }
         if self.is_settled_by_playing(scene) {
             // A statement can cut one of its clips short, so its length is found by playing it, with its draws.
-            self.get_timeline(scene)?;
+            self.draw_timeline(scene)?;
             return self
                 .lengths
                 .borrow()
@@ -1712,7 +1712,7 @@ impl<'a> SongRealizer<'a> {
                 }));
             }
             let mut length = Rational::ZERO;
-            for track in scene.scene.get_track_names() {
+            for track in scene.scene.track_names() {
                 length = length.max(self.played_once(scene, track)?);
             }
             self.lengths.borrow_mut().insert(scene.number, length);
@@ -1887,7 +1887,7 @@ fn row_seconds_at(tempos: &[(Rational, f64)], time: Rational) -> f64 {
 /// The tracks of a scene whose grabs go round in a circle, back to where they start, or None: a clip grabbing from a track
 /// follows that track's grab, and a grab from a track with nothing in the scene grabs nothing.
 fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
-    for start in scene.get_track_names() {
+    for start in scene.track_names() {
         let mut path = vec![start.to_string()];
         loop {
             let last = path.last().cloned().unwrap_or_default();

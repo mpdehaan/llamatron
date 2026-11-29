@@ -23,7 +23,7 @@ fn instruments_played(setlist: &Setlist) -> Vec<String> {
         let Some(song) = setlist.get_song(song) else {
             continue;
         };
-        for track in song.get_track_names() {
+        for track in song.track_names() {
             if let Some(name) = song
                 .get_track(track)
                 .and_then(|track| track.get_instrument_name())

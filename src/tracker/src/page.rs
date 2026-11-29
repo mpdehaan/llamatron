@@ -286,7 +286,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
     let marks = [save_mark(app).to_string(), time_text(page, app)];
     let file = app
         .document
-        .get_file_name()
+        .file_name()
         .unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
     let song = app.document.get_current_song_name();
     let song = if song.is_empty() {

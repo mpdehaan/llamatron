@@ -77,7 +77,7 @@ impl Chord {
     }
 
     /// The longest note's length, or None if any note has none yet.
-    pub fn get_length(&self) -> Option<Number> {
+    pub fn longest_note_length(&self) -> Option<Number> {
         let mut longest: Option<Number> = None;
         for note in &self.notes {
             let length = note.get_length()?;

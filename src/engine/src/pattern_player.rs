@@ -479,7 +479,7 @@ impl<'a> PatternPlayer<'a> {
 
     /// How long one pass through a pattern lasts.
     pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
-        self.setlist.get_pattern_length(pattern)
+        self.setlist.pattern_length(pattern)
     }
 
     /// What one step does to the song's draws: the draws it resets, then those its rows use and those its statements
@@ -525,7 +525,7 @@ impl<'a> PatternPlayer<'a> {
         changes_registers: bool,
     ) -> Rendered<Pass> {
         let pattern = self.pattern(pattern_name)?;
-        let step_length = self.setlist.get_pattern_step_size(pattern);
+        let step_length = self.setlist.pattern_step_size(pattern);
         let pass_length = self.pattern_length(pattern);
         let where_ = named(
             errors::ERR_WHERE_PATTERN,

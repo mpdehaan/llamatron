@@ -193,7 +193,7 @@ impl PatternsPage {
             } else {
                 labels::MSG_NOTES_KIND
             };
-            let seconds = seconds_at(setlist.get_pattern_length(pattern), tempo);
+            let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
             let uses = uses_of(setlist, Section::PATTERNS, &name).len();
             rows.push((
                 Listed::Pattern(name.clone()),

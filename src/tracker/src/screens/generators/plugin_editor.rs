@@ -970,7 +970,7 @@ impl<'a> Made<'a> {
             .app
             .document
             .song()
-            .get_track_names()
+            .track_names()
             .into_iter()
             .map(str::to_string)
             .collect();

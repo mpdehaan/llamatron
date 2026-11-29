@@ -173,7 +173,7 @@ pub fn export_song(
     template: Option<&[u8]>,
 ) -> Result<PathBuf, String> {
     let song = document.song();
-    if song.get_track_names().is_empty() || song.scenes().is_empty() {
+    if song.track_names().is_empty() || song.scenes().is_empty() {
         return Err(errors::ERR_NOTHING_TO_EXPORT.to_string());
     }
     let grid = document.rendered()?;
@@ -347,7 +347,7 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
         if !scene.every_clip_loops() {
             continue;
         }
-        let stops = scene.get_track_names().iter().any(|track| {
+        let stops = scene.track_names().iter().any(|track| {
             scene.get_clip_slot(track).is_some_and(|clip| {
                 clip.get_pattern_names()
                     .iter()

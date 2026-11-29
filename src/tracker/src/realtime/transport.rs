@@ -128,7 +128,7 @@ impl Transport {
             });
         }
         let song = document.song();
-        let tracks = song.get_track_names();
+        let tracks = song.track_names();
         if track.is_none()
             && !tracks
                 .iter()
@@ -466,16 +466,16 @@ impl Transport {
         let setlist = document.get_setlist();
         let song = setlist.get_song(self.song_name())?;
         let held = setlist.get_pattern(pattern)?;
-        let whole_notes_a_step = setlist.get_pattern_step_size(held).to_float();
+        let whole_notes_a_step = setlist.pattern_step_size(held).to_float();
         for index in self.playing_scenes() {
             let Some(scene) = song.scenes().get(index) else {
                 continue;
             };
-            for track in song.get_track_names() {
+            for track in song.track_names() {
                 let Some(clip) = scene.get_clip_slot(track) else {
                     continue;
                 };
-                if clip.get_pattern_name() != pattern || !self.is_clip_playing(index, track) {
+                if clip.first_pattern_name() != pattern || !self.is_clip_playing(index, track) {
                     continue;
                 }
                 let Some(elapsed) = self.clip_elapsed(index, track) else {
@@ -556,11 +556,7 @@ impl Transport {
             return (Some(now), Hearing::silence());
         }
         let song = document.song();
-        let names: Vec<String> = song
-            .get_track_names()
-            .into_iter()
-            .map(str::to_string)
-            .collect();
+        let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
         let mut notes = Vec::new();
         for (track, started, held) in player.heard(now, since.unwrap_or(now)) {
             let Some(place) = names.iter().position(|name| *name == track) else {
@@ -790,7 +786,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     let song = document.song();
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
     let mut built_in: Vec<(String, String)> = Vec::new();
-    for track in song.get_track_names() {
+    for track in song.track_names() {
         let chosen = instead
             .iter()
             .find(|(name, _)| name == track)
@@ -971,10 +967,7 @@ fn scene_names(song: &Song) -> Vec<Option<String>> {
 
 /// The song's tracks' names, in order.
 fn track_names(song: &Song) -> Vec<String> {
-    song.get_track_names()
-        .into_iter()
-        .map(str::to_string)
-        .collect()
+    song.track_names().into_iter().map(str::to_string).collect()
 }
 
 /// Where a scene that played at a place is after an edit: the same place while the song has as many scenes, else the
