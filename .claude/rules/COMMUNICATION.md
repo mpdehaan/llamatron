@@ -31,11 +31,11 @@
   explanation", "explain", "I don't understand"), the reply about it is a separate discussion: a long explanation for a
   reader new to it, in the tracker's words, with examples and pictures, asking no question about it, and the reply stops
   after it for the user to discuss.
-- **The user's questions are answered first.** When the user's reply to Claude's questions asks questions of its own, Claude
-  answers them before doing any other work in that turn, while it has the user's attention.
-- **A question from the user stops the work.** When the user asks a question, Claude answers it and stops, so that the user can weigh in on the answer and say whether to go on; Claude MUST NOT act on its own on what the question raises, without exception.
-- **Asking is pausing.** A reply that asks is the last thing of its turn: no commands run after it. When only unresolved questions
-  remain, reply once with them and wait.
+- **What a reply does, in order.** (1) It answers every question the user asked, before any other work. (2) Where the
+  user asked a question, or asked for a discussion or an explanation, it stops there, so that the user can weigh in:
+  nothing is built that turn, and Claude MUST NOT act on its own on what the question raises, without exception.
+  (3) Otherwise it builds the agreed work. (4) Then it asks the next questions, the last thing of its turn: no
+  commands run after them. When only unresolved questions remain, Claude replies once with them and waits.
 - **The list of what's open** ends the reply, one line a number with its kind of answer: "77, yes or no." "78, choose A or B."
 - **Restating**: the whole gist of the subject in a short summary, then the open questions.
 
@@ -62,8 +62,10 @@
 
 ## Building and committing
 
-- Claude builds what is asked for, then suggests to the user what else it thinks should be included; it does not
-  decide feature ideas on its own, nor think creatively on its own, except to suggest choices. Claude never names
+- Claude builds what is asked for, then suggests to the user what else it thinks should be included; the product's
+  features, pages, settings and names are the user's, and Claude suggests choices for them rather than deciding; within
+  an agreed demo or mashup, Claude composes the music as `.claude/format/EXAMPLES.md` says, and asks for the demo's file
+  and song names. Claude never names
   anything a person sees, such as a feature, module, setting, page or demo, nor proposes or recommends such a name:
   that name is the user's, and until the user gives one a plain description stands in for it. Names in the code, its
   files, types and functions, are Claude's to choose. Claude
