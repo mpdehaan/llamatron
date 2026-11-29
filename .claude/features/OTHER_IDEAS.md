@@ -16,19 +16,20 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   byte for byte the same and its timing measured; discussed before it is designed.
 - **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
-  never joining constants whose values only happen to agree: the texts above all, the numbers too.
+  never joining constants whose values only happen to agree: the texts above all, the numbers too. The 313 local
+  constants that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go, the
+  owner's module imported and its constant used by its own name; one meaning keeps one name, such as the half steps of
+  an octave (six names today) and the highest MIDI number (five). STYLE.md, "Where names live", gains: a local constant
+  that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
+  under another name.
 
-- **The code reviewed for duplication and clarity by the Rust expert**: after every other consultation is done, the
-  Rust code expert, run on the Fable model where it can be, reads all the code for ways to reduce duplication and make
-  it clearer, and suggests rules like Python's "flat is better than nested" and clarity over cleverness, except where
-  critical performance needs the less clear way because the clearer one is slower; how the rules can say this better;
-  and how they can ask that a function being worked on is always brought up to standard as a whole. The aim is code
-  that reads like a book: clear, obvious and illuminating to read in itself, which is not a change to how it is
-  commented.
-
-- **Documentation comments on every item**: every function, type and constant has the documentation comment RUST.md
-  asks for, and the documentation lints are turned on crate by crate as each crate meets them, starting with the crates
-  with the fewest gaps (strings, checks, math).
+- **Documentation comments on every item**: RUST.md's documentation rule reworded: a documentation comment says what
+  a reader cannot get from the name and the signature; every type, trait, module and function another module uses has
+  one, and every function whose name alone leaves a question; a constant whose name and value say everything, such as
+  a key's name, needs none; one comment stands on one item, a comment describing several constants split so that none
+  drifts; a function needing a comment for one of its blocks names that block as a function. The documentation lints
+  are then turned on crate by crate as each crate meets the rule, starting with the crates with the fewest gaps
+  (strings, checks, math).
 - **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
   links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
   place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.
@@ -152,8 +153,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   DOCS.md's "Who edits them" updated.
 - **Skills**: Whether the reply format or the macros should become skills or slash commands.
 
-- **One source for each rule of the code**: one stepping helper for moving through a list, safe on an empty one; the
-  constants redeclared locally imported from the schema or the strings crate; whether a track is heard worked out once,
+- **One source for each rule of the code**: whether a track is heard worked out once,
   `Song::is_heard`, real-time playback minding solo as the render does; the lists of sections and settings built from
   the schema rather than kept by hand.
 - **Undo recorded only when the set changed**: a cursor move copies nothing, a failed undo says so, timed before and
@@ -707,3 +707,100 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   movement has its own tempo, key and form. Waits for a way for a song to go on to the next song of the set when it ends (a
   song advance), which llamatron doesn't have and which would be tiresome to set up by hand; until then the import makes one
   song.
+
+## The Rust Expert's Review
+
+Each agreed with the user; each proved with every export byte for byte the same where it touches the program.
+
+- **Field constructors with named values**: `Field::number`, `Field::choice` and the generator editor's field
+  builders, called as rows of seven or eight positional values, take one plain struct per field kind, written at the
+  call with each field named and the rest from `..Default::default()`; all 64 call sites.
+- **No bare yes or no, and no tuple parameters**: STYLE.md, "A call names its values", gains: a tuple is never a
+  parameter standing for two or more arguments; a function returns a tuple only of an obvious pair, three values or
+  more a named struct; a named `let` passed as a yes or no carries the parameter's own sense (`not_ready`, never
+  `ready`); a parameter every caller gives the same value is removed. The ~240 bare `true`/`false` calls and the 16
+  tuple parameters (such as `start_play(.., false, false, false)` on the player) become two-value enums or named
+  fields as each function is touched.
+- **The per-note render path's values as one struct**: `play_pass`, `step`, `grabbed_sound`, `sound` and
+  `degree_sound` in `src/engine/src/pattern_player.rs`, which pass length, velocity, glide, octave, shift, drum and
+  where together, take one `StepPlay` built once per step and passed by reference; the exemptions promising it go;
+  render timings before and after.
+- **One conversion of a stored value, one place**: `Data` gains `as_i64`, `is_true`, `Data::whole` and `Data::map_of`;
+  the copies of `whole`, the ~76 inline conversion chains, the hand comparisons with `Data::Bool(true)` and the five
+  map builders go. STYLE.md gains "One conversion, one place": turning a stored value into a number, a yes or no, a
+  name or a list is a method of its type, written once, and a helper found in two files with one body moves to the
+  type it is about in the same change.
+- **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
+  ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
+  the plain cases in one shared arm; designed with the user first, page by page.
+- **Typed lookups on the set**: `setlist.instrument_mut(name)`, `generator(name)` and the like beside
+  `get_pattern_mut`, in place of the 54 `get_item` lookups matched by variant, and one `change_instrument` on the
+  instrument page in place of the seven retyped bodies of `write_setting`.
+- **The key table from the key constants**: one key list in the names crate, the table's own `Key` module deleted;
+  each binding a short constructor of constants, such as `Binding::one(keys::F3, .., What::ABOUT)`, with no key name or
+  legend word typed in place; proved by `make keymap` writing the same map.
+- **One stepping helper and a direction value**: a direction made once from the pressed binding, and one helper moving
+  a place through a list, safe on an empty one, with unit tests at the edges, in place of the 42 comparisons of a
+  key's name as text and the hand clamps.
+- **Key handling as a list of keys, and a file per dialog**: each key of a `press` function one line calling a method
+  named for what it does; `src/tracker/src/screens/dialogs.rs` split into a `dialogs/` folder, a file per dialog.
+- **Each filter's own rules in its own folder**: the 26 branches on a filter's type in `FilterPart::compiled` move into
+  each filter's folder, behind a function or description the shared file asks, at patch-building time only, the
+  per-sample code untouched; the synth-control tests and the headroom tool showing no change. RUST.md gains: a kind's
+  shared file holds only what every type of the kind shares and the registry, and a branch there on one type's name
+  moves to that type.
+- **A file per drum machine**: each of the ten machines in `src/backend/src/drums/mod.rs` a file of its own with its
+  constants; and a machine no registry holds plays nothing, as the registry rule says, rather than the kick.
+- **The realizer made plain**: `decide`'s closure called where it is written becomes a named function called before
+  the guess is removed; whether a row takes draws is asked of the row's description, not read from its name's ending;
+  then, designed first, the five caches always used together become one type with methods.
+- **A note's onset worked out once**: the start moved by groove and nudge, written twice in `timed_events`, becomes
+  `clip.onset_at(start)`, and the function is split into its three passes.
+- **No always-false parameter on the instrument tabs**: the `not_ready` passed as `false` to the seven tab builders
+  goes.
+- **The Mod Matrix table's columns written once**: one table of the five columns, heading, values and whether a
+  picker, from which the headings, widths and cells are built; the tab's functions on a type of their own.
+- **Widths measured only in terminal cells**: the 33 character counts in the tracker, 15 in the widgets' file, use the
+  cell-width function, and `check-page-drawing` covers the widgets' folder.
+- **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length
+  version own the parse and the refusals for the 20 prompts that write their own; `use` lines in place of the 144
+  in-line `crate::screens::` paths.
+- **The Live exporter's texts named, and the named-values check widened**: its 14 raised sentences into `errors.rs`
+  and its ~51 element paths into a names-crate module; the check reports any text with a space or a capital passed to
+  a call outside the places that define names.
+- **The shared screen reader**: `Screen::of(tracker)` in the test support, with `row_with(label)`,
+  `value_beside(label)`, `move_cursor_to(label)`, `legend()`, `status()` and `dialog_title()`, replacing the tests'
+  own press loops and screen reads. TESTING.md gains: a test that would draw the screen, look for a line or press a key
+  in a loop of its own first gives the shared reader the missing question.
+- **Test scenarios from named parts**: the sounds and sets tests build as nested data, such as in `tried_in` and
+  `set_with`, made from short named parts (`one_saw_oscillator()`, `a_held_envelope()`), using the stored value's new
+  builders.
+- **Named structs for three returned values**: the 26 functions returning three or more unnamed values return a named
+  struct as each is touched, `box_lines` and the import's `lines_of`, eight deep, first.
+- **Lint limits that only go down**: each crate's limit on arguments, lines and nesting set at its worst function today
+  and lowered as functions are brought up, until it stands at the rule's own number, by a check in the checks crate.
+  RUST.md gains: the shape lints' thresholds only go down; an `#[expect]`'s reason states a fact about the code, never a
+  promise of later work.
+- **The tools' longest functions broken up**: the screenshot tool's `shots` as a table of shots walked by one loop,
+  and the comparer's `edits_of_pattern` likewise.
+- **No glob imports outside tests**: `use super::*` and every glob outside a test module go, held by clippy's
+  `wildcard_imports`; RUST.md says so.
+- **The entire function brought up to standard**: STYLE.md's "A function touched is brought up to standard" says
+  plainly that the entire function is brought up to standard: a function is touched when any line of its body or
+  signature changes, and then the entire function, never only its changed lines, meets every rule of STYLE.md (four
+  arguments or one named struct, no bare yes or no, no value typed in place, three deep at most, one level top to
+  bottom, its texts constants, documented); where it is too large, it is brought up first in a commit of its own with
+  every export unchanged, and the change follows; where that would change an export or cost time on a timing path,
+  it is left and named in the recap. A check reads the entire function around every changed line and holds it to the
+  rule's own numbers.
+- **Flat over nested, and plain over clever**: STYLE.md gains "Flat over nested" (three blocks deep at most; an early
+  end returns early with `let ... else` or a guard; a loop body needing a fourth level is a function named for one
+  turn; a closure holds one expression) and "Plain over clever" (always written the plain way: a closure called where
+  it is written, a tuple matched to test two things at once, a chain of more than three adapters or a closure inside a
+  closure, a thing recognized by the spelling of its name, a tuple standing for parameters); and "A table's order is
+  written once".
+- **The timing allowance tightened**: STYLE.md's "Timing comes first where it matters" allows only the five timing
+  paths' own functions to break a rule, never the file around them; each rule broken says what the plain way cost
+  when measured, never that it will be measured; an allowance with no measurement is taken away when its function is
+  next touched; names, constants and documentation are never traded for time.
+

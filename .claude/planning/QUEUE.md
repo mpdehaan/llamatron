@@ -12,7 +12,34 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 - OTHER_IDEAS: Constants of one meaning defined once (after the editing pass of the rules).
 - OTHER_IDEAS: Each oscillator its own implementation; The settings pages' shared trait narrowed; The readers on their
   objects, and the Realizer by subject.
-- OTHER_IDEAS: The code reviewed for duplication and clarity by the Rust expert (after every other consultation).
+- OTHER_IDEAS: No always-false parameter on the instrument tabs.
+- OTHER_IDEAS: The Mod Matrix table's columns written once.
+- OTHER_IDEAS: One conversion of a stored value, one place.
+- OTHER_IDEAS: Typed lookups on the set.
+- OTHER_IDEAS: Widths measured only in terminal cells.
+- OTHER_IDEAS: No glob imports outside tests.
+- OTHER_IDEAS: The entire function brought up to standard.
+- OTHER_IDEAS: Flat over nested, and plain over clever.
+- OTHER_IDEAS: The timing allowance tightened.
+- OTHER_IDEAS: No bare yes or no, and no tuple parameters.
+- OTHER_IDEAS: Documentation comments on every item.
+- OTHER_IDEAS: Lint limits that only go down.
+- OTHER_IDEAS: Field constructors with named values.
+- OTHER_IDEAS: The per-note render path's values as one struct.
+- OTHER_IDEAS: The key table from the key constants.
+- OTHER_IDEAS: One stepping helper and a direction value.
+- OTHER_IDEAS: Key handling as a list of keys, and a file per dialog.
+- OTHER_IDEAS: Each filter's own rules in its own folder.
+- OTHER_IDEAS: A file per drum machine.
+- OTHER_IDEAS: The realizer made plain.
+- OTHER_IDEAS: A note's onset worked out once.
+- OTHER_IDEAS: Typed-number prompts sharing their parsing.
+- OTHER_IDEAS: The Live exporter's texts named, and the named-values check widened.
+- OTHER_IDEAS: The shared screen reader.
+- OTHER_IDEAS: Test scenarios from named parts.
+- OTHER_IDEAS: Named structs for three returned values.
+- OTHER_IDEAS: The tools' longest functions broken up.
+- OTHER_IDEAS: Settings pages say what each field writes (designed with the user first).
 - SYNTH_IDEAS: The rest of the instruments on several cores.
 - SYNTH_IDEAS: Steps, a per-frame table for every engine; Glissando and LFO extras.
 - OTHER_IDEAS: Page tests that read the page.
@@ -72,5 +99,4 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYNTH_IDEAS: The Mod Matrix names each destination by its block.
 - SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis discussed.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
-- OTHER_IDEAS: Documentation comments on every item.
 - OTHER_IDEAS: The documents' third concise pass, last of all.
