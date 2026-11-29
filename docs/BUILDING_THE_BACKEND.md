@@ -9,7 +9,7 @@ offers to install whatever is missing, and installs nothing without a yes.
 make build
 ```
 
-`make setup` builds it too at the end of setting up, so a fresh copy is
+`sh setup.sh` builds it too at the end of setting up, so a fresh copy is
 usually built already. After a `git pull`, run `make build` again.
 
 ## What Building Needs
@@ -26,7 +26,7 @@ missing, saying what to do.
 For working on llamatron, the commit check also runs cargo-deny, which checks
 that every dependency's license is compatible with GPLv3, and cargo-machete,
 which finds unused dependencies. `make check-tools`, which
-`make setup` runs last, offers to install each, asking first.
+`sh setup.sh` runs last, offers to install each, asking first.
 
 rustup installs Rust into `~/.cargo` and `~/.rustup`. It needs no password and
 touches nothing else, and `rustup self uninstall` removes it.
