@@ -7,12 +7,12 @@
 //! config file is.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{
     SetlistSetting, FOLLOW_ACTION_CHOICES, OCTAVE_LABEL_CHOICES, STEP_SIZE_CHOICES,
     VISUALIZER_NAMES,
 };
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::characters;
 use llamatron_names::fill;
 #[cfg(test)]

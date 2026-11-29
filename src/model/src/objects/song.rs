@@ -11,13 +11,13 @@ use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::named::plugin_table;
 use crate::schema::checking::{Context, InvalidValue};
-use crate::schema::generated::file_format::{
+use crate::schema::tables::file_format::{
     ClipSlotSetting, DrawSetting, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
 };
-use crate::schema::generated::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
-use crate::schema::generated::limits;
-use crate::schema::generated::plugins::PLUGINS;
-use crate::schema::generated::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
+use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
+use crate::schema::tables::limits;
+use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub struct Names<'a> {
@@ -102,10 +102,9 @@ fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
     let repeat = settings
         .get(ClipSlotSetting::REPEAT)
         .and_then(Data::as_whole)
-        .map_or(
-            crate::schema::generated::defaults::DEFAULT_REPEAT,
-            |repeat| repeat as i64,
-        );
+        .map_or(crate::schema::tables::defaults::DEFAULT_REPEAT, |repeat| {
+            repeat as i64
+        });
     if morphs && repeat < MIN_MORPH_REPEAT {
         return Err(InvalidValue::new(named(
             errors::ERR_MORPH_TOO_FEW_REPEATS,

@@ -7,7 +7,7 @@
 use std::collections::VecDeque;
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{messages, named};
 

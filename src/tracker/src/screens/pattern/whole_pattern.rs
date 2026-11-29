@@ -12,11 +12,11 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::generated::file_format::{Section, DIRECTIONS};
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::file_format::{Section, DIRECTIONS};
+use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
 };
-use llamatron_model::schema::generated::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_model::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
@@ -533,7 +533,7 @@ fn ask_time_signature(app: &mut App, name: &str) {
             {
                 Some(Data::text(text))
             } else {
-                use llamatron_model::values::generated::time_signature::{
+                use llamatron_model::values::tables::time_signature::{
                     MAX_BEATS, MIN_BEATS, UNITS_LISTED,
                 };
                 app.refuse(&named(

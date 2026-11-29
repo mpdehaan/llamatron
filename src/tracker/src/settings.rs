@@ -5,8 +5,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist
@@ -65,7 +65,7 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
         .iter()
         .filter_map(|name| name.as_str().map(str::to_string))
         .collect();
-    llamatron_model::schema::generated::file_format::VISUALIZER_NAMES
+    llamatron_model::schema::tables::file_format::VISUALIZER_NAMES
         .iter()
         .filter(|name| hidden.iter().any(|each| each == *name))
         .map(|name| name.to_string())
@@ -74,7 +74,7 @@ pub fn hidden_visualizers(setlist: &Setlist) -> Vec<String> {
 
 /// A visualizer mode's name on screen.
 pub fn mode_name(name: &str) -> String {
-    crate::generated::tables::VISUALIZER_MODE_NAMES
+    crate::tables::choices::VISUALIZER_MODE_NAMES
         .iter()
         .find(|(found, _)| *found == name)
         .map_or(name, |(_, shown)| shown)

@@ -15,9 +15,7 @@ use std::cell::Cell;
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene};
-use llamatron_model::schema::generated::file_format::{
-    ClipSlotSetting, SceneSetting, TrackSetting,
-};
+use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
@@ -142,7 +140,7 @@ impl Default for ArrangePage {
 /// A clip's name as its cell shows it, with the marks of what it does beyond playing its pattern.
 /// A name as a page shows it: whole, or cut to the most characters a name is shown with and ended with an ellipsis.
 pub fn shown_name(name: &str) -> String {
-    let most = llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize;
+    let most = llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize;
     if cell_width(name) <= most {
         return name.to_string();
     }
@@ -421,7 +419,7 @@ impl ArrangePage {
     /// The mode the visualizer key shows first: the song's choice, else the set's, when it is shown, and otherwise the first
     /// shown.
     fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
-        use llamatron_model::schema::generated::file_format::{SetlistSetting, SongSetting};
+        use llamatron_model::schema::tables::file_format::{SetlistSetting, SongSetting};
         let song = app.document.song();
         let set = app.document.get_setlist();
         let chosen = song
@@ -1041,7 +1039,7 @@ impl ArrangePage {
 
     /// Open the page of what a picked line names: a chain's, a scale's, a groove's or an instrument's.
     fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_model::schema::generated::file_format::Section;
+        use llamatron_model::schema::tables::file_format::Section;
         match target.kind {
             Section::CHAINS => app.show_page(Box::new(crate::screens::list_page::ListPage::new(
                 crate::screens::generators::chain_editor::ChainEditor { name: target.name },
@@ -1080,7 +1078,7 @@ impl ArrangePage {
 
     /// Take a chain out of the cursor's cell alone, the chain staying in the set.
     fn remove_cell_chain(&self, app: &mut App, place: usize) {
-        use llamatron_model::schema::generated::file_format::TrackSetting;
+        use llamatron_model::schema::tables::file_format::TrackSetting;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
@@ -2359,7 +2357,7 @@ mod tests {
     /// instrument turns real-time playback on.
     #[test]
     fn a_new_track_gets_an_instrument_of_its_own_named_after_it() {
-        use llamatron_model::schema::generated::file_format::InstrumentSetting;
+        use llamatron_model::schema::tables::file_format::InstrumentSetting;
         let (mut app, mut page) = arranged();
         at(
             &app,

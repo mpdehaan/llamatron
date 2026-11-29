@@ -13,13 +13,13 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{Scene, Song, Track};
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, Restart, SceneSetting, Section, SongSetting, TrackSetting, DRAW_NAMES,
     GENERATOR_ENABLED, GENERATOR_RESTART,
 };
-use llamatron_model::schema::generated::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named, names};

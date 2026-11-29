@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Music theory's fundamentals: intervals, the scale and chord shapes, and voice leading.
 
-pub mod generated;
+pub mod tables;
 pub mod voice_leading;
 
-use generated::chord_shapes::ROLES_BY_HALF_STEPS;
-use generated::intervals::HALF_STEPS_PER_OCTAVE;
+use tables::chord_shapes::ROLES_BY_HALF_STEPS;
+use tables::intervals::HALF_STEPS_PER_OCTAVE;
 
 /// What a chord's note some half steps above its root is to the chord: root, third or fifth, or None.
 pub fn role_of(half_steps: i64) -> Option<&'static str> {

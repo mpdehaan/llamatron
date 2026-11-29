@@ -5,11 +5,11 @@
 //! each part is drawn, so that nothing moves as a line changes, and how a statement is started and changed part by part.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, OPERATORS, PARITY_OPERATORS,
     RESULT_COMPARISONS, VALUE_NAMES,
 };
-use llamatron_model::schema::generated::limits::MAX_STATEMENT_NUMBER;
+use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
 use llamatron_strings::labels;
 

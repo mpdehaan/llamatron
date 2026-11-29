@@ -81,10 +81,10 @@ const DEFINING_PLACES: [&str; 8] = [
     "src/names/",
     "src/strings/src/texts/",
     "src/strings/src/plugin_texts/",
-    "src/model/src/schema/generated/",
-    "src/model/src/fundamentals/generated/",
-    "src/model/src/values/generated/",
-    "src/tracker/src/generated/",
+    "src/model/src/schema/tables/",
+    "src/model/src/fundamentals/tables/",
+    "src/model/src/values/tables/",
+    "src/tracker/src/tables/",
     "src/checks/tests/data/",
 ];
 /// The git commands the check reads a change by: its diff from the last commit with no lines of context, and the files

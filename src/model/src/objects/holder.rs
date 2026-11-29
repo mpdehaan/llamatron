@@ -9,7 +9,7 @@ use llamatron_names::words;
 
 use crate::file::data::Data;
 use crate::schema::checking::{check, Context, InvalidValue};
-use crate::schema::generated::settings::Setting;
+use crate::schema::tables::settings::Setting;
 
 /// A refusal of a file's data, with where in the file it was.
 #[derive(Clone, Debug, PartialEq)]

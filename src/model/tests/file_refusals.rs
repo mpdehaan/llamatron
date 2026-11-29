@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::MIN_MORPH_REPEAT;
-use llamatron_model::schema::generated::{limits, midi};
+use llamatron_model::schema::tables::{limits, midi};
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, named};
 

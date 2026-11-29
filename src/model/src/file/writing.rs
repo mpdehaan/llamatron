@@ -10,7 +10,7 @@ use llamatron_names::characters;
 use llamatron_names::words;
 
 use crate::file::data::{json_text, load, yaml_float, Data};
-use crate::schema::generated::file_format::{
+use crate::schema::tables::file_format::{
     FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
     PATTERN_ROWS,
 };

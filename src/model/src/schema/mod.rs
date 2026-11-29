@@ -5,4 +5,4 @@
 //! checks.
 
 pub mod checking;
-pub mod generated;
+pub mod tables;

@@ -41,8 +41,8 @@ DEFINING_PLACES = (
     "src/names/",
     "python/tests/data/",
     "src/strings/src/texts/",
-    "src/model/src/schema/generated/",
-    "src/tracker/src/generated/",
+    "src/model/src/schema/tables/",
+    "src/tracker/src/tables/",
 )
 # Build output, never read.
 BUILT = "/target/"

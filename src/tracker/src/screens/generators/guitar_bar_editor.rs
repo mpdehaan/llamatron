@@ -6,18 +6,18 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::STROKES;
+use llamatron_model::schema::tables::file_format::STROKES;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::forms::nodes::stepped;
-use crate::generated::tables::{DEFAULT_READY_BAR, READY_BARS};
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::settings::named_in;
+use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
 use crate::text::Text;
 use crate::themes::{self, Color};
 

@@ -5,7 +5,7 @@
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_names::characters;
@@ -218,8 +218,8 @@ impl Form for ScalePage {
     /// named for its notes is not yet renamed to follow them.
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
         use llamatron_model::objects::setlist::Item;
-        use llamatron_model::schema::generated::file_format::Section;
-        use llamatron_model::values::generated::note::{FLAT_NAMES, SHARP_NAMES};
+        use llamatron_model::schema::tables::file_format::Section;
+        use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
         let Some(Item::Scale(scale)) = app
             .document
             .get_setlist()
@@ -432,7 +432,7 @@ const ROOT_KEYBOARD: [[Option<&str>; 12]; 2] = [
 
 /// The Root field's picker: the roots laid out as a keyboard, opening on the scale's root.
 fn root_picker(root: &str) -> Edit {
-    use llamatron_model::values::generated::note::ROOT_NAMES;
+    use llamatron_model::values::tables::note::ROOT_NAMES;
 
     use crate::forms::nodes::GridCell;
     let place_of = |name: &str| ROOT_NAMES.iter().position(|each| *each == name);

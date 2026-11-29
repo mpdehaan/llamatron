@@ -6,8 +6,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
-use llamatron_model::schema::generated::defaults::DEFAULT_CHANNEL;
-use llamatron_model::schema::generated::file_format::{InstrumentSetting, Section, SoundSetting};
+use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
+use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, SoundSetting};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
@@ -157,7 +157,7 @@ impl Listing for InstrumentsPage {
         row: Option<&str>,
     ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            use llamatron_model::schema::generated::file_format::INSTRUMENT_ROLES;
+            use llamatron_model::schema::tables::file_format::INSTRUMENT_ROLES;
             let options = INSTRUMENT_ROLES
                 .iter()
                 .map(|role| named_in(labels::MSG_ROLE_NAMES, role))

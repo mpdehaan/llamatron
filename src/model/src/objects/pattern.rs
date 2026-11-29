@@ -14,12 +14,12 @@ use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
 use crate::schema::checking::{plain_data, InvalidValue};
-use crate::schema::generated::file_format::{
+use crate::schema::tables::file_format::{
     PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
 };
-use crate::schema::generated::limits::{MAX_STEPS, MIN_STEPS};
-use crate::schema::generated::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
-use crate::schema::generated::settings::{Plain, PATTERN};
+use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
+use crate::schema::tables::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
+use crate::schema::tables::settings::{Plain, PATTERN};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {
