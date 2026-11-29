@@ -72,6 +72,5 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYNTH_IDEAS: The Mod Matrix names each destination by its block.
 - SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis discussed.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
-- UX_IDEAS: A sidebar of items (designed with the user first).
 - OTHER_IDEAS: Documentation comments on every item.
 - OTHER_IDEAS: The documents' third concise pass, last of all.
