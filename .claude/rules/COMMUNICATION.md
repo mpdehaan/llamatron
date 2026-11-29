@@ -13,6 +13,9 @@
 - **An explanation asked for** ("explain", "I need an explanation", "I don't understand") is a separate discussion: a
   long explanation for a reader new to it, in the tracker's words, with examples and pictures, asking no question about
   it, and the reply stops after it.
+- **How it is known.** A statement of what the program does says how it is known: run (a test, a play or a scratch
+  check, named) or only read in the code. A behavior asked about is checked by running it before it is said to work,
+  and an idea is looked for in its ideas file before it is said to be built.
 - **Progress first**, then questions. A step of a long process names its count: "step 3 (of 7)".
 - **Recaps** say what was built, what was left out and why, and what's next; a reply that leaves commits waiting says
   how many.
