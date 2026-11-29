@@ -82,7 +82,7 @@ fn every_name(offers: llamatron_backend::parts::Offers) -> Vec<String> {
 }
 
 impl InstrumentEditor {
-    /// A Mod Matrix slot's Source or Via: the usual sources, then MIDI CC, whose number is asked for once it is picked.
+    /// A Mod Matrix slot's Source or Via: the usual sources, then MIDI CC, whose number stands on a row under the slot.
     /// The oscillators and each Modulators slot give the sources their types offer; Per Note S&H, held for the whole
     /// note, is a source and never a Via.
     pub(super) fn source_field(
@@ -101,17 +101,14 @@ impl InstrumentEditor {
             .collect();
         let mut choices: Vec<&str> = sources.clone();
         let mut names = names_in(labels::MSG_MATRIX_SOURCE_NAMES, &sources);
-        // A CC read now is listed as itself, "CC 74"; picking it, or MIDI CC, asks for the CC's number.
-        match control_number(current) {
-            Some(number) => {
-                choices.push(current);
-                names.push(Self::cc_shown(number));
-            }
-            None => {
-                choices.push(MIDI_CC_CHOICE);
-                names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-            }
-        }
+        // MIDI CC, last, stands for the CC read now, whose number is on the row under the slot.
+        let cc_choice = if control_number(current).is_some() {
+            current
+        } else {
+            MIDI_CC_CHOICE
+        };
+        choices.push(cc_choice);
+        names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         chosen(id, label, &choices, &names, current)
     }
 
@@ -151,9 +148,13 @@ impl InstrumentEditor {
     pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
         let both_ways = polarity != UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
         let low = if both_ways { -amount } else { 0 };
+        let (low, high) = (Self::amount_shown(low), Self::amount_shown(amount));
         named(
             synths::MSG_PERCENT_RANGE_SHOWN,
-            &[(fill::LOW, low.into()), (fill::HIGH, amount.into())],
+            &[
+                (fill::LOW, low.as_str().into()),
+                (fill::HIGH, high.as_str().into()),
+            ],
         )
     }
 
@@ -165,7 +166,7 @@ impl InstrumentEditor {
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
             let cells = Self::lane_cells(sound, number, &offers, ids);
-            let remark = Self::lane_remark(sound, number, &cells);
+            let remark = Self::lane_remark(sound, number);
             let caption = (number == 1).then(|| (String::new(), Self::matrix_headings()));
             let label = named(
                 matrix::texts::MSG_LANE_LABEL,
@@ -175,6 +176,9 @@ impl InstrumentEditor {
                 .table_row(widths.clone(), caption)
                 .with_remark(&remark);
             rows.push(row);
+            if let Some(cc_row) = Self::cc_row(sound, number, &widths, ids) {
+                rows.push(cc_row.with_remark(&remark));
+            }
         }
         let mut tab = Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)]);
         tab.not_ready = not_ready;
@@ -232,12 +236,19 @@ impl InstrumentEditor {
         ])
     }
 
-    /// An amount as its cell shows it, with its sign: "+30%".
-    fn amount_shown(amount: i64) -> String {
-        named(
-            synths::MSG_SIGNED_PERCENT_SHOWN,
-            &[(fill::NUMBER, amount.into())],
-        )
+    /// An amount as its cell shows it, with its sign, "+30%", and nothing, which moves neither way, without one: "0%".
+    pub(super) fn amount_shown(amount: i64) -> String {
+        let template = if amount == 0 {
+            marks::MSG_PERCENT_SHOWN
+        } else {
+            synths::MSG_SIGNED_PERCENT_SHOWN
+        };
+        let fill_name = if amount == 0 {
+            fill::PERCENT
+        } else {
+            fill::NUMBER
+        };
+        named(template, &[(fill_name, amount.into())])
     }
 
     /// A lane's cells: its Source, Via, Destination, Polarity and Amount.
@@ -306,22 +317,77 @@ impl InstrumentEditor {
         ]
     }
 
-    /// What a lane does, as the line under the table says it: "Mod 1 to Osc 1 / Pitch: -30% to +30%".
-    fn lane_remark(sound: &Sound, number: usize, cells: &[Field]) -> String {
-        let (source_cell, destination_cell) = (0, 2);
+    /// What a lane does, as the box's bottom edge says it: "Mod 1 to Osc 1 / Pitch: -30% to +30%", a CC read by its
+    /// number, "CC 74".
+    fn lane_remark(sound: &Sound, number: usize) -> String {
         let slot_text = |name: &str| text(&sound.matrix_setting(number, name));
+        let source = slot_text(spec::SOURCE);
+        let source_shown = match control_number(&source) {
+            Some(control) => Self::cc_shown(control),
+            None => named_in(labels::MSG_MATRIX_SOURCE_NAMES, &source),
+        };
+        let destination = named_in(
+            labels::MSG_MATRIX_DESTINATION_NAMES,
+            &slot_text(spec::DESTINATION),
+        );
         let range = Self::amount_range(
             whole(&sound.matrix_setting(number, spec::AMOUNT)),
-            &slot_text(spec::SOURCE),
+            &source,
             &slot_text(spec::POLARITY),
         );
         named(
             matrix::texts::MSG_ROUTE_REMARK,
             &[
-                (fill::SOURCE, cells[source_cell].value().into()),
-                (fill::DESTINATION, cells[destination_cell].value().into()),
+                (fill::SOURCE, source_shown.as_str().into()),
+                (fill::DESTINATION, destination.as_str().into()),
                 (fill::RANGE, range.as_str().into()),
             ],
         )
+    }
+
+    /// The row under a lane whose Source or Via reads a MIDI CC: the CC's number in the column of what reads it, and
+    /// an empty cell under a Source that reads none; None where neither reads a CC.
+    fn cc_row(sound: &Sound, number: usize, widths: &[usize], ids: &mut Ids) -> Option<Field> {
+        let read = |name: &str| control_number(&text(&sound.matrix_setting(number, name)));
+        let (source, via) = (read(spec::SOURCE), read(spec::VIA));
+        if source.is_none() && via.is_none() {
+            return None;
+        }
+        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
+        let source_label = numbered(synths::MSG_SLOT_SOURCE_CC_LABEL);
+        let source_cell = match source {
+            Some(control) => Self::cc_cell(
+                ids.at(Write::Item(spec::MATRIX, number, spec::SOURCE_CC)),
+                &source_label,
+                control,
+            ),
+            None => Field::custom(ids.next(), &source_label, ""),
+        };
+        let mut cells = vec![source_cell];
+        if let Some(control) = via {
+            cells.push(Self::cc_cell(
+                ids.at(Write::Item(spec::MATRIX, number, spec::VIA_CC)),
+                &numbered(synths::MSG_SLOT_VIA_CC_LABEL),
+                control,
+            ));
+        }
+        let row = Field::cells(ids.next(), "", cells).table_row(widths.to_vec(), None);
+        Some(row)
+    }
+
+    /// A CC's number on the row under its lane, "CC 74", typed or stepped from 0 to 127, and cleared to 74.
+    fn cc_cell(id: usize, label: &str, control: i64) -> Field {
+        let mut cell = Field::number(
+            id,
+            label,
+            Some(control),
+            Some(0),
+            Some(HIGHEST_CC),
+            DEFAULT_CC,
+            Some(Self::cc_shown(control)),
+        )
+        .with_clear(&Self::cc_shown(DEFAULT_CC));
+        cell.title = Some(messages::MSG_MIDI_CC_TITLE.to_string());
+        cell
     }
 }

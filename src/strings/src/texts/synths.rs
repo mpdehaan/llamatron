@@ -24,8 +24,11 @@ pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
 pub const MSG_PART_TYPE_LABEL: &str = "Type";
-/// The Source picker's last entry, which asks for a MIDI CC's number.
+/// The Source picker's last entry, a MIDI CC, whose number stands on a row under its slot.
 pub const MSG_MIDI_CC_CHOICE: &str = "MIDI CC";
+/// The labels of the CC numbers of a slot's Source and Via, on the row under the slot.
+pub const MSG_SLOT_SOURCE_CC_LABEL: &str = "Slot {number} source CC";
+pub const MSG_SLOT_VIA_CC_LABEL: &str = "Slot {number} via CC";
 pub const MSG_VOICES_LABEL: &str = "Voices";
 pub const MSG_VOLUME_LABEL: &str = "Volume";
 pub const MSG_OSCILLATOR_LABEL: &str = "OSC {number}";
@@ -75,7 +78,7 @@ pub const MSG_LIFT_DB_SHOWN: &str = "+{number} dB";
 pub const MSG_DB_SHOWN: &str = "{number} dB";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{number:+}%";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
-pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low:+}% to {high:+}%";
+pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
 pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";
 /// An LFO+'s Fade in at 0, where its depth is there from the note's start.
 pub const MSG_FADE_IN_OFF: &str = "off";
