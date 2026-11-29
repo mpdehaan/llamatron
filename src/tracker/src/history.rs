@@ -121,7 +121,9 @@ impl History {
 }
 
 fn changed_word(section: &str) -> String {
-    use llamatron_strings::plugin_texts::*;
+    use llamatron_strings::plugin_texts::{
+        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+    };
     let plugin = PLUGINS
         .iter()
         .find(|plugin| plugin.section == section)

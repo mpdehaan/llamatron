@@ -88,6 +88,9 @@ semicolon_if_nothing_returned = "warn"
 redundant_clone = "warn"
 # Names.
 struct_field_names = "warn"
+# Every name a file uses is imported by its own name, so that a reader sees where it comes from; a test module's
+# `use super::*` is allowed.
+wildcard_imports = "warn"
 enum_glob_use = "warn"
 match_wildcard_for_single_variants = "warn"
 # Default lints that push toward clever code: an index loop over several

@@ -4,7 +4,10 @@
 //! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then mixed in their order.
 
 use super::voices::is_busy;
-use super::*;
+use super::{
+    Engine, Trash, Worked, FEWEST_SHARED, MOST_FRAMES, NOTE_ON, SHARED_FOR_SECONDS,
+    SHARED_FROM_SHARE,
+};
 
 impl Engine {
     /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample: the

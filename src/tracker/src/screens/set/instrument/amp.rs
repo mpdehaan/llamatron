@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab: the volume and the amp's settings.
 
-use super::*;
+use super::{
+    gauge, spec, synths, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write, GAUGE_CELLS,
+    MAX_VOLUME_PERCENT,
+};
 
 impl InstrumentEditor {
     /// The instrument's Volume, a gauge dimming everything it plays, after its effects.

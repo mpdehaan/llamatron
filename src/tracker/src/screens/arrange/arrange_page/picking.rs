@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picking in Arrange's details view: a cell's chains and generators opened, added and removed, and the grab circles.
 
-use super::*;
+use super::{
+    details_layout, App, ArrangePage, CellPlace, ClipSlotSetting, Data, DetailLine, DetailsLayout,
+    SceneSetting, Target, ROOMS,
+};
 
 impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there

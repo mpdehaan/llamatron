@@ -407,7 +407,7 @@ pub fn with_built_in(
 
 /// A built-in generator's tab's label.
 pub fn tab_label_of(kind: &str) -> String {
-    use llamatron_strings::plugin_texts::*;
+    use llamatron_strings::plugin_texts::{arp, chords, guitarify, phrasing, timing};
     match kind {
         words::CHORDS => chords::MSG_TAB_LABEL,
         words::ARP => arp::MSG_TAB_LABEL,

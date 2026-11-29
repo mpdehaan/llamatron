@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The walk of every key on every page, which the crash sweep and the key map are built from.
 
-use super::*;
+use super::{characters, words, ExitCode, Write, MISUSED};
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";

@@ -5,7 +5,10 @@
 
 use llamatron_names::spec;
 
-use crate::parts::synth::envelopes::*;
+use crate::parts::synth::envelopes::{
+    number, EnvelopePart, EnvelopeState, NoteTime, Value, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
+    SID_SUSTAIN_STEP, SID_TOP,
+};
 
 /// Two points at a time, a span of the envelope's line; and the shortest span divided by, so that two points at one time
 /// divide by nothing.

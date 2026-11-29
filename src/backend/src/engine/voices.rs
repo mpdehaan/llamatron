@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a note finds and starts its voice: a free voice, the oldest busy one restarted in place, a one-voice instrument's slide, and the drums' cuts.
 
-use super::*;
+use super::{
+    BinaryHeap, Engine, Event, Patch, Trash, Voice, ALL_OFF, CONTROL, MOST_VOICES, NOTE_OFF,
+    NOTE_ON, OVERLAP_TOLERANCE_SECONDS, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
+    TEMPO_FINE, TEMPO_PART, TEMPO_TENTHS, VELOCITY_TOP,
+};
 
 impl Engine {
     pub(super) fn begin(&mut self, mut event: Event) {

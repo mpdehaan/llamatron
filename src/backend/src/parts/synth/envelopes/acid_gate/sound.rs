@@ -5,7 +5,10 @@
 
 use llamatron_names::{spec, words};
 
-use crate::parts::synth::envelopes::*;
+use crate::parts::synth::envelopes::{
+    number, word, EnvelopePart, EnvelopeState, NoteTime, Setting, Value, ACCENT_ATTACK,
+    ACCENT_LOUDER, END_FADE, SHORTEST_ATTACK, SHORTEST_TIME, T60,
+};
 
 /// What an Acid gate takes where its spec names none: the accent's share and the velocity from which a note is
 /// accented, the accent's sweep share and its decay in seconds, the amp's decay and the soft attack, in seconds.

@@ -6,7 +6,10 @@
 use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::Layout;
 
-use super::*;
+use super::{
+    chosen, fill, labels, named, named_in, spec, synths, text, Field, Ids, InstrumentEditor, Slot,
+    Sound, Tab, TabColumn, Write, LFO_COUNT,
+};
 
 impl InstrumentEditor {
     /// A Modulators slot's Type: what the slot holds, each type its modulators' registry names.

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the engine takes what it is sent: instruments, the sampler, notes and MIDI events scheduled at their samples, and what is forgotten or silenced.
 
-use super::*;
+use super::{BinaryHeap, Engine, Event, Fluid, MidiEvent, Patch, Trash, MOST_EVENTS};
 
 impl Engine {
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.

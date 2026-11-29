@@ -3,7 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
 
-use super::*;
+use super::{
+    chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
+    synths, App, Data, Field, Ids, Instrument, InstrumentEditor, InstrumentSetting, Sound, Tab,
+    TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH, FLUIDSYNTH_DEVICE, GAUGE_CELLS, LLAMASYNTH,
+    MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIDI, MIN_CHANNEL,
+    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, PERCUSSION,
+};
 
 impl InstrumentEditor {
     /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a

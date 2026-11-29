@@ -7,7 +7,10 @@
 
 use llamatron_names::spec;
 
-use crate::parts::synth::oscillators::*;
+use crate::parts::synth::oscillators::{
+    frequency_of, number, read, tables, word, wrapped, OnePoleHighpass, OscillatorPart,
+    OscillatorState, Tables, Value, TABLE_SIZE,
+};
 
 /// The halves of a cycle, its rise and its fall.
 const HALVES: usize = 2;

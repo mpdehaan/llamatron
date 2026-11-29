@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
 
-use super::*;
+use super::{
+    characters, file_format, keys, spec, words, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
+    HOME_VARIABLE, MISUSED, NO_BREAK_SPACE, SHOT_COLUMNS, SHOT_ROWS, SHOT_TITLE, SIX_TIMES,
+    VERSION_PLACEHOLDER,
+};
 
 /// A composed screen with the home folder written as `~`, read from the environment.
 pub(super) fn home_hidden(screen: Vec<Vec<(String, String)>>) -> Vec<Vec<(String, String)>> {
