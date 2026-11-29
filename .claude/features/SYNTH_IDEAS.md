@@ -338,3 +338,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - **Glissando and LFO extras**: Glissando, gliding in semitone steps, among the Glide shapes; an LFO One-shot and a
   Start phase.
 
+- **Modular envelopes**: a fourth envelope beside Env 1 to Env 3. Each envelope, started by the note today, may
+  instead be started by an event of any envelope, itself excepted or not, such as the end of an ADSR's attack, its
+  decay or its sustain, or its release; and perhaps by an LFO crossing zero, where so configured. To be discussed
+  before it is designed.
