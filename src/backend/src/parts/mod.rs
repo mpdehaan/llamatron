@@ -23,6 +23,14 @@ pub enum Preset {
 }
 
 impl Preset {
+    /// The text it holds, where it is a text.
+    pub fn text(self) -> Option<&'static str> {
+        match self {
+            Preset::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
     /// The value a mapping holds under a name, where it is a mapping that holds one.
     pub fn get(self, name: &str) -> Option<Preset> {
         match self {
@@ -83,6 +91,12 @@ pub enum Control {
     /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, a number of times
     /// the chip's attack.
     SidTime { highest: i64, times: i64 },
+    /// A Rate in percent at the Speed of the setting of this key, shown with the hertz it gives there.
+    Rate { speed: &'static str },
+    /// The half steps an arpeggio steps through, typed as a list of numbers.
+    Arpeggio,
+    /// A value its tab draws with fields of its own, such as Basic's oscillators or a drum's knobs.
+    ByTab,
 }
 
 /// The unit a gauge's number is shown in.
@@ -201,11 +215,20 @@ pub struct Setting {
     pub read: Read,
 }
 
-/// How a part's settings are laid out on its tab: each in order, or by a layout of its own, its items in order.
+/// How a part's settings are laid out on its tab: each in order, by a layout of its own, its items in order, or in
+/// columns side by side, each its items in order.
 #[derive(Clone, Copy, Debug)]
 pub enum Layout {
     InOrder,
     Items(&'static [LayoutItem]),
+    Columns(&'static [Column]),
+}
+
+/// One column of a part's layout: its heading, the part's own where it has none, and its items top to bottom.
+#[derive(Clone, Copy, Debug)]
+pub struct Column {
+    pub heading: Option<&'static str>,
+    pub items: &'static [LayoutItem],
 }
 
 /// One part, such as an effect: its name in the set file, its settings, its layout, the settings it starts on where they

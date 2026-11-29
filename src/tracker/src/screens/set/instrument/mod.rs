@@ -17,9 +17,9 @@ mod oscillators;
 #[cfg(test)]
 mod tests;
 
+use llamatron_backend::modulation::lfo_speed;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
@@ -118,66 +118,13 @@ fn control_number(source: &str) -> Option<i64> {
         .ok()
         .filter(|number| (0..=HIGHEST_CC).contains(number))
 }
-/// Asheville: its oscillators' settings, column by column; its panel's own; its Model's Continuous, which shows a Shape
-/// in each oscillator's Wave's place; and the endings that tell the two apart.
 /// Basic's oscillators: one, a plain wave; the engines of several oscillators are the ones built for it.
 const BASIC_OSCILLATORS: usize = 1;
 /// Fine tuning's reach either way, in tenths of a cent: ten cents.
 const MOST_FINE_TENTHS: i64 = 100;
 const ASHEVILLE: &str = spec::ASHEVILLE;
-const ASHEVILLE_OSCILLATORS: [[&str; 10]; 3] = [
-    [
-        spec::OSC1_SPEED,
-        spec::OSC1_RATE,
-        spec::OSC1_RANGE,
-        spec::OSC1_WAVE,
-        spec::OSC1_SHAPE,
-        spec::OSC1_TUNE,
-        spec::OSC1_FINE,
-        spec::OSC1_MIX,
-        spec::OSC1_SUB,
-        spec::OSC1_ON,
-    ],
-    [
-        spec::OSC2_SPEED,
-        spec::OSC2_RATE,
-        spec::OSC2_RANGE,
-        spec::OSC2_WAVE,
-        spec::OSC2_SHAPE,
-        spec::OSC2_TUNE,
-        spec::OSC2_FINE,
-        spec::OSC2_MIX,
-        spec::OSC2_SUB,
-        spec::OSC2_ON,
-    ],
-    [
-        spec::OSC3_SPEED,
-        spec::OSC3_RATE,
-        spec::OSC3_RANGE,
-        spec::OSC3_WAVE,
-        spec::OSC3_SHAPE,
-        spec::OSC3_TUNE,
-        spec::OSC3_FINE,
-        spec::OSC3_MIX,
-        spec::OSC3_SUB,
-        spec::OSC3_ON,
-    ],
-];
-/// An oscillator's Speed that plays the note at its Range; at any other it runs at its Rate, as an LFO.
-const AUDIO_SPEED: &str = words::AUDIO;
+/// The ending of a Mod Matrix name for a Modulators slot's LFO's rate.
 const RATE_SUFFIX: &str = "_rate";
-const RANGE_SUFFIX: &str = "_range";
-const ASHEVILLE_PANEL: [&str; 8] = [
-    spec::MODEL,
-    spec::CHARACTER,
-    spec::NOISE_LEVEL,
-    spec::RING,
-    spec::TUNE_SNAP,
-    spec::DRIFT,
-    spec::FEEDBACK_ON,
-    spec::FEEDBACK,
-];
-const CONTINUOUS: &str = spec::CONTINUOUS;
 const ASHEVILLE_SOURCES: [&str; 3] = [spec::OSC1, spec::OSC2, spec::OSC3];
 /// The destinations that move an engine's one oscillator, which Asheville offers for each of its oscillators instead,
 /// and how each of Asheville's is named: `osc`, its number and `_`.
@@ -205,10 +152,6 @@ fn offered_by_oscillators(name: &str, asheville: bool) -> bool {
 const ONE_OSCILLATOR_SOURCE: &str = spec::OSC;
 /// The sources a route may read but never scale another by.
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
-const WAVE_SUFFIX: &str = "_wave";
-const SHAPE_SUFFIX: &str = "_shape";
-const CIRCUIT: &str = words::CIRCUIT;
-const MODDED: &str = words::MODDED;
 
 pub struct InstrumentEditor {
     pub name: String,

@@ -11,8 +11,8 @@ use rmpv::Value;
 use crate::dsp::UNIPOLAR_HALVING;
 use crate::modulation::lfos::LFO_COUNT;
 use crate::modulation::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
-use crate::oscillators::OWN_OSCILLATORS;
 use crate::parts::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
+use crate::parts::synth::oscillators::OWN_OSCILLATORS;
 use crate::protocol::values::{number, word};
 use crate::registry::{self, Named};
 

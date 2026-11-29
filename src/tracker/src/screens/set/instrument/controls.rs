@@ -75,6 +75,20 @@ impl InstrumentEditor {
             | Control::Division { .. }
             | Control::SampleRate { .. }
             | Control::Part => Self::choice_field(control, label, value, write, ids),
+            // A Rate drawn where its part's Speed is not read shows its percent alone; a part's tab draws it with
+            // the hertz its Speed gives (fields.rs).
+            Control::Rate { .. } => {
+                let percent = whole(value);
+                let most = lfo_speed::MOST_PERCENT as i64;
+                let shown = named(
+                    synths::MSG_SOUND_PERCENT_SHOWN,
+                    &[(fill::NUMBER, percent.into())],
+                );
+                bounded_gauge(ids.at(write), label, percent, (0, most), &shown)
+            }
+            Control::Arpeggio => arpeggio_field(ids.at(write), value),
+            // Never drawn as one field: its tab draws fields of its own for it.
+            Control::ByTab => Field::number(ids.at(write), label, None, None, None, 1, None),
         }
     }
 

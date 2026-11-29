@@ -29,7 +29,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - `src/` is one Cargo workspace, a crate a layer (names, math, strings, model, engine, exporters, importers, backend, tracker), all
   building into `src/target/`; a crate uses only the crates its manifest names, so the compiler keeps the layering.
 - The code is in folders by kind, as Rust arranges a crate (a folder a module, its `mod.rs` naming its parts and
-  holding only what the kind shares): `protocol/`, `daemon/`, `audio/`, `engine/`, `instrument/`, `oscillators/`,
+  holding only what the kind shares): `protocol/`, `daemon/`, `audio/`, `engine/`, `instrument/`,
   `modulation/`, `drums/`, `fluid/`, `sender/`, `dsp/`, `parts/`. Each component, such as one
   oscillator type, one filter, one envelope type or one effect, is a file of its own in its kind's folder; code that
   several kinds use lives in `dsp/`. A synth or effect part that has moved into `parts/`, grouped as `synth/` and

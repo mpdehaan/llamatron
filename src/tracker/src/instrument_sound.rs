@@ -214,7 +214,7 @@ impl Sound {
             .cloned()
             .unwrap_or(Data::Map(Vec::new()));
         item.get(name).cloned().unwrap_or_else(|| {
-            crate::tables::sounds::OSCILLATOR_DEFAULTS
+            llamatron_backend::parts::synth::oscillators::basic::OSCILLATOR_DEFAULTS
                 .get(name)
                 .map_or(Data::Null, Preset::to_data)
         })

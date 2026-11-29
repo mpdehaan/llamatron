@@ -30,11 +30,10 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Array(vec![
+            Value::Array(vec![Value::Map(vec![(
+                spec::WAVEFORM.into(),
                 spec::SAW.into(),
-                0.into(),
-                1.0.into(),
-            ])]),
+            )])]),
         ),
     ]);
     let envelope = Value::Map(vec![
@@ -77,11 +76,10 @@ fn swept_with(env_amount: f64, disconnected: bool, routes: Vec<Value>) -> Vec<f3
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Array(vec![
+            Value::Array(vec![Value::Map(vec![(
+                spec::WAVEFORM.into(),
                 spec::SAW.into(),
-                0.into(),
-                1.0.into(),
-            ])]),
+            )])]),
         ),
     ]);
     let envelope = Value::Map(vec![
@@ -148,11 +146,10 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         (spec::TYPE.into(), spec::BASIC.into()),
         (
             spec::OSCILLATORS.into(),
-            Value::Array(vec![Value::Array(vec![
+            Value::Array(vec![Value::Map(vec![(
+                spec::WAVEFORM.into(),
                 spec::SAW.into(),
-                0.into(),
-                1.0.into(),
-            ])]),
+            )])]),
         ),
     ]);
     let (quickest_release, echo_seconds, feedback, note_seconds, echo_ends, heard) =

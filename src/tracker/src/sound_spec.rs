@@ -5,16 +5,13 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
+use llamatron_backend::modulation::lfo_speed;
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::characters;
-use llamatron_names::fill;
-use llamatron_names::name_templates;
-use llamatron_names::{file_format, spec, words};
-use llamatron_strings::named;
+use llamatron_names::spec;
 use llamatron_strings::synths;
 
 use crate::instrument_sound::Sound;
@@ -22,23 +19,15 @@ use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;
 const PERCENT: f64 = 100.0;
-/// The pulse shares of the chip's duty cycles, and the rise and fall in seconds of each vactrol cell.
-const DUTY_SHARES: [(&str, f64); 4] = [
-    (file_format::Duty::EIGHTH, 0.125),
-    (file_format::Duty::QUARTER, 0.25),
-    (file_format::Duty::HALF, 0.5),
-    (file_format::Duty::THREE_QUARTERS, 0.75),
-];
 use crate::instrument_sound::ENVELOPE_PARTS;
 const OSCILLATORS: &str = spec::OSCILLATORS;
 const AMP: &str = spec::AMP;
 const FILTER: &str = spec::FILTER;
-const UP: &str = file_format::ChipDirection::UP;
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let value = |name: &str| sound.value(name);
-    let oscillators = oscillators(sound);
+    let oscillators = part(sound, OSCILLATORS);
     let mut spec = vec![
         (spec::KIND, value(spec::ENGINE)),
         (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
@@ -76,199 +65,6 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         spec.push((spec::TUNED_FROM, Data::Whole(drums_from as i128)));
     }
     mapping(spec)
-}
-
-/// The oscillators part, as the backend's oscillators read it.
-fn oscillators(sound: &Sound) -> Data {
-    let kind = sound.part_type(OSCILLATORS);
-    let setting = |name: &str| sound.part_value(OSCILLATORS, name);
-    if kind == spec::DRUM {
-        let choke = setting(spec::CHOKE);
-        let choke = if is_falsy(&choke) { Data::Null } else { choke };
-        return mapping(vec![
-            (spec::TYPE, Data::text(&kind)),
-            (spec::MACHINE, setting(spec::MACHINE)),
-            (spec::KNOBS, setting(spec::KNOBS)),
-            (spec::CHOKE, choke),
-            (spec::OVERLAP, setting(spec::OVERLAP)),
-        ]);
-    }
-    let mut spec = vec![(spec::TYPE, Data::text(&kind))];
-    // An engine of one oscillator carries its Detune and Fine as one tuning in cents; Basic and Asheville tune each
-    // oscillator of their own.
-    if ONE_OSCILLATOR_TYPES.contains(&kind.as_str()) {
-        spec.push((
-            spec::CENTS,
-            Data::Float(cents_with_fine(
-                &setting(spec::DETUNE),
-                &setting(spec::FINE),
-            )),
-        ));
-    }
-    match kind.as_str() {
-        spec::SID => spec.extend([
-            (spec::WAVE, setting(spec::WAVE)),
-            (
-                spec::PULSE_WIDTH,
-                share(&setting(spec::PULSE_WIDTH), PERCENT),
-            ),
-            (spec::RING, setting(spec::RING_ON)),
-            (spec::SYNC, setting(spec::SYNC_ON)),
-            (spec::INTERVAL, setting(spec::INTERVAL)),
-            (spec::ARPEGGIO, setting(spec::ARPEGGIO)),
-        ]),
-        spec::POCKET => {
-            let duty = setting(spec::DUTY);
-            let duty = DUTY_SHARES
-                .iter()
-                .find(|(name, _)| duty.as_str() == Some(name))
-                .map_or(DEFAULT_DUTY, |(_, part)| *part);
-            spec.extend([
-                (spec::CHIP_VOICE, setting(spec::CHIP_VOICE)),
-                (spec::DUTY, Data::Float(duty)),
-                (spec::WAVE_SHAPE, setting(spec::WAVE_SHAPE)),
-                (spec::NOISE, setting(spec::NOISE)),
-                (spec::SWEEP_PACE, setting(spec::SWEEP_PACE)),
-                (
-                    spec::SWEEP_UP,
-                    Data::Bool(setting(spec::SWEEP_DIRECTION).as_str() == Some(UP)),
-                ),
-                (spec::SWEEP_STEP, setting(spec::SWEEP_STEP)),
-            ]);
-        }
-        spec::ACID => spec.extend([
-            (spec::ACID_WAVE, setting(spec::ACID_WAVE)),
-            (spec::TUNING, setting(spec::TUNING)),
-        ]),
-        spec::ASHEVILLE => spec.extend(asheville(sound)),
-        _ => spec.push((spec::OSCILLATORS, basic_oscillators(sound))),
-    }
-    mapping(spec)
-}
-
-/// Each footage's distance from the note in half steps: 8' plays the note, each halving of the pipe an octave up, and
-/// LO, Osc 3's range for an LFO, four octaves under.
-const FOOTAGES: &[(&str, i128)] = &[
-    (spec::LO, -48),
-    ("32", -24),
-    ("16", -12),
-    ("8", 0),
-    ("4", 12),
-    ("2", 24),
-];
-/// An Asheville oscillator's Speed that plays the note at its Range, rather than an LFO's rate.
-const AUDIO_SPEED: &str = words::AUDIO;
-/// A knob of the panel's 0 to 10, as the fraction the backend reads.
-const PANEL_TOP: f64 = 10.0;
-/// Asheville's oscillators on its panel; MultiTap's last tap, the one it feeds back from where its settings name none;
-/// and a pulse's duty where its spec names none, a square's.
-const PANEL_OSCILLATORS: i128 = 3;
-const DEFAULT_DUTY: f64 = 0.5;
-
-/// Asheville's panel as the backend reads it: each oscillator's footage in half steps, wave, shape, cents, mix and sub,
-/// and the panel's Model, Character, Noise, Ring, Snap, Drift and Feedback, the knobs as fractions.
-fn asheville(sound: &Sound) -> Vec<(&'static str, Data)> {
-    let setting = |name: &str| sound.part_value(OSCILLATORS, name);
-    let panel = |name: &str| Data::Float(setting(name).as_whole().unwrap_or(0) as f64 / PANEL_TOP);
-    let oscillators = (1..=PANEL_OSCILLATORS)
-        .map(|number| {
-            let own = |name: &str| {
-                setting(&named(
-                    name_templates::OSCILLATOR_SETTING,
-                    &[
-                        (fill::NUMBER, (number).to_string().into()),
-                        (fill::NAME, (name).to_string().into()),
-                    ],
-                ))
-            };
-            let range = own(spec::RANGE);
-            let half_steps = FOOTAGES
-                .iter()
-                .find(|(name, _)| range.as_str() == Some(name))
-                .map_or(0, |(_, steps)| *steps);
-            let sub = own(spec::SUB)
-                .as_str()
-                .and_then(|octaves| octaves.parse::<i128>().ok())
-                .unwrap_or(0);
-            // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
-            let speed = own(spec::SPEED).as_str().unwrap_or(AUDIO_SPEED).to_string();
-            let hertz = if speed == AUDIO_SPEED {
-                Data::Null
-            } else {
-                Data::Float(lfo_speed::hertz(
-                    &speed,
-                    own(spec::RATE).as_whole().unwrap_or(0) as f64,
-                ))
-            };
-            mapping(vec![
-                (spec::HERTZ, hertz),
-                (spec::RANGE, Data::Whole(half_steps)),
-                (spec::WAVE, own(spec::WAVE)),
-                (spec::SHAPE, share(&own(spec::SHAPE), PERCENT)),
-                (
-                    spec::CENTS,
-                    Data::Float(cents_with_fine(&own(spec::TUNE), &own(spec::FINE))),
-                ),
-                (
-                    spec::MIX,
-                    Data::Float(own(spec::MIX).as_whole().unwrap_or(0) as f64 / PANEL_TOP),
-                ),
-                (spec::SUB, Data::Whole(sub)),
-                (spec::ON, own(spec::ON)),
-            ])
-        })
-        .collect();
-    let feedback = if setting(spec::FEEDBACK_ON) == Data::Bool(true) {
-        panel(spec::FEEDBACK)
-    } else {
-        Data::Float(0.0)
-    };
-    vec![
-        (spec::OSCILLATORS, Data::List(oscillators)),
-        (spec::MODEL, setting(spec::MODEL)),
-        (spec::CHARACTER, setting(spec::CHARACTER)),
-        (spec::NOISE, panel(spec::NOISE_LEVEL)),
-        (spec::RING, panel(spec::RING)),
-        (spec::SNAP, setting(spec::TUNE_SNAP)),
-        (spec::DRIFT, panel(spec::DRIFT)),
-        (spec::FEEDBACK, feedback),
-    ]
-}
-
-/// Basic's oscillators that sound, each its waveform, its detune in cents and its level as a fraction, those off left out.
-/// The oscillator types of one oscillator, whose Detune and Fine are the part's own settings.
-const ONE_OSCILLATOR_TYPES: [&str; 3] = [spec::SID, spec::POCKET, spec::ACID];
-
-/// A tuning in cents and its Fine in tenths of a cent, together as cents.
-fn cents_with_fine(cents: &Data, fine: &Data) -> f64 {
-    let tenths_a_cent = 10.0;
-    cents.as_whole().unwrap_or(0) as f64 + fine.as_whole().unwrap_or(0) as f64 / tenths_a_cent
-}
-
-/// How many oscillators Basic plays.
-const BASIC_OSCILLATORS: usize = 1;
-
-fn basic_oscillators(sound: &Sound) -> Data {
-    // Basic plays its first oscillator alone; a set from before it had one keeps only that.
-    let count = sound
-        .part_value(OSCILLATORS, OSCILLATORS)
-        .as_list()
-        .map_or(0, <[Data]>::len)
-        .min(BASIC_OSCILLATORS);
-    let mut sounding = Vec::new();
-    for number in 1..=count {
-        let waveform = sound.oscillator(number, spec::WAVEFORM);
-        if waveform.as_str() == Some(spec::OFF) {
-            continue;
-        }
-        let level = share(&sound.oscillator(number, spec::LEVEL), PERCENT);
-        let cents = cents_with_fine(
-            &sound.oscillator(number, spec::DETUNE),
-            &sound.oscillator(number, spec::FINE),
-        );
-        sounding.push(Data::List(vec![waveform, Data::Float(cents), level]));
-    }
-    Data::List(sounding)
 }
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.

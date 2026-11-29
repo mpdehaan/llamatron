@@ -12,7 +12,6 @@ pub mod engine;
 pub mod fluid;
 pub mod instrument;
 pub mod modulation;
-pub mod oscillators;
 pub mod parts;
 pub mod protocol;
 pub mod registry;
