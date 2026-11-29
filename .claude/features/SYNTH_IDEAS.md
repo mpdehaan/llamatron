@@ -182,7 +182,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   with the stage's clean path) and Character: Tube (a push-pull cell at rest), Warm Tube (a single-ended stage leaning more
   as it gets louder), Iron (a transformer saturating the bass more than the treble), Desk (a class-A amplifier with a light
   transformer), Tube and Iron (the whole chain) and Tape Saturator. Tape Saturator gives tape's saturation and tone
-  without the machine's wow, flutter or hiss, which stay with the Tape effect: a soft curve anti-aliased by its
+  without the machine's wow, flutter or hiss: a soft curve anti-aliased by its
   antiderivative, between a treble lift and its exact inverse, so that loud highs saturate first and dull while quiet
   highs stay clean, and a top that closes as the level rises. Besides Drive and Amount it has four controls of its own:
   Soft Top (how early the treble saturates, 0 to 15 dB of lift), Bump (a low lift of 0 to +3 dB, moving from about 90
@@ -192,6 +192,10 @@ The professor's research is in `.claude/notes/synthesis/`.
   second harmonic, to over, duller and smoother with less distortion). About 0.5% of a core a stereo track.
   The Mixer page has a few modulators of its own and a Mod Matrix that targets only the mixer, such as an LFO sweeping
   a tilt EQ on a track or a bus.
+- **Wow & Flutter**: an effect of its own that moves a sound's pitch as an unsteady tape machine does: wow, a slow
+  drift of the speed from the reels and the motor, and flutter, a faster waver from the capstan and the rollers, read
+  through a delay line whose read head moves smoothly and never jumps. Every random source in it is seeded by the
+  instrument, so that every render is the same.
 - **A tube compressor and limiter**, for buses: a variable-gain tube cell whose distortion grows as it compresses, a soft
   knee hardening toward limiting, a release that follows the program; Input, Threshold, Knee, Time (six settings of its
   own, two following the program), Link (stereo, dual or mid and side), Output, Mix and Color, clean to dirty.
