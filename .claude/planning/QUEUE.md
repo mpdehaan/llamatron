@@ -7,7 +7,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
 - SYNTH_IDEAS: A synth component in one place (designed with the user first).
-- OTHER_IDEAS: The busiest files split by subject.
 - DESIGNS: The call naming its values.
 - DESIGNS: The widget model, its steps 1 to 3.
 - OTHER_IDEAS: Constants of one meaning defined once (after the editing pass of the rules).

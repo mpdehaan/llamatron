@@ -5,11 +5,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Rules
 
-- **The busiest files split by subject**: `compare/src/main.rs` into a module each for the steps, the edit walks, the
-  tour and key map, and the screenshot list; `arrange_page.rs` into cut and paste, mute and solo, and the visualizer
-  launch, its details picking moved to `details.rs` and its cursor geometry to `grid.rs`; `backend/src/engine/mod.rs`
-  into its events, scheduling and mixing, `mod.rs` keeping only what they share; and `terminal.rs`'s start-up flow
-  moved into `startup.rs`. Each moves code without changing behavior.
 - **Each oscillator its own implementation**: every oscillator type implements one trait, chosen through the registry,
   in place of one enum matched on its kind, and likewise for effects and filters, timed against the headroom tool and
   kept as the enum where dispatch costs time; discussed before it is designed.
