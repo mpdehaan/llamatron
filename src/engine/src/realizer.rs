@@ -1297,7 +1297,7 @@ impl<'a> SongRealizer<'a> {
     /// The steps of a chain the set names, its generators switched off left out; or a generator of another kind, a chain of
     /// that generator alone.
     fn chain_run(&self, name: &str) -> Rendered<Vec<ChainStep>> {
-        if let Some(Item::Chain(chain)) = self.setlist.get_item(Section::CHAINS, name) {
+        if let Some(chain) = self.setlist.get_chain(name) {
             let mut steps = Vec::new();
             for (kind, generator) in chain.get_steps() {
                 if let Some(settings) = self.generator_settings(kind, generator)? {
@@ -1329,7 +1329,7 @@ impl<'a> SongRealizer<'a> {
             .find(|plugin| plugin.name == kind)
             .map(|plugin| plugin.section)
             .unwrap_or("");
-        let Some(Item::Generator(settings)) = self.setlist.get_item(section, name) else {
+        let Some(settings) = self.setlist.get_generator(section, name) else {
             return Err(llamatron_strings::out_of_line(|| {
                 RenderError::Refused(named(
                     errors::ERR_NO_SUCH_GENERATOR_OF_KIND,

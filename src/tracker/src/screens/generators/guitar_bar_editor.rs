@@ -5,7 +5,6 @@
 //! a cell lasts.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::STROKES;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
@@ -88,10 +87,7 @@ pub struct GuitarBarEditor {
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
         let setlist = app.document.get_setlist();
-        let settings = match setlist.get_item(SECTION, &self.name) {
-            Some(Item::Generator(settings)) => Some(settings),
-            _ => None,
-        };
+        let settings = setlist.get_generator(SECTION, &self.name);
         GuitarBar::of(&|name| {
             settings
                 .and_then(|settings| settings.get_written(name))
@@ -103,7 +99,7 @@ impl GuitarBarEditor {
     fn store(&self, app: &mut App, bar: GuitarBar) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(SECTION, &name) {
+            if let Some(settings) = setlist.get_generator_mut(SECTION, &name) {
                 settings.set_written(
                     file_format::GuitarifySetting::BAR,
                     Some(Data::List(

@@ -6,7 +6,6 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::{
@@ -39,8 +38,7 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
             format!("{numerator}/{denominator}"),
         );
     }
-    let Some(Item::Groove(groove)) = app.document.get_setlist().get_item(Section::GROOVES, name)
-    else {
+    let Some(groove) = app.document.get_setlist().get_groove(name) else {
         return (Vec::new(), DEFAULT_GROOVE_CELL_LENGTH.to_string());
     };
     let cells = groove
@@ -67,7 +65,7 @@ impl GrooveEditor {
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            let Some(Item::Groove(groove)) = setlist.get_item_mut(Section::GROOVES, &name) else {
+            let Some(groove) = setlist.get_groove_mut(&name) else {
                 return;
             };
             let mut data = groove.to_data();
@@ -225,7 +223,7 @@ impl OneRow for GrooveEditor {
             };
             let name = self.name.clone();
             app.document.change_set(|setlist| {
-                if let Some(Item::Groove(groove)) = setlist.get_item_mut(Section::GROOVES, &name) {
+                if let Some(groove) = setlist.get_groove_mut(&name) {
                     groove.set_cell_length(following);
                 }
             });

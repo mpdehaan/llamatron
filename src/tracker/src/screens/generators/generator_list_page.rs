@@ -6,7 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, TrackSetting,
 };
@@ -75,7 +75,7 @@ impl GeneratorListPage {
         let song_name = app.document.get_current_song_name().to_string();
         let holder = &self.holder;
         app.document.change_set(|setlist| {
-            let Some(Item::Song(song)) = setlist.get_item_mut(Section::SONGS, &song_name) else {
+            let Some(song) = setlist.get_song_mut(&song_name) else {
                 return;
             };
             match holder {

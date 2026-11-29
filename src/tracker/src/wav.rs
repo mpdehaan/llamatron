@@ -11,9 +11,8 @@ use std::process::Command;
 
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, Section, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, wav, words};
@@ -163,8 +162,8 @@ fn instrument_of<'a>(
         .get_written(TrackSetting::INSTRUMENT)?
         .as_str()?
         .to_string();
-    match document.get_setlist().get_item(Section::INSTRUMENTS, &name) {
-        Some(Item::Instrument(instrument)) => Some(instrument),
+    match document.get_setlist().get_instrument(&name) {
+        Some(instrument) => Some(instrument),
         _ => None,
     }
 }

@@ -361,6 +361,82 @@ impl Setlist {
         }
     }
 
+    /// A generator of a plugin's section, by its name.
+    pub fn get_generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
+        match self.get_item(section, name)? {
+            Item::Generator(settings) => Some(settings),
+            _ => None,
+        }
+    }
+
+    /// A chain, by its name.
+    pub fn get_chain(&self, name: &str) -> Option<&Chain> {
+        match self.get_item(Section::CHAINS, name)? {
+            Item::Chain(chain) => Some(chain),
+            _ => None,
+        }
+    }
+
+    /// A groove of the set's own, by its name; a factory groove is not one.
+    pub fn get_groove(&self, name: &str) -> Option<&Groove> {
+        match self.get_item(Section::GROOVES, name)? {
+            Item::Groove(groove) => Some(groove),
+            _ => None,
+        }
+    }
+
+    /// A song, by its name, to change.
+    pub fn get_song_mut(&mut self, name: &str) -> Option<&mut Song> {
+        match self.get_item_mut(Section::SONGS, name)? {
+            Item::Song(song) => Some(song),
+            _ => None,
+        }
+    }
+
+    /// An instrument, by its name, to change.
+    pub fn get_instrument_mut(&mut self, name: &str) -> Option<&mut Instrument> {
+        match self.get_item_mut(Section::INSTRUMENTS, name)? {
+            Item::Instrument(instrument) => Some(instrument),
+            _ => None,
+        }
+    }
+
+    /// A scale of the set's own, by its name, to change.
+    pub fn get_named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
+        match self.get_item_mut(Section::SCALES, name)? {
+            Item::Scale(scale) => Some(scale),
+            _ => None,
+        }
+    }
+
+    /// A generator of a plugin's section, by its name, to change.
+    pub fn get_generator_mut(
+        &mut self,
+        section: &str,
+        name: &str,
+    ) -> Option<&mut GeneratorSettings> {
+        match self.get_item_mut(section, name)? {
+            Item::Generator(settings) => Some(settings),
+            _ => None,
+        }
+    }
+
+    /// A chain, by its name, to change.
+    pub fn get_chain_mut(&mut self, name: &str) -> Option<&mut Chain> {
+        match self.get_item_mut(Section::CHAINS, name)? {
+            Item::Chain(chain) => Some(chain),
+            _ => None,
+        }
+    }
+
+    /// A groove of the set's own, by its name, to change.
+    pub fn get_groove_mut(&mut self, name: &str) -> Option<&mut Groove> {
+        match self.get_item_mut(Section::GROOVES, name)? {
+            Item::Groove(groove) => Some(groove),
+            _ => None,
+        }
+    }
+
     pub fn get_item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
         let held = self
             .sections
