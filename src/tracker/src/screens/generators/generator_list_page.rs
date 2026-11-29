@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators a track, a scene or a clip runs besides its built-in ones (the Python
-//! screens/generators/generator_list_page.py and pages/generator_list.py), in the order they run, each its kind before its
+//! The generators a track, a scene or a clip runs besides its built-in ones, in the order they run, each its kind before its
 //! name.
 
 use llamatron_model::file::data::Data;

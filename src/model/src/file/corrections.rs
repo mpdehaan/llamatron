@@ -145,7 +145,7 @@ fn each_named(data: &mut Data, key: &str, mut change: impl FnMut(&str, &mut Data
         return;
     };
     for (name, item) in items.iter_mut() {
-        change(&name.python_str(), item);
+        change(&name.as_written(), item);
     }
 }
 
@@ -178,7 +178,7 @@ fn correct_song(song: &mut Data, place: &str, corrections: &mut Vec<Correction>)
     for scene in scenes.iter_mut() {
         let name = scene
             .get(FileLayout::NAME)
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or_default();
         let scene_place = within(place, &placed(Section::SCENES, &name));
         correct_settings(scene, SCENE, &scene_place, corrections);

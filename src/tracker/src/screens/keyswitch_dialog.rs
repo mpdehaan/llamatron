@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialog that picks a step's keyswitches (the Python dialogs/keyswitch_dialog.py and pick_many_dialog.py): the
+//! The dialog that picks a step's keyswitches: the
 //! instrument's ten slots, numbered from 0, each on or off. Up and Down move, Space turns the slot under the cursor on or
 //! off, and a digit turns its own slot on or off wherever the cursor is. ENTER is OK, answering with the slots picked, and
 //! ESC is CANCEL, changing nothing; the two are drawn as buttons. Each slot shows the name and the note its instrument

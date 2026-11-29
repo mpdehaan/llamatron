@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the one-row editors share (the Python screens/shared/one_row_editor.py, step_editor.py and step_grid.py with its
-//! renderer): a row of numbers either side of zero, one to a step, edited under a cursor that Left and Right move, [ and ]
+//! What the one-row editors share: a row of numbers either side of zero, one to a step, edited under a cursor that Left and Right move, [ and ]
 //! and Up and Down changing the cursor's number, digits typing one, a row wider than the screen scrolling sideways.
 
 use std::cell::Cell;

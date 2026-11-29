@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A voice's notes and CC values as a pattern's steps (the Python importers/steps.py). Every note starts on a step: a note
+//! A voice's notes and CC values as a pattern's steps. Every note starts on a step: a note
 //! lasting whole steps is its step and ties on the steps after it, as the piano roll writes one, and a note that doesn't is
 //! its step with an exact gate. A clip plays one pattern some times, a note held over a pass a tie at the pattern's start,
 //! silence on the first pass. A voice's CC lanes are read as the value in force at each step's start; a run of steps whose

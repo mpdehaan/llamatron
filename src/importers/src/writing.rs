@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The cut written as a song's data (the Python importers/writing.py): the song named after the file, a track after each
+//! The cut written as a song's data: the song named after the file, a track after each
 //! voice, a pattern after the first track that plays it and numbered, a scale for each key named after its root and kind
 //! unless the set has one so named, a scene after the bars it plays, and each track through an instrument named after its
 //! General MIDI sound, played through FluidSynth.
@@ -543,8 +543,8 @@ impl SongWriter<'_> {
     fn scale_already_named(&self, key: &MusicalKey) -> Option<String> {
         for (name, item) in self.setlist.items(Section::SCALES) {
             let Item::Scale(scale) = item else { continue };
-            if scale.get_root().python_str() == key.root
-                && scale.get_kind().python_str() == key.kind
+            if scale.get_root().as_written() == key.root
+                && scale.get_kind().as_written() == key.kind
                 && is_default_scale_name(name, key)
             {
                 return Some(name.clone());

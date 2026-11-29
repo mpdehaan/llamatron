@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitarify generator in Guitar mode (the Python engine/generators/guitarify/): a clip's chords and notes played as a
+//! The Guitarify generator in Guitar mode: a clip's chords and notes played as a
 //! guitar plays them. Shape is the fretting hand: a chord voiced again as a hand can hold it, one note a string, within a few
 //! frets of a position, above a capo; a single note stays, or becomes a power chord, a scale chord, an octave, a third or a
 //! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. A strum's strings start
@@ -11,7 +11,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use llamatron_math::{Number, PythonRandom, Rational, Seed};
+use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::generated::file_format::{
@@ -164,7 +164,7 @@ impl Guitarify {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| {
             written(name)
-                .map(Data::python_str)
+                .map(Data::as_written)
                 .filter(|value| !value.is_empty())
                 .unwrap_or(default.to_string())
         };
@@ -179,7 +179,7 @@ impl Guitarify {
             .and_then(Data::as_list)
             .filter(|bar| !bar.is_empty());
         let bar: Vec<String> = match bar_written {
-            Some(bar) => bar.iter().map(Data::python_str).collect(),
+            Some(bar) => bar.iter().map(Data::as_written).collect(),
             None => DEFAULT_BAR
                 .iter()
                 .map(|stroke| stroke.to_string())
@@ -643,8 +643,8 @@ impl Guitarify {
             return vec![Rational::ZERO; count];
         }
         let mut chooser = match self.seed {
-            Some(seed) => PythonRandom::new(Seed::Whole(seed + seed_place)),
-            None => PythonRandom::unseeded(),
+            Some(seed) => MersenneTwister::new(Seed::Whole(seed + seed_place)),
+            None => MersenneTwister::unseeded(),
         };
         for _ in 0..count - 1 {
             let mut loose = Rational::ZERO;
@@ -901,7 +901,7 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
 pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i64>)> {
     let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
     if written(GuitarifySetting::MODE)
-        .map(Data::python_str)
+        .map(Data::as_written)
         .as_deref()
         != Some(words::STRUM)
     {
@@ -914,7 +914,7 @@ pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i6
             .unwrap_or(default)
     };
     let direction = written(GuitarifySetting::DIRECTION)
-        .map(Data::python_str)
+        .map(Data::as_written)
         .filter(|direction| !direction.is_empty())
         .unwrap_or(file_format::StrumDirection::BY_THE_BEAT.to_string());
     let upstroke = whole(GuitarifySetting::UPSTROKE, DEFAULT_UPSTROKE);

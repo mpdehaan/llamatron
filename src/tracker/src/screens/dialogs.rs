@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialogs (the Python interface/tracker/dialogs/): each asks one thing in a box laid over the page that opened it, and
+//! The dialogs: each asks one thing in a box laid over the page that opened it, and
 //! hands its answer back to that page, or runs what it was given to do with it. Today the choice dialog, a list to pick
 //! from as you type to search it, and the prompt, a line to type a name or a number on.
 
@@ -566,7 +566,7 @@ impl Page for PromptDialog {
 /// A page of a grid picker: its name on the top line, or none where the grid is all one page, and its rows of cells.
 pub type GridPage = (Option<String>, Vec<Vec<GridCell>>);
 
-/// Choices laid out in a grid, with a line under it saying what the chosen one is (the Python GridChoiceDialog). Up and Down
+/// Choices laid out in a grid, with a line under it saying what the chosen one is. Up and Down
 /// keep to a column; Left and Right go to the next column across, landing on the choice nearest the row the cursor was on.
 /// A grid may have pages, named on the top line, which Tab and Shift+Tab turn, and Left and Right off a page's edge; every
 /// page is drawn as wide and as tall as the largest, so the box keeps its size.
@@ -980,7 +980,7 @@ const MAJOR_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const USUAL_OCTAVE: i64 = 4;
 const HALF_STEPS_PER_OCTAVE: i64 = 12;
 
-/// A sound chosen from groups, each a row drawn as a button that opens a flyout of its sounds (the Python SoundDialog). Its
+/// A sound chosen from groups, each a row drawn as a button that opens a flyout of its sounds. Its
 /// first rows are choices of their own, such as no sound. / searches every group's sounds at once, and L tries the sound
 /// under the cursor. It answers with the value of the sound taken.
 pub struct SoundDialog {
@@ -1462,7 +1462,7 @@ pub(crate) fn completed_from(labels: &[String], typed: &str) -> String {
 /// How many columns the help's keys panel lays its keys out in.
 const HELP_COLUMNS: usize = 2;
 
-/// The F1 dialog (the Python HelpDialog): every key that works on a page, the everywhere keys above the page's own, laid out
+/// The F1 dialog: every key that works on a page, the everywhere keys above the page's own, laid out
 /// in two columns.
 pub struct HelpDialog {
     place: String,
@@ -1588,7 +1588,7 @@ fn message_lines(
     lines
 }
 
-/// A dialog that says one thing and waits for OK (the Python MessageDialog).
+/// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {
     title: String,
     messages: Vec<String>,
@@ -1651,7 +1651,7 @@ impl Page for MessageDialog {
 const YES: usize = 0;
 const NO: usize = 1;
 
-/// A YES or NO question (the Python ConfirmDialog): Left and Right move between the buttons, ENTER presses the selected one,
+/// A YES or NO question: Left and Right move between the buttons, ENTER presses the selected one,
 /// and ESC answers NO. YES runs what the dialog was given, or hands YES back to the page that opened it; NO does nothing.
 pub struct ConfirmDialog {
     title: String,
@@ -1761,7 +1761,7 @@ pub const QUIT_WITHOUT_SAVING: usize = 0;
 pub const SAVE_THEN_QUIT: usize = 1;
 const CANCEL_QUIT: usize = 2;
 
-/// Quitting with unsaved changes (the Python QuitDialog): Quit without saving, Save, then Quit, and CANCEL as boxed buttons,
+/// Quitting with unsaved changes: Quit without saving, Save, then Quit, and CANCEL as boxed buttons,
 /// each with its key. Left and Right choose, ENTER presses, Q and S answer at once, and ESC cancels.
 pub struct QuitDialog {
     choice: usize,
@@ -1881,13 +1881,12 @@ pub const EXPORT_CHOICES: [&str; 6] = [
     words::WAV,
 ];
 /// Each category in the order the dialog offers them, by its place among EXPORT_CHOICES, None for MIDI, which opens a
-/// flyout of its kinds. The Python's PDF, its last, is left out until llamatron makes PDFs (the user's choice, the ideas
-/// file's "The PDF export in llamatron").
+/// flyout of its kinds. The PDF export is left out until llamatron makes PDFs.
 const CATEGORIES: [Option<usize>; 3] = [Some(0), None, Some(5)];
 /// MIDI's kinds in the order its flyout lists them, by their places among EXPORT_CHOICES.
 const MIDI_KINDS: [usize; 4] = [1, 2, 3, 4];
 
-/// The export dialog (the Python ExportDialog): the kinds of export by category, Ableton Live set, MIDI and WAV. MIDI has
+/// The export dialog: the kinds of export by category, Ableton Live set, MIDI and WAV. MIDI has
 /// several kinds, so ENTER on it opens a flyout over the dialog listing them, where Up and Down move, ENTER exports the one
 /// under the cursor and ESC closes the flyout.
 pub struct ExportDialog {
@@ -2052,7 +2051,7 @@ pub type PickedThen = Box<dyn FnMut(&mut App, Vec<String>)>;
 /// How many options a pick-many dialog shows at once, the list scrolling to keep the cursor's in view.
 const SHOWN_PICKS: usize = 12;
 
-/// A list where several choices can be picked at once (the Python PickManyDialog), each marked on or off, for a setting that
+/// A list where several choices can be picked at once, each marked on or off, for a setting that
 /// holds a list: Up and Down move, Space turns the choice under the cursor on or off, ENTER finishes with the choices
 /// picked, and ESC cancels, changing nothing.
 pub struct PickManyDialog {

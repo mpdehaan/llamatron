@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row's clock (the Python engine/clips/row_clock.py): how many seconds into a row a moment of its music falls, at the
+//! A row's clock: how many seconds into a row a moment of its music falls, at the
 //! row's tempo and every change of tempo inside it. A row with one tempo is one multiplication; a row whose scene ramps
 //! its tempo holds a tempo for each beat of the ramp, and a moment is found among them.
 

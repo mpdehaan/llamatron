@@ -4,7 +4,7 @@
 //! The ports the sender sends through, each taking an event now or stamped with a moment ahead, and taking back what it
 //! holds whose moment has not come:
 //!
-//! - Recording: keeps every message with its moment, for the tests and the recorders, as the Python sender's recording
+//! - Recording: keeps every message with its moment, for the tests and the recorders, as a recording
 //!   outputs do; the scheduled kind forgets on a flush what was still to come.
 //! - Built in: sixteen built-in instruments a port, one a channel, played by the daemon's own engine; a note's moment
 //!   reaches the engine less the delay every instrument is held back by, since the timeline starts that delay later.

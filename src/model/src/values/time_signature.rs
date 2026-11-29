@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Time signatures, like 4/4 or 6/8 (the Python model/values/time_signature.py): how many beats make a bar, and which note
+//! Time signatures, like 4/4 or 6/8: how many beats make a bar, and which note
 //! counts as a beat.
 
 use llamatron_math::Rational;

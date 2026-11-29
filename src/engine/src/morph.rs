@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip morphing into another pattern (the Python engine/parts/blend.py and engine/realizer/morph_controls.py): over its
+//! A clip morphing into another pattern: over its
 //! repeats the target comes in from the left, the right or the middle out, the amount setting how much of each pass it
 //! covers, its edges moved to the nearest start of a position so that no note is cut; the CC values are the target's inside
 //! and the clip's outside, each side's lanes carried across the edges.

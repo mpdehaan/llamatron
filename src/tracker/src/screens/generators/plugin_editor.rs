@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's page (the Python screens/shared/plugin_editor.py, pages/generator.py and pages/view_fields.py): its name,
+//! A generator's page: its name,
 //! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;

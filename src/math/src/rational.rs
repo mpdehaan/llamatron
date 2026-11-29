@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Exact numbers for lengths and times: a numerator over a denominator, so that three triplets make exactly a quarter (the
-//! Python `math/rational.py`). Always in lowest terms with a positive denominator, so that equal values are equal fields.
+//! Exact numbers for lengths and times: a numerator over a denominator, so that three triplets make exactly a quarter.
+//! Always in lowest terms with a positive denominator, so that equal values are equal fields.
 //!
 //! The parts are 128-bit, since a float read exactly, as Python's Fraction reads one, has a denominator of up to 2^1074 in
 //! principle and 2^52 or so in practice, and a product of two such needs room; every result is reduced at once.

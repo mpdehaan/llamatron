@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The About dialog (the Python dialogs/about_dialog.py), which F3 opens on every page: the cow saying the program's name,
+//! The About dialog, which F3 opens on every page: the cow saying the program's name,
 //! the version and when it was built, the links, a quote chosen as it opens, and the license.
 
-use llamatron_math::python_random::PythonRandom;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::named;
@@ -59,7 +59,7 @@ fn cow_saying(text: &str) -> Vec<String> {
 /// The magic eight ball's answer a third of the time, and otherwise one of the quotes, drawn afresh each time, since it
 /// isn't music.
 fn random_quote() -> String {
-    let mut random = PythonRandom::unseeded();
+    let mut random = MersenneTwister::unseeded();
     if random.random() < EIGHT_BALL_CHANCE {
         let answer = random.choice(about::MSG_EIGHT_BALL_ANSWERS);
         return named(about::MSG_EIGHT_BALL, &[(fill::ANSWER, (*answer).into())]);

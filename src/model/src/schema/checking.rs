@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Checking a setting's value against its description (the Python model/schema/setting.py and model/file/checks.py), the one
+//! Checking a setting's value against its description, the one
 //! check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
 //! the song or the set it is read in, through `Context`.
 //!
-//! The checks refuse what the Python refuses. Their messages are the Python's texts where they are at hand; the deepest
+//! The checks refuse what the frozen answers refuse, with their messages where they are at hand; the deepest
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
-//! shape alone for now, since llamatron need show errors as the Python does only as far as the comparisons need.
+//! shape alone for now, as far as the comparisons need.
 
 use llamatron_math::Rational;
 use llamatron_names::characters;
@@ -88,7 +88,7 @@ fn plain_shown(plain: &Plain) -> String {
     match plain {
         Plain::Text(text) => text.to_string(),
         Plain::Whole(whole) => whole.to_string(),
-        Plain::Float(float) => llamatron_math::number::python_float_text(*float),
+        Plain::Float(float) => llamatron_math::number::shortest_float_text(*float),
         Plain::Flag(flag) => if *flag { "True" } else { "False" }.into(),
         Plain::Null => "None".into(),
         Plain::List(items) => format!(
@@ -323,7 +323,7 @@ pub fn number(value: &Data) -> Result<Rational, InvalidValue> {
             &[(fill::VALUE, value.into())],
         )));
     }
-    Rational::parse(&value.python_str()).map_err(|_| {
+    Rational::parse(&value.as_written()).map_err(|_| {
         InvalidValue::new(named(
             errors::ERR_EXPECTED_NUMBER_LIKE,
             &[(fill::VALUE, value.into())],
@@ -385,7 +385,7 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, InvalidV
 
 /// A time signature written like 6/8.
 pub fn time_signature(value: &Data) -> Result<TimeSignature, InvalidValue> {
-    TimeSignature::from_text(&value.python_str()).map_err(|problem| InvalidValue::new(problem.0))
+    TimeSignature::from_text(&value.as_written()).map_err(|problem| InvalidValue::new(problem.0))
 }
 
 /// A time setting: a count of bars, written like `2 bars`, or a length.
@@ -447,7 +447,7 @@ fn named_in(context: Option<&dyn Context>, test: impl Fn(&dyn Context) -> bool) 
     context.is_none_or(test)
 }
 
-/// A setting's own check, ported from the Python function its description names: each check a line, the longer ones
+/// A setting's own check, named by its description: each check a line, the longer ones
 /// functions of their own below.
 fn checked(
     function: Check,
@@ -879,7 +879,7 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
 fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
     let member = value
-        .python_str()
+        .as_written()
         .trim()
         .to_uppercase()
         .replace(characters::SPACE, "_");

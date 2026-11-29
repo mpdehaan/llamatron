@@ -6,7 +6,7 @@ name = "llamatron-checks"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The commit check's readers of the Rust source, by its syntax tree: every literal typed in place, the import groups, and how pages draw"
+description = "The commit check's readers of the Rust source, by its syntax tree: every literal typed in place, the import groups, how pages draw, and names of the retired program"
 publish = false
 
 [[bin]]
@@ -20,6 +20,10 @@ path = "src/import_groups.rs"
 [[bin]]
 name = "check-page-drawing"
 path = "src/page_drawing.rs"
+
+[[bin]]
+name = "check-retired-names"
+path = "src/retired_names.rs"
 
 [dependencies]
 llamatron-names = { path = "../names" }

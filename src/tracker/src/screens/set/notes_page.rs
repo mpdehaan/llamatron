@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's notes (the Python screens/set/notes_page.py): read, or written while editing, as a draft of the page's own that
+//! The set's notes: read, or written while editing, as a draft of the page's own that
 //! Save stores in the set as one edit and CANCEL throws away.
 
 use std::cell::Cell;

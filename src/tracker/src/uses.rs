@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What uses a named item of the set (the Python model's names_item queries and pages/uses.py): the songs, scenes and tracks
+//! What uses a named item of the set: the songs, scenes and tracks
 //! that chose it, the clips that play or run it and the chains that run it, each put into words for a page.
 
 use llamatron_model::file::data::Data;
@@ -15,7 +15,7 @@ use llamatron_model::schema::generated::plugins::PLUGINS;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 
-/// The settings each kind of object names an item of a section by (the Python classes' REFERENCES).
+/// The settings each kind of object names an item of a section by.
 const SONG_REFERENCES: &[(&str, &[&str])] = &[
     (Section::SCALES, &[SongSetting::SCALE]),
     (Section::GROOVES, &[SongSetting::GROOVE]),

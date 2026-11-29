@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The timeline (the Python realtime/render_process/timeline.py): a rendered grid as one time-ordered list of MIDI events
+//! The timeline: a rendered grid as one time-ordered list of MIDI events
 //! across every track, with absolute times. Real-time playback renders a song as the exports do and then only schedules,
 //! so the timeline is read from the same note timing the MIDI export writes. Each event carries the whole-note time it
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chords a finished clip plays, by when each starts, which a Follow Chords reads from the track it follows (the Python
-//! engine/realizer/chord_source.py).
+//! The chords a finished clip plays, by when each starts, which a Follow Chords reads from the track it follows.
 
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;

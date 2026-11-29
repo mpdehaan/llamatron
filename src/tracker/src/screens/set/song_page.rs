@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Song page (the Python screens/set/song_page.py and pages/song.py): the current song's settings, its name, tempo,
+//! The Song page: the current song's settings, its name, tempo,
 //! time signature, entry size, scale, groove, style, how soon an edit is heard, the instrument a pattern is heard through
 //! and its visualizer, then the Export button.
 

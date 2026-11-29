@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reading a MIDI file into what the import works from (the Python importers/midi_reading.py, and the file as the mido
-//! library reads it, data bytes past 127 clipped): the notes of each part, one channel of one track, and the tempos, time
+//! Reading a MIDI file into what the import works from: the notes of each part, one channel of one track, and the tempos, time
 //! signatures and keys. Times are exact whole notes from the song's start. A note the file starts and never ends lasts until
 //! its track ends, and is counted; a part keeps its channel's CC messages and the General MIDI program its channel is set to.
 

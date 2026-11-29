@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Patterns page (the Python screens/pattern/patterns_page.py and pages/pattern_list.py): every pattern of the set in a
+//! The Patterns page: every pattern of the set in a
 //! tab of its group, a tab per group sorted by name, then Ungrouped while a pattern is in no group, then + New; each group's
 //! patterns sorted by name, with + (New) under them. Tab goes between the row of tabs and the list.
 

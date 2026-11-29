@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Draws page (the Python screens/set/draws_page.py and pages/draws.py): a section for each draw of the song, AD to HD,
+//! The Draws page: a section for each draw of the song, AD to HD,
 //! with how it moves through its slots, how many it has, the values a slot may hold, whether a condition draws again, and
 //! the strip of its slots.
 

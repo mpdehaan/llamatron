@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Timing generator (the Python engine/generators/timing/ and engine/timing/nudge_plan.py): four rows of steps, each with
+//! The Timing generator: four rows of steps, each with
 //! its own step and amount. Its Glide holds a single note starting on a lit step into a next note of another pitch, and its
 //! Shorten plays such a note for a share of its length, both as a step of the chain; its Rush and Drag move the notes on their
 //! lit steps early or late after every chain has run, on top of the groove.

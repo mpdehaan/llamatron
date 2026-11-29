@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker (the Python interface/tracker/app.py): the set being edited, the status line every page shares, what the
+//! The tracker: the set being edited, the status line every page shares, what the
 //! session remembers, and the stack of pages, the top one taking the keys.
 
 use llamatron_names::characters;
@@ -327,7 +327,7 @@ impl Tracker {
         let page = self.pages.top_mut();
         if page.takes_text() {
             if let Some(character) = typed_character(key) {
-                // A key a page takes clears the status line; a dialog's keys leave it, as the Python's modal screens do.
+                // A key a page takes clears the status line; a dialog's keys leave it.
                 if !page.is_dialog() {
                     self.app.status.clear();
                 }

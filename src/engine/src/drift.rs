@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drifts as the song plays (the Python engine/generators/drift/play.py and engine/step_effects.py): one process for each
+//! Drifts as the song plays: one process for each
 //! drift for the whole song, which every clip naming it in its chains hears. A drift's clock runs from the top of the song
 //! or its run, triggering every so often, a bar unless set; at each trigger it picks new amounts and holds them until the
 //! next. Its position between its versions A and B moves a step a trigger in its direction: numbers are blended between A's
@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_names::name_templates;
@@ -57,7 +57,7 @@ pub struct DriftPlay {
     settings: HashMap<String, Data>,
     triggers: HashMap<(String, i128), Trigger>,
     walks: HashMap<String, Vec<i64>>,
-    choosers: HashMap<String, PythonRandom>,
+    choosers: HashMap<String, MersenneTwister>,
 }
 
 impl DriftPlay {
@@ -127,16 +127,16 @@ impl DriftPlay {
         picked
     }
 
-    fn chooser(&mut self, name: &str) -> &mut PythonRandom {
+    fn chooser(&mut self, name: &str) -> &mut MersenneTwister {
         let seed = self.seed;
         self.choosers
             .entry(name.to_string())
             .or_insert_with(|| match seed {
-                Some(seed) => PythonRandom::new(Seed::Text(&name_templates::drift_seed(
+                Some(seed) => MersenneTwister::new(Seed::Text(&name_templates::drift_seed(
                     &seed.to_string(),
                     name,
                 ))),
-                None => PythonRandom::unseeded(),
+                None => MersenneTwister::unseeded(),
             })
     }
 
@@ -149,7 +149,7 @@ impl DriftPlay {
             .unwrap_or(DEFAULT_STEPS_TO_B);
         let direction = self
             .written(name, file_format::ClipSlotSetting::DIRECTION)
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or(file_format::Direction::FORWARD.to_string());
         let place = match direction.as_str() {
             file_format::Direction::FORWARD => trigger.min(steps),
@@ -236,10 +236,10 @@ impl DriftPlay {
     ) -> Option<String> {
         let first = self
             .written(name, &format!("a_{value}"))
-            .map(Data::python_str);
+            .map(Data::as_written);
         let second = self
             .written(name, &format!("b_{value}"))
-            .map(Data::python_str);
+            .map(Data::as_written);
         if first.is_none() && second.is_none() {
             return None;
         }

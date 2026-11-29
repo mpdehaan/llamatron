@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The MIDI import (the Python importers/midi_import.py): a MIDI file made into a song for a set, with the import dialog's
+//! The MIDI import: a MIDI file made into a song for a set, with the import dialog's
 //! choices left as they first stand, every note played by the song for as long as the file plays it.
 
 use llamatron_math::Rational;

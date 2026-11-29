@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Arrange's grid is drawn with (the Python forms/arrange.py, renderers/arrange.py, components/length_bar.py and
-//! frame.py): pieces of text laid on a line's canvas at their columns, the dividers and rules of the grid, the play marks,
+//! What Arrange's grid is drawn with: pieces of text laid on a line's canvas at their columns, the dividers and rules of the grid, the play marks,
 //! the bars as long as a scene or a clip plays, and the double-lined frame around what the cursor is on.
 //!
 //! Part of Arrange's bespoke grid, drawn by hand on the canvas,: no widget lays out its bars and

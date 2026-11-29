@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's draws as a scene plays (the Python engine/realizer/registers.py and draws.py). A draw is one process for the
+//! The song's draws as a scene plays. A draw is one process for the
 //! whole song, shared by every track, but each track's clip is played on its own. So every clip is first played to note what
 //! its steps draw and reset and when; a timeline then draws them in time order, and at one moment in track order, from where
 //! the draws stand as the scene starts; and every clip is played again reading it, each step seeing the values at its own
@@ -10,7 +10,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_math::{PythonRandom, Rational};
+use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::generated::file_format::DRAW_NAMES;
 use llamatron_names::file_format;
@@ -59,7 +59,7 @@ impl Draw {
         };
         Draw {
             direction: written(file_format::ClipSlotSetting::DIRECTION)
-                .map(Data::python_str)
+                .map(Data::as_written)
                 .unwrap_or(file_format::Direction::FORWARD.to_string()),
             slots: written(file_format::DrawSetting::SLOTS)
                 .and_then(Data::as_list)
@@ -112,7 +112,7 @@ impl DrawPlay {
     }
 
     /// Take a draw's next value, by its direction, from the slots that hold one.
-    pub fn draw(&mut self, name: usize, chooser: &mut PythonRandom) -> i64 {
+    pub fn draw(&mut self, name: usize, chooser: &mut MersenneTwister) -> i64 {
         let draw = self.draws[name].clone();
         let filled = draw.filled_places();
         if filled.is_empty() {
@@ -128,7 +128,7 @@ impl DrawPlay {
         name: usize,
         count: usize,
         direction: &str,
-        chooser: &mut PythonRandom,
+        chooser: &mut MersenneTwister,
     ) -> usize {
         if direction == file_format::DrawDirection::ANY
             || direction == file_format::Direction::RANDOM
@@ -191,7 +191,7 @@ impl Timeline {
     pub fn new(
         start: Values,
         changes: &[Change],
-        chooser: &mut PythonRandom,
+        chooser: &mut MersenneTwister,
         draws: Option<&DrawPlay>,
     ) -> Timeline {
         let mut sorted: Vec<&Change> = changes.iter().collect();
@@ -287,7 +287,7 @@ pub enum Registers {
         changes: RefCell<Vec<Change>>,
         values: RefCell<Values>,
         draws: RefCell<Option<Box<DrawPlay>>>,
-        chooser: Rc<RefCell<PythonRandom>>,
+        chooser: Rc<RefCell<MersenneTwister>>,
     },
     /// A later guess, deciding whether it goes on from a guess at the scene's timeline.
     Trial {

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How the things a set holds are named (the Python model/objects/naming.py): a copy's name, a name nothing has yet, and the
+//! How the things a set holds are named: a copy's name, a name nothing has yet, and the
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
 use llamatron_names::characters;
@@ -22,7 +22,7 @@ fn is_separator(character: char) -> bool {
 }
 
 /// A name's words, what joins its number to them and the number it ends in, like ("verse", "-", 1), or None where it
-/// ends in no number, as the Python's TRAILING_NUMBER pattern splits it.
+/// ends in no number.
 pub fn split_trailing_number(name: &str) -> Option<(String, String, i64)> {
     let characters: Vec<char> = name.chars().collect();
     let digits = characters

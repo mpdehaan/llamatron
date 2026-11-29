@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sounds of a clip as parts a generator reshapes one by one (the Python engine/generators/parts.py): where each starts,
+//! The sounds of a clip as parts a generator reshapes one by one: where each starts,
 //! how long its place is and how long it is heard. A generator that delivers a tune, or plays a part as a musician would,
 //! changes how long a note is heard inside its place and how loud it is, and leaves where it starts alone.
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The generators a clip's notes run through (the Python engine/generators/), a module a plugin.
+//! The generators a clip's notes run through, a module a plugin.
 
 pub mod arp;
 pub mod auto_chord;
@@ -12,7 +12,7 @@ pub mod parts;
 pub mod phrasing;
 pub mod timing;
 
-use llamatron_math::PythonRandom;
+use llamatron_math::MersenneTwister;
 
 use crate::clip::Clip;
 
@@ -21,7 +21,7 @@ use crate::clip::Clip;
 #[derive(Clone, Debug, PartialEq)]
 pub enum GeneratorState {
     Voicing(Vec<i64>),
-    Random(Box<PythonRandom>),
+    Random(Box<MersenneTwister>),
 }
 use crate::error::Rendered;
 

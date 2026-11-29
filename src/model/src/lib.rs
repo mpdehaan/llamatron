@@ -10,7 +10,7 @@ pub mod objects;
 pub mod schema;
 pub mod values;
 
-/// A value the model refuses, with the message the Python program gives for it.
+/// A value the model refuses, with the message given for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ValueError(pub String);
 
