@@ -12,17 +12,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   from the descriptions rather than from a slice of every component in each layer's file; only a layout that truly
   differs keeps code of its own. Designed with the user before it is built, with a mockup of its folder.
 
-- **Modulators for MIDI instruments**: an instrument playing FluidSynth or an External MIDI device gets the Modulators
-  and Mod Matrix tabs, the tabs that make no sense for it hidden (an instrument with no engine gets none). Its Mod Matrix
-  destinations are a CC by number, Velocity, Note (scale degrees, an amount of 0 to +12, separate from Pitch), Octave
-  (0 to +4, kept within the instrument's or track's octave range) and Glide (the pattern step's own glide, turned on or
-  off as the modulator crosses its middle, where the engine plays glides; left out where it cannot); Note, Octave and
-  Glide are offered to built-in synths too.
-  The Realizer applies them to the pattern as rendered, reading each modulator at each step's time, so that what plays
-  live is what the exports write: a chord on a moved step moves along the scale, taking the scale's quality there (C
-  major up a degree in C major is D minor); a tied or glided note keeps the note it started on; a CC goes out ahead of
-  its step's notes, only when its value changes, at most every 1/64 note, how often a setting of the MIDI tab with a
-  default chosen from research into what devices handle.
 - **New-instrument choices**: Blank, Sampled (FluidSynth, where installed), Synth, Drum Synth or External MIDI, beside Normal
   and Percussion, each choosing a few settings that can still be changed. Mockup first.
 - **The Engine tab's rest** (DESIGNS.md, "The Instrument page's Engine tab and presets"): engine and block presets; and a
