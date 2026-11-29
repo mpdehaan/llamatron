@@ -3,8 +3,8 @@ paths:
   - "docs/**"
   - "README.md"
   - "developer_docs/**"
-  - "internal_tools/screenshots.sh"
-  - "internal_tools/rebuild_docs.sh"
+  - "internal_tools/retake_screenshots.sh"
+  - "Makefile"
   - "internal_tools/build_docs.sh"
 ---
 
@@ -84,9 +84,9 @@ them, the screenshots or the website.
   and a table of each crate's folder, the first sentence of its own documentation and its modules. Run
   `internal_tools/make_diagrams.py` after adding a crate, a dependency between crates or a module; the commit check fails
   where the diagram is out of date.
-- Screenshots in `docs/screenshots/`: SVGs taken by `internal_tools/screenshots.sh` from llamatron itself, with `$VERSION` in
+- Screenshots in `docs/screenshots/`: SVGs taken by `make shots` from llamatron itself, with `$VERSION` in
   place of the version and the shot's name as each style's id, so a bump alone changes none.
-- `.claude/reference/KEYMAP.md`, written by `internal_tools/key_map.sh` from llamatron's walk of itself.
+- `.claude/reference/KEYMAP.md`, written by `make keymap` from llamatron's walk of itself.
 - The map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are
   edited by hand; no generator writes them.
 
@@ -94,13 +94,13 @@ them, the screenshots or the website.
 
 - The website and screenshots are rebuilt only before a push or when the user asks for a rebuild. A commit changing a document
   or what the tracker draws brings no rebuild and no new screenshots, and Claude MUST NOT retake a screenshot mid-work.
-- A push runs `internal_tools/push_all.sh`: `internal_tools/rebuild_docs.sh` (screenshots retaken by
-  `internal_tools/screenshots.sh`, only changed shots committed; the website built by `internal_tools/build_docs.sh` into
-  `output/web_docs/`, which git ignores), then the push of `main`, then `internal_tools/publish_docs.sh`, which pushes the built
-  site as the whole of the `gh-pages` branch that GitHub Pages serves, and refuses while `main` holds unpushed commits. A
-  rebuild request runs `internal_tools/rebuild_docs.sh` alone. The built website is never committed to `main`.
+- A push is `make push`, whose prerequisites run in order: on `main` only, the version bump, the release tests, every
+  comparison, `make docs` (`make shots`, the screenshots retaken and only the changed ones committed, then `make site`,
+  the website built into `output/web_docs/`, which git ignores), the push of `main`, then `make publish`, which pushes
+  the built site as the whole of the `gh-pages` branch that GitHub Pages serves and refuses while `main` holds unpushed
+  commits. A rebuild request runs `make docs` alone. The built website is never committed to `main`.
 - The screenshots are a regression check Claude reads, never a prompt to the user: the rebuild prints each changed shot's
-  lines a person sees, before and after (`llamatron-compare shot-changes`). Claude runs `internal_tools/rebuild_docs.sh`
+  lines a person sees, before and after (`llamatron-compare shot-changes`). Claude runs `make shots`
   first, reads every change, and only then runs the push; the push's recap says which change of the work each shot
   came from. A change no work explains is a regression, fixed before the push, and brought to the user as a discussion
   only where Claude cannot tell how to fix it.

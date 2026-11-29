@@ -11,7 +11,7 @@
 # no history, and is pushed with --force; main never holds the built site. Nothing is built here: run
 # internal_tools/build_docs.sh first.
 # The website never goes up ahead of the code it describes: the script refuses while main holds
-# commits that GitHub's main doesn't, and internal_tools/push_all.sh pushes main and then publishes, in that order.
+# commits that GitHub's main doesn't, and make push pushes main and then publishes, in that order.
 
 set -eu
 cd "$(dirname "$0")/.."
@@ -25,7 +25,7 @@ git fetch --quiet origin main 2>/dev/null || true
 waiting=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo unknown)
 if [ "$waiting" != "0" ]; then
     echo "not published: $waiting commits here are not on GitHub's main yet, and the website would describe code nobody can get." >&2
-    echo "run internal_tools/push_all.sh, which pushes main and then publishes the website" >&2
+    echo "run make push, which pushes main and then publishes the website" >&2
     exit 1
 fi
 # The built site's files are written into a tree of their own through an index of their own, so that main's index and

@@ -2,15 +2,25 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: one place for the commands a developer runs day to day, each a short wrapper of a script in the top
-# folder, user_scripts/ or internal_tools/. `make` alone lists them.
+# What it does: one place for the commands a developer runs day to day. Each target is short, and a task made of
+# other tasks lists them as its prerequisites, which make runs in order; the scripts in internal_tools/ hold how a
+# single task is done. `make` alone lists the targets.
 
-.PHONY: help setup check-tools build run test check compare docs serve-docs screenshots keymap diagrams clean push
+CARGO := PATH="$(HOME)/.cargo/bin:$$PATH" cargo
+MANIFEST := --manifest-path src/Cargo.toml
+COMPARER := src/target/release/llamatron-compare
+# Every comparison with the frozen and committed answers, in the order the push runs them.
+STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav screens
+# The sets whose walk between them reaches every kind of page, for the key map.
+WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
+
+.PHONY: help setup check-tools build run test test-release check compare compare-all compare-tool shots site docs \
+	serve-docs keymap diagrams clean on-main bump push-main publish push
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
 
-setup:  ## install the tools' environment, then build (sh setup.sh)
+setup:  ## install make, the tools' environment and the check's tools, then build (sh setup.sh)
 	sh setup.sh
 
 check-tools:  ## offer to install the commit check's own tools, each on a yes
@@ -19,11 +29,14 @@ check-tools:  ## offer to install the commit check's own tools, each on a yes
 build:  ## build the release of llamatron
 	sh build.sh
 
-run:  ## open the tracker, on SET= where given
+run: build  ## open the tracker, on SET= where given
 	./llamatron.sh $(SET)
 
 test:  ## every crate's tests, in the quick build
-	cargo test --manifest-path src/Cargo.toml --workspace
+	$(CARGO) test $(MANIFEST) --workspace
+
+test-release:  ## every crate's tests, in the release build the push holds
+	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
 check:  ## the commit check: lints, tests, comparisons and the crash sweep
 	internal_tools/check_before_commit.sh
@@ -31,17 +44,27 @@ check:  ## the commit check: lints, tests, comparisons and the crash sweep
 compare:  ## one comparison with the frozen answers, STEP= such as render
 	.venv/bin/python internal_tools/compare_llamatron.py $(STEP)
 
-docs:  ## retake the screenshots and build the website into output/web_docs/
-	internal_tools/rebuild_docs.sh
+compare-%:
+	.venv/bin/python internal_tools/compare_llamatron.py $* > /dev/null
+
+compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
+
+compare-tool:  ## build the comparer the screenshots and the key map are taken with
+	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-compare
+
+shots: compare-tool  ## retake the screenshots, print what changed in each, and commit those that changed
+	internal_tools/retake_screenshots.sh
+
+site:  ## build the documentation website into output/web_docs/
+	internal_tools/build_docs.sh
+
+docs: shots site  ## the screenshots, then the website
 
 serve-docs:  ## open the built website in the browser
 	user_scripts/launch_docs.sh
 
-screenshots:  ## retake the documents' screenshots
-	internal_tools/screenshots.sh
-
-keymap:  ## rewrite the key map from a walk of llamatron
-	internal_tools/key_map.sh
+keymap: compare-tool  ## rewrite .claude/reference/KEYMAP.md from a walk of llamatron
+	$(COMPARER) keymap "$(WALKED)" .claude/reference/KEYMAP.md
 
 diagrams:  ## rewrite the architecture diagram from the code
 	.venv/bin/python internal_tools/make_diagrams.py
@@ -49,5 +72,17 @@ diagrams:  ## rewrite the architecture diagram from the code
 clean:  ## remove the tools' caches and the examples' exports
 	internal_tools/clean.sh
 
-push:  ## check everything, raise the version, push, and publish the website
-	internal_tools/push_all.sh
+on-main:
+	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo 'not pushed: only main is pushed and published' >&2; exit 1; }
+
+bump:  ## raise the version where the program's Rust changed since the last push, committing it
+	.venv/bin/python internal_tools/bump_version.py --before-push
+	git diff --quiet -- src/tracker/src/version.rs || git commit -q -m 'The version is raised for the push.' -- src/tracker/src/version.rs
+
+push-main:
+	git push origin main
+
+publish:  ## publish the built website to the gh-pages branch, once main is pushed
+	internal_tools/publish_docs.sh
+
+push: on-main bump test-release compare-all docs push-main publish  ## check everything, push main, publish the website

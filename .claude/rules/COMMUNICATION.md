@@ -47,8 +47,8 @@
 
 "macros" or "show macros" lists these, each with what it does; a new shorthand is added here.
 
-- **push**: `internal_tools/rebuild_docs.sh`, every changed screenshot's lines read and explained (`.claude/rules/DOCS.md`),
-  then `internal_tools/push_all.sh`.
+- **push**: `make shots`, every changed screenshot's lines read and explained (`.claude/rules/DOCS.md`), then
+  `make push`, in the foreground so that the user sees it run.
 - **questions**: every open question of the current subject asked again in full, rephrased, and each waiting subject
   named in a line.
 - **ask again**: work what the user just said into the open questions and ask them again in full.
@@ -96,7 +96,7 @@
 - **Commits** go directly to main as work lands, through `internal_tools/commit.sh`, naming only the files Claude
   changed, after `internal_tools/check_before_commit.sh` passes for code (`.claude/rules/TESTING.md`). Claude checks
   `git status` first and mentions changes it did not make.
-- **Pushes:** Claude MUST NOT push unless asked in that conversation, and then only with `internal_tools/push_all.sh`
+- **Pushes:** Claude MUST NOT push unless asked in that conversation, and then only with `make push`
   (`.claude/rules/DOCS.md`).
 - **History** is rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first. A
   request to edit git history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is

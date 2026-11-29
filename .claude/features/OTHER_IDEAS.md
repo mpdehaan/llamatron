@@ -681,7 +681,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   main menu and press ENTER", "on the Song page, select Tempo and type 124", not "go down three steps", because counts break
   the moment a row is added. Keystrokes are named where they help, in the words the legend uses, and every one of them has
   to be kept true as keys change: a check like `python/tests/test_doc_paths.py`'s, reading the key names the tutorials quote
-  against the pages' `keys()`, would keep them honest, and `internal_tools/screenshots.sh` already regenerates the
+  against the pages' `keys()`, would keep them honest, and `make shots` already regenerates the
   screenshots from the real tracker, so the tutorials' shots join its list and are retaken the same way. The song the
   tutorials build should be a set in `examples/`, so that each step's screenshot comes from a real file and the finished
   song can be loaded to compare.

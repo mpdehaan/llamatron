@@ -78,16 +78,16 @@ src/target/release/check-retired-names [FILE ...]             # names that hold 
                                                  #   or made since the freeze held to llamatron's own answers in src/compare/answers/, which the
                                                  #   flag records, only in the commit making a change the user asked for; wav, llamatron's
                                                  #   own step, holds the digest of the WAV of each song played on the built-in synths alone
-internal_tools/key_map.sh                        # .claude/reference/KEYMAP.md written again from llamatron's walk of itself
-internal_tools/screenshots.sh                    # the documents' screenshots retaken, as SVG, through llamatron-compare screenshots;
-                                                 #   the shots and their keys are shots() in src/compare/src/main.rs, the synths' set
-                                                 #   src/compare/sets/synths.yml
-internal_tools/build_docs.sh                     # the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
+make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
+make shots                                       # internal_tools/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
+                                                 #   changed one's lines printed before and after, the changed ones committed; the shots and their
+                                                 #   keys are shots() in src/compare/src/main.rs, the synths' set src/compare/sets/synths.yml
+internal_tools/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   staged by internal_tools/stage_docs_site.py, Node.js offered and VitePress kept in .cache/docs_site/
-internal_tools/rebuild_docs.sh                   # the screenshots retaken, each changed one's lines printed before and after, the changed ones committed, and the website rebuilt
-internal_tools/publish_docs.sh                   # output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
-internal_tools/push_all.sh [--branch NAME]       # the one way to push: the version raised where the Rust changed, every check, the
-                                                 #   documents rebuilt, main pushed, then the website published
+make docs                                        # make shots, then make site
+internal_tools/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
+make push                                        # the one way to push: on main, the version raised where the Rust changed, the release tests,
+                                                 #   every comparison (make compare-all), make docs, main pushed, then make publish
 internal_tools/bump.sh                           # the build number raised by hand, through internal_tools/bump_version.py
 .venv/bin/python internal_tools/make_diagrams.py [--check]   # the crates diagram in developer_docs/ARCHITECTURE.md from the code
 internal_tools/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
@@ -98,8 +98,8 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 
 ```
 llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep
-llamatron-compare keymap                         # what internal_tools/key_map.sh writes
-llamatron-compare screenshots [FOLDER]           # what internal_tools/screenshots.sh writes
+llamatron-compare keymap                         # what make keymap writes
+llamatron-compare screenshots [FOLDER]           # what make shots writes
 llamatron-compare headroom                       # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination; each one's share of a block a voice and how many
@@ -116,7 +116,7 @@ the recorder sets it for a take of the set's own sound.
 
 `src/tracker/src/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
-push by `internal_tools/push_all.sh` (via `internal_tools/bump_version.py --before-push`) when Rust under `src/` changed; by hand
+push by `make push` (its `make bump`, `internal_tools/bump_version.py --before-push`) when Rust under `src/` changed; by hand
 only with `internal_tools/bump.sh`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
 written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`
