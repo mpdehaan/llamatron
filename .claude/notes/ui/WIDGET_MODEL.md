@@ -748,8 +748,8 @@ Steps 4 to 8 are its step 2's layout pass. Step 11 is its step 3.
    which edges are dim) be designed before or after the layout pass?
    Recommendation: after; nodes carry today's styles until the table is
    agreed, so the layout work need not wait.
-9. A new module and new widget kinds need the user's yes (`UX.md`, "A new
-   widget, or a new kind of one, is proposed first"). Should Claude bring
+9. A new module and new widget kinds need the user's yes (`UX_DRAWING.md`,
+   `DR5`). Should Claude bring
    each node kind with a drawing and its nearest existing widget before
    building it? Recommendation: yes, the seven kinds as one proposal with
    drawings, each built with its unit tests before a page uses it.

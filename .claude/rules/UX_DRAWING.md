@@ -3,82 +3,61 @@ paths:
   - "src/tracker/**"
 ---
 
-# Drawing Details
+# Pages in Detail, and Drawing
 
-The exact layouts and colors of the tracker, read when drawing or changing these; the rules they serve are in
-`.claude/rules/UX.md`.
+Read before a mockup or a page's design. The conventions these serve are in `.claude/rules/UX.md`.
 
-## The main screen
+## Settings pages
 
-One block of buttons, the same size on every console, at the top left, never stretched. Arrange is a bar across the top, as wide
-as the three columns under it, a regular button with no details. Then three rows of three, in the order a song is made: Songs,
-the Wizard, Patterns; Scales, Generators, Draws; Grooves, Instruments, Instruments spanning two cells until the Bus page takes the second. Then a blank line and one bar as wide
-as the grid with the file's six actions in two rows on the grid's columns: Open over Save, Import over Export, File/Global over
-Quit, each column's keys under the keys of the buttons above and its names starting at one place. Every bar and row ends at one
-place on the right. All four arrows move by the geometry drawn; Down from Arrange returns to the button the cursor came from. The
-selected button alone has the double-lined box and a bold name; the bar's selected action is in reverse video inside the bar's
-double box; every key label is bold and reversed; each list page's button has a count. The status line is empty but for a refusal
-or warning; the theme stripe carries no caption; while a song plays the header's second line shows `▶ 0:22 / 3:00`. Open, Export
-and Import (Load MIDI) answer to the plain letters `O`, `X` and `L` here alone; Save stays Ctrl+S since `S` is Songs.
+| Id | Rule | |
+| --- | --- | --- |
+| SP1 | Keys | Up and Down pick a field; `[` and `]` step; ENTER types or chooses; `Bksp` clears. Left and Right never step a value: they only move, along a row of cells, the buttons or the row of tabs. A settings page's buttons are reached with Down. In a one-row editor Up and Down also step. A value with its own list of choices opens a picker with a letter. A gate is stepped or typed, never doubled or halved. |
+| SP2 | `Bksp`'s legend | Says what it brings back, as the field then shows it: `from song` (or scene, pattern, instrument) for a value from above, `(none)`, or the default value itself (`127`); `clear` only where the field then shows nothing. |
+| SP3 | Inside a tab box | Left and Right go to the field beside in the next column, the nearest by line (a shorter column's last), stopping at the sides. Up and Down keep to a column: Up at its head goes to the row of tabs; Down at its foot goes to a footer under the row (a button for the whole tab) or out of the box to what is under it; Up from under the box comes in at the foot of its first column. |
+| SP4 | A tab box's width | Its columns in one row, never two, so that what stands under it stays on screen. Wider than the box: it shows as many columns as fit, always the cursor's, scrolling sideways as Left and Right move on, the bottom edge saying in dim text how many are hidden each side (`└─ ◀ 1 more ──── 3 more ▶ ─┘`). A table's row that says what it does says it in the same edge while the cursor is on it. One blank line between the box and the buttons under it. |
+| SP5 | A tab box's height | That of its tallest tab, so that changing tab never moves what is under it. Taller than the page has room for: cut to fit, never to fewer than three rows, its bottom edge always drawn, its rows scrolling to keep the cursor's in sight. |
+| SP6 | Tables | Cells carry no padding: a value, ` ▾` after a picker's, one space apart. Each column has the room of its heading or its widest possible value, every choice included, so that columns never move. |
+| SP7 | Spacing | A blank line above the first setting, after a starting Name, and above the first section. Labels take the width of the longest field, shown or not, so that opening a section never moves values. |
+| SP8 | Tabs or sections | Settings pages group their fields in tabs and columns. Accordion sections stay only on long scrolling pages of rows: `+ Name` closed, `- Name` open, Space or ENTER toggles, PgUp and PgDn jump, closed until opened and remembered by name for the session, `(set)` on a closed heading holding a value. |
+| SP9 | Buttons | Action rows are `Button`s after one blank line below the settings, key reversed then name; in one row where it fits, otherwise one per line in brackets, reached with Up and Down. A button deep in a page needs no key; only what is pressed often keeps a letter. |
+| SP10 | A value from above | Shows what it takes and where from: `A Minor (from scene)`, `With Scene (from set)`. A field's values are one list in their order, the value from above marked in it (`middle (from genre)`) and first in its picker; picking it gives the field back; a value identical in effect to the marked one is left out. |
+| SP11 | Pickers shown | A field whose ENTER opens a picker (`enter_what` is `legends::What::CHOOSE`) shows a dim `▾` after its value. |
+| SP12 | Gauges | On the built-in synths' pages, every number with a fixed lowest and highest value whose values run continuously is a horizontal gauge, stepped with `[` and `]` and typed with ENTER; a count or a CC's number stays a plain number. |
 
-## Cursors on grids
+## Pickers and windows
 
-The pattern and groove editors reverse the cursor's cell. The offsets editor marks the cursor's column at both ends, `<<4>>` and
-`<+7▲>`, in reverse video. The piano roll stands the cursor's cell between two double bars, shading a note under it
-(`▓▓▓▓▓`) or reversing an empty cell's blank, the rule beside the cursor's row meeting the bars in double-armed joints; a note an
-inversion plays an octave up is hollow (`░░░░░`, `▒▒▒▒▒` under the cursor). Arrange boxes the clip, scene, track or `+` under the
-cursor, since reverse video would hide its bars.
+| Id | Rule | |
+| --- | --- | --- |
+| PK1 | Order | Sorted by name ignoring case, and stepping a field goes in the same order. Non-name entries (`(none)`, `off`) come first, in fixed order. A fixed set with its own order (step sizes, directions, export kinds) keeps it. |
+| PK2 | Headings | A list's first heading says what choosing picks, never `NAME`: `SELECT PATTERN`, `SELECT CHAIN`, `SELECT FILE`. |
+| PK3 | Opening | On the current choice, leaving out what would mean nothing (the pattern itself in Load over). |
+| PK4 | Search | As you type: `search: ba`; Bksp erases; Tab completes as far as all agree; ENTER picks; ESC cancels. |
+| PK5 | Name widths | A name is at most 30 characters; lists keep 30 cells for names and the next column starts there. Longer names from older files stay, shown cut with an ellipsis. |
+| PK6 | Flyouts | A box a dialog draws over itself for a row drawn as a button (`[ Common ]`), a second level without a dialog over a dialog, which is avoided: as large as its dialog, two cells down and right, the chosen row showing its choice after `▸` (`[ Common ▸ Major ]`). Space or ENTER opens it; Up and Down move; ENTER picks; ESC or Left closes it unchanged. |
+| PK7 | Windows | Windows stacked several deep cascade down and to the right; a window leaves a blank line above its bottom edge. An Inset Window is a read-only window over a page, closed by its key or ESC, its keys in the page's legend. |
 
-## Flyouts and cascades
+## Names the tracker makes
 
-A flyout (`Dialog.flyout_lines`, `FLYOUT_SHIFT`) is as large as its dialog, two cells down and right, covering what lies under it;
-the row whose choice was made shows it after `▸` (`[ Common ▸ Major ]`). Space or ENTER opens it, Up and Down move, ENTER picks,
-ESC or Left closes it unchanged. The Chord dialog's categories of scale types were the first.
+All made by the model's naming (`src/model/src/objects/naming.rs`).
 
-## The Chord dialog's keyboard
+| Id | Rule | |
+| --- | --- | --- |
+| NM1 | Form | Lowercase, underscores for spaces (`c_major`); a note's name in a scale's name keeps its capital (`C_major`, `F#_harmonic_minor`). |
+| NM2 | A new thing | Its kind's word, a dash and one more than the highest number in use: `pattern-1`, `scene-1`. |
+| NM3 | A copy or clash | Counts: `foo` gives `foo-2` (never `foo-1`); a name ending in a number counts up, keeping its joiner (`bass-2` to `bass-3`, `name1` to `name2`, `bass 2` to `bass 3`); never a number after a number. |
+| NM4 | Comparing | Names compare without regard to case and are kept as typed; a file holding both still opens. Taken means anything it could be confused with. Existing names in a file stay as written. |
 
-One blank line under its sentences: the scale's keys outlined (`▒▒▒`, cyan), the chord's filled (`███`, green), the rest hatched
-and dim, the root's name in brackets, following the cursor. Shown only where every use of the pattern plays it under one scale and
-the console has the lines; it takes no key.
+## Drawing
 
-## The header
-
-Two lines over the rule or theme stripe. Line one: the crumbs at the left, llamatron centered, the open set and the save mark at the
-right. Line two: the current song and the length at the right. Set and song are one left-justified block just left of the save mark
-and length, so llamatron stays centered, giving way when needed. Save marks: `● unsaved` (no file), `● unsaved changes`, `○ saved`.
-The stripe carries the caption, black on a light theme and white on a dark one: `PATTERNS`, `EDITING PATTERN: tune`. The version is
-shown by F3 alone. F3's About shows the cow, version and build date, links, a quote and the license.
-
-## Colors
-
-The tracker draws with bold, dim, reverse video, box characters and `▶`. Color is allowed only here:
-
-1. Real-time lights: the red `■` on a playing clip, the green `●` after a sounding track's name (`Style::PLAYING`, `Style::SOUNDING`);
-   the shapes change too.
-2. The title card (`src/tracker/src/screens/title_card.rs`), all blue; the scrolling `DEMO:` name light orange.
-3. Arrange: the grid's lines light blue, always (`Style::DETAILS_DIVIDER`), and its frame green (`Style::GRID_FRAME`): the scene names' double line, the rule under the track names and the double line between the main and drum tracks; in the details view (`D`) chains and generators green (`Style::DETAILS_GENERATOR`), a
-   Tab-locked cell's box green (`Style::DETAILS_LOCKED`), `stock` red (`Style::DETAILS_STOCK`).
-4. Scene View: each track's notes a color of its own, two in a shared cell, its legend in the tracks' colors, its Inset Window
-   purple for patterns as written and the splash's blue as played.
-5. Each page's theme stripe, by kind; the main screen's white.
-6. The status line: a refusal in amber (`Page.refuse`, `Style::REFUSAL`); a delete question's title red (`Style::DELETE_TITLE`).
-7. The piano roll's read head light yellow (`Style::READ_HEAD`), never over a note's bar.
-8. The Chord dialog's keyboard.
-9. The piano roll's keyswitch light `◆`, magenta (`Style::KEYSWITCH_LIGHT`), in the top pitch row on screen, over a bar if one is
-   there.
-10. In a recording nobody performs (`Launch.boxes_playing_scene`), a blue double box around the playing scene's name
-    (`Style::PLAYING_SCENE`) and none around the cursor; with `--announce` (`Launch.announce`), `SCENE: verse`
-    (`MSG_SCENE_ANNOUNCED`) in reverse video for `NAME_SECONDS` (`src/tracker/src/screens/arrange/arrange_page/mod.rs`).
-11. The Patterns page's `[ New Pattern ]` and `[ New Pattern Group ]` in the Patterns theme color; a group heading bold.
-12. The Draws page's theme and a draw's slot lit while playing, bright violet (`themes.DRAWS`, `Style::DRAW_LIGHT`).
-
-Also colored: the piano roll's chord ghosts green (`Style::CHORD_NOTE`); the song wizard's tree selection bold in the wizard's
-theme color (`WizardPage.name_style`); the visualizer (`src/tracker/src/visualizers/`), which never strobes or flashes brightly,
-rises and falls gently and is held down by a limiter.
-
-## Inset Window
-
-The Inset Window (`src/tracker/src/screens/arrange/scene_view.rs` today): `INSET` (4) cells in from every edge, a solid band of the view's color drawn as
-spaces on that background, outlined in white one cell further out, the closing key's name reversed in the band's bottom corner,
-the title reversed inside, the view one cell in. The opening key or ESC closes it; the page's legend lists its keys. Scene View is
-the first; list previews will come with `P`.
+| Id | Rule | |
+| --- | --- | --- |
+| DR1 | Widgets draw | A setting line, a row of cells, a table row, a heading, a tab box, a button row, a list row, a picker's list, a dialog's frame, a legend, a step grid, a frame or rule and a search are drawn only by their widget. A page says what to show and the widget how; a page MUST NOT pad, center, measure or cut text for layout, nor write a box character, outside a widget. |
+| DR2 | Widths | Are terminal cells, measured by the one cell-width function, never by a count of characters or a format width. Held by `check-page-drawing`. |
+| DR3 | Joints | Every box character comes from the junction function, a frame or a grid builder: worked out, never chosen. Where lines cross or meet, the joint has the right arms and breaks neither line (a plain beat edge crossing a dim rule meets it in a plain joint). Every crossing is checked by rendering before the user is shown. |
+| DR4 | Bespoke layouts | A page draws its body by hand on the canvas only where no widget can show it and the user agreed. Its file says why at the top, and still reports where each thing that takes the cursor is drawn. |
+| DR5 | New widgets | A new widget, or a new kind of one, is proposed first, with a drawing, the existing widget nearest to it and why that one cannot grow to it; it is built with unit tests of its widths and joints before a page uses it. Two near-copies make a widget: the first is moved into a shared widget rather than copied. |
+| DR6 | Inside its area | A page draws only inside the area it is given, never reading the screen's, the header's or the legend's height. Drawing stores nothing the keys read: the layout works out what the keys need and keeps it until the width or what is shown changes. |
+| DR7 | Layout checks | Every page passes them at 80x24 and 160x50 (`T21`); a page that fails is fixed, never exempted without the user's yes. Everything fits 80x24. |
+| DR8 | Means | Bold, dim, reverse video, box characters and `▶`, because terminal backgrounds differ. Color only where the user asks for it. A double-lined box is never bold, since many fonts draw bold double-line characters short of the corners; what it holds MAY be (`drawing::Style::SELECTED_EDGE`). |
+| DR9 | Motion | A page's live drawing moves at a calm rate chosen to be easy to watch, never flashing; a drawing of what a module or an envelope is doing waits until a rate is agreed. Nothing strobes or flashes. |
+| DR10 | Theme stripe | A page's theme stripe, by its kind, stands in place of the header's rule. |

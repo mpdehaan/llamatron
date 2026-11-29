@@ -44,7 +44,7 @@ says which, and a reply says which too. The rows where the user's word differs m
 | Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
 | the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/tables/keybindings.rs` |
 | a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/tables/keybindings.rs` |
-| the everywhere keys | the keys `.claude/rules/UX.md`, "Keys and legends", lists | `everywhere_keys`, `keybindings::Page::EVERYWHERE` |
+| the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/UX.md`, `K1`) | `everywhere_keys`, `keybindings::Page::EVERYWHERE` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
 | a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |

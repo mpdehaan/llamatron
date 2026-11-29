@@ -288,7 +288,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   legends filter their lists through it; and the page itself is a `FieldPage` that writes the dotfile back. Tests set a
   dotfile path explicitly so that they never read the developer's own.
 - **Color: a light terminal's palette, and switching itself off**: Color has arrived allowance by allowance
-  (`.claude/rules/UX.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
+  (`.claude/rules/UX_DRAWING.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
   are left. The colors were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
   reads badly: `Style` in `src/tracker/src/drawing.rs` is the one place styles are named, so a palette is a mapping from
   each of its names to a style, picked when the program starts. And color should switch itself off where a terminal
@@ -296,7 +296,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   and the `COLORTERM` and `NO_COLOR` environment variables, which a terminal sets and a person can set to switch color
   off. Also wanted: the piano roll's cursor box in a color of its own.
 - **Keys for the rest of what's global, to discuss**: What works on every page is a Ctrl+ key or a function key, so that the
-  plain letters are always a page's own (`.claude/rules/UX.md`, "Keys and legends"). Two things are left to discuss. New and
+  plain letters are always a page's own (`.claude/rules/UX.md`, "Keys"). Two things are left to discuss. New and
   Save As are still plain letters on the File/Global page, and whether they count as global and should take Ctrl+ keys too.
   And whether the things that matter most, Save, Export and Open, could take function keys as well, since one key is easier
   to type than Ctrl and a letter; F1, F2 and F3 are taken, macOS keeps F9 and above for its windows, and on a Mac the

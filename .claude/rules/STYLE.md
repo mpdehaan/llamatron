@@ -1,164 +1,80 @@
-# How llamatron's code is written
+# How llamatron's Code Is Written
 
-The rules for the code, in any language it is written in: the Rust program in `src/`, and the small tools in
-`internal_tools/` and `python/`. `.claude/rules/RUST.md` holds the Rust's own rules besides these, clippy and rustfmt among
-them, and `developer_docs/ARCHITECTURE.md` explains the design they serve. The code MUST be easy for people to maintain without AI:
-plain code, comments that explain why, tests that read clearly. Every internal tool, script and test, in any
-language, is held to exactly the same standard as the program itself: no rule here, nor in `.claude/rules/RUST.md` or
-`.claude/rules/TESTING.md`, is relaxed for them, and the checks read them as they read the program.
+For all the code, in any language: the program in `src/`, and the tools in `internal_tools/` and `python/`. The code
+MUST be easy for people to maintain without AI: plain code, comments that explain why, tests that read clearly.
+Every tool, script and test is held to exactly the program's standard; no rule here, in `RUST.md` or in
+`TESTING.md` is relaxed for them, and the checks read them as they read the program.
 
-## Readability
+## Before and after a change
 
-- **The rules come before the code nearby.** Before changing code, Claude reads every rule for it: this file,
-  `.claude/rules/RUST.md` for Rust, `.claude/rules/TESTING.md` for a test, `.claude/rules/UX.md` for a page,
-  `.claude/rules/SYNTHS.md` for a sound. A line modeled on nearby code is checked against them before it is written.
-  Nearby code that breaks a rule shows how the program works, never how to write: the new line follows the rule, and
-  the old one is fixed where its function is touched or named in the recap.
-- **The entire function touched is brought up to standard.** A function is touched when any line of its body or
-  signature changes, and then the entire function, never only its changed lines, meets every rule here: four
-  arguments or one named struct, no bare yes or no, no value typed in place, three blocks deep at most, one level top
-  to bottom, its texts constants, documented. Where it is too large, it is brought up first in a commit of its own
-  with every export unchanged, and the change follows; where that would change an export or cost time on a timing
-  path, it is left and named in the recap.
-- **Bounds for stepping**: moving through a list goes through the one stepping helper, which handles an empty list. A
-  direction is a value, such as up or left, never a key's name compared as text.
-- **Readable over clever.** Explicit, simple, flat; errors never pass silently.
-- **Flat over nested.** Three blocks deep at most. An early end returns early, with `let ... else` or a guard. A loop
-  body that would need a fourth level is a function named for one turn of the loop. A closure holds one expression.
-- **Plain over clever.** Always written the plain way, never: a closure called where it is written; a tuple matched to
-  test two things at once; a chain of more than three adapters, or a closure inside a closure; a thing recognized by
-  the spelling of its name; a tuple standing for parameters.
-- **A table's order is written once**: the order of a table's entries, such as its columns or its rows, is the table's
-  own, and every list drawn from it follows it rather than repeating it.
-- **Timing comes first where it matters.** Only the functions of the five timing paths themselves, the synthesis, the
-  audio callback, the sender, the player's tick and the render's per-note loop, MAY break a rule here where the rule
-  would cost time, never the rest of the file around them. Each rule broken says, in a comment, what the plain way cost
-  when it was measured, never that it will be measured; an allowance with no measurement is taken away when its
-  function is next touched. Names, constants and documentation are never traded for time.
-- **Every value with a meaning is named, in the entire program, tests included.** A number other than 0 and 1 in
-  their plain sense, and every name used as a value (a file key or value, a setting, a kind, a mode, a note name,
-  a chord symbol, a key name, an exporter tag, a sound's setting, a Mod Matrix source or destination, a key the
-  tracker sends the backend), is a named constant or a named `let`, such as `let shown_rows = 7;`,
-  `const PREVIEW_CHANNEL: i64 = 15;`, `asheville(OSC2_PITCH, amount)`. A list or table of names is built from the
-  constants, never retyped. The empty text needs no name. A number defined in exactly one place, as a field of a
-  description's struct, such as a setting's `highest` or its `default`, is named by its field. Held by `check-named-values` and
-  `internal_tools/check_named_values.py`; an exemption needs the user's yes.
-- **A rule about shape is met by naming the thing a person would name**, never by cutting code into pieces or a clever line.
-- **Everything the program offers is registered.** Every component (engine, oscillator, filter, envelope, Amp,
-  effect, LFO, Mod Matrix source and destination) and every page is an entry in its kind's registry, the one place the
-  program builds it from and draws its lists from: no list of components or pages is written anywhere else, and a
-  name no registry holds builds nothing rather than falling through to another.
-- **No part names another.** A part's type is named only in its own folder and in its kind's own files, which
-  register it, and nowhere in the tracker but its tables of ready-made sounds: a part or a page asks a part what it
-  does or offers, through its description or its kind, never whether it is a type by name; what two parts share
-  lives in a place of its own both use. The one connection by design is the patch's own: a low-pass gate in a part's
-  place unhooks the envelope that part had. Held by `src/backend/tests/no_part_names_another.rs`, tests aside.
-- **Self-contained from the start.** All work, of any kind and in any part of the program, is laid out as
-  self-contained components before its first line is written, never gathered up afterwards: everything one
-  component is, its data, defaults, names, texts, layout and behavior, lives in its own folder or file, so that
-  changing it changes that place alone and never sprawls across tables, registries and pages elsewhere; only what
-  several components truly share lives outside them, and the one line registering a component is the only edit
-  elsewhere. Where existing code is spread thin, new work does not copy that shape.
-- **Organized at every scale.** A file holds one subject in a sensible order, split only into things a reader would
-  name; a type is a nameable thing with a visible
-  contract; each line says plainly what it does. Three or four near-repeats get a helper whose name says what the shape means.
-- **A function reads like a book**: a reader follows it from its names, order and shape, without its comments:
-  1. One thing a line: a chain is named first, `let band = choices.band();`, then used.
-  2. One level per function, top to bottom.
-  3. Values traveling together are a missing type, proposed to the user.
-  4. Statements over expressions where a statement reads more plainly.
-  5. Names read as English, without repeating the type's name.
-  6. A helper MUST mean something: its name says a thing a reader would name and its body reads plainly.
-- **Short and shallow.** Functions short enough to read at a glance, nesting shallow, few parameters.
-- **A call names its values.** A function takes at most four arguments, `self` among them as clippy counts it; past
-  that its values are one plain struct named for what they describe, written at the call with each field named, a
-  value left at its default through `..Default::default()`. No new builder is written (`Field`'s stays). A yes or no
-  is never passed bare: it is a named field, or a two-value enum named for its meaning (`Blank::Allowed`); a named
-  `let` passed as one carries the parameter's own sense (`not_ready`, never `ready`). A tuple holds only an obvious
-  pair, such as `(lowest, highest)`: it is never a parameter standing for two or more arguments, and a function returns
-  a tuple only of an obvious pair, three values or more as a named struct. A parameter every caller gives the same
-  value is removed. Until every function meets it,
-  clippy's `too-many-arguments-threshold` in each crate's `clippy.toml` is lowered a step at a time, crate by crate.
-- **Steps that must go together are one function.** Where two or more steps always run together and leaving one out would be a
-  bug, such as storing a scene's new name and following it in the crumbs, they live in one function named for the whole act,
-  and every caller uses it.
-- **Comments give the reason**, for a maintainer: never whose choice it was or when. Comments do not excuse unclear code.
+| Id | Rule | |
+| --- | --- | --- |
+| S1 | Rules before nearby code | Before changing code, Claude reads every rule for it (this file; `RUST.md` for Rust; `TESTING.md` for a test; `UX.md` for a page; `SYNTHS.md` for a sound) and checks a line modeled on nearby code against them before writing it. Nearby code that breaks a rule shows how the program works, never how to write: the new line follows the rule, and the old one is fixed where its function is touched or named in the recap. |
+| S2 | The entire function touched | A function is touched when any line of its body or signature changes; then all of it, never only its changed lines, meets every rule (`S4` to `S9`, `S13`, `S15`, documented). Too large: it is brought up first in a commit of its own, every export unchanged, then the change follows. Where that would change an export or cost time on a timing path, it is left and named in the recap. |
+| S3 | The timing allowance | Only the functions of the five timing paths themselves (the synthesis, the audio callback, the sender, the player's tick, the render's per-note loop) MAY break a rule here where the rule would cost time, never the rest of their file. Each rule broken says, in a comment, what the plain way cost when it was measured; an allowance with no measurement is taken away when its function is next touched. Names, constants and documentation are never traded for time. |
 
-## Objects
+## The shape of a function
 
-- **Behavior lives with the data it is about**: everything about a pattern is on the pattern. The one exception is
-  musicianship: what a musician does to a pattern, such as inverting, developing or voice leading it, lives apart from the
-  pattern's storage and works through its methods.
-- **A type is a thing a reader would name**: a player, a cursor, a run of passes. Before adding a function, name the thing it
-  belongs to.
-- **Changes go through one door.** Data is changed only through the methods that check it, with the setting's one check from
-  the schema; musical values (a note, a chord, a scale, a time signature) never change once made; pages change the set only
-  through the document.
-- **Names say what a function does.** `get_x` and `set_x` hand back or store what is held; anything else works something out
-  and is named for it. Yes or no: `is_x`, `has_x`, `can_x`, or a verb (`loops()`).
-- **Type names** are as a person would name them and unique across the program.
-- **One word for one thing:** `move_cursor` an arrow moves a cursor; `shift` carries what the cursor is on, `drop` puts it down;
-  `advance` time moves on; `remove_step` and `insert_step`; `step_count` a count, `steps` the steps; `remarks` a settings
-  page's lines under its settings (`notes` is only music, or the set's Notes); `toggle`; a refusal is text or nothing.
-- **One conversion, one place.** Turning a stored value into a number, a yes or no, a name or a list is a method of
-  its type, written once (`Data::as_i64`, `Data::is_true`, `Data::whole`, `Data::map_of`); a helper found in two files
-  with one body moves to the type it is about in the same change.
-- **Asking a value its kind is a design smell** where the kinds could share a trait and be asked to act.
+| Id | Rule | |
+| --- | --- | --- |
+| S4 | Flat | Three blocks deep at most. An early end returns early, with `let ... else` or a guard. A loop body that would need a fourth level is a function named for one turn of the loop. A closure holds one expression. |
+| S5 | Plain, never | A closure called where it is written; a tuple matched to test two things at once; a chain of more than three adapters; a closure inside a closure; a thing recognized by the spelling of its name; a tuple standing for parameters. |
+| S6 | Reads like a book | A reader follows a function from its names, order and shape, without its comments. One thing a line: a chain is named first (`let band = choices.band();`), then used. One level per function, top to bottom. Statements over expressions where plainer. Names read as English, without repeating the type's name. A helper MUST mean something: a name a reader would use, a plain body. |
+| S7 | Shape by naming | A rule about shape is met by naming the thing a person would name, never by cutting code into pieces or a clever line. Three or four near-repeats get a helper named for what the shape means. Values traveling together are a missing type, proposed to the user. |
+| S8 | A call names its values | At most four arguments, `self` among them as clippy counts it. Past that: one plain struct named for what the values describe, each field named at the call, a value left at its default through `..Default::default()`. No new builder is written (`Field`'s stays). A yes or no is never passed bare: a named field, or a two-value enum named for its meaning (`Blank::Allowed`); a named `let` passed as one carries the parameter's own sense (`not_ready`, never `ready`). A tuple holds only an obvious pair (`(lowest, highest)`), never a parameter standing for several arguments; three returned values or more are a named struct. A parameter every caller gives the same value is removed. |
+| S9 | Steps that go together | Two or more steps that always run together, where leaving one out is a bug (storing a scene's new name and following it in the crumbs), are one function named for the whole act, which every caller uses. |
+| S10 | Stepping | Moving through a list goes through the one stepping helper, which handles an empty list. A direction is a value (up, left), never a key's name compared as text. |
+| S11 | A table's order | The order of a table's entries is the table's own; every list drawn from it follows it rather than repeating it. |
+| S12 | Comments | Give the reason, for a maintainer: never whose choice it was or when. |
 
-## Text and keys
+## Names, values and text
 
-- **Every shown or raised text is a template constant** in `src/strings/src/texts/`, filled by name: `ERR_` for anything saying
-  what went wrong, dialog titles too, in `errors.rs`; `MSG_`
-  for all else, in the module of how it is used (labels, legends, messages, marks, names, the command line). Comments and
-  documentation stay where they are. A synth or effect part provides its own texts, its labels and its shown name, as
-  named template constants in its own folder of `src/backend/src/parts/`; every other text stays in the strings crate.
-- **Where names live**: every name used as a value is defined once, in the names crate (`src/names`), at the bottom of
-  the layers, and imported, never redeclared as a local constant; every crate, the strings and the backend
-  included, reads it there; a synth or effect part's own keys and limits are defined once in its own folder of
-  `src/backend/src/parts/`, so that working on a part changes that folder alone, and only names shared beyond one part
-  live in the names crate. Unused constants are removed. No list of sections or settings is kept by hand where the
-  schema holds it. Different meanings are different constants even where their values agree: a dozen minimums of 0
-  are a dozen constants, each named for what it bounds.
-- **Data is built as data and serialized**: no code or data format is typed in a string anywhere, in any language,
-  tests included; every format llamatron writes (YAML, JSON, MIDI or any other) is written by its library or the
-  module that serializes it, never by formatting its text by hand; code a test reads is a file beside the tests,
-  read by name; a tool that writes code uses a template. The screenshots' SVG is the one exception, waived by the
-  user: `src/tracker/src/svg.rs` fills the names crate's `svg` templates by name, and otherwise meets every rule here.
-- **Look before saying it is missing**: before writing code that reads or writes a format, or that does what a library
-  might, the workspace's own modules and the crates its manifests already name are checked first, and a claim that
-  nothing fits says what was checked.
-- **Arrays stay arrays.** List-like data is stored as real values (sixteen booleans, never `'x...x...'`), in files and in
-  memory. Display strings are made where shown.
-- **Keys.** Every binding is in one table, `src/tracker/src/tables/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the
-  legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names
-  crate's `keys`. UX rules are in `.claude/rules/UX.md`.
+| Id | Rule | |
+| --- | --- | --- |
+| S13 | Every value with a meaning is named | In the entire program, tests included: a number other than 0 and 1 in their plain sense, and every name used as a value (a file key or value, a setting, a kind, a mode, a note name, a chord symbol, a key name, an exporter tag, a sound's setting, a Mod Matrix source or destination, a key the tracker sends the backend), is a named constant or a named `let` (`let shown_rows = 7;`, `const PREVIEW_CHANNEL: i64 = 15;`). A list of names is built from the constants, never retyped. Exempt: the empty text; a number defined in exactly one place as a field of a description's struct (`highest`, `default`). Held by `check-named-values` and `internal_tools/check_named_values.py`; an exemption needs the user's yes. |
+| S14 | Where names live | Every name used as a value is defined once, in the names crate (`src/names`), and imported, never redeclared locally. A synth or effect part's own keys and limits are defined once in its own folder of `src/backend/src/parts/`; only names shared beyond one part live in the names crate. Unused constants are removed. No list of sections or settings is kept by hand where the schema holds it. Different meanings are different constants even where their values agree. |
+| S15 | Every text is a template constant | Every shown or raised text lives in `src/strings/src/texts/`, filled by name: `ERR_` for anything saying what went wrong, dialog titles too, in `errors.rs`; `MSG_` for all else, in the module of its use (labels, legends, messages, marks, names, the command line). A synth or effect part provides its own texts in its own folder of `src/backend/src/parts/`. Comments and documentation stay where they are. |
+| S16 | Data is built as data | No code or data format is typed in a string, in any language, tests included: every format llamatron writes (YAML, JSON, MIDI or any other) goes through its library or the module that serializes it. Code a test reads is a file beside the tests, read by name; a tool that writes code uses a template. One waiver: `src/tracker/src/svg.rs` fills the names crate's `svg` templates by name. |
+| S17 | Look before saying it is missing | Before code that reads or writes a format, or does what a library might, the workspace's own modules and the crates its manifests name are checked first; a claim that nothing fits says what was checked. |
+| S18 | Arrays stay arrays | List-like data is stored as real values (sixteen booleans, never `'x...x...'`), in files and in memory; display strings are made where shown. |
+| S19 | Keys | Every binding is in one table, `src/tracker/src/tables/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names crate's `keys`. |
+
+## Structure
+
+| Id | Rule | |
+| --- | --- | --- |
+| S20 | Everything offered is registered | Every component (engine, oscillator, filter, envelope, Amp, effect, LFO, Mod Matrix source and destination) and every page is an entry in its kind's registry, the one place the program builds it from and lists it from; no other list of them is written anywhere. A name no registry holds builds nothing, never falling through to another. |
+| S21 | No part names another | A part's type is named only in its own folder and its kind's own files, which register it, and nowhere in the tracker but its tables of ready-made sounds. A part or a page asks a part what it does or offers, through its description or its kind, never whether it is a type by name; what two parts share lives in a place both use. Held by `src/backend/tests/no_part_names_another.rs`. |
+| S22 | Self-contained from the start | All work is laid out as self-contained components before its first line is written: everything a component is (data, defaults, names, texts, layout, behavior) lives in its own folder or file, so that changing it changes that place alone; the one line registering it is the only edit elsewhere. Only what several components truly share lives outside them. Existing code spread thin is not copied. |
+| S23 | Behavior with its data | Everything about a pattern is on the pattern. The exception is musicianship: what a musician does to a pattern (inverting, developing, voice leading) lives apart from its storage and works through its methods. |
+| S24 | Types | A type is a thing a reader would name (a player, a cursor, a run of passes), with a visible contract and a name unique across the program. Before adding a function, name the thing it belongs to. A file holds one subject in a sensible order. |
+| S25 | One door | Data changes only through the methods that check it, with the setting's one check from the schema. Musical values (a note, a chord, a scale, a time signature) never change once made. Pages change the set only through the document. |
+| S26 | Function names | `get_x` and `set_x` hand back or store what is held; anything else is named for what it works out. Yes or no: `is_x`, `has_x`, `can_x`, or a verb (`loops()`). |
+| S27 | One word, one thing | `move_cursor` an arrow moves a cursor; `shift` carries what the cursor is on, `drop` puts it down; `advance` time moves on; `remove_step` and `insert_step`; `step_count` a count, `steps` the steps; `remarks` a settings page's lines under its settings (`notes` is only music, or the set's Notes); `toggle`; a refusal is text or nothing. |
+| S28 | One conversion, one place | Turning a stored value into a number, a yes or no, a name or a list is a method of its type, written once (`Data::as_i64`, `Data::is_true`, `Data::whole`, `Data::map_of`); a helper found in two files with one body moves to its type in the same change. |
+| S29 | Kinds act | Asking a value its kind is a design smell where the kinds could share a trait and be asked to act. |
 
 ## Performance
 
-- **Lengths and times are exact**: rationals, never decimals, except inside the render's hot loop, where a length is a pair
-  handled in one place.
-- **Fewer operations**: build each note once, keep steps as per-row arrays, work out what can be without playing, skip passes
-  that do nothing. Every such shortcut MUST have tests of both paths, and is proved with every export byte for byte the same.
-- **Work out an answer once** and keep it until what it came from changes; a cache nothing can see going stale MUST NOT be
-  added.
-- **Every generator is efficient on its own**; what its settings alone decide is worked out once.
-- **Binding is late**: a degree stays a degree until the clip knows its scale; a groove is chosen at render. Never work out again
-  what has not changed.
+| Id | Rule | |
+| --- | --- | --- |
+| P1 | Exact time | Lengths and times are rationals, never decimals, except inside the render's hot loop, where a length is a pair handled in one place. |
+| P2 | Fewer operations | Build each note once; keep steps as per-row arrays; work out what can be without playing; skip passes that do nothing. Each shortcut is proved with every export byte for byte the same, and tested on both paths (`T12`). |
+| P3 | Once | Work out an answer once and keep it until what it came from changes; what a generator's settings alone decide is worked out once. A cache nothing can see going stale MUST NOT be added. |
+| P4 | Late binding | A degree stays a degree until the clip knows its scale; a groove is chosen at render. |
 
 ## The set file
 
-- Every setting has a default, so older files load and new settings need no migration.
-- A key rename or structural change moves every shipped set and test set to the new layout in the same change, exports
-  unchanged; when a migration is needed: `CLAUDE.md`, "Version".
-- A tempo ramp changes the tempo at every step of the set's step size, a slope, never a stair of bars or beats (the
-  user's rule); a visualizer setting is never refused, since modes come and go.
-- A removed setting gets no migration: the reader passes over unknown names, and the next save drops them.
-- A rename MUST update every reference by name.
+| Id | Rule | |
+| --- | --- | --- |
+| SF1 | Defaults | Every setting has a default, so that older files load and a new setting needs no migration. |
+| SF2 | Renames | A rename MUST update every reference by name. A key rename or structural change moves every shipped set and test set to the new layout in the same change, exports unchanged; migrations and the version: `.claude/reference/COMMANDS.md`, "The Version". |
+| SF3 | Removed settings | Get no migration: the reader passes over unknown names, and the next save drops them. |
 
-## Files, scripts, documents
+## Files and scripts
 
-- No new folder whose name starts with a dot is committed, since one is easily missed in what a commit adds; `.claude/` is the
-  one there is. Caches and other working files go in git-ignored dot folders, such as `.cache/`.
-- Scripts are plain `sh`, `#!/bin/sh`, named with underscores. A script that installs
-  something offers to install what it needs first and installs nothing without a yes.
-- Every change carries its documentation and moves every path naming what it moved (`.claude/rules/DOCS.md`).
+| Id | Rule | |
+| --- | --- | --- |
+| FS1 | Dot folders | No new folder whose name starts with a dot is committed, since one is easily missed in what a commit adds; `.claude/` is the one there is. Caches and other working files go in git-ignored dot folders, such as `.cache/`. |
+| FS2 | Scripts | Plain `sh`, `#!/bin/sh`, named with underscores. A script that installs something offers to install what it needs first and installs nothing without a yes. |
+| FS3 | Documents travel | Every change carries its documentation and moves every path naming what it moved (`DOCS.md`). |
