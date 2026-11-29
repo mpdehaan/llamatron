@@ -10,7 +10,6 @@ use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
-use llamatron_names::characters;
 use llamatron_names::spec;
 
 use crate::instrument_sound::Sound;
@@ -86,9 +85,6 @@ fn part(sound: &Sound, part: &str) -> Data {
     }
 }
 
-/// How a Mod Matrix source names a Modulators slot, followed by its number and, for one of a Snail's outputs, the
-/// output's name.
-const LFO_SOURCE_PREFIX: &str = spec::LFO;
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
 /// so that the matrix finds each by its number and the engine works out only what something hears; each other slot
 /// its type and every setting of its type's description, as the description says the backend reads it.
@@ -154,9 +150,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
             let number = settings
                 .get(end)
                 .and_then(Data::as_str)
-                .and_then(|name| name.strip_prefix(LFO_SOURCE_PREFIX))
-                .and_then(|rest| rest.split(characters::WORD_JOINER).next())
-                .and_then(|number| number.parse::<usize>().ok());
+                .and_then(modulators::slot_read);
             if let Some(number) = number {
                 read.push(number);
             }

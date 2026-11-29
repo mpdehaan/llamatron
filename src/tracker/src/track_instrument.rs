@@ -17,11 +17,9 @@ const OFF: &str = file_format::InstrumentKind::OFF;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 const NORMAL: &str = file_format::InstrumentRole::NORMAL;
 const PERCUSSION: &str = file_format::InstrumentRole::PERCUSSION;
-/// The sound's engine key, and the engines a new track's built-in instrument plays: Basic, and MechaDrum, whose
-/// Machine starts on its Kick.
+/// The sound's engine key; a new track's built-in instrument plays its role's first engine, a drum's Machine starting on
+/// its Kick.
 const ENGINE: &str = file_format::SoundSetting::ENGINE;
-const BASIC_ENGINE: &str = file_format::OscillatorType::BASIC;
-const DRUM_ENGINE: &str = file_format::TrackSetting::DRUM;
 const MACHINE: &str = file_format::PartSetting::MACHINE;
 const KICK: &str = file_format::DrumMachine::KICK;
 /// General MIDI's first sound, the Acoustic Grand Piano, and the first MIDI channel.
@@ -73,11 +71,17 @@ pub fn new_track_instrument(
         TrackInstrumentDefault::BuiltIn => {
             let sound = if drum {
                 vec![
-                    (Data::text(ENGINE), Data::text(DRUM_ENGINE)),
+                    (
+                        Data::text(ENGINE),
+                        Data::text(crate::tables::sounds::first_engine(PERCUSSION)),
+                    ),
                     (Data::text(MACHINE), Data::text(KICK)),
                 ]
             } else {
-                vec![(Data::text(ENGINE), Data::text(BASIC_ENGINE))]
+                vec![(
+                    Data::text(ENGINE),
+                    Data::text(crate::tables::sounds::first_engine(NORMAL)),
+                )]
             };
             settings.push((Data::text(InstrumentSetting::KIND), Data::text(BUILT_IN)));
             settings.push((Data::text(InstrumentSetting::SOUND), Data::Map(sound)));
@@ -129,7 +133,10 @@ mod tests {
         assert_eq!(setting(&drums, InstrumentSetting::GM_SOUND), None);
         let kick = new_track_instrument(TrackInstrumentDefault::BuiltIn, true, false, None);
         let sound = setting(&kick, InstrumentSetting::SOUND).expect("a sound");
-        assert_eq!(sound.get(ENGINE), Some(&Data::text(DRUM_ENGINE)));
+        assert_eq!(
+            sound.get(ENGINE),
+            Some(&Data::text(crate::tables::sounds::first_engine(PERCUSSION)))
+        );
         assert_eq!(sound.get(MACHINE), Some(&Data::text(KICK)));
         let outside = new_track_instrument(
             TrackInstrumentDefault::ExternalMidi,

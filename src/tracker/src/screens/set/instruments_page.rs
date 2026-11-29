@@ -45,7 +45,8 @@ const COLUMNS: [ListColumn; 4] = [
 const MIDI: &str = file_format::InstrumentKind::MIDI;
 const OFF: &str = file_format::InstrumentKind::OFF;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
-const FIRST_ENGINE: &str = file_format::OscillatorType::BASIC;
+/// The role whose first engine an instrument that names none plays.
+const NORMAL: &str = file_format::InstrumentRole::NORMAL;
 
 /// What an instrument is: off, a MIDI device and channel, or a sound llamatron makes; a file that leaves it out means MIDI.
 fn kind_of(instrument: &Instrument) -> &str {
@@ -63,7 +64,7 @@ pub fn plays_through(instrument: &Instrument) -> String {
                 .get_written(InstrumentSetting::SOUND)
                 .and_then(|sound| sound.get(SoundSetting::ENGINE))
                 .and_then(Data::as_str)
-                .unwrap_or(FIRST_ENGINE);
+                .unwrap_or(crate::tables::sounds::first_engine(NORMAL));
             named(
                 synths::MSG_BUILT_IN_SHOWN,
                 &[(

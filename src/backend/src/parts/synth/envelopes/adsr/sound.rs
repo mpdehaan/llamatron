@@ -17,15 +17,25 @@ const DEFAULT_SUSTAIN: f64 = 0.6;
 const DEFAULT_DECAY: f64 = 0.3;
 const DEFAULT_ATTACK: f64 = 0.005;
 
-pub fn compiled(spec: &Value, kind: &str) -> EnvelopePart {
-    let struck = kind == spec::AR;
+/// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AR), or an attack
+/// held at full while the key is (the ASR).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    EveryStage,
+    Struck,
+    Held,
+}
+
+/// An envelope of the ADSR's sound from its spec, shaped as its type is.
+pub fn compiled(spec: &Value, shape: Shape) -> EnvelopePart {
+    let struck = shape == Shape::Struck;
     let release = number(spec, spec::RELEASE, DEFAULT_RELEASE).max(SHORTEST_TIME) / T60;
     let mut sustain = number(spec, spec::SUSTAIN, DEFAULT_SUSTAIN);
     let mut decay = number(spec, spec::DECAY, DEFAULT_DECAY).max(SHORTEST_TIME) / T60;
     if struck {
         sustain = 0.0;
         decay = release;
-    } else if kind == spec::ASR {
+    } else if shape == Shape::Held {
         // An ASR holds full while the key is held, and has no decay of its own: its release stands in.
         sustain = 1.0;
         decay = release;
