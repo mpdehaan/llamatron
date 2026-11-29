@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Rust port of CPython's random numbers, held to CPython case for case: tests/data/python_random_cases.txt, written by
-//! internal_tools/python_random_cases.py from CPython itself.
+//! The Rust port of CPython's random numbers, held to CPython case for case: tests/data/python_random_cases.txt, written once
+//! from CPython itself.
 
 use llamatron_math::{MersenneTwister, Seed};
 use llamatron_names::characters;

@@ -6,7 +6,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- OTHER_IDEAS: The support folder consolidated (after the editing pass of the rules).
 - OTHER_IDEAS: The code's churn studied (after the editing pass of the rules).
 - DESIGNS: The call naming its values.
 - DESIGNS: The widget model, its steps 1 to 3.

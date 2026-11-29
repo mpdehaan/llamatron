@@ -66,8 +66,9 @@ cp "$SOURCES/package.json" "$SITE/package.json"
 if [ -f "$SOURCES/package-lock.json" ]; then
     cp "$SOURCES/package-lock.json" "$SITE/package-lock.json"
 fi
-# npm is run only when a module package.json pins is missing from node_modules or at another version, never on every build.
-if "$PYTHON" internal_tools/docs_modules_missing.py "$SITE"; then
+# npm installs only when a module package.json pins is missing from node_modules or at another version, which npm ls
+# reports by failing, never on every build.
+if ! (cd "$SITE" && npm ls --depth=0 >/dev/null 2>&1); then
     echo "Installing VitePress into $SITE/node_modules"
     (cd "$SITE" && npm install --no-audit --no-fund --no-update-notifier --loglevel=error)
     cp "$SITE/package-lock.json" "$SOURCES/package-lock.json"
