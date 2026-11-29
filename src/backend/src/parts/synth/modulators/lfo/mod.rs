@@ -5,13 +5,12 @@
 //! audio rate following the key at a ratio to the note; its depth fading in after a note, its cycle restarting as its
 //! Restart says.
 
-pub mod speed;
-
 use llamatron_names::file_format::{LFO_RESTARTS, LFO_SHAPES};
 use llamatron_names::{spec, words};
 
 use super::texts;
 use super::ON;
+use crate::parts::synth::speeds as speed;
 use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting};
 
 pub static SHAPE: Setting = Setting {

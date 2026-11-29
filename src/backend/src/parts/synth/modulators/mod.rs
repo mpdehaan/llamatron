@@ -17,12 +17,12 @@ use std::f64::consts::PI;
 use llamatron_names::spec;
 use rmpv::Value;
 
-use self::lfo::speed;
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::dsp::blep::{blep, naive_triangle, sine};
 use crate::dsp::Random;
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
 use crate::modulation::matrix::{BankSource, RateRoute, WeightRoute};
+use crate::parts::synth::speeds as speed;
 use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, truth, word};
 use crate::registry::{self, Named};

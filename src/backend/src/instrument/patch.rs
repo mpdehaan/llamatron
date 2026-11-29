@@ -29,8 +29,8 @@ use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
     ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::parts::synth::filters::low_pass_gate::{GateNote, GatePart, GateState};
 use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
+use crate::parts::synth::low_pass_gate::{GateNote, GatePart, GateState};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::{
@@ -954,7 +954,7 @@ mod tests {
                 (spec::DESTINATION.into(), spec::CUTOFF.into()),
                 (spec::AMOUNT.into(), half_amount.into()),
             ]);
-            let (speed, percent) = modulators::lfo::speed::rate_at(lfo_hertz);
+            let (speed, percent) = crate::parts::synth::speeds::rate_at(lfo_hertz);
             let lfo = Value::Map(vec![
                 (spec::SPEED.into(), speed.into()),
                 (spec::RATE_PERCENT.into(), percent.into()),

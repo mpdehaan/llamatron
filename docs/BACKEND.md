@@ -106,8 +106,8 @@ is held back by the same delay, so the two land together.
 | `audio/` | The sound card's stream and its callback, the clock, and WAV files. |
 | `engine/` | Notes and MIDI scheduled at exact samples, the mix, and the safety guard. |
 | `instrument/` | The patch that plays a built-in instrument's parts together. |
-| `modulation/` | The Modulators slots' LFOs and Snail, the Mod Matrix, and the LFO speeds Asheville's oscillators share. |
-| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the parts of a voice, in `parts/synth/`: its oscillators, filters, envelopes and Amp, a folder each. |
+| `modulation/` | The Mod Matrix. |
+| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the parts of a voice, in `parts/synth/`: its oscillators, filters, envelopes, Amp and modulators, a folder each, the low-pass gate a folder of its own that the Filter and the Amp both offer, and the speeds an LFO and Asheville both run at in `speeds.rs`. |
 | `registry.rs` | The registries, the one place each part is built from by its name. |
 | `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |

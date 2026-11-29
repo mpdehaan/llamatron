@@ -19,7 +19,6 @@
 
 pub mod diode;
 pub mod ladder;
-pub mod low_pass_gate;
 pub mod multimode;
 pub mod ota;
 pub mod sallen_key;
@@ -37,6 +36,7 @@ use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE};
+use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
 
@@ -192,8 +192,8 @@ pub static REGISTRY: &[Entry] = &[
         build: Slot::Filter(FilterKind::Ladder),
     },
     Entry {
-        name: low_pass_gate::LOW_PASS_GATE.name,
-        part: Some(&low_pass_gate::LOW_PASS_GATE),
+        name: low_pass_gate::IN_FILTER.name,
+        part: Some(&low_pass_gate::IN_FILTER),
         build: Slot::Gate,
     },
     Entry {
@@ -955,7 +955,8 @@ mod tests {
 mod registry_tests {
     use super::*;
 
-    /// Every folder of the filters' subtree is a registered filter's, and every registered filter's folder exists.
+    /// Every folder of the filters' subtree is a registered filter's, and every registered filter's folder exists, but a
+    /// part several kinds share, which has a folder of its own.
     #[test]
     fn every_filter_folder_is_registered() {
         let here = std::path::Path::new(file!());
@@ -970,9 +971,15 @@ mod registry_tests {
             .map(|entry| entry.file_name().to_string_lossy().to_string())
             .collect();
         folders.sort();
+        let shared = |part: &Part| {
+            crate::parts::synth::SHARED
+                .iter()
+                .any(|one| one.name == part.name)
+        };
         let mut registered: Vec<String> = REGISTRY
             .iter()
             .filter_map(|entry| entry.part)
+            .filter(|part| !shared(part))
             .map(|part| part.name.to_string())
             .collect();
         registered.sort();

@@ -9,7 +9,6 @@
 //! (The low-pass gate, the fourth type, is the filters' gate standing in the Amp's place.)
 
 pub mod clean;
-pub mod low_pass_gate;
 pub mod ota;
 pub mod texts;
 pub mod transistor;
@@ -17,6 +16,7 @@ pub mod transistor;
 use llamatron_names::spec;
 
 use crate::dsp::saturation::soft_limit;
+use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
 
@@ -118,8 +118,8 @@ pub static REGISTRY: &[Entry] = &[
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
     // clean beside it.
     Entry {
-        name: low_pass_gate::LOW_PASS_GATE.name,
-        part: &low_pass_gate::LOW_PASS_GATE,
+        name: low_pass_gate::IN_AMP.name,
+        part: &low_pass_gate::IN_AMP,
         kind: AmpKind::Clean,
     },
 ];
