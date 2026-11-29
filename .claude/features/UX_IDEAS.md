@@ -423,3 +423,5 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   be stepped through and compared, such as the differences between patterns in the pattern editor. ENTER on an item
   goes to it, and ESC comes back to the sidebar. The pattern groups are kept; how the sidebar shows them is still to
   be designed.
+
+- **Copy an instrument**: an instrument can be copied, as other named things are.
