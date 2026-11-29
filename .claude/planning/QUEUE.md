@@ -12,7 +12,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 - OTHER_IDEAS: Constants of one meaning defined once (after the editing pass of the rules).
 - OTHER_IDEAS: Each oscillator its own implementation; The settings pages' shared trait narrowed; The readers on their
   objects, and the Realizer by subject.
-- OTHER_IDEAS: Typed lookups on the set.
 - OTHER_IDEAS: Widths measured only in terminal cells.
 - OTHER_IDEAS: No glob imports outside tests.
 - OTHER_IDEAS: The entire function brought up to standard.

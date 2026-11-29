@@ -4,7 +4,6 @@
 //! A chain's page: its steps in the order they run, each a
 //! generator's kind and name, a generator that comes again counted.
 
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
@@ -69,12 +68,8 @@ impl ChainEditor {
 
     /// The chain's steps, each (kind of generator, its name).
     fn steps(&self, app: &App) -> Vec<(String, String)> {
-        match app
-            .document
-            .get_setlist()
-            .get_item(Section::CHAINS, &self.name)
-        {
-            Some(Item::Chain(chain)) => chain.get_steps().to_vec(),
+        match app.document.get_setlist().get_chain(&self.name) {
+            Some(chain) => chain.get_steps().to_vec(),
             _ => Vec::new(),
         }
     }
@@ -140,7 +135,7 @@ fn change_chain(
     change: impl FnOnce(&mut llamatron_model::objects::named::Chain),
 ) {
     app.document.change_set(|setlist| {
-        if let Some(Item::Chain(chain)) = setlist.get_item_mut(Section::CHAINS, name) {
+        if let Some(chain) = setlist.get_chain_mut(name) {
             change(chain);
         }
     });
@@ -214,11 +209,7 @@ impl Listing for ChainEditor {
     }
 
     fn rows(&self, app: &App) -> Vec<Row> {
-        let Some(Item::Chain(chain)) = app
-            .document
-            .get_setlist()
-            .get_item(Section::CHAINS, &self.name)
-        else {
+        let Some(chain) = app.document.get_setlist().get_chain(&self.name) else {
             return Vec::new();
         };
         steps_shown(chain.get_steps())
@@ -274,11 +265,8 @@ impl Listing for ChainEditor {
                 let steps = app
                     .document
                     .get_setlist()
-                    .get_item(Section::CHAINS, &chain)
-                    .map_or(0, |item| match item {
-                        Item::Chain(held) => held.get_steps().len(),
-                        _ => 0,
-                    });
+                    .get_chain(&chain)
+                    .map_or(0, |held| held.get_steps().len());
                 app.cursor_to(&steps.saturating_sub(1).to_string());
             });
             self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);

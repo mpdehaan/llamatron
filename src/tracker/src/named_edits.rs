@@ -196,11 +196,7 @@ impl Document {
         else {
             return Ok(());
         };
-        let Some(Item::Instrument(held)) = self
-            .get_setlist()
-            .get_item(INSTRUMENTS, &instrument)
-            .cloned()
-        else {
+        let Some(held) = self.get_setlist().get_instrument(&instrument).cloned() else {
             return Ok(());
         };
         let copy =
@@ -209,7 +205,7 @@ impl Document {
         let track = track.to_string();
         self.change_set(|setlist| {
             setlist.add_item(INSTRUMENTS, &copy, Item::Instrument(held));
-            if let Some(Item::Song(song)) = setlist.get_item_mut(SONGS, &song) {
+            if let Some(song) = setlist.get_song_mut(&song) {
                 song.set_track_written(&track, TrackSetting::INSTRUMENT, Some(Data::text(&copy)));
             }
         });

@@ -419,12 +419,10 @@ impl ArrangePage {
         let copied_drum = app
             .document
             .get_setlist()
-            .get_item(Section::PATTERNS, &copied.first_pattern_name());
+            .get_pattern(&copied.first_pattern_name());
         let fits = match copied_drum {
-            Some(llamatron_model::objects::setlist::Item::Pattern(pattern)) => {
-                pattern.is_drum() == Self::is_drum_track(app, &track)
-            }
-            _ => true,
+            Some(pattern) => pattern.is_drum() == Self::is_drum_track(app, &track),
+            None => true,
         };
         if !fits {
             app.refuse(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
@@ -549,9 +547,7 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
         if let Some(length) = length {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
-                if let Some(llamatron_model::objects::setlist::Item::Pattern(held)) =
-                    setlist.get_item_mut(Section::PATTERNS, &pattern)
-                {
+                if let Some(held) = setlist.get_pattern_mut(&pattern) {
                     held.set_written(
                         file_format::PatternSetting::SCALE_LENGTH,
                         Some(Data::whole(length)),

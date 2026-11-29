@@ -7,7 +7,6 @@
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION,
@@ -112,9 +111,9 @@ impl ChordsEditor {
         match app
             .document
             .get_setlist()
-            .get_item(self.section, &self.name)
+            .get_generator(self.section, &self.name)
         {
-            Some(Item::Generator(settings)) => settings
+            Some(settings) => settings
                 .get_written(setting)
                 .filter(|value| !value.is_null())
                 .cloned(),
@@ -221,7 +220,7 @@ impl ChordsEditor {
             ),
         ];
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
+            if let Some(settings) = setlist.get_generator_mut(section, &name) {
                 for (setting, value) in written {
                     settings.set_written(setting, value);
                 }
@@ -525,12 +524,8 @@ fn accidental_mark(accidental: Option<&str>) -> &'static str {
 
 /// The scale kind a named scale is, by its name in a file.
 fn scale_kind(app: &App, name: &str) -> Option<String> {
-    match app
-        .document
-        .get_setlist()
-        .get_item(file_format::Section::SCALES, name)
-    {
-        Some(Item::Scale(scale)) => scale.get_kind().as_str().map(str::to_string),
+    match app.document.get_setlist().get_named_scale(name) {
+        Some(scale) => scale.get_kind().as_str().map(str::to_string),
         _ => None,
     }
 }

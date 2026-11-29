@@ -318,10 +318,7 @@ impl Form for DrawsPage {
         let song = app.document.get_current_song_name().to_string();
         let mut refusal = None;
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) = setlist.get_item_mut(
-                llamatron_model::schema::tables::file_format::Section::SONGS,
-                &song,
-            ) {
+            if let Some(song) = setlist.get_song_mut(&song) {
                 refusal = song.change_draw(name, change).err();
             }
         });

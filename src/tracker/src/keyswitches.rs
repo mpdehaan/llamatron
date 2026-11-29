@@ -47,11 +47,7 @@ pub fn slot_of_row(row: &str) -> Option<usize> {
 pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     let Some(name) = instrument else { return empty };
-    let Some(llamatron_model::objects::setlist::Item::Instrument(held)) = app
-        .document
-        .get_setlist()
-        .get_item(Section::INSTRUMENTS, name)
-    else {
+    let Some(held) = app.document.get_setlist().get_instrument(name) else {
         return empty;
     };
     let Some(slots) = held

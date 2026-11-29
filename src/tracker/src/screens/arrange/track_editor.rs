@@ -70,9 +70,7 @@ impl TrackEditor {
             self.name.clone(),
         );
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(Section::SONGS, &song_name)
-            {
+            if let Some(song) = setlist.get_song_mut(&song_name) {
                 song.set_track_written(&track, setting, value);
             }
         });

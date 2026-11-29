@@ -5,7 +5,6 @@
 //! offsets in a row, each step's offset a bar rising or falling from the zero line, a blank step silent.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -42,15 +41,19 @@ impl OffsetsEditor {
             )
         });
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(SECTION, &name) {
+            if let Some(settings) = setlist.get_generator_mut(SECTION, &name) {
                 settings.set_written(words::OFFSETS, value);
             }
         });
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        match app.document.get_setlist().get_item(SECTION, &self.name) {
-            Some(Item::Generator(settings)) => settings
+        match app
+            .document
+            .get_setlist()
+            .get_generator(SECTION, &self.name)
+        {
+            Some(settings) => settings
                 .get_written(words::OFFSETS)
                 .and_then(Data::as_list)
                 .map_or(Vec::new(), |offsets| {

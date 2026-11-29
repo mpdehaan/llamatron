@@ -4,7 +4,6 @@
 //! One scale's page: its name, root and kind, and under them its
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
@@ -66,12 +65,8 @@ pub struct ScalePage {
 
 impl ScalePage {
     fn root_and_kind(&self, app: &App) -> (String, String) {
-        match app
-            .document
-            .get_setlist()
-            .get_item(Section::SCALES, &self.name)
-        {
-            Some(Item::Scale(scale)) => (
+        match app.document.get_setlist().get_named_scale(&self.name) {
+            Some(scale) => (
                 scale.get_root().as_str().unwrap_or("").to_string(),
                 scale.get_kind().as_str().unwrap_or("").to_string(),
             ),
@@ -217,14 +212,8 @@ impl Form for ScalePage {
     /// [ and ] step the root a half step, flats kept flat and anything else sharp, and the kind along every kind. A scale
     /// named for its notes is not yet renamed to follow them.
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        use llamatron_model::objects::setlist::Item;
-        use llamatron_model::schema::tables::file_format::Section;
         use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-        let Some(Item::Scale(scale)) = app
-            .document
-            .get_setlist()
-            .get_item(Section::SCALES, &self.name)
-        else {
+        let Some(scale) = app.document.get_setlist().get_named_scale(&self.name) else {
             return;
         };
         let root = scale.get_root().as_str().unwrap_or("").to_string();
@@ -232,14 +221,14 @@ impl Form for ScalePage {
         let name = self.name.clone();
         let set_root = |app: &mut App, root: &str| {
             app.document.change_set(|setlist| {
-                if let Some(Item::Scale(scale)) = setlist.get_item_mut(Section::SCALES, &name) {
+                if let Some(scale) = setlist.get_named_scale_mut(&name) {
                     scale.set_root(root);
                 }
             });
         };
         let set_kind = |app: &mut App, kind: &str| {
             app.document.change_set(|setlist| {
-                if let Some(Item::Scale(scale)) = setlist.get_item_mut(Section::SCALES, &name) {
+                if let Some(scale) = setlist.get_named_scale_mut(&name) {
                     scale.set_kind(kind);
                 }
             });

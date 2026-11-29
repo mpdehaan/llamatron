@@ -335,13 +335,11 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
 
 /// The scale a set names, for hearing chords in.
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<crate::chord_text::ChordScale> {
-    match setlist.get_item(file_format::Section::SCALES, name) {
-        Some(llamatron_model::objects::setlist::Item::Scale(scale)) => {
-            crate::chord_text::ChordScale::new(
-                &crate::patterns::scale_root(setlist, name),
-                scale.get_kind().as_str()?,
-            )
-        }
+    match setlist.get_named_scale(name) {
+        Some(scale) => crate::chord_text::ChordScale::new(
+            &crate::patterns::scale_root(setlist, name),
+            scale.get_kind().as_str()?,
+        ),
         _ => None,
     }
 }

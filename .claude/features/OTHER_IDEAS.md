@@ -728,9 +728,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.
-- **Typed lookups on the set**: `setlist.instrument_mut(name)`, `generator(name)` and the like beside
-  `get_pattern_mut`, in place of the 54 `get_item` lookups matched by variant, and one `change_instrument` on the
-  instrument page in place of the seven retyped bodies of `write_setting`.
 - **The key table from the key constants**: one key list in the names crate, the table's own `Key` module deleted;
   each binding a short constructor of constants, such as `Binding::one(keys::F3, .., What::ABOUT)`, with no key name or
   legend word typed in place; proved by `make keymap` writing the same map.

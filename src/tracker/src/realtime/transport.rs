@@ -723,17 +723,17 @@ fn instrument_name(document: &Document, track: &str) -> Option<String> {
         .get_written(TrackSetting::INSTRUMENT)?
         .as_str()?
         .to_string();
-    matches!(
-        document.get_setlist().get_item(Section::INSTRUMENTS, &name),
-        Some(Item::Instrument(_))
-    )
-    .then_some(name)
+    document
+        .get_setlist()
+        .get_instrument(&name)
+        .is_some()
+        .then_some(name)
 }
 
 /// An instrument of the set by name.
 pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
-    match document.get_setlist().get_item(Section::INSTRUMENTS, name) {
-        Some(Item::Instrument(instrument)) => Some(instrument),
+    match document.get_setlist().get_instrument(name) {
+        Some(instrument) => Some(instrument),
         _ => None,
     }
 }

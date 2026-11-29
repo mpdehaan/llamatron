@@ -325,8 +325,9 @@ impl PatternsPage {
         let grouped = app
             .document
             .get_setlist()
-            .get_item(Section::PATTERNS, name)
-            .and_then(group_of)
+            .get_pattern(name)
+            .and_then(|pattern| pattern.get_written(PatternSetting::GROUP))
+            .and_then(Data::as_str)
             .is_some();
         if grouped {
             keys.push(self.bind(&Keys::ADD));

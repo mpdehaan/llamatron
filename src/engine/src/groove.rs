@@ -8,9 +8,8 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove as WrittenGroove;
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::checking::written_length;
-use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -88,7 +87,7 @@ impl Groove {
         {
             return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
         }
-        let Some(Item::Groove(written)) = setlist.get_item(Section::GROOVES, name) else {
+        let Some(written) = setlist.get_groove(name) else {
             return Err(llamatron_strings::out_of_line(|| {
                 RenderError::Refused(named(
                     errors::ERR_NO_SUCH_GROOVE,

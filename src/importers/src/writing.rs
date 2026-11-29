@@ -687,7 +687,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
                 continue;
             };
             for name in clip.get_pattern_names() {
-                let ungrouped = matches!(setlist.get_item(Section::PATTERNS, &name), Some(Item::Pattern(pattern)) if pattern.get_written(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
+                let ungrouped = matches!(setlist.get_pattern(&name), Some(pattern) if pattern.get_written(file_format::PatternSetting::GROUP).is_none_or(Data::is_null));
                 if ungrouped && !groups.iter().any(|(found, _)| *found == name) {
                     groups.push((name, track.to_string()));
                 }

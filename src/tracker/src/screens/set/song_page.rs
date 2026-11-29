@@ -6,7 +6,6 @@
 //! and its visualizer, then the Export button.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
@@ -280,7 +279,7 @@ type Written = Option<(&'static str, Option<Data>)>;
 fn write_song(app: &mut App, setting: &'static str, value: Option<Data>) {
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(Item::Song(song)) = setlist.get_item_mut(Section::SONGS, &name) {
+        if let Some(song) = setlist.get_song_mut(&name) {
             song.set_written(setting, value);
         }
     });
@@ -528,7 +527,7 @@ fn write_style(app: &mut App, id: usize, chosen: Option<Data>) {
     }
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(Item::Song(song)) = setlist.get_item_mut(Section::SONGS, &name) {
+        if let Some(song) = setlist.get_song_mut(&name) {
             song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
         }
     });

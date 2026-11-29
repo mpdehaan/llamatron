@@ -530,9 +530,7 @@ impl ArrangePage {
     fn change_song(app: &mut App, change: impl FnOnce(&mut llamatron_model::objects::song::Song)) {
         let name = app.document.get_current_song_name().to_string();
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(file_format::Section::SONGS, &name)
-            {
+            if let Some(song) = setlist.get_song_mut(&name) {
                 change(song);
             }
         });
@@ -1698,19 +1696,14 @@ mod tests {
 
     /// The instrument a track plays, as data, by its track's name.
     fn instrument_of(app: &App, track: &str) -> (String, Data) {
-        use llamatron_model::objects::setlist::Item;
         let name = app
             .document
             .song()
             .get_track(track)
             .and_then(|held| held.get_instrument_name())
             .expect("an instrument");
-        let instrument = match app
-            .document
-            .get_setlist()
-            .get_item(file_format::Section::INSTRUMENTS, &name)
-        {
-            Some(Item::Instrument(held)) => held.to_data(),
+        let instrument = match app.document.get_setlist().get_instrument(&name) {
+            Some(held) => held.to_data(),
             _ => panic!("the instrument {name}"),
         };
         (name, instrument)
