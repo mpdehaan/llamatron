@@ -164,14 +164,19 @@ pub struct Engine {
     /// The helper threads a block's busy instruments are shared among, and where on their board each was put.
     workers: workers::Workers,
     handed: Vec<usize>,
-    /// Whether the last block's built-in synths took past SHARED_FROM_SHARE of its time, so that the next is shared
-    /// among the helpers; a lighter set stays on the audio thread alone.
+    /// Whether the block's instruments are shared among the helpers. It starts on, comes on with any block whose
+    /// instruments, their work added up as one thread would do it, took past SHARED_FROM_SHARE of its time, and goes
+    /// off only after a whole second of lighter blocks, so that a quiet block between notes never leaves the next,
+    /// heavy one on a single thread; their own work is added rather than the block's time, which sharing shortens.
     shares: bool,
+    /// How long the work has stayed lighter, in seconds.
+    light_seconds: f64,
 }
 
-/// The share of a block's time past which its instruments are shared among the helper threads, and the fewest busy
-/// instruments worth sharing.
+/// The share of a block's time past which its instruments are shared among the helper threads, how long the work must
+/// stay lighter before they are not, in seconds, and the fewest busy instruments worth sharing.
 const SHARED_FROM_SHARE: f64 = 0.25;
+const SHARED_FOR_SECONDS: f64 = 1.0;
 const FEWEST_SHARED: usize = 2;
 
 impl Engine {
@@ -191,7 +196,8 @@ impl Engine {
             bin,
             workers: workers::Workers::new(MOST_INSTRUMENTS),
             handed: Vec::with_capacity(MOST_INSTRUMENTS),
-            shares: false,
+            shares: true,
+            light_seconds: 0.0,
         }
     }
 
@@ -360,7 +366,6 @@ impl Engine {
             }
             self.begin(event);
         }
-        let began = std::time::Instant::now();
         let busy = self
             .instruments
             .iter()
@@ -375,7 +380,19 @@ impl Engine {
             }
         }
         let budget = frames as f64 / self.rate;
-        self.shares = began.elapsed().as_secs_f64() > budget * SHARED_FROM_SHARE;
+        let work: f64 = self
+            .instruments
+            .iter()
+            .flatten()
+            .map(|patch| patch.work_seconds)
+            .sum();
+        if work > budget * SHARED_FROM_SHARE {
+            self.shares = true;
+            self.light_seconds = 0.0;
+        } else {
+            self.light_seconds += budget;
+            self.shares = self.shares && self.light_seconds < SHARED_FOR_SECONDS;
+        }
         self.mix_instruments(&mut mix[..frames]);
         self.counts.voices = self.voice_count() as u64;
     }

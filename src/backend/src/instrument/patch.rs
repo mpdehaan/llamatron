@@ -237,8 +237,9 @@ pub struct Patch {
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
     pub spent: Vec<Hit>,
-    /// What the instrument's last block came to.
+    /// What the instrument's last block came to, and how long it took, in seconds.
     pub worked: Worked,
+    pub work_seconds: f64,
     rate: f64,
 }
 
@@ -317,6 +318,7 @@ impl Patch {
             playing: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: Worked::Silent,
+            work_seconds: 0.0,
             rate,
         }
     }
@@ -717,6 +719,13 @@ impl Patch {
     /// voice that ended taken out, a drum's spent hit kept for the engine; what the block came to is kept in worked.
     /// It touches nothing but the instrument, so that each instrument can be worked out on a thread of its own.
     pub fn work_out(&mut self, start: i64, frames: usize) {
+        let began = std::time::Instant::now();
+        self.work_out_untimed(start, frames);
+        self.work_seconds = began.elapsed().as_secs_f64();
+    }
+
+    /// Work out the instrument's whole block, as work_out does, untimed.
+    fn work_out_untimed(&mut self, start: i64, frames: usize) {
         self.used = false;
         self.buffer[..frames].fill(0.0);
         self.ready(frames);
