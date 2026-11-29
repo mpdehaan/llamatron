@@ -26,10 +26,15 @@ const TWO: f64 = 2.0;
 const SMALLEST_PLAIN: f64 = 1e-4;
 const LARGEST_PLAIN: f64 = 1e16;
 
+/// A number as a file or a setting holds one, kept in the kind it was written in, so that arithmetic on it mixes kinds
+/// as Python's does: a whole number, an exact fraction, or a float.
 #[derive(Clone, Copy, Debug)]
 pub enum Number {
+    /// A whole number.
     Whole(i128),
+    /// An exact fraction, such as a length of 1/16.
     Exact(Rational),
+    /// A float, which anything mixed with it becomes.
     Float(f64),
 }
 
@@ -52,10 +57,12 @@ impl Number {
         }
     }
 
+    /// Whether it is held as a float.
     pub fn is_float(&self) -> bool {
         matches!(self, Number::Float(_))
     }
 
+    /// Whether it is neither infinite nor not a number; a whole number or a fraction always is.
     pub fn is_finite(&self) -> bool {
         !matches!(self, Number::Float(float) if !float.is_finite())
     }
@@ -90,6 +97,7 @@ impl Number {
         }
     }
 
+    /// The largest whole number not above it.
     pub fn floor(&self) -> i128 {
         match self {
             Number::Whole(whole) => *whole,
@@ -98,6 +106,7 @@ impl Number {
         }
     }
 
+    /// Its size without its sign, in the kind it is held in.
     pub fn abs(&self) -> Number {
         match self {
             Number::Whole(whole) => Number::Whole(whole.abs()),

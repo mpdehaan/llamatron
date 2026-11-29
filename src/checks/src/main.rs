@@ -16,6 +16,8 @@
 //! file git does not track yet, so that nothing new breaks the rule while older lines are cleaned; with `--everything`
 //! it reads every line of `src/`; with files named, every line of each. It fails where it reports anything. The places
 //! where names are defined, the program's shown texts and the generated tables are passed over.
+// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
+#![warn(missing_docs)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, ExitCode};
