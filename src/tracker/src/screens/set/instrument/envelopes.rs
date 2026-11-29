@@ -13,10 +13,14 @@ impl InstrumentEditor {
                 let mut fields = vec![Self::type_field(sound, part, ids)];
                 fields.extend(Self::setting_fields(sound, part, ids));
                 // Each envelope's connection stands at the foot of its column, so that its settings sit level with the
-                // others': Env 1's To Amp, and Env 2's To Filter while Env 2 is on.
+                // others': Env 1's To Amp, and Env 2's To Filter while Env 2 is on and the Filter tab holds a part with
+                // an Env amount for it to reach.
                 let connection = match *part {
                     AMP_ENVELOPE => Some((DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
-                    FILTER_ENVELOPE if sound.part_type(part) != NO_ENVELOPE => {
+                    FILTER_ENVELOPE
+                        if sound.part_type(part) != NO_ENVELOPE
+                            && !Self::filter_unhooks_env2(sound) =>
+                    {
                         Some((DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
                     }
                     _ => None,
@@ -34,5 +38,13 @@ impl InstrumentEditor {
         let mut tab = Tab::new(synths::MSG_ENVELOPES_TAB, columns);
         tab.not_ready = not_ready;
         tab
+    }
+
+    /// Whether the Filter tab's part takes Env 2's place itself, as a low-pass gate does, leaving To Filter nothing to
+    /// reach.
+    fn filter_unhooks_env2(sound: &Sound) -> bool {
+        let filter_type = sound.part_type(spec::FILTER);
+        crate::tables::sounds::described(&filter_type)
+            .is_some_and(|described| described.unhooks.contains(&DISCONNECT_FILTER))
     }
 }
