@@ -8,6 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::forms::nodes::Field;
+use crate::stepping::Step;
 
 /// Where the cursor is on the row of tabs, or past the box's foot.
 pub const ON_TAB_ROW: i64 = -1;
@@ -238,9 +239,9 @@ fn nearest(spots: &[Spot], places: Vec<usize>, line: i64) -> Option<usize> {
 }
 
 /// Where Left or Right leads from the field at a place: the nearest field of the column beside, or the same place.
-pub fn spot_beside(spots: &[Spot], here: usize, direction: i64) -> usize {
+pub fn spot_beside(spots: &[Spot], here: usize, step: Step) -> usize {
     let spot = spots[here];
-    let places = column_places(spots, spot.band, spot.column + direction);
+    let places = column_places(spots, spot.band, spot.column + step.offset());
     nearest(spots, places, spot.line).unwrap_or(here)
 }
 

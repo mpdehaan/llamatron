@@ -20,6 +20,7 @@ use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
@@ -163,6 +164,14 @@ enum Asking {
     Choice(Vec<String>),
     Number(Option<i64>, Option<i64>),
     Text,
+}
+
+/// Where the cursor stands inside a tab box: the place of the row of tabs among the page's fields, and the cursor's
+/// place among the box's fields.
+#[derive(Clone, Copy)]
+struct BoxPlace {
+    row: usize,
+    here: usize,
 }
 
 /// What a settings page shows now: its fields, its box and its chosen tab.
@@ -438,23 +447,32 @@ impl<F: Form> FieldPage<F> {
 
     // The moves.
 
-    fn move_cursor(&self, app: &App, shown: &Shown, name: &str) {
+    /// Up or Down to the field above or below: inside a tab box by its columns, elsewhere in the page's order.
+    fn move_cursor(&self, app: &App, shown: &Shown, step: Step) {
         if shown.fields.is_empty() {
             return;
         }
         self.state.cell.set(0);
         let Some(row) = shown.box_place() else {
-            self.move_in_order(shown, name);
+            self.move_in_order(shown, step);
             return;
         };
         let count = shown.box_field_count();
         let place = self.place(shown);
         if row < place && place <= row + count {
-            self.move_inside_box(app, shown, name, row, place - row - 1);
+            self.move_inside_box(
+                app,
+                shown,
+                step,
+                BoxPlace {
+                    row,
+                    here: place - row - 1,
+                },
+            );
             return;
         }
-        self.move_in_order(shown, name);
-        if name == llamatron_names::keys::UP
+        self.move_in_order(shown, step);
+        if step == Step::Back
             && place > row + count
             && self.state.cursor.get() == row + count
             && count > 0
@@ -466,12 +484,13 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn move_inside_box(&self, app: &App, shown: &Shown, name: &str, row: usize, here: usize) {
+    /// Up or Down inside a tab box: along the cursor's column, to the row of tabs from its head, out from its foot.
+    fn move_inside_box(&self, app: &App, shown: &Shown, step: Step, inside: BoxPlace) {
+        let BoxPlace { row, here } = inside;
         let spots = self.box_spots(app, shown);
-        let there = if name == llamatron_names::keys::DOWN {
-            tab_box::spot_below(&spots, here)
-        } else {
-            tab_box::spot_above(&spots, here)
+        let there = match step {
+            Step::Forward => tab_box::spot_below(&spots, here),
+            Step::Back => tab_box::spot_above(&spots, here),
         };
         if there == ON_TAB_ROW {
             self.state.cursor.set(row);
@@ -485,34 +504,27 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn move_in_order(&self, shown: &Shown, name: &str) {
+    /// Up or Down in the page's order of fields, buttons stacked one a line counted among them.
+    fn move_in_order(&self, shown: &Shown, step: Step) {
         let first_button = shown.first_button_place();
         let place = self.place(shown);
-        let moved = |count: usize| {
-            let step: i64 =
-                if name == llamatron_names::keys::UP || name == llamatron_names::keys::LEFT {
-                    -1
-                } else {
-                    1
-                };
-            (place as i64 + step).clamp(0, count as i64 - 1) as usize
-        };
         if self.state.stacked_buttons.get() {
-            self.state.cursor.set(moved(shown.fields.len()));
+            let count = shown.fields.len();
+            self.state.cursor.set(stepped_place(place, count, step));
             return;
         }
         if place >= first_button {
-            if name == llamatron_names::keys::UP && first_button > 0 {
+            if step == Step::Back && first_button > 0 {
                 self.state.cursor.set(first_button - 1);
             }
             return;
         }
-        self.state
-            .cursor
-            .set(moved((first_button + 1).min(shown.fields.len())));
+        let count = (first_button + 1).min(shown.fields.len());
+        self.state.cursor.set(stepped_place(place, count, step));
     }
 
-    fn move_across(&self, app: &App, shown: &Shown, direction: i64) {
+    /// Left or Right inside a tab box, to the nearest field of the column beside.
+    fn move_across(&self, app: &App, shown: &Shown, step: Step) {
         let Some(row) = shown.box_place() else {
             return;
         };
@@ -520,53 +532,46 @@ impl<F: Form> FieldPage<F> {
         let spots = self.box_spots(app, shown);
         self.state
             .cursor
-            .set(row + 1 + tab_box::spot_beside(&spots, here, direction));
+            .set(row + 1 + tab_box::spot_beside(&spots, here, step));
     }
 
-    fn move_along_buttons(&self, shown: &Shown, name: &str) {
+    /// Left or Right along the buttons standing in one row.
+    fn move_along_buttons(&self, shown: &Shown, step: Step) {
         let first_button = shown.first_button_place();
         let count = shown.fields.len() - first_button;
-        let step: i64 = if name == llamatron_names::keys::LEFT {
-            -1
-        } else {
-            1
-        };
-        let place =
-            (self.place(shown) as i64 - first_button as i64 + step).clamp(0, count as i64 - 1);
-        self.state.cursor.set(first_button + place as usize);
-    }
-
-    fn move_along_cells(&self, shown: &Shown, name: &str) {
-        let count = shown.fields[self.place(shown)].cells.len();
-        let step: i64 = if name == llamatron_names::keys::LEFT {
-            -1
-        } else {
-            1
-        };
+        let place = self.place(shown).saturating_sub(first_button);
         self.state
-            .cell
-            .set((self.state.cell.get() as i64 + step).clamp(0, count as i64 - 1) as usize);
+            .cursor
+            .set(first_button + stepped_place(place, count, step));
     }
 
-    fn step_tab(&self, app: &mut App, shown: &Shown, direction: i64) {
+    /// Left or Right along a row of cells.
+    fn move_along_cells(&self, shown: &Shown, step: Step) {
+        let count = shown.fields[self.place(shown)].cells.len();
+        let cell = self.state.cell.get();
+        self.state.cell.set(stepped_place(cell, count, step));
+    }
+
+    /// The tab before or after the chosen one, stopping at both ends.
+    fn step_tab(&self, app: &mut App, shown: &Shown, step: Step) {
         let Some(tab_box) = shown.tab_box() else {
             return;
         };
-        let place =
-            (shown.chosen as i64 + direction).clamp(0, tab_box.tabs.len() as i64 - 1) as usize;
+        let place = stepped_place(shown.chosen, tab_box.tabs.len(), step);
         app.session.chosen_tabs.insert(
             self.form.name().to_string(),
             tab_box.tabs[place].label.clone(),
         );
     }
 
-    fn page_through_tabs(&self, app: &mut App, shown: &Shown, direction: i64) {
+    /// PgUp or PgDn inside a tab box: the tab before or after, the cursor kept where it stood as near as it can be.
+    fn page_through_tabs(&self, app: &mut App, shown: &Shown, step: Step) {
         let Some(row) = shown.box_place() else {
             return;
         };
         let spots = self.box_spots(app, shown);
         let spot = spots[self.place(shown) - row - 1];
-        self.step_tab(app, shown, direction);
+        self.step_tab(app, shown, step);
         let after = self.shown(app);
         if after.box_field_count() == 0 {
             self.state.cursor.set(row);
@@ -578,15 +583,15 @@ impl<F: Form> FieldPage<F> {
             .set(row + 1 + tab_box::spot_like(&spots, spot));
     }
 
-    fn jump_section(&self, shown: &Shown, direction: i64) {
+    /// PgUp or PgDn to the section heading before or after the cursor, staying put at either end.
+    fn jump_section(&self, shown: &Shown, step: Step) {
         let place = self.place(shown);
         let headings: Vec<usize> = (0..shown.fields.len())
             .filter(|each| shown.fields[*each].is_heading())
             .collect();
-        let found = if direction > 0 {
-            headings.iter().find(|each| **each > place)
-        } else {
-            headings.iter().rfind(|each| **each < place)
+        let found = match step {
+            Step::Forward => headings.iter().find(|each| **each > place),
+            Step::Back => headings.iter().rfind(|each| **each < place),
         };
         if let Some(found) = found {
             self.state.cursor.set(*found);
@@ -961,19 +966,19 @@ impl<F: Form> Page for FieldPage<F> {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let shown = self.shown(app);
-        let direction = item.step_of(key).unwrap_or(0);
+        let step = item.step_of(key);
         if self.form.carrying() {
             self.press_page_key(app, &shown, item, key);
         } else if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
-            self.move_cursor(app, &shown, key);
+            self.move_cursor(app, &shown, arrow_step(key));
         } else if item.is(&Keys::ALONG_BUTTONS) {
-            self.move_along_buttons(&shown, key);
+            self.move_along_buttons(&shown, arrow_step(key));
         } else if item.is(&Keys::ALONG_CELLS) {
-            self.move_along_cells(&shown, key);
+            self.move_along_cells(&shown, arrow_step(key));
         } else if item.is(&Keys::ALONG_TABS) {
-            self.step_tab(app, &shown, direction);
+            self.step_tab(app, &shown, step);
         } else if item.is(&Keys::TO_TABS) {
             self.state.cursor.set(shown.box_place().unwrap_or(0));
         } else if item.is(&Keys::INTO_TAB) {
@@ -981,11 +986,11 @@ impl<F: Form> Page for FieldPage<F> {
                 self.state.cursor.set(shown.box_place().unwrap_or(0) + 1);
             }
         } else if item.is(&Keys::TAB_PAGES) {
-            self.page_through_tabs(app, &shown, direction);
+            self.page_through_tabs(app, &shown, step);
         } else if item.is(&Keys::ACROSS) {
-            self.move_across(app, &shown, direction);
+            self.move_across(app, &shown, step);
         } else if item.is(&Keys::SECTION) {
-            self.jump_section(&shown, direction);
+            self.jump_section(&shown, step);
         } else if item.is(&Keys::RENAME) {
             if let Some(name) = shown.every_field().find(|each| each.kind == Kind::Name) {
                 let id = name.id;

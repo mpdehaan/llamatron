@@ -25,6 +25,7 @@ use crate::screens::set::file_page::FilePage;
 use crate::screens::set::grooves_page::GroovesPage;
 use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
+use crate::stepping::{arrow_direction, Direction};
 use crate::style::Style as RichStyle;
 use crate::text::cell_width;
 use crate::text::Text;
@@ -127,12 +128,12 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
 
 /// The row and column an arrow takes the cursor to, or None where it stops at an edge; a cell entered across the way it
 /// stretches remembers where, and one entered along it is at its first row and column.
-fn moved(rows: &Grid, position: (usize, usize), key: &str) -> Option<(usize, usize)> {
-    let (row_step, column_step): (i64, i64) = match key {
-        llamatron_names::keys::UP => (-1, 0),
-        llamatron_names::keys::DOWN => (1, 0),
-        llamatron_names::keys::LEFT => (0, -1),
-        _ => (0, 1),
+fn moved(rows: &Grid, position: (usize, usize), direction: Direction) -> Option<(usize, usize)> {
+    let offset = direction.step().offset();
+    let (row_step, column_step) = if direction.is_vertical() {
+        (offset, 0)
+    } else {
+        (0, offset)
     };
     let here = rows[position.0][position.1];
     let (mut row, mut column) = (position.0 as i64, position.1 as i64);
@@ -198,7 +199,7 @@ impl MainPage {
 
     fn move_cursor(&mut self, key: &str) {
         let rows = rows();
-        if let Some(there) = moved(&rows, self.row_and_column(), key) {
+        if let Some(there) = moved(&rows, self.row_and_column(), arrow_direction(key)) {
             self.chosen = rows[there.0][there.1];
             self.position = Some(there);
         }

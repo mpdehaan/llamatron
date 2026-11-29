@@ -21,6 +21,7 @@ use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{box_lines, heading_lines, stacked, DIALOG_MARGIN, FLYOUT_SHIFT};
+use crate::stepping::{arrow_direction, stepped_place, Direction};
 use crate::tables::choices::SCALE_CATEGORIES;
 use crate::text::cell_width;
 use crate::text::Text;
@@ -232,6 +233,36 @@ impl ChordDialog {
         }
         keys.push(Self::bind(&Keys::CHOOSE));
         keys
+    }
+
+    /// A key while a row's flyout is open: Up and Down among its kinds, ENTER choosing one, and Left or ESC closing it.
+    fn press_in_flyout(&mut self, item: &KeyItem, key: &str, row: usize) {
+        let direction = arrow_direction(key);
+        if item.is(&Keys::CLOSE_FLYOUT) || (item.is(&Keys::MOVE) && direction == Direction::Left) {
+            self.flyout = None;
+        } else if item.is(&Keys::MOVE) && direction.is_vertical() {
+            let count = Self::kinds_of_row(row).len();
+            self.flyout_place = stepped_place(self.flyout_place, count, direction.step());
+        } else if item.is(&Keys::CHOOSE) {
+            self.kind = Some(Self::kinds_of_row(row)[self.flyout_place].to_string());
+            self.flyout = None;
+            self.part = QUALITY_LIST;
+        }
+    }
+
+    /// An arrow: Left and Right to the list beside, Up and Down within the list.
+    fn move_cursor(&mut self, direction: Direction) {
+        if direction.is_vertical() {
+            let count = self.count(self.part);
+            self.places[self.part] = stepped_place(self.places[self.part], count, direction.step());
+            return;
+        }
+        let place = self
+            .parts
+            .iter()
+            .position(|part| *part == self.part)
+            .unwrap_or(0);
+        self.part = self.parts[stepped_place(place, self.parts.len(), direction.step())];
     }
 
     /// Tell the page underneath when the choice has moved, each move after the first continuing the same undo step.
@@ -528,24 +559,7 @@ impl Page for ChordDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(row) = self.flyout {
-            if item.is(&Keys::CLOSE_FLYOUT)
-                || (item.is(&Keys::MOVE) && key == llamatron_names::keys::LEFT)
-            {
-                self.flyout = None;
-            } else if item.is(&Keys::MOVE)
-                && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN)
-            {
-                let last = Self::kinds_of_row(row).len() - 1;
-                self.flyout_place = if key == llamatron_names::keys::UP {
-                    self.flyout_place.saturating_sub(1)
-                } else {
-                    (self.flyout_place + 1).min(last)
-                };
-            } else if item.is(&Keys::CHOOSE) {
-                self.kind = Some(Self::kinds_of_row(row)[self.flyout_place].to_string());
-                self.flyout = None;
-                self.part = QUALITY_LIST;
-            }
+            self.press_in_flyout(item, key, row);
             self.show_if_moved(app);
             return;
         }
@@ -561,24 +575,7 @@ impl Page for ChordDialog {
             return;
         }
         if item.is(&Keys::MOVE) {
-            let place = self
-                .parts
-                .iter()
-                .position(|part| *part == self.part)
-                .unwrap_or(0);
-            match key {
-                llamatron_names::keys::LEFT => self.part = self.parts[place.saturating_sub(1)],
-                llamatron_names::keys::RIGHT => {
-                    self.part = self.parts[(place + 1).min(self.parts.len() - 1)];
-                }
-                llamatron_names::keys::UP => {
-                    self.places[self.part] = self.places[self.part].saturating_sub(1);
-                }
-                _ => {
-                    self.places[self.part] =
-                        (self.places[self.part] + 1).min(self.count(self.part) - 1);
-                }
-            }
+            self.move_cursor(arrow_direction(key));
         } else if item.is(&Keys::NEXT_LIST) {
             let place = self
                 .parts

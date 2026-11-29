@@ -20,6 +20,7 @@ use crate::keybindings::{
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::list_page::shown_around;
+use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::{centered_start, Text};
 
@@ -370,11 +371,7 @@ impl Page for ChoiceDialog {
             match matches.iter().position(|place| *place == self.current) {
                 None => self.current = matches[0],
                 Some(place) => {
-                    let moved = if key == llamatron_names::keys::UP {
-                        place.saturating_sub(1)
-                    } else {
-                        (place + 1).min(matches.len() - 1)
-                    };
+                    let moved = stepped_place(place, matches.len(), arrow_step(key));
                     self.current = matches[moved];
                 }
             }
@@ -506,11 +503,9 @@ impl Page for PromptDialog {
         if item.is(&PromptKeys::CANCEL) {
             app.go_back();
         } else if item.is(&PromptKeys::MOVE) {
-            self.cursor = if key == llamatron_names::keys::LEFT {
-                self.cursor.saturating_sub(1)
-            } else {
-                (self.cursor + 1).min(length)
-            };
+            // The cursor stands before any character or after the last.
+            let places = length + 1;
+            self.cursor = stepped_place(self.cursor, places, arrow_step(key));
         } else if item.is(&PromptKeys::DONE) {
             app.go_back();
             let answer = Answer::Typed(self.value.clone());
@@ -643,9 +638,9 @@ impl GridChoiceDialog {
 
     /// Go to the next or previous page, landing near a row, starting from a column and moving inward when that column is
     /// empty.
-    fn turn(&mut self, step: i64, row: usize, column: usize) {
+    fn turn(&mut self, step: Step, row: usize, column: usize) {
         let count = self.pages.len() as i64;
-        self.page = (self.page as i64 + step).rem_euclid(count) as usize;
+        self.page = (self.page as i64 + step.offset()).rem_euclid(count) as usize;
         let width = self.width();
         if width == 0 {
             return;
@@ -667,47 +662,58 @@ impl GridChoiceDialog {
     }
 
     /// Whether a page a step away exists, the first and the last pages stopping Tab and Shift+Tab.
-    fn has_page(&self, step: i64) -> bool {
-        let turned = self.page as i64 + step;
+    fn has_page(&self, step: Step) -> bool {
+        let turned = self.page as i64 + step.offset();
         turned >= 0 && turned < self.pages.len() as i64
     }
 
     /// Off the edge of a page goes to the edge of the next one across, but never from the last page round to the
     /// first.
-    fn turn_off_the_edge(&mut self, step: i64, row: usize, width: usize) {
+    fn turn_off_the_edge(&mut self, step: Step, row: usize, width: usize) {
         if self.has_page(step) {
-            self.turn(step, row, if step > 0 { 0 } else { width });
+            let column = match step {
+                Step::Forward => 0,
+                Step::Back => width,
+            };
+            self.turn(step, row, column);
         }
     }
 
     /// Move the cursor by an arrow: Up and Down within a column or else to the nearest choice of any column, Left and Right
     /// to the next column across that has a choice, or off the page's edge to the next page.
     fn move_cursor(&mut self, key: &str) {
+        let direction = arrow_direction(key);
+        if direction.is_vertical() {
+            self.move_up_or_down(direction.step());
+        } else {
+            self.move_across(direction.step());
+        }
+    }
+
+    /// Up or Down to the nearest choice in the cursor's column, or else in any column.
+    fn move_up_or_down(&mut self, step: Step) {
         let (row, column) = self.where_now();
         let width = self.width();
-        if key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN {
-            let rows: Vec<usize> = if key == llamatron_names::keys::UP {
-                (0..row).rev().collect()
-            } else {
-                (row + 1..self.cells().len()).collect()
-            };
-            let mut columns = vec![column];
-            columns.extend(0..width);
-            for search in columns {
-                if let Some(found) = rows.iter().find_map(|other| self.option_at(*other, search)) {
-                    self.current = found;
-                    return;
-                }
-            }
-            return;
-        }
-        let step: i64 = if key == llamatron_names::keys::LEFT {
-            -1
-        } else {
-            1
+        let rows: Vec<usize> = match step {
+            Step::Back => (0..row).rev().collect(),
+            Step::Forward => (row + 1..self.cells().len()).collect(),
         };
+        let mut columns = vec![column];
+        columns.extend(0..width);
+        for search in columns {
+            if let Some(found) = rows.iter().find_map(|other| self.option_at(*other, search)) {
+                self.current = found;
+                return;
+            }
+        }
+    }
+
+    /// Left or Right to the next column across that has a choice, or off the page's edge to the next page.
+    fn move_across(&mut self, step: Step) {
+        let (row, column) = self.where_now();
+        let width = self.width();
         for offset in 1..=width as i64 {
-            let mut target = column as i64 + step * offset;
+            let mut target = column as i64 + step.offset() * offset;
             if target < 0 || target >= width as i64 {
                 if self.pages.len() > 1 {
                     self.turn_off_the_edge(step, row, width);
@@ -891,7 +897,7 @@ impl Page for GridChoiceDialog {
                 None => app.answer(answer),
             }
         } else if item.is(&GridKeys::OTHER_PAGE) {
-            let step = item.step_of(key).unwrap_or(1);
+            let step = item.step_of(key);
             if self.has_page(step) {
                 let (row, column) = self.where_now();
                 self.turn(step, row, column);
@@ -1291,31 +1297,19 @@ impl Page for SoundDialog {
         } else if item.is(&SoundKeys::MOVE) && self.typed.is_some() {
             let found = self.found().len();
             if found > 0 {
-                let place = self.found_place.min(found - 1);
-                self.found_place = if key == llamatron_names::keys::UP {
-                    place.saturating_sub(1)
-                } else {
-                    (place + 1).min(found - 1)
-                };
+                self.found_place = stepped_place(self.found_place, found, arrow_step(key));
             }
         } else if item.is(&SoundKeys::MOVE) {
             let rows = self.top.len() + self.groups.len();
-            self.cursor = if key == llamatron_names::keys::UP {
-                self.cursor.saturating_sub(1)
-            } else {
-                (self.cursor + 1).min(rows.saturating_sub(1))
-            };
+            self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
         } else if item.is(&SoundKeys::MOVE_IN_FLYOUT) {
             let count = self.flyout.map_or(0, |group| self.groups[group].1.len());
-            match key {
-                llamatron_names::keys::LEFT => self.flyout = None,
-                llamatron_names::keys::UP => {
-                    self.flyout_place = self.flyout_place.saturating_sub(1);
+            match arrow_direction(key) {
+                Direction::Left => self.flyout = None,
+                Direction::Up | Direction::Down => {
+                    self.flyout_place = stepped_place(self.flyout_place, count, arrow_step(key));
                 }
-                llamatron_names::keys::DOWN => {
-                    self.flyout_place = (self.flyout_place + 1).min(count.saturating_sub(1));
-                }
-                _ => {}
+                Direction::Right => {}
             }
         } else if item.is(&SoundKeys::OPEN) {
             let group = self.cursor - self.top.len();
@@ -1716,11 +1710,8 @@ impl Page for ConfirmDialog {
         if item.is(&ConfirmKeys::NO) {
             app.go_back();
         } else if item.is(&ConfirmKeys::SELECT) {
-            self.choice = if key == llamatron_names::keys::LEFT {
-                self.choice.saturating_sub(1)
-            } else {
-                (self.choice + 1).min(NO)
-            };
+            let buttons = NO + 1;
+            self.choice = stepped_place(self.choice, buttons, arrow_step(key));
         } else if item.is(&ConfirmKeys::ANSWER) {
             app.go_back();
             if self.choice != YES {
@@ -1817,11 +1808,8 @@ impl Page for QuitDialog {
         if item.is(&QuitKeys::CANCEL) {
             app.go_back();
         } else if item.is(&QuitKeys::SELECT) {
-            self.choice = if key == llamatron_names::keys::LEFT {
-                self.choice.saturating_sub(1)
-            } else {
-                (self.choice + 1).min(CANCEL_QUIT)
-            };
+            let buttons = CANCEL_QUIT + 1;
+            self.choice = stepped_place(self.choice, buttons, arrow_step(key));
         } else if item.is(&QuitKeys::PRESS) {
             let choice = self.choice;
             self.answer(app, choice);
@@ -1973,11 +1961,8 @@ impl Page for ExportDialog {
             if item.is(&ExportKeys::CLOSE_FLYOUT) {
                 self.flyout_open = false;
             } else if item.is(&ExportKeys::MOVE) {
-                self.flyout_place = if key == llamatron_names::keys::UP {
-                    self.flyout_place.saturating_sub(1)
-                } else {
-                    (self.flyout_place + 1).min(MIDI_KINDS.len() - 1)
-                };
+                self.flyout_place =
+                    stepped_place(self.flyout_place, MIDI_KINDS.len(), arrow_step(key));
             } else if item.is(&ExportKeys::EXPORT) {
                 let choice = MIDI_KINDS[self.flyout_place];
                 self.answer(app, choice);
@@ -2141,12 +2126,7 @@ impl Page for PickManyDialog {
         if item.is(&PickManyKeys::CANCEL) {
             app.go_back();
         } else if item.is(&PickManyKeys::MOVE) {
-            let last = self.options.len().saturating_sub(1);
-            self.cursor = if key == llamatron_names::keys::UP {
-                self.cursor.saturating_sub(1)
-            } else {
-                (self.cursor + 1).min(last)
-            };
+            self.cursor = stepped_place(self.cursor, self.options.len(), arrow_step(key));
         } else if item.is(&PickManyKeys::FLIP) {
             let option = self.options[self.cursor].clone();
             match self.picked.iter().position(|found| *found == option) {

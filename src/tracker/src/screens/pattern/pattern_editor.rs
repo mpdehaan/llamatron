@@ -46,6 +46,7 @@ use crate::patterns::{
 };
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
+use crate::stepping::{stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -1274,26 +1275,33 @@ impl PatternEditor {
         self.with_description(app, &roll, lines, width, height)
     }
 
+    /// An arrow in the rows view: Left and Right to the step beside, Up and Down to the row above or below.
     fn move_rows(&self, app: &App, key: &str) {
-        let step: i64 = if key == llamatron_names::keys::UP || key == llamatron_names::keys::LEFT {
-            -1
-        } else {
-            1
-        };
-        if key == llamatron_names::keys::LEFT || key == llamatron_names::keys::RIGHT {
-            self.step.set(
-                (self.step.get() as i64 + step).clamp(0, self.step_count(app).max(1) as i64 - 1)
-                    as usize,
-            );
+        let Some(direction) = Direction::of_key(key) else {
             return;
+        };
+        if direction.is_vertical() {
+            let count = self.rows(app).reachable().len();
+            let row = stepped_place(self.row.get(), count, direction.step());
+            self.row.set(row);
+        } else {
+            let step = stepped_place(self.step.get(), self.step_count(app), direction.step());
+            self.step.set(step);
         }
-        let count = self.rows(app).reachable().len() as i64;
-        self.row
-            .set((self.row.get() as i64 + step).clamp(0, count - 1) as usize);
+    }
+
+    /// Home or End: the cursor to the pattern's first step, or its last.
+    fn jump_to_end(&self, app: &App, step: Step) {
+        let last = self.step_count(app).saturating_sub(1);
+        let end = match step {
+            Step::Back => 0,
+            Step::Forward => last,
+        };
+        self.step.set(end);
     }
 
     /// Move the cursor to the next section's heading, or the one before, stopping at the first and the last.
-    fn jump_section(&self, app: &App, direction: i64) {
+    fn jump_section(&self, app: &App, step: Step) {
         let rows = self.rows(app);
         let headings: Vec<usize> = rows
             .reachable()
@@ -1306,7 +1314,7 @@ impl PatternEditor {
             return;
         };
         let row = self.row.get();
-        let found = if direction < 0 {
+        let found = if step == Step::Back {
             headings
                 .iter()
                 .rev()
@@ -1323,33 +1331,21 @@ impl PatternEditor {
         self.row.set(found);
     }
 
+    /// An arrow on the piano roll: Up and Down to the pitch above or below, Left and Right to the step beside.
     fn move_roll(&self, app: &App, key: &str) {
+        let Some(direction) = Direction::of_key(key) else {
+            return;
+        };
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
         let pitch = self.place_cursor(&roll, &rows);
-        match key {
-            llamatron_names::keys::UP | llamatron_names::keys::DOWN => {
-                let place = rows.iter().position(|row| *row == pitch).unwrap_or(0) as i64;
-                let step: i64 = if key == llamatron_names::keys::UP {
-                    -1
-                } else {
-                    1
-                };
-                self.pitch.set(Some(
-                    rows[(place + step).clamp(0, rows.len() as i64 - 1) as usize],
-                ));
-            }
-            _ => {
-                let step: i64 = if key == llamatron_names::keys::LEFT {
-                    -1
-                } else {
-                    1
-                };
-                self.step.set(
-                    (self.step.get() as i64 + step).clamp(0, self.step_count(app) as i64 - 1)
-                        as usize,
-                );
-            }
+        if direction.is_vertical() {
+            let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);
+            let moved = stepped_place(place, rows.len(), direction.step());
+            self.pitch.set(rows.get(moved).copied());
+        } else {
+            let step = stepped_place(self.step.get(), self.step_count(app), direction.step());
+            self.step.set(step);
         }
     }
 }
@@ -1641,13 +1637,7 @@ impl Page for PatternEditor {
         } else if item.is(&RollKeys::MOVE) {
             self.move_roll(app, key);
         } else if item.is(&RollKeys::ENDS) {
-            let last = self.step_count(app) - 1;
-            self.step
-                .set(if item.step_of(key) == Some(crate::keys::STEP_BACK) {
-                    0
-                } else {
-                    last
-                });
+            self.jump_to_end(app, item.step_of(key));
         } else if item.is(&Keys::TO_EDITOR) || item.is(&Keys::TO_ROLL) {
             app.session.on_roll = !app.session.on_roll;
         } else if item.is(&RowsKeys::MOVE) {
@@ -1665,15 +1655,9 @@ impl Page for PatternEditor {
             });
             self.keep_step(app);
         } else if item.is(&RowsKeys::ENDS) {
-            let last = self.step_count(app) - 1;
-            self.step
-                .set(if item.step_of(key) == Some(crate::keys::STEP_BACK) {
-                    0
-                } else {
-                    last
-                });
+            self.jump_to_end(app, item.step_of(key));
         } else if item.is(&RowsKeys::SECTION) {
-            self.jump_section(app, item.step_of(key).unwrap_or(1));
+            self.jump_section(app, item.step_of(key));
         } else if item.is(&crate::keybindings::SectionRow::OPEN)
             || item.is(&crate::keybindings::SectionRow::CLOSE)
         {

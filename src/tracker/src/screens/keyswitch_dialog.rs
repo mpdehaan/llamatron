@@ -18,6 +18,7 @@ use crate::keys::KeyItem;
 use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
+use crate::stepping::{arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
 
@@ -150,12 +151,7 @@ impl Page for KeyswitchDialog {
         if item.is(&Keys::CANCEL) {
             app.go_back();
         } else if item.is(&Keys::MOVE) {
-            let last = self.names.len().saturating_sub(1);
-            self.cursor = if key == llamatron_names::keys::UP {
-                self.cursor.saturating_sub(1)
-            } else {
-                (self.cursor + 1).min(last)
-            };
+            self.cursor = stepped_place(self.cursor, self.names.len(), arrow_step(key));
         } else if item.is(&Keys::FLIP) {
             self.flip(self.cursor);
         } else if item.is(&Keys::TOGGLE_SLOT) {

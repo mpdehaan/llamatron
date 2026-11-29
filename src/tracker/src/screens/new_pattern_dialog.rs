@@ -18,6 +18,7 @@ use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::text::{cell_width, padded};
 
@@ -67,14 +68,13 @@ impl NewPatternDialog {
     }
 
     /// Step the scale length, any scale below the fewest notes, stopping at either end.
-    fn step(&mut self, direction: i64) {
+    fn step(&mut self, step: Step) {
         let lengths = Self::lengths();
         let place = lengths
             .iter()
             .position(|length| *length == self.scale_length)
-            .unwrap_or(0) as i64
-            + direction;
-        self.scale_length = lengths[place.clamp(0, lengths.len() as i64 - 1) as usize];
+            .unwrap_or(0);
+        self.scale_length = lengths[stepped_place(place, lengths.len(), step)];
     }
 
     /// Close and hand on the kind chosen.
@@ -183,23 +183,14 @@ impl Page for NewPatternDialog {
         if item.is(&Keys::CANCEL) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
-            let moved = if key == llamatron_names::keys::UP {
-                self.row as i64 - 1
-            } else {
-                self.row as i64 + 1
-            };
-            self.row = moved.clamp(0, ROWS as i64 - 1) as usize;
+            self.row = stepped_place(self.row, ROWS, arrow_step(key));
         } else if item.is(&Keys::CHOOSE_BUTTON) {
-            let last = labels::MSG_NEW_PATTERN_BUTTONS.len() - 1;
-            self.button = if key == llamatron_names::keys::LEFT {
-                self.button.saturating_sub(1)
-            } else {
-                (self.button + 1).min(last)
-            };
+            let buttons = labels::MSG_NEW_PATTERN_BUTTONS.len();
+            self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::LESS) {
-            self.step(-1);
+            self.step(Step::Back);
         } else if item.is(&Keys::MORE) {
-            self.step(1);
+            self.step(Step::Forward);
         } else if item.is(&Keys::TOGGLE) {
             self.drum = !self.drum;
         } else if item.is(&Keys::OK) {

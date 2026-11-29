@@ -21,6 +21,7 @@ use crate::screens::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::list_page::{ListColumn, Listing, Row};
+use crate::stepping::Step;
 use crate::themes::{self, Color};
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
@@ -197,9 +198,9 @@ impl Listing for GeneratorListPage {
     }
 
     /// Swap the generator at a place with its neighbor, and say whether it moved.
-    fn carry_row(&mut self, app: &mut App, place: usize, offset: i64) -> bool {
+    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
         let mut names = self.names(app);
-        let moved = place as i64 + offset;
+        let moved = place as i64 + step.offset();
         if place >= names.len() || !(0..names.len() as i64).contains(&moved) {
             return false;
         }

@@ -36,6 +36,7 @@ use crate::screens::arrange::arrange_tabs::{
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
+use crate::stepping::Step;
 use crate::text::Text;
 use crate::text::{cell_width, padded};
 use crate::themes::{self, Color};
@@ -254,14 +255,14 @@ impl ClipPage {
     }
 
     /// Carry the picked-up pattern one place up or down the list, every carry of one move making one undo step.
-    fn carry(&mut self, app: &mut App, step: i64) {
+    fn carry(&mut self, app: &mut App, step: Step) {
         let Some(carrying) = self.carrying else {
             return;
         };
         let mut names = self.pattern_names(app);
         let Some(to) = carrying
             .place
-            .checked_add_signed(step as isize)
+            .checked_add_signed(step.offset() as isize)
             .filter(|to| *to < names.len())
         else {
             return;
@@ -895,7 +896,7 @@ impl Form for ClipPage {
             .filter(|row| (FIRST_PATTERN..ADD_ROW).contains(&row.id))
             .map(|row| row.id - FIRST_PATTERN);
         if item.is(&Keys::CARRY) {
-            self.carry(app, item.step_of(key).unwrap_or(0));
+            self.carry(app, item.step_of(key));
             return;
         }
         if item.is(&Keys::DROP) {

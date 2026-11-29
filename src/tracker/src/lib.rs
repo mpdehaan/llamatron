@@ -33,6 +33,7 @@ pub mod settings;
 pub mod silent_instruments;
 pub mod sound_spec;
 pub mod startup;
+pub mod stepping;
 pub mod style;
 pub mod svg;
 pub mod tables;

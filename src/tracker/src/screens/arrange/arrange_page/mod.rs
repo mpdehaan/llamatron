@@ -36,6 +36,7 @@ use crate::screens::arrange::details::{
 };
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_view::SceneView;
+use crate::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
@@ -213,15 +214,7 @@ impl ArrangePage {
         } else if item.is(&Keys::VISUALIZER) {
             self.next_visualizer(app);
         } else if item.is(&Keys::MOVE) {
-            let from = self.column.get();
-            match key {
-                llamatron_names::keys::UP => self.row.set(self.row.get() - 1),
-                llamatron_names::keys::DOWN => self.row.set(self.row.get() + 1),
-                llamatron_names::keys::LEFT => self.column.set(self.column.get().saturating_sub(1)),
-                _ => self.column.set(self.column.get() + 1),
-            }
-            self.step_over_plus(app, key, from);
-            self.clamp(app);
+            self.move_cursor(app, arrow_direction(key));
         } else if item.is(&Keys::CUT_SCENE) {
             self.start_cut(app, Moving::Scene);
         } else if item.is(&Keys::CUT_TRACK) {
@@ -322,15 +315,9 @@ impl ArrangePage {
             self.stop_picking();
             app.session.shows_arrange_details = false;
         } else if item.is(&Keys::PICK_DETAIL) {
-            let count = self.pickable(app).len() as i64;
-            let step: i64 = if key == llamatron_names::keys::UP {
-                -1
-            } else {
-                1
-            };
-            self.picked = Some(
-                (self.picked.unwrap_or(0) as i64 + step).clamp(0, (count - 1).max(0)) as usize,
-            );
+            let count = self.pickable(app).len();
+            let picked = self.picked.unwrap_or(0);
+            self.picked = Some(stepped_place(picked, count, arrow_step(key)));
         } else if item.is(&Keys::OPEN_DETAIL) {
             if let Some(target) = self.picked_target(app) {
                 self.open_target(app, target);
@@ -1332,13 +1319,13 @@ impl Page for ArrangePage {
             } else if item.is(&Keys::INSET_MOVE) {
                 inset.move_cursor(app, key);
             } else if item.is(&Keys::INSET_BARS) {
-                inset.jump_bar(app, item.step_of(key).unwrap_or(0));
+                inset.jump_bar(app, item.step_of(key));
             } else if item.is(&Keys::TO_PLAYED) || item.is(&Keys::TO_WRITTEN) {
                 inset.switch(app);
             } else if item.is(&Keys::INSET_ZOOM) {
-                inset.zoom_by(item.step_of(key).unwrap_or(0));
+                inset.zoom_by(item.step_of(key));
             } else if item.is(&Keys::INSET_SCROLL) {
-                inset.scroll_sidebar(item.step_of(key).unwrap_or(0));
+                inset.scroll_sidebar(item.step_of(key));
             }
             return;
         }
@@ -1346,7 +1333,7 @@ impl Page for ArrangePage {
             if item.is(&Keys::TO_CLIPS) {
                 *self.visualizer.borrow_mut() = None;
             } else if item.is(&Keys::STEP_VISUALIZER) {
-                self.step_visualizer(app, item.step_of(key).unwrap_or(1));
+                self.step_visualizer(app, item.step_of(key));
             } else if item.is(&Keys::VISUALIZER) {
                 self.next_visualizer(app);
             }

@@ -4,6 +4,7 @@
 //! Where Arrange's cursor is: the tracks and places of the grid, and moving among them past the + of a group.
 
 use super::{App, ArrangePage, ClipSlot, Place, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
+use crate::stepping::{Direction, Step};
 
 impl ArrangePage {
     /// The tracks' names as Arrange shows them, the melodic tracks first and then the drum tracks.
@@ -128,9 +129,27 @@ impl ArrangePage {
         column >= FIRST_TRACK_COLUMN && Self::track_at(app, column - FIRST_TRACK_COLUMN).is_some()
     }
 
+    /// An arrow on the grid: Up and Down a scene, Left and Right a column, passing over a + column, then kept inside the
+    /// grid.
+    pub(super) fn move_cursor(&self, app: &App, direction: Direction) {
+        let from = self.column.get();
+        let step = direction.step();
+        if direction.is_vertical() {
+            self.row.set(self.row.get() + step.offset());
+        } else {
+            let column = match step {
+                Step::Back => from.saturating_sub(1),
+                Step::Forward => from + 1,
+            };
+            self.column.set(column);
+            self.step_over_plus(app, step, from);
+        }
+        self.clamp(app);
+    }
+
     /// Under the header a + column holds nothing, so Left and Right pass over it onto the track beyond, or the scene's
     /// name, staying put where there is nothing beyond.
-    pub(super) fn step_over_plus(&self, app: &App, key: &str, from: usize) {
+    fn step_over_plus(&self, app: &App, step: Step, from: usize) {
         if self.on_header()
             || !self.in_a_track_column()
             || Self::column_holds_track(app, self.column.get())
@@ -138,7 +157,7 @@ impl ArrangePage {
             return;
         }
         let last_column = Self::places(app).len() - 1 + FIRST_TRACK_COLUMN;
-        let beyond = if key == llamatron_names::keys::LEFT {
+        let beyond = if step == Step::Back {
             (SCENE_COLUMN..self.column.get())
                 .rev()
                 .find(|each| *each == SCENE_COLUMN || Self::column_holds_track(app, *each))
