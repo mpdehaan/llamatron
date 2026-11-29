@@ -142,9 +142,20 @@ const MILLISECONDS: f64 = 1000.0;
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
 /// last.
 fn feedback_tap(spec: &Value) -> usize {
-    let named_tap = word(spec, spec::FEEDBACK_FROM, "").parse::<usize>().ok();
-    let tap =
-        named_tap.unwrap_or_else(|| number(spec, spec::FEEDBACK_FROM, TAP_COUNT as f64) as usize);
+    let named_tap = word(
+        spec,
+        crate::parts::effects::multitap::names::FEEDBACK_FROM,
+        "",
+    )
+    .parse::<usize>()
+    .ok();
+    let tap = named_tap.unwrap_or_else(|| {
+        number(
+            spec,
+            crate::parts::effects::multitap::names::FEEDBACK_FROM,
+            TAP_COUNT as f64,
+        ) as usize
+    });
     tap.clamp(1, TAP_COUNT) - 1
 }
 
@@ -182,13 +193,21 @@ impl MultiTap {
                     .map_or(1.0, |(_, quarters)| *quarters);
                 TapTime::Quarters(quarters)
             } else {
-                TapTime::Seconds(number(spec, &key(spec::MS), 0.0) / MILLISECONDS)
+                TapTime::Seconds(
+                    number(spec, &key(crate::parts::effects::multitap::names::MS), 0.0)
+                        / MILLISECONDS,
+                )
             };
             tap.level = number(spec, &key(spec::LEVEL), 0.0);
             tap.on = truth(spec, &key(spec::ON), true);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
-        let change = if word(spec, spec::TIME_CHANGE, spec::FADE) == spec::GLIDE {
+        let change = if word(
+            spec,
+            crate::parts::effects::multitap::names::TIME_CHANGE,
+            crate::parts::effects::multitap::names::FADE,
+        ) == spec::GLIDE
+        {
             Change::Glide
         } else {
             Change::Fade
@@ -200,8 +219,22 @@ impl MultiTap {
             taps,
             feedback_from: feedback_tap(spec),
             feedback: number(spec, spec::FEEDBACK, 0.0).clamp(0.0, MOST_FEEDBACK),
-            tone: OnePole::new(number(spec, spec::TONE, DEFAULT_TONE_HERTZ), rate),
-            low_cut: OnePole::new(number(spec, spec::LOW_CUT, DEFAULT_LOW_CUT_HERTZ), rate),
+            tone: OnePole::new(
+                number(
+                    spec,
+                    crate::parts::effects::multitap::names::TONE,
+                    DEFAULT_TONE_HERTZ,
+                ),
+                rate,
+            ),
+            low_cut: OnePole::new(
+                number(
+                    spec,
+                    crate::parts::effects::multitap::names::LOW_CUT,
+                    DEFAULT_LOW_CUT_HERTZ,
+                ),
+                rate,
+            ),
             change,
             glide_share: 1.0 - (-1.0 / (GLIDE_SECONDS * rate)).exp(),
             rate,
@@ -233,11 +266,23 @@ impl MultiTap {
             shares: self.taps.map(|tap| tap.target / longest),
             levels: self.taps.map(|tap| if tap.on { tap.level } else { 0.0 }),
             feedback_from: Some(self.feedback_from).filter(|tap| self.taps[*tap].on),
-            darkness: number(spec, spec::DARKNESS, DEFAULT_DARKNESS),
+            darkness: number(
+                spec,
+                crate::parts::effects::multitap::names::DARKNESS,
+                DEFAULT_DARKNESS,
+            ),
             noise: number(spec, spec::NOISE, DEFAULT_NOISE),
             drive: number(spec, spec::DRIVE, DEFAULT_DRIVE),
-            wow: number(spec, spec::WOW, DEFAULT_WOW),
-            flutter: number(spec, spec::FLUTTER, DEFAULT_FLUTTER),
+            wow: number(
+                spec,
+                crate::parts::effects::multitap::names::WOW,
+                DEFAULT_WOW,
+            ),
+            flutter: number(
+                spec,
+                crate::parts::effects::multitap::names::FLUTTER,
+                DEFAULT_FLUTTER,
+            ),
         };
         BucketBrigade::new(&design, longest / self.rate, self.rate)
     }
@@ -429,10 +474,26 @@ mod tests {
         feedback_from: i64,
     ) -> MultiTap {
         let keys = [
-            (spec::TAP1_DIVISION, spec::TAP1_LEVEL, spec::TAP1_ON),
-            (spec::TAP2_DIVISION, spec::TAP2_LEVEL, spec::TAP2_ON),
-            (spec::TAP3_DIVISION, spec::TAP3_LEVEL, spec::TAP3_ON),
-            (spec::TAP4_DIVISION, spec::TAP4_LEVEL, spec::TAP4_ON),
+            (
+                crate::parts::effects::multitap::names::TAP1_DIVISION,
+                crate::parts::effects::multitap::names::TAP1_LEVEL,
+                crate::parts::effects::multitap::names::TAP1_ON,
+            ),
+            (
+                crate::parts::effects::multitap::names::TAP2_DIVISION,
+                crate::parts::effects::multitap::names::TAP2_LEVEL,
+                crate::parts::effects::multitap::names::TAP2_ON,
+            ),
+            (
+                crate::parts::effects::multitap::names::TAP3_DIVISION,
+                crate::parts::effects::multitap::names::TAP3_LEVEL,
+                crate::parts::effects::multitap::names::TAP3_ON,
+            ),
+            (
+                crate::parts::effects::multitap::names::TAP4_DIVISION,
+                crate::parts::effects::multitap::names::TAP4_LEVEL,
+                crate::parts::effects::multitap::names::TAP4_ON,
+            ),
         ];
         let mut pairs: Vec<(Value, Value)> = Vec::new();
         for (place, (division, level, switch)) in keys.into_iter().enumerate() {
@@ -442,10 +503,22 @@ mod tests {
         }
         pairs.extend(vec![
             (spec::FEEDBACK.into(), feedback.into()),
-            (spec::FEEDBACK_FROM.into(), feedback_from.into()),
-            (spec::TONE.into(), OPEN_TONE_HERTZ.into()),
-            (spec::LOW_CUT.into(), LOWEST_CUT_HERTZ.into()),
-            (spec::TIME_CHANGE.into(), change.into()),
+            (
+                crate::parts::effects::multitap::names::FEEDBACK_FROM.into(),
+                feedback_from.into(),
+            ),
+            (
+                crate::parts::effects::multitap::names::TONE.into(),
+                OPEN_TONE_HERTZ.into(),
+            ),
+            (
+                crate::parts::effects::multitap::names::LOW_CUT.into(),
+                LOWEST_CUT_HERTZ.into(),
+            ),
+            (
+                crate::parts::effects::multitap::names::TIME_CHANGE.into(),
+                change.into(),
+            ),
         ]);
         MultiTap::compiled(&Value::Map(pairs), RATE)
     }
@@ -470,7 +543,12 @@ mod tests {
     fn each_tap_echoes_on_its_beat_and_a_tap_off_is_silent() {
         let all = [true; TAP_COUNT];
         let last_tap = 4;
-        let mut delay = multitap(0.0, spec::FADE, all, last_tap);
+        let mut delay = multitap(
+            0.0,
+            crate::parts::effects::multitap::names::FADE,
+            all,
+            last_tap,
+        );
         let expected: Vec<(usize, f64)> = TAP_QUARTERS
             .iter()
             .zip(TAP_LEVELS)
@@ -483,7 +561,12 @@ mod tests {
             let exact = 1e-6;
             assert!((level - want).abs() < exact, "{level} against {want}");
         }
-        let mut second_off = multitap(0.0, spec::FADE, [true, false, true, true], last_tap);
+        let mut second_off = multitap(
+            0.0,
+            crate::parts::effects::multitap::names::FADE,
+            [true, false, true, true],
+            last_tap,
+        );
         let heard = echoes(&mut second_off, LISTENED_SECONDS);
         assert!(heard
             .iter()
@@ -512,7 +595,12 @@ mod tests {
         let again = beat(TAP_QUARTERS[dotted_place], FIRST_TEMPO)
             + beat(TAP_QUARTERS[quarter_place], FIRST_TEMPO);
         let dotted_quarter_tap = 3;
-        let mut delay = multitap(feedback, spec::FADE, [true; TAP_COUNT], dotted_quarter_tap);
+        let mut delay = multitap(
+            feedback,
+            crate::parts::effects::multitap::names::FADE,
+            [true; TAP_COUNT],
+            dotted_quarter_tap,
+        );
         let repeat = heard_around(&mut delay, again);
         let near = 0.03;
         assert!(
@@ -521,7 +609,7 @@ mod tests {
         );
         let mut silent_source = multitap(
             feedback,
-            spec::FADE,
+            crate::parts::effects::multitap::names::FADE,
             [true, true, false, true],
             dotted_quarter_tap,
         );
@@ -532,7 +620,7 @@ mod tests {
     /// Fade and by Glide alike, where an abrupt jump would leave a step between two samples.
     #[test]
     fn a_tempo_change_moves_the_taps_without_a_click() {
-        for change in [spec::FADE, spec::GLIDE] {
+        for change in [crate::parts::effects::multitap::names::FADE, spec::GLIDE] {
             let last_tap = 4;
             let mut delay = multitap(0.0, change, [true, false, false, false], last_tap);
             let hertz = 110.0;

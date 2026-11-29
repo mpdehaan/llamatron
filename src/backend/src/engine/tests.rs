@@ -166,12 +166,30 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     let delay = Value::Map(vec![
         (spec::EFFECT.into(), spec::MULTITAP.into()),
         (spec::SYNC.into(), false.into()),
-        (spec::TAP1_MS.into(), (echo_seconds * milliseconds).into()),
-        (spec::TAP1_LEVEL.into(), 1.0.into()),
-        (spec::TAP1_ON.into(), true.into()),
-        (spec::TAP2_ON.into(), false.into()),
-        (spec::TAP3_ON.into(), false.into()),
-        (spec::TAP4_ON.into(), false.into()),
+        (
+            crate::parts::effects::multitap::names::TAP1_MS.into(),
+            (echo_seconds * milliseconds).into(),
+        ),
+        (
+            crate::parts::effects::multitap::names::TAP1_LEVEL.into(),
+            1.0.into(),
+        ),
+        (
+            crate::parts::effects::multitap::names::TAP1_ON.into(),
+            true.into(),
+        ),
+        (
+            crate::parts::effects::multitap::names::TAP2_ON.into(),
+            false.into(),
+        ),
+        (
+            crate::parts::effects::multitap::names::TAP3_ON.into(),
+            false.into(),
+        ),
+        (
+            crate::parts::effects::multitap::names::TAP4_ON.into(),
+            false.into(),
+        ),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);

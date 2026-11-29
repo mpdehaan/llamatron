@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Bax: a tone control of two shelves, bass and treble, each lifted or cut.
 
+pub mod names;
 mod sound;
+pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
@@ -18,8 +19,9 @@ pub static BAX: Part = Part {
     name: spec::BAX,
     settings: &[
         &Setting {
-            key: spec::BASS,
-            label: synths::MSG_EFFECT_BASS_LABEL,
+            key: names::BASS,
+            label: texts::MSG_EFFECT_BASS_LABEL,
+            shown: Some(texts::MSG_EFFECT_BASS_SHOWN),
             control: Control::Shelf {
                 most: MOST_DECIBELS,
             },
@@ -27,8 +29,9 @@ pub static BAX: Part = Part {
             read: Read::AsWritten,
         },
         &Setting {
-            key: spec::TREBLE,
-            label: synths::MSG_EFFECT_TREBLE_LABEL,
+            key: names::TREBLE,
+            label: texts::MSG_EFFECT_TREBLE_LABEL,
+            shown: Some(texts::MSG_EFFECT_TREBLE_SHOWN),
             control: Control::Shelf {
                 most: MOST_DECIBELS,
             },

@@ -1,0 +1,7 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The names of the bitcrush's own settings, as the set file and the spec write them.
+
+pub const BITS: &str = "bits";
+pub const DITHER: &str = "dither";
