@@ -22,9 +22,10 @@ const PAGES_FOLDER: &str = "src/tracker/src/screens";
 const SAMPLES: &str = "src/checks/tests/data/";
 const RUST_SUFFIX: &str = ".rs";
 /// The bespoke layouts, which draw their bodies by hand on the canvas,: Arrange's grid, its
-/// details and Scene View, the pattern editor's grids, the main screen's cells and the title card.
+/// details and Scene View, the pattern editor's grids, the main screen's cells and the title card; a path ending in a
+/// slash is a folder, every file in it bespoke.
 const BESPOKE: [&str; 8] = [
-    "src/tracker/src/screens/arrange/arrange_page.rs",
+    "src/tracker/src/screens/arrange/arrange_page/",
     "src/tracker/src/screens/arrange/grid.rs",
     "src/tracker/src/screens/arrange/details.rs",
     "src/tracker/src/screens/arrange/scene_view.rs",
@@ -33,6 +34,8 @@ const BESPOKE: [&str; 8] = [
     "src/tracker/src/screens/main_page.rs",
     "src/tracker/src/screens/title_card.rs",
 ];
+/// What ends a path that names a folder.
+const FOLDER_MARK: char = '/';
 /// The calls a character count is made of.
 const CHARACTERS: &str = words::CHARS;
 const COUNT: &str = words::COUNT;
@@ -157,7 +160,10 @@ fn places_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
 
 /// Whether the check reads a file: a Rust page, neither bespoke nor a sample.
 fn is_read(path: &str) -> bool {
-    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES) && !BESPOKE.contains(&path)
+    let bespoke = BESPOKE
+        .iter()
+        .any(|place| path == *place || (place.ends_with(FOLDER_MARK) && path.starts_with(place)));
+    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES) && !bespoke
 }
 
 /// Report every place a page draws for itself, and fail where there is one or a file cannot be read.
