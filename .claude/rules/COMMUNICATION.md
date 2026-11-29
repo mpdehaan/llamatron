@@ -104,6 +104,10 @@
 - **History** is rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first. A
   request to edit git history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is
   its reason.
+- **Removing files.** Git is the backup: Claude makes no safety copy before a change, since `git diff` and
+  `git checkout` undo it. A removal is one plain command on one exact path, with no `-f`, no wildcard and nothing chained
+  after it, inside the repository or `/tmp/claude/llamatron` only; untracked files in the repository go through
+  `git clean` or `git rm`, which name what they touch.
 - **The release is current.** After every change that reaches the program, Claude runs `sh build.sh`, so that the
   release the user runs is never older than the code, even where the user said a rebuild was not needed.
 - **Nothing from an older build.** Nothing is read, measured or shown from a program built before the latest change:
