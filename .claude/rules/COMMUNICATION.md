@@ -14,6 +14,8 @@
   list, continued across replies; a number is never reused while anything numbered is open, and once all are resolved the list
   MAY restart at 1. One decision per number. A proposal gets a number and needs an answer. Items appear in ascending order, separated by a line of dashes
   (`-----------------------------------------------------`).
+- **Explained before asked.** When a question is about a report, a finding or anything else the user has not seen
+  explained, the explanation comes first, in the tracker's words with an example, and the questions follow it.
 - **Each question**: starts with its kind (`[Confirm?]`, `[Need To Choose An Option]`, ...); opens with a full sentence saying
   what has to be decided about what; stands alone with its context, even if repeated; when asked again, is posted in full under
   its number with what has been learned. A confirmation holds the whole of what is confirmed: values, rule, a short example.
