@@ -712,10 +712,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - **No bare yes or no, and no tuple parameters**: the ~240 bare `true`/`false` calls and the 16 tuple parameters
   (such as `start_play(.., false, false, false)` on the player) become two-value enums or named fields, as STYLE.md's
   "A call names its values" asks, as each function is touched.
-- **The per-note render path's values as one struct**: `play_pass`, `step`, `grabbed_sound`, `sound` and
-  `degree_sound` in `src/engine/src/pattern_player.rs`, which pass length, velocity, glide, octave, shift, drum and
-  where together, take one `StepPlay` built once per step and passed by reference; the exemptions promising it go;
-  render timings before and after.
 - **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.
