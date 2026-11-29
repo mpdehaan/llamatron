@@ -6,7 +6,6 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::{flushed, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE};
@@ -32,13 +31,13 @@ impl Bax {
     pub fn compiled(spec: &Value, rate: f64) -> Bax {
         Bax {
             bass: Shelf::new(
-                number(spec, spec::BASS, 0.0),
+                number(spec, crate::parts::effects::bax::names::BASS, 0.0),
                 BASS_TURNOVER_HERTZ,
                 End::Under,
                 rate,
             ),
             treble: Shelf::new(
-                number(spec, spec::TREBLE, 0.0),
+                number(spec, crate::parts::effects::bax::names::TREBLE, 0.0),
                 TREBLE_TURNOVER_HERTZ,
                 End::Over,
                 rate,
@@ -171,8 +170,11 @@ mod tests {
     /// The level of a steady sine at some hertz through a Bax, once its shelves have settled, against the sine's own.
     fn through_bax(bass: f64, treble: f64, hertz: f64) -> f64 {
         let spec = Value::Map(vec![
-            (spec::BASS.into(), bass.into()),
-            (spec::TREBLE.into(), treble.into()),
+            (crate::parts::effects::bax::names::BASS.into(), bass.into()),
+            (
+                crate::parts::effects::bax::names::TREBLE.into(),
+                treble.into(),
+            ),
         ]);
         let mut bax = Bax::compiled(&spec, RATE);
         let level = 0.5;

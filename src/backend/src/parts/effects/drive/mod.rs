@@ -4,10 +4,10 @@
 //! Drive: a saturating curve, its amount set by how hard the sound is pushed into it.
 
 mod sound;
+pub mod texts;
 
 use llamatron_names::file_format::CURVES;
 use llamatron_names::spec;
-use llamatron_strings::{labels, synths};
 
 pub use self::sound::*;
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
@@ -17,17 +17,19 @@ pub static DRIVE: Part = Part {
     settings: &[
         &Setting {
             key: spec::CURVE,
-            label: synths::MSG_EFFECT_CURVE_LABEL,
+            label: texts::MSG_EFFECT_CURVE_LABEL,
+            shown: Some(texts::MSG_EFFECT_CURVE_SHOWN),
             control: Control::Named {
                 choices: CURVES,
-                shown: labels::MSG_CURVE_NAMES,
+                shown: texts::MSG_CURVE_NAMES,
             },
             default: Preset::Text(spec::WARM),
             read: Read::AsWritten,
         },
         &Setting {
             key: spec::AMOUNT,
-            label: synths::MSG_EFFECT_AMOUNT_LABEL,
+            label: texts::MSG_EFFECT_AMOUNT_LABEL,
+            shown: Some(texts::MSG_EFFECT_AMOUNT_SHOWN),
             control: Control::Percent,
             default: Preset::Whole(33),
             read: Read::Fraction,

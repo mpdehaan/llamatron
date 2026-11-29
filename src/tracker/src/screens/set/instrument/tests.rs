@@ -166,9 +166,18 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
         synths::MSG_SOUND_PERCENT_SHOWN,
         &[(fill::NUMBER, first_tap_level.into())]
     )));
-    assert_eq!(taps[0].label, tapped(synths::MSG_EFFECT_TAP_LABEL, 1));
+    assert_eq!(
+        taps[0].label,
+        tapped(
+            llamatron_backend::parts::effects::multitap::texts::MSG_EFFECT_TAP_LABEL,
+            1
+        )
+    );
     let mix = synced.last().expect("a Mix last");
-    assert_eq!(mix.label, numbered(synths::MSG_EFFECT_MIX_LABEL));
+    assert_eq!(
+        mix.label,
+        numbered(llamatron_backend::parts::effects::texts::MSG_EFFECT_MIX_LABEL)
+    );
     assert!(
         mix.value().ends_with(&named(
             synths::MSG_SOUND_PERCENT_SHOWN,
@@ -190,7 +199,10 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
             &[(fill::NUMBER, first_tap_milliseconds.into())]
         )
     );
-    let second_off = fields_of(&[(spec::TAP2_ON, Data::Bool(false))]);
+    let second_off = fields_of(&[(
+        llamatron_backend::parts::effects::multitap::names::TAP2_ON,
+        Data::Bool(false),
+    )]);
     let switches: Vec<bool> = second_off
         .iter()
         .filter(|field| field.is_cells())
@@ -209,11 +221,11 @@ fn engine_app(instrument: Data, played: bool) -> App {
     };
     let track = if played {
         named_map(
-            spec::BASS,
+            llamatron_backend::parts::effects::bax::names::BASS,
             &[(TrackSetting::INSTRUMENT, Data::text(spec::FISH))],
         )
     } else {
-        named_map(spec::BASS, &[])
+        named_map(llamatron_backend::parts::effects::bax::names::BASS, &[])
     };
     let set = map(&[
         (
@@ -556,7 +568,10 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     for label in analog_only {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
-    assert!(!shown.contains(&numbered(synths::MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
+    assert!(!shown.contains(
+        &numbered(llamatron_backend::parts::effects::multitap::texts::MSG_EFFECT_TIME_CHANGE_LABEL)
+            .as_str()
+    ));
 }
 
 /// Percussion changes only while no track plays the instrument, after a question starting on NO: a track playing
@@ -576,7 +591,10 @@ fn percussion_changes_only_while_unused_after_asking() {
         llamatron_strings::errors::ERR_PERCUSSION_IN_USE,
         &[
             (spec::NAME, spec::FISH.into()),
-            (spec::TRACK, spec::BASS.into()),
+            (
+                spec::TRACK,
+                llamatron_backend::parts::effects::bax::names::BASS.into(),
+            ),
             (spec::SONG, spec::SONG.into()),
         ],
     );

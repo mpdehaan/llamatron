@@ -130,8 +130,10 @@ pub enum Read {
 pub struct Setting {
     /// Its key in the set file and the spec.
     pub key: &'static str,
-    /// Its label, filled with the number of the slot it is in.
+    /// Its label, filled with the number of the slot it is in, and the short label its tab shows beside it, where it
+    /// shows one.
     pub label: &'static str,
+    pub shown: Option<&'static str>,
     pub control: Control,
     pub default: Preset,
     pub read: Read,

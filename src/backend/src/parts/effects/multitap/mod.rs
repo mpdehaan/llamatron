@@ -6,10 +6,11 @@
 //! by a layout of its own, a row a tap; its echoes start mixed in under the sound.
 
 pub mod bucket_brigade;
+pub mod names;
 mod sound;
+pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::{labels, synths};
 
 pub use self::sound::*;
 use crate::parts::{
@@ -50,7 +51,7 @@ pub const TAPS: i128 = 4;
 /// MultiTap's modes, a clean digital delay or a bucket-brigade device's darker echoes on one clock; how a changed time
 /// is reached; the taps it may feed back from, the last by default; and the shortest tap time in milliseconds.
 const MODES: [&str; 2] = [spec::DIGITAL, spec::ANALOG];
-const TIME_CHANGES: [&str; 2] = [spec::FADE, spec::GLIDE];
+const TIME_CHANGES: [&str; 2] = [names::FADE, spec::GLIDE];
 const LAST_TAP: &str = "4";
 const FEEDBACK_FROM_TAPS: [&str; 4] = ["1", "2", "3", LAST_TAP];
 const SHORTEST_TAP_MS: i64 = 1;
@@ -70,10 +71,11 @@ const ANALOG_FEEDBACK_FROM: &str = "3";
 
 pub static MODE: Setting = Setting {
     key: spec::MODE,
-    label: synths::MSG_EFFECT_MODE_LABEL,
+    label: texts::MSG_EFFECT_MODE_LABEL,
+    shown: Some(texts::MSG_EFFECT_MODE_SHOWN),
     control: Control::Named {
         choices: &MODES,
-        shown: labels::MSG_DELAY_MODE_NAMES,
+        shown: texts::MSG_DELAY_MODE_NAMES,
     },
     default: Preset::Text(spec::DIGITAL),
     read: Read::AsWritten,
@@ -81,70 +83,77 @@ pub static MODE: Setting = Setting {
 
 pub static SYNC: Setting = Setting {
     key: spec::SYNC,
-    label: synths::MSG_EFFECT_SYNC_LABEL,
+    label: texts::MSG_EFFECT_SYNC_LABEL,
+    shown: Some(texts::MSG_EFFECT_SYNC_SHOWN),
     control: Control::Toggle,
     default: Preset::Flag(true),
     read: Read::AsWritten,
 };
 
 pub static TIME_CHANGE: Setting = Setting {
-    key: spec::TIME_CHANGE,
-    label: synths::MSG_EFFECT_TIME_CHANGE_LABEL,
+    key: names::TIME_CHANGE,
+    label: texts::MSG_EFFECT_TIME_CHANGE_LABEL,
+    shown: Some(texts::MSG_EFFECT_TIME_CHANGE_SHOWN),
     control: Control::Named {
         choices: &TIME_CHANGES,
-        shown: labels::MSG_TIME_CHANGE_NAMES,
+        shown: texts::MSG_TIME_CHANGE_NAMES,
     },
-    default: Preset::Text(spec::FADE),
+    default: Preset::Text(names::FADE),
     read: Read::AsWritten,
 };
 
 pub static TAP1_DIVISION: Setting = Setting {
-    key: spec::TAP1_DIVISION,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP1_DIVISION,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Division {
         divisions: &DELAY_DIVISIONS,
-        shown: labels::MSG_DELAY_DIVISION_NAMES,
+        shown: texts::MSG_DELAY_DIVISION_NAMES,
     },
     default: Preset::Text("1/8"),
     read: Read::AsWritten,
 };
 
 pub static TAP2_DIVISION: Setting = Setting {
-    key: spec::TAP2_DIVISION,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP2_DIVISION,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Division {
         divisions: &DELAY_DIVISIONS,
-        shown: labels::MSG_DELAY_DIVISION_NAMES,
+        shown: texts::MSG_DELAY_DIVISION_NAMES,
     },
     default: Preset::Text("1/4"),
     read: Read::AsWritten,
 };
 
 pub static TAP3_DIVISION: Setting = Setting {
-    key: spec::TAP3_DIVISION,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP3_DIVISION,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Division {
         divisions: &DELAY_DIVISIONS,
-        shown: labels::MSG_DELAY_DIVISION_NAMES,
+        shown: texts::MSG_DELAY_DIVISION_NAMES,
     },
     default: Preset::Text("1/4d"),
     read: Read::AsWritten,
 };
 
 pub static TAP4_DIVISION: Setting = Setting {
-    key: spec::TAP4_DIVISION,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP4_DIVISION,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Division {
         divisions: &DELAY_DIVISIONS,
-        shown: labels::MSG_DELAY_DIVISION_NAMES,
+        shown: texts::MSG_DELAY_DIVISION_NAMES,
     },
     default: Preset::Text("1/2"),
     read: Read::AsWritten,
 };
 
 pub static TAP1_MS: Setting = Setting {
-    key: spec::TAP1_MS,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP1_MS,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Milliseconds {
         lowest: SHORTEST_TAP_MS,
         highest: MAX_TAP_MS,
@@ -154,8 +163,9 @@ pub static TAP1_MS: Setting = Setting {
 };
 
 pub static TAP2_MS: Setting = Setting {
-    key: spec::TAP2_MS,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP2_MS,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Milliseconds {
         lowest: SHORTEST_TAP_MS,
         highest: MAX_TAP_MS,
@@ -165,8 +175,9 @@ pub static TAP2_MS: Setting = Setting {
 };
 
 pub static TAP3_MS: Setting = Setting {
-    key: spec::TAP3_MS,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP3_MS,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Milliseconds {
         lowest: SHORTEST_TAP_MS,
         highest: MAX_TAP_MS,
@@ -176,8 +187,9 @@ pub static TAP3_MS: Setting = Setting {
 };
 
 pub static TAP4_MS: Setting = Setting {
-    key: spec::TAP4_MS,
-    label: synths::MSG_EFFECT_TAP_TIME_LABEL,
+    key: names::TAP4_MS,
+    label: texts::MSG_EFFECT_TAP_TIME_LABEL,
+    shown: None,
     control: Control::Milliseconds {
         lowest: SHORTEST_TAP_MS,
         highest: MAX_TAP_MS,
@@ -187,8 +199,9 @@ pub static TAP4_MS: Setting = Setting {
 };
 
 pub static TAP1_LEVEL: Setting = Setting {
-    key: spec::TAP1_LEVEL,
-    label: synths::MSG_EFFECT_TAP_LEVEL_LABEL,
+    key: names::TAP1_LEVEL,
+    label: texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+    shown: None,
     control: Control::NarrowPercent {
         cells: TAP_LEVEL_CELLS,
     },
@@ -197,8 +210,9 @@ pub static TAP1_LEVEL: Setting = Setting {
 };
 
 pub static TAP2_LEVEL: Setting = Setting {
-    key: spec::TAP2_LEVEL,
-    label: synths::MSG_EFFECT_TAP_LEVEL_LABEL,
+    key: names::TAP2_LEVEL,
+    label: texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+    shown: None,
     control: Control::NarrowPercent {
         cells: TAP_LEVEL_CELLS,
     },
@@ -207,8 +221,9 @@ pub static TAP2_LEVEL: Setting = Setting {
 };
 
 pub static TAP3_LEVEL: Setting = Setting {
-    key: spec::TAP3_LEVEL,
-    label: synths::MSG_EFFECT_TAP_LEVEL_LABEL,
+    key: names::TAP3_LEVEL,
+    label: texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+    shown: None,
     control: Control::NarrowPercent {
         cells: TAP_LEVEL_CELLS,
     },
@@ -217,8 +232,9 @@ pub static TAP3_LEVEL: Setting = Setting {
 };
 
 pub static TAP4_LEVEL: Setting = Setting {
-    key: spec::TAP4_LEVEL,
-    label: synths::MSG_EFFECT_TAP_LEVEL_LABEL,
+    key: names::TAP4_LEVEL,
+    label: texts::MSG_EFFECT_TAP_LEVEL_LABEL,
+    shown: None,
     control: Control::NarrowPercent {
         cells: TAP_LEVEL_CELLS,
     },
@@ -227,43 +243,48 @@ pub static TAP4_LEVEL: Setting = Setting {
 };
 
 pub static TAP1_ON: Setting = Setting {
-    key: spec::TAP1_ON,
-    label: synths::MSG_EFFECT_TAP_ON_LABEL,
+    key: names::TAP1_ON,
+    label: texts::MSG_EFFECT_TAP_ON_LABEL,
+    shown: None,
     control: Control::Toggle,
     default: Preset::Flag(true),
     read: Read::AsWritten,
 };
 
 pub static TAP2_ON: Setting = Setting {
-    key: spec::TAP2_ON,
-    label: synths::MSG_EFFECT_TAP_ON_LABEL,
+    key: names::TAP2_ON,
+    label: texts::MSG_EFFECT_TAP_ON_LABEL,
+    shown: None,
     control: Control::Toggle,
     default: Preset::Flag(true),
     read: Read::AsWritten,
 };
 
 pub static TAP3_ON: Setting = Setting {
-    key: spec::TAP3_ON,
-    label: synths::MSG_EFFECT_TAP_ON_LABEL,
+    key: names::TAP3_ON,
+    label: texts::MSG_EFFECT_TAP_ON_LABEL,
+    shown: None,
     control: Control::Toggle,
     default: Preset::Flag(true),
     read: Read::AsWritten,
 };
 
 pub static TAP4_ON: Setting = Setting {
-    key: spec::TAP4_ON,
-    label: synths::MSG_EFFECT_TAP_ON_LABEL,
+    key: names::TAP4_ON,
+    label: texts::MSG_EFFECT_TAP_ON_LABEL,
+    shown: None,
     control: Control::Toggle,
     default: Preset::Flag(true),
     read: Read::AsWritten,
 };
 
 pub static FEEDBACK_FROM: Setting = Setting {
-    key: spec::FEEDBACK_FROM,
-    label: synths::MSG_EFFECT_FEEDBACK_FROM_LABEL,
+    key: names::FEEDBACK_FROM,
+    label: texts::MSG_EFFECT_FEEDBACK_FROM_LABEL,
+    shown: Some(texts::MSG_EFFECT_FEEDBACK_FROM_SHOWN),
     control: Control::Named {
         choices: &FEEDBACK_FROM_TAPS,
-        shown: labels::MSG_FEEDBACK_FROM_NAMES,
+        shown: texts::MSG_FEEDBACK_FROM_NAMES,
     },
     default: Preset::Text(LAST_TAP),
     read: Read::AsWritten,
@@ -271,7 +292,8 @@ pub static FEEDBACK_FROM: Setting = Setting {
 
 pub static FEEDBACK: Setting = Setting {
     key: spec::FEEDBACK,
-    label: synths::MSG_EFFECT_FEEDBACK_LABEL,
+    label: texts::MSG_EFFECT_FEEDBACK_LABEL,
+    shown: Some(texts::MSG_EFFECT_FEEDBACK_SHOWN),
     control: Control::PercentUpTo {
         most: MAX_TAP_FEEDBACK,
     },
@@ -280,8 +302,9 @@ pub static FEEDBACK: Setting = Setting {
 };
 
 pub static TONE: Setting = Setting {
-    key: spec::TONE,
-    label: synths::MSG_EFFECT_TONE_LABEL,
+    key: names::TONE,
+    label: texts::MSG_EFFECT_TONE_LABEL,
+    shown: Some(texts::MSG_EFFECT_TONE_SHOWN),
     control: Control::Hertz {
         lowest: MIN_TAP_TONE,
         highest: MAX_TAP_TONE,
@@ -291,8 +314,9 @@ pub static TONE: Setting = Setting {
 };
 
 pub static LOW_CUT: Setting = Setting {
-    key: spec::LOW_CUT,
-    label: synths::MSG_EFFECT_LOW_CUT_LABEL,
+    key: names::LOW_CUT,
+    label: texts::MSG_EFFECT_LOW_CUT_LABEL,
+    shown: Some(texts::MSG_EFFECT_LOW_CUT_SHOWN),
     control: Control::Hertz {
         lowest: MIN_TAP_LOW_CUT,
         highest: MAX_TAP_LOW_CUT,
@@ -302,8 +326,9 @@ pub static LOW_CUT: Setting = Setting {
 };
 
 pub static DARKNESS: Setting = Setting {
-    key: spec::DARKNESS,
-    label: synths::MSG_EFFECT_DARKNESS_LABEL,
+    key: names::DARKNESS,
+    label: texts::MSG_EFFECT_DARKNESS_LABEL,
+    shown: Some(texts::MSG_EFFECT_DARKNESS_SHOWN),
     control: Control::Percent,
     default: Preset::Whole(35),
     read: Read::Fraction,
@@ -311,7 +336,8 @@ pub static DARKNESS: Setting = Setting {
 
 pub static NOISE: Setting = Setting {
     key: spec::NOISE,
-    label: synths::MSG_EFFECT_NOISE_LABEL,
+    label: texts::MSG_EFFECT_NOISE_LABEL,
+    shown: Some(texts::MSG_EFFECT_NOISE_SHOWN),
     control: Control::Percent,
     default: Preset::Whole(15),
     read: Read::Fraction,
@@ -319,23 +345,26 @@ pub static NOISE: Setting = Setting {
 
 pub static DRIVE: Setting = Setting {
     key: spec::DRIVE,
-    label: synths::MSG_EFFECT_DRIVE_LABEL,
+    label: texts::MSG_EFFECT_DRIVE_LABEL,
+    shown: Some(texts::MSG_EFFECT_DRIVE_SHOWN),
     control: Control::Percent,
     default: Preset::Whole(30),
     read: Read::Fraction,
 };
 
 pub static WOW: Setting = Setting {
-    key: spec::WOW,
-    label: synths::MSG_EFFECT_WOW_LABEL,
+    key: names::WOW,
+    label: texts::MSG_EFFECT_WOW_LABEL,
+    shown: Some(texts::MSG_EFFECT_WOW_SHOWN),
     control: Control::Percent,
     default: Preset::Whole(10),
     read: Read::Fraction,
 };
 
 pub static FLUTTER: Setting = Setting {
-    key: spec::FLUTTER,
-    label: synths::MSG_EFFECT_FLUTTER_LABEL,
+    key: names::FLUTTER,
+    label: texts::MSG_EFFECT_FLUTTER_LABEL,
+    shown: Some(texts::MSG_EFFECT_FLUTTER_SHOWN),
     control: Control::Percent,
     default: Preset::Whole(5),
     read: Read::Fraction,
@@ -379,8 +408,8 @@ pub static MULTITAP: Part = Part {
         // The analog device's one clock always glides, so it has no choice of how a time changes.
         LayoutItem::When(Condition::IsNot(spec::MODE, spec::ANALOG), &TIME_CHANGE),
         LayoutItem::Row(Row {
-            label: synths::MSG_EFFECT_TAP_LABEL,
-            shown_label: synths::MSG_TAP_SHOWN_LABEL,
+            label: texts::MSG_EFFECT_TAP_LABEL,
+            shown_label: texts::MSG_TAP_SHOWN_LABEL,
             place: 1,
             cells: &[
                 Cell::Setting(&TAP1_ON),
@@ -395,8 +424,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: synths::MSG_EFFECT_TAP_LABEL,
-            shown_label: synths::MSG_TAP_SHOWN_LABEL,
+            label: texts::MSG_EFFECT_TAP_LABEL,
+            shown_label: texts::MSG_TAP_SHOWN_LABEL,
             place: 2,
             cells: &[
                 Cell::Setting(&TAP2_ON),
@@ -411,8 +440,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: synths::MSG_EFFECT_TAP_LABEL,
-            shown_label: synths::MSG_TAP_SHOWN_LABEL,
+            label: texts::MSG_EFFECT_TAP_LABEL,
+            shown_label: texts::MSG_TAP_SHOWN_LABEL,
             place: 3,
             cells: &[
                 Cell::Setting(&TAP3_ON),
@@ -427,8 +456,8 @@ pub static MULTITAP: Part = Part {
             ],
         }),
         LayoutItem::Row(Row {
-            label: synths::MSG_EFFECT_TAP_LABEL,
-            shown_label: synths::MSG_TAP_SHOWN_LABEL,
+            label: texts::MSG_EFFECT_TAP_LABEL,
+            shown_label: texts::MSG_TAP_SHOWN_LABEL,
             place: 4,
             cells: &[
                 Cell::Setting(&TAP4_ON),
@@ -460,19 +489,19 @@ pub static MULTITAP: Part = Part {
         value: spec::ANALOG,
         sets: &[
             (spec::MODE, Preset::Text(spec::ANALOG)),
-            (spec::TAP1_DIVISION, Preset::Text("1/8d")),
-            (spec::TAP1_LEVEL, Preset::Whole(ANALOG_TAP1_LEVEL)),
-            (spec::TAP2_DIVISION, Preset::Text("1/4")),
-            (spec::TAP2_LEVEL, Preset::Whole(0)),
-            (spec::TAP2_ON, Preset::Flag(false)),
-            (spec::TAP3_DIVISION, Preset::Text("1/4d")),
-            (spec::TAP3_LEVEL, Preset::Whole(ANALOG_TAP3_LEVEL)),
-            (spec::TAP4_DIVISION, Preset::Text("1/2")),
-            (spec::TAP4_LEVEL, Preset::Whole(ANALOG_TAP4_LEVEL)),
-            (spec::FEEDBACK_FROM, Preset::Text(ANALOG_FEEDBACK_FROM)),
+            (names::TAP1_DIVISION, Preset::Text("1/8d")),
+            (names::TAP1_LEVEL, Preset::Whole(ANALOG_TAP1_LEVEL)),
+            (names::TAP2_DIVISION, Preset::Text("1/4")),
+            (names::TAP2_LEVEL, Preset::Whole(0)),
+            (names::TAP2_ON, Preset::Flag(false)),
+            (names::TAP3_DIVISION, Preset::Text("1/4d")),
+            (names::TAP3_LEVEL, Preset::Whole(ANALOG_TAP3_LEVEL)),
+            (names::TAP4_DIVISION, Preset::Text("1/2")),
+            (names::TAP4_LEVEL, Preset::Whole(ANALOG_TAP4_LEVEL)),
+            (names::FEEDBACK_FROM, Preset::Text(ANALOG_FEEDBACK_FROM)),
             (spec::FEEDBACK, Preset::Whole(ANALOG_FEEDBACK_PERCENT)),
-            (spec::TONE, Preset::Whole(ANALOG_TONE_HERTZ)),
-            (spec::LOW_CUT, Preset::Whole(ANALOG_LOW_CUT_HERTZ)),
+            (names::TONE, Preset::Whole(ANALOG_TONE_HERTZ)),
+            (names::LOW_CUT, Preset::Whole(ANALOG_LOW_CUT_HERTZ)),
         ],
     }],
 };
