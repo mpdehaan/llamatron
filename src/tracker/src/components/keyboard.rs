@@ -10,6 +10,8 @@ use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
+use crate::text::cell_width;
+
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
 const OCTAVES: usize = 2;
@@ -243,7 +245,7 @@ impl Keyboard {
                 );
                 let start = (*column as i64
                     + BLACK_KEY_SHIFT as i64
-                    + (KEY_WIDTH as i64 - name.chars().count() as i64).div_euclid(HALVES))
+                    + (KEY_WIDTH as i64 - cell_width(&name) as i64).div_euclid(HALVES))
                     as usize;
                 put(&mut characters, start, &name);
             }

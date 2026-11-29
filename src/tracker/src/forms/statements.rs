@@ -13,27 +13,29 @@ use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
 use llamatron_strings::labels;
 
+use crate::text::cell_width;
+
 /// The parts of a statement: its register, its operator, a value, a comparison and what is compared with.
 pub const STATEMENT_PARTS: usize = 5;
 
 /// The widths of a statement's parts: its register, its operator, a value, a comparison and what is compared with.
 pub fn part_widths() -> [usize; STATEMENT_PARTS] {
-    let register = labels::MSG_STATEMENT_IGNORED.chars().count();
+    let register = cell_width(labels::MSG_STATEMENT_IGNORED);
     let operator = OPERATORS
         .iter()
-        .map(|each| each.chars().count())
+        .map(|each| cell_width(each))
         .max()
         .unwrap_or(0);
-    let number = format!("{}", -MAX_STATEMENT_NUMBER).len();
+    let number = cell_width(&format!("{}", -MAX_STATEMENT_NUMBER));
     let value = VALUE_NAMES
         .iter()
-        .map(|each| each.len())
+        .map(|each| cell_width(each))
         .max()
         .unwrap_or(0)
         .max(number);
     let comparison = RESULT_COMPARISONS
         .iter()
-        .map(|each| each.chars().count())
+        .map(|each| cell_width(each))
         .max()
         .unwrap_or(0);
     [register, operator, value, comparison, value]

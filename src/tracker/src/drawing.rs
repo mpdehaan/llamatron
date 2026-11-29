@@ -10,7 +10,7 @@ use llamatron_strings::legends;
 
 use crate::keys::KeyItem;
 use crate::style::Style as RichStyle;
-use crate::text::Text;
+use crate::text::{cell_width, Text};
 
 pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
@@ -144,7 +144,7 @@ pub fn wrapped(text: &str, width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     let mut line = String::new();
     for word in text.split_whitespace() {
-        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+        if !line.is_empty() && cell_width(&line) + 1 + cell_width(word) > width {
             lines.push(Text::plain(&line));
             line = word.to_string();
         } else if line.is_empty() {
@@ -170,7 +170,7 @@ pub fn legend(keys: &[KeyItem], width: usize) -> Vec<Text> {
             legends::MSG_LEGEND_WHAT,
             &[(fill::WHAT, item.what.as_str().into())],
         );
-        let size = label.chars().count() + what.chars().count();
+        let size = cell_width(&label) + cell_width(&what);
         if line.cell_len() + size > width && line.cell_len() > 1 {
             lines.push(line);
             line = Text::plain(SPACE);

@@ -4,10 +4,11 @@
 //! The check of how pages draw (.claude/rules/UX.md, "Drawing"): a page says what to show and the shared widgets how,
 //! so outside the bespoke layouts the user agreed to, no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
-//! its own. It reads the pages of `src/tracker/src/screens/` by their syntax trees.
+//! its own. It reads the pages of `src/tracker/src/screens/` by their syntax trees, and the widgets of
+//! `src/tracker/src/forms/` for character counts alone, since padding text and drawing boxes are a widget's own work.
 //!
-//! Run with no arguments, it reads every page; with files named, each of them. It prints each place a page draws for
-//! itself, and fails where it prints any.
+//! Run with no arguments, it reads every page and widget; with files named, each of them as a page, or, after
+//! `--widgets`, as a widget. It prints each place a page draws for itself, and fails where it prints any.
 
 use std::process::ExitCode;
 
@@ -19,6 +20,9 @@ use syn::{Expr, ExprMethodCall, Lit, Macro};
 
 /// The pages read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
 const PAGES_FOLDER: &str = "src/tracker/src/screens";
+/// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
+const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
+const WIDGETS_FLAG: &str = "--widgets";
 const SAMPLES: &str = "src/checks/tests/data/";
 const RUST_SUFFIX: &str = ".rs";
 /// The bespoke layouts, which draw their bodies by hand on the canvas,: Arrange's grid, its
@@ -90,10 +94,20 @@ fn aligns(format: &str) -> bool {
     false
 }
 
+/// What a file is held to: a page to every rule, a widget only to measuring in cells, since padding text and drawing
+/// boxes are a widget's own work.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Reading {
+    #[default]
+    Page,
+    Widget,
+}
+
 /// The places a page draws for itself, by line, as the walk of its syntax tree finds them.
 #[derive(Default)]
 struct Finder {
     found: Vec<(usize, &'static str)>,
+    reading: Reading,
 }
 
 impl Finder {
@@ -114,6 +128,9 @@ impl<'tree> Visit<'tree> for Finder {
     }
 
     fn visit_lit(&mut self, literal: &'tree Lit) {
+        if self.reading == Reading::Widget {
+            return;
+        }
         let text = match literal {
             Lit::Str(text) => text.value(),
             Lit::Char(character) => character.value().to_string(),
@@ -126,6 +143,10 @@ impl<'tree> Visit<'tree> for Finder {
     }
 
     fn visit_macro(&mut self, called: &'tree Macro) {
+        if self.reading == Reading::Widget {
+            syn::visit::visit_macro(self, called);
+            return;
+        }
         let is_format = called
             .path
             .get_ident()
@@ -149,11 +170,14 @@ impl<'tree> Visit<'tree> for Finder {
 }
 
 /// Each place a page draws for itself, by line, or why the file cannot be read.
-fn places_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
+fn places_of(path: &str, reading: Reading) -> Result<Vec<(usize, &'static str)>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree =
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut finder = Finder::default();
+    let mut finder = Finder {
+        reading,
+        ..Finder::default()
+    };
     finder.visit_file(&tree);
     Ok(finder.found)
 }
@@ -168,17 +192,28 @@ fn is_read(path: &str) -> bool {
 
 /// Report every place a page draws for itself, and fail where there is one or a file cannot be read.
 fn main() -> ExitCode {
-    let named: Vec<String> = std::env::args().skip(1).collect();
+    let mut named: Vec<String> = std::env::args().skip(1).collect();
+    // The files named after --widgets are read as widgets, as the check's own tests read a widget sample.
+    let named_widgets = named.first().is_some_and(|first| first == WIDGETS_FLAG);
+    if named_widgets {
+        named.remove(0);
+    }
     let files = if named.is_empty() {
         let mut every = Vec::new();
         every_file(std::path::Path::new(PAGES_FOLDER), &mut every);
+        every_file(std::path::Path::new(WIDGETS_FOLDER), &mut every);
         every
     } else {
         named
     };
     let (mut reported, mut unreadable) = (false, false);
     for path in files.iter().filter(|path| is_read(path)) {
-        match places_of(path) {
+        let reading = if named_widgets || path.starts_with(WIDGETS_FOLDER) {
+            Reading::Widget
+        } else {
+            Reading::Page
+        };
+        match places_of(path, reading) {
             Ok(found) => {
                 for (line, why) in found {
                     println!("{path}:{line}: {why}");
