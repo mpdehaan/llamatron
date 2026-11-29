@@ -1,0 +1,595 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
+
+use super::*;
+
+/// A composed screen with the home folder written as `~`, read from the environment.
+pub(super) fn home_hidden(screen: Vec<Vec<(String, String)>>) -> Vec<Vec<(String, String)>> {
+    match std::env::var(HOME_VARIABLE) {
+        Ok(home) => with_folder_shown_as_home(screen, &home),
+        Err(_) => screen,
+    }
+}
+
+/// A composed screen with a folder written as `~` wherever a path shows it, each line padded at its end with the
+/// cells the path gave up, so that every line keeps its width.
+pub(super) fn with_folder_shown_as_home(
+    screen: Vec<Vec<(String, String)>>,
+    home: &str,
+) -> Vec<Vec<(String, String)>> {
+    if home.is_empty() {
+        return screen;
+    }
+    let given_up = home
+        .chars()
+        .count()
+        .saturating_sub(HOME_SHOWN.chars().count());
+    screen
+        .into_iter()
+        .map(|mut line| {
+            let mut hidden = 0;
+            for (text, _) in line.iter_mut() {
+                hidden += text.matches(home).count();
+                *text = text.replace(home, HOME_SHOWN);
+            }
+            if let Some((text, _)) = line.last_mut() {
+                text.push_str(&" ".repeat(hidden * given_up));
+            }
+            line
+        })
+        .collect()
+}
+
+/// The set most shots show, and the others' sets, from the top folder.
+pub(super) const SHOT_SET: &str = "examples/by_genre/electronic/minimal_techno.yml";
+pub(super) const ARP_SET: &str = "examples/learning/15_complex_gifts_chain.yml";
+pub(super) const SWELL_SET: &str = "examples/learning/14_bolero_swell.yml";
+pub(super) const PROGRESSION_SET: &str = "examples/learning/06_chord_progression_generator.yml";
+pub(super) const HOCKET_SET: &str = "examples/learning/17_hocket_shanty.yml";
+pub(super) const DRIFT_SET: &str = "examples/by_genre/rock/volcano.yml";
+pub(super) const DENSITY_SET: &str = "examples/by_genre/electronic/edm_density.yml";
+pub(super) const GLIDE_SET: &str = "examples/learning/12_acid_glide.yml";
+
+/// One screenshot: its file's name, the set it shows, the keys that reach its screen from the main screen, and the place of
+/// a settings page the cursor then goes to.
+pub(super) struct Shot {
+    name: &'static str,
+    set: &'static str,
+    keys: Vec<String>,
+    reach: Option<Reach>,
+}
+
+/// A place of a settings page a shot goes to, by what the page says the cursor is on.
+#[derive(Clone, Copy)]
+pub(super) enum Reach {
+    /// From the row of tabs, the tab whose first field is the one named.
+    Tab(&'static str),
+    /// Down the page, the field named.
+    Field(&'static str),
+}
+
+/// The set of the built-in synths' screenshots: an instrument on each engine, and a lead using every part.
+pub(super) const SYNTH_SET: &str = "src/compare/sets/synths.yml";
+/// The most tabs, or fields, a shot tries before it gives up on finding its place.
+pub(super) const MOST_TABS: usize = 16;
+pub(super) const MOST_FIELDS: usize = 40;
+/// The first field of an instrument's Oscillators tab, which finds it.
+pub(super) const OSCILLATORS_FIELD: &str = "Osc Type";
+/// The first fields of the Envelopes and Filter tabs.
+pub(super) const ENVELOPES_FIELD: &str = "Env 1 Type";
+pub(super) const FILTER_FIELD: &str = "Filter Type";
+/// The first field of the LFOs tab, the first LFO's type.
+pub(super) const LFOS_FIELD: &str = "LFO 1 type";
+
+/// Turn a settings page, its cursor on the row of tabs, to the tab whose first field is the one named: Down goes into the
+/// tab under the cursor and the page says which field it reached; Up comes back to the row and Right moves along it.
+pub(super) fn turn_to_tab(
+    tracker: &mut llamatron_tracker::app::Tracker,
+    first_field: &str,
+) -> Result<(), String> {
+    let press = |tracker: &mut llamatron_tracker::app::Tracker, key: &str| {
+        tracker.press(&llamatron_tracker::keys::pressed_key(key));
+        llamatron_tracker::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
+    };
+    for _ in 0..MOST_TABS {
+        press(tracker, keys::DOWN);
+        let place = tracker.top().place_kind(&tracker.app);
+        if place.trim() == first_field {
+            return Ok(());
+        }
+        press(tracker, keys::UP);
+        press(tracker, keys::RIGHT);
+    }
+    Err(format!("no tab starting with the field {first_field}"))
+}
+
+/// Move a settings page's cursor down until the page says it is on the field named.
+pub(super) fn go_to_field(
+    tracker: &mut llamatron_tracker::app::Tracker,
+    label: &str,
+) -> Result<(), String> {
+    for _ in 0..MOST_FIELDS {
+        if tracker.top().place_kind(&tracker.app).trim() == label {
+            return Ok(());
+        }
+        tracker.press(&llamatron_tracker::keys::pressed_key(keys::DOWN));
+        llamatron_tracker::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
+    }
+    Err(format!("no field {label}"))
+}
+
+/// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a table of the documents' screenshots, one entry each"
+)]
+pub(super) fn shots() -> Vec<Shot> {
+    let keys = |list: &[&str]| {
+        list.iter()
+            .map(|key| key.to_string())
+            .collect::<Vec<String>>()
+    };
+    let repeated = |key: &str, times: usize| vec![key.to_string(); times];
+    let joined = |parts: Vec<Vec<String>>| parts.into_iter().flatten().collect::<Vec<String>>();
+    // The bass line the pattern editor's shots show, found by the Patterns page's search.
+    let to_bass_line = || {
+        joined(vec![
+            keys(&[words::P, "/"]),
+            words::TUMBLE.chars().map(|c| c.to_string()).collect(),
+            keys(&[keys::ENTER, keys::ENTER]),
+        ])
+    };
+    // A generator opened from the Generators page by searching for its name, then Down past the names found before it that
+    // hold the same text.
+    let to_generator = |name: &str, before: usize| {
+        joined(vec![
+            keys(&[words::G, "/"]),
+            name.chars()
+                .map(|c| {
+                    if c == characters::SPACE {
+                        keys::SPACE.to_string()
+                    } else {
+                        c.to_string()
+                    }
+                })
+                .collect(),
+            repeated(keys::DOWN, before),
+            keys(&[keys::ENTER, keys::ENTER]),
+        ])
+    };
+    let shot = |name: &'static str, set: &'static str, keys: Vec<String>| Shot {
+        name,
+        set,
+        keys,
+        reach: None,
+    };
+    // An instrument of the synths' set found by the Instruments page's search and opened, its cursor then taken to the row
+    // of tabs, and the tab whose first field is named turned to.
+    let to_instrument = |instrument: &str| {
+        joined(vec![
+            keys(&[words::I, "/"]),
+            instrument
+                .chars()
+                .map(|c| {
+                    if c == characters::SPACE {
+                        keys::SPACE.to_string()
+                    } else {
+                        c.to_string()
+                    }
+                })
+                .collect(),
+            keys(&[keys::ENTER, keys::ENTER]),
+        ])
+    };
+    let synth = |name: &'static str, instrument: &str, first_field: &'static str| Shot {
+        name,
+        set: SYNTH_SET,
+        keys: joined(vec![to_instrument(instrument), keys(&[keys::TAB])]),
+        reach: Some(Reach::Tab(first_field)),
+    };
+    vec![
+        shot(words::MAIN, SHOT_SET, vec![]),
+        shot(words::FILE, SHOT_SET, keys(&[words::F])),
+        shot(file_format::Section::SONGS, SHOT_SET, keys(&[words::S])),
+        shot(spec::SONG, SHOT_SET, keys(&[words::S, keys::ENTER])),
+        shot(file_format::Section::SCALES, SHOT_SET, keys(&[words::Z])),
+        shot(
+            file_format::SongSetting::SCALE,
+            SHOT_SET,
+            keys(&[words::Z, keys::ENTER]),
+        ),
+        shot(file_format::Section::PATTERNS, SHOT_SET, keys(&[words::P])),
+        shot(words::PATTERN_EDITOR, SHOT_SET, to_bass_line()),
+        shot(
+            words::PATTERN_EDITOR_ROWS,
+            SHOT_SET,
+            joined(vec![to_bass_line(), keys(&[keys::TAB])]),
+        ),
+        // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
+        shot(
+            words::PATTERN_EDITOR_ADVANCED,
+            SHOT_SET,
+            joined(vec![
+                to_bass_line(),
+                keys(&[keys::TAB]),
+                repeated(keys::PAGEDOWN, FOUR_TIMES),
+                keys(&[keys::SPACE, keys::DOWN]),
+            ]),
+        ),
+        // The Chord section's Chord row opens the Chord Selector, where Right four times reaches the scales and Down and
+        // ENTER open the flyout of Common.
+        shot(
+            words::CHORD_SELECTOR,
+            SHOT_SET,
+            joined(vec![
+                to_bass_line(),
+                keys(&[
+                    keys::TAB,
+                    keys::PAGEDOWN,
+                    keys::PAGEDOWN,
+                    keys::SPACE,
+                    keys::DOWN,
+                    keys::ENTER,
+                ]),
+                repeated(keys::RIGHT, FOUR_TIMES),
+                keys(&[keys::DOWN, keys::ENTER]),
+            ]),
+        ),
+        shot(
+            words::PATTERN_EDITOR_CC,
+            SHOT_SET,
+            joined(vec![
+                to_bass_line(),
+                keys(&[keys::TAB]),
+                repeated(keys::PAGEDOWN, FIVE_TIMES),
+                keys(&[keys::SPACE, keys::DOWN]),
+            ]),
+        ),
+        // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
+        shot(
+            words::TRACK_EDITOR,
+            SHOT_SET,
+            keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER]),
+        ),
+        shot(
+            file_format::FileLayout::GENERATORS,
+            ARP_SET,
+            keys(&[words::G]),
+        ),
+        shot(
+            words::ARP_EDITOR,
+            ARP_SET,
+            to_generator(words::TRILL_IN_THIRDS, 0),
+        ),
+        // Offsets is the sixth setting of an arpeggiator after its Name.
+        shot(
+            words::OFFSETS_EDITOR,
+            ARP_SET,
+            joined(vec![
+                to_generator(words::TRILL_IN_THIRDS, 0),
+                repeated(keys::DOWN, SIX_TIMES),
+                keys(&[keys::ENTER]),
+            ]),
+        ),
+        shot(words::CHAIN_EDITOR, ARP_SET, to_generator(words::SHRED, 1)),
+        shot(file_format::Section::GROOVES, SHOT_SET, keys(&[words::V])),
+        shot(
+            words::GROOVE_EDITOR,
+            SHOT_SET,
+            keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER]),
+        ),
+        shot(words::ARRANGE, SHOT_SET, keys(&[keys::A])),
+        shot(words::ARRANGE_DETAILS, DRIFT_SET, keys(&[keys::A, keys::D])),
+        shot(
+            words::ARRANGE_DETAILS_LOCKED,
+            DRIFT_SET,
+            keys(&[
+                keys::A,
+                file_format::GateModifier::DOTTED,
+                keys::RIGHT,
+                keys::DOWN,
+                keys::TAB,
+            ]),
+        ),
+        shot(words::SCENE_VIEW, DENSITY_SET, keys(&[keys::A, words::P])),
+        shot(
+            words::SCENE_VIEW_PLAYED,
+            DENSITY_SET,
+            keys(&[keys::A, words::P, words::V]),
+        ),
+        shot(words::SCENE, SHOT_SET, keys(&[keys::A, keys::ENTER])),
+        shot(
+            words::CLIP,
+            SHOT_SET,
+            keys(&[keys::A, keys::RIGHT, keys::ENTER]),
+        ),
+        // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
+        shot(
+            words::SCENE_SWELL,
+            SWELL_SET,
+            keys(&[keys::A, keys::ENTER, keys::TAB, keys::RIGHT, keys::DOWN]),
+        ),
+        shot(
+            words::SCENE_DENSITY,
+            DENSITY_SET,
+            keys(&[
+                keys::A,
+                keys::ENTER,
+                keys::TAB,
+                keys::RIGHT,
+                keys::RIGHT,
+                keys::RIGHT,
+                keys::DOWN,
+            ]),
+        ),
+        shot(
+            file_format::Section::INSTRUMENTS,
+            SHOT_SET,
+            keys(&[words::I]),
+        ),
+        shot(
+            words::INSTRUMENT_EDITOR,
+            SHOT_SET,
+            keys(&[words::I, keys::ENTER]),
+        ),
+        // The instrument page with the cursor on Engine, the field that chooses a built-in synth.
+        Shot {
+            name: words::SYNTH_ENGINE_FIELD,
+            set: SYNTH_SET,
+            keys: to_instrument(file_format::OscillatorType::BASIC),
+            reach: Some(Reach::Field("Engine")),
+        },
+        synth(
+            words::SYNTH_BASIC,
+            file_format::OscillatorType::BASIC,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_SID,
+            file_format::OscillatorType::SID,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_POCKET,
+            file_format::OscillatorType::POCKET,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_OH3,
+            file_format::SoundEngine::OH3,
+            OSCILLATORS_FIELD,
+        ),
+        synth(
+            words::SYNTH_ASHEVILLE,
+            file_format::OscillatorType::ASHEVILLE,
+            OSCILLATORS_FIELD,
+        ),
+        synth(words::SYNTH_MECHADRUM, words::MECHADRUM, OSCILLATORS_FIELD),
+        synth(words::SYNTH_OSCILLATORS, "wobble lead", OSCILLATORS_FIELD),
+        synth(words::SYNTH_ENVELOPES, "wobble lead", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_ADSR, "env adsr", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_AR, "env ar", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_ASR, "env asr", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_SID_ADSR, "env sid adsr", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_VACTROL, "env vactrol", ENVELOPES_FIELD),
+        synth(words::ENVELOPE_ACID_GATE, "env acid gate", ENVELOPES_FIELD),
+        synth(
+            words::ENVELOPE_CHIP_STEPS,
+            "env chip steps",
+            ENVELOPES_FIELD,
+        ),
+        synth(words::FILTER_LADDER, "filter ladder", FILTER_FIELD),
+        synth(words::FILTER_MULTIMODE, "filter multimode", FILTER_FIELD),
+        synth(words::FILTER_SALLEN_KEY, "filter sallen key", FILTER_FIELD),
+        synth(words::FILTER_DIODE, "filter diode", FILTER_FIELD),
+        synth(words::FILTER_OTA, "filter ota", FILTER_FIELD),
+        synth(
+            words::FILTER_LOW_PASS_GATE,
+            "filter low pass gate",
+            FILTER_FIELD,
+        ),
+        synth(words::SYNTH_LFOS, "wobble lead", LFOS_FIELD),
+        synth(words::SYNTH_FILTER, "wobble lead", FILTER_FIELD),
+        synth(words::SYNTH_EFFECTS, "wobble lead", "FX 1"),
+        synth(words::SYNTH_MATRIX, "wobble lead", "Slot 1 source"),
+        shot(
+            words::CHORDS_GENERATOR,
+            PROGRESSION_SET,
+            to_generator(file_format::NamedProgression::POP, 1),
+        ),
+        // The fourth setting after the Name opens the chords editor.
+        shot(
+            words::CHORDS_EDITOR,
+            PROGRESSION_SET,
+            joined(vec![
+                to_generator(file_format::NamedProgression::POP, 1),
+                repeated(keys::DOWN, FOUR_TIMES),
+                keys(&[keys::ENTER]),
+            ]),
+        ),
+        shot(
+            words::DRIFT_EDITOR,
+            DRIFT_SET,
+            to_generator(words::CLIMB, 0),
+        ),
+        shot(
+            words::HOCKET_EDITOR,
+            HOCKET_SET,
+            to_generator(words::TRADE, 1),
+        ),
+        shot(
+            words::SHAPES_EDITOR,
+            SWELL_SET,
+            to_generator(words::HITS, 1),
+        ),
+        // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
+        shot(
+            words::TIMING_EDITOR,
+            GLIDE_SET,
+            joined(vec![
+                keys(&[keys::A, keys::DOWN]),
+                repeated(keys::RIGHT, FOUR_TIMES),
+                keys(&[keys::ENTER, keys::TAB]),
+                repeated(keys::RIGHT, FIVE_TIMES),
+            ]),
+        ),
+        shot(
+            words::CHAIN_LIST,
+            PROGRESSION_SET,
+            joined(vec![
+                keys(&[keys::A]),
+                repeated(keys::DOWN, FIVE_TIMES),
+                repeated(keys::RIGHT, FIVE_TIMES),
+                keys(&[keys::ENTER, keys::TAB]),
+                repeated(keys::RIGHT, FOUR_TIMES),
+            ]),
+        ),
+    ]
+}
+
+/// Take the documents' screenshots into a folder, docs/screenshots/ unless another is named: each shot's set opened from the
+/// top folder, its keys pressed, and its screen written as an SVG named after the shot.
+/// The SVG suffix of a screenshot, the element that holds a line's text, and the attribute that places it down the screen.
+pub(super) const SHOT_SUFFIX: &str = ".svg";
+pub(super) const TEXT_ELEMENT: &str = words::TEXT;
+pub(super) const LINE_PLACE: &str = words::Y;
+
+/// A screenshot's lines as a person reads them, top to bottom: the texts drawn at each height, joined, their trailing
+/// spaces cut; or none where the file is not a screenshot that reads.
+pub(super) fn shot_lines(path: &std::path::Path) -> Option<Vec<String>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let root = llamatron_exporters::xml::parse(&text).ok()?;
+    let mut found = Vec::new();
+    root.each(&mut found);
+    let mut lines: Vec<(f64, String)> = Vec::new();
+    for element in found
+        .iter()
+        .filter(|element| element.tag.ends_with(TEXT_ELEMENT))
+    {
+        let Some(height) = element
+            .get(LINE_PLACE)
+            .and_then(|place| place.parse::<f64>().ok())
+        else {
+            continue;
+        };
+        let drawn = element.text.clone().unwrap_or_default();
+        match lines.iter_mut().find(|(at, _)| *at == height) {
+            Some((_, line)) => line.push_str(&drawn),
+            None => lines.push((height, drawn)),
+        }
+    }
+    lines.sort_by(|first, second| first.0.total_cmp(&second.0));
+    Some(
+        lines
+            .into_iter()
+            .map(|(_, line)| line.replace(NO_BREAK_SPACE, " ").trim_end().to_string())
+            .collect(),
+    )
+}
+
+/// Print, for every screenshot in the folder after that differs from its copy in the folder before, the lines a person
+/// sees change, each before and after, so that every change can be explained before the shots are committed.
+pub(super) fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCode {
+    let (Some(before), Some(after)) = (before, after) else {
+        eprintln!("usage: llamatron-compare shot-changes BEFORE AFTER");
+        return ExitCode::from(MISUSED);
+    };
+    let Ok(entries) = std::fs::read_dir(after) else {
+        eprintln!("llamatron-compare: cannot read {after}");
+        return ExitCode::from(1);
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| name.ends_with(SHOT_SUFFIX))
+        .collect();
+    names.sort();
+    for name in names {
+        let (old, new) = (
+            std::path::Path::new(before).join(&name),
+            std::path::Path::new(after).join(&name),
+        );
+        if std::fs::read(&old).ok() == std::fs::read(&new).ok() {
+            continue;
+        }
+        // A shot taken for the first time has no lines before.
+        let old_lines = shot_lines(&old).unwrap_or_default();
+        let Some(new_lines) = shot_lines(&new) else {
+            println!("{name}: unreadable");
+            continue;
+        };
+        let longest = old_lines.len().max(new_lines.len());
+        let changed: Vec<usize> = (0..longest)
+            .filter(|line| old_lines.get(*line) != new_lines.get(*line))
+            .collect();
+        if changed.is_empty() {
+            println!(
+                "{name}: no line a person sees changed; only the drawing's styles or places did"
+            );
+            continue;
+        }
+        println!("{name}: {} lines changed", changed.len());
+        for line in changed {
+            let shown = |lines: &[String]| lines.get(line).cloned().unwrap_or_default();
+            println!("  line {} before: {}", line + 1, shown(&old_lines));
+            println!("  line {} after:  {}", line + 1, shown(&new_lines));
+        }
+    }
+    ExitCode::SUCCESS
+}
+
+pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
+    let folder = std::path::PathBuf::from(folder.unwrap_or("docs/screenshots"));
+    llamatron_tracker::realtime::backend::SENDING_ALLOWED
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    for shot in shots() {
+        // The set is opened by its whole path, as a person opens one, which the File page shows.
+        let path =
+            std::fs::canonicalize(shot.set).unwrap_or_else(|_| std::path::PathBuf::from(shot.set));
+        let document = match llamatron_tracker::document::Document::open(&path) {
+            Ok(document) => document,
+            Err(problem) => {
+                eprintln!("{}: {problem}", shot.set);
+                return ExitCode::from(1);
+            }
+        };
+        let mut tracker = llamatron_tracker::app::Tracker::new(document);
+        tracker.app.fluidsynth_installed = true;
+        llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+        for key in &shot.keys {
+            tracker.press(&llamatron_tracker::keys::pressed_key(key));
+            llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+        }
+        let reached = match shot.reach {
+            Some(Reach::Tab(first_field)) => turn_to_tab(&mut tracker, first_field),
+            Some(Reach::Field(label)) => go_to_field(&mut tracker, label),
+            None => Ok(()),
+        };
+        {
+            if let Err(problem) = reached {
+                eprintln!("{}: {problem}", shot.name);
+                return ExitCode::from(1);
+            }
+        }
+        let screen = home_hidden(llamatron_tracker::tour::composed(
+            &tracker,
+            SHOT_COLUMNS,
+            SHOT_ROWS,
+        ));
+        let unique_id = format!("terminal-{}", shot.name);
+        let svg = llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SHOT_TITLE, &unique_id)
+            .replace(
+                llamatron_tracker::version::PROGRAM_VERSION,
+                VERSION_PLACEHOLDER,
+            );
+        let path = folder.join(format!("{}.svg", shot.name));
+        if let Err(problem) = std::fs::write(&path, svg) {
+            eprintln!("{}: {problem}", path.display());
+            return ExitCode::from(1);
+        }
+        println!("wrote {}", path.display());
+    }
+    ExitCode::SUCCESS
+}
