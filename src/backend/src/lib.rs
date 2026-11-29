@@ -19,3 +19,9 @@ pub mod oscillators;
 pub mod protocol;
 pub mod registry;
 pub mod sender;
+
+/// In the tests, an allocator that counts every allocation made inside `assert_no_alloc`, so that a test can hold the
+/// audio callback's work to allocating nothing.
+#[cfg(test)]
+#[global_allocator]
+static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;

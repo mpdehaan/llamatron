@@ -6,7 +6,8 @@
 //! The audio callback owns the engine. Each chunk it learns when the chunk's first sample reaches the speakers, on the
 //! same clock as the notes' times (clock.rs), and places every note that has arrived at the sample its time falls on, plus
 //! the delay every instrument is held back by: the stream's own output latency and one chunk, so that a note sent at its
-//! time is never late. Commands arrive from the reader thread through a lock-free queue; what the engine lets go of
+//! time is never late. Commands arrive through two lock-free queues, one for the reader thread and one for the sender's,
+//! so that neither ever waits on the other; what the engine lets go of
 //! leaves through another, for the housekeeper to free. The callback never allocates, never waits on a lock, and catches
 //! any panic at its edge, playing silence and counting a failure, so that the stream never stops.
 
@@ -34,6 +35,8 @@ const PERCENT: u64 = 100;
 const IDLE_MILLISECONDS: u64 = 2;
 
 const COMMANDS: usize = 1 << 16;
+/// The reader's queue, which carries only instruments and the sampler, a few at a time.
+const ORDERS: usize = 1 << 10;
 const TRASH: usize = 1 << 12;
 const FIRST_CALLBACK_SECONDS: f64 = 3.0;
 const HOUSEKEEPING: Duration = Duration::from_millis(50);
@@ -74,15 +77,21 @@ pub enum Command {
     Silence,
 }
 
-/// The callback's queue of commands, shared by the threads that send it commands (the reader, and the sender's thread);
-/// the lock is only ever held by those threads, never by the callback, which reads the queue's other end without one.
+/// The sender's queue of commands to the callback. Only the sender's thread holds it, its ports sharing it, so its lock
+/// is never waited on; the reader has a queue of its own, and the callback reads the other ends without a lock.
 pub type Commands = Arc<Mutex<rtrb::Producer<Command>>>;
 
-/// Hand the callback a command, waiting while its queue is full, which only a flood of notes could cause.
-pub fn send(commands: &Commands, mut command: Command) {
+/// Hand the callback a command on the sender's queue, waiting while it is full, which only a flood of notes could
+/// cause.
+pub fn send(commands: &Commands, command: Command) {
     let Ok(mut queue) = commands.lock() else {
         return;
     };
+    push_waiting(&mut queue, command);
+}
+
+/// Push a command onto a queue, waiting a millisecond at a time while it is full.
+fn push_waiting(queue: &mut rtrb::Producer<Command>, mut command: Command) {
     loop {
         match queue.push(command) {
             Ok(()) => return,
@@ -191,7 +200,9 @@ impl Statistics {
 /// The playing stream and the ends of its queues.
 pub struct Player {
     _stream: cpal::Stream,
+    /// The sender's queue, handed to its ports, and the reader's own.
     pub commands: Commands,
+    orders: rtrb::Producer<Command>,
     pub statistics: Arc<Statistics>,
     pub rate: f64,
     pub block: usize,
@@ -221,12 +232,14 @@ impl Player {
         let mut config: cpal::StreamConfig = supported.into();
         config.buffer_size = cpal::BufferSize::Fixed(block as u32);
         let (commands, inbox) = rtrb::RingBuffer::new(COMMANDS);
+        let (orders, order_inbox) = rtrb::RingBuffer::new(ORDERS);
         let (bin, trash) = rtrb::RingBuffer::new(TRASH);
         let statistics = Arc::new(Statistics::new());
         let engine = Engine::new(rate, Some(bin));
         let callback = Callback {
             engine,
             inbox,
+            order_inbox,
             statistics: statistics.clone(),
             played: 0,
             delay: block as f64 / rate,
@@ -244,6 +257,7 @@ impl Player {
         Ok(Player {
             _stream: stream,
             commands: Arc::new(Mutex::new(commands)),
+            orders,
             statistics,
             rate,
             block,
@@ -253,9 +267,9 @@ impl Player {
         })
     }
 
-    /// Hand the callback a command, waiting while its queue is full, which only a flood of notes could cause.
+    /// Hand the callback a command on the reader's own queue, waiting while it is full.
     pub fn send(&mut self, command: Command) {
-        send(&self.commands, command);
+        push_waiting(&mut self.orders, command);
     }
 
     /// Stop the housekeeper; the stream closes when the player is dropped.
@@ -344,7 +358,9 @@ fn open_stream(
 /// What the audio callback owns.
 struct Callback {
     engine: Engine,
+    /// The sender's queue and the reader's.
     inbox: rtrb::Consumer<Command>,
+    order_inbox: rtrb::Consumer<Command>,
     statistics: Arc<Statistics>,
     played: i64,
     delay: f64,
@@ -422,59 +438,69 @@ impl Callback {
         self.statistics.took(took);
     }
 
+    /// Take every command waiting, the reader's first, so that an instrument sent before its notes is set before they
+    /// play.
     fn take_commands(&mut self, dac: f64) {
+        while let Ok(command) = self.order_inbox.pop() {
+            self.obey(command, dac);
+        }
+        while let Ok(command) = self.inbox.pop() {
+            self.obey(command, dac);
+        }
+    }
+
+    /// Carry out one command.
+    fn obey(&mut self, command: Command, dac: f64) {
         let rate = self.engine.rate;
         let sample_of = |when: f64, played: i64, delay: f64| {
             played + ((when + delay - dac) * rate).round() as i64
         };
-        while let Ok(command) = self.inbox.pop() {
-            match command {
-                Command::Note {
-                    when,
+        match command {
+            Command::Note {
+                when,
+                kind,
+                instrument,
+                pitch,
+                velocity,
+                hit,
+            } => {
+                let sample = sample_of(when, self.played, self.delay);
+                self.engine.schedule(Event {
+                    sample,
+                    order: 0,
                     kind,
                     instrument,
                     pitch,
                     velocity,
                     hit,
-                } => {
-                    let sample = sample_of(when, self.played, self.delay);
-                    self.engine.schedule(Event {
-                        sample,
-                        order: 0,
-                        kind,
-                        instrument,
-                        pitch,
-                        velocity,
-                        hit,
-                    });
-                }
-                Command::Forget { when, first, last } => {
-                    let sample = sample_of(when, self.played, self.delay);
-                    self.engine.forget(first, last, sample);
-                }
-                Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
-                Command::Fluid(fluid) => self.engine.set_fluid(fluid),
-                Command::Midi {
-                    when,
+                });
+            }
+            Command::Forget { when, first, last } => {
+                let sample = sample_of(when, self.played, self.delay);
+                self.engine.forget(first, last, sample);
+            }
+            Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
+            Command::Fluid(fluid) => self.engine.set_fluid(fluid),
+            Command::Midi {
+                when,
+                status,
+                first,
+                second,
+            } => {
+                let sample = sample_of(when, self.played, self.delay);
+                self.engine.schedule_midi(MidiEvent {
+                    sample,
+                    order: 0,
                     status,
                     first,
                     second,
-                } => {
-                    let sample = sample_of(when, self.played, self.delay);
-                    self.engine.schedule_midi(MidiEvent {
-                        sample,
-                        order: 0,
-                        status,
-                        first,
-                        second,
-                    });
-                }
-                Command::ForgetMidi { when } => {
-                    let sample = sample_of(when, self.played, self.delay);
-                    self.engine.forget_midi(sample);
-                }
-                Command::Silence => self.engine.silence(),
+                });
             }
+            Command::ForgetMidi { when } => {
+                let sample = sample_of(when, self.played, self.delay);
+                self.engine.forget_midi(sample);
+            }
+            Command::Silence => self.engine.silence(),
         }
     }
 
