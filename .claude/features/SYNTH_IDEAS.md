@@ -207,17 +207,11 @@ The professor's research is in `.claude/notes/synthesis/`.
 - **A load meter**: llamatron measures each instrument's share of the time it has for each chunk of audio, shown on the
   Instrument page and the Bus page, the whole set's share shown in the header, where room is found, and the status line
   warning past about 70%. No track limit; using more cores is the next idea. Its place and form to discuss.
-- **The instruments on several cores**: exporting first, each instrument rendering the whole song on a core of its own,
-  summed in a fixed order so that every export is byte for byte the same. Then playback: a fixed pool of workers, one
-  for each performance core but one, joining the sound card's real-time workgroup so that the system keeps them on the
-  performance cores; each block's instruments handed out as jobs, the callback taking jobs too, the buffers summed in a
-  fixed order. The pool is used only when the load meter shows the set needs it, past about a quarter of the block's
-  time, lighter sets staying on one thread, both paths tested. Buses make a block two rounds, the instruments, then the
-  buses; FluidSynth is one job, with its own setting for more cores measured; splitting one heavy instrument's voices
-  across workers only if the meter shows it is needed.
-
-## The Effects
-
+- **The rest of the instruments on several cores**: on macOS, the helper threads joining the sound card's own
+  real-time workgroup, beyond the time-constraint policy they ask for, so that the system schedules them with the
+  audio thread; FluidSynth as one job among the instruments, with its own setting for more cores, measured; buses, when
+  they come, making a block two rounds, the instruments, then the buses; and splitting one heavy instrument's voices
+  across the helpers, only where the headroom measurement shows a song needs it.
 - **Chorus**: a chorus effect, its design drawn from the best open-source choruses, studied when the time comes, with
   their licenses checked.
 - **Bitcrush rebuilt as an 8-bit converter**: Bitcrush becomes a desktop 8-bit crusher with switchable bits, its
@@ -326,12 +320,6 @@ In the order of their priority, the highest first.
   to five resonant band-passes morphing between vowels) and Comb (a delay tuned to the note, with damping and saturation
   in its loop); and a Pole Mix option on the OTA and the Ladder, mixing their stages' outputs, its choices the
   responses the mixes make: high-pass, band-pass, notch and those between.
-- **Synths on several threads**: first the headroom checks (DESIGNS.md, "The headroom checks"), so that every change to
-  the synthesis is measured against them; then each audio block's instruments shared among a few
-  worker threads made at start-up, at least three, more as the computer's cores allow with some left for everything
-  else, so that a less powerful computer gains as much as it can; the built-in synths are not expected to run beside a
-  DAW's own synths played over MIDI, so they may take that share of the computer. The workers allocate nothing and take no locks, a late worker's
-  instruments are rendered by the callback itself so that nothing drops out, and each worker ends with its owner.
 - **The Mod Matrix names each destination by its block**: every block of an instrument offers what can be moved in it,
   and the Destination picker names each by its block and setting, such as `Oscillator / Pitch`, `Filter / Cutoff`,
   `LFO 1 / Rate` and `FX 1 / Mix`, grouped by block in the blocks' order. Each component declares what it offers the
