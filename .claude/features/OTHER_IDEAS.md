@@ -715,12 +715,9 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - **Field constructors with named values**: `Field::number`, `Field::choice` and the generator editor's field
   builders, called as rows of seven or eight positional values, take one plain struct per field kind, written at the
   call with each field named and the rest from `..Default::default()`; all 64 call sites.
-- **No bare yes or no, and no tuple parameters**: STYLE.md, "A call names its values", gains: a tuple is never a
-  parameter standing for two or more arguments; a function returns a tuple only of an obvious pair, three values or
-  more a named struct; a named `let` passed as a yes or no carries the parameter's own sense (`not_ready`, never
-  `ready`); a parameter every caller gives the same value is removed. The ~240 bare `true`/`false` calls and the 16
-  tuple parameters (such as `start_play(.., false, false, false)` on the player) become two-value enums or named
-  fields as each function is touched.
+- **No bare yes or no, and no tuple parameters**: the ~240 bare `true`/`false` calls and the 16 tuple parameters
+  (such as `start_play(.., false, false, false)` on the player) become two-value enums or named fields, as STYLE.md's
+  "A call names its values" asks, as each function is touched.
 - **The per-note render path's values as one struct**: `play_pass`, `step`, `grabbed_sound`, `sound` and
   `degree_sound` in `src/engine/src/pattern_player.rs`, which pass length, velocity, glide, octave, shift, drum and
   where together, take one `StepPlay` built once per step and passed by reference; the exemptions promising it go;
