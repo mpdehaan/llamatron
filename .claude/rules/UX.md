@@ -15,18 +15,18 @@ changes it too. A new thing looks like the existing thing it is most like.
 
 - **Everywhere keys** are Ctrl+ or function keys, never letters: Ctrl+S save, Ctrl+O open, Ctrl+X export, Ctrl+T silence, Ctrl+Z
   undo, Ctrl+Y redo, F1 help, F2 rename (beside `N`), F3 about, Ctrl+C quit at once from
-  anywhere with no question, closing FluidSynth and the sender. Quit is
-  plain `Q` on the main screen alone; Textual's Ctrl+Q is off. A page's footer shows only its own keys; the F1 dialog lists all,
+  anywhere with no question, ending real-time playback. Quit is
+  plain `Q` on the main screen alone; A page's footer shows only its own keys; the F1 dialog lists all,
   the everywhere ones in capitals (SAVE, OPEN, HELP).
 - **F1** lists the everywhere keys, a blank line, then the page's keys, in two columns, and nothing else: no page has a help
   text; ENTER, ESC or F1 closes it. F1 and F3 do nothing inside a dialog.
 - **One letter, one action**: `N` rename, `C` copy, `M` move, `S` sort, `Bksp` delete, `A` add, ENTER open or choose. Every
-  page listing named things has all of them, except the Patterns and Generators pages (grouped and always sorted: no move, no
-  sort); a new item is added with `A` and placed with `M`, so list pages have no `I`, which inserts on Arrange and in the step
+  page listing named things has all of them, except the Patterns page (grouped) and the Generators page (always sorted by name), which have no move and no
+  sort; a new item is added with `A` and placed with `M`, so list pages have no `I`, which inserts on Arrange and in the step
   editors. Accepted exceptions, each on a kind of page where only one meaning is ever on screen: the main screen's letters,
   which open pages; `M` munge, `S` size and `R` reconfigure in the pattern editor; `S` cell length in the groove and guitar
   bar editors and `R` ready-made in the guitar bar editor; `D` remove step or cell in the step editors and details on Arrange;
-  `G` grab, `E` entry size and `H` chord on the piano roll; `V` played in Scene View; `W` when in the chain editor;
+  `G` grab, `E` entry size and `H` chord on the piano roll; `V` played in Scene View;
   on Arrange, `M` mute and `S` solo for the cursor's track, `T` cut and `P` paste in place of Move mode, and `V` Scene View
   (the user's choice). ENTER
   on a Name field reads `rename`; `edit` is for what opens an editor.
@@ -118,7 +118,7 @@ changes it too. A new thing looks like the existing thing it is most like.
 - On the built-in synths' pages, every number with a fixed lowest and highest value whose values run continuously is a
   horizontal gauge, stepped with `[` and `]` and typed with ENTER (the user's rule); a count or a CC's number stays a
   plain number.
-- A field whose ENTER opens a picker (`enter_what` is `What.CHOOSE`) shows a dim `▾` after its value.
+- A field whose ENTER opens a picker (`enter_what` is `legends::What::CHOOSE`) shows a dim `▾` after its value.
 - A table-like layout gives each column the room of its heading or widest possible value, every choice included, so columns
   never move.
 - A list of a field's values is one list in the values' order, the value from above marked in it (`middle (from genre)`); picking
@@ -214,7 +214,7 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
 - Where lines cross or meet, the joint is the box character joining them with the right arms, breaking neither line (a plain beat
   edge crossing a dim rule meets it in a plain joint). Check every crossing by rendering before showing the user.
 - A double-lined box is never bold, since many fonts draw bold double-line characters short of the corners; what it holds MAY be
-  bold (`Style.SELECTED_EDGE`).
+  bold (`drawing::Style::SELECTED_EDGE`).
 - Bars are block characters; an on toggle is `●` (ties and glides too); a cell that cannot take a value is a light `/` (never on
   the Use Draws rows).
 - A page's live drawing, such as a gauge's playing marker, moves at a calm rate chosen to be easy to watch, never
