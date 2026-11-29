@@ -48,7 +48,10 @@ internal_tools/check_before_commit.sh                              # before comm
   does when a key is pressed, what a setting does to the sound, what a file becomes when exported. A one-off change,
   such as a rename, a moved setting, a new default or a migration of an older layout, is checked by a scratchpad
   test, written and run in `/tmp/claude/llamatron/` while the change is made and never committed; what lasts of it is
-  held by a general test, such as every set in the test data opening and playing. A committed test is named for the
+  held by a general test, such as every set in the test data opening and playing.
+- A scratchpad test meets every rule a committed test does: its names and numbers are constants or named `let`s, it
+  walks the registries and each layout's conditions instead of listing types, settings or values by hand, and it
+  lives in `/tmp/claude/llamatron/`, copied beside the crate's tests only while it runs. A committed test is named for the
   behavior it holds, never for a change ("no longer", "is renamed", "now"). A bug's test holds the behavior the bug
   broke.
 - Every behavior has a test, at the layer a person meets it: model rules, what a file refuses, what each page's keys do to the
