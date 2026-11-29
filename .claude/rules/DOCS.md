@@ -8,100 +8,25 @@ paths:
   - "internal_tools/build_docs.sh"
 ---
 
-# The documents and the website
+# The Documents and the Website
 
-How `README.md`, `docs/GUIDE.md`, `docs/INSTALLING.md` and every page in `docs/` are written, edited and generated. Read before changing any of
-them, the screenshots or the website.
+How `README.md` and every page of `docs/` and `developer_docs/` are written, edited and generated.
 
-## Who edits them
-
-- The documents describe the program and the product as they are, and are always kept accurate; they never define how
-  the program works. Claude learns what the program does from its code, not from the documents, and never takes a
-  document as a reason to make a change or not to make one.
-- They are the user's own writing too. A path, file name or command a change made wrong MUST always be fixed.
-- Claude MAY edit them as it judges best, keeping the user's voice where a passage is the user's, and reports what
-  changed.
-- Every reply after a change to them gives a synopsis of what changed, grouped by document.
-- `CLAUDE.md` and `.claude/` are Claude's, to keep consistent and correct.
-
-## The guide
-
-- `docs/GUIDE.md` is the home page of the documentation and the website: an introduction, the featured demos, and tables linking every
-  page in `docs/`, under Intro, Demo Songs, Demos (Synth), Mashup Demos, Objects, Generators, Song Wizard, File Operations, MIDI & Performance,
-  Synths and Advanced, in that order. The sidebar is built from them (`GROUPED` in `internal_tools/stage_docs_site.py`), each heading a group
-  that opens and closes; a `###` heading makes a group within one.
-- The groups today: Intro (`docs/WHY_LLAMATRON.md`; Installing, `docs/INSTALLING.md` with `docs/FLUIDSYNTH.md`,
-  `docs/INSTALLING_RECORDING.md` and `docs/BUILDING_THE_BACKEND.md`; `docs/GETTING_STARTED.md`; `docs/CONCEPTS.md`; `docs/CREDITS.md` last), Demo Songs (`docs/DEMOS.md`,
-  `docs/demos/TUTORIAL.md`, a page per genre), Demos (Synth) (`docs/demos/SYNTH.md`, the demos on the built-in synths, one page
-  for now), Mashup Demos (a page per subgenre), Objects
-  (`docs/OBJECT_MODEL.md`, `docs/PATTERNS.md`, `docs/SCENES.md`, `docs/TRACKS.md`, `docs/INSTRUMENTS.md`, `docs/ARRANGE.md`,
-  `docs/CLIPS.md`, `docs/SCALES.md`, `docs/DRAWS.md`, `docs/GROOVES.md`), Generators (`docs/GENERATORS.md` and a page each in
-  `docs/generators/`, in one list by name), Song Wizard (`docs/WIZARD.md`), File Operations (`docs/EXPORTING.md`,
-  `docs/IMPORTING.md`), MIDI & Performance (`docs/MIDI_SETUP.md`, `docs/PLAYING_LIVE.md`, `docs/VISUALIZERS.md`), Synths (`docs/SYNTHS.md`; `docs/synths/` a
-  page for each tab of a built-in instrument in the tabs' order, Oscillators, Envelopes, LFOs, Filters, Amp, Effects and Mod Matrix; `docs/synths/engines/` a page for each engine,
-  standard and drum, built or planned, under the agreed categories, a `####` heading each), Advanced
-  (`docs/USER_SCRIPTS.md`, `docs/RECORDING.md`, `docs/BACKEND.md`, and from `developer_docs/`, `developer_docs/ARCHITECTURE.md`).
-- Every page in `docs/` MUST be linked from a row of those tables; a new page adds its row in the same change. Only `README.md`
-  is a guide at the top folder.
-- Each thing is described on one page only; others link to it.
-- `docs/WHY_LLAMATRON.md` is updated when an idea it describes changes. `developer_docs/ARCHITECTURE.md` is a tour of the code for people
-  who won't edit it, kept true.
-- `docs/WIZARD.md` shows each wizard panel with a screenshot; a change to a panel updates it.
-
-## How they are written
-
-- Titles and headings are short, formal noun phrases in Title Case, without articles or possessives ("Screen Layout", "Melody",
-  "Scene Arrangement"); a verb only where the activity is the subject ("Installing").
-- A heading stands on its own in the sidebar or a search: no pronoun or reliance on the page ("Applying the Generator", not
-  "Using It").
-- "(Optional)" marks only an optionally installed component, on the Installing page.
-- Pronouns: name the thing first; a pronoun MAY follow only where it can mean nothing else.
-- Commands as a person types them: `llamatron`, `./llamatron.sh`, `sh setup.sh` for installing, the `make` targets for
-  everyday tasks (`make build`, `make check`, `make docs` and the rest), and the user scripts; never a script of `internal_tools/`, which
-  holds how each task is done, nor `.venv/bin/...`. Only the Installing page explains the virtual environment.
-- Concise, like a reference manual: a sentence or two saying why a feature is useful, then the reference, its settings
-  table after. No excess words: no filler, no phrase that restates what the sentence already makes clear, no padding a
-  chatbot would write. When Claude explains a feature to the user, it still starts from what a player does that the
-  feature stands for, with a small example.
-- American spelling everywhere, in every document, the user's own included, and in the code and its comments: color,
-  center, behavior; a British spelling is corrected wherever it is found.
-- Prose flows in full sentences, without chatbot phrases ("Let's dive in."). Say a thing once and link the rest.
-- The markdown wraps its prose and list items at 78 characters, so that it reads easily in a terminal, as
-  `.claude/notes/music_theory/` does; tables, headings, code blocks, HTML comments and the parts a tool generates keep their own lines.
-- The names the tracker shows, never code names that differ.
-- No document mentions a song's seed, which is not offered to a person.
-- The documents never address the reader as "you": an instruction is in the imperative ("Press `A` for Arrange"),
-  and any other sentence names the thing or the person.
-- Where a thing works the same whatever plays the sound, a document makes no distinction between the built-in
-  synths, FluidSynth and MIDI; it names one only where the difference matters to what a person does.
-
-## Generated parts
-
-- A file says it is generated only if its generator is in the repository and the commit check fails when the file is out of
-  date; a table edited by hand says so and lives under a name such as `tables/`.
-- The architecture diagram between `<!-- generated by internal_tools/make_diagrams.py: crates -->` and its end marker in
-  `developer_docs/ARCHITECTURE.md`: every crate of the Cargo workspace, an arrow where one uses another as its manifest says,
-  and a table of each crate's folder, the first sentence of its own documentation and its modules. Run
-  `internal_tools/make_diagrams.py` after adding a crate, a dependency between crates or a module; the commit check fails
-  where the diagram is out of date.
-- Screenshots in `docs/screenshots/`: SVGs taken by `make shots` from llamatron itself, with `$VERSION` in
-  place of the version and the shot's name as each style's id, so a bump alone changes none.
-- `.claude/reference/KEYMAP.md`, written by `make keymap` from llamatron's walk of itself.
-- The map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are
-  edited by hand; no generator writes them.
-
-## Screenshots and the website
-
-- The website and screenshots are rebuilt only before a push or when the user asks for a rebuild. A commit changing a document
-  or what the tracker draws brings no rebuild and no new screenshots, and Claude MUST NOT retake a screenshot mid-work.
-- A push is `make push`, whose prerequisites run in order: on `main` only, the version bump, the release tests, every
-  comparison, `make docs` (`make shots`, the screenshots retaken and only the changed ones committed, then `make site`,
-  the website built into `output/web_docs/`, which git ignores), the push of `main`, then `make publish`, which pushes
-  the built site as the whole of the `gh-pages` branch that GitHub Pages serves and refuses while `main` holds unpushed
-  commits. A rebuild request runs `make docs` alone. The built website is never committed to `main`.
-- The screenshots are a regression check Claude reads, never a prompt to the user: the rebuild prints each changed shot's
-  lines a person sees, before and after (`llamatron-compare shot-changes`). Claude runs `make shots`
-  first, reads every change, and only then runs the push; the push's recap says which change of the work each shot
-  came from. A change no work explains is a regression, fixed before the push, and brought to the user as a discussion
-  only where Claude cannot tell how to fix it.
-- Rewriting history: `.claude/rules/COMMUNICATION.md`, "Building and committing".
+| Id | Rule | |
+| --- | --- | --- |
+| DC1 | Documents describe | They describe the program and the product as they are, always accurately; they never define how the program works. Claude learns what the program does from its code, and never takes a document as a reason to make a change or not to make one. |
+| DC2 | Editing | They are the user's writing too: a path, file name or command a change made wrong MUST always be fixed. Claude MAY edit them as it judges best, keeping the user's voice where a passage is the user's. Every reply after a change to them gives a synopsis of what changed, grouped by document. `CLAUDE.md` and `.claude/` are Claude's, to keep consistent and correct. |
+| DC3 | The guide | `docs/GUIDE.md` is the home page of the documentation and the website: an introduction, the featured demos, and tables linking every page in `docs/` under its groups' headings, in the order the guide gives them. The sidebar is built from them (`GROUPED` in `internal_tools/stage_docs_site.py`), each heading a group that opens and closes; a `###` heading makes a group within one. |
+| DC4 | Every page linked | Every page in `docs/` MUST be linked from a row of the guide's tables; a new page adds its row in the same change. Only `README.md` is a guide at the top folder. |
+| DC5 | One page a thing | Each thing is described on one page only; others link to it. |
+| DC6 | Pages kept true | A page is updated in the same change as what it describes: `docs/WHY_LLAMATRON.md` when an idea it describes changes; `developer_docs/ARCHITECTURE.md`, a tour of the code for people who will not edit it; a page showing a screen, with its screenshot. |
+| DC7 | Headings | Short, formal noun phrases in Title Case, without articles or possessives ("Screen Layout", "Scene Arrangement"); a verb only where the activity is the subject ("Installing"). A heading stands on its own in the sidebar or a search ("Applying the Generator", not "Using It"). "(Optional)" marks only an optionally installed component, on the Installing page. |
+| DC8 | Commands | As a person types them: `llamatron`, `./llamatron.sh`, `sh setup.sh`, the `make` targets, the user scripts; never a script of `internal_tools/`, nor `.venv/bin/...`. Only the Installing page explains the virtual environment. |
+| DC9 | Concise | Like a reference manual: a sentence or two on why a feature is useful, then the reference, its settings table after. No filler, no phrase restating what the sentence makes clear, no chatbot phrases; full sentences; a thing said once and the rest linked. Explaining a feature to the user still starts from what a player does that the feature stands for, with a small example. |
+| DC10 | Voice | Never "you": an instruction is in the imperative ("Press `A` for Arrange"), and any other sentence names the thing or the person. Pronouns as `E6`; American spelling (`E13`). The names the tracker shows, never code names that differ. |
+| DC11 | Never mentioned | A song's seed, which is not offered to a person. A difference between the built-in synths, FluidSynth and MIDI where a thing works the same whatever plays the sound; one is named only where the difference matters to what a person does. |
+| DC12 | Wrapping | Prose and list items wrap at 78 characters; tables, headings, code blocks, HTML comments and the parts a tool generates keep their own lines. |
+| DC13 | Generated | A file says it is generated only if its generator is in the repository and the commit check fails when it is out of date; a table edited by hand says so and lives under a name such as `tables/`. Generated: the crates diagram and table in `developer_docs/ARCHITECTURE.md` (`internal_tools/make_diagrams.py`, rerun after adding a crate, a dependency between crates or a module); the screenshots in `docs/screenshots/` (`make shots`, with `$VERSION` in place of the version and the shot's name as each style's id, so that a bump alone changes none); `.claude/reference/KEYMAP.md` (`make keymap`). By hand: the map of screens in `docs/GETTING_STARTED.md`, the demo index and summaries in `docs/DEMOS.md` and `docs/demos/`. |
+| DC14 | Rebuilds | The website and screenshots are rebuilt only before a push or when the user asks (`make docs` alone); a commit brings no rebuild, and Claude MUST NOT retake a screenshot mid-work. The built website is never committed to `main`. |
+| DC15 | A push | `make push` runs, in order: on `main` only, the version bump, the release tests, every comparison, `make docs` (`make shots`, only the changed screenshots committed, then `make site` into the git-ignored `output/web_docs/`), the push of `main`, then `make publish`, which pushes the built site as the whole of the `gh-pages` branch and refuses while `main` holds unpushed commits. |
+| DC16 | Screenshots are a check | Read by Claude, never a prompt to the user: `make shots` first, which prints each changed shot's lines a person sees, before and after (`llamatron-compare shot-changes`); every change read; only then the push, whose recap says which change of the work each shot came from. A change no work explains is a regression, fixed before the push, brought to the user only where Claude cannot tell how to fix it. |
