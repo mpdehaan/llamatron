@@ -202,6 +202,10 @@ const NANOSECONDS: f64 = 1_000_000_000.0;
 /// audio thread is run. Elsewhere, such as on Linux, a helper is a plain thread, which needs no rights to make.
 #[cfg(target_os = "macos")]
 #[expect(
+    unsafe_code,
+    reason = "the thread's real-time policy is asked of the system through its own calls, each block saying why it is sound"
+)]
+#[expect(
     deprecated,
     reason = "libc marks the mach clock's calls deprecated in favor of another crate; they are the calls the system's own monotonic clock is read by"
 )]
