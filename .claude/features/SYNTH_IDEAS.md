@@ -6,6 +6,12 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Instrument Page
 
+- **A synth component in one place**: each component of the built-in synths, an oscillator type, filter, effect or
+  modulator, has one description beside it holding its settings: each one's file key, kind, default, presets, label
+  and place on its tab, listed in one registry. The instrument page, the backend's spec and the synth tests are built
+  from the descriptions rather than from a slice of every component in each layer's file; only a layout that truly
+  differs keeps code of its own. Designed with the user before it is built, with a mockup of its folder.
+
 - **Modulators for MIDI instruments**: an instrument playing FluidSynth or an External MIDI device gets the Modulators
   and Mod Matrix tabs, the tabs that make no sense for it hidden (an instrument with no engine gets none). Its Mod Matrix
   destinations are a CC by number, Velocity, Note (scale degrees, an amount of 0 to +12, separate from Pitch), Octave

@@ -6,10 +6,13 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-- OTHER_IDEAS: The code's churn studied (after the editing pass of the rules).
+- SYNTH_IDEAS: A synth component in one place (designed with the user first).
+- OTHER_IDEAS: The busiest files split by subject.
 - DESIGNS: The call naming its values.
 - DESIGNS: The widget model, its steps 1 to 3.
 - OTHER_IDEAS: Constants of one meaning defined once (after the editing pass of the rules).
+- OTHER_IDEAS: Each oscillator its own implementation; The settings pages' shared trait narrowed; The readers on their
+  objects, and the Realizer by subject.
 - OTHER_IDEAS: The code reviewed for duplication and clarity by the Rust expert (after every other consultation).
 - SYNTH_IDEAS: The rest of the instruments on several cores.
 - SYNTH_IDEAS: Steps, a per-frame table for every engine; Glissando and LFO extras.
