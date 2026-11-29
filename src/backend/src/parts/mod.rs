@@ -97,6 +97,17 @@ pub enum Control {
     Arpeggio,
     /// A value its tab draws with fields of its own, such as Basic's oscillators or a drum's knobs.
     ByTab,
+    /// A whole number between its ends drawn as a gauge, shown in its unit once divided by the divisor, such as a
+    /// time held in tenths of a minute.
+    Scaled {
+        lowest: i64,
+        highest: i64,
+        unit: &'static str,
+        divisor: i64,
+    },
+    /// A time in milliseconds from none to its highest drawn as a gauge growing finer near none, shown by a word at
+    /// none.
+    TimeOrOff { highest: i64, off: &'static str },
 }
 
 /// The unit a gauge's number is shown in.
@@ -118,6 +129,12 @@ pub enum Condition {
     Is(&'static str, &'static str),
     /// The setting of this key holds anything but this value.
     IsNot(&'static str, &'static str),
+    /// The setting of this key is off.
+    Off(&'static str),
+    /// Every one of these holds.
+    All(&'static [Condition]),
+    /// Any one of these holds.
+    Any(&'static [Condition]),
 }
 
 /// One cell of a row: a setting, padded to a width where one is given, or one of two settings, by a condition, each

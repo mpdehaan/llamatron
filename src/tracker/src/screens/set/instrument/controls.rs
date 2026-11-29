@@ -4,20 +4,21 @@
 //! One field for every kind of setting a part describes, whichever tab draws it: a number, a gauge in its unit, a
 //! shelf, a toggle, a choice, or a SID time. A tab says only how wide its gauges are.
 
-use llamatron_backend::parts::{Control, Unit};
+use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
 use super::*;
 
 impl InstrumentEditor {
     /// A setting's field as its control shows it, under a label, its gauges as wide as the tab's cells.
     pub(super) fn control_field(
-        control: Control,
+        setting: &Setting,
         label: &str,
         value: &Data,
         write: Write,
         ids: &mut Ids,
         cells: usize,
     ) -> Field {
+        let control = setting.control;
         match control {
             Control::Number { .. } | Control::Milliseconds { .. } => {
                 Self::number_field(control, label, value, write, ids)
@@ -25,45 +26,9 @@ impl InstrumentEditor {
             Control::Gauge { .. } | Control::NarrowPercent { .. } => {
                 Self::gauge_field(control, label, value, write, ids, cells)
             }
-            Control::Bounded {
-                lowest,
-                highest,
-                unit,
-                zero,
-            } => {
-                // A number with ends is a horizontal gauge, stepped and typed (UX.md, "Settings pages").
-                let number = whole(value);
-                let value_shown = match zero {
-                    Some(zero) if number == 0 => zero.to_string(),
-                    _ => named(unit, &[(fill::NUMBER, number.into())]),
-                };
-                bounded_gauge(
-                    ids.at(write),
-                    label,
-                    number,
-                    (lowest, highest),
-                    &value_shown,
-                )
-            }
+            Control::Bounded { .. } => Self::bounded_field(control, label, value, ids.at(write)),
             Control::SidTime { times, .. } => {
-                let rate = whole(value);
-                let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
-                let shown = named(
-                    synths::MSG_SID_RATE_SHOWN,
-                    &[
-                        (fill::NUMBER, rate.into()),
-                        (fill::MILLISECONDS, milliseconds.into()),
-                    ],
-                );
-                Field::number(
-                    ids.at(write),
-                    label,
-                    Some(rate),
-                    Some(0),
-                    Some(MAX_SID_RATE),
-                    0,
-                    Some(shown),
-                )
+                Self::sid_time_field(times, label, value, ids.at(write))
             }
             Control::Shelf { most } => Self::shelf_field(ids.at(write), label, whole(value), most),
             Control::Toggle => Field::toggle(ids.at(write), label, flag(value)),
@@ -89,7 +54,122 @@ impl InstrumentEditor {
             Control::Arpeggio => arpeggio_field(ids.at(write), value),
             // Never drawn as one field: its tab draws fields of its own for it.
             Control::ByTab => Field::number(ids.at(write), label, None, None, None, 1, None),
+            Control::Scaled { .. } => {
+                Self::scaled_field(setting, label, value, ids.at(write), cells)
+            }
+            Control::TimeOrOff { highest, off } => {
+                Self::time_or_off_field((highest, off), label, value, ids.at(write), cells)
+            }
         }
+    }
+
+    /// A number with ends drawn as a horizontal gauge, stepped and typed (UX.md, "Settings pages"), shown in its unit
+    /// or by its word at zero.
+    fn bounded_field(control: Control, label: &str, value: &Data, id: usize) -> Field {
+        let Control::Bounded {
+            lowest,
+            highest,
+            unit,
+            zero,
+        } = control
+        else {
+            return Field::number(id, label, None, None, None, 0, None);
+        };
+        let number = whole(value);
+        let value_shown = match zero {
+            Some(zero) if number == 0 => zero.to_string(),
+            _ => named(unit, &[(fill::NUMBER, number.into())]),
+        };
+        bounded_gauge(id, label, number, (lowest, highest), &value_shown)
+    }
+
+    /// A rate of the SID chip's envelope, shown with the milliseconds it takes, a number of times the chip's attack.
+    fn sid_time_field(times: i64, label: &str, value: &Data, id: usize) -> Field {
+        let rate = whole(value);
+        let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
+        let shown = named(
+            synths::MSG_SID_RATE_SHOWN,
+            &[
+                (fill::NUMBER, rate.into()),
+                (fill::MILLISECONDS, milliseconds.into()),
+            ],
+        );
+        Field::number(
+            id,
+            label,
+            Some(rate),
+            Some(0),
+            Some(MAX_SID_RATE),
+            0,
+            Some(shown),
+        )
+    }
+
+    /// A number drawn as a gauge of the tab's cells, shown in its unit once divided by its divisor; typing starts from
+    /// the setting's default, such as a weighting's middle.
+    fn scaled_field(
+        setting: &Setting,
+        label: &str,
+        value: &Data,
+        id: usize,
+        cells: usize,
+    ) -> Field {
+        let Control::Scaled {
+            lowest,
+            highest,
+            unit,
+            divisor,
+        } = setting.control
+        else {
+            return Field::number(id, label, None, None, None, 0, None);
+        };
+        let number = whole(value);
+        let shown = gauge_text(number, lowest, highest, cells, unit, false, divisor);
+        let start = match setting.default {
+            Preset::Whole(default) => default,
+            _ => lowest,
+        };
+        Field::number(
+            id,
+            label,
+            Some(number),
+            Some(lowest),
+            Some(highest),
+            start,
+            Some(shown),
+        )
+    }
+
+    /// A time in milliseconds up to its highest drawn as a gauge growing finer near none, shown by its word at none.
+    fn time_or_off_field(
+        (highest, off): (i64, &str),
+        label: &str,
+        value: &Data,
+        id: usize,
+        cells: usize,
+    ) -> Field {
+        let milliseconds = whole(value);
+        if milliseconds > 0 {
+            let unit = synths::MSG_MILLISECONDS_SHOWN;
+            return gauge(
+                id,
+                label,
+                milliseconds,
+                (0, highest),
+                cells,
+                unit,
+                (true, 1),
+            );
+        }
+        let bar = gauge_bar(0.0, cells);
+        let shown = named(
+            synths::MSG_SOUND_GAUGE,
+            &[
+                (fill::GAUGE, bar.as_str().into()),
+                (fill::VALUE, off.into()),
+            ],
+        );
+        Field::number(id, label, Some(0), Some(0), Some(highest), 0, Some(shown))
     }
 
     /// A shelf: a gauge of decibels from a cut of its most to a lift of its most, halfway at 0 dB, which Bksp brings back,

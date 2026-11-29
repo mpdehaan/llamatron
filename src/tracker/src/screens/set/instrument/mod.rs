@@ -14,18 +14,18 @@ mod filter;
 mod lfos;
 mod matrix;
 mod oscillators;
+mod slots;
 #[cfg(test)]
 mod tests;
 
-use llamatron_backend::modulation::lfo_speed;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
+use llamatron_backend::parts::synth::modulators::lfo::speed as lfo_speed;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE, LFO_RESTARTS,
-    LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
-    OSCILLATOR_WAVEFORMS,
+    InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
+    MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
 };
 use llamatron_model::schema::tables::limits::{
     KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_DETUNE_CENTS, MAX_GLIDE_MS, MAX_GM_SOUND,
@@ -38,6 +38,8 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
+use self::fields::condition_holds;
+use self::slots::Slot;
 use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
@@ -48,9 +50,7 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::tables::sounds::{
-    ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SID_ATTACK_MS, SLOT_DEFAULTS,
-};
+use crate::tables::sounds::{ENGINES_OF_ROLE, PART_TYPES, SID_ATTACK_MS, SLOT_DEFAULTS};
 use crate::themes::{self, Color};
 
 const NAME: usize = 0;
@@ -84,9 +84,6 @@ fn offered_by_slots(name: &str, snails: &Snails) -> bool {
 
 /// A Modulators slot's Type that holds a Snail, and how far either way its weightings reach, in percent.
 const SNAIL_TYPE: &str = spec::SNAIL;
-const SNAIL_WEIGHTING_REACH: i64 = 100;
-/// The longest an LFO+ takes to fade in, in milliseconds.
-const LONGEST_FADE_IN_MS: i64 = 10_000;
 const MAX_PERCENT: i64 = 100;
 const DEFAULT_VELOCITY: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
@@ -159,9 +156,6 @@ pub struct InstrumentEditor {
 
 /// The most an instrument's accent adds to a note's velocity; and a Snail's lanes, Slow, Slower and Slowest, by place.
 const MOST_INSTRUMENT_ACCENT: i64 = 127;
-const SLOW_LANE: usize = 0;
-const SLOWER_LANE: usize = 1;
-const SLOWEST_LANE: usize = 2;
 /// Where an effect block's settings start when one of them takes a value, as its effect's description says: every
 /// setting set with it, or nothing where the effect starts nowhere new on it.
 fn starting_point(
