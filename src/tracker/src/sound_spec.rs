@@ -285,12 +285,7 @@ const MODDED: &str = words::MODDED;
 
 /// A setting's default for a type of part, as a new part of that type holds it.
 fn default_of(kind: &str, name: &str) -> Data {
-    crate::tables::sounds::TYPE_DEFAULTS
-        .iter()
-        .find(|(found, _)| *found == kind)
-        .map(|(_, preset)| preset.to_data())
-        .and_then(|defaults| defaults.get(name).cloned())
-        .unwrap_or(Data::Null)
+    crate::tables::sounds::type_default(kind, name).map_or(Data::Null, |preset| preset.to_data())
 }
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.

@@ -49,8 +49,7 @@ use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::tables::sounds::{
-    ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS, SLOT_DEFAULTS,
-    TYPE_SETTINGS, TYPE_SETTING_KINDS,
+    ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SID_ATTACK_MS, SLOT_DEFAULTS,
 };
 use crate::themes::{self, Color};
 

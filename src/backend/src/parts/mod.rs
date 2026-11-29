@@ -8,6 +8,7 @@
 //! spec from the descriptions, and the engine plays each part's sound.
 
 pub mod effects;
+pub mod synth;
 
 /// A value a setting starts on, as a table of a part's defaults holds it: nothing, a switch, a whole number, a text, a
 /// list or a mapping of names.

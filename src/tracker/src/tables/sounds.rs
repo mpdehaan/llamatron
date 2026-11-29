@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
+use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part};
 pub use llamatron_backend::parts::{Control, Preset, Unit};
 
 /// Each engine's preset sound, by the engine's name.
@@ -563,79 +564,6 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
     ),
     (spec::NONE, Preset::Map(&[])),
     (
-        spec::LADDER,
-        Preset::Map(&[
-            (spec::CUTOFF, Preset::Whole(1200)),
-            (spec::RESONANCE, Preset::Whole(25)),
-            (spec::ENV_AMOUNT, Preset::Whole(50)),
-            (spec::KEY_TRACK, Preset::Whole(50)),
-            (spec::DRIVE, Preset::Whole(0)),
-            (spec::SLOPE, Preset::Whole(24)),
-            (spec::BASS_COMPENSATION, Preset::Whole(80)),
-        ]),
-    ),
-    (
-        spec::MULTIMODE,
-        Preset::Map(&[
-            (spec::CUTOFF, Preset::Whole(1200)),
-            (spec::RESONANCE, Preset::Whole(25)),
-            (spec::ENV_AMOUNT, Preset::Whole(50)),
-            (spec::KEY_TRACK, Preset::Whole(50)),
-            (spec::DRIVE, Preset::Whole(0)),
-            (spec::MODE, Preset::Text(spec::LOW)),
-        ]),
-    ),
-    (
-        spec::SALLEN_KEY,
-        Preset::Map(&[
-            (spec::CUTOFF, Preset::Whole(1200)),
-            (spec::RESONANCE, Preset::Whole(25)),
-            (spec::ENV_AMOUNT, Preset::Whole(50)),
-            (spec::KEY_TRACK, Preset::Whole(50)),
-            (spec::DRIVE, Preset::Whole(0)),
-            (spec::MODE, Preset::Text(spec::LOW)),
-        ]),
-    ),
-    (
-        spec::DIODE,
-        Preset::Map(&[
-            (words::CIRCUIT, Preset::Text(spec::STOCK)),
-            (spec::CUTOFF, Preset::Whole(1200)),
-            (spec::RESONANCE, Preset::Whole(25)),
-            (spec::ENV_AMOUNT, Preset::Whole(50)),
-            (spec::FILTER_FM, Preset::Whole(0)),
-            (spec::KEY_TRACK, Preset::Whole(50)),
-            (spec::DRIVE, Preset::Whole(0)),
-        ]),
-    ),
-    (
-        spec::OTA,
-        Preset::Map(&[
-            (spec::CUTOFF, Preset::Whole(1200)),
-            (spec::RESONANCE, Preset::Whole(25)),
-            (spec::ENV_AMOUNT, Preset::Whole(50)),
-            (spec::KEY_TRACK, Preset::Whole(50)),
-            (spec::DRIVE, Preset::Whole(0)),
-        ]),
-    ),
-    (
-        spec::LOW_PASS_GATE,
-        Preset::Map(&[
-            (spec::TRIGGER, Preset::Text(spec::TRIGGER)),
-            (spec::TRIGGER_TIME, Preset::Whole(20)),
-            (spec::GATE_MODE, Preset::Text(spec::BOTH)),
-            (spec::SIGNAL, Preset::Text(spec::OSCILLATOR)),
-            (spec::PING_TIME, Preset::Whole(10)),
-            (spec::RESONANCE, Preset::Whole(0)),
-            (spec::OPEN, Preset::Whole(7000)),
-            (spec::KEY_TRACK, Preset::Whole(0)),
-            (spec::RESPONSE, Preset::Whole(67)),
-            (spec::MEMORY, Preset::Whole(30)),
-            (spec::AGE, Preset::Whole(0)),
-            (spec::STABILITY, Preset::Whole(100)),
-        ]),
-    ),
-    (
         words::LOW_PASS_GATE_AMP,
         Preset::Map(&[
             (spec::TRIGGER, Preset::Text(spec::TRIGGER)),
@@ -831,79 +759,6 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
     ),
     (spec::NONE, &[]),
     (
-        spec::LADDER,
-        &[
-            spec::CUTOFF,
-            spec::RESONANCE,
-            spec::SLOPE,
-            spec::ENV_AMOUNT,
-            spec::KEY_TRACK,
-            spec::DRIVE,
-            spec::BASS_COMPENSATION,
-        ],
-    ),
-    (
-        spec::MULTIMODE,
-        &[
-            spec::CUTOFF,
-            spec::RESONANCE,
-            spec::MODE,
-            spec::ENV_AMOUNT,
-            spec::KEY_TRACK,
-            spec::DRIVE,
-        ],
-    ),
-    (
-        spec::SALLEN_KEY,
-        &[
-            spec::CUTOFF,
-            spec::RESONANCE,
-            spec::MODE,
-            spec::ENV_AMOUNT,
-            spec::KEY_TRACK,
-            spec::DRIVE,
-        ],
-    ),
-    (
-        spec::DIODE,
-        &[
-            words::CIRCUIT,
-            spec::CUTOFF,
-            spec::RESONANCE,
-            spec::ENV_AMOUNT,
-            spec::FILTER_FM,
-            spec::KEY_TRACK,
-            spec::DRIVE,
-        ],
-    ),
-    (
-        spec::OTA,
-        &[
-            spec::CUTOFF,
-            spec::RESONANCE,
-            spec::ENV_AMOUNT,
-            spec::KEY_TRACK,
-            spec::DRIVE,
-        ],
-    ),
-    (
-        spec::LOW_PASS_GATE,
-        &[
-            spec::TRIGGER,
-            spec::TRIGGER_TIME,
-            spec::GATE_MODE,
-            spec::SIGNAL,
-            spec::PING_TIME,
-            spec::RESONANCE,
-            spec::OPEN,
-            spec::KEY_TRACK,
-            spec::RESPONSE,
-            spec::MEMORY,
-            spec::AGE,
-            spec::STABILITY,
-        ],
-    ),
-    (
         words::LOW_PASS_GATE_AMP,
         &[
             spec::TRIGGER,
@@ -928,7 +783,6 @@ pub static MODDED_SETTINGS: &[(&str, &str)] = &[
     (spec::ACID_GATE, spec::ACCENT_DECAY),
     (spec::ACID_GATE, spec::AMP_DECAY),
     (spec::ACID_GATE, spec::SOFT_ATTACK),
-    (spec::DIODE, spec::FILTER_FM),
 ];
 
 /// How each setting is shown, and where a type of part shows one its own way, how it shows it there.
@@ -1713,28 +1567,6 @@ pub static SETTING_KINDS: &[(&str, Control)] = &[
 ];
 pub static TYPE_SETTING_KINDS: &[(&str, &str, Control)] = &[
     (
-        spec::LOW_PASS_GATE,
-        spec::TRIGGER,
-        Control::Choice {
-            choices: &[
-                spec::TRIGGER,
-                spec::GATE,
-                spec::ENV1,
-                spec::ENV2,
-                spec::ENV3,
-            ],
-            names: &["Trigger", "Gate", "Env 1", "Env 2", "Env 3"],
-        },
-    ),
-    (
-        spec::LOW_PASS_GATE,
-        spec::GATE_MODE,
-        Control::Choice {
-            choices: &[spec::LOWPASS, spec::BOTH],
-            names: &["Lowpass", "Both"],
-        },
-    ),
-    (
         words::LOW_PASS_GATE_AMP,
         spec::TRIGGER,
         Control::Choice {
@@ -1774,14 +1606,6 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, Control)] = &[
             highest: 15,
             unit: "{number}/15",
             zero: None,
-        },
-    ),
-    (
-        spec::SALLEN_KEY,
-        spec::MODE,
-        Control::Choice {
-            choices: &[spec::LOW, spec::HIGH],
-            names: &["Low-pass", "High-pass"],
         },
     ),
 ];
@@ -1903,3 +1727,66 @@ pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
 pub static SID_ATTACK_MS: &[i64] = &[
     2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000,
 ];
+
+/// The description of a type of a voice's part, where its kind has moved into the parts' subtree.
+pub fn described(kind: &str) -> Option<&'static Part> {
+    llamatron_backend::parts::synth::filters::filter(kind)
+}
+
+/// A type's settings, in order: its description's, else the table's.
+pub fn type_settings(kind: &str) -> Vec<&'static str> {
+    if let Some(part) = described(kind) {
+        return part.settings.iter().map(|setting| setting.key).collect();
+    }
+    TYPE_SETTINGS
+        .iter()
+        .find(|(found, _)| *found == kind)
+        .map_or_else(Vec::new, |(_, settings)| settings.to_vec())
+}
+
+/// How a type shows one of its settings: its description's control, else the type's own way in the table, else the
+/// setting's.
+pub fn setting_control(kind: &str, name: &str) -> Option<Control> {
+    if let Some(part) = described(kind) {
+        return part
+            .settings
+            .iter()
+            .find(|setting| setting.key == name)
+            .map(|setting| setting.control);
+    }
+    TYPE_SETTING_KINDS
+        .iter()
+        .find(|(found, setting, _)| *found == kind && *setting == name)
+        .map(|(.., how)| *how)
+        .or_else(|| {
+            SETTING_KINDS
+                .iter()
+                .find(|(found, _)| *found == name)
+                .map(|(_, how)| *how)
+        })
+}
+
+/// The default of one of a type's settings: its description's, else the table's.
+pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
+    if let Some(part) = described(kind) {
+        return part.default_of(name);
+    }
+    TYPE_DEFAULTS
+        .iter()
+        .find(|(found, _)| *found == kind)
+        .and_then(|(_, defaults)| defaults.get(name))
+}
+
+/// Whether a setting of a type shows only with the part's Circuit set to Modded.
+pub fn modded_only(kind: &str, name: &str) -> bool {
+    if let Some(part) = described(kind) {
+        let Layout::Items(items) = part.layout else {
+            return false;
+        };
+        return items.iter().any(|item| {
+            matches!(item, LayoutItem::When(Condition::Is(key, value), setting)
+                if *key == words::CIRCUIT && *value == words::MODDED && setting.key == name)
+        });
+    }
+    MODDED_SETTINGS.contains(&(kind, name))
+}
