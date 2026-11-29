@@ -9,9 +9,7 @@ use llamatron_names::keys;
 use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
-
-pub const STEP_BACK: i64 = -1;
-pub const STEP_FORWARD: i64 = 1;
+use crate::stepping::Step;
 
 #[derive(Clone, Debug)]
 pub struct KeyItem {
@@ -67,12 +65,11 @@ impl KeyItem {
         std::ptr::eq(self.binding, binding)
     }
 
-    /// The direction a stepping key steps in, back or forward, or None for a key that doesn't step.
-    pub fn step_of(&self, key: &str) -> Option<i64> {
+    /// The way a key of the binding steps: back for a stepping binding's back keys, forward for every other key.
+    pub fn step_of(&self, key: &str) -> Step {
         match &self.binding.keys {
-            Keys::Steps { back, .. } if back.contains(&key) => Some(STEP_BACK),
-            Keys::Steps { .. } => Some(STEP_FORWARD),
-            _ => None,
+            Keys::Steps { back, .. } if back.contains(&key) => Step::Back,
+            _ => Step::Forward,
         }
     }
 

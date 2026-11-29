@@ -19,6 +19,7 @@ use crate::screens::generators::generators_page::{
 };
 use crate::screens::list_page::{ListColumn, Listing, Row};
 use crate::settings::named_in;
+use crate::stepping::Step;
 use crate::themes::{self, Color};
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
@@ -238,7 +239,8 @@ impl Listing for ChainEditor {
         true
     }
 
-    fn carry_row(&mut self, app: &mut App, place: usize, offset: i64) -> bool {
+    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
+        let offset = step.offset();
         if !(0..self.steps(app).len() as i64).contains(&(place as i64 + offset)) {
             return false;
         }

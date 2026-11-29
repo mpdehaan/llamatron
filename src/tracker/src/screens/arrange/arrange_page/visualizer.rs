@@ -6,6 +6,7 @@
 use super::{
     messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT, HALVES, NAME_ROWS_UP,
 };
+use crate::stepping::Step;
 
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.
@@ -60,7 +61,7 @@ impl ArrangePage {
     }
 
     /// Show the mode before or after the one showing among those shown, going round, as [ and ] step through a cycle.
-    pub(super) fn step_visualizer(&self, app: &App, direction: i64) {
+    pub(super) fn step_visualizer(&self, app: &App, step: Step) {
         let shown = Self::shown_modes(app);
         if shown.is_empty() {
             return;
@@ -69,7 +70,7 @@ impl ArrangePage {
         let place = showing
             .and_then(|option| shown.iter().position(|mode| *mode == option))
             .unwrap_or(0) as i64;
-        let next = (place + direction).rem_euclid(shown.len() as i64) as usize;
+        let next = (place + step.offset()).rem_euclid(shown.len() as i64) as usize;
         self.show_visualizer(app, shown[next]);
     }
 
