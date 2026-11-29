@@ -78,18 +78,43 @@ impl Sound {
             .cloned()
     }
 
+    /// The preset of the engine whose oscillators are of the sound's oscillators' Type, such as Oh3's for the acid
+    /// oscillators, found by the Type its preset gives them, since a Type's name and its engine's need not agree.
+    fn oscillators_preset(&self) -> Option<Preset> {
+        let kind = self.part_type(spec::OSCILLATORS);
+        ENGINE_PRESETS
+            .iter()
+            .find(|(_, preset)| {
+                preset
+                    .get(spec::OSCILLATORS)
+                    .and_then(|oscillators| oscillators.get(TYPE))
+                    .is_some_and(|found| found.to_data().as_str() == Some(kind.as_str()))
+            })
+            .map(|(_, preset)| *preset)
+    }
+
     fn engine_preset(&self) -> Option<Preset> {
         let engine = self.value(ENGINE);
         found(ENGINE_PRESETS, engine.as_str().unwrap_or(""))
     }
 
-    /// One of the sound's own settings: its own, the default, or its engine's preset's.
+    /// One of the sound's own settings: its own, the default, or its engine's preset's. Voices the sound does not
+    /// set come from its oscillators' Type, since the oscillators are what the instrument plays as: one for a
+    /// monosynth's, such as Asheville's, more for a polysynth's.
     pub fn value(&self, name: &str) -> Data {
         if let Some(own) = self.own(name) {
             return own;
         }
         if let Some(default) = SOUND_DEFAULTS.get(name) {
             return default.to_data();
+        }
+        if name == spec::VOICES {
+            if let Some(voices) = self
+                .oscillators_preset()
+                .and_then(|preset| preset.get(name))
+            {
+                return voices.to_data();
+            }
         }
         self.engine_preset()
             .and_then(|preset| preset.get(name))
@@ -267,7 +292,14 @@ impl Sound {
         } else {
             Data::Map(vec![(Data::text(TYPE), Data::text(kind))])
         };
-        self.with_part(part, value)
+        let mut sound = self.with_part(part, value);
+        // A new Type of oscillators plays as that Type does, its Voices back at the Type's own.
+        if part == spec::OSCILLATORS {
+            if let Data::Map(pairs) = &mut sound {
+                pairs.retain(|(key, _)| key.as_str() != Some(spec::VOICES));
+            }
+        }
+        sound
     }
 
     /// The sound with one setting of a part changed.

@@ -44,8 +44,12 @@ Engine tab, are described at the end of this page.
 
 ## Voice Settings
 
-The Engine tab of a LlamaSynth instrument holds what is the whole
-instrument's: Voices, how many notes sound at once; Glide, on unless switched
+Voices, how many notes sound at once, from 1 to 8, stands beside Type at the
+top of the Oscillators tab. It starts at the Type's own: one for Asheville,
+SID, Pocket and Oh3, which are monosynths, and four for Basic; choosing a Type
+brings it back to that Type's own. A drum, such as MechaDrum, shows no Voices,
+since each hit sounds on its own. The Engine tab of a LlamaSynth instrument
+holds the rest of what is the whole instrument's: Glide, on unless switched
 off, whether the instrument slides into a glided step; Glide time, how long a
 note takes to slide; and, on an instrument of more than one voice, Filter, Per
 note, each note its own filter as on a polysynth, or Shared, one filter moved
