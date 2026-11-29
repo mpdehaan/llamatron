@@ -1,0 +1,106 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! How the engine takes what it is sent: instruments, the sampler, notes and MIDI events scheduled at their samples, and what is forgotten or silenced.
+
+use super::*;
+
+impl Engine {
+    /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
+    pub fn set_instrument(&mut self, number: usize, mut patch: Box<Patch>) {
+        let Some(slot) = self.instruments.get_mut(number) else {
+            return;
+        };
+        patch.seed_unit(number);
+        if let Some(old) = slot.as_mut() {
+            // The sounding notes play on with the new instrument, as many as it has room for.
+            let room = patch.playing.capacity() - patch.playing.len();
+            let kept = old.playing.len().min(room);
+            patch.playing.extend(old.playing.drain(..kept));
+        }
+        if let Some(old) = slot.replace(patch) {
+            self.throw_away(Trash::Patch(old));
+        }
+    }
+
+    /// Put FluidSynth in place, its old self thrown away.
+    pub fn set_fluid(&mut self, fluid: Box<Fluid>) {
+        if let Some(old) = self.fluid.replace(fluid) {
+            self.throw_away(Trash::Fluid(old));
+        }
+    }
+
+    /// Schedule a MIDI message for FluidSynth at an exact sample.
+    pub fn schedule_midi(&mut self, mut event: MidiEvent) {
+        if self.midi.len() >= MOST_EVENTS {
+            self.counts.dropped_notes += 1;
+            return;
+        }
+        self.order += 1;
+        event.order = self.order;
+        self.midi.push(event);
+    }
+
+    /// Take back every MIDI message for FluidSynth still to play from a sample on, as a MIDI port's flush does.
+    pub fn forget_midi(&mut self, sample: i64) {
+        self.midi.retain(|event| event.sample < sample);
+    }
+
+    /// Count a fault on both channels' guards, so that the latch holds the whole output.
+    pub(super) fn fault(&mut self) {
+        self.guard.fault();
+        self.right_guard.fault();
+    }
+
+    /// Schedule an event at an exact sample.
+    pub fn schedule(&mut self, mut event: Event) {
+        if self.events.len() >= MOST_EVENTS {
+            self.counts.dropped_notes += 1;
+            if let Some(hit) = event.hit.take() {
+                self.throw_away(Trash::Hit(hit));
+            }
+            return;
+        }
+        self.order += 1;
+        event.order = self.order;
+        self.events.push(event);
+    }
+
+    /// Take back every event still to play from a sample on, of the instruments numbered first to last.
+    pub fn forget(&mut self, first: usize, last: usize, sample: i64) {
+        let mut kept = std::mem::take(&mut self.events).into_vec();
+        let mut place = 0;
+        while place < kept.len() {
+            let event = &kept[place];
+            if (first..=last).contains(&event.instrument) && event.sample >= sample {
+                let mut gone = kept.swap_remove(place);
+                if let Some(hit) = gone.hit.take() {
+                    self.throw_away(Trash::Hit(hit));
+                }
+            } else {
+                place += 1;
+            }
+        }
+        self.events = BinaryHeap::from(kept);
+    }
+
+    /// Forget every event, stop every voice at once, and clear the output's latch.
+    pub fn silence(&mut self) {
+        let mut events = std::mem::take(&mut self.events).into_vec();
+        for mut event in events.drain(..) {
+            if let Some(hit) = event.hit.take() {
+                self.throw_away(Trash::Hit(hit));
+            }
+        }
+        self.events = BinaryHeap::from(events);
+        for number in 0..self.instruments.len() {
+            self.drop_voices(number);
+        }
+        self.midi.clear();
+        if let Some(fluid) = self.fluid.as_mut() {
+            fluid.silence();
+        }
+        self.guard.clear();
+        self.right_guard.clear();
+    }
+}
