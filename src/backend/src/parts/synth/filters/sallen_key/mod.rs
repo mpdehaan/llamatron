@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Sallen-Key: two poles, low-pass or high-pass, a brighter, grittier resonance.
 
+mod sound;
+
 use llamatron_names::spec;
 
+pub use self::sound::*;
 use super::texts;
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};

@@ -106,8 +106,8 @@ is held back by the same delay, so the two land together.
 | `audio/` | The sound card's stream and its callback, the clock, and WAV files. |
 | `engine/` | Notes and MIDI scheduled at exact samples, the mix, and the safety guard. |
 | `instrument/` | The patch that plays a built-in instrument's parts together, and the Amp. |
-| `oscillators/`, `envelopes/`, `filters/`, `modulation/` | Each part of a voice, a file for each type. |
-| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`. |
+| `oscillators/`, `envelopes/`, `modulation/` | Each part of a voice, a file for each type. |
+| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the filters, in `parts/synth/filters/`. |
 | `registry.rs` | The registries, the one place each part is built from by its name. |
 | `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |
@@ -123,7 +123,7 @@ those the Instrument page shows.
 | Oscillators | `oscillators/` (a file each), `oscillators/tables.rs` | The raw sound: Basic's band-limited waveforms, Asheville's three analog oscillators, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
 | Env1, Env2, Env3 | `envelopes/` (a file each) | Env1 shapes the loudness, Env2 the filter's sweep, Env3 whatever the Mod Matrix sends it to: ADSR, AR, ASR, the SID chip's ADSR, the vactrol, the acid gate and the chip's sixteen steps. |
 | Mod 1 to Mod 4 | `modulation/lfos.rs`, `modulation/snail.rs` | The LFOs and the Snail, movement for the Mod Matrix. |
-| Filter | `filters/mod.rs` | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
+| Filter | `parts/synth/filters/`, a folder each | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
 | Matrix | `modulation/matrix.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
 | FX1, FX2 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |
 
