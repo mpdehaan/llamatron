@@ -120,4 +120,6 @@ fi
 # The architecture diagram is made from the code, and fails the check where it is out of date.
 .venv/bin/python internal_tools/make_diagrams.py --check || { echo 'the architecture diagram is out of date: run internal_tools/make_diagrams.py'; exit 1; }
 # Every path a document names must still exist.
-exec .venv/bin/python -m unittest -q python.tests.test_doc_paths python.tests.test_record python.tests.test_check_named_values python.tests.test_bump_version python.tests.test_compare_answers python.tests.test_file_headers
+.venv/bin/python -m unittest -q python.tests.test_doc_paths python.tests.test_record python.tests.test_check_named_values python.tests.test_bump_version python.tests.test_compare_answers python.tests.test_file_headers
+# Everything passed: the stamp of the files as they stand, which internal_tools/commit.sh asks for before committing code.
+sh internal_tools/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp

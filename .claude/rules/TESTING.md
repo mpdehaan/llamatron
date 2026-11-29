@@ -16,7 +16,7 @@ internal_tools/check_before_commit.sh                              # before comm
   commit-check profile, is as optimized as the release but quick to rebuild, every export held byte for byte as the
   release's are; `build.sh` always makes the full release, and the push tests it. Read its real exit code; never pipe it through `tail`. There is no git hook, and one MUST NOT be added.
 - A commit is made only after the check's exit code has been read as 0, in a step of its own, never chained after the
-  check in one command.
+  check in one command, through `internal_tools/commit.sh`, which refuses code the check has not passed as it stands.
 - `internal_tools/push_all.sh` runs every check and every comparison before any push, whatever changed.
 - The comparisons (`internal_tools/compare_llamatron.py`) put every example and test set through each step, load, layout,
   migrate, save, edits, pattern edits, render, timeline, player, MIDI, Live and import, and the key tour's screens at 80x24 and

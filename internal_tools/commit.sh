@@ -1,0 +1,31 @@
+#!/bin/sh
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What it does: commits the files named, and only those, with the message read from its input; where any of them is
+# code, it refuses unless internal_tools/check_before_commit.sh passed on the files exactly as they stand now.
+#
+#     internal_tools/commit.sh FILE... <<'MESSAGE'
+#     What the change does.
+#     MESSAGE
+
+set -e
+cd "$(git rev-parse --show-toplevel)"
+if [ "$#" = 0 ]; then
+    echo 'commit: name each file to commit' >&2
+    exit 2
+fi
+# The stamp the commit check leaves where it passes.
+passed=/tmp/claude/llamatron/check_passed_stamp
+code=$(printf '%s\n' "$@" | grep -E '^(src/|examples/|py_legacy/frozen_test_data/|internal_tools/|python/)' || true)
+if [ -n "$code" ]; then
+    now=$(sh internal_tools/tree_stamp.sh)
+    if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then
+        echo 'commit: the commit check has not passed on these files as they stand: run internal_tools/check_before_commit.sh' >&2
+        exit 1
+    fi
+fi
+git add -- "$@"
+git commit -q -F - -- "$@"
+git log --oneline -1
