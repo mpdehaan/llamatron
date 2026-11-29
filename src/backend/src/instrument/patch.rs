@@ -416,6 +416,47 @@ impl Patch {
         modular.newest = voice.id;
     }
 
+    /// Ready a voice carried into this sound from another while it sounds, as a live edit swaps an instrument's sound:
+    /// each part of a kind the old sound's was not, its oscillators or an envelope, starts afresh for this one, an
+    /// envelope rising from where the old one had reached; a part of the same kind goes on as it was. Its LFOs, its
+    /// randomness and the instrument's memory are left as they are, since no new note is struck.
+    pub fn carry(&self, voice: &mut Voice, from: &Patch) {
+        let (Sound::Modular(new), Sound::Modular(old)) = (&self.sound, &from.sound) else {
+            return;
+        };
+        if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
+            new.oscillator.begin(&mut voice.oscillator, voice.pitch);
+            let began = voice.start as f64 / self.rate;
+            new.oscillator
+                .free_run(&mut voice.oscillator, voice.random, began);
+        }
+        let seconds = voice.start as f64 / self.rate;
+        for place in 0..ENVELOPE_COUNT {
+            let (part, was) = (&new.envelopes[place], &old.envelopes[place]);
+            if std::mem::discriminant(part) == std::mem::discriminant(was) {
+                continue;
+            }
+            // Started without the instrument's memory, so that carrying a note changes nothing another note hears.
+            let mut memory = EnvelopeMemory::default();
+            let reached = voice.envelopes[place].last;
+            let (mut state, ..) = part.start(&mut memory, voice.level, seconds);
+            state.start_level = reached;
+            voice.envelopes[place] = state;
+        }
+    }
+
+    /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period),
+    /// since the restrike carried on from the old note's state.
+    pub fn retune(&self, voice: &mut Voice) {
+        if let Sound::Modular(modular) = &self.sound {
+            modular.oscillator.retune(
+                &mut voice.oscillator,
+                voice.pitch,
+                oscillators::Sweep::Restarts,
+            );
+        }
+    }
+
     /// Slide a held note to a new pitch from a sample, legato, its envelopes going on.
     pub fn slide_to(&mut self, voice: &mut Voice, pitch: f64, sample: i64) {
         let glided = self.glided(voice, sample as f64);
@@ -423,6 +464,10 @@ impl Patch {
         voice.pitch = pitch;
         voice.glide_at = sample;
         if let Sound::Modular(modular) = &mut self.sound {
+            let goes_on = oscillators::Sweep::GoesOn;
+            modular
+                .oscillator
+                .retune(&mut voice.oscillator, pitch, goes_on);
             modular.last_pitch = Some(pitch);
             modular.newest = voice.id;
         }
@@ -606,6 +651,8 @@ impl Patch {
                 interval: moved.interval,
                 osc_pitch,
                 osc_width: moved.osc_width,
+                osc_mix: moved.osc_mix,
+                level: moved.level,
             };
             let seconds = note.age;
             let mut wave = 0.0;

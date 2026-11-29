@@ -10,7 +10,7 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Control, Layout, LayoutItem, List, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, LayoutItem, List, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static OSCILLATORS: Setting = Setting {
     key: spec::OSCILLATORS,
@@ -100,6 +100,16 @@ pub static BASIC: Part = Part {
     }),
     starts_on: &[],
     changes: &[],
-    offers: super::ONE_OSCILLATOR,
+    // One oscillator's sources and destinations, and its Level.
+    offers: Offers {
+        sources: super::ONE_OSCILLATOR.sources,
+        destinations: &[
+            spec::PITCH,
+            spec::PULSE_WIDTH,
+            spec::DETUNE,
+            spec::FINE,
+            spec::LEVEL,
+        ],
+    },
     unhooks: &[],
 };

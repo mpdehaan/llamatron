@@ -145,6 +145,7 @@ impl Engine {
             if let Some(place) = sounding {
                 patch.begin(&mut voice);
                 voice.restrike_from(&playing[place]);
+                patch.retune(&mut voice);
                 playing[place] = voice;
                 return;
             }
@@ -157,6 +158,7 @@ impl Engine {
             if let Some(place) = oldest_busy_voice(playing, patch.voices) {
                 patch.begin(&mut voice);
                 voice.restrike_from(&playing[place]);
+                patch.retune(&mut voice);
                 playing.remove(place);
                 playing.push(voice);
                 return;

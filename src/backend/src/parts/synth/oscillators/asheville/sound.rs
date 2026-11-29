@@ -477,12 +477,14 @@ impl Asheville {
             if !oscillator.on {
                 continue;
             }
-            mix += value * oscillator.mix * MIX_GAIN;
+            // The Mod Matrix moves the oscillator's level in the mixer, its sub's with it, from none to full.
+            let level = (oscillator.mix + moves.osc_mix[place]).clamp(0.0, 1.0);
+            mix += value * level * MIX_GAIN;
             if oscillator.sub > 0 {
                 // The sub runs at a half or a quarter of its oscillator's step, so that it keeps under it, in step.
                 let sub_step = step / f64::from(1 << oscillator.sub);
                 let sub_at = state.sub_phases[place];
-                mix += pulse(sub_at, sub_step, HALF) * oscillator.mix * MIX_GAIN * SUB_LEVEL;
+                mix += pulse(sub_at, sub_step, HALF) * level * MIX_GAIN * SUB_LEVEL;
                 state.sub_phases[place] = (sub_at + sub_step).fract();
             }
         }

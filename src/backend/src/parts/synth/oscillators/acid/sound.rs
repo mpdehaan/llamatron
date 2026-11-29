@@ -85,7 +85,10 @@ pub(crate) fn acid_sample(
     let position = state.phases[0];
     state.phases[0] = wrapped(position + speed);
     let out = -read(&tables[state.band], position);
-    state.coupling.process(out)
+    state
+        .coupling
+        .get_or_insert_with(|| OnePoleHighpass::new(COUPLING_HIGHPASS_HZ, rate))
+        .process(out)
 }
 
 #[cfg(test)]

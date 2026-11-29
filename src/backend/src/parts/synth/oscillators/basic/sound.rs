@@ -71,7 +71,8 @@ pub(crate) fn basic_sample(
             Waveform::Pulse => blep::pulse(at, step, width),
             Waveform::Triangle => blep::triangle(at, step),
         };
-        out += sample * partial.level;
+        // The Mod Matrix moves the oscillator's Level, from none to full.
+        out += sample * (partial.level + moves.level).clamp(0.0, 1.0);
     }
     out
 }

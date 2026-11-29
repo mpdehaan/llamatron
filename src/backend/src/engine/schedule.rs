@@ -16,7 +16,13 @@ impl Engine {
             // The sounding notes play on with the new instrument, as many as it has room for.
             let room = patch.playing.capacity() - patch.playing.len();
             let kept = old.playing.len().min(room);
-            patch.playing.extend(old.playing.drain(..kept));
+            // Taken out and given back whole, so that the audio thread allocates nothing here.
+            let mut carried = std::mem::take(&mut old.playing);
+            for mut voice in carried.drain(..kept) {
+                patch.carry(&mut voice, old);
+                patch.playing.push(voice);
+            }
+            old.playing = carried;
         }
         if let Some(old) = slot.replace(patch) {
             self.throw_away(Trash::Patch(old));

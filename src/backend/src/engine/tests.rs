@@ -463,3 +463,208 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
         "the callback's work allocated"
     );
 }
+
+/// A spec of a type of part, each of its description's settings at its default as the backend reads it, a list's items
+/// as their own defaults.
+fn spec_of_defaults(part: &crate::parts::Part) -> Value {
+    let mut pairs: Vec<(Value, Value)> = vec![(spec::TYPE.into(), part.name.into())];
+    for setting in part.settings {
+        if let Some(value) = preset_value(setting.default, setting.read.divisor()) {
+            pairs.push((setting.key.into(), value));
+        }
+    }
+    Value::Map(pairs)
+}
+
+/// A default as the backend reads it, a number divided by its reading's divisor where it has one.
+fn preset_value(preset: crate::parts::Preset, divisor: Option<f64>) -> Option<Value> {
+    use crate::parts::Preset;
+    Some(match (preset, divisor) {
+        (Preset::Whole(whole), Some(divisor)) => (whole as f64 / divisor).into(),
+        (Preset::Whole(whole), None) => whole.into(),
+        (Preset::Text(text), _) => text.into(),
+        (Preset::Flag(flag), _) => flag.into(),
+        (Preset::Map(pairs), _) => Value::Map(
+            pairs
+                .iter()
+                .filter_map(|(key, item)| Some(((*key).into(), preset_value(*item, None)?)))
+                .collect(),
+        ),
+        (Preset::List(items), _) => Value::Array(
+            items
+                .iter()
+                .filter_map(|item| preset_value(*item, None))
+                .collect(),
+        ),
+        (Preset::Null, _) => return None,
+    })
+}
+
+/// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
+/// or striking each afresh.
+fn one_voice_of(oscillators: &Value, glides: bool) -> Box<Patch> {
+    let adsr = spec_of_defaults(&crate::parts::synth::envelopes::adsr::ADSR);
+    let spec = Value::Map(vec![
+        (spec::OSCILLATORS.into(), oscillators.clone()),
+        (
+            spec::ENVELOPES.into(),
+            Value::Array(vec![adsr.clone(), adsr.clone(), adsr]),
+        ),
+        (spec::VOICES.into(), 1.into()),
+    ]);
+    let mut patch = Box::new(Patch::compiled(&spec, RATE));
+    patch.glides = glides;
+    patch
+}
+
+/// The loudest sample of a few chunks the engine renders from a chunk on, and how many times it rises through zero.
+fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> (f32, usize) {
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let (mut loudest, mut rises, mut last) = (0.0_f32, 0, 0.0_f32);
+    for chunk in first_chunk..first_chunk + chunks {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        for sample in &left {
+            loudest = loudest.max(sample.abs());
+            if last < 0.0 && *sample >= 0.0 {
+                rises += 1;
+            }
+            last = *sample;
+        }
+    }
+    (loudest, rises)
+}
+
+/// Every oscillator type playing voices, by its defaults.
+fn every_voiced_oscillator() -> Vec<(&'static str, Value)> {
+    use crate::parts::synth::oscillators;
+    oscillators::REGISTRY
+        .iter()
+        .filter(|entry| entry.plays == oscillators::Plays::Voices)
+        .map(|entry| (entry.name, spec_of_defaults(entry.part)))
+        .collect()
+}
+
+/// How many chunks each part of these tests plays, the notes they play an octave apart, and how near two counts of
+/// cycles agree.
+const PLAYED_CHUNKS: usize = 64;
+/// Where the third part of these tests starts, after two parts of PLAYED_CHUNKS.
+const THIRD_PART: usize = 2 * PLAYED_CHUNKS;
+const LOW_NOTE: f64 = 48.0;
+const OCTAVE_UP: f64 = 12.0;
+const RISES_APART: usize = 2;
+
+/// A note sounding as its instrument's sound is swapped for one of another oscillator type plays on in the new one,
+/// and the next note restrikes it at the new type's own loudness and pitch, as a listened pattern does when its
+/// oscillators change: from every voiced oscillator type to every other.
+#[test]
+fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
+    let types = every_voiced_oscillator();
+    for (from_name, from) in &types {
+        for (to_name, to) in &types {
+            let mut engine = Engine::new(RATE, None);
+            engine.set_instrument(0, one_voice_of(from, false));
+            engine.schedule(note(0, NOTE_ON, LOW_NOTE));
+            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
+            engine.set_instrument(0, one_voice_of(to, false));
+            let (carried, _) = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
+            let again = (THIRD_PART * CHUNK) as i64;
+            engine.schedule(note(again, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
+            let mut alone = Engine::new(RATE, None);
+            alone.set_instrument(0, one_voice_of(to, false));
+            alone.schedule(note(0, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            let fresh = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
+            let half = 0.5;
+            assert!(
+                carried > fresh.0 * half,
+                "{from_name} carried into {to_name}: {carried}"
+            );
+            assert!(
+                restruck.0 > fresh.0 * half,
+                "{from_name} to {to_name} restruck: {restruck:?}"
+            );
+            assert!(
+                restruck.1.abs_diff(fresh.1) <= RISES_APART,
+                "{from_name} to {to_name} restruck at its pitch: {restruck:?} against {fresh:?}"
+            );
+        }
+    }
+}
+
+/// A one-voice instrument of every oscillator type plays the new note's pitch as it is restruck, and as it slides into
+/// a note, an octave up.
+#[test]
+fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
+    for (name, oscillators) in every_voiced_oscillator() {
+        for glides in [false, true] {
+            let mut engine = Engine::new(RATE, None);
+            engine.set_instrument(0, one_voice_of(&oscillators, glides));
+            engine.schedule(note(0, NOTE_ON, LOW_NOTE));
+            let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
+            engine.schedule(note(
+                (PLAYED_CHUNKS * CHUNK) as i64,
+                NOTE_ON,
+                LOW_NOTE + OCTAVE_UP,
+            ));
+            let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
+            let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
+            let mut alone = Engine::new(RATE, None);
+            alone.set_instrument(0, one_voice_of(&oscillators, glides));
+            alone.schedule(note(0, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
+            let (_, fresh) = loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS);
+            assert!(
+                moved.abs_diff(fresh) <= RISES_APART,
+                "{name}, sliding {glides}: {moved} cycles against {fresh}"
+            );
+        }
+    }
+}
+
+/// A Mod Matrix route to an oscillator's level moves it by exactly its amount, never rounded to a knob's steps: velocity
+/// at full lowering Asheville's Osc 1 / Mix or Basic's Osc / Level by 30% plays quieter than by 0%, and by 31% quieter
+/// still.
+#[test]
+fn a_route_to_an_oscillators_level_moves_it_unrounded() {
+    use crate::parts::synth::oscillators::{asheville, basic};
+    let oscillator_levels = [
+        (spec_of_defaults(&asheville::ASHEVILLE), spec::OSC1_MIX),
+        (spec_of_defaults(&basic::BASIC), spec::LEVEL),
+    ];
+    for (oscillators, destination) in oscillator_levels {
+        let loudness = |amount: f64| {
+            let route = Value::Map(vec![
+                (spec::SOURCE.into(), spec::VELOCITY.into()),
+                (spec::DESTINATION.into(), destination.into()),
+                (spec::AMOUNT.into(), amount.into()),
+                (spec::POLARITY.into(), spec::UNIPOLAR.into()),
+            ]);
+            let spec = Value::Map(vec![
+                (spec::OSCILLATORS.into(), oscillators.clone()),
+                (spec::MATRIX.into(), Value::Array(vec![route])),
+            ]);
+            let mut engine = Engine::new(RATE, None);
+            engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+            let mut struck = note(0, NOTE_ON, LOW_NOTE);
+            struck.velocity = VELOCITY_TOP;
+            engine.schedule(struck);
+            let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+            let mut energy = 0.0_f64;
+            for chunk in 0..PLAYED_CHUNKS {
+                engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+                energy += left
+                    .iter()
+                    .map(|sample| f64::from(*sample) * f64::from(*sample))
+                    .sum::<f64>();
+            }
+            energy
+        };
+        let (none, lowered, lowered_further) = (0.0, -0.30, -0.31);
+        let (full, less, lesser) = (loudness(none), loudness(lowered), loudness(lowered_further));
+        assert!(less < full, "{destination}: {less} against {full}");
+        assert!(
+            lesser < less,
+            "{destination} moved by a hundredth: {lesser} against {less}"
+        );
+    }
+}

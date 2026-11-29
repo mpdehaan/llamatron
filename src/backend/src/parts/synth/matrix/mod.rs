@@ -69,6 +69,10 @@ pub enum Destination {
     /// One of Asheville's oscillators alone, by its place: its pitch, its pulse width, its Detune and its Fine.
     OscPitch(usize),
     OscWidth(usize),
+    /// One of Asheville's oscillators' Mix, its level in the mixer, by its place.
+    OscMix(usize),
+    /// The level of Basic's oscillator.
+    Level,
     OscDetune(usize),
     OscFine(usize),
     Cutoff,
@@ -469,6 +473,9 @@ pub static SOURCES: &[Named<Source>] = &[
 const DETUNE_REACH_CENTS: f64 = 100.0;
 const FINE_REACH_CENTS: f64 = 10.0;
 
+/// How far a level moves at a full Amount: across the whole of its range, none to full.
+const FULL_LEVEL: f64 = 1.0;
+
 /// Every Mod Matrix destination a spec may name, besides an LFO's rate: what each is, and how far it moves at its
 /// source's full value.
 pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
@@ -493,6 +500,10 @@ pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
         value: (Destination::Interval, 24.0),
     },
     Named {
+        name: spec::LEVEL,
+        value: (Destination::Level, FULL_LEVEL),
+    },
+    Named {
         name: spec::OSC1_PITCH,
         value: (Destination::OscPitch(0), 24.0),
     },
@@ -507,6 +518,10 @@ pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
     Named {
         name: spec::OSC1_FINE,
         value: (Destination::OscFine(0), FINE_REACH_CENTS),
+    },
+    Named {
+        name: spec::OSC1_MIX,
+        value: (Destination::OscMix(0), FULL_LEVEL),
     },
     Named {
         name: spec::OSC2_PITCH,
@@ -525,6 +540,10 @@ pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
         value: (Destination::OscFine(1), FINE_REACH_CENTS),
     },
     Named {
+        name: spec::OSC2_MIX,
+        value: (Destination::OscMix(1), FULL_LEVEL),
+    },
+    Named {
         name: spec::OSC3_PITCH,
         value: (Destination::OscPitch(2), 24.0),
     },
@@ -539,6 +558,10 @@ pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
     Named {
         name: spec::OSC3_FINE,
         value: (Destination::OscFine(2), FINE_REACH_CENTS),
+    },
+    Named {
+        name: spec::OSC3_MIX,
+        value: (Destination::OscMix(2), FULL_LEVEL),
     },
     Named {
         name: spec::CUTOFF,
@@ -624,6 +647,9 @@ pub struct Moved {
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_cents: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
+    /// What each of Asheville's oscillators' Mix is moved by, and Basic's oscillator's Level, each a share of full.
+    pub osc_mix: [f64; OWN_OSCILLATORS],
+    pub level: f64,
     /// What each Snail's weightings are moved by, Slow's and Slower's.
     pub weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
     pub cutoff: f64,
@@ -743,6 +769,8 @@ impl ModMatrix {
                 Destination::Weight(slot, circuit) => moved.weights[slot][circuit] += value,
                 Destination::OscPitch(place) => moved.osc_pitch[place] += value,
                 Destination::OscWidth(place) => moved.osc_width[place] += value,
+                Destination::OscMix(place) => moved.osc_mix[place] += value,
+                Destination::Level => moved.level += value,
                 Destination::OscDetune(place) | Destination::OscFine(place) => {
                     moved.osc_cents[place] += value;
                 }
