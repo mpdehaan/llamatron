@@ -56,8 +56,8 @@ them, the screenshots or the website.
   "Using It").
 - "(Optional)" marks only an optionally installed component, on the Installing page.
 - Pronouns: name the thing first; a pronoun MAY follow only where it can mean nothing else.
-- Commands as a person types them: `llamatron`, `./llamatron.sh`, the `make` targets for everyday tasks (`make setup`,
-  `make build`, `make check`, `make docs` and the rest), and the user scripts; never a script of `internal_tools/`, which
+- Commands as a person types them: `llamatron`, `./llamatron.sh`, `sh setup.sh` for installing, the `make` targets for
+  everyday tasks (`make build`, `make check`, `make docs` and the rest), and the user scripts; never a script of `internal_tools/`, which
   holds how each task is done, nor `.venv/bin/...`. Only the Installing page explains the virtual environment.
 - Concise, like a reference manual: a sentence or two saying why a feature is useful, then the reference, its settings
   table after. No excess words: no filler, no phrase that restates what the sentence already makes clear, no padding a

@@ -21,11 +21,12 @@ Clone the repository and run the setup script from the project folder:
 ```
 git clone https://github.com/mpdehaan/llamatron.git
 cd llamatron
-make setup
+sh setup.sh
 ```
 
-The script makes a small Python environment in the folder `.venv` for the
-development tools, then builds llamatron with `make build`, which checks for
+The script offers to install `make`, through Homebrew on a Mac or on Linux,
+where it is missing, makes a small Python environment in the folder `.venv`
+for the development tools, then builds llamatron with `make build`, which checks for
 Rust and offers to install it first, installing nothing without a yes
 ([Building llamatron](BUILDING_THE_BACKEND.md)). After a `git pull`, run
 `make build` again.
@@ -37,7 +38,7 @@ installer, which puts Rust in the home folder and needs no password:
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-Then open a new terminal, so that it finds `cargo`, and run `make setup`.
+Then open a new terminal, so that it finds `cargo`, and run `sh setup.sh`.
 
 From the project folder, `./llamatron.sh` runs llamatron, the scripts in
 `user_scripts/` run from there too, and `make` lists the everyday tasks of
