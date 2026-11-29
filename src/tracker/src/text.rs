@@ -34,6 +34,13 @@ pub struct Segment {
     pub style: Style,
 }
 
+/// A text padded with spaces after it to a room of cells, or as it is where it already fills the room.
+pub fn padded(text: &str, room: usize) -> String {
+    let spaces = room.saturating_sub(cell_width(text));
+    format!("{text}{}", characters::SPACE.to_string().repeat(spaces))
+}
+
+/// How many terminal cells a text takes.
 pub fn cell_width(text: &str) -> usize {
     text.chars()
         .map(|character| character.width().unwrap_or(0))
@@ -220,5 +227,20 @@ impl Text {
             });
         }
         segments
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn padding_fills_the_room_in_cells_and_leaves_a_full_text_alone() {
+        let room = 6;
+        let wide = "▶ab";
+        assert_eq!(cell_width(&padded(wide, room)), room);
+        assert!(padded(wide, room).starts_with(wide));
+        let full = "abcdefgh";
+        assert_eq!(padded(full, room), full);
     }
 }

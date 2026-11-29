@@ -27,8 +27,8 @@ use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyCl
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, PromptDialog};
-use crate::text::cell_width;
 use crate::text::Text;
+use crate::text::{cell_width, padded};
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -269,7 +269,11 @@ impl ImportDialog {
             + LABEL_GAP;
         for (row, (label, value)) in LABELS.iter().zip(self.values(app)).enumerate() {
             let under = row == self.row;
-            let mut line = Text::plain(&format!("{}{label:<label_width$}", cursor_mark(under)));
+            let mut line = Text::plain(&format!(
+                "{}{}",
+                cursor_mark(under),
+                padded(label, label_width)
+            ));
             line.append(&value, if under { Style::BOLD } else { Style::PLAIN });
             lines.push(line);
         }

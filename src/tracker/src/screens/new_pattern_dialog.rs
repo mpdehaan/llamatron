@@ -18,8 +18,8 @@ use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
-use crate::text::cell_width;
 use crate::text::Text;
+use crate::text::{cell_width, padded};
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
@@ -115,7 +115,11 @@ impl NewPatternDialog {
             + LABEL_ROOM;
         let mut lines = Vec::new();
         for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
-            let mut line = Text::plain(&format!("{}{label:<width$}", cursor_mark(row == self.row)));
+            let mut line = Text::plain(&format!(
+                "{}{}",
+                cursor_mark(row == self.row),
+                padded(label, width)
+            ));
             let style = if row == SCALE_LENGTH && self.drum {
                 Style::DIM
             } else if row == self.row {

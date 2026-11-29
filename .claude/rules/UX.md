@@ -198,7 +198,8 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
   drawn only by their widget. A page says what to show and the widget how; a page MUST NOT pad, center, measure or cut
   text for layout, nor write a box character, outside a widget.
 - **Widths are terminal cells**, measured by the one cell-width function, never by a count of characters or a format
-  width.
+  width. `check-page-drawing` (`src/checks`), run by the commit check, holds the pages outside the bespoke
+  layouts to it and to the widgets' box characters.
 - **Box joints are worked out, never chosen**: every box character comes from the junction function, a frame or a grid
   builder.
 - **A bespoke layout needs the user's yes**: a page draws its body by hand on the canvas only where no widget can show it

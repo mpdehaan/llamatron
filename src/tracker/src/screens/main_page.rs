@@ -4,6 +4,9 @@
 //! The main screen (the Python screens/set/main_page.py): a button for every page and the file's actions, with a
 //! double-lined box around what the cursor is on. Arrange is a bar across the top; under it three rows of three, in the order
 //! a song is made; then a blank line and one bar with the file's six actions in two rows on the grid's own columns.
+//!
+//! The main screen's cells are a bespoke layout, drawn by hand on the canvas, since no widget
+//! lays out its block of buttons.
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::generated::file_format::Section;

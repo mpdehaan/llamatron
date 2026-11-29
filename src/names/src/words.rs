@@ -101,6 +101,7 @@ pub const CHAIN_EDITOR: &str = "chain_editor";
 pub const CHAIN_LIST: &str = "chain_list";
 pub const CHANGED: &str = "changed";
 pub const CHANNELS: &str = "channels";
+pub const CHARS: &str = "chars";
 pub const CHIPTUNE: &str = "chiptune";
 pub const CHOICES: &str = "choices";
 pub const CHOPPY: &str = "choppy";
