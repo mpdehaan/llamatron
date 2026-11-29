@@ -62,7 +62,7 @@ Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and n
 - `.claude/rules/DOCS.md`: how the documents and the website are written and kept current.
 - `.claude/features/`: one file per standalone feature: `SONG_WIZARD.md` (before working on the song wizard or its port),
   `GENRES.md` (before working on a demo or a generator; nothing of the genre library goes on the website until the user says
-  so), `MASHUPS.md`, `REALTIME_PLAYBACK.md`, `EXPERTS.md` (before consulting an expert agent).
+  so), `MASHUPS.md`, `EXPERTS.md` (before consulting an expert agent).
 - `.claude/notes/music_theory/`: Claude's notes on structure, hooks, melody, harmony, drums and genres, principles only (its
   `README.md` has the rules). Read the subject's file before building in its area; add to it as the work teaches.
 - `.claude/notes/synthesis/`: the professor's research for the built-in synths, tracked in git: written like a textbook,
@@ -141,7 +141,6 @@ A note about a component goes in its file; a standalone feature gets its own fil
 | The work | Read |
 | --- | --- |
 | A setting of the file, or what a file refuses | `.claude/format/FILE_RULES.md` |
-| Real-time playback | `.claude/features/REALTIME_PLAYBACK.md` |
 | A generator | `.claude/format/GENERATORS.md` |
 | An example, a demo or a homage | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
 | Keys, help, main screen, dialogs, settings pages, files, the document, undo, status line, header, colors | `.claude/tracker/SHARED.md` |

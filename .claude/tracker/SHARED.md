@@ -25,8 +25,8 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   and `model/objects/naming.py` how a new thing is named (`words`, `new_name`, `unique_name`, `copy_name`, the one rule of `.claude/rules/UX.md`, "Names the tracker makes",
   `is_default_scale_name`), which the MIDI import shares.
 - `interface/tracker/keys.py`: every physical key's name. `interface/tracker/keybindings.py`: every key binding, one class
-  for each page, dialog and component. `interface/tracker/key_table.py`: `KeyBinding`, `BindsKeys`, `bound()`,
-  `pressed_key()`, and the forms' `moves.moved()` (`interface/forms/moves.py`).
+  for each page, dialog and component. `interface/tracker/key_table.py`: `KeyBinding`, `BindsKeys`, `bound`,
+  `pressed_key`, and the forms' `moves.moved` (`interface/forms/moves.py`).
 - `interface/tracker/drawing.py`: the styles, the box characters, the selected row's mark (`SELECTED_MARK`,
   `cursor_mark(selected)`), `Canvas` and the text-fitting helpers.
 - `interface/tracker/status_line.py`: `StatusLine`.
@@ -64,7 +64,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   hold the same keys and words, like `ArrangePage.MOVE` and `INSET_MOVE`, the arrows on the grid and in Scene View, so a binding is found
   in a list as the constant it is (`place_of` in `interface/tracker/key_table.py`), never by what it holds.
 - A class that binds keys inherits `BindsKeys` (`interface/tracker/key_table.py`) and declares
-  `KEYS = keybindings.<its own name>`. Each screen lists its keys once, in `keys()`, with
+  `KEYS = keybindings.<its own name>`. Each screen lists its keys once, in `keys`, with
   `self.bind(self.KEYS.RENAME, action=self.rename)`, which returns a `KeyBinding` that both
   handles and draws the key. `bind` takes `wants_key=True` for a key that types its own character
   (digits, note letters, search text) or an arrow that moves a cursor, whose action is passed the
@@ -74,21 +74,21 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 - An action bound to a `Steps` is called with `STEP_BACK` (-1) or `STEP_FORWARD` (1), never the
   key: the groove and offsets editors' nudge, Move mode's carries (`ListPage.carry`, calling `page.shift`, and Arrange's `carry`), `PianoRoll.drag`, `PatternEditor.jump_end`, `PatternRows.jump_section`,
   `GridChoiceDialog.turn_key` and `NotesPage.scroll`.
-- `Page.key_table()` is `everywhere_keys(page)` joined to `page_key_table()`, which is
-  `self.in_order(self.keys())`: the class's own bindings in the order of its `IN_HELP`. A page
+- `Page.key_table` is `everywhere_keys(page)` joined to `page_key_table`, which is
+  `self.in_order(self.keys)`: the class's own bindings in the order of its `IN_HELP`. A page
   made of parts lists its parts' keys among its own, each part already in its own class's order,
   and `BindsKeys.in_order` leaves those where they are. The pattern editor lists ESC, the view's
-  `move_keys()`, Tab, the view's `step_keys(can_remove=)` (`I` and `D` on the rows, none on the roll,
-  which neither inserts nor removes a step, the user's rule, as Live's piano roll never did), `S`, `R` and then the view's `keys()`,
+  `move_keys`, Tab, the view's `step_keys(can_remove=)` (`I` and `D` on the rows, none on the roll,
+  which neither inserts nor removes a step, the user's rule, as Live's piano roll never did), `S`, `R` and then the view's `keys`,
   which on the rows are the keys of the cursor's row.
 - `Page.on_key` finds the binding that has the pressed key and calls `binding.press(name)`, then
-  `document().record_edit()`, then draws. `Dialog.on_key` and `PromptDialog.on_key` call
-  `press(name)` the same way. `Page.shown_keys()` is what the legend draws.
+  `document.record_edit`, then draws. `Dialog.on_key` and `PromptDialog.on_key` call
+  `press(name)` the same way. `Page.shown_keys` is what the legend draws.
 - `moves.moved(place=, name=, count=)` (`interface/forms/moves.py`) is the one place an arrow moves a cursor, a key's name being
   the move it makes, and `forms/cursor.py`'s `Cursor` holds a place: back for Up and
   Left, forward for Down and Right, stopping at both ends. `pressed_key(event)` reads a key press
   as one name: upper and lower case are the same, and so are both deletes.
-- `Page.takes_text()` and `Dialog.takes_text()` say whether typed characters go into text rather
+- `Page.takes_text` and `Dialog.takes_text` say whether typed characters go into text rather
   than acting as keys: true while a `ListPage` is `searching`, while `NotesPage` edits its
   text, in a `PromptDialog` and in a `ChoiceDialog`, false in a `GridChoiceDialog`. The tests'
   `type(text)` asks first.
@@ -105,9 +105,9 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 - `everywhere_keys(page)` in `interface/tracker/screens/shared/everywhere.py` returns Ctrl+S (save), Ctrl+O (open,
   which shows `OpenPage` and comes back to the page it was pressed on), Ctrl+X (export), Ctrl+T
-  (silence, `Page.SILENCE`, the emergency stop of real-time playback, `.claude/features/REALTIME_PLAYBACK.md`), Ctrl+Z, Ctrl+Y, F1 (help) and F3 (about), in that order (`Page.EVERYWHERE` in
+  (silence, `Page.SILENCE`, the emergency stop of real-time playback), Ctrl+Z, Ctrl+Y, F1 (help) and F3 (about), in that order (`Page.EVERYWHERE` in
   `interface/tracker/keybindings.py`).
-- The footer draws only `Page.shown_keys()`, the page's own keys. The main screen has cells for
+- The footer draws only `Page.shown_keys`, the page's own keys. The main screen has cells for
   Save, Open and Export, the last two bound to `O` and `X` there (`MainPage.OPEN_SET_HERE`,
   `EXPORT_HERE`, doing what Ctrl+O and Ctrl+X do), and F1 and F3 in its footer (`MSG_HELP_FOOTER_WHAT`,
   `MSG_ABOUT_FOOTER_WHAT`, lower case where the F1 dialog's `What.SAVE` and `What.OPEN_SET` are
@@ -135,7 +135,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 - No page has a help text: F1 shows the keys alone.
 - `AboutDialog` (`interface/tracker/dialogs/about_dialog.py`, `Page.show_about`) draws the cowsay cow in code
   (`cow_saying`), `VERSION`, `BUILD_DATE` and `BUILD_TIME` from `model/file/version.py`, the links, a
-  quote and the license with `build_year()`.
+  quote and the license with `build_year`.
 - The quote is drawn by `random_quote` from `MSG_ABOUT_QUOTES`, or is the eight ball's answer a
   third of the time (`EIGHT_BALL_CHANCE`), with Python's own `random`. It has a blank line above
   and below and wraps onto up to `QUOTE_LINES` (4) lines. The blank below gives way at two lines
@@ -144,19 +144,19 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 ## The main screen
 
 - `MainPage` is one block of buttons drawn on `Canvas` lines, the user's layout, `GRID_WIDTH` (80) wide on every console and at
-  the top left, never stretched to the window: `rows()` is the geometry, six rows of three, Arrange across the first row, then
+  the top left, never stretched to the window: `rows` is the geometry, six rows of three, Arrange across the first row, then
   Songs, the Wizard and Patterns, Scales, Generators and Draws, Grooves and Instruments, which spans the third column, then the bar's two
-  rows, Open, Import and File/Global over Save, Export and Quit. `body()` draws Arrange as a regular button as wide as the grid
+  rows, Open, Import and File/Global over Save, Export and Quit. `body` draws Arrange as a regular button as wide as the grid
   (`draw_cell`), the three rows of buttons, `LINES_ABOVE_BAR` blank lines and the bar (`draw_bar`), whose keys start under the keys
-  of the buttons above, each column's names starting at one place, past its longest key. `menu_items()` is each cell once. The
+  of the buttons above, each column's names starting at one place, past its longest key. `menu_items` is each cell once. The
   cursor is `chosen`, its cell's binding, with `position`, the row and column inside a cell that covers several.
   `moved(rows=, position=, key=)`, a function of the geometry alone, steps by `ARROW_STEPS` until the cell changes or an edge stops
   it; a cell entered across the way it stretches keeps where, so that Down from Arrange goes back to the button the cursor came up
   from. `arrows_between(rows=, position=, binding=)` finds the fewest arrows to a cell, which a test
-  presses through `arrows_to(binding)`. `column_widths()` shares the grid's width between the three columns. `time_text()` shows
-  `Page.playing_clock()`, the play mark and the clock beside the song's length, while the song plays, as Arrange's header does,
+  presses through `arrows_to(binding)`. `column_widths` shares the grid's width between the three columns. `time_text` shows
+  `Page.playing_clock`, the play mark and the clock beside the song's length, while the song plays, as Arrange's header does,
   with the built-in synths' load and dropouts after it while their daemon reports (`MSG_SYNTH_LOAD`);
-  the app's playback timer redraws it. `caption()` is empty, so the theme's stripe says nothing, and `resting_status()` is the
+  the app's playback timer redraws it. `caption` is empty, so the theme's stripe says nothing, and `resting_status` is the
   page's own nothing, so the status line shows only what is said or refused. With a set open the cursor starts on Arrange.
 - A cell is named by `cell_name(item)`: the page its key opens, which is the binding's words (a
   `PageName` from `user_strings/labels.py`), or the action's name (`ACTION_NAMES`).
@@ -171,7 +171,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   (tempo, scale, tracks, scenes), and later the details inside Arrange's cell and the description of the selected cell.
 - Started with no set named, the tracker opens with the cursor on Open (`LlamatronApp(cursor_on_open=)`, which
   `main` passes when the command line names no file, `MainPage.select_open`), the user's ask.
-- The cursor (`place`, `menu_items()`, `row_and_column`, `move_cursor`, `open_selected`) moves
+- The cursor (`place`, `menu_items`, `row_and_column`, `move_cursor`, `open_selected`) moves
   with all four arrows: Left and Right along the cells from row to row, Up and Down between rows
   keeping the column where the row has one, none going past an edge. ENTER follows. The cursor
   keeps its place while a page is open over it.
@@ -191,7 +191,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   Right and pressed by ENTER, with ESC answering No and no letter keys.
 - `PromptDialog` keeps a cursor that Left and Right move, so text is inserted and erased where the
   cursor is.
-- `ChoiceDialog` searches as you type (`SEARCH_CHARACTERS`): `typed`, `matches()` through
+- `ChoiceDialog` searches as you type (`SEARCH_CHARACTERS`): `typed`, `matches` through
   `places_matching`, `completed` for Tab. `place` is always a place in the whole list, so that the
   answer doesn't change.
 - `GridChoiceDialog` (`interface/tracker/dialogs/grid_choice_dialog.py`) is for pickers with many short
@@ -199,7 +199,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   `ROOT_KEYBOARD` on the Scale page. A grid can have pages, named on its top line, which Tab and
   Shift+Tab turn. It keeps its own keys and doesn't search.
 - `ListPage` searches with `/` (`keybindings.ListPage.SEARCH`): `searching`, `typed`, `place_before_search`,
-  `search_keys()` in place of the page's own keys while searching, and the same two helpers from
+  `search_keys` in place of the page's own keys while searching, and the same two helpers from
   `choice_dialog.py`. The status line shows `/text` (`MSG_SEARCH_STATUS`).
 - Every list a page can add to has a `+` row at the bottom, where ENTER does the same as `A`
   (`keybindings.ListPage.ADD` and `ADD_HERE`, as `ArrangePage.ADD_SCENE` and `ADD_TRACK` have
@@ -226,7 +226,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 - The pages that show one named thing, the pattern, chain, groove, arpeggiator, a plugin's view and
   offsets editors, the Scale page and the track editor, each inherit the mixin `ShowsNamedItem`
   (`screens/shared/shows_named_item.py`) beside their `Page`, `ListPage` or `FieldPage`. The mixin
-  holds `show_item(name)`, `still_exists()`, `follow_renames(renames)` and `rename()` once. A
+  holds `show_item(name)`, `still_exists`, `follow_renames(renames)` and `rename` once. A
   page names its `SECTION`, its `CRUMBS_BEFORE` and `CRUMBS_AFTER` the name, its `ITEM_CRUMB`
   where the name reads another way (the track editor's `track: lead`) and its `RENAME_PROMPT`.
   The offsets editor shows an arpeggiator and renames nothing, and its thing is gone when the
@@ -242,7 +242,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   a strip), which `interface/tracker/renderers/fields.py` draws (`field_lines`, `DRAWERS`), inside the page drawn by
   `renderers/settings_page.py` (`SettingsPageDrawing`), which leaves on the page what the cursor's moves need of how it was drawn;
   the cursor's moves are `interface/forms/navigator.py`'s `FormNavigator`, speaking the forms' moves (`forms/moves.py`). A page
-  moved to the declarative pages is a presenter in `interface/pages/` whose `form()` is its tree of nodes, built from the set
+  moved to the declarative pages is a presenter in `interface/pages/` whose `form` is its tree of nodes, built from the set
   with nothing of Rich or Textual, shown by a thin page in the tracker that hands it the page to ask through and the actions
   only the tracker has: File/Global first (`interface/pages/file_global.py`, `FilePage` its shell), then the Song page
   (`interface/pages/song.py`, `SongPage`) the Scale page (`interface/pages/scale.py`, `ScalePage`, keeping its grid pickers
@@ -293,7 +293,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   the page stand one under another, each a line in brackets, `[ Listen ]` (`MSG_STACKED_BUTTON`), the selected one marked with
   the triangle and bold; Up and Down then go through them as through the fields (`FieldPage.row_of_buttons`, `buttons_stacked`).
   A `Heading` made with `starts_open=True` is open until closed, the same toggle closing it.
-- Buttons always come after the settings in `fields()`, and `FieldPage.body` draws them as one row of boxes
+- Buttons always come after the settings in `fields`, and `FieldPage.body` draws them as one row of boxes
   (`interface/tracker/components/button_row.py`) below the settings after one blank line, the selected one double-lined, so no page codes
   that gap itself. Down from the last setting reaches the first button, Left and Right move along them
   (`FieldPage.ALONG_BUTTONS`, `move_along_buttons`), Up from any goes back to the last setting, and Down on them stays
@@ -314,12 +314,12 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   ENTER types one, so a tempo stops at `MIN_TEMPO` and `MAX_TEMPO` and a scene's or a clip's
   Repeat at `MAX_SCENE_REPEAT` or `MAX_CLIP_REPEAT`. A seed has no ends.
 - A `Toggle` answers to Space and ENTER alike (`TOGGLE_KEYS`, `KeyName.SPACE_ENTER`):
-  `FieldPage.keys` asks the field `is_toggle()`, never what the field's words are.
+  `FieldPage.keys` asks the field `is_toggle`, never what the field's words are.
 - A settings page groups fields into sections with `FieldPage.heading(label=, is_set=)`, a
   `Heading` field (`interface/forms/nodes.py`): the fields after it, up to the next heading, show only
   while it is open (`shown_fields`, which the cursor, the drawing and the tests' `select_field`
   go by, a page's buttons always showing). A heading is drawn as the rows view's are,
-  `MSG_SECTION_LABEL` with `+` or `-`, bold, and `MSG_SECTION_SET` (`(set)`) when `is_set()`;
+  `MSG_SECTION_LABEL` with `+` or `-`, bold, and `MSG_SECTION_SET` (`(set)`) when `is_set`;
   `Space` or `ENTER` toggles it (`is_toggle`), and `PgUp`/`PgDn` (`FieldPage.SECTION`, bound
   only on a page with headings) jump between headings (`jump_section`). The open sections are
   kept by label on the app as `open_field_sections`, closed to begin with, for the session.
@@ -358,8 +358,8 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   that only the tracks through FluidSynth are in it, or tells `ERR_WAV_NEEDS_FLUIDSYNTH` when it isn't
   installed.
 - Export refuses first with the loop errors dialog if a scene can never end. It writes the current
-  song beside the set's file as `<set>_<song>` files (`Document.export_directory()`,
-  `export_name()`, and `export_path(to)`, the file for a Live set or the single MIDI file and a
+  song beside the set's file as `<set>_<song>` files (`Document.export_directory`,
+  `export_name`, and `export_path(to)`, the file for a Live set or the single MIDI file and a
   pattern like `foo_bar_stem_*.mid` otherwise), then says where it went (`MSG_EXPORTED`).
 - A set with no file yet can't export (`Document.can_export`, `ERR_SAVE_BEFORE_EXPORT`), so
   Ctrl+X asks to save it first (`MSG_SAVE_BEFORE_EXPORT_TITLE`), runs Save as and goes on to the
@@ -370,16 +370,16 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 ## The document
 
-- `Document` (`interface/tracker/document.py`) holds a `Setlist` (`document.get_setlist()`), the name of the current
-  song and that song (`document.song()`), the file the set came from, whether there are unsaved
-  changes, and one `Memory` of what was worked out from the set (`document.memory()`). It draws
+- `Document` (`interface/tracker/document.py`) holds a `Setlist` (`document.get_setlist`), the name of the current
+  song and that song (`document.song`), the file the set came from, whether there are unsaved
+  changes, and one `Memory` of what was worked out from the set (`document.memory`). It draws
   nothing.
-- `document.lengths()` is a `Lengths` (`interface/tracker/lengths.py`), a view of the current song. The
+- `document.lengths` is a `Lengths` (`interface/tracker/lengths.py`), a view of the current song. The
   lengths of scenes and clips come from one estimate of the song, `measured(song)`, a `Measured`
   of plain data with every scene's plays, seconds and the longest scene worked out in one pass,
   remembered until the set changes. A pattern's own length and step size take no estimate, so the
   pattern editor, where every edit changes the song, never measures the song.
-- Pages that edit a song's tracks, scenes or draws use `document.song()`, and pages of shared
+- Pages that edit a song's tracks, scenes or draws use `document.song`, and pages of shared
   sections use the set.
 - `Document` is made of six classes in `interface/tracker/document_parts/`, one subject each, with no data of
   their own: `DocumentFiles` (`files.py`: load, save, save as, protection, export),
@@ -395,18 +395,18 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   gate and its ties make the roll's one bar is `Pattern`'s to know, in
   `model/objects/pattern_notes.py`, and `PatternEdits` adds the step size and entry size the set
   may give the pattern, and remembers `covering_notes`). `document.py`
-  keeps what they share: the constructor, `get_setlist()`, `song()`, `select_song`, `changed()`,
-  `get_revision()`, `get_outside_patterns()`, `memory()`, `remembered`, `uses`, `lengths()`, `change(method, ...)`, which makes one change through an object's own method and notes it, and `set_setting(holder=, name=, value=)`. A page changes the set by `document.change(...)` on a method of the object the document hands it; the document keeps a method of its own only where it does more than pass the call on.
+  keeps what they share: the constructor, `get_setlist`, `song`, `select_song`, `changed`,
+  `get_revision`, `get_outside_patterns`, `memory`, `remembered`, `uses`, `lengths`, `change(method, ...)`, which makes one change through an object's own method and notes it, and `set_setting(holder=, name=, value=)`. A page changes the set by `document.change(...)` on a method of the object the document hands it; the document keeps a method of its own only where it does more than pass the call on.
 - Every `Document` method makes its change through the composition objects' own setters
   (`Pattern.set_value`, `Scene.set_cell`, `Song.rename_item` and so on), which check every value
-  the way `from_data` does and raise `InvalidValue`, then calls `changed()`. `Document` never
+  the way `from_data` does and raise `InvalidValue`, then calls `changed`. `Document` never
   touches an object's data, and neither does any page.
 - `Document.remembered(key=, on=, compute=)` keeps an answer in the document's `Memory`
   (`caching/memory.py`) until one of the things in `on` has a new revision (`.claude/rules/STYLE.md`,
   "Performance matters"). There are three kinds of `on`. The document itself, whose revision
   moves with every change and every change of the current song, is for anything in the set: a
   `ListPage`'s `remembered_rows`, the song's estimate, the roll's answers and every drawn line.
-  `document.get_outside_patterns()`, a `ChangeMark` that `change` moves unless the method called was
+  `document.get_outside_patterns`, a `ChangeMark` that `change` moves unless the method called was
   a `Pattern`'s own, is for what no pattern's contents can change: `uses(section=, name=)`,
   `scales_of_pattern`, `degree_limit`, `pattern_octave_range` and `cc_numbers_for_pattern`. And
   the objects themselves: `covering_notes` is kept on the pattern and the set, and
@@ -420,9 +420,9 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   `PatternDrawing.row_lines` by its row, the steps shown, the label column's width and the Degree
   gauge's height. The cursor's row on the roll is kept by the cursor's step as well, and the
   cursor's row and the section headings of the rows view are always drawn, so moving the cursor
-  draws two rows and reuses the rest. `RollDrawing.notes()` gathers what the rows need to know
+  draws two rows and reuses the rest. `RollDrawing.notes` gathers what the rows need to know
   about the notes once per change (`DrawnNotes`), and whoever draws a line asks for
-  `beat_steps()` once and passes the steps to `append_edge`.
+  `beat_steps` once and passes the steps to `append_edge`.
 - The set and the song answer what uses what (`clip_slots_naming`, `scenes_naming`,
   `scenes_that_never_end` and so on, in `Setlist` and `Song`), and `uses_of(setlist=, section=,
   name=)` in `interface/pages/uses.py` puts the answers into the words a page shows when it refuses to delete
@@ -438,27 +438,27 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   the set's data and the current song's name, the oldest dropped without a word.
   `History(depth=)` is only for tests. Nothing shows or sets the depth, and nothing about the
   history is ever saved.
-- A snapshot's data is `Setlist.kept_data()`: every stored object keeps its own file data until
+- A snapshot's data is `Setlist.kept_data`: every stored object keeps its own file data until
   the object changes, and
   the set's is put together from its items', so a snapshot shares every piece that no edit
   touched with the snapshot before, and recording an edit costs the size of the edit, not of the
   set. The history copies nothing, and nothing may change a snapshot's data: `Snapshot` is
   frozen, `note_song` makes a new one, and `describe_change` and `renamed_items` only read.
-  `Document._own_data()`, which the unsaved mark and saving compare, is kept data too.
+  `Document._own_data`, which the unsaved mark and saving compare, is kept data too.
 - A document whose memory checks, as every test's does (`Memory.check_every_answer`), proves
   the sharing as it goes and raises `StaleAnswer` otherwise: each snapshot's kept data is compared
-  with a fresh `to_data()`, the history (`History(checks=True)`) keeps a copy of its own of every
+  with a fresh `to_data`, the history (`History(checks=True)`) keeps a copy of its own of every
   snapshot and compares when one is handed back, and every undo and redo is compared with the
   set read afresh from the whole snapshot.
-- The history knows nothing about pages. `Document.record_edit()` is called by `Page.on_key`
+- The history knows nothing about pages. `Document.record_edit` is called by `Page.on_key`
   after every key press and by `Page.ask` after every dialog answer, and records a step only if
   the set's data changed. So a key or an answer is one step however many setters ran, and
   navigation never is.
-- `Document.continue_edit()` merges the next recorded step into the previous one. The pattern,
+- `Document.continue_edit` merges the next recorded step into the previous one. The pattern,
   groove and offsets editors call it when a digit extends the number typed into the same cell, so
   digits typed into one cell are one step until the cursor moves. A munge is one step like any
   dialog answer.
-- `Document.undo()` and `redo()` put the set back with `Setlist.restore(data)` and
+- `Document.undo` and `redo` put the set back with `Setlist.restore(data)` and
   `fill_in_defaults`, make the snapshot's song current, and set the unsaved mark by comparing
   with the data last saved or loaded. `restore` runs the reading that `Setlist.from_data` runs,
   section by section (`_read`, `_read_items`), and reading keeps an item the set already has
@@ -467,17 +467,17 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   reads that song again and keeps every pattern. They return a `Change` of words for the status
   line from `describe_change` (`pattern (bass)`, `song (verse): scene 2`, `title`) and of
   `renames`, or `None` when there's nothing to undo or redo.
-- Opening or starting a set calls `forget_history()`. A song added on the Songs page is filled in
+- Opening or starting a set calls `forget_history`. A song added on the Songs page is filled in
   like a loaded one (`Setlist.add_started_song`), so an undo and redo leave the same data.
 - `everywhere.step_history(page, step=, done=, nothing=)` does the walk for both keys. Every open
-  page (`app.pages()`) remembers what its cursor is on (`remember_place`, a row's key on a
+  page (`app.pages`) remembers what its cursor is on (`remember_place`, a row's key on a
   `ListPage` and a field's label on a `FieldPage`) and puts it back after (`restore_place`), so
   the cursor stays unless the row itself went.
-- A page whose thing the step took away can't be shown (`still_exists()`: a named item on the
+- A page whose thing the step took away can't be shown (`still_exists`: a named item on the
   editors, the scene's place and the name it opened with on `ScenePage`, the clip slot on `ClipPage`,
-  and the arp's offsets on the offsets editor). `app.go_back_to()` pops to the page under it, the
+  and the arp's offsets on the offsets editor). `app.go_back_to` pops to the page under it, the
   first one from the bottom that's gone decides, and the status line reads `undone: track (lead
-  2), back from ARRANGE › track: lead 2` (`MSG_BACK_FROM`, from the page's `crumb_trail()`).
+  2), back from ARRANGE › track: lead 2` (`MSG_BACK_FROM`, from the page's `crumb_trail`).
 - A page whose thing the step renamed goes on showing it under its other name. `renamed_items`
   in `history.py` finds the names that differ at the same place with the same own data, or a
   scale still named after its root and kind, by section, and scenes by their place.
@@ -485,7 +485,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   (the editors, the Scale page and the track editor, each a `ShowsNamedItem`, below) calls its
   `show_item(name)`, the one place that sets the item and its crumbs, while `ScenePage` follows
   by place and `ClipPage` follows its track.
-- The screen stack is Textual's, reached only through `app.pages()`, `go_back_to` and `is_open`,
+- The screen stack is Textual's, reached only through `app.pages`, `go_back_to` and `is_open`,
   so that another toolkit could take its place.
 - `tests/interface/tracker/test_tui_history.py` tests the history and the document, and `tests/interface/tracker/test_tui_undo.py` has
   an undo test class for every page (`.claude/rules/TESTING.md`, "One test class per page"). Questions
@@ -497,9 +497,9 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   (`open_set`), on the command line, or after the Corrections dialog's Yes (`LlamatronApp._opened`),
   a `MessageDialog` of `ERR_SILENT_INSTRUMENTS_TITLE` lists `ERR_FLUIDSYNTH_WILL_NOT_SOUND` once
   when an instrument a track plays through is on `*FluidSynth` and FluidSynth isn't installed, and
-  `ERR_DEVICE_WILL_NOT_SOUND` for each such instrument whose port `output_port_names()` doesn't list
+  `ERR_DEVICE_WILL_NOT_SOUND` for each such instrument whose port `output_port_names` doesn't list
   (`silent_instrument_lines`). Nothing changes in the set. A launch that plays on its own
-  (`Launch.is_plain()` false) shows nothing, since a dialog would stop it. `UITest` answers that
+  (`Launch.is_plain` false) shows nothing, since a dialog would stop it. `UITest` answers that
   FluidSynth is installed, so opening an example warns of nothing, and
   `tests/interface/tracker/test_tui_silent_instruments.py` tests the warning.
 
@@ -507,7 +507,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 - `M` on the main screen (`keybindings.MainPage.IMPORT_HERE`), the Import cell after Export,
   calls `import_midi` (`screens/set/importing.py`), which shows the Open page given
-  `suffixes=MIDI_SUFFIXES`, `folder=home_folder()`, the crumbs `IMPORT MIDI` and `chosen`, what
+  `suffixes=MIDI_SUFFIXES`, `folder=home_folder`, the crumbs `IMPORT MIDI` and `chosen`, what
   ENTER on a file does in place of opening a set, until the file picker is designed for the
   whole tracker (the ideas files of .claude/features/). `offer_import` reads the file with `MidiImport`, telling a file that
   can't be read in a `MessageDialog`, and asks with an `ImportDialog`.
@@ -541,7 +541,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
 
 ## The header and the crumbs
 
-- A page's theme color (`interface/tracker/themes.py`, `Page.THEME`, `theme()`), the user's design, is drawn as a stripe of spaces in that
+- A page's theme color (`interface/tracker/themes.py`, `Page.THEME`, `theme`), the user's design, is drawn as a stripe of spaces in that
   color in place of the header's rule, with a blank line under it where the screen is `ROOM_FOR_THE_GAP` (30) lines or taller
   (`has_room_for_the_gap`, `header_lines`), so that an 80 by 24 console keeps every line. A page shares its section's color with
   its list (`theme_of`, through `ShowsNamedItem.theme` and `NamedListPage.theme`): songs blue, patterns green, chains violet,
@@ -564,7 +564,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   `clock`) at the right: the user's choice over one line of title and crumbs,
   where the deep pages' names were cut short on an 80-column console. The F1 dialog's title
   names the same crumbs.
-- `Page.header_lines()` counts the header's lines, which `screens/pattern/pattern_drawing.py` reads, so a third
+- `Page.header_lines` counts the header's lines, which `screens/pattern/pattern_drawing.py` reads, so a third
   header line would change it.
 
 
