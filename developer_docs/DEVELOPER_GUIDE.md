@@ -33,13 +33,17 @@ or the tracker's player sends it as it plays.
 ## Building and Running
 
 ```
-sh setup.sh                                   # once: the tools' environment, then the build
-sh build.sh                                   # build llamatron after a change or a git pull
-./llamatron.sh examples/learning/08_tie.yml   # the tracker on a set
+make                                          # the everyday tasks, each with what it does
+make setup                                    # once: the tools' environment, then the build
+make build                                    # build llamatron after a change or a git pull
+make run SET=examples/learning/08_tie.yml     # the tracker on a set
 ./llamatron.sh SET --to midi                  # export without the tracker
+make test                                     # every crate's tests
+make check                                    # everything a change can affect, before a commit
+make docs                                     # the screenshots and the website
 ```
 
-`build.sh` builds the release program, `src/target/release/llamatron`. For
+`make build` builds the release program, `src/target/release/llamatron`. For
 quick work, `cargo build` and `cargo test` in `src/` work as in any Rust
 project.
 
@@ -136,7 +140,7 @@ Every key binding is in one table, `src/tracker/src/tables/keybindings.rs`:
 a module for each page, dialog and component, each binding the keys that press
 it, the name the legend shows and what it does, and lists saying which
 bindings the legend and the help show. A page offers only its own class's
-bindings. After changing a key, `internal_tools/key_map.sh` writes
+bindings. After changing a key, `make keymap` writes
 `.claude/reference/KEYMAP.md` again.
 
 Every text the program shows is a constant in `src/strings/src/texts/`, by how

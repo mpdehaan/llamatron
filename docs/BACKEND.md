@@ -178,10 +178,9 @@ safety guard into a file, as fast as it can.
 `.claude/rules/RUST.md` holds the rules the code follows. In short:
 
 - `cargo fmt` lays out the code, and `cargo clippy` with every warning an
-  error checks it; `internal_tools/check_before_commit.sh` runs both, and
-  `cargo test`, whenever a file under `src/` changes.
+  error checks it; `make check` runs both, and the tests,
+  whenever a file under `src/` changes.
 - Nothing in the audio thread may allocate, lock or block.
 - `unsafe` is used only where the engine calls the operating system, each with
   a comment saying why it is sound.
-- Each module's tests sit at its end, in `mod tests`, and run with `cargo test
-  --release --manifest-path src/Cargo.toml`.
+- Each module's tests sit at its end, in `mod tests`, and run with `make test`.

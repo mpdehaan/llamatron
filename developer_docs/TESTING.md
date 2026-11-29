@@ -6,19 +6,19 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-internal_tools/check_before_commit.sh                          # everything a change can affect, before a commit
-cargo test --manifest-path src/Cargo.toml --workspace          # the Rust's own tests
-.venv/bin/python internal_tools/compare_llamatron.py render    # one comparison step
+make check                                                     # everything a change can affect, before a commit
+make test                                                      # the Rust's own tests
+make compare STEP=render                                       # one comparison step
 src/target/release/llamatron-compare explore SET               # a walk of the program on a set
 ```
 
-`check_before_commit.sh` runs rustfmt and clippy, every test and a build of
+`make check` runs rustfmt and clippy, every test and a build of
 its own side by side, then the comparisons the changed crates can affect and
 the crash sweep where the tracker changed, side by side on that build. Its
-build is as optimized as the release but quick to rebuild; `build.sh` always
-makes the full release, and the push tests it. It takes from a few seconds to
+build is as optimized as the release but quick to rebuild; `make build` always
+makes the full release, and `make push` tests it. It takes from a few seconds to
 about half a minute, and its
-exit code says whether everything passed. `internal_tools/push_all.sh` runs
+exit code says whether everything passed. `make push` runs
 every check, whatever changed, before any push.
 
 ## The Rust's Own Tests
@@ -34,7 +34,7 @@ was written.
 
 llamatron replaced a Python program, and it is still held to that program's
 last answers, frozen before the Python retired, in
-`py_legacy/frozen_test_data/`. `internal_tools/compare_llamatron.py STEP` puts
+`py_legacy/frozen_test_data/`. `make compare STEP=...` puts
 every example set and test set through one step and compares what llamatron
 makes with what the Python made of the same file:
 
@@ -69,11 +69,11 @@ in about 20 seconds.
 
 The commit check runs it as the crash sweep: a key that panics anywhere fails
 the check, with the keys that reach it. The same walk writes
-`.claude/reference/KEYMAP.md` (`internal_tools/key_map.sh`).
+`.claude/reference/KEYMAP.md` (`make keymap`).
 
 ## Screenshots
 
-`internal_tools/screenshots.sh` takes the documents' screenshots: llamatron
+`make screenshots` takes the documents' screenshots: llamatron
 opens each shot's set, presses the keys that reach its screen, and writes the
 screen as an SVG picture of a terminal, plain text that git keeps well. The
 documents are rebuilt, and the screenshots retaken, only before a push.

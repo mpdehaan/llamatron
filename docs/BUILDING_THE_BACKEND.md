@@ -6,11 +6,11 @@ source. No knowledge of Rust is needed: the script checks what building needs,
 offers to install whatever is missing, and installs nothing without a yes.
 
 ```
-sh build.sh
+make build
 ```
 
-`sh setup.sh` runs the same script at the end of setting up, so a fresh copy
-is usually built already. After a `git pull`, run `sh build.sh` again.
+`make setup` builds it too at the end of setting up, so a fresh copy is
+usually built already. After a `git pull`, run `make build` again.
 
 ## What Building Needs
 
@@ -25,8 +25,8 @@ missing, saying what to do.
 
 For working on llamatron, the commit check also runs cargo-deny, which checks
 that every dependency's license is compatible with GPLv3, and cargo-machete,
-which finds unused dependencies. `sh internal_tools/install_check_tools.sh`,
-which `setup.sh` runs last, offers to install each, asking first.
+which finds unused dependencies. `make check-tools`, which
+`make setup` runs last, offers to install each, asking first.
 
 rustup installs Rust into `~/.cargo` and `~/.rustup`. It needs no password and
 touches nothing else, and `rustup self uninstall` removes it.
@@ -55,6 +55,6 @@ committed.
 | The script says Rust builds Intel programs. | Run the two `rustup` commands above, then the script again. |
 | `linker 'cc' not found` | Apple's command line tools (Mac) or the system's compiler are missing: run the script again and say yes, or install `build-essential` on Linux. |
 | `alsa` not found on Linux | Install the system's ALSA development package and `pkg-config`. |
-| `./llamatron.sh` says llamatron is not built. | Run `sh build.sh`. |
+| `./llamatron.sh` says llamatron is not built. | Run `make build`. |
 
 [Backend](BACKEND.md) explains how llamatron's sound engine works inside.
