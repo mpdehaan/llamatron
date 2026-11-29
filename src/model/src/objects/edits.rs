@@ -613,7 +613,7 @@ pub fn blank_pattern(
 ) -> Data {
     let mut pairs = vec![(
         Data::text(file_format::PatternSetting::STEPS),
-        Data::Whole(steps as i128),
+        Data::whole(steps),
     )];
     if let Some(group) = group {
         pairs.push((
@@ -626,7 +626,7 @@ pub fn blank_pattern(
     } else if let Some(length) = scale_length {
         pairs.push((
             Data::text(file_format::PatternSetting::SCALE_LENGTH),
-            Data::Whole(length as i128),
+            Data::whole(length),
         ));
     }
     Data::Map(pairs)

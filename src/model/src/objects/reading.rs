@@ -177,7 +177,7 @@ impl Song {
     pub fn get_tempo(&self) -> Data {
         self.get_written(SongSetting::TEMPO)
             .cloned()
-            .unwrap_or(Data::Whole(defaults::DEFAULT_TEMPO as i128))
+            .unwrap_or(Data::whole(defaults::DEFAULT_TEMPO))
     }
 
     pub fn get_time_signature(&self) -> TimeSignature {
@@ -471,7 +471,7 @@ mod tests {
             (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
         ];
         if let Some(pan) = pan {
-            pairs.push((Data::text(InstrumentSetting::PAN), Data::Whole(pan as i128)));
+            pairs.push((Data::text(InstrumentSetting::PAN), Data::whole(pan)));
         }
         Instrument::from_data(&Data::Map(pairs)).expect("the scenario's instrument is valid")
     }

@@ -126,7 +126,7 @@ fn a_set_with_values_out_of_range_opens_corrected() {
     let read = Setlist::read_text_corrected(&text).expect("the set opens corrected");
     let (setlist, corrections) = (read.setlist, read.corrections);
     let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
-    let loudest = llamatron_model::file::data::Data::Whole(midi::MAX_VELOCITY as i128);
+    let loudest = llamatron_model::file::data::Data::whole(midi::MAX_VELOCITY);
     assert_eq!(
         pattern
             .row(file_format::TrackSetting::VELOCITY)

@@ -247,7 +247,7 @@ impl Form for DrawsPage {
         };
         let part = id % IDS_PER_DRAW;
         let number = |edit: &Edit| match edit {
-            Edit::Number(number) => Some(Data::Whole(*number as i128)),
+            Edit::Number(number) => Some(Data::whole(*number)),
             _ => None,
         };
         let set = |pairs: &mut Vec<(Data, Data)>, key: &str, value: Option<Data>| {
@@ -285,9 +285,7 @@ impl Form for DrawsPage {
                     (DrawSetting::VALUE_MAX, MAX_DRAW_VALUE)
                 };
                 let value = match edit {
-                    Edit::Number(number) => {
-                        (number != default).then_some(Data::Whole(number as i128))
-                    }
+                    Edit::Number(number) => (number != default).then_some(Data::whole(number)),
                     Edit::Clear => None,
                     _ => return,
                 };
@@ -302,7 +300,7 @@ impl Form for DrawsPage {
             }),
             (slot, edit) if slot >= FIRST_SLOT => {
                 let value = match edit {
-                    Edit::Number(number) => Data::Whole(number as i128),
+                    Edit::Number(number) => Data::whole(number),
                     Edit::Clear => Data::Null,
                     _ => return,
                 };

@@ -401,12 +401,7 @@ impl InstrumentEditor {
             }
             _ => return,
         };
-        let value = Data::List(
-            steps
-                .into_iter()
-                .map(|step| Data::Whole(step as i128))
-                .collect(),
-        );
+        let value = Data::List(steps.into_iter().map(Data::whole).collect());
         let changed = sound.with_part_value(part, ARPEGGIO, value);
         let name = self.name.clone();
         app.document.change_set(|setlist| {
@@ -558,7 +553,7 @@ impl InstrumentEditor {
                             pairs.push((Data::text(spec::NAME), Data::text(named)));
                         }
                         if let Some(note) = slot.note {
-                            pairs.push((Data::text(spec::NOTE), Data::Whole(note as i128)));
+                            pairs.push((Data::text(spec::NOTE), Data::whole(note)));
                         }
                         if pairs.is_empty() {
                             Data::Null
@@ -1050,13 +1045,13 @@ fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc>
 /// `]` on the General MIDI sound step from the one written, none below the first.
 fn value_of(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
     match edit {
-        Edit::Number(number) => Some(Some(Data::Whole(number as i128))),
+        Edit::Number(number) => Some(Some(Data::whole(number))),
         Edit::Toggle(on) => Some(Some(Data::Bool(on))),
         Edit::Choice(chosen) => Some(Some(Data::text(&chosen))),
         Edit::Clear => Some(None),
         Edit::Adjust(offset) if write == Write::GmSound => {
             let sound = gm_sound + offset;
-            Some((sound > 0).then_some(Data::Whole(sound.min(MAX_GM_SOUND) as i128)))
+            Some((sound > 0).then_some(Data::whole(sound.min(MAX_GM_SOUND))))
         }
         _ => None,
     }
