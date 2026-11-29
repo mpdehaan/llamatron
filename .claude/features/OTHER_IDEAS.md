@@ -507,7 +507,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   of import. The first is the MIDI import, as today. The second imports patterns from another llamatron set: a file is
   picked, then a list of every pattern of that set is shown, perhaps in three columns, where the patterns wanted are marked.
   The marked patterns all become global patterns of the set that is open, and a name that is taken is renamed by the naming
-  rule (`.claude/rules/UX.md`, "Names the tracker makes"). The mockups and what the import means for the rest, such as the
+  rule (`.claude/rules/UX_DRAWING.md`, "Names the tracker makes"). The mockups and what the import means for the rest, such as the
   scales, grooves and generators a pattern leans on, are to be discussed with the user when this is reached. It depends on
   global patterns.
 - **Time signatures, what's left**: - **Scenes.** A meter change mid-song would be an optional `time_signature` on a scene, meaning the song's when

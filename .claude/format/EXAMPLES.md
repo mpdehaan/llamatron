@@ -24,8 +24,7 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   that genre's players would share them. The licks are new, never the reference work's own.
 - `examples/` holds two kinds of set. The pieces, `minimal_techno.yml` and `mainstreet_hoedown.yml`, are meant to sound good and last about three minutes. Every other set
   there is a demo, which teaches one feature a scene at a time, described for people in
-  `docs/DEMOS.md` and on a page for each genre in `docs/demos/`, each written by hand (`.claude/rules/DOCS.md`, "Generated
-  parts"), where each demo has a section of its own, a heading, a description and a summary of its key, tempo, length
+  `docs/DEMOS.md` and on a page for each genre in `docs/demos/`, each written by hand (`.claude/rules/DOCS.md`, `DC13`), where each demo has a section of its own, a heading, a description and a summary of its key, tempo, length
   and features, and in each set's `description`, whose "When changing this demo" part says
   what to keep true when editing one.
 - A demo with a video on YouTube shows it at the end of its section on its genre's page, under its summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
