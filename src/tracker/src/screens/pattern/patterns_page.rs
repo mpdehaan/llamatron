@@ -410,7 +410,7 @@ impl Page for PatternsPage {
         }
         match self.listed(app) {
             Listed::Pattern(_) => file_format::ClipSlotSetting::PATTERN.to_string(),
-            Listed::NewPattern(_) => llamatron_names::keys::PLUS.to_string(),
+            Listed::NewPattern(_) => words::NEW_ROW_PLACE.to_string(),
             Listed::NewGroup => "new group".to_string(),
         }
     }

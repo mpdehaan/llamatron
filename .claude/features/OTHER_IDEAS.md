@@ -715,9 +715,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.
-- **The key table from the key constants**: one key list in the names crate, the table's own `Key` module deleted;
-  each binding a short constructor of constants, such as `Binding::one(keys::F3, .., What::ABOUT)`, with no key name or
-  legend word typed in place; proved by `make keymap` writing the same map.
 - **One stepping helper and a direction value**: a direction made once from the pressed binding, and one helper moving
   a place through a list, safe on an empty one, with unit tests at the edges, in place of the 42 comparisons of a
   key's name as text and the hand clamps.

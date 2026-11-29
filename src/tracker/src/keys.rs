@@ -148,9 +148,9 @@ pub fn arrows_joined(items: Vec<KeyItem>) -> Vec<KeyItem> {
 /// lower case, and delete as backspace.
 pub fn pressed_key(name: &str) -> String {
     match name {
-        keys::PLUS => "+".to_string(),
-        keys::MINUS => "-".to_string(),
-        keys::SLASH => "/".to_string(),
+        keys::RECORDED_PLUS => keys::PLUS.to_string(),
+        keys::RECORDED_MINUS => keys::MINUS.to_string(),
+        keys::RECORDED_SLASH => keys::SLASH.to_string(),
         keys::DELETE => keys::BACKSPACE.to_string(),
         _ if name.chars().count() == 1 => name.to_lowercase(),
         _ => name.to_string(),

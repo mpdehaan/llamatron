@@ -514,7 +514,7 @@ impl<L: Listing> Page for ListPage<L> {
         if self.current(app).is_some() {
             words::ROW
         } else {
-            llamatron_names::keys::PLUS
+            words::NEW_ROW_PLACE
         }
         .to_string()
     }

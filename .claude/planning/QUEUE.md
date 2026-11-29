@@ -15,7 +15,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 - OTHER_IDEAS: The entire function brought up to standard.
 - OTHER_IDEAS: No bare yes or no, and no tuple parameters.
 - OTHER_IDEAS: Documentation comments on every item.
-- OTHER_IDEAS: The key table from the key constants.
 - OTHER_IDEAS: One stepping helper and a direction value.
 - OTHER_IDEAS: Key handling as a list of keys, and a file per dialog.
 - OTHER_IDEAS: Each filter's own rules in its own folder.
