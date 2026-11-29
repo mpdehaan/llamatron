@@ -66,7 +66,7 @@ Reference notes for Claude, one part of `.claude/format/`: what a set file holds
 
 - `protected` (`SetlistSetting.PROTECTED`, default false, `DEFAULT_PROTECTED`, written last among
   the settings) marks a set whose own file the tracker never writes over.
-- `Document.save` raises `SongFileError` (`ERR_FILE_PROTECTED`) when `file_is_protected()`, which
+- `Document.save` raises `SongFileError` (`ERR_FILE_PROTECTED`) when `file_is_protected`, which
   is true only for the set's own existing file, so a protected set that has no file yet still
   saves the first time.
 - `Document.save_as`, which the tracker's Save as uses, turns a copy's protection off, because a
@@ -109,14 +109,14 @@ Reference notes for Claude, one part of `.claude/format/`: what a set file holds
   what the row does in a drum pattern.
   Reading a file, `Pattern.set_value` and the pattern editor's rows all ask it, and playback
   still reads the plain lists. `tests/model/test_row_descriptions.py` tests it.
-- The on or off rows, `glide`, `tie`, `grab` and `slide` (`is_on_or_off()`), always hold `true`
+- The on or off rows, `glide`, `tie`, `grab` and `slide` (`is_on_or_off`), always hold `true`
   or `false` and never null, and the text UI shows them as a mark or a blank.
 - Rows of all blanks are left out.
 - Nothing is packed into one value, so there's nothing to parse apart, except that lengths stay
   as whole numbers or fractions like `5/16`, because decimals can't hold 1/3. Decimals are
   refused for step sizes and gates.
 - `drum: true` puts note letters in `degree`, and has no chords.
-- A pattern needs at least one step. A new pattern is one bar long, `Song.steps_in_a_bar()` at
+- A pattern needs at least one step. A new pattern is one bar long, `Song.steps_in_a_bar` at
   the set's step size, or `NEW_PATTERN_STEPS` (16) when a bar isn't whole steps.
 
 ### Time signatures
@@ -126,7 +126,7 @@ Reference notes for Claude, one part of `.claude/format/`: what a set file holds
   because patterns are shared by every song of the set and late binding is the rule.
 - A time signature is graphical in llamatron: nothing in the render reads it, no note moves
   and no length changes. Its one use in playback is real time, where a launch by hand waits
-  for the next bar of the song's time signature (`.claude/features/REALTIME_PLAYBACK.md`).
+  for the next bar of the song's time signature.
 - The pattern editor marks the steps that start a beat and shows the signature on the header's
   second line.
 - The exporters write it as metadata: one meta event at the start of the MIDI file, each stem and
@@ -448,7 +448,7 @@ Reference notes for Claude, one part of `.claude/format/`: what a set file holds
   user's design, is the sound the General MIDI export gives its tracks, and no
   other export reads an instrument. A `device` of `*FluidSynth` (`FLUIDSYNTH_DEVICE` in
   `model/schema/file_format.py`, `Instrument.uses_fluidsynth`), the user's design,
-  plays through FluidSynth, which the tracker starts (`.claude/features/REALTIME_PLAYBACK.md`): its `channel`
+  plays through FluidSynth, which the tracker starts: its `channel`
   is ignored and its `gm_sound` is sent as a program change, which no MIDI port's instrument is
   sent. Every example plays this way as it comes: every unmuted track has
   an instrument on `*FluidSynth`, the melodic ones with a sound and the drum tracks sharing one

@@ -60,7 +60,11 @@ changes it too. A new thing looks like the existing thing it is most like.
   are heard at the song's Live response; only a listening page's preview stops when its page is left; the corner or Ctrl+T stops
   the song. While playing, a track or scene with clips cannot be deleted; anything can be inserted. A start by hand while
   anything plays is at the next bar. A looping clip never holds its scene: the scene ends when its non-looping clips end, and the
-  loop stops where the next scene starts on its track; only a scene whose every clip loops waits.
+  loop stops where the next scene starts on its track; only a scene whose every clip loops waits. A
+  preview started while the song plays stops the song first, and so does one on a FluidSynth channel a track of the song
+  plays on. A clip launched by hand while a play goes on, and each lap of a looping clip, plays another take: new random
+  choices of its own, take 0 drawing as an export does. A MIDI device connected after llamatron starts is used after a
+  restart.
 - **True or false** answers to Space and ENTER alike, one legend entry `Space/ENTER`: toggle rows, `Toggle`
   fields, a silent step in the offsets editor, the piano roll's pencil, the Use Draws rows' cycle. A picker on the roll takes a
   letter: `H` for the chord, drawing a note at the cursor first on an empty step.
