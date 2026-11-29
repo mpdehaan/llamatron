@@ -165,10 +165,11 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 ## Mixing
 
 - **The Bus page**: A cell of the main screen, which the Instruments cell spans
-  for now, opens a Bus page
-  showing the Master Bus and the FX buses, so that several instruments can send to shared effects, such as one reverb.
-  Built on a mixer: each instrument's own buffer, already kept, given a level, a pan and its sends, cheap since it costs a
-  few multiplications a sample; a bus costs only its effects, once for all its instruments. The Synth Master Bus and
+  for now, opens a Bus page showing the mixers: in place of FX buses, each track goes to one of three submixers, each
+  with four effect slots, and the submixers feed the main mixer, which has four effect slots of its own, so that several
+  tracks share effects, such as one reverb. Each mixer has a Character setting, and each can be turned on and off.
+  Built on a mixer: each instrument's own buffer, already kept, given a level and a pan, cheap since it costs a few
+  multiplications a sample; a mixer costs only its effects, once for all its tracks. The Synth Master Bus and
   Drum Master Bus idea below is a smaller first step toward it.
 - **The mixer on each track**: the mixer is shown on each track rather than on the instrument, for ease of use: every
   track has a Pan, from 0 to 100, 50 the middle by default, and a Volume, 100% by default, on the Track page, so that
@@ -347,3 +348,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   as a repeating shape, besides being started by the note.
 
 - **Organic envelope types**: more envelope types whose shapes feel natural rather than geometric.
+
+- **A wavefolder and a waveshaper**: two effects, a wavefolder folding a sound back on itself as it rises past its edges,
+  for bright, shifting overtones, and a waveshaper bending a sound through a curve for its harmonics.
