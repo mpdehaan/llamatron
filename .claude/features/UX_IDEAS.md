@@ -203,7 +203,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   reads as the number of tracks and then their names in parentheses, like `(2 lead, pad)`, cut with an ellipsis when the
   names don't fit; the number of uses is always shown, whatever the room. Also settled: a blank line separates the caption
   from the column headings; TYPE becomes DRUM, a solid circle for a drum pattern and nothing otherwise; every column,
-  heading and value, is left-justified. What it would mean for the code: the tracker already
+  heading and value, is left-justified. What it would mean for the code: `src/tracker/src/uses.rs` already
   knows every use, and the Patterns page's USED column the count; the row needs the track names of the uses, without
   repeats, fitted to the width the page is given, and the answer remembered until the set changes. A way to see every use of
   one pattern, as a list of song, scene and track, like the list shown when deleting a used pattern is refused, from the

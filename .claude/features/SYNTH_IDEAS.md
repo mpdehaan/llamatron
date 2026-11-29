@@ -69,7 +69,7 @@ The professor's research is in `.claude/notes/synthesis/`.
 
 ## The Engines
 
-- **Every engine and effect redesigned from the professor's research** (`FLAVORS.md` and the rest): each engine's settings
+- **Every engine and effect redesigned from the professor's research** (`.claude/notes/synthesis/`): each engine's settings
   discussed with a mockup of its Synth tab, one a reply. The professor first reviews every engine, drum and effect proposed and
   says which merge and which stay apart. Each drum engine declares a hard playable range in octaves, clamping or refusing notes
   past it, shown on its mockup.
@@ -147,10 +147,11 @@ The professor's research is in `.claude/notes/synthesis/`.
 - **A brass synth**, somewhat after Stringy, for the bright, stabbing synth brass of early-1980s rock and pop keyboard anthems,
   as simple as the vintage brass ensemble keyboards (research which to follow).
 - **Brass and wind** among the physical modeling ideas.
-- **A Choir engine**, after the mono groovebox's choir voice (`CHOIR_AND_PLUCK.md`).
+- **A Choir engine**, after the mono groovebox's choir voice (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
+  `SYNTHESIS_KINDS_RESEARCH.md`).
 - **The talking-toy voice**: A buzz or noise through a tenth-order all-pole filter stepping 40 frames a second through vowel and
-  consonant frames chosen per step, 4-bit coefficients, from our own formant targets; its name is open (`MODULAR_IDEAS.md`).
-- **The other engines and effects** starred in `ALL_INSTRUMENTS.md` and `ALL_EFFECTS.md`, drums included, once their names,
+  consonant frames chosen per step, 4-bit coefficients, from our own formant targets; its name is open.
+- **The other engines and effects** the research proposes, drums included, once their names,
   groups, presets and block swapping are settled (open there: the low-pass gate's Strike and Gate, the Effects field, the engine
   dialog's columns, a picker column of engines and of effects).
 - **Kept for engines when built**: Through-zero FM and ADAA folders (ComplexOsc), integrated wavetables (Wavetable),
@@ -260,13 +261,13 @@ The professor's research is in `.claude/notes/synthesis/`.
   may play notes of their own: whether overlaps are judged per track or across every track sharing the instrument, and
   whether llamatron warns of them.
 - **Built-in synths: FM**: A built-in FM family after the first built-in synths: FM drums first, then two- and four-operator
-  tonal FM, plain FM's index movable live each chunk, feedback approximated by tables (.claude/notes/synthesis/MACHINES.md).
+  tonal FM, plain FM's index movable live each chunk, feedback approximated by tables.
 - **Built-in synths: Unison and Chord**: Unison saws and pulses with subs, and a Chord instrument that plays up to four
   pitches for every note, so that a simple pattern played through a major chord instrument fills out at once, which is fun
-  to write with (.claude/notes/synthesis/MACHINES.md).
+  to write with.
 - **Built-in synths: Modal and Plucked**: Modal drums and tuned percussion, toms, marimba and bells as decaying modes, and
   Karplus-Strong plucks and drums, each hit rendered when its note arrives and kept for replay
-  (.claude/notes/synthesis/MACHINES.md).
+ .
 - **Built-in instruments: presets of the user's own**: On the Instrument page, saving a built-in instrument's settings as a
   preset of the user's own: a block's type and values as a block preset, the whole instrument as an engine preset (its list
   of block and preset pairs), and the four FX blocks together as an effects preset, each under a name the user gives, listed
