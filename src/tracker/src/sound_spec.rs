@@ -13,8 +13,8 @@ use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, spec, words};
-use llamatron_strings::marks;
 use llamatron_strings::named;
+use llamatron_strings::synths;
 
 use crate::instrument_sound::Sound;
 use crate::tables::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
@@ -530,7 +530,7 @@ pub const SNAIL_LANES: [LaneSpeed; 3] = [
         lowest: 5,
         highest: 60,
         default: 30,
-        shown: marks::MSG_SECONDS_SHOWN,
+        shown: synths::MSG_SECONDS_SHOWN,
         divisor: 1,
     },
     LaneSpeed {
@@ -539,7 +539,7 @@ pub const SNAIL_LANES: [LaneSpeed; 3] = [
         lowest: 10,
         highest: 100,
         default: 50,
-        shown: marks::MSG_TENTH_MINUTES_SHOWN,
+        shown: synths::MSG_TENTH_MINUTES_SHOWN,
         divisor: 10,
     },
     LaneSpeed {
@@ -548,7 +548,7 @@ pub const SNAIL_LANES: [LaneSpeed; 3] = [
         lowest: 10,
         highest: 60,
         default: 30,
-        shown: marks::MSG_MINUTES_SHOWN,
+        shown: synths::MSG_MINUTES_SHOWN,
         divisor: 1,
     },
 ];

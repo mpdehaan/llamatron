@@ -9,7 +9,7 @@ use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, SoundSetting};
 use llamatron_names::{file_format, fill};
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{labels, named, synths};
 
 use crate::app::App;
 use crate::drawing::Align;
@@ -65,25 +65,25 @@ pub fn plays_through(instrument: &Instrument) -> String {
                 .and_then(Data::as_str)
                 .unwrap_or(FIRST_ENGINE);
             named(
-                labels::MSG_BUILT_IN_SHOWN,
+                synths::MSG_BUILT_IN_SHOWN,
                 &[(
                     fill::ENGINE,
                     named_in(labels::MSG_ENGINE_NAMES, engine).as_str().into(),
                 )],
             )
         }
-        OFF => marks::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
+        OFF => synths::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
         _ => instrument
             .get_written(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
-            .unwrap_or(marks::MSG_NO_DEVICE_SHOWN)
+            .unwrap_or(synths::MSG_NO_DEVICE_SHOWN)
             .to_string(),
     }
 }
 
 fn channel_shown(instrument: &Instrument) -> String {
     if kind_of(instrument) != MIDI {
-        return marks::MSG_NO_CHANNEL_SHOWN.to_string();
+        return synths::MSG_NO_CHANNEL_SHOWN.to_string();
     }
     let channel = instrument
         .get_written(InstrumentSetting::CHANNEL)

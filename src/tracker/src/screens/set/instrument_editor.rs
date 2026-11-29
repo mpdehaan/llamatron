@@ -24,7 +24,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
 use crate::app::App;
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
@@ -257,11 +257,11 @@ const SLOWER_LANE: usize = 1;
 const SLOWEST_LANE: usize = 2;
 /// The analog device's own settings, each a gauge of percent, with its label.
 const ANALOG_SETTINGS: [(&str, &str); 5] = [
-    (spec::DARKNESS, labels::MSG_EFFECT_DARKNESS_LABEL),
-    (spec::NOISE, labels::MSG_EFFECT_NOISE_LABEL),
-    (spec::DRIVE, labels::MSG_EFFECT_DRIVE_LABEL),
-    (spec::WOW, labels::MSG_EFFECT_WOW_LABEL),
-    (spec::FLUTTER, labels::MSG_EFFECT_FLUTTER_LABEL),
+    (spec::DARKNESS, synths::MSG_EFFECT_DARKNESS_LABEL),
+    (spec::NOISE, synths::MSG_EFFECT_NOISE_LABEL),
+    (spec::DRIVE, synths::MSG_EFFECT_DRIVE_LABEL),
+    (spec::WOW, synths::MSG_EFFECT_WOW_LABEL),
+    (spec::FLUTTER, synths::MSG_EFFECT_FLUTTER_LABEL),
 ];
 
 /// The Analog starting point's first, third and fourth taps' levels in percent, the second being off, its feedback in
@@ -341,7 +341,7 @@ fn gauge_text(
         )
     };
     named(
-        marks::MSG_SOUND_GAUGE,
+        synths::MSG_SOUND_GAUGE,
         &[
             (fill::GAUGE, gauge.as_str().into()),
             (fill::VALUE, value.as_str().into()),
@@ -354,17 +354,17 @@ fn hertz_shown(hertz: f64) -> String {
     let (tens, thousand) = (10.0, 1000.0);
     if hertz < tens {
         named(
-            marks::MSG_TENTHS_HERTZ_SHOWN,
+            synths::MSG_TENTHS_HERTZ_SHOWN,
             &[(fill::NUMBER, hertz.into())],
         )
     } else if hertz < thousand {
         named(
-            marks::MSG_HERTZ_SHOWN,
+            synths::MSG_HERTZ_SHOWN,
             &[(fill::NUMBER, (hertz.round() as i64).into())],
         )
     } else {
         named(
-            marks::MSG_KILOHERTZ_SHOWN,
+            synths::MSG_KILOHERTZ_SHOWN,
             &[(fill::NUMBER, (hertz / thousand).into())],
         )
     }
@@ -375,8 +375,8 @@ fn gauge_bar(share: f64, cells: usize) -> String {
     let filled = ((share * cells as f64).round_ties_even() as usize).min(cells);
     format!(
         "{}{}",
-        marks::MSG_SOUND_GAUGE_FULL.repeat(filled),
-        marks::MSG_SOUND_GAUGE_EMPTY.repeat(cells - filled)
+        synths::MSG_SOUND_GAUGE_FULL.repeat(filled),
+        synths::MSG_SOUND_GAUGE_EMPTY.repeat(cells - filled)
     )
 }
 
@@ -392,7 +392,7 @@ fn bounded_gauge(
     let share = (number - lowest) as f64 / (highest - lowest).max(1) as f64;
     let bar = gauge_bar(share, GM_CELLS);
     let shown = named(
-        marks::MSG_SOUND_GAUGE,
+        synths::MSG_SOUND_GAUGE,
         &[
             (fill::GAUGE, bar.as_str().into()),
             (fill::VALUE, value_shown.into()),
@@ -566,8 +566,8 @@ impl InstrumentEditor {
             _ => None,
         });
         match label.as_deref() {
-            Some(labels::MSG_KEYSWITCH_MAP_LABEL) => self.open_keyswitch_map(app),
-            Some(labels::MSG_PREVIEW_PATTERN_LABEL) => self.open_preview(app),
+            Some(synths::MSG_KEYSWITCH_MAP_LABEL) => self.open_keyswitch_map(app),
+            Some(synths::MSG_PREVIEW_PATTERN_LABEL) => self.open_preview(app),
             Some(labels::MSG_LISTEN_LABEL) | Some(labels::MSG_STOP_LISTENING_LABEL) => {
                 self.listen_or_stop(app);
             }
@@ -679,7 +679,7 @@ impl InstrumentEditor {
                         messages::MSG_ARPEGGIO_PROMPT,
                         &[(fill::MOST, MAX_ARPEGGIO_STEPS.into())],
                     ),
-                    value: typed.join(marks::MSG_ARPEGGIO_SEPARATOR),
+                    value: typed.join(synths::MSG_ARPEGGIO_SEPARATOR),
                 });
                 return;
             }
@@ -823,7 +823,7 @@ impl InstrumentEditor {
                 crate::screens::arrange::arrange_tabs::ask_name_or_above(
                     app,
                     messages::MSG_DEVICE_TITLE,
-                    marks::MSG_NO_DEVICE_SHOWN,
+                    synths::MSG_NO_DEVICE_SHOWN,
                     devices,
                     device.as_deref(),
                 );
@@ -969,13 +969,13 @@ impl InstrumentEditor {
         let buttons = [
             Field::button(
                 ids.next(),
-                labels::MSG_PREVIEW_PATTERN_LABEL,
+                synths::MSG_PREVIEW_PATTERN_LABEL,
                 "",
                 legends::What::EDIT,
             ),
             Field::button(
                 ids.next(),
-                labels::MSG_KEYSWITCH_MAP_LABEL,
+                synths::MSG_KEYSWITCH_MAP_LABEL,
                 Keys::KEYSWITCH_MAP.name,
                 Keys::KEYSWITCH_MAP.what,
             ),
@@ -1101,30 +1101,30 @@ impl InstrumentEditor {
         let top = vec![
             chosen(
                 ids.at(Write::EngineOf),
-                labels::MSG_ENGINE_LABEL,
+                synths::MSG_ENGINE_LABEL,
                 ENGINES,
                 &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
                 engine,
             ),
             Field::toggle(
                 ids.at(Write::Percussion),
-                labels::MSG_PERCUSSION_LABEL,
+                synths::MSG_PERCUSSION_LABEL,
                 percussion,
             ),
         ];
         let sending = self.sending_fields(instrument, percussion, ids);
         let kept: &[&str] = match engine {
             MIDI => &[
-                labels::MSG_DEVICE_LABEL,
-                labels::MSG_CHANNEL_LABEL,
-                labels::MSG_KEYSWITCH_LEAD_LABEL,
-                labels::MSG_LATENCY_LABEL,
+                synths::MSG_DEVICE_LABEL,
+                synths::MSG_CHANNEL_LABEL,
+                synths::MSG_KEYSWITCH_LEAD_LABEL,
+                synths::MSG_LATENCY_LABEL,
             ],
-            FLUIDSYNTH if percussion => &[labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL],
+            FLUIDSYNTH if percussion => &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL],
             FLUIDSYNTH => &[
-                labels::MSG_GM_SOUND_LABEL,
-                labels::MSG_PAN_LABEL,
-                labels::MSG_CHANNEL_LABEL,
+                synths::MSG_GM_SOUND_LABEL,
+                synths::MSG_PAN_LABEL,
+                synths::MSG_CHANNEL_LABEL,
             ],
             _ => &[],
         };
@@ -1140,7 +1140,7 @@ impl InstrumentEditor {
         if engine == LLAMASYNTH {
             fields = Self::voice_fields(sound, ids);
         }
-        let mut tab = Tab::new(labels::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
+        let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab
     }
@@ -1158,11 +1158,11 @@ impl InstrumentEditor {
         if through_fluidsynth {
             // Every track through FluidSynth gets a channel of its own, a percussion instrument's tracks the drums' 10.
             let shown = if percussion {
-                marks::MSG_DRUM_CHANNEL_SHOWN
+                synths::MSG_DRUM_CHANNEL_SHOWN
             } else {
-                marks::MSG_AUTO_CHANNEL_SHOWN
+                synths::MSG_AUTO_CHANNEL_SHOWN
             };
-            Field::custom(ids.next(), labels::MSG_CHANNEL_LABEL, shown)
+            Field::custom(ids.next(), synths::MSG_CHANNEL_LABEL, shown)
         } else {
             let channel = instrument
                 .get_written(InstrumentSetting::CHANNEL)
@@ -1170,7 +1170,7 @@ impl InstrumentEditor {
                 .map_or(1, |whole| whole as i64);
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
-                labels::MSG_CHANNEL_LABEL,
+                synths::MSG_CHANNEL_LABEL,
                 Some(channel),
                 Some(MIN_CHANNEL),
                 Some(MAX_CHANNEL),
@@ -1217,22 +1217,22 @@ impl InstrumentEditor {
             .map_or(0, |whole| whole as i64);
         let milliseconds = |number: i64| {
             named(
-                marks::MSG_KEYSWITCH_LEAD_SHOWN,
+                synths::MSG_KEYSWITCH_LEAD_SHOWN,
                 &[(fill::MILLISECONDS, number.into())],
             )
         };
         let mut fields = vec![
             Field::custom(
                 ids.at(Write::Setting(InstrumentSetting::DEVICE)),
-                labels::MSG_DEVICE_LABEL,
-                device.unwrap_or(marks::MSG_NO_DEVICE_SHOWN),
+                synths::MSG_DEVICE_LABEL,
+                device.unwrap_or(synths::MSG_NO_DEVICE_SHOWN),
             )
             .with_enter(legends::What::CHOOSE)
             .with_clear(marks::MSG_NONE_SHOWN),
             channel,
             Field::custom(
                 ids.at(Write::GmSound),
-                labels::MSG_GM_SOUND_LABEL,
+                synths::MSG_GM_SOUND_LABEL,
                 &sound_shown,
             )
             .with_adjust()
@@ -1241,7 +1241,7 @@ impl InstrumentEditor {
             Self::pan_field(instrument, ids),
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::KEYSWITCH_LEAD)),
-                labels::MSG_KEYSWITCH_LEAD_LABEL,
+                synths::MSG_KEYSWITCH_LEAD_LABEL,
                 Some(lead),
                 Some(MIN_KEYSWITCH_LEAD),
                 Some(MAX_KEYSWITCH_LEAD),
@@ -1257,7 +1257,7 @@ impl InstrumentEditor {
             )),
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::LATENCY)),
-                labels::MSG_LATENCY_LABEL,
+                synths::MSG_LATENCY_LABEL,
                 Some(latency),
                 Some(MIN_INSTRUMENT_LATENCY),
                 Some(MAX_INSTRUMENT_LATENCY),
@@ -1274,7 +1274,7 @@ impl InstrumentEditor {
         ];
         // Only FluidSynth is sent the pan, since a device's own pan is its player's to set.
         if device != Some(FLUIDSYNTH_DEVICE) {
-            fields.retain(|field| field.label != labels::MSG_PAN_LABEL);
+            fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
         }
         fields
     }
@@ -1283,17 +1283,17 @@ impl InstrumentEditor {
     fn pan_field(instrument: &Instrument, ids: &mut Ids) -> Field {
         let pan = instrument.get_pan();
         let unit = if pan == DEFAULT_PAN {
-            marks::MSG_PAN_CENTER_SHOWN
+            synths::MSG_PAN_CENTER_SHOWN
         } else {
-            marks::MSG_SOUND_PERCENT_SHOWN
+            synths::MSG_SOUND_PERCENT_SHOWN
         };
         let center = named(
-            marks::MSG_PAN_CENTER_SHOWN,
+            synths::MSG_PAN_CENTER_SHOWN,
             &[(fill::NUMBER, DEFAULT_PAN.into())],
         );
         gauge(
             ids.at(Write::Setting(InstrumentSetting::PAN)),
-            labels::MSG_PAN_LABEL,
+            synths::MSG_PAN_LABEL,
             pan,
             (MIN_PAN, MAX_PAN),
             GM_CELLS,
@@ -1304,7 +1304,7 @@ impl InstrumentEditor {
     }
 
     fn type_field(sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
-        let label = part_label(part, labels::MSG_PART_TYPE_LABEL);
+        let label = part_label(part, synths::MSG_PART_TYPE_LABEL);
         let types = listed_types(part);
         let kinds: Vec<&str> = types.iter().map(|(kind, _)| *kind).collect();
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
@@ -1315,7 +1315,7 @@ impl InstrumentEditor {
             &names,
             &sound.part_type(part),
         )
-        .with_shown_label(labels::MSG_PART_TYPE_LABEL)
+        .with_shown_label(synths::MSG_PART_TYPE_LABEL)
     }
 
     fn setting_fields(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<Field> {
@@ -1406,7 +1406,7 @@ impl InstrumentEditor {
                 let rate = whole(&value);
                 let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
                 let shown = named(
-                    marks::MSG_SID_RATE_SHOWN,
+                    synths::MSG_SID_RATE_SHOWN,
                     &[
                         (fill::NUMBER, rate.into()),
                         (fill::MILLISECONDS, milliseconds.into()),
@@ -1428,11 +1428,11 @@ impl InstrumentEditor {
                 what,
             } => {
                 let (shown, scale) = match what {
-                    spec::MILLISECONDS => (marks::MSG_MILLISECONDS_SHOWN, (true, 1)),
-                    spec::TENTHS => (marks::MSG_TENTH_MILLISECONDS_SHOWN, (true, TENTHS)),
-                    spec::TENTH_CENTS => (marks::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
-                    spec::HERTZ => (marks::MSG_HERTZ_SHOWN, (true, 1)),
-                    _ => (marks::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
+                    spec::MILLISECONDS => (synths::MSG_MILLISECONDS_SHOWN, (true, 1)),
+                    spec::TENTHS => (synths::MSG_TENTH_MILLISECONDS_SHOWN, (true, TENTHS)),
+                    spec::TENTH_CENTS => (synths::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
+                    spec::HERTZ => (synths::MSG_HERTZ_SHOWN, (true, 1)),
+                    _ => (synths::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
                 };
                 gauge(
                     id,
@@ -1453,21 +1453,21 @@ impl InstrumentEditor {
         let mut fields = vec![
             Field::toggle(
                 ids.at(Write::Sound(spec::GLIDES)),
-                labels::MSG_GLIDE_LABEL,
+                synths::MSG_GLIDE_LABEL,
                 glides_on(sound),
             ),
             gauge(
                 ids.at_gauge(Write::Sound(spec::GLIDE), TIME_STRIDES),
-                labels::MSG_GLIDE_TIME_LABEL,
+                synths::MSG_GLIDE_TIME_LABEL,
                 whole(&sound.value(spec::GLIDE)),
                 (0, MAX_GLIDE_MS),
                 GM_CELLS,
-                marks::MSG_MILLISECONDS_SHOWN,
+                synths::MSG_MILLISECONDS_SHOWN,
                 (true, 1),
             ),
             chosen(
                 ids.at(Write::Sound(spec::FILTER_SHARING)),
-                labels::MSG_FILTER_SHARING_LABEL,
+                synths::MSG_FILTER_SHARING_LABEL,
                 FILTER_SHARINGS,
                 &names_in(labels::MSG_FILTER_SHARING_NAMES, FILTER_SHARINGS),
                 &sharing,
@@ -1475,7 +1475,7 @@ impl InstrumentEditor {
         ];
         // A note's own filter or a shared one differ only while two notes sound at once, which one voice never does.
         if whole(&sound.value(spec::VOICES)) <= 1 {
-            fields.retain(|field| field.label != labels::MSG_FILTER_SHARING_LABEL);
+            fields.retain(|field| field.label != synths::MSG_FILTER_SHARING_LABEL);
         }
         fields
     }
@@ -1488,7 +1488,7 @@ impl InstrumentEditor {
         }
         Some(Field::number(
             ids.at(Write::Sound(spec::VOICES)),
-            labels::MSG_VOICES_LABEL,
+            synths::MSG_VOICES_LABEL,
             Some(whole(&sound.value(spec::VOICES))),
             Some(1),
             Some(MAX_VOICES),
@@ -1505,7 +1505,7 @@ impl InstrumentEditor {
         if kind == spec::BASIC {
             for number in 1..=BASIC_OSCILLATORS {
                 let heading = named(
-                    labels::MSG_OSCILLATOR_LABEL,
+                    synths::MSG_OSCILLATOR_LABEL,
                     &[(fill::NUMBER, number.into())],
                 );
                 let waveform = text(&sound.oscillator(number, spec::WAVEFORM));
@@ -1518,51 +1518,51 @@ impl InstrumentEditor {
                         &names_in(labels::MSG_WAVEFORM_NAMES, OSCILLATOR_WAVEFORMS),
                         &waveform,
                     )
-                    .with_shown_label(labels::MSG_WAVE_LABEL),
+                    .with_shown_label(synths::MSG_WAVE_LABEL),
                     bounded_gauge(
                         ids.at(Write::Oscillator(number, spec::DETUNE)),
                         &named(
-                            labels::MSG_OSCILLATOR_DETUNE_LABEL,
+                            synths::MSG_OSCILLATOR_DETUNE_LABEL,
                             &[(fill::NUMBER, number.into())],
                         ),
                         detune,
                         (-MAX_DETUNE_CENTS, MAX_DETUNE_CENTS),
-                        &named(marks::MSG_CENTS_SHOWN, &[(fill::NUMBER, detune.into())]),
+                        &named(synths::MSG_CENTS_SHOWN, &[(fill::NUMBER, detune.into())]),
                     )
-                    .with_shown_label(labels::MSG_DETUNE_LABEL),
+                    .with_shown_label(synths::MSG_DETUNE_LABEL),
                     gauge(
                         ids.at(Write::Oscillator(number, spec::FINE)),
                         &named(
-                            labels::MSG_OSCILLATOR_FINE_LABEL,
+                            synths::MSG_OSCILLATOR_FINE_LABEL,
                             &[(fill::NUMBER, number.into())],
                         ),
                         whole(&sound.oscillator(number, spec::FINE)),
                         (-MOST_FINE_TENTHS, MOST_FINE_TENTHS),
                         GM_CELLS,
-                        marks::MSG_TENTH_CENTS_SHOWN,
+                        synths::MSG_TENTH_CENTS_SHOWN,
                         (false, TENTHS),
                     )
-                    .with_shown_label(labels::MSG_FINE_LABEL),
+                    .with_shown_label(synths::MSG_FINE_LABEL),
                     gauge(
                         ids.at(Write::Oscillator(number, spec::LEVEL)),
                         &named(
-                            labels::MSG_OSCILLATOR_LEVEL_LABEL,
+                            synths::MSG_OSCILLATOR_LEVEL_LABEL,
                             &[(fill::NUMBER, number.into())],
                         ),
                         whole(&sound.oscillator(number, spec::LEVEL)),
                         (0, MAX_PERCENT),
                         GM_CELLS,
-                        marks::MSG_SOUND_PERCENT_SHOWN,
+                        synths::MSG_SOUND_PERCENT_SHOWN,
                         (false, 1),
                     )
-                    .with_shown_label(labels::MSG_LEVEL_LABEL),
+                    .with_shown_label(synths::MSG_LEVEL_LABEL),
                 ];
                 columns.push(TabColumn::new(Some(&heading), fields));
             }
         }
         if kind == ASHEVILLE {
             columns.extend(Self::asheville_columns(sound, ids));
-            let mut tab = Tab::new(labels::MSG_OSCILLATORS_TAB, columns);
+            let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
             tab.top = top;
             tab.not_ready = not_ready;
             return tab;
@@ -1581,7 +1581,7 @@ impl InstrumentEditor {
                     number,
                     (0, MAX_KNOB),
                     GM_CELLS,
-                    marks::MSG_NUMBER_SHOWN,
+                    synths::MSG_NUMBER_SHOWN,
                     (false, 1),
                 ));
             }
@@ -1593,7 +1593,7 @@ impl InstrumentEditor {
                 own,
             ));
         }
-        let mut tab = Tab::new(labels::MSG_OSCILLATORS_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
         tab.top = top;
         tab.not_ready = not_ready;
         tab
@@ -1605,7 +1605,7 @@ impl InstrumentEditor {
         let mut columns = Vec::new();
         for (number, names) in ASHEVILLE_OSCILLATORS.iter().enumerate() {
             let heading = named(
-                labels::MSG_OSCILLATOR_LABEL,
+                synths::MSG_OSCILLATOR_LABEL,
                 &[(fill::NUMBER, (number + 1).into())],
             );
             let speed = text(&sound.part_value(spec::OSCILLATORS, names[0]));
@@ -1665,7 +1665,7 @@ impl InstrumentEditor {
         let percent = whole(&sound.part_value(spec::OSCILLATORS, name));
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
-            marks::MSG_LFO_RATE_SHOWN,
+            synths::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
                 (fill::HERTZ, hertz.as_str().into()),
@@ -1695,14 +1695,14 @@ impl InstrumentEditor {
                 if *part == FILTER_ENVELOPE && sound.part_type(part) != NO_ENVELOPE {
                     fields.push(Field::toggle(
                         ids.at(Write::Sound(DISCONNECT_FILTER)),
-                        labels::MSG_DISCONNECT_FILTER_LABEL,
+                        synths::MSG_DISCONNECT_FILTER_LABEL,
                         flag(&sound.value(DISCONNECT_FILTER)),
                     ));
                 }
                 TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, part)), fields)
             })
             .collect();
-        let mut tab = Tab::new(labels::MSG_ENVELOPES_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_ENVELOPES_TAB, columns);
         tab.not_ready = not_ready;
         tab
     }
@@ -1718,11 +1718,11 @@ impl InstrumentEditor {
         ratio: &str,
     ) -> Field {
         let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let shown_label = named_in(labels::MSG_LFO_SHOWN_LABELS, labels::MSG_LFO_RATE_LABEL);
+        let shown_label = named_in(labels::MSG_LFO_SHOWN_LABELS, synths::MSG_LFO_RATE_LABEL);
         if keyed {
             return chosen(
                 ids.at(Write::Item(spec::LFOS, number, spec::RATIO)),
-                &numbered(labels::MSG_LFO_RATIO_LABEL),
+                &numbered(synths::MSG_LFO_RATIO_LABEL),
                 lfo_speed::RATIOS,
                 &lfo_speed::RATIOS
                     .iter()
@@ -1735,7 +1735,7 @@ impl InstrumentEditor {
         let percent = whole(percent);
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
-            marks::MSG_LFO_RATE_SHOWN,
+            synths::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
                 (fill::HERTZ, hertz.as_str().into()),
@@ -1744,7 +1744,7 @@ impl InstrumentEditor {
         let most = lfo_speed::MOST_PERCENT as i64;
         let bar = gauge_bar(percent as f64 / most as f64, BLOCK_CELLS);
         let shown = named(
-            marks::MSG_SOUND_GAUGE,
+            synths::MSG_SOUND_GAUGE,
             &[
                 (fill::GAUGE, bar.as_str().into()),
                 (fill::VALUE, value.as_str().into()),
@@ -1752,7 +1752,7 @@ impl InstrumentEditor {
         );
         Field::number(
             ids.at(Write::Item(spec::LFOS, number, spec::RATE_PERCENT)),
-            &numbered(labels::MSG_LFO_RATE_LABEL),
+            &numbered(synths::MSG_LFO_RATE_LABEL),
             Some(percent),
             Some(0),
             Some(most),
@@ -1765,17 +1765,17 @@ impl InstrumentEditor {
     /// An LFO+'s Fade in: a gauge of how long its depth takes to rise after a note, 0 to 10 s, "off" at 0.
     fn fade_in_field(ids: &mut Ids, number: usize, milliseconds: i64) -> Field {
         let label = named(
-            labels::MSG_LFO_FADE_IN_LABEL,
+            synths::MSG_LFO_FADE_IN_LABEL,
             &[(fill::NUMBER, number.into())],
         );
         let id = ids.at(Write::Item(spec::LFOS, number, spec::FADE_IN));
         if milliseconds == 0 {
             let bar = gauge_bar(0.0, BLOCK_CELLS);
             let shown = named(
-                marks::MSG_SOUND_GAUGE,
+                synths::MSG_SOUND_GAUGE,
                 &[
                     (spec::GAUGE, bar.as_str().into()),
-                    (spec::VALUE, marks::MSG_FADE_IN_OFF.into()),
+                    (spec::VALUE, synths::MSG_FADE_IN_OFF.into()),
                 ],
             );
             return Field::number(
@@ -1794,14 +1794,14 @@ impl InstrumentEditor {
             milliseconds,
             (0, LONGEST_FADE_IN_MS),
             BLOCK_CELLS,
-            marks::MSG_MILLISECONDS_SHOWN,
+            synths::MSG_MILLISECONDS_SHOWN,
             (true, 1),
         )
     }
 
     /// A Modulators slot's Type: what the slot holds, an LFO or a Snail.
     fn slot_type_field(sound: &Sound, ids: &mut Ids, number: usize) -> Field {
-        let label = named(labels::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
+        let label = named(synths::MSG_LFO_TYPE_LABEL, &[(fill::NUMBER, number.into())]);
         chosen(
             ids.at(Write::Item(spec::LFOS, number, spec::TYPE)),
             &label,
@@ -1811,7 +1811,7 @@ impl InstrumentEditor {
         )
         .with_shown_label(&named_in(
             labels::MSG_LFO_SHOWN_LABELS,
-            labels::MSG_LFO_TYPE_LABEL,
+            synths::MSG_LFO_TYPE_LABEL,
         ))
     }
 
@@ -1830,7 +1830,7 @@ impl InstrumentEditor {
             lowest,
             highest,
             BLOCK_CELLS,
-            marks::MSG_SIGNED_PERCENT_SHOWN,
+            synths::MSG_SIGNED_PERCENT_SHOWN,
             false,
             1,
         );
@@ -1887,48 +1887,48 @@ impl InstrumentEditor {
     fn snail_column(sound: &Sound, ids: &mut Ids, number: usize) -> TabColumn {
         let fields = vec![
             Self::slot_type_field(sound, ids, number),
-            Self::weighting_field(sound, ids, number, spec::SLOW, labels::MSG_SNAIL_SLOW_LABEL),
+            Self::weighting_field(sound, ids, number, spec::SLOW, synths::MSG_SNAIL_SLOW_LABEL),
             Self::weighting_field(
                 sound,
                 ids,
                 number,
                 spec::SLOWER,
-                labels::MSG_SNAIL_SLOWER_LABEL,
+                synths::MSG_SNAIL_SLOWER_LABEL,
             ),
             Self::lane_speed_field(
                 sound,
                 ids,
                 number,
                 SLOW_LANE,
-                labels::MSG_SNAIL_SLOW_SPEED_LABEL,
+                synths::MSG_SNAIL_SLOW_SPEED_LABEL,
             ),
             Self::lane_speed_field(
                 sound,
                 ids,
                 number,
                 SLOWER_LANE,
-                labels::MSG_SNAIL_SLOWER_SPEED_LABEL,
+                synths::MSG_SNAIL_SLOWER_SPEED_LABEL,
             ),
             Self::lane_speed_field(
                 sound,
                 ids,
                 number,
                 SLOWEST_LANE,
-                labels::MSG_SNAIL_SLOWEST_SPEED_LABEL,
+                synths::MSG_SNAIL_SLOWEST_SPEED_LABEL,
             ),
             Field::toggle(
                 ids.at(Write::Item(spec::LFOS, number, spec::ON)),
-                &named(labels::MSG_LFO_ON_LABEL, &[(fill::NUMBER, number.into())]),
+                &named(synths::MSG_LFO_ON_LABEL, &[(fill::NUMBER, number.into())]),
                 flag(&sound.lfo_setting(number, spec::ON)),
             )
             .with_shown_label(&named_in(
                 labels::MSG_LFO_SHOWN_LABELS,
-                labels::MSG_LFO_ON_LABEL,
+                synths::MSG_LFO_ON_LABEL,
             )),
         ];
         let mut column = TabColumn::new(
             Some(&named(
-                labels::MSG_LFO_LABEL,
+                synths::MSG_LFO_LABEL,
                 &[(fill::NUMBER, number.into())],
             )),
             fields,
@@ -1956,12 +1956,12 @@ impl InstrumentEditor {
             let rate = if synced {
                 chosen(
                     ids.at(Write::Item(spec::LFOS, number, spec::DIVISION)),
-                    &numbered(labels::MSG_LFO_DIVISION_LABEL),
+                    &numbered(synths::MSG_LFO_DIVISION_LABEL),
                     lfo_speed::DIVISIONS,
                     &names_in(labels::MSG_LFO_DIVISION_NAMES, lfo_speed::DIVISIONS),
                     &text(&lfo(number, spec::DIVISION)),
                 )
-                .with_shown_label(&shown_label(labels::MSG_LFO_DIVISION_LABEL))
+                .with_shown_label(&shown_label(synths::MSG_LFO_DIVISION_LABEL))
             } else {
                 Self::lfo_rate_field(
                     ids,
@@ -1976,29 +1976,29 @@ impl InstrumentEditor {
                 Self::slot_type_field(sound, ids, number),
                 chosen(
                     ids.at(Write::Item(spec::LFOS, number, spec::SHAPE)),
-                    &numbered(labels::MSG_LFO_SHAPE_LABEL),
+                    &numbered(synths::MSG_LFO_SHAPE_LABEL),
                     shapes,
                     &names_in(labels::MSG_LFO_SHAPE_NAMES, shapes),
                     &shape,
                 )
-                .with_shown_label(&shown_label(labels::MSG_LFO_SHAPE_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_LFO_SHAPE_LABEL)),
                 Field::toggle(
                     ids.at(Write::Item(spec::LFOS, number, spec::SYNC)),
-                    &numbered(labels::MSG_LFO_SYNC_LABEL),
+                    &numbered(synths::MSG_LFO_SYNC_LABEL),
                     synced,
                 )
-                .with_shown_label(&shown_label(labels::MSG_LFO_SYNC_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_LFO_SYNC_LABEL)),
             ];
             if !synced {
                 fields.push(
                     chosen(
                         ids.at(Write::Item(spec::LFOS, number, spec::SPEED)),
-                        &numbered(labels::MSG_LFO_SPEED_LABEL),
+                        &numbered(synths::MSG_LFO_SPEED_LABEL),
                         speeds,
                         &names_in(labels::MSG_LFO_SPEED_NAMES, speeds),
                         &speed,
                     )
-                    .with_shown_label(&shown_label(labels::MSG_LFO_SPEED_LABEL)),
+                    .with_shown_label(&shown_label(synths::MSG_LFO_SPEED_LABEL)),
                 );
             }
             fields.push(rate);
@@ -2006,38 +2006,38 @@ impl InstrumentEditor {
                 fields.push(
                     Field::toggle(
                         ids.at(Write::Item(spec::LFOS, number, spec::KEY)),
-                        &numbered(labels::MSG_LFO_KEY_LABEL),
+                        &numbered(synths::MSG_LFO_KEY_LABEL),
                         keyed,
                     )
-                    .with_shown_label(&shown_label(labels::MSG_LFO_KEY_LABEL)),
+                    .with_shown_label(&shown_label(synths::MSG_LFO_KEY_LABEL)),
                 );
             }
             fields.push(
                 Self::fade_in_field(ids, number, whole(&lfo(number, spec::FADE_IN)))
-                    .with_shown_label(&shown_label(labels::MSG_LFO_FADE_IN_LABEL)),
+                    .with_shown_label(&shown_label(synths::MSG_LFO_FADE_IN_LABEL)),
             );
             fields.extend([chosen(
                 ids.at(Write::Item(spec::LFOS, number, spec::RESTART)),
-                &numbered(labels::MSG_LFO_RESTART_LABEL),
+                &numbered(synths::MSG_LFO_RESTART_LABEL),
                 LFO_RESTARTS,
                 &names_in(labels::MSG_LFO_RESTART_NAMES, LFO_RESTARTS),
                 &text(&lfo(number, spec::RESTART)),
             )
-            .with_shown_label(&shown_label(labels::MSG_LFO_RESTART_LABEL))]);
+            .with_shown_label(&shown_label(synths::MSG_LFO_RESTART_LABEL))]);
             // The switch stands last, under the settings it turns on; each LFO starts on.
             fields.push(
                 Field::toggle(
                     ids.at(Write::Item(spec::LFOS, number, spec::ON)),
-                    &numbered(labels::MSG_LFO_ON_LABEL),
+                    &numbered(synths::MSG_LFO_ON_LABEL),
                     flag(&lfo(number, spec::ON)),
                 )
-                .with_shown_label(&shown_label(labels::MSG_LFO_ON_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_LFO_ON_LABEL)),
             );
-            let mut column = TabColumn::new(Some(&numbered(labels::MSG_LFO_LABEL)), fields);
+            let mut column = TabColumn::new(Some(&numbered(synths::MSG_LFO_LABEL)), fields);
             column.boxed = true;
             columns.push(column);
         }
-        let mut tab = Tab::new(labels::MSG_LFOS_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_LFOS_TAB, columns);
         tab.not_ready = not_ready;
         tab
     }
@@ -2045,7 +2045,7 @@ impl InstrumentEditor {
     fn filter_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
         let top = vec![Self::type_field(sound, spec::FILTER, ids)];
         let mut tab = Tab::new(
-            labels::MSG_FILTER_TAB,
+            synths::MSG_FILTER_TAB,
             vec![TabColumn::new(
                 None,
                 Self::setting_fields(sound, spec::FILTER, ids),
@@ -2060,11 +2060,11 @@ impl InstrumentEditor {
     fn volume_field(sound: &Sound, ids: &mut Ids) -> Field {
         gauge(
             ids.at(Write::Sound(spec::VOLUME)),
-            labels::MSG_VOLUME_LABEL,
+            synths::MSG_VOLUME_LABEL,
             whole(&sound.value(spec::VOLUME)),
             (0, MAX_VOLUME_PERCENT),
             GM_CELLS,
-            marks::MSG_SOUND_PERCENT_SHOWN,
+            synths::MSG_SOUND_PERCENT_SHOWN,
             (false, 1),
         )
     }
@@ -2074,7 +2074,7 @@ impl InstrumentEditor {
         let top = vec![Self::type_field(sound, spec::AMP, ids)];
         let mut fields = vec![Self::volume_field(sound, ids)];
         fields.extend(Self::setting_fields(sound, spec::AMP, ids));
-        let mut tab = Tab::new(labels::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
+        let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab.not_ready = not_ready;
         tab
@@ -2085,9 +2085,9 @@ impl InstrumentEditor {
     fn shelf_field(id: usize, label: &str, decibels: i64) -> Field {
         let shown = |decibels: i64| {
             let template = if decibels > 0 {
-                marks::MSG_LIFT_DB_SHOWN
+                synths::MSG_LIFT_DB_SHOWN
             } else {
-                marks::MSG_DB_SHOWN
+                synths::MSG_DB_SHOWN
             };
             named(template, &[(fill::NUMBER, decibels.into())])
         };
@@ -2095,7 +2095,7 @@ impl InstrumentEditor {
             (decibels + MOST_BAX_DECIBELS) as f64 / (MOST_BAX_DECIBELS + MOST_BAX_DECIBELS) as f64;
         let bar = gauge_bar(share, BLOCK_CELLS);
         let value = named(
-            marks::MSG_SOUND_GAUGE,
+            synths::MSG_SOUND_GAUGE,
             &[
                 (spec::GAUGE, bar.as_str().into()),
                 (spec::VALUE, shown(decibels).as_str().into()),
@@ -2123,30 +2123,30 @@ impl InstrumentEditor {
         let mut fields = vec![
             chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::MODE)),
-                &numbered(labels::MSG_EFFECT_MODE_LABEL),
+                &numbered(synths::MSG_EFFECT_MODE_LABEL),
                 &DELAY_MODES,
                 &names_in(labels::MSG_DELAY_MODE_NAMES, &DELAY_MODES),
                 &text(&effect(spec::MODE)),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_MODE_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_MODE_LABEL)),
             Field::toggle(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::SYNC)),
-                &numbered(labels::MSG_EFFECT_SYNC_LABEL),
+                &numbered(synths::MSG_EFFECT_SYNC_LABEL),
                 synced,
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_SYNC_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_SYNC_LABEL)),
         ];
         // The analog device's one clock always glides, so it has no choice of how a time changes.
         if !analog {
             fields.push(
                 chosen(
                     ids.at(Write::Item(spec::EFFECTS, number, spec::TIME_CHANGE)),
-                    &numbered(labels::MSG_EFFECT_TIME_CHANGE_LABEL),
+                    &numbered(synths::MSG_EFFECT_TIME_CHANGE_LABEL),
                     &TIME_CHANGES,
                     &names_in(labels::MSG_TIME_CHANGE_NAMES, &TIME_CHANGES),
                     &text(&effect(spec::TIME_CHANGE)),
                 )
-                .with_shown_label(&shown_label(labels::MSG_EFFECT_TIME_CHANGE_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_EFFECT_TIME_CHANGE_LABEL)),
             );
         }
         for (tap, names) in TAP_SETTINGS.iter().enumerate() {
@@ -2155,34 +2155,34 @@ impl InstrumentEditor {
         fields.push(
             chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::FEEDBACK_FROM)),
-                &numbered(labels::MSG_EFFECT_FEEDBACK_FROM_LABEL),
+                &numbered(synths::MSG_EFFECT_FEEDBACK_FROM_LABEL),
                 &FEEDBACK_FROM_TAPS,
                 &names_in(labels::MSG_FEEDBACK_FROM_NAMES, &FEEDBACK_FROM_TAPS),
                 &text(&effect(spec::FEEDBACK_FROM)),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_FEEDBACK_FROM_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_FEEDBACK_FROM_LABEL)),
         );
         fields.push(
             gauge(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::FEEDBACK)),
-                &numbered(labels::MSG_EFFECT_FEEDBACK_LABEL),
+                &numbered(synths::MSG_EFFECT_FEEDBACK_LABEL),
                 whole(&effect(spec::FEEDBACK)),
                 (0, MAX_TAP_FEEDBACK),
                 BLOCK_CELLS,
-                marks::MSG_SOUND_PERCENT_SHOWN,
+                synths::MSG_SOUND_PERCENT_SHOWN,
                 (false, 1),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_FEEDBACK_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_FEEDBACK_LABEL)),
         );
         let filters = [
             (
                 spec::TONE,
-                labels::MSG_EFFECT_TONE_LABEL,
+                synths::MSG_EFFECT_TONE_LABEL,
                 (MIN_TAP_TONE, MAX_TAP_TONE),
             ),
             (
                 spec::LOW_CUT,
-                labels::MSG_EFFECT_LOW_CUT_LABEL,
+                synths::MSG_EFFECT_LOW_CUT_LABEL,
                 (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
             ),
         ];
@@ -2195,7 +2195,7 @@ impl InstrumentEditor {
                     whole(&effect(name)),
                     bounds,
                     BLOCK_CELLS,
-                    marks::MSG_HERTZ_SHOWN,
+                    synths::MSG_HERTZ_SHOWN,
                     (true, 1),
                 )
                 .with_shown_label(&shown_label(label)),
@@ -2219,7 +2219,7 @@ impl InstrumentEditor {
                     whole(&sound.effect_setting(number, name)),
                     (0, MAX_PERCENT),
                     BLOCK_CELLS,
-                    marks::MSG_SOUND_PERCENT_SHOWN,
+                    synths::MSG_SOUND_PERCENT_SHOWN,
                     (false, 1),
                 )
                 .with_shown_label(&shown_label(label))
@@ -2249,14 +2249,14 @@ impl InstrumentEditor {
         let (on, division, ms, level) = names;
         let switch = Field::toggle(
             ids.at(Write::Item(spec::EFFECTS, number, on)),
-            &tapped(labels::MSG_EFFECT_TAP_ON_LABEL),
+            &tapped(synths::MSG_EFFECT_TAP_ON_LABEL),
             flag_or_on(&effect(on)),
         );
         let time = if synced {
             let divisions: Vec<&str> = DELAY_DIVISIONS.iter().map(|(name, _)| *name).collect();
             chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, division)),
-                &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
+                &tapped(synths::MSG_EFFECT_TAP_TIME_LABEL),
                 &divisions,
                 &names_in(labels::MSG_DELAY_DIVISION_NAMES, &divisions),
                 &text(&effect(division)),
@@ -2264,12 +2264,12 @@ impl InstrumentEditor {
         } else {
             let milliseconds = whole(&effect(ms));
             let shown = named(
-                marks::MSG_MILLISECONDS_SHOWN,
+                synths::MSG_MILLISECONDS_SHOWN,
                 &[(fill::NUMBER, milliseconds.into())],
             );
             Field::number(
                 ids.at_gauge(Write::Item(spec::EFFECTS, number, ms), TIME_STRIDES),
-                &tapped(labels::MSG_EFFECT_TAP_TIME_LABEL),
+                &tapped(synths::MSG_EFFECT_TAP_TIME_LABEL),
                 Some(milliseconds),
                 Some(1),
                 Some(MAX_TAP_MS),
@@ -2280,11 +2280,11 @@ impl InstrumentEditor {
         let percent = whole(&effect(level));
         let bar = gauge_bar(percent as f64 / MAX_PERCENT as f64, TAP_LEVEL_CELLS);
         let value = named(
-            marks::MSG_SOUND_PERCENT_SHOWN,
+            synths::MSG_SOUND_PERCENT_SHOWN,
             &[(fill::NUMBER, percent.into())],
         );
         let shown = named(
-            marks::MSG_NARROW_GAUGE,
+            synths::MSG_NARROW_GAUGE,
             &[
                 (fill::GAUGE, bar.as_str().into()),
                 (fill::VALUE, value.as_str().into()),
@@ -2292,7 +2292,7 @@ impl InstrumentEditor {
         );
         let loudness = Field::number(
             ids.at(Write::Item(spec::EFFECTS, number, level)),
-            &tapped(labels::MSG_EFFECT_TAP_LEVEL_LABEL),
+            &tapped(synths::MSG_EFFECT_TAP_LEVEL_LABEL),
             Some(percent),
             Some(0),
             Some(MAX_PERCENT),
@@ -2301,12 +2301,12 @@ impl InstrumentEditor {
         );
         let time = time.padded_to(if synced { DIVISION_WIDTH } else { TAP_MS_WIDTH });
         let row_label = named(
-            labels::MSG_TAP_SHOWN_LABEL,
+            synths::MSG_TAP_SHOWN_LABEL,
             &[(fill::TAP, (tap + 1).into())],
         );
         Field::cells(
             ids.next(),
-            &tapped(labels::MSG_EFFECT_TAP_LABEL),
+            &tapped(synths::MSG_EFFECT_TAP_LABEL),
             vec![switch, time, loudness],
         )
         .stepped()
@@ -2321,8 +2321,8 @@ impl InstrumentEditor {
         let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
         let mut fields = Vec::new();
         for (name, label) in [
-            (spec::BASS, labels::MSG_EFFECT_BASS_LABEL),
-            (spec::TREBLE, labels::MSG_EFFECT_TREBLE_LABEL),
+            (spec::BASS, synths::MSG_EFFECT_BASS_LABEL),
+            (spec::TREBLE, synths::MSG_EFFECT_TREBLE_LABEL),
         ] {
             fields.push(
                 Self::shelf_field(
@@ -2345,22 +2345,22 @@ impl InstrumentEditor {
         fields.push(
             Field::number(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::BITS)),
-                &numbered(labels::MSG_EFFECT_BITS_LABEL),
+                &numbered(synths::MSG_EFFECT_BITS_LABEL),
                 Some(bits),
                 Some(MIN_BITS),
                 Some(MAX_BITS),
                 MIN_BITS,
                 None,
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_BITS_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_BITS_LABEL)),
         );
         fields.push(
             Field::toggle(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::DITHER)),
-                &numbered(labels::MSG_EFFECT_DITHER_LABEL),
+                &numbered(synths::MSG_EFFECT_DITHER_LABEL),
                 flag(&effect(number, spec::DITHER)),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_DITHER_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_DITHER_LABEL)),
         );
         let rate = whole(&effect(number, spec::RATE));
         let rates: Vec<String> = CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
@@ -2369,12 +2369,12 @@ impl InstrumentEditor {
         fields.push(
             chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::RATE)),
-                &numbered(labels::MSG_EFFECT_RATE_LABEL),
+                &numbered(synths::MSG_EFFECT_RATE_LABEL),
                 &rate_choices,
                 &rate_names,
                 &rate.to_string(),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_RATE_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_RATE_LABEL)),
         );
         fields
     }
@@ -2394,24 +2394,24 @@ impl InstrumentEditor {
         fields.push(
             chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::CURVE)),
-                &numbered(labels::MSG_EFFECT_CURVE_LABEL),
+                &numbered(synths::MSG_EFFECT_CURVE_LABEL),
                 CURVES,
                 &names_in(labels::MSG_CURVE_NAMES, CURVES),
                 &curve,
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_CURVE_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_CURVE_LABEL)),
         );
         fields.push(
             gauge(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::AMOUNT)),
-                &numbered(labels::MSG_EFFECT_AMOUNT_LABEL),
+                &numbered(synths::MSG_EFFECT_AMOUNT_LABEL),
                 whole(&effect(number, spec::AMOUNT)),
                 (0, MAX_PERCENT),
                 BLOCK_CELLS,
-                marks::MSG_SOUND_PERCENT_SHOWN,
+                synths::MSG_SOUND_PERCENT_SHOWN,
                 (false, 1),
             )
-            .with_shown_label(&shown_label(labels::MSG_EFFECT_AMOUNT_LABEL)),
+            .with_shown_label(&shown_label(synths::MSG_EFFECT_AMOUNT_LABEL)),
         );
         fields
     }
@@ -2425,7 +2425,7 @@ impl InstrumentEditor {
             let chosen_effect = text(&effect(number, spec::EFFECT));
             let mut fields = vec![chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::EFFECT)),
-                &numbered(labels::MSG_EFFECT_BLOCK_LABEL),
+                &numbered(synths::MSG_EFFECT_BLOCK_LABEL),
                 EFFECTS,
                 &names_in(labels::MSG_EFFECT_NAMES, EFFECTS),
                 &chosen_effect,
@@ -2443,21 +2443,21 @@ impl InstrumentEditor {
                 fields.push(
                     gauge(
                         ids.at(Write::Item(spec::EFFECTS, number, spec::MIX)),
-                        &numbered(labels::MSG_EFFECT_MIX_LABEL),
+                        &numbered(synths::MSG_EFFECT_MIX_LABEL),
                         whole(&effect(number, spec::MIX)),
                         (0, MAX_PERCENT),
                         BLOCK_CELLS,
-                        marks::MSG_SOUND_PERCENT_SHOWN,
+                        synths::MSG_SOUND_PERCENT_SHOWN,
                         (false, 1),
                     )
-                    .with_shown_label(&shown_label(labels::MSG_EFFECT_MIX_LABEL)),
+                    .with_shown_label(&shown_label(synths::MSG_EFFECT_MIX_LABEL)),
                 );
             }
             let mut column = TabColumn::new(None, fields);
             column.boxed = true;
             columns.push(column);
         }
-        let mut tab = Tab::new(labels::MSG_FX_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_FX_TAB, columns);
         tab.not_ready = not_ready;
         tab
     }
@@ -2493,7 +2493,7 @@ impl InstrumentEditor {
         } else {
             MIDI_CC_CHOICE
         });
-        names.push(labels::MSG_MIDI_CC_CHOICE.to_string());
+        names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
         chosen(id, label, &choices, &names, current)
     }
 
@@ -2541,7 +2541,7 @@ impl InstrumentEditor {
         });
         Beside {
             of,
-            label: labels::MSG_SLOT_CC_SHOWN_LABEL.to_string(),
+            label: synths::MSG_SLOT_CC_SHOWN_LABEL.to_string(),
             field,
         }
     }
@@ -2552,7 +2552,7 @@ impl InstrumentEditor {
         let both_ways = polarity != UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
         let low = if both_ways { -amount } else { 0 };
         named(
-            marks::MSG_PERCENT_RANGE_SHOWN,
+            synths::MSG_PERCENT_RANGE_SHOWN,
             &[(fill::LOW, low.into()), (fill::HIGH, amount.into())],
         )
     }
@@ -2572,41 +2572,41 @@ impl InstrumentEditor {
             let fields = vec![
                 Self::source_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::SOURCE)),
-                    &numbered(labels::MSG_SLOT_SOURCE_LABEL),
+                    &numbered(synths::MSG_SLOT_SOURCE_LABEL),
                     &text(&slot(number, spec::SOURCE)),
                     asheville,
                     false,
                     &snails,
                 )
-                .with_shown_label(&shown_label(labels::MSG_SLOT_SOURCE_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_SLOT_SOURCE_LABEL)),
                 Self::source_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::VIA)),
-                    &numbered(labels::MSG_SLOT_VIA_LABEL),
+                    &numbered(synths::MSG_SLOT_VIA_LABEL),
                     &text(&slot(number, spec::VIA)),
                     asheville,
                     true,
                     &snails,
                 )
-                .with_shown_label(&shown_label(labels::MSG_SLOT_VIA_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_SLOT_VIA_LABEL)),
                 Self::destination_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::DESTINATION)),
-                    &numbered(labels::MSG_SLOT_DESTINATION_LABEL),
+                    &numbered(synths::MSG_SLOT_DESTINATION_LABEL),
                     &text(&slot(number, spec::DESTINATION)),
                     asheville,
                     &snails,
                 )
-                .with_shown_label(&shown_label(labels::MSG_SLOT_DESTINATION_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_SLOT_DESTINATION_LABEL)),
                 chosen(
                     ids.at(Write::Item(spec::MATRIX, number, spec::POLARITY)),
-                    &numbered(labels::MSG_SLOT_POLARITY_LABEL),
+                    &numbered(synths::MSG_SLOT_POLARITY_LABEL),
                     MATRIX_POLARITIES,
                     &names_in(labels::MSG_POLARITY_NAMES, MATRIX_POLARITIES),
                     &text(&slot(number, spec::POLARITY)),
                 )
-                .with_shown_label(&shown_label(labels::MSG_SLOT_POLARITY_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_SLOT_POLARITY_LABEL)),
                 bounded_gauge(
                     ids.at(Write::Item(spec::MATRIX, number, spec::AMOUNT)),
-                    &numbered(labels::MSG_SLOT_AMOUNT_LABEL),
+                    &numbered(synths::MSG_SLOT_AMOUNT_LABEL),
                     amount,
                     (-MAX_MATRIX_AMOUNT, MAX_MATRIX_AMOUNT),
                     &Self::amount_range(
@@ -2615,28 +2615,28 @@ impl InstrumentEditor {
                         &text(&slot(number, spec::POLARITY)),
                     ),
                 )
-                .with_shown_label(&shown_label(labels::MSG_SLOT_AMOUNT_LABEL)),
+                .with_shown_label(&shown_label(synths::MSG_SLOT_AMOUNT_LABEL)),
             ];
             let (source_place, via_place) = (0, 1);
-            let mut column = TabColumn::new(Some(&numbered(labels::MSG_SLOT_HEADING)), fields);
+            let mut column = TabColumn::new(Some(&numbered(synths::MSG_SLOT_HEADING)), fields);
             column.beside = vec![
                 Self::control_beside(
                     source_place,
                     ids.at(Write::Item(spec::MATRIX, number, spec::SOURCE_CC)),
-                    &numbered(labels::MSG_SLOT_SOURCE_CC_LABEL),
+                    &numbered(synths::MSG_SLOT_SOURCE_CC_LABEL),
                     &text(&slot(number, spec::SOURCE)),
                 ),
                 Self::control_beside(
                     via_place,
                     ids.at(Write::Item(spec::MATRIX, number, spec::VIA_CC)),
-                    &numbered(labels::MSG_SLOT_VIA_CC_LABEL),
+                    &numbered(synths::MSG_SLOT_VIA_CC_LABEL),
                     &text(&slot(number, spec::VIA)),
                 ),
             ];
             column.boxed = true;
             columns.push(column);
         }
-        let mut tab = Tab::new(labels::MSG_MATRIX_TAB, columns);
+        let mut tab = Tab::new(synths::MSG_MATRIX_TAB, columns);
         tab.not_ready = not_ready;
         tab
     }
@@ -2644,7 +2644,7 @@ impl InstrumentEditor {
 
 fn part_label(part: &str, setting: &str) -> String {
     named(
-        labels::MSG_PART_SETTING_LABEL,
+        synths::MSG_PART_SETTING_LABEL,
         &[
             (
                 fill::PART,
@@ -2657,9 +2657,9 @@ fn part_label(part: &str, setting: &str) -> String {
 
 fn rate_shown(rate: i64) -> String {
     if rate == 0 {
-        marks::MSG_RATE_OFF_SHOWN.to_string()
+        synths::MSG_RATE_OFF_SHOWN.to_string()
     } else {
-        named(marks::MSG_HERTZ_SHOWN, &[(fill::NUMBER, rate.into())])
+        named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, rate.into())])
     }
 }
 
@@ -2802,7 +2802,7 @@ fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
                         .unwrap_or("");
                     (
                         named(
-                            labels::MSG_GM_SOUND_SHOWN,
+                            synths::MSG_GM_SOUND_SHOWN,
                             &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
                         ),
                         sound as usize,
@@ -2821,7 +2821,7 @@ fn gm_sound_shown(sound: i64) -> String {
         .copied()
         .unwrap_or("");
     named(
-        labels::MSG_GM_SOUND_SHOWN,
+        synths::MSG_GM_SOUND_SHOWN,
         &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())],
     )
 }
@@ -2832,13 +2832,13 @@ fn arpeggio_field(id: usize, value: &Data) -> Field {
         steps.iter().map(|step| whole(step).to_string()).collect()
     });
     let shown = if steps.is_empty() {
-        marks::MSG_ARPEGGIO_NONE_SHOWN.to_string()
+        synths::MSG_ARPEGGIO_NONE_SHOWN.to_string()
     } else {
-        steps.join(marks::MSG_ARPEGGIO_SEPARATOR)
+        steps.join(synths::MSG_ARPEGGIO_SEPARATOR)
     };
-    Field::custom(id, labels::MSG_ARPEGGIO_LABEL, &shown)
+    Field::custom(id, synths::MSG_ARPEGGIO_LABEL, &shown)
         .with_enter(legends::What::EDIT)
-        .with_clear(marks::MSG_ARPEGGIO_NONE_SHOWN)
+        .with_clear(synths::MSG_ARPEGGIO_NONE_SHOWN)
 }
 
 /// The field at an id, wherever it stands, in a tab box or not.
@@ -3025,7 +3025,7 @@ mod tests {
             spec::CUTOFF,
             &mut ids,
         );
-        let hertz = named(marks::MSG_HERTZ_SHOWN, &[(fill::NUMBER, cutoff.into())]);
+        let hertz = named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, cutoff.into())]);
         assert!(field.value().ends_with(&hertz), "{}", field.value());
     }
 
@@ -3036,16 +3036,16 @@ mod tests {
         let source = format!("{CONTROL_PREFIX}{control}");
         let field = InstrumentEditor::source_field(
             1,
-            labels::MSG_SLOT_SOURCE_LABEL,
+            synths::MSG_SLOT_SOURCE_LABEL,
             &source,
             false,
             false,
             &NO_SNAILS,
         );
-        assert_eq!(field.value(), labels::MSG_MIDI_CC_CHOICE);
+        assert_eq!(field.value(), synths::MSG_MIDI_CC_CHOICE);
         let (place, id) = (0, 2);
         let beside =
-            InstrumentEditor::control_beside(place, id, labels::MSG_SLOT_SOURCE_CC_LABEL, &source);
+            InstrumentEditor::control_beside(place, id, synths::MSG_SLOT_SOURCE_CC_LABEL, &source);
         assert_eq!(
             beside.field.map(|field| field.value().to_string()),
             Some(control.to_string())
@@ -3054,7 +3054,7 @@ mod tests {
         let other = InstrumentEditor::control_beside(
             source_place,
             cc_field,
-            labels::MSG_SLOT_SOURCE_CC_LABEL,
+            synths::MSG_SLOT_SOURCE_CC_LABEL,
             spec::LFO1,
         );
         assert!(other.field.is_none(), "no CC field beside an LFO");
@@ -3075,7 +3075,7 @@ mod tests {
             };
             InstrumentEditor::voice_fields(&sound, &mut ids)
                 .iter()
-                .any(|field| field.label == labels::MSG_FILTER_SHARING_LABEL)
+                .any(|field| field.label == synths::MSG_FILTER_SHARING_LABEL)
         };
         let (one, several) = (1, 4);
         assert!(!shows(one));
@@ -3119,15 +3119,15 @@ mod tests {
             .iter()
             .all(|tap| tap.cells[0].is_toggle() && tap.cells[0].value() == marks::MSG_TOGGLE_ON));
         assert!(taps[0].cells[time_cell].value().ends_with(&named(
-            marks::MSG_SOUND_PERCENT_SHOWN,
+            synths::MSG_SOUND_PERCENT_SHOWN,
             &[(fill::NUMBER, first_tap_level.into())]
         )));
-        assert_eq!(taps[0].label, tapped(labels::MSG_EFFECT_TAP_LABEL, 1));
+        assert_eq!(taps[0].label, tapped(synths::MSG_EFFECT_TAP_LABEL, 1));
         let mix = synced.last().expect("a Mix last");
-        assert_eq!(mix.label, numbered(labels::MSG_EFFECT_MIX_LABEL));
+        assert_eq!(mix.label, numbered(synths::MSG_EFFECT_MIX_LABEL));
         assert!(
             mix.value().ends_with(&named(
-                marks::MSG_SOUND_PERCENT_SHOWN,
+                synths::MSG_SOUND_PERCENT_SHOWN,
                 &[(fill::NUMBER, mix_percent.into())]
             )),
             "{}",
@@ -3142,7 +3142,7 @@ mod tests {
         assert_eq!(
             first.cells[1].value().trim_end(),
             named(
-                marks::MSG_MILLISECONDS_SHOWN,
+                synths::MSG_MILLISECONDS_SHOWN,
                 &[(fill::NUMBER, first_tap_milliseconds.into())]
             )
         );
@@ -3247,10 +3247,10 @@ mod tests {
     /// The Voices field a sound's Oscillators tab shows over its oscillators, if any.
     fn voices_shown(sound: Data) -> Option<Field> {
         let app = engine_app(built_in_fish(sound), false);
-        let tab = tab_named(&app, labels::MSG_OSCILLATORS_TAB);
+        let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
         tab.top
             .into_iter()
-            .find(|field| field.label == labels::MSG_VOICES_LABEL)
+            .find(|field| field.label == synths::MSG_VOICES_LABEL)
     }
 
     /// A sound whose engine is Basic and whose oscillators are of a Type.
@@ -3323,17 +3323,17 @@ mod tests {
             false,
         );
         let (tabs, fields) = engine_tabs(&fluid);
-        assert_eq!(tabs, [labels::MSG_ENGINE_TAB]);
+        assert_eq!(tabs, [synths::MSG_ENGINE_TAB]);
         assert_eq!(
             labels_of(&fields),
             [
-                labels::MSG_GM_SOUND_LABEL,
-                labels::MSG_PAN_LABEL,
-                labels::MSG_CHANNEL_LABEL
+                synths::MSG_GM_SOUND_LABEL,
+                synths::MSG_PAN_LABEL,
+                synths::MSG_CHANNEL_LABEL
             ]
         );
         let center = named(
-            marks::MSG_PAN_CENTER_SHOWN,
+            synths::MSG_PAN_CENTER_SHOWN,
             &[(fill::NUMBER, DEFAULT_PAN.into())],
         );
         assert!(
@@ -3342,7 +3342,10 @@ mod tests {
             fields[1].value()
         );
         let channel_place = 2;
-        assert_eq!(fields[channel_place].value(), marks::MSG_AUTO_CHANNEL_SHOWN);
+        assert_eq!(
+            fields[channel_place].value(),
+            synths::MSG_AUTO_CHANNEL_SHOWN
+        );
         let drums = engine_app(
             fish(&[
                 (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
@@ -3356,9 +3359,9 @@ mod tests {
         let (_, fields) = engine_tabs(&drums);
         assert_eq!(
             labels_of(&fields),
-            [labels::MSG_PAN_LABEL, labels::MSG_CHANNEL_LABEL]
+            [synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL]
         );
-        assert_eq!(fields[1].value(), marks::MSG_DRUM_CHANNEL_SHOWN);
+        assert_eq!(fields[1].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
         let outside_channel = 3;
         let outside = engine_app(
             fish(&[
@@ -3369,21 +3372,21 @@ mod tests {
         );
         let (_, fields) = engine_tabs(&outside);
         let expected = [
-            labels::MSG_DEVICE_LABEL,
-            labels::MSG_CHANNEL_LABEL,
-            labels::MSG_KEYSWITCH_LEAD_LABEL,
-            labels::MSG_LATENCY_LABEL,
+            synths::MSG_DEVICE_LABEL,
+            synths::MSG_CHANNEL_LABEL,
+            synths::MSG_KEYSWITCH_LEAD_LABEL,
+            synths::MSG_LATENCY_LABEL,
         ];
         assert_eq!(labels_of(&fields), expected);
         let synth = engine_app(built_in_fish(sound_of(spec::ASHEVILLE, &[])), false);
         let (tabs, fields) = engine_tabs(&synth);
         assert_eq!(
             tabs.first().map(String::as_str),
-            Some(labels::MSG_ENGINE_TAB)
+            Some(synths::MSG_ENGINE_TAB)
         );
-        assert!(tabs.iter().any(|tab| tab == labels::MSG_OSCILLATORS_TAB));
+        assert!(tabs.iter().any(|tab| tab == synths::MSG_OSCILLATORS_TAB));
         assert!(
-            !labels_of(&fields).contains(&labels::MSG_VOICES_LABEL),
+            !labels_of(&fields).contains(&synths::MSG_VOICES_LABEL),
             "Voices stands with the oscillators, not on the Engine tab"
         );
         let off = engine_app(
@@ -3391,7 +3394,7 @@ mod tests {
             false,
         );
         let (tabs, fields) = engine_tabs(&off);
-        assert_eq!(tabs, [labels::MSG_ENGINE_TAB]);
+        assert_eq!(tabs, [synths::MSG_ENGINE_TAB]);
         assert!(fields.is_empty());
     }
 
@@ -3495,7 +3498,7 @@ mod tests {
         for (_, label) in ANALOG_SETTINGS {
             assert!(shown.contains(&numbered(label).as_str()), "{label}");
         }
-        assert!(!shown.contains(&numbered(labels::MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
+        assert!(!shown.contains(&numbered(synths::MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
     }
 
     /// Percussion changes only while no track plays the instrument, after a question starting on NO: a track playing
@@ -3575,9 +3578,9 @@ mod tests {
             (spec::SPEED, Data::text(spec::MEDIUM)),
             (spec::RATE_PERCENT, Data::Whole(percent.into())),
         ]);
-        let rate = labeled(&medium, labels::MSG_LFO_RATE_LABEL).expect("a Rate");
+        let rate = labeled(&medium, synths::MSG_LFO_RATE_LABEL).expect("a Rate");
         let shown = named(
-            marks::MSG_LFO_RATE_SHOWN,
+            synths::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
                 (
@@ -3590,7 +3593,7 @@ mod tests {
         );
         assert!(rate.value().ends_with(&shown), "{}", rate.value());
         assert!(
-            labeled(&medium, labels::MSG_LFO_KEY_LABEL).is_none(),
+            labeled(&medium, synths::MSG_LFO_KEY_LABEL).is_none(),
             "no Key below Very High"
         );
         let twice = "2:1";
@@ -3600,9 +3603,9 @@ mod tests {
             (spec::KEY, Data::Bool(true)),
             (spec::RATIO, Data::text(twice)),
         ]);
-        assert!(labeled(&keyed, labels::MSG_LFO_KEY_LABEL).is_some());
+        assert!(labeled(&keyed, synths::MSG_LFO_KEY_LABEL).is_some());
         let ratio =
-            labeled(&keyed, labels::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
+            labeled(&keyed, synths::MSG_LFO_RATIO_LABEL).expect("a ratio in the Rate's place");
         assert_eq!(ratio.value(), twice);
     }
 
@@ -3693,14 +3696,14 @@ mod tests {
         let oscillators = tab_box
             .tabs
             .iter()
-            .find(|tab| tab.label == labels::MSG_OSCILLATORS_TAB)
+            .find(|tab| tab.label == synths::MSG_OSCILLATORS_TAB)
             .expect("the Oscillators tab");
         let headings: Vec<Option<String>> = oscillators
             .columns
             .iter()
             .map(|column| column.heading.clone())
             .collect();
-        let first = named(labels::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, 1.into())]);
+        let first = named(synths::MSG_OSCILLATOR_LABEL, &[(fill::NUMBER, 1.into())]);
         assert_eq!(headings, [Some(first)]);
     }
 
@@ -3711,7 +3714,7 @@ mod tests {
         let names = |asheville: bool| -> Vec<String> {
             match InstrumentEditor::destination_field(
                 1,
-                labels::MSG_SLOT_DESTINATION_LABEL,
+                synths::MSG_SLOT_DESTINATION_LABEL,
                 spec::NONE,
                 asheville,
                 &NO_SNAILS,
@@ -3747,7 +3750,7 @@ mod tests {
         for (snails, holds_snail) in [(NO_SNAILS, false), (snail_first, true)] {
             let sources = choices(InstrumentEditor::source_field(
                 1,
-                labels::MSG_SLOT_SOURCE_LABEL,
+                synths::MSG_SLOT_SOURCE_LABEL,
                 spec::NONE,
                 false,
                 false,
@@ -3755,7 +3758,7 @@ mod tests {
             ));
             let destinations = choices(InstrumentEditor::destination_field(
                 1,
-                labels::MSG_SLOT_DESTINATION_LABEL,
+                synths::MSG_SLOT_DESTINATION_LABEL,
                 spec::NONE,
                 false,
                 &snails,
@@ -3805,7 +3808,7 @@ mod tests {
         let names_of = |asheville: bool, via: bool| -> Vec<String> {
             let field = InstrumentEditor::source_field(
                 1,
-                labels::MSG_SLOT_SOURCE_LABEL,
+                synths::MSG_SLOT_SOURCE_LABEL,
                 spec::NONE,
                 asheville,
                 via,
@@ -3857,7 +3860,7 @@ mod tests {
         let matrix = tab_box
             .tabs
             .iter()
-            .find(|tab| tab.label == labels::MSG_MATRIX_TAB)
+            .find(|tab| tab.label == synths::MSG_MATRIX_TAB)
             .expect("the Mod Matrix tab");
         let headings: Vec<Option<String>> = matrix
             .columns
@@ -3867,7 +3870,7 @@ mod tests {
         let wanted: Vec<Option<String>> = (1..=MATRIX_SLOTS as usize)
             .map(|number| {
                 Some(named(
-                    labels::MSG_SLOT_HEADING,
+                    synths::MSG_SLOT_HEADING,
                     &[(fill::NUMBER, number.into())],
                 ))
             })
