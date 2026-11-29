@@ -75,7 +75,7 @@ impl InstrumentEditor {
         }
     }
 
-    /// A number with ends drawn as a horizontal gauge, stepped and typed (UX.md, "Settings pages"), shown in its unit
+    /// A number with ends drawn as a horizontal gauge, stepped and typed (UX_DRAWING.md, "Settings pages"), shown in its unit
     /// or by its word at zero.
     fn bounded_field(control: Control, label: &str, value: &Data, id: usize) -> Field {
         let Control::Bounded {
