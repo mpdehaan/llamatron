@@ -89,13 +89,13 @@ fn optional(value: Option<&str>) -> Data {
 /// and bass octave, the plain ones left blank.
 fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
     let degree = match &step.degree {
-        StepDegree::Number(number) => Data::Whole(*number as i128),
+        StepDegree::Number(number) => Data::whole(*number),
         StepDegree::Letter(letter) => text(letter),
     };
     vec![
         (file_format::Row::DEGREE, degree),
         (file_format::Row::ACCIDENTAL, optional(step.accidental)),
-        (file_format::Row::OCTAVE, Data::Whole(step.octave as i128)),
+        (file_format::Row::OCTAVE, Data::whole(step.octave)),
         (file_format::Row::CHORD, optional(step.chord)),
         (
             file_format::Row::TENSION,
@@ -108,7 +108,7 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
             if step.inversion == 0 {
                 Data::Null
             } else {
-                Data::Whole(step.inversion as i128)
+                Data::whole(step.inversion)
             },
         ),
         (file_format::Row::DOUBLE, optional(step.doubling)),
@@ -123,7 +123,7 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
             if step.velocity == DEFAULT_VELOCITY {
                 Data::Null
             } else {
-                Data::Whole(step.velocity as i128)
+                Data::whole(step.velocity)
             },
         ),
         (file_format::Row::GLIDE, Data::Bool(step.glide)),
@@ -198,7 +198,7 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
             .map(|step| {
                 step.as_ref()
                     .and_then(|step| step.values.get(lane).copied().flatten())
-                    .map(|value| Data::Whole(value as i128))
+                    .map(Data::whole)
                     .unwrap_or(Data::Null)
             })
             .collect();
@@ -386,7 +386,7 @@ impl SongWriter<'_> {
             let mut lanes: Vec<Data> = voice
                 .lanes
                 .iter()
-                .map(|number| Data::Whole(*number as i128))
+                .map(|number| Data::whole(*number))
                 .collect();
             lanes.resize(CC_ROWS.len(), Data::Null);
             data.push((file_format::TrackSetting::CC, Data::List(lanes)));
@@ -406,10 +406,7 @@ impl SongWriter<'_> {
                 text(FLUIDSYNTH_DEVICE),
             )];
             if let Some(sound) = voice.sound {
-                data.push((
-                    file_format::InstrumentSetting::GM_SOUND,
-                    Data::Whole(sound as i128),
-                ));
+                data.push((file_format::InstrumentSetting::GM_SOUND, Data::whole(sound)));
             }
             match made.iter_mut().find(|(found, _)| *found == name) {
                 Some((_, found)) => *found = Data::map_of(data),
@@ -560,10 +557,7 @@ impl SongWriter<'_> {
     ) -> Data {
         let mut data = vec![(fill::NAME, text(&self.bars_named(scene)))];
         if scene.repeat > 1 {
-            data.push((
-                file_format::SceneSetting::REPEAT,
-                Data::Whole(scene.repeat as i128),
-            ));
+            data.push((file_format::SceneSetting::REPEAT, Data::whole(scene.repeat)));
         }
         if scale_name != song_scale {
             data.push((file_format::SongSetting::SCALE, text(scale_name)));
@@ -594,10 +588,7 @@ impl SongWriter<'_> {
                 vec![(file_format::ClipSlotSetting::PATTERN, text(&names[0]))]
             };
             if clip.repeats > 1 {
-                clip_data.push((
-                    file_format::SceneSetting::REPEAT,
-                    Data::Whole(clip.repeats as i128),
-                ));
+                clip_data.push((file_format::SceneSetting::REPEAT, Data::whole(clip.repeats)));
             }
             let track = text(&track_names[clip.voice]);
             match clips.iter_mut().find(|(found, _)| *found == track) {

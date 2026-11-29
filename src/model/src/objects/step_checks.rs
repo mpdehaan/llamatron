@@ -367,7 +367,7 @@ pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {
             positive_length(value)
                 .ok()
                 .filter(|length| *length > longest)
-                .map(|_| Data::Whole(MAX_GATE as i128))
+                .map(|_| Data::whole(MAX_GATE))
         }
         _ => None,
     }

@@ -478,9 +478,7 @@ fn typed_time_signature(app: &mut App, text: &str) -> Written {
 /// What a value typed, chosen or cleared writes on a field.
 fn given(id: usize, edit: Edit) -> Written {
     match (id, edit) {
-        (TEMPO, Edit::Number(tempo)) => {
-            Some((SongSetting::TEMPO, Some(Data::Whole(tempo as i128))))
-        }
+        (TEMPO, Edit::Number(tempo)) => Some((SongSetting::TEMPO, Some(Data::whole(tempo)))),
         (ENTRY_SIZE, Edit::Clear) => Some((SongSetting::ENTRY_SIZE, None)),
         (SCALE, Edit::Clear) => Some((SongSetting::SCALE, None)),
         (PREVIEW, Edit::Clear) => Some((SongSetting::PREVIEW_INSTRUMENT, None)),

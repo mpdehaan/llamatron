@@ -365,10 +365,10 @@ fn offline_notes(number: &Data, timed: &llamatron_exporters::midi::TimedTrack) -
     let note = |when: f64, kind: i64, pitch: i64, velocity: i64| {
         Data::List(vec![
             Data::Float(when),
-            Data::Whole(kind as i128),
+            Data::whole(kind),
             number.clone(),
-            Data::Whole(pitch as i128),
-            Data::Whole(velocity as i128),
+            Data::whole(pitch),
+            Data::whole(velocity),
         ])
     };
     let song_start = 0.0;

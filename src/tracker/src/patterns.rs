@@ -327,12 +327,7 @@ fn place_note(
         .map_err(|problem| problem.message)?;
     let (degree, octave, accidental) = note;
     put(pattern, Row::DEGREE, step, Some(degree))?;
-    put(
-        pattern,
-        Row::OCTAVE,
-        step,
-        Some(Data::Whole(octave as i128)),
-    )?;
+    put(pattern, Row::OCTAVE, step, Some(Data::whole(octave)))?;
     put(pattern, Row::GATE, step, gate.map(|gate| Data::text(&gate)))?;
     put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text))?;
     for later in step + 1..(step + covered).min(steps) {
@@ -384,12 +379,7 @@ pub fn draw_note(
     if starts_chord {
         let (degree, octave, accidental) = note;
         put(pattern, Row::DEGREE, step, Some(degree))?;
-        put(
-            pattern,
-            Row::OCTAVE,
-            step,
-            Some(Data::Whole(octave as i128)),
-        )?;
+        put(pattern, Row::OCTAVE, step, Some(Data::whole(octave)))?;
         return put(pattern, Row::ACCIDENTAL, step, accidental.map(Data::text));
     }
     cut_gate_before(pattern, step, step_size)?;

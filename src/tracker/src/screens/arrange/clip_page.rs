@@ -428,7 +428,7 @@ impl ClipPage {
         self.write(
             app,
             ClipSlotSetting::REPEAT,
-            (repeat != 1).then_some(Data::Whole(repeat as i128)),
+            (repeat != 1).then_some(Data::whole(repeat)),
         );
         if repeat < REPEATED {
             self.write(app, ClipSlotSetting::MORPH_TO, None);

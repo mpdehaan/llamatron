@@ -1191,7 +1191,7 @@ impl<'a> Rows<'a> {
             }
             return self.with_note(
                 step,
-                RowEdit::write(Row::DEGREE, Some(Data::Whole(MIN_DEGREE as i128))),
+                RowEdit::write(Row::DEGREE, Some(Data::whole(MIN_DEGREE))),
             );
         }
         if item.is(&DegreeRow::NOTE) {
@@ -1203,10 +1203,7 @@ impl<'a> Rows<'a> {
         if item.is(&DegreeRow::DEGREE) {
             let digits = typed_number(typed, key, MIN_DEGREE, self.degree_limit() as i64);
             return typed_into(digits, |number| {
-                self.with_note(
-                    step,
-                    RowEdit::write(Row::DEGREE, Some(Data::Whole(number as i128))),
-                )
+                self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(number))))
             });
         }
         if item.is(&OctaveRow::TYPE) {
@@ -1223,14 +1220,14 @@ impl<'a> Rows<'a> {
             );
             return typed_into(digits, |number| {
                 let stored = number - shown_octave(self.setlist, 0);
-                RowEdit::write(Row::OCTAVE, Some(Data::Whole(stored as i128)))
+                RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
             });
         }
         if item.is(&NumberRow::TYPE) {
             let (lowest, highest) = number_range(row);
             let digits = typed_number(typed, key, lowest, highest);
             return typed_into(digits, |number| {
-                RowEdit::write(row, Some(Data::Whole(number as i128)))
+                RowEdit::write(row, Some(Data::whole(number)))
             });
         }
         if let Some(asking) = self.asking_for(row, item, value_here.as_ref()) {
@@ -1325,7 +1322,7 @@ impl<'a> Rows<'a> {
         if value(self.pattern, Row::OCTAVE, step).is_none() {
             edit.writes.push((
                 Row::OCTAVE.to_string(),
-                Some(Data::Whole(self.default_octave as i128)),
+                Some(Data::whole(self.default_octave)),
             ));
         }
         edit
@@ -1340,7 +1337,7 @@ impl<'a> Rows<'a> {
             let note = if self.is_drum() {
                 Data::text(DRUM_GRAB_NOTE)
             } else {
-                Data::Whole(MIN_DEGREE as i128)
+                Data::whole(MIN_DEGREE)
             };
             edit = self.with_note(step, RowEdit::write(Row::DEGREE, Some(note)));
         }
@@ -1364,7 +1361,7 @@ impl<'a> Rows<'a> {
                 described.lowest.unwrap_or(0),
                 described.highest.unwrap_or(HIGHEST_OCTAVE),
             );
-            return RowEdit::write(row, Some(Data::Whole(moved as i128)));
+            return RowEdit::write(row, Some(Data::whole(moved)));
         }
         if row == Row::GATE {
             return RowEdit::write(
@@ -1419,10 +1416,7 @@ impl<'a> Rows<'a> {
                 .and_then(Data::as_i64)
                 .unwrap_or(0);
             let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
-            return self.with_note(
-                step,
-                RowEdit::write(Row::DEGREE, Some(Data::Whole(moved as i128))),
-            );
+            return self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(moved))));
         };
         let size = size as i64;
         let mut edit = RowEdit::default();
@@ -1453,13 +1447,11 @@ impl<'a> Rows<'a> {
             let now = value(self.pattern, Row::OCTAVE, step)
                 .and_then(Data::as_whole)
                 .map_or(self.default_octave, |whole| whole as i64);
-            edit.writes.push((
-                Row::OCTAVE.to_string(),
-                Some(Data::Whole((now + shift) as i128)),
-            ));
+            edit.writes
+                .push((Row::OCTAVE.to_string(), Some(Data::whole(now + shift))));
         }
         edit.writes
-            .push((Row::DEGREE.to_string(), Some(Data::Whole(degree as i128))));
+            .push((Row::DEGREE.to_string(), Some(Data::whole(degree))));
         let mut filled = self.with_note(step, RowEdit::default());
         // The octave just written stands, where filling in would give a blank one the default.
         filled
@@ -1555,7 +1547,7 @@ impl<'a> Rows<'a> {
         if number.abs() > MAX_STATEMENT_NUMBER {
             return RowEdit::default();
         }
-        self.statement_part(row, step, Some(Data::Whole(number as i128)))
+        self.statement_part(row, step, Some(Data::whole(number)))
     }
 
     /// A step's statement of a kind as one mapping of its parts, or None where it names no register.

@@ -37,7 +37,7 @@ impl OffsetsEditor {
             Data::List(
                 offsets
                     .iter()
-                    .map(|offset| offset.map_or(Data::Null, |whole| Data::Whole(whole as i128)))
+                    .map(|offset| offset.map_or(Data::Null, Data::whole))
                     .collect(),
             )
         });

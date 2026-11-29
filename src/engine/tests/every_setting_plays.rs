@@ -61,18 +61,18 @@ fn sample(setting: &Setting) -> Option<Data> {
         Described::WholeNumber {
             highest: Some(highest),
             ..
-        } if setting.name.starts_with(TOP_OF_A_RANGE) => Some(Data::Whole(highest as i128)),
+        } if setting.name.starts_with(TOP_OF_A_RANGE) => Some(Data::whole(highest)),
         Described::WholeNumber {
             lowest, highest, ..
         } => {
             let value = lowest
                 .unwrap_or(1)
                 .max(highest.map_or(1, |most| most.min(1)));
-            Some(Data::Whole(value as i128))
+            Some(Data::whole(value))
         }
         Described::Choice { choices, .. } => choices.iter().find_map(|choice| match choice {
             Plain::Text(text) => Some(Data::text(text)),
-            Plain::Whole(whole) => Some(Data::Whole(*whole as i128)),
+            Plain::Whole(whole) => Some(Data::whole(*whole)),
             _ => None,
         }),
         Described::TimeLength { .. } => Some(Data::text(A_QUARTER)),

@@ -117,7 +117,7 @@ fn is_choice(value: &Data, choice: &Plain) -> bool {
 pub fn plain_data(plain: &Plain) -> Data {
     match plain {
         Plain::Text(text) => Data::text(text),
-        Plain::Whole(whole) => Data::Whole(*whole as i128),
+        Plain::Whole(whole) => Data::whole(*whole),
         Plain::Float(float) => Data::Float(*float),
         Plain::Flag(flag) => Data::Bool(*flag),
         Plain::Null => Data::Null,
@@ -260,10 +260,10 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Nea
         return NearestValue::None;
     };
     if let Some(low) = lowest.filter(|low| whole < *low as i128) {
-        return NearestValue::Value(Data::Whole(low as i128));
+        return NearestValue::Value(Data::whole(low));
     }
     if let Some(high) = highest.filter(|high| whole > *high as i128) {
-        return NearestValue::Value(Data::Whole(high as i128));
+        return NearestValue::Value(Data::whole(high));
     }
     NearestValue::Value(value.clone())
 }

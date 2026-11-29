@@ -75,7 +75,7 @@ impl GrooveEditor {
                 let cells = Data::List(
                     cells
                         .iter()
-                        .map(|cell| Data::Whole(cell.unwrap_or(0) as i128))
+                        .map(|cell| Data::whole(cell.unwrap_or(0)))
                         .collect(),
                 );
                 match pairs

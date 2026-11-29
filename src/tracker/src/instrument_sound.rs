@@ -28,7 +28,7 @@ impl PresetData for Preset {
         match self {
             Preset::Null => Data::Null,
             Preset::Flag(flag) => Data::Bool(flag),
-            Preset::Whole(number) => Data::Whole(number as i128),
+            Preset::Whole(number) => Data::whole(number),
             Preset::Text(text) => Data::Text(text.to_string()),
             Preset::List(items) => Data::List(items.iter().map(|item| item.to_data()).collect()),
             Preset::Map(pairs) => Data::Map(

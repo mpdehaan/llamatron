@@ -68,7 +68,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         .and_then(Data::as_str)
         .unwrap_or_default();
     if synth::oscillators::plays(kind) == synth::oscillators::Plays::Hits {
-        spec.push((spec::TUNED_FROM, Data::Whole(drums_from as i128)));
+        spec.push((spec::TUNED_FROM, Data::whole(drums_from)));
     }
     Data::map_of(spec)
 }

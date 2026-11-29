@@ -184,11 +184,7 @@ pub fn apply_voice_leading(
             (inversion != 0).then_some(Data::Whole(inversion as i128)),
         )?;
         if shift != 0 {
-            pattern.set_value(
-                Row::OCTAVE,
-                step,
-                Some(Data::Whole((octave + shift) as i128)),
-            )?;
+            pattern.set_value(Row::OCTAVE, step, Some(Data::whole(octave + shift)))?;
         }
         let mut next = voiced(&pitches, inversion, shift);
         next.sort_unstable();

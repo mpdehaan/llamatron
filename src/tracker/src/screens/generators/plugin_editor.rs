@@ -84,7 +84,7 @@ fn plain_text(value: &Plain) -> String {
 fn plain_data(value: &Plain) -> Data {
     match value {
         Plain::Text(text) => Data::text(text),
-        Plain::Whole(whole) => Data::Whole(*whole as i128),
+        Plain::Whole(whole) => Data::whole(*whole),
         Plain::Float(number) => Data::Float(*number),
         Plain::Flag(flag) => Data::Bool(*flag),
         Plain::Null => Data::Null,
@@ -143,13 +143,10 @@ pub fn view_write(
             Edit::Number(number),
         ) => {
             let unwritten = match default {
-                Some(default) => plain_data(default) == Data::Whole(*number as i128),
+                Some(default) => plain_data(default) == Data::whole(*number),
                 None => *number == 0,
             };
-            (
-                *setting,
-                (!unwritten).then_some(Data::Whole(*number as i128)),
-            )
+            (*setting, (!unwritten).then_some(Data::whole(*number)))
         }
         (
             SettingView::Gauge {
@@ -158,7 +155,7 @@ pub fn view_write(
             Edit::Number(number),
         ) => (
             *setting,
-            (number != default).then_some(Data::Whole(*number as i128)),
+            (number != default).then_some(Data::whole(*number)),
         ),
         (
             SettingView::Octave {
@@ -167,7 +164,7 @@ pub fn view_write(
             Edit::Number(number),
         ) => (
             *setting,
-            (number != default).then_some(Data::Whole(*number as i128)),
+            (number != default).then_some(Data::whole(*number)),
         ),
         (
             SettingView::Toggle {
@@ -1495,7 +1492,7 @@ impl PluginEditor {
         self.write(
             app,
             setting,
-            (moved != default).then_some(Data::Whole(moved as i128)),
+            (moved != default).then_some(Data::whole(moved)),
         );
     }
 
@@ -1528,7 +1525,7 @@ impl PluginEditor {
         let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
         let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let (lowest, highest) = setting_limits(self.kind, setting);
-        let as_number = |number: i64| (number != 0).then_some(Data::Whole(number as i128));
+        let as_number = |number: i64| (number != 0).then_some(Data::whole(number));
         match edit {
             Edit::Clear => self.write(app, setting, None),
             Edit::Enter if Self::chooses_a_name(setting) => {

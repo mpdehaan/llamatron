@@ -136,7 +136,7 @@ impl TrackEditor {
             (TRANSPOSE, Edit::Number(transpose)) => self.write(
                 app,
                 TrackSetting::TRANSPOSE,
-                (*transpose != 0).then_some(Data::Whole(*transpose as i128)),
+                (*transpose != 0).then_some(Data::whole(*transpose)),
             ),
             (TRANSPOSE, Edit::Clear) => self.write(app, TrackSetting::TRANSPOSE, None),
             (LOWEST_OCTAVE | HIGHEST_OCTAVE, Edit::Adjust(offset)) => {
@@ -154,11 +154,7 @@ impl TrackEditor {
                 };
                 match edit {
                     Edit::Clear => self.write(app, setting, None),
-                    _ => self.write(
-                        app,
-                        setting,
-                        number.map(|number| Data::Whole(number as i128)),
-                    ),
+                    _ => self.write(app, setting, number.map(Data::whole)),
                 }
             }
             (cc, _) if (FIRST_CC..FIRST_CC + CC_LANES).contains(&cc) => {
@@ -638,13 +634,13 @@ fn octave_bound_after(
         let moved = (lowest + offset)
             .clamp(MIN_OCTAVE, MAX_OCTAVE)
             .clamp(MIN_OCTAVE, highest);
-        let value = (moved != MIN_OCTAVE).then_some(Data::Whole(moved as i128));
+        let value = (moved != MIN_OCTAVE).then_some(Data::whole(moved));
         return (TrackSetting::LOWEST_OCTAVE, value);
     }
     let moved = (highest + offset)
         .clamp(MIN_OCTAVE, MAX_OCTAVE)
         .clamp(lowest, MAX_OCTAVE);
-    let value = (moved != MAX_OCTAVE).then_some(Data::Whole(moved as i128));
+    let value = (moved != MAX_OCTAVE).then_some(Data::whole(moved));
     (TrackSetting::HIGHEST_OCTAVE, value)
 }
 
@@ -655,7 +651,7 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
         .map(<[Data]>::to_vec)
         .unwrap_or_default();
     lanes.resize(CC_LANES, Data::Null);
-    lanes[lane] = number.map_or(Data::Null, |number| Data::Whole(number as i128));
+    lanes[lane] = number.map_or(Data::Null, Data::whole);
     lanes
         .iter()
         .any(|lane| !lane.is_null())

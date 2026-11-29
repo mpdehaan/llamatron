@@ -508,12 +508,7 @@ impl Document {
         ) {
             let mut groove = vec![(
                 Data::text(file_format::GrooveSetting::CELLS),
-                Data::List(
-                    cells
-                        .iter()
-                        .map(|cell| Data::Whole(*cell as i128))
-                        .collect(),
-                ),
+                Data::List(cells.iter().map(|cell| Data::whole(*cell)).collect()),
             )];
             if *length != SIXTEENTHS {
                 groove.push((
@@ -590,7 +585,7 @@ impl Document {
         let scale = self.names_of(Section::SCALES).first().cloned();
         let mut song = vec![(
             Data::text(file_format::SongSetting::TEMPO),
-            Data::Whole(DEFAULT_TEMPO as i128),
+            Data::whole(DEFAULT_TEMPO),
         )];
         if let Some(scale) = scale {
             song.push((

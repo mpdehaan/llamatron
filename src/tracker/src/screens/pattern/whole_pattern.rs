@@ -664,7 +664,7 @@ fn pick_scale_length(app: &mut App, name: &str) {
         move |app, chosen| {
             let value = chosen
                 .checked_sub(1)
-                .map(|place| Data::Whole(lengths[place] as i128));
+                .map(|place| Data::whole(lengths[place]));
             change_pattern(app, &name, |pattern| {
                 pattern.set_written(file_format::PatternSetting::SCALE_LENGTH, value);
                 Ok(())

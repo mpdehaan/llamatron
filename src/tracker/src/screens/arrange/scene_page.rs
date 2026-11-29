@@ -101,7 +101,7 @@ impl ScenePage {
             (REPEAT, Edit::Number(repeat)) => self.write(
                 app,
                 SceneSetting::REPEAT,
-                (*repeat != 1).then_some(Data::Whole(*repeat as i128)),
+                (*repeat != 1).then_some(Data::whole(*repeat)),
             ),
             (LAUNCH_TOGETHER, Edit::Toggle(on)) => self.write(
                 app,
@@ -149,11 +149,9 @@ impl ScenePage {
                 self.write(app, SceneSetting::GROOVE, chosen);
             }
             (GROOVE, Edit::Clear) => self.write(app, SceneSetting::GROOVE, None),
-            (TEMPO, Edit::Number(percent)) => self.write(
-                app,
-                SceneSetting::TEMPO,
-                Some(Data::Whole(*percent as i128)),
-            ),
+            (TEMPO, Edit::Number(percent)) => {
+                self.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
+            }
             (TEMPO, Edit::Clear) => self.write(app, SceneSetting::TEMPO, None),
             (reset, Edit::Toggle(on))
                 if (arrange_tabs::RESET_IDS..arrange_tabs::GENERATORS).contains(&reset) =>

@@ -68,7 +68,7 @@ pub(super) fn import_choices(
             Data::Whole(made.tracks as i128),
             Data::Whole(made.patterns as i128),
             Data::Whole(made.scenes as i128),
-            Data::Whole(made.long_patterns as i128),
+            Data::whole(made.long_patterns),
             Data::List(
                 made.warnings
                     .iter()
@@ -76,7 +76,7 @@ pub(super) fn import_choices(
                     .collect(),
             ),
             Data::text(&rational_text(made.step_size)),
-            Data::Whole(made.song.shared as i128),
+            Data::whole(made.song.shared),
         ]));
     }
     let first = import.imported(new_set, &start);
@@ -98,7 +98,7 @@ pub(super) fn import_choices(
         Data::text(&again.song.name),
         again.song.song.clone(),
         Data::Whole(again.patterns as i128),
-        Data::Whole(again.song.shared as i128),
+        Data::whole(again.song.shared),
         Data::List(names.iter().map(|name| Data::text(name)).collect()),
     ]));
     Ok(Data::Map(vec![

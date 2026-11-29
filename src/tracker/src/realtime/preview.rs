@@ -589,10 +589,7 @@ fn one_clip_song(
         Data::text(pattern),
     )]);
     if passes != ONE_PASS {
-        clip.set(
-            file_format::SceneSetting::REPEAT,
-            Data::Whole(passes as i128),
-        );
+        clip.set(file_format::SceneSetting::REPEAT, Data::whole(passes));
     }
     if let Some(scale) = scale {
         clip.set(SongSetting::SCALE, Data::text(scale));
@@ -647,7 +644,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
         Data::List(
             numbers
                 .iter()
-                .map(|number| Data::Whole(number.div_euclid(HALF_STEPS_PER_OCTAVE) as i128))
+                .map(|number| Data::whole(number.div_euclid(HALF_STEPS_PER_OCTAVE)))
                 .collect(),
         ),
     );

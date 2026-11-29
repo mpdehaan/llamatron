@@ -269,20 +269,17 @@ fn values_of(kind: Control) -> Vec<Data> {
             lowest, highest, ..
         }
         | Control::Milliseconds { lowest, highest } => {
-            vec![Data::Whole(lowest as i128), Data::Whole(highest as i128)]
+            vec![Data::whole(lowest), Data::whole(highest)]
         }
-        Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::Whole(highest as i128)],
-        Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::Whole(most as i128)],
-        Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::Whole(MAX_PERCENT as i128)],
-        Control::SampleRate { rates } => rates
-            .iter()
-            .map(|rate| Data::Whole(*rate as i128))
-            .collect(),
+        Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
+        Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::whole(most)],
+        Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
+        Control::SampleRate { rates } => rates.iter().map(|rate| Data::whole(*rate)).collect(),
         Control::Division { divisions, .. } => {
             divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }
-        Control::Rate { .. } => vec![Data::Whole(0), Data::Whole(MAX_PERCENT as i128)],
-        Control::TimeOrOff { highest, .. } => vec![Data::Whole(0), Data::Whole(highest as i128)],
+        Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
+        Control::TimeOrOff { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
         Control::Arpeggio => {
             let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
             vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]

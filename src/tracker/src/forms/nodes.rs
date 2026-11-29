@@ -474,7 +474,7 @@ impl Field {
     pub fn written(&self, edit: &Edit) -> Option<Option<llamatron_model::file::data::Data>> {
         use llamatron_model::file::data::Data;
         match (edit, &self.kind) {
-            (Edit::Number(number), _) => Some(Some(Data::Whole(*number as i128))),
+            (Edit::Number(number), _) => Some(Some(Data::whole(*number))),
             (Edit::Toggle(on), _) => Some(Some(Data::Bool(*on))),
             (Edit::Choice(chosen), Kind::Choice { choices, .. }) => {
                 Some((choices.first() != Some(chosen)).then(|| Data::text(chosen)))

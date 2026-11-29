@@ -403,7 +403,7 @@ pub(super) fn note_rows_data(notes: &llamatron_tracker::scene_notes::SceneNotes)
                 Data::Whole(track as i128),
                 Data::text(&rational_text(start)),
                 Data::text(&rational_text(end)),
-                Data::Whole(pitch as i128),
+                Data::whole(pitch),
                 Data::Bool(drum),
                 Data::Bool(marked),
             ])
@@ -738,8 +738,8 @@ pub(super) fn chord_tone_results(
                         .into_iter()
                         .map(|(degree, octave, accidental)| {
                             Data::List(vec![
-                                Data::Whole(degree as i128),
-                                Data::Whole(octave as i128),
+                                Data::whole(degree),
+                                Data::whole(octave),
                                 accidental.map_or(Data::Null, |accidental| Data::text(&accidental)),
                             ])
                         })

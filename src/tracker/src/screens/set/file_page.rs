@@ -86,14 +86,14 @@ fn written(app: &App, id: usize, edit: &Edit) -> Option<(&'static str, Option<Da
             );
             Some((
                 SetlistSetting::DEFAULT_DRUM_OCTAVE,
-                Some(Data::Whole(octave(current, *offset) as i128)),
+                Some(Data::whole(octave(current, *offset))),
             ))
         }
         (OCTAVE, Edit::Adjust(offset)) => {
             let current = whole(SetlistSetting::DEFAULT_OCTAVE, defaults::DEFAULT_OCTAVE);
             Some((
                 SetlistSetting::DEFAULT_OCTAVE,
-                Some(Data::Whole(octave(current, *offset) as i128)),
+                Some(Data::whole(octave(current, *offset))),
             ))
         }
         (OCTAVE_LABELS, Edit::Choice(chosen)) => {

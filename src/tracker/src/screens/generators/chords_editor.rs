@@ -195,16 +195,14 @@ impl ChordsEditor {
                 Some(Data::List(
                     rows.chords
                         .iter()
-                        .map(|degree| Data::Whole(*degree as i128))
+                        .map(|degree| Data::whole(*degree))
                         .collect(),
                 )),
             ),
             (words::ACCIDENTALS, row_written(&rows.accidentals, text)),
             (
                 words::INVERSIONS,
-                row_written(&rows.inversions, |inversion| {
-                    Data::Whole(*inversion as i128)
-                }),
+                row_written(&rows.inversions, |inversion| Data::whole(*inversion)),
             ),
             (
                 file_format::Section::SCALES,
