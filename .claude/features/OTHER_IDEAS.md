@@ -757,10 +757,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   builders.
 - **Named structs for three returned values**: the 26 functions returning three or more unnamed values return a named
   struct as each is touched, `box_lines` and the import's `lines_of`, eight deep, first.
-- **Lint limits that only go down**: each crate's limit on arguments, lines and nesting set at its worst function today
-  and lowered as functions are brought up, until it stands at the rule's own number, by a check in the checks crate.
-  RUST.md gains: the shape lints' thresholds only go down; an `#[expect]`'s reason states a fact about the code, never a
-  promise of later work.
 - **The tools' longest functions broken up**: the screenshot tool's `shots` as a table of shots walked by one loop,
   and the comparer's `edits_of_pattern` likewise.
 - **The entire function brought up to standard**: a check, run by the commit check, reads the entire function around

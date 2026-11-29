@@ -1,0 +1,10 @@
+# The tracker crate's shape limits (.claude/rules/RUST.md, "Lints"): each at the crate's worst function, or at the
+# rule's own number where the crate is already inside it, and only ever lowered (check-lint-limits).
+too-many-lines-threshold = 100
+excessive-nesting-threshold = 5
+too-many-arguments-threshold = 7
+# Tests may unwrap, expect and panic: a failure there is the test's report.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true

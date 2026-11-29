@@ -442,6 +442,8 @@ pub const SHAPES_EDITOR: &str = "shapes_editor";
 pub const SHORT: &str = "short";
 pub const SHORTEN: &str = "shorten";
 pub const SHORTEN_AMOUNT: &str = "shorten_amount";
+/// Git's command that prints a file as a commit holds it.
+pub const SHOW: &str = "show";
 pub const SHORTEN_STEP: &str = "shorten_step";
 pub const SHORTEN_STEPS: &str = "shorten_steps";
 pub const SHOT_CHANGES: &str = "shot-changes";

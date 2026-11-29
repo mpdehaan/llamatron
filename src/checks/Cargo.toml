@@ -25,8 +25,13 @@ path = "src/page_drawing.rs"
 name = "check-retired-names"
 path = "src/retired_names.rs"
 
+[[bin]]
+name = "check-lint-limits"
+path = "src/lint_limits.rs"
+
 [dependencies]
 llamatron-names = { path = "../names" }
+toml_edit = "0.25"
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 
