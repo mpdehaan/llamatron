@@ -28,7 +28,8 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   `docs/DEMOS.md`, whose index is generated, and on a page for each genre in `docs/demos/`, where each demo has a section of its own, a heading and a description written by hand and a summary generated between markers (`py_legacy/internal_tools/demo_table.sh`), which a new demo needs before the tests pass, and in each set's `description`, whose "When changing this demo" part says
   what to keep true when editing one.
 - A demo with a video on YouTube shows it at the end of its section on its genre's page, under the generated summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo, the user's rule; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
-- A demo's title, description, heading and notes never call it a homage, the user's rule, except in a sentence that says "This is a homage to" a work: a heading names the style, like "Synth-Pop", and a description says "in the manner of" the work.
+- Demos do not reference other songs or artists in their descriptions (the user's rule): a heading names the style,
+  like "Synth-Pop", and a description says the genre and the style.
 - What may be taken from the work, the user's rules: its chord progression and the order of its
   sections, since a progression is nobody's property, looked up from chord charts and never from memory alone; never its melody,
   riff or bass line, which Claude neither reads nor reproduces, even where it knows them. A homage's own melody moves the way
@@ -47,10 +48,9 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   answered by steps the other way, note lengths make a rhythm that repeats, a phrase ends on a longer note of the chord, and the
   manner is the genre's own. An effect is used only where the style has it: a piece in an old style stays old, so no modern
   club build, Density or Swell, goes on a baroque or novelty synthesizer tune.
-- Before a note of a homage is written, three blocks are written into its notes, from what Claude knows, and every part is then
+- Before a note of a homage is written, two blocks are written into its notes, from what Claude knows, and every part is then
   checked against them (the user's rules). **Subgenre:** its name, and its drums, tempo and feel, bass, builds, sounds, melody
-  manner and form; the subgenre is named exactly, since two styles filed under one genre share little. **Band and song:** what
-  the band is known for and what the song is known for. **The checklist:** first, why the work is good and why it is remembered, in a sentence, which every later choice serves
+  manner and form; the subgenre is named exactly, since two styles filed under one genre share little. **The checklist:** first, why the work is good and why it is remembered, in a sentence, which every later choice serves
   (the user's rule, for every song); then the hook and the instrument that carries it; the
   emotion; the lift, where the biggest moment is and what changes there in register, loudness, voices and drums; the contrast
   between quiet and loud sections; the sounds of the lead, the chords and the bass, each a General MIDI sound with the right
