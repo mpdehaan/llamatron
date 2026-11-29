@@ -22,7 +22,7 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
 - **Pattern generators on the Patterns page**: Tools on the Patterns page that write a new pattern, or fill one in, from a
   few choices: a melody, a bassline, a chord progression, a drum beat and so on. They'd be different from today's
   generators, which change a clip at render time in a chain: these would write ordinary steps into a pattern once, which can
-  then be edited by hand like any other. They'd live beside the clip generators in `src/llamatron/generators`, or in a
+  then be edited by hand like any other. They'd live beside the clip generators in `src/engine/src/generators`, or in a
   package of their own for pattern mutators. Making them intuitive will take some thought, so nothing is decided yet.
   Questions to settle first: - **Where they live.** A key on the Patterns page that makes a new pattern, a key in the
   pattern editor that fills in or rewrites the rows under the cursor, or both. - **How few choices are enough.** Something
@@ -71,7 +71,7 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   range the composer sets, with a seed like an arp's so that a take can be repeated. Drift's Vel+= with a small range does
   the velocity part slowly, trigger by trigger; humanize works note by note, which is what a player's hands do. What it
   needs: a settings class and an editor like the others, and a place in the render. Velocity can change on a finished clip's
-  sounds in a chain, as generators work today, but timing can't: the groove moves notes in `engine/timing/timing.py` after
+  sounds in a chain, as generators work today, but timing can't: the groove moves notes in `src/engine/src/timing.rs` after
   the render, so humanized timing would either be applied there, as a per-note random groove, or the chain would need to
   move a note's start, which no generator does yet. Undecided: the ranges and their defaults, whether timing is in ticks,
   milliseconds or a share of a step, whether it stays inside a groove's cell so that notes keep their order, and whether a
@@ -131,9 +131,9 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   started and deleted, the user's choice, since figures may only be collected from sources clearly in the public domain
   (classical scores, folk tunes, ragtime), where styles are already recognized best. The idea kept is the other use: a
   melody generator that builds a line from a style's favored figures and its ways of varying one. What it touches in the
-  code: a table of figures per style measured from the public-domain corpus alone, a new module in
-  `internal_tools/analysis_and_generation/measuring/hearing/` to cut a lead into figures, and a generator in
-  `src/llamatron/generators/` that reads the table. No melody of a copyrighted work is ever read
+  code: a table of figures per style measured from the public-domain corpus alone, a measuring tool to cut a
+  lead into figures, and a generator in
+  `src/engine/src/generators/` that reads the table. No melody of a copyrighted work is ever read
   (`.claude/features/GENRES.md`, "Only What Can Be Acted On").
 - **A controller ramp over time, the sibling of Swell, Density and Articulate**: From the music expert's review of the
   electronic template. A generator, or a shape on a clip, a scene and a generator as Swell is, that writes one MIDI

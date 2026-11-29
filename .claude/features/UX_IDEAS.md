@@ -59,7 +59,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   never going round. Only where it makes sense: whether it does, and when the button can be offered (a progression's chords
   are numbers in whatever scale a clip plays them under, so a scale has to be known), is to be discussed with the user
   first, on its own, with a drawing by Claude, once the other ideas of the current work are done. What it would mean for the
-  code: `Keyboard` and `chord_keys` in `interface/tracker/components/keyboard.py` already draw one chord,
+  code: `Keyboard` and `chord_keys` in `src/tracker/src/keys.rs` already draw one chord,
   `ChordsEditor.in_words` names each chord in the song's scale, and an Inset Window is the read-only window the tracker has
   for looking inside things.
 - **Info about a set on the Open page, before opening it**: On the Open page, a key on a set's
@@ -68,7 +68,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   played. ENTER in the dialog opens the set and ESC cancels, back to the list, so that a look costs one key and opening
   after the look costs one more. - **What it would mean for the code.** The dialog reads the file the way the Open page
   already reads nothing: `Setlist.read_file` gives the title, description, author and each song's tempo, and the length
-  comes from the same estimate Arrange uses (`interface/tracker/lengths.py`, `measured(song)`), which needs a `Document` of
+  comes from the same estimate Arrange uses (`src/tracker/src/lengths.rs`, `measured(song)`), which needs a `Document` of
   the set, so the dialog builds one in memory and throws it away unless ENTER keeps it, in which case opening is already
   done. A file that can't be read says so in the dialog instead, with the file's error, and a file that needs corrections
   says that it would open with corrections and how many. The dialog is a `MessageDialog` with two answers rather than one,
@@ -78,7 +78,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   info on its own key, which Claude would choose. Whether a set of several songs lists them all, or the first few with a
   count, since the dialog has to fit an 80 by 24 console.
 - **The file picker, shared and better**: Every file picker is one: the Open page
-  (`screens/set/open_page.py`, which starts in `examples/`), the MIDI import's, and any later one, the same page given what
+  (`src/tracker/src/screens/set/open_page.rs`, which starts in `examples/`), the MIDI import's, and any later one, the same page given what
   files it shows and where it starts. The files people want may be far outside the tracker's directory, so it needs to get
   there quickly: a full path typed in, with `~` for the home directory, and perhaps recent directories and recent files. The
   MIDI import starts in the home directory until this is designed. Undecided: which of those, and how a typed path is
@@ -110,7 +110,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   rows belong together, what each new section is called, which open by default, and whether the pinned rows, Degree and
   Octave, stay as they are. A closed heading already says `(set)` when anything inside holds a value, so splitting hides
   nothing that is used. It touches `SECTIONS` and the row descriptions behind the rows view
-  (`interface/tracker/screens/pattern/`), the editor's help and `.claude/reference/KEYMAP.md`, and the PgUp and PgDn jumps
+  (`src/tracker/src/screens/pattern/`), the editor's help and `.claude/reference/KEYMAP.md`, and the PgUp and PgDn jumps
   between headings.
 - **Performance Dashboard**: The user's name and idea: a dialog that pops up while a song plays, with dials that nudge and
   tweak the song as it plays, held in memory and not written into the set: the tempo offset of the idea "A tempo offset for
@@ -155,13 +155,13 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   heads on Arrange being the nearest thing there is. The way in would be Play and Stop buttons on the Scene page, as the
   clip page has.
 - **An audit of every dialog and button row for consistency**: The user wants every dialog and every row of buttons checked
-  for UX consistency against `.claude/rules/UX.md`: the boxed buttons of `interface/tracker/components/button_row.py`, OK,
+  for UX consistency against `.claude/rules/UX.md`: the boxed buttons of `src/tracker/src/forms/`, OK,
   YES, NO and CANCEL in capitals, ENTER and ESC, the blank line above a window's bottom edge, Left and Right between
   buttons, a settings page's buttons in one row or one under another, cascading windows and flyouts, the wording of titles.
   The audit would list each dialog and page with buttons and what differs, as numbered findings, before anything is changed.
 - **A black theme forced from the environment**: When THEMES=BLACK is set in the environment, the text UI draws on a black
   background whatever the terminal's own settings, and white is the default color of text. Touches the app's CSS (the
-  screen's background and default foreground), the styles in interface/tracker/drawing.py that assume the terminal's colors
+  screen's background and default foreground), the styles in src/tracker/src/drawing.rs that assume the terminal's colors
   (dim, the theme stripes' black or white caption), the visualizer and Scene View, whose colors were chosen against an
   unknown background, and the screenshots, which could be taken in it. Undecided: whether other values of THEMES follow (a
   white theme), whether a set or a setting can choose it too, and whether dim stays dim grey on black.
@@ -172,13 +172,13 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   forgets tracks are there. To discuss before building: where the count shows, whether the choice is kept in the set file or
   only for the session, what the cursor does at a hidden track, and whether Scene View, the details view and the exports
   show hidden tracks. For the code: a setting of the track or of the song, the Arrange page's drawing and cursor skipping
-  hidden columns, a new dialog, and the key's binding in interface/tracker/keybindings.py.
+  hidden columns, a new dialog, and the key's binding in src/tracker/src/generated/keybindings.rs.
 - **How the Chord dialog shows borrowed chords**: The Chord dialog's BORROW FROM SCALE list, a row that borrows no scale and
   then the scale categories, each a button that opens a flyout of its scale types, may be shown another way. To decide with
   the user: what a person wants to see when borrowing a chord, such as the chord each scale would give on the step rather
   than the scale's name; whether the categories stay; and how the list fits beside the other four, which take the 72 columns
   an 80-column console leaves now that the dialog has a DOUBLE list. For the code: the scale list and its flyouts in
-  interface/tracker/dialogs/chord_dialog.py, and interface/tracker/scale_categories.py.
+  src/tracker/src/screens/chord_dialog.rs.
 - **Typing a chord in the Chord dialog as a chart writes it**: A chart line at the top of the Chord dialog where a player
   types a chord as a lead sheet writes it, such as 7(b9,no5)/E on a step whose note is C, and the quality list and the
   fields follow as they type, so it teaches the notation too. The step fixes the root, which the line shows. Jazz spellings
@@ -203,7 +203,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   reads as the number of tracks and then their names in parentheses, like `(2 lead, pad)`, cut with an ellipsis when the
   names don't fit; the number of uses is always shown, whatever the room. Also settled: a blank line separates the caption
   from the column headings; TYPE becomes DRUM, a solid circle for a drum pattern and nothing otherwise; every column,
-  heading and value, is left-justified. What it would mean for the code: `uses_of` in `interface/pages/uses.py` already
+  heading and value, is left-justified. What it would mean for the code: the tracker already
   knows every use, and the Patterns page's USED column the count; the row needs the track names of the uses, without
   repeats, fitted to the width the page is given, and the answer remembered until the set changes. A way to see every use of
   one pattern, as a list of song, scene and track, like the list shown when deleting a used pattern is refused, from the
@@ -254,10 +254,9 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   Add at the bottom of every list, which the `+` row is already; and a Help button is probably not worth a row, since F1 is
   on every legend. The footer stays the key legend for the page's own keys, as "F1 as the hotkey dialog, and a shorter
   footer" below describes, so a button's key still shows there. What it would mean for the code: `Button` in
-  `screens/shared/field.py` exists, made by `FieldPage.button` and drawn below the settings after a blank line with its
+  `src/tracker/src/forms/nodes.rs` exists, made by `FieldPage.button` and drawn below the settings after a blank line with its
   key's name in front, as the main menu draws a row, so what's left is a Save as button on the File/Global page, a cursor
-  position below the grid in the pattern editor, which is new for it, and a check in
-  `tests/interface/tracker/test_tui_keys_shown.py` that every button's key is still in `keys()`, so pressing the key and the
+  position below the grid in the pattern editor, which is new for it, and a test that every button's key is still in `keys()`, so pressing the key and the
   button do the same.
 - **Naming the CC numbers in the track editor's picker**: To confirm when it comes up. The
   track editor's CC 1 to CC 4 fields take a number from 0 to 127, typed or nudged, and the MIDI specification gives most of
@@ -267,7 +266,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   typing, so that typing `filt` finds the number for a filter sweep without looking it up, and the unnamed numbers would be
   listed as numbers alone. The pattern editor's CC row labels, which say the lane's number, like `CC 1 (74)`, could add the
   name where the cell width allows. What it would mean for the code: a table of the standard names in
-  `model/values/midi.py`, the CC fields' ENTER opening a `ChoiceDialog` built from it in place of the number prompt
+  the names crate (`src/names/src/midi.rs`), the CC fields' ENTER opening a `ChoiceDialog` built from it in place of the number prompt
   (`MSG_CC_PROMPT`), with `+` and `-` still stepping the number, and the names as `MSG_` constants since they're shown.
 - **What else goes on the Global tab**: a review of which preferences belong in the config file,
   `~/.llamatron/settings.yml`, and so on the File/Global page's Global tab, beside Track Inst. Default: what a person
@@ -284,7 +283,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   set automatically, so that a personal library follows the user around; this overlaps with "A library of patterns, chains
   and arps" below and could be how that starts. What it would mean for the code: a `Settings` object in `support/` or a
   package of its own, read once at start with defaults for everything, passed to the app rather than read from a global;
-  `Document` and the pages ask it for defaults where they use `model/schema/defaults.py` today, so the file format's
+  `Document` and the pages ask it for defaults where they use `src/model/src/schema/generated/defaults.rs` today, so the file format's
   defaults stay what they are and the user's defaults only apply to what the tracker creates; the Ctrl+X dialog and the
   legends filter their lists through it; and the page itself is a `FieldPage` that writes the dotfile back. Tests set a
   dotfile path explicitly so that they never read the developer's own.
@@ -330,13 +329,13 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   +=`, would open a dialog with a gauge, the way ENTER on the Chord row opens the chord picker, so that a value can be
   picked by sight, with the arrows moving along the gauge and digits still typing. The register note and velocity rows are
   toggles, so they'd have no such dialog. The user wants example sketches first, drawn the way the pattern editor sketches
-  were, before deciding. What it would mean for the code: a dialog in `interface/tracker/dialogs/` drawn from the gauge
+  were, before deciding. What it would mean for the code: a dialog in `src/tracker/src/screens/dialogs.rs` drawn from the gauge
   pieces the Degree row and `SignedGauge` already have, and an ENTER key on `NumberRow`, `ControlRow`, `CcRow` and
   `OctaveRow`, which today only take digits and `+/-`.
 - **Reviewing every hotkey in the text UI**: Review the letter keys on every page of the text UI, to see whether any could
   be more logical, and only change them if it's warranted. This needs discussing before anything changes. Making one key
   more logical can mean moving another to free its letter, so the review should look at every page together. Every key
-  binding is in `py_legacy/src/llamatron/interface/tracker/keybindings.py`, one class for each page, and `py_legacy/internal_tools/keys.sh`
+  binding is in `src/tracker/src/generated/keybindings.rs`, one class for each page, and `py_legacy/internal_tools/keys.sh`
   prints them all, or every binding that has one key (`py_legacy/internal_tools/keys.sh --key s`), so that's the complete list to work
   from. Things already worth a look: - **The same letter meaning different things on different pages,** like the letter that
   opens a page from the main screen also sorting lists, or the one that moves a row down also removing a step in the pattern
@@ -352,11 +351,11 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   together under a short heading, like `Moving` (the arrows and the jumps to the ends), `Notes` (drawing, cutting,
   lengthening and erasing a note), `The pattern` (sizing, inserting and removing steps, reconfiguring) and `Views`
   (switching between the roll and the rows), each group in its own two columns with a blank line between, the way the
-  everywhere keys already sit apart. What it would mean for the code: a binding in `interface/tracker/keybindings.py` would
-  take a group, a constant from a small class of group names in `user_strings/legends.py`, and `HelpDialog.key_columns`
+  everywhere keys already sit apart. What it would mean for the code: a binding in `src/tracker/src/generated/keybindings.rs` would
+  take a group, a constant from a small class of group names in `src/strings/src/texts/legends.rs`, and `HelpDialog.key_columns`
   would lay out one block per group in the order the groups are declared, falling back to one block for a page that names no
-  groups, so that the pages can be grouped one at a time. The legend wouldn't change. The test that every page's help fits
-  an 80 by 24 console (`tests/interface/tracker/test_tui_help.py`) keeps its hold, so the dialog may need to scroll, or to
+  groups, so that the pages can be grouped one at a time. The legend wouldn't change. The rule that every page's help fits
+  an 80 by 24 console (`.claude/rules/UX.md`) keeps its hold, so the dialog may need to scroll, or to
   put the headings in the columns' first rows, on the pattern editor.
 - **Using the tracker with the basic keys alone: the arrows, Tab, Space, ENTER and ESC**: Audit
   every flow in the tracker to see that most of it can be used with the basic keys, the arrows, Tab, Space, ENTER and ESC,
