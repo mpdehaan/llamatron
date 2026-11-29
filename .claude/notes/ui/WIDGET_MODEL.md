@@ -376,11 +376,10 @@ Drawn on the settings page with the Envelopes tab, the tree is:
 
 ```
 Stack
-├─ Grid  (label track | value track)        Name, Default velocity, ...
-├─ Frame (light, header: tab row)            the tab box
+├─ Frame (light, header: tab row,            the tab box, Name, Default velocity
+│  │       footer: "1 more ▶" in the edge)   ... on its first tab
 │  └─ Viewport (rows, important = cursor's field)
 │     └─ Stack
-│        ├─ Line "1 more ▶"                  only where columns are hidden
 │        └─ Viewport (columns, sideways)
 │           └─ Row (gap 2)
 │              ├─ Grid  header: "Env 1 (amp)"  | label | value |
@@ -525,7 +524,7 @@ by the viewport's id and returned in the map, so the page keeps it for the
 next frame without a `Cell` written in drawing.
 
 A viewport may show what it hides. The tab box's "◀ 1 more" and "3 more ▶"
-line, the step editors' "more before" marks and a scroll bar (were one
+counts in its bottom edge, the step editors' "more before" marks and a scroll bar (were one
 ever wanted) are options of the viewport, drawn by it, so every scrolled
 thing that says how much is hidden says it the same way.
 
