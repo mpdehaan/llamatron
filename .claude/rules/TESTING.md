@@ -24,9 +24,9 @@ internal_tools/check_before_commit.sh                              # before comm
   (`py_legacy/frozen_test_data/`). A few `llamatron-compare` processes, one per core, answer set after set on their pipes; no set
   starts a program of its own. A set changed or made since the answers were frozen is held to llamatron's own answers,
   committed in `src/compare/answers/`; a set held to neither fails.
-- The screens are held by page tests that read the page as a person does (How tests are written, below), never by whole-
-  screen baselines (the user's rule). The key tour keeps its crash sweep, every key on every page and no panic, and the key
-  map's walk; the song wizard alone is held to the Python's frozen screens, until its port is done.
+- The screens are to be held by page tests that read the page as a person does (How tests are written, below), never by
+  whole-screen baselines (the user's rule); until those tests exist, the key tour's screens are compared with the retired
+  program's frozen ones. The key tour keeps its crash sweep, every key on every page and no panic, and the key map's walk.
 - The renders and exports (render, timeline, player, MIDI, Live and the other steps) are held to answers committed in git,
   which change only through `--record-approved-export-change`, run in the commit that makes the change the user asked for;
   never kept on one computer or rewritten by a plain run. What stands today is approved; a change the user asks for is made
@@ -58,7 +58,7 @@ internal_tools/check_before_commit.sh                              # before comm
   progressive and no advanced or niche feature is hidden in an earlier one; in a demo it serves, rewritten only with the
   user's say-so; or, where it is too unusual for a person working through the examples, in test data. Until then its own
   tests hold it. A coverage report, run by the commit check, is to name every setting and pattern row no example uses, as
-  a warning; it is not yet built.
+  a warning.
 - A condition-specific shortcut MUST have tests of both paths.
 - A bug fixed comes with the test that would have caught it.
 - A built-in synth's control, engine or effect is tested as a person plays it: the sound the tracker writes, through
@@ -81,8 +81,7 @@ internal_tools/check_before_commit.sh                              # before comm
   One shared screen reader in the test support does the reading, and a test starts from a scenario helper there. The same
   holds for the screenshots.
 - Keys are pressed by binding, never as letters; text the program shows is checked through its constant.
-- **Layout is checked without baselines** (not yet built; until then the key tour's crash sweep and each widget's
-  unit tests stand): at every place the key tour reaches, at 80x24 and 160x50, no line overflows,
+- **Layout is checked without baselines**: at every place the key tour reaches, at 80x24 and 160x50, no line overflows,
   every box joint meets its neighbors' arms, a focused layer has one cursor, a column's values start in line, a table's
   widths hold as its values step, and the legend and F1 fit 80x24; each low-level widget has unit tests of its widths,
   joints, scrolling and search.
