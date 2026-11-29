@@ -71,13 +71,16 @@ impl Board {
 
     /// Take instrument after instrument from the board and work each out, until none is left.
     fn work(&self) {
-        let start = self.start.load(Ordering::Acquire);
-        let frames = self.frames.load(Ordering::Acquire);
         loop {
             let at = self.next.fetch_add(1, Ordering::AcqRel);
             if at >= self.count.load(Ordering::Acquire) {
                 return;
             }
+            // The block's start and length are read after the place is taken, never before: a helper interrupted
+            // between one block's last job and the next block's opening then takes a job of the new block with the
+            // new block's start, since the engine sets them before it opens the board.
+            let start = self.start.load(Ordering::Acquire);
+            let frames = self.frames.load(Ordering::Acquire);
             self.work_on(at, start, frames);
             self.done.fetch_add(1, Ordering::AcqRel);
         }
