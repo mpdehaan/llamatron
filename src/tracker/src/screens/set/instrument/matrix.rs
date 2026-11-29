@@ -162,12 +162,21 @@ impl InstrumentEditor {
     /// cursor's lane does.
     pub(super) fn matrix_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let offers = MatrixOffers::of(sound);
-        let widths = Self::matrix_widths();
+        let widths = MatrixColumn::widths();
+        let columns = matrix_columns();
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
-            let cells = Self::lane_cells(sound, number, &offers, ids);
+            let lane = Lane {
+                sound,
+                number,
+                offers: &offers,
+            };
+            let cells = columns
+                .iter()
+                .map(|column| (column.cell)(&lane, ids))
+                .collect();
             let remark = Self::lane_remark(sound, number);
-            let caption = (number == 1).then(|| (String::new(), Self::matrix_headings()));
+            let caption = (number == 1).then(|| (String::new(), MatrixColumn::headings()));
             let label = named(
                 matrix::texts::MSG_LANE_LABEL,
                 &[(fill::NUMBER, number.into())],
@@ -183,57 +192,6 @@ impl InstrumentEditor {
         Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
     }
 
-    /// The table's headings: Source, Via, Moves, the polarity's mark and Amount.
-    fn matrix_headings() -> Vec<String> {
-        [
-            slot::SOURCE.shown.unwrap_or(slot::SOURCE.label),
-            slot::VIA.shown.unwrap_or(slot::VIA.label),
-            slot::DESTINATION.shown.unwrap_or(slot::DESTINATION.label),
-            matrix::texts::MSG_POLARITY_HEADING,
-            slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label),
-        ]
-        .map(str::to_string)
-        .to_vec()
-    }
-
-    /// The table's column widths, every value a cell can show counted: every source and a CC of the most digits, every
-    /// destination, each polarity's mark, and the amount at both ends.
-    fn matrix_widths() -> Vec<usize> {
-        let headings = Self::matrix_headings();
-        let names = |table: &[(&str, &str)]| -> Vec<String> {
-            table.iter().map(|(_, name)| name.to_string()).collect()
-        };
-        let mut sources = names(labels::MSG_MATRIX_SOURCE_NAMES);
-        sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-        sources.push(Self::cc_shown(HIGHEST_CC));
-        let amounts = [-slot::MOST_AMOUNT, slot::MOST_AMOUNT]
-            .map(Self::amount_shown)
-            .to_vec();
-        let column = |place: usize, values: Vec<String>, picker: bool| TableColumn {
-            heading: &headings[place],
-            values,
-            picker,
-        };
-        let (source, via, destination, polarity, amount) = (0, 1, 2, 3, 4);
-        table_widths(&[
-            column(source, sources.clone(), true),
-            column(via, sources, true),
-            column(
-                destination,
-                names(labels::MSG_MATRIX_DESTINATION_NAMES),
-                true,
-            ),
-            column(
-                polarity,
-                matrix::texts::MSG_POLARITY_MARKS
-                    .map(str::to_string)
-                    .to_vec(),
-                true,
-            ),
-            column(amount, amounts, false),
-        ])
-    }
-
     /// An amount as its cell shows it, with its sign, "+30%", and nothing, which moves neither way, without one: "0%".
     pub(super) fn amount_shown(amount: i64) -> String {
         let template = if amount == 0 {
@@ -247,72 +205,6 @@ impl InstrumentEditor {
             fill::NUMBER
         };
         named(template, &[(fill_name, amount.into())])
-    }
-
-    /// A lane's cells: its Source, Via, Destination, Polarity and Amount.
-    fn lane_cells(
-        sound: &Sound,
-        number: usize,
-        offers: &MatrixOffers,
-        ids: &mut Ids,
-    ) -> Vec<Field> {
-        let slot_value = |name: &str| sound.matrix_setting(number, name);
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let write = |name: &'static str| Write::Item(spec::MATRIX, number, name);
-        let polarity = text(&slot_value(spec::POLARITY));
-        let polarity_place = MATRIX_POLARITIES
-            .iter()
-            .position(|each| *each == polarity)
-            .unwrap_or(0);
-        let polarity_mark = matrix::texts::MSG_POLARITY_MARKS[polarity_place].to_string();
-        let amount = whole(&slot_value(spec::AMOUNT));
-        let highest = slot::MOST_AMOUNT;
-        vec![
-            Self::source_field(
-                ids.at(write(spec::SOURCE)),
-                &numbered(slot::SOURCE.label),
-                &text(&slot_value(spec::SOURCE)),
-                false,
-                offers,
-            ),
-            Self::source_field(
-                ids.at(write(spec::VIA)),
-                &numbered(slot::VIA.label),
-                &text(&slot_value(spec::VIA)),
-                true,
-                offers,
-            ),
-            Self::destination_field(
-                ids.at(write(spec::DESTINATION)),
-                &numbered(slot::DESTINATION.label),
-                &text(&slot_value(spec::DESTINATION)),
-                offers,
-            ),
-            Field::choice(
-                ids.at(write(spec::POLARITY)),
-                &numbered(slot::POLARITY.label),
-                MATRIX_POLARITIES
-                    .iter()
-                    .map(|each| each.to_string())
-                    .collect(),
-                &polarity,
-                Some(polarity_mark),
-            )
-            .with_names(
-                matrix::texts::MSG_POLARITY_NAMES
-                    .map(str::to_string)
-                    .to_vec(),
-            ),
-            Field::number(
-                ids.at(write(spec::AMOUNT)),
-                &numbered(slot::AMOUNT.label),
-                Some(amount),
-                Some(-highest),
-                Some(highest),
-                slot::AMOUNT.default.whole().unwrap_or(0),
-                Some(Self::amount_shown(amount)),
-            ),
-        ]
     }
 
     /// What a lane does, as the box's bottom edge says it: "Mod 1 to Osc 1 / Pitch: -30% to +30%", a CC read by its
@@ -387,5 +279,208 @@ impl InstrumentEditor {
         .with_clear(&Self::cc_shown(DEFAULT_CC));
         cell.title = Some(messages::MSG_MIDI_CC_TITLE.to_string());
         cell
+    }
+}
+
+/// One column of the Mod Matrix table, the one place each column is written: its heading, every value a cell of it can
+/// show, from which its width is worked out, whether a cell opens a picker, and how a lane's cell is made.
+struct MatrixColumn {
+    heading: &'static str,
+    values: fn() -> Vec<String>,
+    picker: bool,
+    cell: fn(&Lane<'_>, &mut Ids) -> Field,
+}
+
+/// The Mod Matrix table's columns, in their order: Source, Via, Moves, the polarity's mark and Amount.
+fn matrix_columns() -> Vec<MatrixColumn> {
+    vec![
+        MatrixColumn {
+            heading: shown_name(&slot::SOURCE),
+            values: every_source_shown,
+            picker: true,
+            cell: |lane, ids| lane.source_cell(ids),
+        },
+        MatrixColumn {
+            heading: shown_name(&slot::VIA),
+            values: every_source_shown,
+            picker: true,
+            cell: |lane, ids| lane.via_cell(ids),
+        },
+        MatrixColumn {
+            heading: shown_name(&slot::DESTINATION),
+            values: every_destination_shown,
+            picker: true,
+            cell: |lane, ids| lane.destination_cell(ids),
+        },
+        MatrixColumn {
+            heading: matrix::texts::MSG_POLARITY_HEADING,
+            values: every_polarity_shown,
+            picker: true,
+            cell: |lane, ids| lane.polarity_cell(ids),
+        },
+        MatrixColumn {
+            heading: shown_name(&slot::AMOUNT),
+            values: every_amount_shown,
+            picker: false,
+            cell: |lane, ids| lane.amount_cell(ids),
+        },
+    ]
+}
+
+impl MatrixColumn {
+    /// The table's headings, a column each.
+    fn headings() -> Vec<String> {
+        matrix_columns()
+            .iter()
+            .map(|column| column.heading.to_string())
+            .collect()
+    }
+
+    /// The table's column widths, every value a cell can show counted, so that a column never moves as its values step.
+    fn widths() -> Vec<usize> {
+        let every = matrix_columns();
+        let columns: Vec<TableColumn<'_>> = every
+            .iter()
+            .map(|column| TableColumn {
+                heading: column.heading,
+                values: (column.values)(),
+                picker: column.picker,
+            })
+            .collect();
+        table_widths(&columns)
+    }
+}
+
+/// A slot setting's name as the table's heading shows it: its shown name, or its label where it has none.
+fn shown_name(setting: &llamatron_backend::parts::Setting) -> &'static str {
+    setting.shown.unwrap_or(setting.label)
+}
+
+/// Every name a table's entries show.
+fn names_of(table: &[(&str, &str)]) -> Vec<String> {
+    table.iter().map(|(_, name)| name.to_string()).collect()
+}
+
+/// Every value a Source or Via cell can show: every source, MIDI CC, and a CC of the most digits.
+fn every_source_shown() -> Vec<String> {
+    let mut sources = names_of(labels::MSG_MATRIX_SOURCE_NAMES);
+    sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
+    sources.push(InstrumentEditor::cc_shown(HIGHEST_CC));
+    sources
+}
+
+/// Every value a Moves cell can show: every destination.
+fn every_destination_shown() -> Vec<String> {
+    names_of(labels::MSG_MATRIX_DESTINATION_NAMES)
+}
+
+/// Every value a polarity cell can show: each polarity's mark.
+fn every_polarity_shown() -> Vec<String> {
+    matrix::texts::MSG_POLARITY_MARKS
+        .map(str::to_string)
+        .to_vec()
+}
+
+/// Every value an Amount cell can show, counted at both ends.
+fn every_amount_shown() -> Vec<String> {
+    [-slot::MOST_AMOUNT, slot::MOST_AMOUNT]
+        .map(InstrumentEditor::amount_shown)
+        .to_vec()
+}
+
+/// One lane of the Mod Matrix table as it is drawn: the sound, the lane's number, and what the matrix offers.
+struct Lane<'a> {
+    sound: &'a Sound,
+    number: usize,
+    offers: &'a MatrixOffers,
+}
+
+impl Lane<'_> {
+    /// One of the lane's slot settings, as it stands.
+    fn value(&self, name: &str) -> Data {
+        self.sound.matrix_setting(self.number, name)
+    }
+
+    /// A slot setting's label, numbered for this lane.
+    fn label(&self, template: &str) -> String {
+        named(template, &[(fill::NUMBER, self.number.into())])
+    }
+
+    /// The write a cell of a slot setting makes.
+    fn write(&self, name: &'static str) -> Write {
+        Write::Item(spec::MATRIX, self.number, name)
+    }
+
+    /// The lane's Source cell.
+    fn source_cell(&self, ids: &mut Ids) -> Field {
+        InstrumentEditor::source_field(
+            ids.at(self.write(spec::SOURCE)),
+            &self.label(slot::SOURCE.label),
+            &text(&self.value(spec::SOURCE)),
+            false,
+            self.offers,
+        )
+    }
+
+    /// The lane's Via cell, which offers no source that is a Source only.
+    fn via_cell(&self, ids: &mut Ids) -> Field {
+        let via = true;
+        InstrumentEditor::source_field(
+            ids.at(self.write(spec::VIA)),
+            &self.label(slot::VIA.label),
+            &text(&self.value(spec::VIA)),
+            via,
+            self.offers,
+        )
+    }
+
+    /// The lane's Moves cell.
+    fn destination_cell(&self, ids: &mut Ids) -> Field {
+        InstrumentEditor::destination_field(
+            ids.at(self.write(spec::DESTINATION)),
+            &self.label(slot::DESTINATION.label),
+            &text(&self.value(spec::DESTINATION)),
+            self.offers,
+        )
+    }
+
+    /// The lane's polarity cell, shown as its mark.
+    fn polarity_cell(&self, ids: &mut Ids) -> Field {
+        let polarity = text(&self.value(spec::POLARITY));
+        let place = MATRIX_POLARITIES
+            .iter()
+            .position(|each| *each == polarity)
+            .unwrap_or(0);
+        let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
+        Field::choice(
+            ids.at(self.write(spec::POLARITY)),
+            &self.label(slot::POLARITY.label),
+            MATRIX_POLARITIES
+                .iter()
+                .map(|each| each.to_string())
+                .collect(),
+            &polarity,
+            Some(mark),
+        )
+        .with_names(
+            matrix::texts::MSG_POLARITY_NAMES
+                .map(str::to_string)
+                .to_vec(),
+        )
+    }
+
+    /// The lane's Amount cell, stepped between the most either way.
+    fn amount_cell(&self, ids: &mut Ids) -> Field {
+        let amount = whole(&self.value(spec::AMOUNT));
+        let highest = slot::MOST_AMOUNT;
+        Field::number(
+            ids.at(self.write(spec::AMOUNT)),
+            &self.label(slot::AMOUNT.label),
+            Some(amount),
+            Some(-highest),
+            Some(highest),
+            slot::AMOUNT.default.whole().unwrap_or(0),
+            Some(InstrumentEditor::amount_shown(amount)),
+        )
     }
 }
