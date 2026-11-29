@@ -91,23 +91,20 @@ hooks under transformation; groove; the energy curve, honest only as relative.
 
 ## Where llamatron's Code Holds Music Today (a convenience, never a limit)
 
-- The octave's twelve is defined in about ten places; chord knowledge exists
-  three times: `model/values/` (scale, chords, progressions), the song
-  wizard's `melody.py` (its own half-step tables, `chord_notes`, which treats
-  any chord with a sharp or flat as major), and the measuring tools under
+- The music values are in `src/model/src/values/`: `note.rs`, `scale.rs`,
+  `chord.rs`, `position.rs` and `time_signature.rs`.
+- The munges (`src/model/src/objects/pattern_munges.rs`) are musical
+  transformations.
+- The generators in `src/engine/src/generators/`: the Chords generator's
+  following and voicing (`chords.rs`, `auto_chord.rs`) are chord-scale theory
+  and nearest-voice motion; the arpeggiator (`arp.rs`), Guitarify
+  (`guitarify.rs`) and phrasing (`phrasing.rs`) shape a part; the Musician
+  generator's backing off (`musician.rs`) is interplay.
+- The song wizard is not yet in the Rust. The retired wizard a port reads
+  holds theory that belongs in the package: unstable degrees for open endings,
+  long notes against the chord and short ones passing, feels and beat levels,
+  hook rhythms counted in eighths of a 4/4 bar, joins and fills by energy,
+  making room for the tune, loudness by section and role, section plans, and
+  families of progressions inside the style templates
+  (`.claude/features/SONG_WIZARD.md`). The retired measuring tools are under
   `py_legacy/internal_tools/analysis_and_generation/measuring/hearing/`.
-- The wizard holds theory that belongs in the package: unstable degrees for
-  open endings (`melody.py`), long notes against the chord and short ones
-  passing (`music_theory/harmony/tune_fit.py`), feels and beat levels
-  (`music_theory/composing/shaping.py`), hook rhythms counted in eighths of a
-  4/4 bar (`music_theory/hooks/tag_bars.py`, the hook's own bar in
-  `hook_bars.py`), joins and fills by energy
-  (`music_theory/composing/joins.py`, `section_joins.py`), making room for the
-  tune (`interplay.py`), loudness by section and role (`loudness*.py`),
-  section plans (`song_plan.py`), and families of progressions inside the
-  style templates.
-- The munges (`model/objects/pattern_munges.py`) are musical transformations;
-  the Chords generator's following and voicing (`engine/generators/chords/`)
-  are chord-scale theory and nearest-voice motion; the Musician generator's
-  backing off is interplay.
-- The words "cadence" and "tension" appear nowhere in the code.
