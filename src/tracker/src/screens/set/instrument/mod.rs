@@ -43,7 +43,9 @@ use self::fields::condition_holds;
 use self::slots::Slot;
 use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
-use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
+#[cfg(test)]
+use crate::forms::nodes::Kind as FieldKind;
+use crate::forms::nodes::{Edit, Field, Strides, STEPS_OF_ONE};
 use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
 use crate::instrument_sound::PartList;
 use crate::instrument_sound::PresetData;
@@ -207,9 +209,7 @@ enum Write {
     Item(&'static str, usize, &'static str),
 }
 
-/// How far [ and ] step a gauge, by the number it is below each bound, and past the last.
-type Strides = (&'static [(i64, i64)], i64);
-const STEPS_OF_ONE: Strides = (&[], 1);
+/// How far [ and ] step a gauge of times in milliseconds, coarser as they grow.
 const TIME_STRIDES: Strides = (&[(20, 1), (100, 5), (500, 10), (2000, 50)], 100);
 /// How far a frequency in hertz steps, coarser as it rises, so that a cutoff crosses its range in a few presses.
 const HERTZ_STRIDES: Strides = (
@@ -233,11 +233,11 @@ const DISCONNECT_FILTER: &str = spec::DISCONNECT_FILTER;
 /// An envelope that is off.
 const NO_ENVELOPE: &str = spec::NONE;
 
-/// Ids for the fields, counting on, with what each that writes writes, and how far a gauge steps.
+/// Ids for the fields, counting on, with what each that writes writes.
 #[derive(Default)]
 struct Ids {
     last: usize,
-    writes: Vec<(usize, Write, Strides)>,
+    writes: Vec<(usize, Write)>,
 }
 
 impl Ids {
@@ -247,26 +247,10 @@ impl Ids {
     }
 
     fn at(&mut self, write: Write) -> usize {
-        self.at_gauge(write, STEPS_OF_ONE)
-    }
-
-    fn at_gauge(&mut self, write: Write, strides: Strides) -> usize {
         let id = self.next();
-        self.writes.push((id, write, strides));
+        self.writes.push((id, write));
         id
     }
-}
-
-/// How far a gauge steps from a number.
-fn stride(strides: Strides, number: i64) -> i64 {
-    let (bounds, longest) = strides;
-    if bounds.is_empty() {
-        return longest;
-    }
-    bounds
-        .iter()
-        .find(|(below, _)| number < *below)
-        .map_or(longest, |(_, stride)| *stride)
 }
 
 impl InstrumentEditor {
@@ -913,12 +897,10 @@ impl Form for InstrumentEditor {
         if matches!(edit, Edit::Enter) && self.press_button(app, id) {
             return;
         }
-        let (nodes, ids) = self.built(app);
-        let Some((_, write, strides)) = ids.writes.iter().find(|(found, ..)| *found == id).copied()
-        else {
+        let (_, ids) = self.built(app);
+        let Some((_, write)) = ids.writes.iter().find(|(found, _)| *found == id).copied() else {
             return;
         };
-        let edit = strided(edit, field_at(&nodes, id).as_ref(), strides);
         let Some(instrument) = self.instrument(app) else {
             return;
         };
@@ -1008,6 +990,7 @@ fn arpeggio_field(id: usize, value: &Data) -> Field {
 }
 
 /// The field at an id, wherever it stands, in a tab box or not.
+#[cfg(test)]
 fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
     nodes.iter().find_map(|node| match node {
         Node::Field(field) => field.find(id).cloned(),
@@ -1017,29 +1000,6 @@ fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
                 .find_map(|field| field.find(id).cloned())
         }),
     })
-}
-
-/// An edit as a gauge takes it: where `[` and `]` step a number, a gauge steps by a stride that grows with it.
-fn strided(edit: Edit, field: Option<&Field>, strides: Strides) -> Edit {
-    match (edit, field.map(|field| &field.kind)) {
-        (
-            Edit::Number(number),
-            Some(FieldKind::Number {
-                number: Some(current),
-                lowest,
-                highest,
-                ..
-            }),
-        ) if strides != STEPS_OF_ONE => {
-            let step = stride(strides, *current) * (number - current).signum();
-            Edit::Number(crate::forms::nodes::within(
-                current + step,
-                *lowest,
-                *highest,
-            ))
-        }
-        (edit, _) => edit,
-    }
 }
 
 /// The Mod Matrix slot, its Source or Via, and the CC an edit makes it read, where it makes it read one: MIDI CC chosen

@@ -478,8 +478,8 @@ fn id_of(app: &App, write: Write) -> usize {
         .1
         .writes
         .iter()
-        .find(|(_, found, _)| *found == write)
-        .map(|(id, ..)| *id)
+        .find(|(_, found)| *found == write)
+        .map(|(id, _)| *id)
         .expect("the field")
 }
 
@@ -1069,4 +1069,38 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
     let asheville = asheville::ASHEVILLE.name.to_string();
     editor.apply(&mut app, oscillators_type, Edit::Choice(asheville));
     assert_eq!(listed(&app), shown(asheville::ASHEVILLE.shown_name));
+}
+
+/// A number typed into a gauge whose steps grow is taken as typed, while [ and ] step it by its stride: 5 typed into an
+/// AR's Release of 200 ms makes 5 ms, and ] from 200 ms makes 210 ms.
+#[test]
+fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
+    use llamatron_backend::parts::synth::envelopes::ar;
+    let ar_envelope = map(&[(spec::TYPE, Data::text(ar::AR.name))]);
+    let mut app = engine_app(
+        built_in_fish(sound_of(spec::BASIC, &[(spec::ENV1, ar_envelope)])),
+        false,
+    );
+    let mut editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let release = |app: &App| {
+        let Some(Item::Instrument(instrument)) = app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, spec::FISH)
+        else {
+            panic!("the instrument")
+        };
+        whole(&Sound::of(instrument).part_value(spec::ENV1, spec::RELEASE))
+    };
+    let field = id_of(&app, Write::Part(spec::ENV1, spec::RELEASE));
+    let (typed, held, stepped) = (5, 200, 210);
+    editor.apply(&mut app, field, Edit::Number(typed));
+    assert_eq!(release(&app), typed, "typed, it is taken as typed");
+    editor.apply(&mut app, field, Edit::Number(held));
+    let (nodes, _) = editor.built(&app);
+    let step = field_at(&nodes, field).expect("the Release").adjusted(1);
+    editor.apply(&mut app, field, step);
+    assert_eq!(release(&app), stepped, "] steps it by its stride");
 }

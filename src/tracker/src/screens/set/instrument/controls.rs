@@ -221,9 +221,8 @@ impl InstrumentEditor {
                     synths::MSG_MILLISECONDS_SHOWN,
                     &[(fill::NUMBER, number.into())],
                 );
-                let id = ids.at_gauge(write, TIME_STRIDES);
                 Field::number(
-                    id,
+                    ids.at(write),
                     label,
                     Some(number),
                     Some(lowest),
@@ -231,6 +230,7 @@ impl InstrumentEditor {
                     lowest,
                     Some(shown),
                 )
+                .with_strides(TIME_STRIDES)
             }
             Control::Number { lowest, highest } => Field::number(
                 ids.at(write),
@@ -286,7 +286,7 @@ impl InstrumentEditor {
             } => {
                 let (shown, scale) = unit_shown(unit);
                 gauge(
-                    ids.at_gauge(write, gauge_strides(unit)),
+                    ids.at(write),
                     label,
                     number,
                     (lowest, highest),
@@ -294,6 +294,7 @@ impl InstrumentEditor {
                     shown,
                     scale,
                 )
+                .with_strides(gauge_strides(unit))
             }
             _ => Field::number(ids.at(write), label, Some(number), None, None, 0, None),
         }

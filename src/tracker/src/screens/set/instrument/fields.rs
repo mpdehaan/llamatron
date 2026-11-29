@@ -234,14 +234,15 @@ impl InstrumentEditor {
                 glides_on(sound),
             ),
             gauge(
-                ids.at_gauge(Write::Sound(spec::GLIDE), TIME_STRIDES),
+                ids.at(Write::Sound(spec::GLIDE)),
                 synths::MSG_GLIDE_TIME_LABEL,
                 whole(&sound.value(spec::GLIDE)),
                 (0, MAX_GLIDE_MS),
                 GAUGE_CELLS,
                 synths::MSG_MILLISECONDS_SHOWN,
                 (true, 1),
-            ),
+            )
+            .with_strides(TIME_STRIDES),
             chosen(
                 ids.at(Write::Sound(spec::FILTER_SHARING)),
                 synths::MSG_FILTER_SHARING_LABEL,
