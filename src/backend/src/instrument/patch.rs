@@ -231,8 +231,30 @@ pub struct Patch {
     pub controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub tempo_coarse: f64,
+    /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
+    /// audio thread never makes more: an instrument is worked out whole, its voices with it.
+    pub playing: Vec<Voice>,
+    /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
+    /// instrument may be worked out on another thread.
+    pub spent: Vec<Hit>,
+    /// What the instrument's last block came to.
+    pub worked: Worked,
     rate: f64,
 }
+
+/// What an instrument's block came to: nothing sounded and nothing rang, it ran away and must be recovered, or it
+/// sounded and is mixed in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Worked {
+    #[default]
+    Silent,
+    RanAway,
+    Sounded,
+}
+
+/// How many voices an instrument has room for at once, its held notes, their releases and a drum's ringing hits; a
+/// note past them is dropped, as a note past the engine's own limit is.
+pub const MOST_VOICES_AN_INSTRUMENT: usize = 64;
 
 /// How many MIDI CCs there are, and a CC's highest value.
 pub const CONTROL_COUNT: usize = 128;
@@ -292,6 +314,9 @@ impl Patch {
             tail_left: 0,
             controls: [0.0; CONTROL_COUNT],
             tempo_coarse: 0.0,
+            playing: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
+            spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
+            worked: Worked::Silent,
             rate,
         }
     }
@@ -686,6 +711,49 @@ impl Patch {
     /// Whether the effects are still sounding after the last voice ended, and so must still run.
     pub fn rings(&self) -> bool {
         self.tail_left > 0
+    }
+
+    /// Work out the instrument's whole block from a sample: its voices, the shared filter and its effects, each
+    /// voice that ended taken out, a drum's spent hit kept for the engine; what the block came to is kept in worked.
+    /// It touches nothing but the instrument, so that each instrument can be worked out on a thread of its own.
+    pub fn work_out(&mut self, start: i64, frames: usize) {
+        self.used = false;
+        self.buffer[..frames].fill(0.0);
+        self.ready(frames);
+        self.play_voices(start, frames);
+        // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
+        self.worked = if !self.used && !self.rings() {
+            Worked::Silent
+        } else if crate::engine::safety::is_runaway(&self.buffer[..frames]) {
+            Worked::RanAway
+        } else {
+            self.finish(frames);
+            if crate::engine::safety::is_runaway(&self.buffer[..frames]) {
+                Worked::RanAway
+            } else {
+                Worked::Sounded
+            }
+        };
+    }
+
+    /// Play each voice through the block, in the order they began, taking out each that ended.
+    fn play_voices(&mut self, start: i64, frames: usize) {
+        let mut playing = std::mem::take(&mut self.playing);
+        let mut place = 0;
+        while place < playing.len() {
+            if self.play(&mut playing[place], start, frames) {
+                place += 1;
+                continue;
+            }
+            // Order matters for taking the oldest, so the voices after it move up.
+            let mut voice = playing.remove(place);
+            // The room for spent hits is as large as the room for voices, so a hit always fits.
+            if let (Some(hit), true) = (voice.hit.take(), self.spent.len() < self.spent.capacity())
+            {
+                self.spent.push(hit);
+            }
+        }
+        self.playing = playing;
     }
 }
 

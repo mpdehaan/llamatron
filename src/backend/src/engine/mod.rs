@@ -20,7 +20,7 @@ use safety::OutputGuard;
 
 use crate::drums::Hit;
 use crate::fluid::Fluid;
-use crate::instrument::patch::{Patch, Voice};
+use crate::instrument::patch::{Patch, Voice, Worked};
 
 /// The channels FluidSynth renders into, left and right, interleaved; and a velocity's top, by which a note's velocity
 /// becomes a share.
@@ -155,7 +155,6 @@ pub struct Engine {
     midi: BinaryHeap<MidiEvent>,
     fluid_scratch: Vec<f32>,
     pub right_guard: OutputGuard,
-    voices: Vec<Voice>,
     order: u64,
     next_voice: u64,
     pub guard: OutputGuard,
@@ -173,7 +172,6 @@ impl Engine {
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid_scratch: vec![0.0; STEREO * MOST_FRAMES],
             right_guard: OutputGuard::new(rate),
-            voices: Vec::with_capacity(MOST_VOICES),
             order: 0,
             next_voice: 0,
             guard: OutputGuard::new(rate),
@@ -195,6 +193,12 @@ impl Engine {
             return;
         };
         patch.seed_unit(number);
+        if let Some(old) = slot.as_mut() {
+            // The sounding notes play on with the new instrument, as many as it has room for.
+            let room = patch.playing.capacity() - patch.playing.len();
+            let kept = old.playing.len().min(room);
+            patch.playing.extend(old.playing.drain(..kept));
+        }
         if let Some(old) = slot.replace(patch) {
             self.throw_away(Trash::Patch(old));
         }
@@ -270,10 +274,8 @@ impl Engine {
             }
         }
         self.events = BinaryHeap::from(events);
-        while let Some(mut voice) = self.voices.pop() {
-            if let Some(hit) = voice.hit.take() {
-                self.throw_away(Trash::Hit(hit));
-            }
+        for number in 0..self.instruments.len() {
+            self.drop_voices(number);
         }
         self.midi.clear();
         if let Some(fluid) = self.fluid.as_mut() {
@@ -344,58 +346,43 @@ impl Engine {
             self.begin(event);
         }
         for patch in self.instruments.iter_mut().flatten() {
-            patch.used = false;
-            patch.buffer[..frames].fill(0.0);
-            patch.ready(frames);
+            patch.work_out(start, frames);
         }
-        self.play_voices(start, frames);
         self.mix_instruments(&mut mix[..frames]);
-        self.counts.voices = self.voices.len() as u64;
+        self.counts.voices = self.voice_count() as u64;
     }
 
-    fn play_voices(&mut self, start: i64, frames: usize) {
-        let mut place = 0;
-        while place < self.voices.len() {
-            let instrument = self.voices[place].instrument;
-            let alive = match self.instruments[instrument].as_mut() {
-                Some(patch) => patch.play(&mut self.voices[place], start, frames),
-                None => false,
+    /// Mix the instruments' worked-out blocks in their order, so that the mix is the same however they were worked
+    /// out: a runaway recovered, a silent one passed over, and every spent hit thrown away.
+    fn mix_instruments(&mut self, mix: &mut [f32]) {
+        for number in 0..self.instruments.len() {
+            self.throw_away_spent(number);
+            let Some(patch) = self.instruments[number].as_ref() else {
+                continue;
             };
-            if alive {
-                place += 1;
-            } else {
-                // Order matters for stealing the oldest, so the voices after it move up.
-                let mut voice = self.voices.remove(place);
-                if let Some(hit) = voice.hit.take() {
-                    self.throw_away(Trash::Hit(hit));
+            match patch.worked {
+                Worked::Silent => {}
+                Worked::RanAway => self.recover(number),
+                Worked::Sounded => {
+                    let volume = patch.volume as f32;
+                    for (sample, played) in mix.iter_mut().zip(patch.buffer.iter()) {
+                        *sample += played * volume;
+                    }
                 }
             }
         }
     }
 
-    fn mix_instruments(&mut self, mix: &mut [f32]) {
-        let frames = mix.len();
-        for number in 0..self.instruments.len() {
-            let Some(patch) = self.instruments[number].as_mut() else {
-                continue;
+    /// Throw away the hits of an instrument's drum voices that ended, off the audio thread.
+    fn throw_away_spent(&mut self, number: usize) {
+        loop {
+            let Some(hit) = self.instruments[number]
+                .as_mut()
+                .and_then(|patch| patch.spent.pop())
+            else {
+                return;
             };
-            // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
-            if !patch.used && !patch.rings() {
-                continue;
-            }
-            if safety::is_runaway(&patch.buffer[..frames]) {
-                self.recover(number);
-                continue;
-            }
-            patch.finish(frames);
-            if safety::is_runaway(&patch.buffer[..frames]) {
-                self.recover(number);
-                continue;
-            }
-            let volume = patch.volume as f32;
-            for (sample, played) in mix.iter_mut().zip(patch.buffer.iter()) {
-                *sample += played * volume;
-            }
+            self.throw_away(Trash::Hit(hit));
         }
     }
 
@@ -403,17 +390,7 @@ impl Engine {
     fn recover(&mut self, number: usize) {
         self.counts.runaways += 1;
         self.fault();
-        let mut place = 0;
-        while place < self.voices.len() {
-            if self.voices[place].instrument == number {
-                let mut voice = self.voices.remove(place);
-                if let Some(hit) = voice.hit.take() {
-                    self.throw_away(Trash::Hit(hit));
-                }
-            } else {
-                place += 1;
-            }
-        }
+        self.drop_voices(number);
         if let Some(patch) = self.instruments[number].as_mut() {
             patch.reset();
         }
@@ -430,9 +407,8 @@ impl Engine {
         match event.kind {
             NOTE_ON => self.note_on(event),
             NOTE_OFF => {
-                for voice in self.voices.iter_mut() {
-                    if voice.instrument == instrument
-                        && voice.pitch == event.pitch
+                for voice in self.voices_of(instrument) {
+                    if voice.pitch == event.pitch
                         && voice.release_at.is_none()
                         && voice.hit.is_none()
                     {
@@ -441,11 +417,7 @@ impl Engine {
                 }
             }
             ALL_OFF => {
-                for voice in self
-                    .voices
-                    .iter_mut()
-                    .filter(|voice| voice.instrument == instrument)
-                {
+                for voice in self.voices_of(instrument) {
                     if voice.hit.is_some() && voice.cut_at.is_none() {
                         voice.cut_at = Some(event.sample);
                     } else if voice.hit.is_none() && voice.release_at.is_none() {
@@ -488,53 +460,57 @@ impl Engine {
         }
     }
 
-    fn note_on(&mut self, mut event: Event) {
+    fn note_on(&mut self, event: Event) {
         let instrument = event.instrument;
         let Some(mut patch) = self.instruments[instrument].take() else {
             return;
         };
+        // The instrument and its voices are taken out together and put back together, so that both can change.
+        let mut playing = std::mem::take(&mut patch.playing);
+        self.start_note(&mut patch, &mut playing, event);
+        patch.playing = playing;
+        self.instruments[instrument] = Some(patch);
+    }
+
+    /// Start a note on an instrument taken out of its place, with its voices: a one-voice instrument slides or restrikes,
+    /// a busy one restarts its oldest voice in place, a drum cuts what it chokes, and otherwise a new voice begins.
+    fn start_note(&mut self, patch: &mut Patch, playing: &mut Vec<Voice>, mut event: Event) {
+        let instrument = event.instrument;
         // A one-voice instrument with Glide on slides to a note that starts while its last is still held, at its Glide
         // time, its envelopes going on, as a monosynth plays legato; a note that starts as the last ends is struck afresh.
         // A one-voice instrument given a chord, its notes starting together, plays its lowest, as a monosynth's low-note
         // priority does: a higher note starting with a lower one is let go, a lower one takes the voice.
         if patch.voices == 1 && patch.drum().is_none() {
-            let together = self.voices.iter().any(|voice| {
-                voice.instrument == instrument
-                    && voice.start == event.sample
-                    && voice.pitch <= event.pitch
-                    && voice.cut_at.is_none()
+            let together = playing.iter().any(|voice| {
+                voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none()
             });
             if together {
                 if let Some(hit) = event.hit.take() {
                     self.throw_away(Trash::Hit(hit));
                 }
-                self.instruments[instrument] = Some(patch);
                 return;
             }
         }
         if patch.glides && patch.voices == 1 && patch.drum().is_none() {
-            let held = self.voices.iter().position(|voice| {
-                voice.instrument == instrument
-                    && voice.release_at.is_none()
-                    && voice.cut_at.is_none()
-            });
+            let held = playing
+                .iter()
+                .position(|voice| voice.release_at.is_none() && voice.cut_at.is_none());
             if let Some(place) = held {
-                let pitch = self.voices[place].pitch;
+                let pitch = playing[place].pitch;
                 if self.end_due_with(instrument, pitch, event.sample) {
-                    self.voices[place].release_at = Some(event.sample);
+                    playing[place].release_at = Some(event.sample);
                 } else {
-                    patch.slide_to(&mut self.voices[place], event.pitch, event.sample);
-                    self.instruments[instrument] = Some(patch);
+                    patch.slide_to(&mut playing[place], event.pitch, event.sample);
                     return;
                 }
             }
         }
-        if self.voices.len() >= MOST_VOICES {
+        let full = playing.len() >= playing.capacity();
+        if full || self.voice_count() + playing.len() >= MOST_VOICES {
             self.counts.dropped_notes += 1;
             if let Some(hit) = event.hit.take() {
                 self.throw_away(Trash::Hit(hit));
             }
-            self.instruments[instrument] = Some(patch);
             return;
         }
         self.next_voice += 1;
@@ -548,14 +524,13 @@ impl Engine {
         );
         // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.
         if voice.hit.is_none() && patch.voices == 1 {
-            let sounding = self.voices.iter().position(|old| {
-                old.instrument == instrument && old.cut_at.is_none() && old.hit.is_none()
-            });
+            let sounding = playing
+                .iter()
+                .position(|old| old.cut_at.is_none() && old.hit.is_none());
             if let Some(place) = sounding {
                 patch.begin(&mut voice);
-                voice.restrike_from(&self.voices[place]);
-                self.voices[place] = voice;
-                self.instruments[instrument] = Some(patch);
+                voice.restrike_from(&playing[place]);
+                playing[place] = voice;
                 return;
             }
         }
@@ -564,32 +539,84 @@ impl Engine {
         // they are, with no second voice fading beside it. The voice moves to the end, the newest, so that the next
         // note takes the next oldest.
         if voice.hit.is_none() {
-            if let Some(place) = self.oldest_busy_voice(patch.voices, instrument) {
+            if let Some(place) = oldest_busy_voice(playing, patch.voices) {
                 patch.begin(&mut voice);
-                voice.restrike_from(&self.voices[place]);
-                self.voices.remove(place);
-                self.voices.push(voice);
-                self.instruments[instrument] = Some(patch);
+                voice.restrike_from(&playing[place]);
+                playing.remove(place);
+                playing.push(voice);
                 return;
             }
         }
         if voice.hit.is_some() {
-            self.cut_drums(&patch, instrument, event.sample);
+            self.cut_drums(patch, playing, event.sample);
             patch.lfos.note_on();
         } else {
             patch.begin(&mut voice);
         }
-        self.voices.push(voice);
-        self.instruments[instrument] = Some(patch);
+        playing.push(voice);
+    }
+
+    /// Every voice of every instrument, in the order they began, for a test to read.
+    #[cfg(test)]
+    fn voices_in_order(&self) -> Vec<&Voice> {
+        let mut voices: Vec<&Voice> = self
+            .instruments
+            .iter()
+            .flatten()
+            .flat_map(|patch| patch.playing.iter())
+            .collect();
+        voices.sort_by_key(|voice| voice.id);
+        voices
+    }
+
+    /// How many voices sound, every instrument's together.
+    fn voice_count(&self) -> usize {
+        self.instruments
+            .iter()
+            .flatten()
+            .map(|patch| patch.playing.len())
+            .sum()
+    }
+
+    /// An instrument's sounding voices, to change; none for a place with no instrument.
+    fn voices_of(&mut self, instrument: usize) -> std::slice::IterMut<'_, Voice> {
+        match self
+            .instruments
+            .get_mut(instrument)
+            .and_then(|slot| slot.as_mut())
+        {
+            Some(patch) => patch.playing.iter_mut(),
+            None => [].iter_mut(),
+        }
+    }
+
+    /// Stop every voice of an instrument at once, a drum's hits thrown away off the audio thread.
+    fn drop_voices(&mut self, number: usize) {
+        loop {
+            let Some(mut voice) = self.instruments[number]
+                .as_mut()
+                .and_then(|patch| patch.playing.pop())
+            else {
+                return;
+            };
+            if let Some(hit) = voice.hit.take() {
+                self.throw_away(Trash::Hit(hit));
+            }
+        }
     }
 
     /// The voices still sounding, each its number and pitch, in the order they began: what a test of sliding reads.
     pub fn sounding(&self) -> Vec<(u64, f64)> {
-        self.voices
+        let mut sounding: Vec<(u64, f64)> = self
+            .instruments
             .iter()
+            .flatten()
+            .flat_map(|patch| patch.playing.iter())
             .filter(|voice| voice.cut_at.is_none())
             .map(|voice| (voice.id, voice.pitch))
-            .collect()
+            .collect();
+        sounding.sort_by_key(|(id, _)| *id);
+        sounding
     }
 
     /// Whether a held note's end is due with a new note's start, within OVERLAP_TOLERANCE_SECONDS after it, and so taken
@@ -616,37 +643,41 @@ impl Engine {
     }
 
     /// Cut the drum's own last hit, unless its hits overlap, and every hit of its choke group, each fading out.
-    fn cut_drums(&mut self, patch: &Patch, instrument: usize, sample: i64) {
+    fn cut_drums(&mut self, patch: &Patch, playing: &mut [Voice], sample: i64) {
         let Some(drum) = patch.drum() else { return };
-        for voice in self.voices.iter_mut() {
-            if voice.cut_at.is_some() || voice.hit.is_none() {
+        if !drum.overlap {
+            for voice in playing.iter_mut() {
+                if voice.cut_at.is_none() && voice.hit.is_some() {
+                    voice.cut_at = Some(sample);
+                }
+            }
+        }
+        let Some(choke) = drum.choke else { return };
+        // Every other drum of the choke group, the instrument itself taken out of its place while it starts a note.
+        for other in self.instruments.iter_mut().flatten() {
+            if other.drum().and_then(|found| found.choke) != Some(choke) {
                 continue;
             }
-            let same = voice.instrument == instrument && !drum.overlap;
-            let other_choke = self
-                .instruments
-                .get(voice.instrument)
-                .and_then(|slot| slot.as_ref())
-                .and_then(|other| other.drum())
-                .and_then(|other| other.choke);
-            let choked =
-                drum.choke.is_some() && other_choke == drum.choke && voice.instrument != instrument;
-            if same || choked {
-                voice.cut_at = Some(sample);
+            for voice in other.playing.iter_mut() {
+                if voice.cut_at.is_none() && voice.hit.is_some() {
+                    voice.cut_at = Some(sample);
+                }
             }
         }
     }
+}
 
-    /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
-    /// where it has a voice to spare.
-    fn oldest_busy_voice(&self, most: usize, instrument: usize) -> Option<usize> {
-        let mine = |voice: &Voice| voice.instrument == instrument && voice.cut_at.is_none();
-        let sounding = self.voices.iter().filter(|voice| mine(voice)).count();
-        if sounding < most {
-            return None;
-        }
-        self.voices.iter().position(mine)
+/// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
+/// where it has a voice to spare.
+fn oldest_busy_voice(playing: &[Voice], most: usize) -> Option<usize> {
+    let sounding = playing
+        .iter()
+        .filter(|voice| voice.cut_at.is_none())
+        .count();
+    if sounding < most {
+        return None;
     }
+    playing.iter().position(|voice| voice.cut_at.is_none())
 }
 
 #[cfg(test)]
@@ -889,7 +920,7 @@ mod tests {
         for chunk in 0..chunks {
             engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         }
-        assert_eq!(engine.voices.len(), 0);
+        assert_eq!(engine.voices_in_order().len(), 0);
     }
 
     /// A one-voice instrument slides only into a note that overlaps the last: an end that lands a few samples after the
@@ -908,7 +939,7 @@ mod tests {
                 engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
             }
             engine
-                .voices
+                .voices_in_order()
                 .iter()
                 .filter(|voice| voice.cut_at.is_none())
                 .map(|voice| voice.id)
@@ -971,12 +1002,12 @@ mod tests {
             engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         }
         assert_eq!(
-            engine.voices.len(),
+            engine.voices_in_order().len(),
             1,
             "one voice, not a cut one fading beside a new one"
         );
         assert!(
-            engine.voices[0].envelope_starts()[0] > 0.0,
+            engine.voices_in_order()[0].envelope_starts()[0] > 0.0,
             "Env1 rose from where it was"
         );
     }
@@ -999,7 +1030,11 @@ mod tests {
         for chunk in 0..FORTY_CHUNKS {
             engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         }
-        let pitches: Vec<f64> = engine.voices.iter().map(|voice| voice.pitch).collect();
+        let pitches: Vec<f64> = engine
+            .voices_in_order()
+            .iter()
+            .map(|voice| voice.pitch)
+            .collect();
         assert_eq!(
             pitches,
             vec![third, fourth],
@@ -1007,7 +1042,7 @@ mod tests {
         );
         assert!(
             engine
-                .voices
+                .voices_in_order()
                 .iter()
                 .all(|voice| voice.envelope_starts()[0] > 0.0),
             "each new note rose from where its voice was"
