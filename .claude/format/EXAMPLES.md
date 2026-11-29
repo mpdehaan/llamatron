@@ -23,11 +23,13 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   user's rule): the band plays in its genre throughout, with the genre's own licks, fills and answers between and around the
   borrowed phrases, parts trading the tune and replying to each other, and the borrowed notes shared among the instruments as
   that genre's players would share them. The licks are new, never the reference work's own.
-- `examples/` holds two kinds of set. The pieces, `minimal_techno.yml` and `mainstreet_hoedown.yml`, are meant to sound good and last about three minutes (`PIECES` in `tests/support/rendering.py` lists them). Every other set
+- `examples/` holds two kinds of set. The pieces, `minimal_techno.yml` and `mainstreet_hoedown.yml`, are meant to sound good and last about three minutes. Every other set
   there is a demo, which teaches one feature a scene at a time, described for people in
-  `docs/DEMOS.md`, whose index is generated, and on a page for each genre in `docs/demos/`, where each demo has a section of its own, a heading and a description written by hand and a summary generated between markers (`py_legacy/internal_tools/demo_table.sh`), which a new demo needs before the tests pass, and in each set's `description`, whose "When changing this demo" part says
+  `docs/DEMOS.md` and on a page for each genre in `docs/demos/`, each written by hand (`.claude/rules/DOCS.md`, "Generated
+  parts"), where each demo has a section of its own, a heading, a description and a summary of its key, tempo, length
+  and features, and in each set's `description`, whose "When changing this demo" part says
   what to keep true when editing one.
-- A demo with a video on YouTube shows it at the end of its section on its genre's page, under the generated summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo, the user's rule; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
+- A demo with a video on YouTube shows it at the end of its section on its genre's page, under its summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo, the user's rule; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
 - Demos do not reference other songs or artists in their descriptions (the user's rule): a heading names the style,
   like "Synth-Pop", and a description says the genre and the style.
 - What may be taken from the work, the user's rules: its chord progression and the order of its

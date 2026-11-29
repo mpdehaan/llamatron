@@ -22,6 +22,8 @@ These come before every other rule, whatever the task, mode or tool permits.
     written but through the memory and the tools that own it.
   - FluidSynth's program, `/opt/homebrew/bin/fluidsynth` or `/usr/local/bin/fluidsynth`, and its SoundFont,
     `~/soundfonts/GeneralUser-GS.sf2`: run and read, for the WAV export and its checks (the user's allowance).
+  - `~/Devel/backup_llamatron/`: written only during a rewrite of history the user agreed, for its full mirror
+    (`.claude/rules/COMMUNICATION.md`, "Building and committing").
 - Status of work and lists of planned work MUST NOT go into source control: what is done, partly done or next, a queue, a plan's
   state, or a record of a conversation. They live in git-ignored files (`.claude/planning/DESIGNS.md`,
   `.claude/planning/WIZARD_DESIGNS.md`). A commit

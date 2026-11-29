@@ -37,7 +37,7 @@ summary of any of it written for people.
   code.
 - A note Claude never reads while working in its subject is kept in mind for
   removal and proposed to the user when noticed.
-- Claude may add notes and files freely. What the notes say about where
+- Claude may add to the existing notes freely; a new file is proposed first. What the notes say about where
   llamatron's code holds something is a convenience, never a limit: the
   architecture changes, and a note is updated rather than followed.
 
