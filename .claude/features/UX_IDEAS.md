@@ -198,7 +198,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   whether some lists should be shown in several columns, a grid to pick from, so that more names are in view. To be designed
   with drawings before anything is built. What it would mean for the code: `ListPage` laying its rows out in columns for the
   size it is given, the cursor moving over them with all four arrows and stopping at every edge, the search, Move mode and
-  the `+` row keeping their behavior, 80 by 24 staying as today. For the Patterns page, the user's ask: where the console
+  the `+` row keeping their behavior, 80 by 24 staying as today. For the Patterns page: where the console
   has the room, each row shows the tracks that play the pattern, in the space the row has left, as a column TRACKS that
   reads as the number of tracks and then their names in parentheses, like `(2 lead, pad)`, cut with an ellipsis when the
   names don't fit; the number of uses is always shown, whatever the room. Also settled: a blank line separates the caption
@@ -392,7 +392,7 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   a pair of keys steps to the previous and the next pattern of the pattern group the open pattern is in, in the order the
   Patterns page lists them. The pattern shown changes in the view that is open, the piano roll or the rows, and nothing else
   of the navigation changes: the crumbs keep their trail with the new pattern's name, and ESC goes back to where the editor
-  was opened from. The keys, the user's choice: the semicolon steps to the previous pattern and the apostrophe to the next,
+  was opened from. The keys: the semicolon steps to the previous pattern and the apostrophe to the next,
   two unshifted keys side by side under the keys that step a value, used by no page. To settle with it: whether the step
   stops at the group's first and last pattern, as a cursor does, what happens for a pattern in no group (the ungrouped
   patterns as one list is the likely answer), whether the cursor keeps its step and row, what a preview that is playing

@@ -24,7 +24,7 @@ llamatron is for.
   as it can be: a slower change needs a reason the user accepts, a feature's time cost is measured before and after, and work done
   only when needed, as late as possible, wins. In the synthesis, headroom is spent on sound (`.claude/rules/SYNTHS.md`).
 - **Musical answers first**: when a design question has a musical answer, the least surprising musical result usually
-  wins, and it weighs heavily in what Claude recommends (the user's rule). For instance, a generator painted on several
+  wins, and it weighs heavily in what Claude recommends. For instance, a generator painted on several
   tracks gives each track a copy of its own, with its own state, starting over as its Restart says, so tracks line up
   when their patterns do and patterns of different lengths are the composer's choice: a detail of the render's timing,
   but one that bubbles up into the choices the pages offer, and so into how people compose and how the tracker feels.

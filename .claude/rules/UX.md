@@ -27,14 +27,14 @@ changes it too. A new thing looks like the existing thing it is most like.
   bar editors and `R` ready-made in the guitar bar editor; `D` remove step or cell in the step editors and details on Arrange;
   `G` grab, `E` entry size and `H` chord on the piano roll; `V` played in Scene View;
   on Arrange, `M` mute and `S` solo for the cursor's track, `T` cut and `P` paste in place of Move mode, and `V` Scene View
-  (the user's choice). ENTER
+ . ENTER
   on a Name field reads `rename`; `edit` is for what opens an editor.
 - **No Shift, and no Ctrl or Shift with an arrow**; new keys are plain letters or unshifted marks. Shift+Tab in a grid picker is
   the one exception.
 - **`[` dec and `]` inc** wherever a value steps, as two legend entries: on every pattern-editor row, settings pages, the offsets
   and groove editors. On the Chord, #/b, Dot and Use Draws rows they cycle choices, Space or ENTER also stepping forward (Space
   alone on Chord, whose ENTER opens the picker). On the piano roll they are `[` shrink and `]` stretch; the roll neither inserts nor
-  removes a step (the user's rule). `-`, `+` and `=` still
+  removes a step. `-`, `+` and `=` still
   step, off the legend.
 - **Tab moves between the parts of a page, and from the last part back to the first**: completes a search, switches the pattern
   editor's views, turns a grid picker's pages, moves between the Notes page's text and buttons, into and out of Arrange's
@@ -120,7 +120,7 @@ changes it too. A new thing looks like the existing thing it is most like.
 - A value from above shows what it takes and where from: `A Minor (from scene)`, `With Scene (from set)`; its picker's first entry
   takes it from above again.
 - On the built-in synths' pages, every number with a fixed lowest and highest value whose values run continuously is a
-  horizontal gauge, stepped with `[` and `]` and typed with ENTER (the user's rule); a count or a CC's number stays a
+  horizontal gauge, stepped with `[` and `]` and typed with ENTER; a count or a CC's number stays a
   plain number.
 - A field whose ENTER opens a picker (`enter_what` is `legends::What::CHOOSE`) shows a dim `▾` after its value.
 - A table-like layout gives each column the room of its heading or widest possible value, every choice included, so columns

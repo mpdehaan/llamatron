@@ -39,7 +39,7 @@ before working on the library, a demo or a generator. The file names no band, ar
   MIDI files (video game music and pop songs) as well as the corpus, to judge how the import cuts songs up: private
   testing of the import only, never a source for the library. No such file, folder or song is named in a document, a
   commit, a test or the website, nothing of them is copied into the repository, and the tests never read them; the
-  reports stay in `/tmp/claude/llamatron/import_trials/` (the user's rule).
+  reports stay in `/tmp/claude/llamatron/import_trials/`.
 - From any source, its metadata is read as well as its notes: form labels, key annotations, style labels.
 - Tests and scripts the suite runs fetch nothing.
 

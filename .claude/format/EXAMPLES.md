@@ -8,15 +8,15 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   the program: every set there is musically interesting to them. A set that exists only to test
   the program, such as one with wrong values, never lives there; test data lives beside the tests, in each crate's `tests/data/` and
   `py_legacy/frozen_test_data/test_data/`.
-- A demo holds one song, never more (the user's rule, after Claude made a demo of two songs to fit every shape of a feature
+- A demo holds one song, never more (after Claude made a demo of two songs to fit every shape of a feature
   in it unasked): where a feature seems to need more than one song or a shape no demo has, Claude asks first and keeps to what
   was asked.
 - A song made from now on, by Claude or by the song wizard, orders its tracks with the chord tracks first, then the lead and
-  the backing tracks, then the bass, and the drums last (the user's rule; the bass's place is Claude's choice). Existing examples
+  the backing tracks, then the bass, and the drums last (the bass's place is Claude's choice). Existing examples
   keep the order they have.
-- `examples/` is in folders by purpose, the user's layout, which `src/tracker/tests/every_set_plays.rs` walks:
-  `examples/learning/` the demos in the order a newcomer learns, each file numbered in that order, zero-padded so that the files sort, like `01_hello_world.yml` (the user's rule: a demo moved into or out of `examples/learning/`, or put in another place in the order, means renumbering the learning demos after it, with every reference to their files; a demo's song and its sections and anchors in the documents go by the name after the number; the Entertainer, with too many patterns to teach, is in `examples/by_genre/ragtime/`), `examples/by_genre/` every other song, the pieces and the songs in the manner of others alike, each in a folder of its genre, the genre in lower case with spaces and hyphens made underscores, like `examples/by_genre/tv_theme/` (`genre_folder`, the user's layout, since one folder held too many to explore; a genre demo whose genre changes moves with it), and
-  `examples/mashups/` the mashups, each one work's notes set in another's style, in a folder for each subgenre, the genre of the band that plays, like `examples/mashups/metal/`, each song's genre that subgenre and the word Mashup, like Metal Mashup, which names its page, `docs/demos/METAL_MASHUP.md`; the pages are listed under the guide's Mashups heading, a group of the website's sidebar beside Demo Songs (the user's design), and
+- `examples/` is in folders by purpose, which `src/tracker/tests/every_set_plays.rs` walks:
+  `examples/learning/` the demos in the order a newcomer learns, each file numbered in that order, zero-padded so that the files sort, like `01_hello_world.yml` (a demo moved into or out of `examples/learning/`, or put in another place in the order, means renumbering the learning demos after it, with every reference to their files; a demo's song and its sections and anchors in the documents go by the name after the number; the Entertainer, with too many patterns to teach, is in `examples/by_genre/ragtime/`), `examples/by_genre/` every other song, the pieces and the songs in the manner of others alike, each in a folder of its genre, the genre in lower case with spaces and hyphens made underscores, like `examples/by_genre/tv_theme/` (`genre_folder`, since one folder held too many to explore; a genre demo whose genre changes moves with it), and
+  `examples/mashups/` the mashups, each one work's notes set in another's style, in a folder for each subgenre, the genre of the band that plays, like `examples/mashups/metal/`, each song's genre that subgenre and the word Mashup, like Metal Mashup, which names its page, `docs/demos/METAL_MASHUP.md`; the pages are listed under the guide's Mashups heading, a group of the website's sidebar beside Demo Songs, and
   `examples/synth/` the songs played wholly on the built-in synths, such as `duck_blur.yml`, and
   `examples/midi/` the MIDI files to import.
 - A mashup never gives the borrowed work's main tune to the lead alone over a beat, which sounds like a medley record (the
@@ -29,48 +29,48 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   parts"), where each demo has a section of its own, a heading, a description and a summary of its key, tempo, length
   and features, and in each set's `description`, whose "When changing this demo" part says
   what to keep true when editing one.
-- A demo with a video on YouTube shows it at the end of its section on its genre's page, under its summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo, the user's rule; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
-- Demos do not reference other songs or artists in their descriptions (the user's rule): a heading names the style,
+- A demo with a video on YouTube shows it at the end of its section on its genre's page, under its summary, as a linked thumbnail like the guide's (`[![The Density demo, edm_density.yml, on YouTube](https://img.youtube.com/vi/ID/hqdefault.jpg)](https://www.youtube.com/watch?v=ID)`), the same way for every demo; a demo without one shows none, and the user adds them now and then. A video isn't redone when its demo changes: the disclaimer on Listening to the Demos says a video may be out of date. The Density demo's is also on the guide's front page and in `README.md`, under the visualizers' video.
+- Demos do not reference other songs or artists in their descriptions: a heading names the style,
   like "Synth-Pop", and a description says the genre and the style.
-- What may be taken from the work, the user's rules: its chord progression and the order of its
+- What may be taken from the work: its chord progression and the order of its
   sections, since a progression is nobody's property, looked up from chord charts and never from memory alone; never its melody,
   riff or bass line, which Claude neither reads nor reproduces, even where it knows them. The demo's own melody moves the way
   melodies of the genre usually move and has the same kind of feel, written new. The rhythms of its parts are written new as well
   (Claude's reading, to keep each demo an original piece).
-- A genre demo's melody is written from measured traits of the melody of the work studied for its style, never from its notes (the user's rule): a separate
+- A genre demo's melody is written from measured traits of the melody of the work studied for its style, never from its notes: a separate
   lookup reports only traits, section by section, such as the range and where it sits above the tonic, how simple or busy the
   line is, how many beats a note lasts, the share of steps, leaps and repeated notes, the share of chord tones, and how
   syncopated it is; no note, rhythm or tab in order reaches Claude, and nothing of them is stored. Claude writes the tune new
   from those traits and the chords. The traits come from what Claude knows of the work or from the user; Claude fetches no
   page of a site whose terms forbid copying or automated reading, the chord-analysis site first used among them.
-- What Claude knows of the work studied for its style is used freely in a genre demo (the user's rule): its chords and how long each lasts, its form, its
+- What Claude knows of the work studied for its style is used freely in a genre demo: its chords and how long each lasts, its form, its
   arrangement and instruments, its groove and tempo, its devices such as a key change or a stop, and the general traits of its
   melody. No run of notes of its melody, riff or bass line is written from memory, and every tune is new.
-- A tune is composed, never random (the user's rule): phrases rise and fall with a shape, a motif comes back varied, a leap is
+- A tune is composed, never random: phrases rise and fall with a shape, a motif comes back varied, a leap is
   answered by steps the other way, note lengths make a rhythm that repeats, a phrase ends on a longer note of the chord, and the
   manner is the genre's own. An effect is used only where the style has it: a piece in an old style stays old, so no modern
   club build, Density or Swell, goes on a baroque or novelty synthesizer tune.
 - Before a note of a genre demo is written, two blocks are written into its notes, from what Claude knows, and every part is then
-  checked against them (the user's rules). **Subgenre:** its name, and its drums, tempo and feel, bass, builds, sounds, melody
+  checked against them. **Subgenre:** its name, and its drums, tempo and feel, bass, builds, sounds, melody
   manner and form; the subgenre is named exactly, since two styles filed under one genre share little. **The checklist:** first, why the work is good and why it is remembered, in a sentence, which every later choice serves
-  (the user's rule, for every song); then the hook and the instrument that carries it; the
+  (for every song); then the hook and the instrument that carries it; the
   emotion; the lift, where the biggest moment is and what changes there in register, loudness, voices and drums; the contrast
   between quiet and loud sections; the sounds of the lead, the chords and the bass, each a General MIDI sound with the right
   attack, a sung lead never on a soft sound alone; and each section's tune, its register, note lengths and shape, the chorus
   above the verse where the song lifts. The drums come first: a genre demo with the wrong drum style has failed whatever else is
   right, the kick drum's rhythm and weight above all, and the bass's rhythm is next.
 - A genre demo's notes carry a line saying which rebuild the file is, like "Rebuild version 2.", counted from 1 for the first
-  version checked in, so that a later rebuild knows which one it follows (the user's ask).
-- A genre demo that is written or rewritten uses the generators that fit (the user's rules): the Progression generator heavily, so
+  version checked in, so that a later rebuild knows which one it follows.
+- A genre demo that is written or rewritten uses the generators that fit: the Progression generator heavily, so
   that a part is one written bar a Progression moves through the song's chords, section by section; Guitarify on guitar parts;
   Voice leading on keyboard and pad chords; Strum on plucked parts that aren't guitars; a Hocket where two instruments trade a
   line; Density, Swell and Articulate for builds. Keyswitches stay out while the demos play through FluidSynth.
 - Whether a new feature gets a demo is asked of the user every time (`.claude/rules/COMMUNICATION.md`,
   "Discussing a feature").
 - A new example aims at three minutes and may run from two to four; shorter is fine where shorter is better, though several
-  named scenes that show different options are usually worth their time, since a person can play each. Another length is the user's to ask for (the user's rule). The demos written before the
+  named scenes that show different options are usually worth their time, since a person can play each. Another length is the user's to ask for. The demos written before the
   rule keep their lengths. It is a rule for writing a demo, kept by reading the length each demo's summary shows, not by a
-  test (the user's rule).
+  test.
 - `src/tracker/tests/every_set_plays.rs` opens and plays every demo without checking what it plays, and the
   comparisons hold every export byte for byte, so a demo is edited freely and every change heard is approved.
 - `examples/midi/entertainer.mid`, the Mutopia Project's public-domain piece, is kept with its LilyPond source among the
@@ -79,7 +79,7 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   test code.
 - Muted tracks in the demos have SILENT in their names.
 
-**A sung lead is phrased as its lyric is sung** (the user's rule). Before a genre demo after a sung work is written or reworked, Claude sets
+**A sung lead is phrased as its lyric is sung**. Before a genre demo after a sung work is written or reworked, Claude sets
 out how the work's lines are sung: how many lines a stanza has, how long each is, which start with a pickup before the bar, where
 the singer breathes, and what answers in the gaps. No lyric is written into any file. The lead then follows that plan with pitches
 of its own. These are what a lead generally does, and a song may have a reason to do otherwise:
@@ -91,7 +91,7 @@ of its own. These are what a lead generally does, and a song may have a reason t
 - An instrument or a second voice generally answers in the rests wherever the work has an answer.
 - A learning example and a genre demo after an instrumental are exempt.
 
-**Velocity is a full default with accents** (the user's rule). A lead keeps one default velocity, about 104, and moves from it by
+**Velocity is a full default with accents**. A lead keeps one default velocity, about 104, and moves from it by
 accents only: generally up to 14 above and no more than 12 below, never under 90. The accents come from the phrase and the rhythm:
 a pickup is softer, the stressed note a line lands on is accented, a line's highest note takes the strongest accent, a note sung
 ahead of the beat is accented, and a line's last note eases a little. A section is never made quieter by lowering all of its
