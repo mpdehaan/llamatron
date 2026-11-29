@@ -418,3 +418,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   drum engines, such as MechaDrum, first, sorted by name, then a divider `---` that the cursor passes over and cannot
   choose, then every other engine, sorted, since any engine may make a percussion sound.
 
+- **A sidebar of items**: a sidebar at the left, as wide as the mouse drags it, listing the items Arrange does not
+  front, such as the patterns, the generators and the other lists, not the tracks, scenes or clips, so that items can
+  be stepped through and compared, such as the differences between patterns in the pattern editor. ENTER on an item
+  goes to it, and ESC comes back to the sidebar. The pattern groups are kept; how the sidebar shows them is still to
+  be designed.
