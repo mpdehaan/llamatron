@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The OTA: four poles of transconductance amplifiers, smooth and round.
 
+mod sound;
+
 use llamatron_names::spec;
 
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};

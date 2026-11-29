@@ -4,8 +4,11 @@
 //! The low-pass gate: one photoresistor that sets both loudness and cutoff, lit by a lamp, so that a note closes as it
 //! fades; lit by a flash, the key, or an envelope, and fed the oscillators, a ping or both.
 
+mod sound;
+
 use llamatron_names::spec;
 
+pub use self::sound::*;
 use super::texts;
 use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit};
 

@@ -24,14 +24,14 @@ use crate::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
     ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::filters::gate::{GateNote, GatePart, GateState};
-use crate::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
 use crate::instrument::amp::{self, AmpPart};
 use crate::modulation::lfos::{self, LfoBank, LFO_COUNT};
 use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::modulation::snail::WEIGHTED_COUNT;
 use crate::oscillators::{self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS};
 use crate::parts::effects::{self, Effect};
+use crate::parts::synth::filters::low_pass_gate::{GateNote, GatePart, GateState};
+use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
 use crate::protocol::values::{field, list, number, truth, word};
 
 /// The level an instrument plays at where its spec names none.
@@ -268,7 +268,8 @@ impl Patch {
         self.lfos.seed(number as u64 + 1);
         if let Sound::Modular(modular) = &mut self.sound {
             if let Some(filter) = modular.filter.as_mut() {
-                filter.ladder.unit = crate::filters::ladder::LadderUnit::seeded(number as u64 + 1);
+                filter.ladder.unit =
+                    crate::parts::synth::filters::ladder::LadderUnit::seeded(number as u64 + 1);
             }
             if let OscillatorPart::Asheville(asheville) = &mut modular.oscillator {
                 asheville.seed(number as u64 + 1);

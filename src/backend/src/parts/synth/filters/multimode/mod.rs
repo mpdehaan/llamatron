@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Multimode: one filter as a low-pass, a band-pass, a high-pass or a notch.
 
+mod sound;
+
 use llamatron_names::spec;
 
 use super::texts;
