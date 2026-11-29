@@ -293,7 +293,7 @@ cursor's row in view. The sections, in the order a step works them out:
 | Degree | The gauge, 1 up to the size of the scale, where 1 is the root | Digits, `[` `]`, `Bksp` empties the step |
 | Note (drum patterns) | A to G, with no gauge | Letters, `Bksp` empties the step |
 | Octave | -2 to 8 with Live's labels, 0 to 10 with llamatron's (Octave labels on the File/Global page) | Digits, `[` `]`, `Bksp` sets the default |
-| Tie | `●` on an empty step after a note holds the note through that step. See Ties below. | `Space` or `ENTER` toggles, `Bksp` turns it off. Only on empty steps. |
+| Tie | `▣` on an empty step after a note holds the note through that step. See Ties below. | `Space` or `ENTER` toggles, `Bksp` turns it off. Only on empty steps. |
 | Gate | How long the note sounds, in whole notes, such as 1/16 or 5/16. Blank is one step. | `[` `]` step through 1/64, 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2 and 4, `ENTER` types a whole number or a fraction, `Bksp` makes it one step. |
 | Dot | `d` makes the gate dotted, half as long again, and `t` a triplet, two thirds as long, so 1/16 with `d` is 3/32 | `Space` or `ENTER` goes to the next, `[` (dec) and `]` (inc) step back and forward, `Bksp` clears |
 | #/b | Sharp or flat: moves the note a half step up or down | `Space` or `ENTER` goes to the next, `[` (dec) and `]` (inc) step back and forward, `Bksp` clears |
@@ -302,10 +302,10 @@ cursor's row in view. The sections, in the order a step works them out:
 | Double | Plays notes of the step's chord, or its one note, again an octave away, after the Inversion: `L+8` the lowest note an octave up, `A+8` every note an octave up, `A-8` every note an octave down, `T-8` the top note an octave down. See Doubling below. | `Space` or `ENTER` goes to the next, `[` (dec) and `]` (inc) step back and forward, `Bksp` clears |
 | Omit | Leaves the chord's own notes out by role, after its tensions and before its Inversion: `no3` the 3rd, `no5` the 5th (a shell), `no1` the root (rootless), `no35` the 3rd and 5th (root and 7th), `no15` the root and 5th (the guide tones, 3rd and 7th). A tension is never left out. See Leaving Notes Out below. | `Space` or `ENTER` goes to the next, `[` (dec) and `]` (inc) step back and forward, `Bksp` clears |
 | Bass | A note under the chord, a slash chord's bass, as the scale step from the chord's root with a flat or a sharp: `3` is C/E on C, `b7` is C/B♭, `2` on F is F/G. It plays once, in the nearest octave below the chord's lowest note, and moves with the chord and the key. See Slash Chords below. | `Space` or `ENTER` goes to the next, `[` (dec) and `]` (inc) step back and forward, `Bksp` clears |
-| Bass Octave | `●` plays the Bass's octave below it too, as stride and gospel pianists play the bass. Blank is off. | `Space` or `ENTER` toggles, `Bksp` turns it off |
+| Bass Octave | `▣` plays the Bass's octave below it too, as stride and gospel pianists play the bass. Blank is off. | `Space` or `ENTER` toggles, `Bksp` turns it off |
 | Velocity | 1 to 127. A blank step plays at the Default velocity of the track that plays the pattern, 127 unless the track or its instrument says otherwise. | Digits, `[` `]`, `ENTER` to type, `Bksp` sets the default |
-| Accent | `●` adds the Accent of the track that plays the pattern to the step's velocity, typed or default, stopping at 127. Blank is off. See [Tracks](TRACKS.md). | `Space` or `ENTER` toggles, `Bksp` turns it off |
-| Glide | `●` makes the note run slightly into the next one, which a synth with glide on slides across. Blank is off. | `Space` or `ENTER` toggles, `Bksp` turns it off |
+| Accent | `▣` adds the Accent of the track that plays the pattern to the step's velocity, typed or default, stopping at 127. Blank is off. See [Tracks](TRACKS.md). | `Space` or `ENTER` toggles, `Bksp` turns it off |
+| Glide | `▣` makes the note run slightly into the next one, which a synth with glide on slides across. Blank is off. | `Space` or `ENTER` toggles, `Bksp` turns it off |
 | Keyswitch section, a row for each slot | Whether the step's note is played with that slot of the instrument's Keyswitch Map. See Keyswitches below. | `Space` or `ENTER` toggles, `Bksp` clears |
 
 When the scale is known, the Degree gauge is as tall as the scale, five rows
@@ -516,7 +516,7 @@ rows](screenshots/pattern_editor_advanced.svg)
 | Probability | Chance of playing, 0 to 100, default 100 | Digits, `[` `]`, `ENTER` to type, `Bksp` sets the default |
 | Ratchet | 1 to 16 | Splits the step into that many equal notes in the same time |
 | Ratchet Offset | -24 to 24 | Moves each ratchet note that much further along the scale than the last. In a drum pattern it moves by half steps. |
-| Grab | `●` or blank | Plays the note the clip's Grab track most recently played instead of the step's own, or the root of a chord, however inverted or voiced. A chord on the step's Chord row is built on the grabbed note. On an empty step, marking gives it the root in the default octave as a note of its own, with a velocity and a gate like any other, and a marked step can't hold a chord. |
+| Grab | `▣` or blank | Plays the note the clip's Grab track most recently played instead of the step's own, or the root of a chord, however inverted or voiced. A chord on the step's Chord row is built on the grabbed note. On an empty step, marking gives it the root in the default octave as a note of its own, with a velocity and a gate like any other, and a marked step can't hold a chord. |
 
 Unset values show a dot. The number rows take digits, `[` (dec) and `]` (inc),
 or `ENTER` to type, and `Bksp` sets them back. Grab is toggled with `Space`;
@@ -532,7 +532,7 @@ sends, so one pattern can move different controls on different tracks.
 | Row | Values | What it does |
 | --- | --- | --- |
 | CC 1 to CC 4 | 0 to 127 | Sends that value at the start of the step. A dot sends nothing, so the last value holds. The label says which CC number the row sends on the tracks that play the pattern, such as `CC 1 (74)`, `(off)` when it sends nothing there, or `(?)` when the tracks differ; a pattern no track plays shows the plain `CC 1`. |
-| Slide | `●` or blank | Ramps each of the step's CC values to that row's next value instead of jumping |
+| Slide | `▣` or blank | Ramps each of the step's CC values to that row's next value instead of jumping |
 
 CC rows and Slide can be set on a rest, so a sweep carries on through silence.
 The number rows take digits, `[` (dec) and `]` (inc), or `ENTER` to type, and
@@ -554,7 +554,7 @@ current song, and is absent while every draw is empty:
 | --- | --- | --- |
 | Note+=AD | `+`, `-` or blank | `+` moves the note up the scale by the draw's next value and `-` down; blank leaves it. Not in drum patterns. |
 | Vel+=AD | `+`, `-` or blank | `+` adds the draw's next value to the velocity and `-` takes it off, keeping it between 1 and 127. |
-| Reset AD | `●` or blank | Sends the draw back to its first slot before the step draws. |
+| Reset AD | `▣` or blank | Sends the draw back to its first slot before the step draws. |
 
 `Space` or `ENTER` cycles `+`, `-` and blank, `[` (dec) and `]` (inc) step
 back and forward, and `Bksp` clears. Every row can be set on an empty step,

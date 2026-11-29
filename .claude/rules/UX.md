@@ -229,7 +229,7 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
   edge crossing a dim rule meets it in a plain joint). Check every crossing by rendering before showing the user.
 - A double-lined box is never bold, since many fonts draw bold double-line characters short of the corners; what it holds MAY be
   bold (`drawing::Style::SELECTED_EDGE`).
-- Bars are block characters; an on toggle is `●` (ties and glides too); a cell that cannot take a value is a light `/` (never on
+- Bars are block characters; an on toggle is `▣` and an off one `□`, a step grid's off cell left blank (ties and glides too), and a mark that only reports, such as `● unsaved`, never looks like one; `■` is the stop mark; a cell that cannot take a value is a light `/` (never on
   the Use Draws rows).
 - A page's live drawing, such as a gauge's playing marker, moves at a calm rate chosen to be easy to watch, never
   flashing; a drawing of what a module or an envelope is doing waits until a rate is agreed.

@@ -140,5 +140,5 @@ tempo is the scene's.
 A Bar shown as custom was written by hand in the bar editor: quiet loud plays
 two bars picked string by string and then two strummed, and last chord three
 bars strummed and then one rolled from the bass string up. `ENTER` on the
-Bar of each in the demo shows the strokes. A switch the editor shows as `●` is
+Bar of each in the demo shows the strokes. A switch the editor shows as `▣` is
 written as on.
