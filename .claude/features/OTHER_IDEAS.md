@@ -769,22 +769,7 @@ Each agreed with the user; each proved with every export byte for byte the same 
   promise of later work.
 - **The tools' longest functions broken up**: the screenshot tool's `shots` as a table of shots walked by one loop,
   and the comparer's `edits_of_pattern` likewise.
-- **The entire function brought up to standard**: STYLE.md's "A function touched is brought up to standard" says
-  plainly that the entire function is brought up to standard: a function is touched when any line of its body or
-  signature changes, and then the entire function, never only its changed lines, meets every rule of STYLE.md (four
-  arguments or one named struct, no bare yes or no, no value typed in place, three deep at most, one level top to
-  bottom, its texts constants, documented); where it is too large, it is brought up first in a commit of its own with
-  every export unchanged, and the change follows; where that would change an export or cost time on a timing path,
-  it is left and named in the recap. A check reads the entire function around every changed line and holds it to the
-  rule's own numbers.
-- **Flat over nested, and plain over clever**: STYLE.md gains "Flat over nested" (three blocks deep at most; an early
-  end returns early with `let ... else` or a guard; a loop body needing a fourth level is a function named for one
-  turn; a closure holds one expression) and "Plain over clever" (always written the plain way: a closure called where
-  it is written, a tuple matched to test two things at once, a chain of more than three adapters or a closure inside a
-  closure, a thing recognized by the spelling of its name, a tuple standing for parameters); and "A table's order is
-  written once".
-- **The timing allowance tightened**: STYLE.md's "Timing comes first where it matters" allows only the five timing
-  paths' own functions to break a rule, never the file around them; each rule broken says what the plain way cost
-  when measured, never that it will be measured; an allowance with no measurement is taken away when its function is
-  next touched; names, constants and documentation are never traded for time.
+- **The entire function brought up to standard**: a check, run by the commit check, reads the entire function around
+  every changed line and holds it to the numbers of STYLE.md's "The entire function touched is brought up to
+  standard": four arguments or one named struct, no bare yes or no, three blocks deep at most.
 
