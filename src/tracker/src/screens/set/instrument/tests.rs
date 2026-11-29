@@ -1043,3 +1043,30 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
         "switched off by hand, it stays off"
     );
 }
+
+/// The instruments list names the synth an instrument plays as its oscillators are now: one opened on Basic and changed
+/// to Asheville on the Oscillators tab reads Asheville, not the Basic it started from.
+#[test]
+fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
+    use llamatron_backend::parts::synth::oscillators::{asheville, basic};
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), false);
+    let mut editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let listed = |app: &App| {
+        let Some(Item::Instrument(instrument)) = app
+            .document
+            .get_setlist()
+            .get_item(Section::INSTRUMENTS, spec::FISH)
+        else {
+            panic!("the instrument")
+        };
+        crate::screens::set::instruments_page::plays_through(instrument)
+    };
+    let shown = |name: &str| named(synths::MSG_BUILT_IN_SHOWN, &[(fill::ENGINE, name.into())]);
+    assert_eq!(listed(&app), shown(basic::BASIC.shown_name));
+    let oscillators_type = id_of(&app, Write::PartType(spec::OSCILLATORS));
+    let asheville = asheville::ASHEVILLE.name.to_string();
+    editor.apply(&mut app, oscillators_type, Edit::Choice(asheville));
+    assert_eq!(listed(&app), shown(asheville::ASHEVILLE.shown_name));
+}

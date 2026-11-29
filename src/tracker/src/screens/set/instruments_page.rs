@@ -4,15 +4,17 @@
 //! The Instruments page: each instrument, what it
 //! plays through, its MIDI channel and how often the set uses it.
 
+use llamatron_backend::parts::synth::oscillators;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, SoundSetting};
-use llamatron_names::{file_format, fill};
+use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section};
+use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, named, synths};
 
 use crate::app::App;
 use crate::drawing::Align;
+use crate::instrument_sound::Sound;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
@@ -45,8 +47,6 @@ const COLUMNS: [ListColumn; 4] = [
 const MIDI: &str = file_format::InstrumentKind::MIDI;
 const OFF: &str = file_format::InstrumentKind::OFF;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
-/// The role whose first engine an instrument that names none plays.
-const NORMAL: &str = file_format::InstrumentRole::NORMAL;
 
 /// What an instrument is: off, a MIDI device and channel, or a sound llamatron makes; a file that leaves it out means MIDI.
 fn kind_of(instrument: &Instrument) -> &str {
@@ -60,18 +60,10 @@ fn kind_of(instrument: &Instrument) -> &str {
 pub fn plays_through(instrument: &Instrument) -> String {
     match kind_of(instrument) {
         BUILT_IN => {
-            let engine = instrument
-                .get_written(InstrumentSetting::SOUND)
-                .and_then(|sound| sound.get(SoundSetting::ENGINE))
-                .and_then(Data::as_str)
-                .unwrap_or(crate::tables::sounds::first_engine(NORMAL));
-            named(
-                synths::MSG_BUILT_IN_SHOWN,
-                &[(
-                    fill::ENGINE,
-                    named_in(labels::MSG_ENGINE_NAMES, engine).as_str().into(),
-                )],
-            )
+            // The synth as its oscillators are now, by their type's own name, not the ready-made sound it began as.
+            let kind = Sound::of(instrument).part_type(spec::OSCILLATORS);
+            let shown = oscillators::oscillator(&kind).map_or("", |part| part.shown_name);
+            named(synths::MSG_BUILT_IN_SHOWN, &[(fill::ENGINE, shown.into())])
         }
         OFF => synths::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
         _ => instrument
