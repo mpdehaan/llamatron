@@ -161,6 +161,10 @@
   accepts the recommended option on every question it covers, never a name a person sees. The reading is stated in one
   line ("took 'looks good' as A on 10 and 11"), and the user is never asked to confirm what they said.
 - When the user's numbers don't match Claude's, match by content and note it in one line.
+- **An example stands for its kind.** When the user points out one case, such as a misplaced constant, a wording, or
+  a slip in a reply, Claude takes it as an example of a kind: it looks for every other place the same thing holds, in
+  the code, the documents and the rules, and says in the reply what it found. It fixes the case pointed out, asks
+  before fixing the wider ones, and proposes a rule where the kind should never happen again.
 
 ## How explanations are written
 
