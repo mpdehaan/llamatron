@@ -1886,7 +1886,7 @@ impl PatternEditor {
                             ));
                             return;
                         }
-                        write_value(app, &name, &row, step, Some(Data::Whole(number as i128)));
+                        write_value(app, &name, &row, step, Some(Data::whole(number)));
                     },
                 );
                 (title, value.to_string(), then)
@@ -2030,7 +2030,7 @@ impl PatternEditor {
             step,
             here,
             covering,
-            note: (Data::Whole(degree as i128), octave, accidental),
+            note: (Data::whole(degree), octave, accidental),
             step_size: roll.step_size,
             entry_size,
             grabs,
@@ -2471,7 +2471,7 @@ fn write_chord(
         .quality
         .as_ref()
         .and(choice.inversion)
-        .map(|inversion| Data::Whole(inversion as i128));
+        .map(Data::whole);
     let kind = choice.kind.as_ref().map(|kind| Data::text(kind));
     let doubling = choice
         .doubling

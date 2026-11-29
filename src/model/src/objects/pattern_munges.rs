@@ -269,9 +269,9 @@ impl Pattern {
         for (note, degree, octaves) in mirrored {
             if octaves != 0 {
                 let octave = octave_of(self, note) + octaves;
-                self.hold(OCTAVE, note, Data::Whole(octave as i128));
+                self.hold(OCTAVE, note, Data::whole(octave));
             }
-            self.hold(DEGREE, note, Data::Whole(degree as i128));
+            self.hold(DEGREE, note, Data::whole(degree));
         }
         Ok(())
     }

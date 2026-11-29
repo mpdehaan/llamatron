@@ -554,7 +554,7 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
                 {
                     held.set_written(
                         file_format::PatternSetting::SCALE_LENGTH,
-                        Some(Data::Whole(length as i128)),
+                        Some(Data::whole(length)),
                     );
                 }
             });
