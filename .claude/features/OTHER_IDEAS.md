@@ -38,6 +38,9 @@ built.
   that reads like a book: clear, obvious and illuminating to read in itself, which is not a change to how it is
   commented.
 
+- **Documentation comments on every item**: every function, type and constant has the documentation comment RUST.md
+  asks for, and the documentation lints are turned on crate by crate as each crate meets them, starting with the crates
+  with the fewest gaps (strings, checks, math).
 - **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
   links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
   place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.
