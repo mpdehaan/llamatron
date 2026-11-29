@@ -18,6 +18,7 @@ use crate::drawing::{cursor_mark, padded, wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
+use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -133,19 +134,16 @@ impl NotesPage {
         self.draft.clone().unwrap_or_else(|| stored_lines(app))
     }
 
+    /// An arrow in the text: Up and Down a line, keeping the column where the line allows; Left and Right a character,
+    /// across the end of a line onto the next.
     fn move_cursor(&mut self, app: &App, key: &str) {
         let lines = self.lines(app);
-        match key {
-            llamatron_names::keys::UP | llamatron_names::keys::DOWN => {
-                let step: i64 = if key == llamatron_names::keys::UP {
-                    -1
-                } else {
-                    1
-                };
-                self.row = (self.row as i64 + step).clamp(0, lines.len() as i64 - 1) as usize;
+        match arrow_direction(key) {
+            Direction::Up | Direction::Down => {
+                self.row = stepped_place(self.row, lines.len(), arrow_step(key));
                 self.column = self.column.min(chars(&lines[self.row]));
             }
-            llamatron_names::keys::LEFT => {
+            Direction::Left => {
                 if self.column > 0 {
                     self.column -= 1;
                 } else if self.row > 0 {
@@ -153,7 +151,7 @@ impl NotesPage {
                     self.column = chars(&lines[self.row]);
                 }
             }
-            _ => {
+            Direction::Right => {
                 if self.column < chars(&lines[self.row]) {
                     self.column += 1;
                 } else if self.row + 1 < lines.len() {
@@ -270,12 +268,8 @@ impl Page for NotesPage {
         } else if item.is(&Keys::CANCEL) {
             self.stop_editing(app);
         } else if item.is(&Keys::SELECT_BUTTON) {
-            let last = labels::MSG_NOTES_BUTTONS.len() - 1;
-            self.button = if key == llamatron_names::keys::LEFT {
-                self.button.saturating_sub(1)
-            } else {
-                (self.button + 1).min(last)
-            };
+            let buttons = labels::MSG_NOTES_BUTTONS.len();
+            self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::PRESS_BUTTON) {
             if self.button == SAVE {
                 let draft = self.draft.clone().unwrap_or_default();
@@ -297,8 +291,8 @@ impl Page for NotesPage {
         } else if item.is(&Keys::ERASE) {
             self.erase(app);
         } else if item.is(&Keys::SCROLL) {
-            let step = item.step_of(key).unwrap_or(0);
-            self.top.set((self.top.get() as i64 + step).max(0) as usize);
+            let top = self.top.get() as i64 + item.step_of(key).offset();
+            self.top.set(top.max(0) as usize);
         } else if item.is(&Keys::EDIT) {
             self.start_editing(app);
             app.say(messages::MSG_EDITING);

@@ -26,6 +26,7 @@ use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyCl
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, PromptDialog};
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::text::{cell_width, padded};
 
@@ -127,22 +128,21 @@ impl ImportDialog {
     }
 
     /// Step the Longest pattern or the Step size field through its choices, stopping at either end.
-    fn step(&mut self, direction: i64) {
+    fn step(&mut self, step: Step) {
         if self.row == LONGEST {
             let place = LONGEST_PATTERN_CHOICES
                 .iter()
                 .position(|steps| *steps == self.choices.longest_pattern)
-                .unwrap_or(0) as i64;
-            let moved =
-                (place + direction).clamp(0, LONGEST_PATTERN_CHOICES.len() as i64 - 1) as usize;
+                .unwrap_or(0);
+            let moved = stepped_place(place, LONGEST_PATTERN_CHOICES.len(), step);
             self.choices.longest_pattern = LONGEST_PATTERN_CHOICES[moved];
         } else {
             let sizes = step_sizes();
             let place = sizes
                 .iter()
                 .position(|size| *size == self.choices.step_size)
-                .unwrap_or(0) as i64;
-            let moved = (place + direction).clamp(0, sizes.len() as i64 - 1) as usize;
+                .unwrap_or(0);
+            let moved = stepped_place(place, sizes.len(), step);
             self.choices.step_size = sizes[moved];
         }
     }
@@ -360,22 +360,16 @@ impl Page for ImportDialog {
         if item.is(&Keys::CANCEL) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
-            self.row = if key == llamatron_names::keys::UP {
-                self.row.saturating_sub(1)
-            } else {
-                (self.row + 1).min(BUTTONS)
-            };
+            // The rows of settings, then the row of buttons.
+            let rows = BUTTONS + 1;
+            self.row = stepped_place(self.row, rows, arrow_step(key));
         } else if item.is(&Keys::CHOOSE_BUTTON) {
-            let last = importing::MSG_IMPORT_BUTTONS.len() - 1;
-            self.button = if key == llamatron_names::keys::LEFT {
-                self.button.saturating_sub(1)
-            } else {
-                (self.button + 1).min(last)
-            };
+            let buttons = importing::MSG_IMPORT_BUTTONS.len();
+            self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::LESS) {
-            self.step(-1);
+            self.step(Step::Back);
         } else if item.is(&Keys::MORE) {
-            self.step(1);
+            self.step(Step::Forward);
         } else if item.is(&Keys::TOGGLE) {
             self.toggle();
         } else if item.is(&Keys::RENAME) {

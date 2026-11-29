@@ -22,6 +22,7 @@ use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
 
@@ -662,13 +663,7 @@ impl OneRow for ChordsEditor {
 
     fn press_more(&mut self, app: &mut App, item: &KeyItem, key: &str, step: usize) {
         if item.is(&Keys::MOVE) {
-            let offset: i64 = if key == llamatron_names::keys::UP {
-                -1
-            } else {
-                1
-            };
-            self.edited_row =
-                (self.edited_row as i64 + offset).clamp(0, EDITED_ROWS as i64 - 1) as usize;
+            self.edited_row = stepped_place(self.edited_row, EDITED_ROWS, arrow_step(key));
         } else if item.is(&Keys::LESS) {
             self.nudge(app, step, -1);
         } else if item.is(&Keys::MORE) || item.is(&Keys::NEXT) || item.is(&Keys::NEXT_CHOICE) {

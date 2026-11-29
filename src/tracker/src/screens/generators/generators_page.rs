@@ -21,6 +21,7 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::keys::{in_order, KeyItem};
 use crate::page::Page;
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
@@ -336,13 +337,8 @@ impl GeneratorsPage {
         match places.iter().position(|each| *each == place) {
             None => self.cursor.set(places[0]),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP {
-                    -1
-                } else {
-                    1
-                };
-                self.cursor
-                    .set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
+                let moved = stepped_place(at, places.len(), arrow_step(key));
+                self.cursor.set(places[moved]);
             }
         }
         if self.searching {

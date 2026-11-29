@@ -28,6 +28,7 @@ use crate::screens::dialogs::{
     box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN,
     FLYOUT_SHIFT,
 };
+use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::cell_width;
 use crate::text::Text;
 
@@ -318,19 +319,16 @@ impl Page for KeyswitchMapDialog {
             } else if item.is(&Keys::PICK_NOTE) {
                 // A key moves along within the octave shown, since the octave is picked apart from the key.
                 let within = picking.rem_euclid(HALF_STEPS_PER_OCTAVE);
-                let moved = if key == llamatron_names::keys::LEFT {
-                    (within - 1).max(0)
-                } else {
-                    (within + 1).min(SEMITONES_AN_OCTAVE - 1)
-                };
+                let keys_shown = SEMITONES_AN_OCTAVE as usize;
+                let moved = stepped_place(within as usize, keys_shown, arrow_step(key)) as i64;
                 self.picking = Some((picking - within + moved).min(MAX_MIDI_NUMBER));
             } else if item.is(&Keys::PICK_OCTAVE) {
-                let moved = picking
-                    + if key == llamatron_names::keys::UP {
-                        SEMITONES_AN_OCTAVE
-                    } else {
-                        -SEMITONES_AN_OCTAVE
-                    };
+                // Up raises the note an octave, and Down lowers it.
+                let octave = match arrow_direction(key) {
+                    Direction::Up => SEMITONES_AN_OCTAVE,
+                    _ => -SEMITONES_AN_OCTAVE,
+                };
+                let moved = picking + octave;
                 if (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&moved) {
                     self.picking = Some(moved);
                 }
@@ -343,18 +341,12 @@ impl Page for KeyswitchMapDialog {
         if item.is(&Keys::CANCEL) {
             app.go_back();
         } else if item.is(&Keys::MOVE) {
-            self.cursor = if key == llamatron_names::keys::UP {
-                self.cursor.saturating_sub(1)
-            } else {
-                (self.cursor + 1).min(BUTTONS_PLACE)
-            };
+            // The keyswitches' rows, then the row of buttons.
+            let rows = BUTTONS_PLACE + 1;
+            self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
         } else if item.is(&Keys::ALONG_BUTTONS) {
-            let last = labels::MSG_OK_CANCEL_BUTTONS.len() - 1;
-            self.button = if key == llamatron_names::keys::LEFT {
-                self.button.saturating_sub(1)
-            } else {
-                (self.button + 1).min(last)
-            };
+            let buttons = labels::MSG_OK_CANCEL_BUTTONS.len();
+            self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::PRESS) {
             app.go_back();
             if self.button == OK {

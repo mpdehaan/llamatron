@@ -16,7 +16,7 @@ use std::cell::{Cell, RefCell};
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
-use llamatron_names::{fill, keys, words};
+use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
@@ -27,6 +27,7 @@ use crate::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
 };
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
+use crate::stepping::{stepped_place, Direction, Step};
 use crate::style::Style;
 use crate::text::cell_width;
 use crate::text::Text;
@@ -302,14 +303,14 @@ impl SceneView {
     }
 
     /// Move the cursor to the start of the next bar, or back to the start of its bar or the one before.
-    pub fn jump_bar(&mut self, app: &App, direction: i64) {
+    pub fn jump_bar(&mut self, app: &App, step: Step) {
         let bar = self
             .notes(app)
             .ok()
             .map_or(COLUMNS_PER_WHOLE as i64, |notes| {
                 sixteenth(notes.bar).max(1)
             });
-        if direction > 0 {
+        if step == Step::Forward {
             self.column = ((self.column / bar + 1) * bar).min(self.columns(app) - 1);
         } else {
             let within = self.column % bar;
@@ -318,28 +319,29 @@ impl SceneView {
     }
 
     /// Draw each sixteenth a cell narrower or wider.
-    pub fn zoom_by(&mut self, direction: i64) {
-        self.zoom =
-            (self.zoom as i64 + direction).clamp(FEWEST_CELLS as i64, MOST_CELLS as i64) as usize;
+    pub fn zoom_by(&mut self, step: Step) {
+        let zoom = self.zoom as i64 + step.offset();
+        self.zoom = zoom.clamp(FEWEST_CELLS as i64, MOST_CELLS as i64) as usize;
     }
 
     /// Scroll the sidebar of the tracks' details up or down.
-    pub fn scroll_sidebar(&mut self, direction: i64) {
-        self.side_top
-            .set((self.side_top.get() as i64 + direction * SIDEBAR_SCROLL).max(0) as usize);
+    pub fn scroll_sidebar(&mut self, step: Step) {
+        let top = self.side_top.get() as i64 + step.offset() * SIDEBAR_SCROLL;
+        self.side_top.set(top.max(0) as usize);
     }
 
     /// Move the cursor a sixteenth left or right, or a row up or down, stopping at the edges.
     pub fn move_cursor(&mut self, app: &App, key: &str) {
-        match key {
-            keys::LEFT => self.column = (self.column - 1).max(0),
-            keys::RIGHT => self.column = (self.column + 1).min(self.columns(app) - 1),
-            keys::UP => self.row.set(self.row.get().saturating_sub(1)),
-            _ => {
-                let count = self.rows(app).len();
-                self.row
-                    .set((self.row.get() + 1).min(count.saturating_sub(1)));
-            }
+        let Some(direction) = Direction::of_key(key) else {
+            return;
+        };
+        if direction.is_vertical() {
+            let count = self.rows(app).len();
+            let row = stepped_place(self.row.get(), count, direction.step());
+            self.row.set(row);
+        } else {
+            let column = self.column + direction.step().offset();
+            self.column = column.min(self.columns(app) - 1).max(0);
         }
     }
 

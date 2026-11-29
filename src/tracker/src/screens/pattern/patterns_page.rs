@@ -25,6 +25,7 @@ use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{clock_exact, Page};
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
@@ -171,7 +172,7 @@ impl PatternsPage {
 
     fn chosen(&self, app: &App) -> PatternTab {
         let tabs = self.tabs(app);
-        let held = app.session.chosen_tabs.get("PatternsPage");
+        let held = app.session.chosen_tabs.get(Keys::CLASS.name);
         tabs.iter()
             .find(|tab| Some(&Self::tab_label(tab)) == held)
             .cloned()
@@ -293,16 +294,17 @@ impl PatternsPage {
         KeyItem::of(&Keys::CLASS, binding)
     }
 
-    fn step_tab(&self, app: &mut App, direction: i64) {
+    /// The group's tab before or after the chosen one, stopping at both ends, the cursor on its first pattern.
+    fn step_tab(&self, app: &mut App, step: Step) {
         let tabs = self.tabs(app);
         let here = tabs
             .iter()
             .position(|tab| *tab == self.chosen(app))
             .unwrap_or(0);
-        let place = (here as i64 + direction).clamp(0, tabs.len() as i64 - 1) as usize;
+        let place = stepped_place(here, tabs.len(), step);
         app.session
             .chosen_tabs
-            .insert("PatternsPage".to_string(), Self::tab_label(&tabs[place]));
+            .insert(Keys::CLASS.name.to_string(), Self::tab_label(&tabs[place]));
         self.cursor.set(self.first_pattern_place(app));
     }
 
@@ -360,19 +362,17 @@ impl PatternsPage {
         ]
     }
 
-    fn move_cursor(&mut self, app: &mut App, key: &str) {
+    /// Up or Down among the rows shown, Up from the first row onto the row of tabs and Down from the tabs back.
+    fn move_cursor(&mut self, app: &mut App, step: Step) {
         let matches = self.matches(app);
         if self.on_tabs {
-            if key != llamatron_names::keys::UP && !matches.is_empty() {
+            if step == Step::Forward && !matches.is_empty() {
                 self.on_tabs = false;
                 self.cursor.set(matches[0]);
             }
             return;
         }
-        if key == llamatron_names::keys::UP
-            && !self.searching
-            && matches.first() == Some(&self.cursor.get())
-        {
+        if step == Step::Back && !self.searching && matches.first() == Some(&self.cursor.get()) {
             self.on_tabs = true;
             return;
         }
@@ -380,13 +380,8 @@ impl PatternsPage {
         match matches.iter().position(|each| *each == place) {
             None => self.cursor.set(matches.first().copied().unwrap_or(0)),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP {
-                    -1
-                } else {
-                    1
-                };
-                self.cursor
-                    .set(matches[(at as i64 + step).clamp(0, matches.len() as i64 - 1) as usize]);
+                let moved = stepped_place(at, matches.len(), step);
+                self.cursor.set(matches[moved]);
             }
         }
         if self.searching {
@@ -434,7 +429,7 @@ impl Page for PatternsPage {
     }
 
     fn name(&self) -> &'static str {
-        "PatternsPage"
+        Keys::CLASS.name
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -481,13 +476,12 @@ impl Page for PatternsPage {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let direction = item.step_of(key).unwrap_or(0);
         if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
-            self.move_cursor(app, key);
+            self.move_cursor(app, arrow_step(key));
         } else if item.is(&Keys::ALONG_TABS) || item.is(&Keys::TAB_PAGES) {
-            self.step_tab(app, direction);
+            self.step_tab(app, item.step_of(key));
         } else if item.is(&Keys::TO_TABS) {
             self.on_tabs = true;
         } else if item.is(&Keys::INTO_TAB) {

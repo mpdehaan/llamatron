@@ -15,6 +15,7 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, ChoiceDialog, Then};
 use crate::screens::list_page::shown_around;
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 
 /// How many rows the list shows around the cursor, as every picker does.
@@ -86,7 +87,7 @@ impl GroupedChoiceDialog {
     }
 
     /// Move to the heading before or after the cursor, staying put at either end.
-    fn jump(&mut self, direction: i64) {
+    fn jump(&mut self, step: Step) {
         let headings: Vec<usize> = self
             .rows()
             .iter()
@@ -94,7 +95,7 @@ impl GroupedChoiceDialog {
             .filter(|(_, (_, choice))| choice.is_none())
             .map(|(place, _)| place)
             .collect();
-        let found = if direction < 0 {
+        let found = if step == Step::Back {
             headings.iter().rev().find(|place| **place < self.row)
         } else {
             headings.iter().find(|place| **place > self.row)
@@ -216,12 +217,7 @@ impl Page for GroupedChoiceDialog {
         if item.is(&Keys::CANCEL) {
             app.go_back();
         } else if item.is(&Keys::MOVE) {
-            let last = self.rows().len().saturating_sub(1);
-            self.row = if key == llamatron_names::keys::UP {
-                self.row.saturating_sub(1)
-            } else {
-                (self.row + 1).min(last)
-            };
+            self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
         } else if item.is(&Keys::OPEN) || item.is(&Keys::CLOSE) {
             let heading = self.heading_here().to_string();
             if !self.opened.remove(&heading) {
@@ -236,7 +232,7 @@ impl Page for GroupedChoiceDialog {
                 }
             }
         } else if item.is(&Keys::HEADING) {
-            self.jump(item.step_of(key).unwrap_or(1));
+            self.jump(item.step_of(key));
         } else if item.is(&Keys::START_SEARCH) {
             self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
         }

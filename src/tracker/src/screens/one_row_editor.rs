@@ -12,8 +12,9 @@ use llamatron_strings::{marks, named};
 use crate::app::App;
 use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
-use crate::keys::{KeyItem, STEP_BACK, STEP_FORWARD};
+use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
+use crate::stepping::{arrow_step, stepped_place, Direction};
 use crate::text::Text;
 use crate::themes::Color;
 
@@ -381,22 +382,16 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(self.row.move_binding())
-            && (key == llamatron_names::keys::UP || key == llamatron_names::keys::DOWN)
+            && Direction::of_key(key).is_some_and(Direction::is_vertical)
         {
             let step = self.keep_step(app);
             self.row.press_more(app, item, key, step);
         } else if self.row.steps_values() && self.press_values(app, item, key) {
         } else if item.is(self.row.move_binding()) {
             self.typed.clear();
-            let step: i64 = if key == llamatron_names::keys::LEFT {
-                STEP_BACK
-            } else {
-                STEP_FORWARD
-            };
             // A row with no steps left has nowhere to move to.
-            let last = count.saturating_sub(1) as i64;
-            self.step
-                .set((self.step.get() as i64 + step).clamp(0, last) as usize);
+            let moved = stepped_place(self.step.get(), count, arrow_step(key));
+            self.step.set(moved);
         } else {
             let step = self.keep_step(app);
             self.row.press_more(app, item, key, step);

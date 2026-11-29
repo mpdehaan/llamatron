@@ -16,6 +16,7 @@ use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
+use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
@@ -110,7 +111,7 @@ pub trait Listing {
     fn carries_rows(&self) -> bool {
         false
     }
-    fn carry_row(&mut self, _app: &mut App, _place: usize, _offset: i64) -> bool {
+    fn carry_row(&mut self, _app: &mut App, _place: usize, _step: Step) -> bool {
         false
     }
 
@@ -227,13 +228,8 @@ impl<L: Listing> ListPage<L> {
         match places.iter().position(|each| *each == place) {
             None => self.cursor.set(places[0]),
             Some(at) => {
-                let step: i64 = if key == llamatron_names::keys::UP {
-                    -1
-                } else {
-                    1
-                };
-                self.cursor
-                    .set(places[(at as i64 + step).clamp(0, places.len() as i64 - 1) as usize]);
+                let moved = stepped_place(at, places.len(), arrow_step(key));
+                self.cursor.set(places[moved]);
             }
         }
         if self.searching {
@@ -293,8 +289,7 @@ impl<L: Listing> ListPage<L> {
             if item.is(&Keys::DROP) {
                 self.moving = false;
             } else if item.is(&Keys::CARRY) {
-                let offset = item.step_of(key).unwrap_or(1);
-                self.carry(app, offset);
+                self.carry(app, item.step_of(key));
             }
             return true;
         }
@@ -352,14 +347,15 @@ impl<L: Listing> ListPage<L> {
     }
 
     /// Carry the picked-up row one place up or down, every carry of one move making one undo step.
-    fn carry(&mut self, app: &mut App, offset: i64) {
+    fn carry(&mut self, app: &mut App, step: Step) {
+        let offset = step.offset();
         if self.listing.carries_rows() {
             if self.carried {
                 app.document.continue_edit();
             }
             self.carried = true;
             let place = self.cursor.get();
-            if self.listing.carry_row(app, place, offset) {
+            if self.listing.carry_row(app, place, step) {
                 self.cursor.set((place as i64 + offset).max(0) as usize);
             }
             self.say_moving(app);
