@@ -5,7 +5,7 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::parts::synth::modulators;
+use llamatron_backend::parts::synth::{self, modulators};
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
@@ -60,7 +60,12 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         (spec::EFFECTS, effects(sound)),
         (spec::MATRIX, matrix(sound)),
     ];
-    if oscillators.get(spec::TYPE).and_then(Data::as_str) == Some(spec::DRUM) {
+    // A drum plays its hits at its own pitch, from the set's drum tuning note.
+    let kind = oscillators
+        .get(spec::TYPE)
+        .and_then(Data::as_str)
+        .unwrap_or_default();
+    if synth::oscillators::plays(kind) == synth::oscillators::Plays::Hits {
         spec.push((spec::TUNED_FROM, Data::Whole(drums_from as i128)));
     }
     mapping(spec)

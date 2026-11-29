@@ -285,7 +285,8 @@ impl Patch {
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
-        let sound = if word(oscillators, spec::TYPE, spec::BASIC) == oscillators::DRUM {
+        // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
+        let sound = if oscillators::plays_of(oscillators) == oscillators::Plays::Hits {
             // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
             let choke = field(oscillators, spec::CHOKE)
                 .and_then(crate::protocol::values::as_number)
@@ -773,9 +774,6 @@ impl Patch {
     }
 }
 
-/// The envelope whose accent adds a sweep of its own to the filter through Env2.
-const ACCENTING_ENVELOPE: &str = spec::ACID_GATE;
-
 /// Cents to a semitone, and a Fine's tenths to a cent.
 const CENTS_A_SEMITONE: f64 = 100.0;
 const TENTHS_A_CENT: f64 = 10.0;
@@ -829,20 +827,19 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, false);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
-    let can_accent = envelope_specs
-        .iter()
-        .any(|envelope| word(envelope, spec::TYPE, "") == ACCENTING_ENVELOPE);
+    let envelopes = [
+        envelope(ENV1_PLACE),
+        envelope(ENV2_PLACE),
+        envelope(ENV3_PLACE),
+    ];
+    let can_accent = envelopes.iter().any(EnvelopePart::accents);
     let env2_sweeps = env2_to_filter
         && filter
             .as_ref()
             .is_some_and(|filter| filter.amount != 0.0 || can_accent);
     Modular {
         oscillator,
-        envelopes: [
-            envelope(ENV1_PLACE),
-            envelope(ENV2_PLACE),
-            envelope(ENV3_PLACE),
-        ],
+        envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
         own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, true),
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),

@@ -197,9 +197,6 @@ pub type Build = fn(&Value, f64) -> OscillatorPart;
 
 /// The type of oscillator a spec that names none plays.
 const BASIC: &str = spec::BASIC;
-/// The drum machine: a sound of its own (drums/), which the patch builds in place of any oscillator; its entry here
-/// builds nothing, since no voice of oscillators plays it.
-pub const DRUM: &str = spec::DRUM;
 
 pub static DETUNE: Setting = Setting {
     key: spec::DETUNE,
@@ -234,11 +231,33 @@ pub static ONE_OSCILLATOR: Offers = Offers {
     destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
 };
 
-/// One oscillator type as the program knows it: its name, its description beside its sound, and how it is built.
+/// What a type of oscillators plays: voices of its oscillators, or a drum's hits in their place, with no voices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plays {
+    Voices,
+    Hits,
+}
+
+/// One oscillator type as the program knows it: its name, its description beside its sound, how it is built, and
+/// what it plays.
 pub struct Entry {
     pub name: &'static str,
     pub part: &'static Part,
     pub build: Build,
+    pub plays: Plays,
+}
+
+/// What a type of oscillators plays, by its name; voices for a name no entry holds.
+pub fn plays(name: &str) -> Plays {
+    REGISTRY
+        .iter()
+        .find(|entry| entry.name == name)
+        .map_or(Plays::Voices, |entry| entry.plays)
+}
+
+/// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
+pub fn plays_of(spec: &Value) -> Plays {
+    plays(word(spec, spec::TYPE, BASIC))
 }
 
 /// Every oscillator type, the one list of them, in the order its picker offers them.
@@ -247,31 +266,37 @@ pub static REGISTRY: &[Entry] = &[
         name: basic::BASIC.name,
         part: &basic::BASIC,
         build: |spec, _rate| basic::compiled(spec),
+        plays: Plays::Voices,
     },
     Entry {
         name: asheville::ASHEVILLE.name,
         part: &asheville::ASHEVILLE,
         build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
+        plays: Plays::Voices,
     },
     Entry {
         name: sid::SID.name,
         part: &sid::SID,
         build: sid::compiled,
+        plays: Plays::Voices,
     },
     Entry {
         name: pocket::POCKET.name,
         part: &pocket::POCKET,
         build: pocket::compiled,
+        plays: Plays::Voices,
     },
     Entry {
         name: acid::ACID.name,
         part: &acid::ACID,
         build: acid::compiled,
+        plays: Plays::Voices,
     },
     Entry {
         name: drum::DRUM.name,
         part: &drum::DRUM,
         build: |_spec, _rate| OscillatorPart::Silent,
+        plays: Plays::Hits,
     },
 ];
 

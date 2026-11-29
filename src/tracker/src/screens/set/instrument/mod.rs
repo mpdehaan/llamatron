@@ -19,19 +19,21 @@ mod slots;
 mod tests;
 
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
+use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::synth::speeds as lfo_speed;
+use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
-    MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
+    MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
 };
 use llamatron_model::schema::tables::limits::{
-    KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_DETUNE_CENTS, MAX_GLIDE_MS, MAX_GM_SOUND,
-    MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE,
-    MAX_VELOCITY_PERCENT, MAX_VOICES, MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY,
-    MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_VELOCITY_PERCENT,
+    LFO_COUNT, MATRIX_SLOTS, MAX_GLIDE_MS, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY,
+    MAX_KEYSWITCH_LEAD, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE, MAX_VELOCITY_PERCENT, MAX_VOICES,
+    MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
+    MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::{file_format, fill, spec, words};
@@ -43,6 +45,7 @@ use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
 use crate::forms::nodes::{Edit, Field, Kind as FieldKind};
 use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
+use crate::instrument_sound::PartList;
 use crate::instrument_sound::PresetData;
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
@@ -87,10 +90,6 @@ fn control_number(source: &str) -> Option<i64> {
         .ok()
         .filter(|number| (0..=HIGHEST_CC).contains(number))
 }
-/// Basic's oscillators: one, a plain wave; the engines of several oscillators are the ones built for it.
-const BASIC_OSCILLATORS: usize = 1;
-/// Fine tuning's reach either way, in tenths of a cent: ten cents.
-const MOST_FINE_TENTHS: i64 = 100;
 /// The sources a route may read but never scale another by.
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 
@@ -194,13 +193,15 @@ enum Write {
     EngineOf,
     Percussion,
     GmSound,
-    /// One of its sound's own settings, a part's type or setting, an oscillator's setting, a drum knob, or a setting of an
+    /// One of its sound's own settings, a part's type or setting, an item or entry of a part's list, or a setting of an
     /// item of one of its sound's lists by its number from 1.
     Sound(&'static str),
     PartType(&'static str),
     Part(&'static str, &'static str),
-    Oscillator(usize, &'static str),
-    Knob(usize),
+    /// A setting of an item of a part's list, by the item's number from 1, such as one of Basic's oscillators' Waves.
+    ListItem(&'static str, usize, &'static str),
+    /// An entry of a part's list of numbers, by its key and its place from 0, such as one of a drum's knobs.
+    ListEntry(&'static str, &'static str, usize),
     Item(&'static str, usize, &'static str),
 }
 
@@ -779,7 +780,8 @@ impl InstrumentEditor {
         if let Some(drum) = tracks.first() {
             return if *drum { PERCUSSION } else { NORMAL }.to_string();
         }
-        if Self::kind(instrument) == BUILT_IN && sound.part_type(spec::OSCILLATORS) == spec::DRUM {
+        let plays = oscillator_types::plays(&sound.part_type(spec::OSCILLATORS));
+        if Self::kind(instrument) == BUILT_IN && plays == oscillator_types::Plays::Hits {
             return PERCUSSION.to_string();
         }
         NORMAL.to_string()
@@ -1089,10 +1091,13 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
             Some(sound.with_part_type(part, &kind))
         }
         Write::Part(part, name) => Some(sound.with_part_value(part, name, sound_value(value))),
-        Write::Oscillator(number, name) => {
-            Some(sound.with_oscillator(number, name, sound_value(value)))
+        Write::ListItem(part, number, name) => {
+            let list = part_list(sound, part)?;
+            Some(sound.with_list_item(&list, number, name, sound_value(value)))
         }
-        Write::Knob(place) => Some(sound.with_knob(place, sound_value(value))),
+        Write::ListEntry(part, key, place) => {
+            Some(sound.with_list_entry(part, key, place, sound_value(value)))
+        }
         Write::Item(spec::EFFECTS, number, name)
             if starting_point(sound, number, name, value.as_ref()).is_some() =>
         {
@@ -1110,4 +1115,21 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
         }
         Write::Setting(_) | Write::EngineOf | Write::Percussion | Write::GmSound => None,
     }
+}
+
+/// The list a part's type lays out as columns, where its type is laid out as one.
+fn part_list(sound: &Sound, part: &'static str) -> Option<PartList> {
+    let described = crate::tables::sounds::described(&sound.part_type(part))?;
+    let Layout::List(list) = described.layout else {
+        return None;
+    };
+    let first = list.items.iter().find_map(|item| match item {
+        LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
+        LayoutItem::Row(_) => None,
+    })?;
+    Some(PartList {
+        part,
+        key: list.key,
+        first,
+    })
 }

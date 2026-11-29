@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
-use llamatron_backend::parts::effects;
+use llamatron_backend::parts::{effects, Setting};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
@@ -225,21 +225,6 @@ impl Sound {
             .and_then(|part| part.default_of(name))
             .map_or(Data::Null, Preset::to_data)
     }
-
-    /// One setting of an oscillator of a basic engine's, by its number from 1.
-    pub fn oscillator(&self, number: usize, name: &str) -> Data {
-        let oscillators = self.part_value(spec::OSCILLATORS, spec::OSCILLATORS);
-        let item = oscillators
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .cloned()
-            .unwrap_or(Data::Map(Vec::new()));
-        item.get(name).cloned().unwrap_or_else(|| {
-            llamatron_backend::parts::synth::oscillators::basic::OSCILLATOR_DEFAULTS
-                .get(name)
-                .map_or(Data::Null, Preset::to_data)
-        })
-    }
 }
 
 /// Put a value under a name in a mapping, replacing what it held, or adding it last.
@@ -323,25 +308,31 @@ impl Sound {
         self.with_part(part, stored)
     }
 
-    /// The sound with one setting of an oscillator changed, the oscillators before it made, off, where it has none.
-    pub fn with_oscillator(&self, number: usize, name: &str, value: Data) -> Data {
-        let mut oscillators = self
-            .part_value(spec::OSCILLATORS, spec::OSCILLATORS)
+    /// The sound with one setting of an item of a part's list changed, by its number from 1: each item made to hold
+    /// a place before it holds the list's first setting at its default, as an item turned off does.
+    pub fn with_list_item(&self, list: &PartList, number: usize, name: &str, value: Data) -> Data {
+        let mut items = self
+            .part_value(list.part, list.key)
             .as_list()
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
-        while oscillators.len() < number {
-            oscillators.push(Data::Map(vec![(
-                Data::text(spec::WAVEFORM),
-                Data::text(spec::OFF),
+        while items.len() < number {
+            items.push(Data::Map(vec![(
+                Data::text(list.first.key),
+                list.first.default.to_data(),
             )]));
         }
-        put(&mut oscillators[number - 1], name, value);
-        self.with_part_value(
-            spec::OSCILLATORS,
-            spec::OSCILLATORS,
-            Data::List(oscillators),
-        )
+        put(&mut items[number - 1], name, value);
+        self.with_part_value(list.part, list.key, Data::List(items))
+    }
+
+    /// One setting of an item of a part's list, by its number from 1: its own, else the setting's default.
+    pub fn list_item(&self, list: &PartList, number: usize, setting: &Setting) -> Data {
+        let items = self.part_value(list.part, list.key);
+        let item = items.as_list().and_then(|items| items.get(number - 1));
+        item.and_then(|item| item.get(setting.key))
+            .cloned()
+            .unwrap_or_else(|| setting.default.to_data())
     }
 
     /// The sound with one setting of an item of one of its lists changed, the items before it made empty.
@@ -374,16 +365,24 @@ impl Sound {
         self.with_value(list, Data::List(items))
     }
 
-    /// The sound with one of the drum machine's knobs changed.
-    pub fn with_knob(&self, place: usize, value: Data) -> Data {
-        let mut knobs = self
-            .part_value(spec::OSCILLATORS, spec::KNOBS)
+    /// The sound with one entry of a part's list of numbers changed, by its place from 0; nothing past its end.
+    pub fn with_list_entry(&self, part: &str, key: &str, place: usize, value: Data) -> Data {
+        let mut entries = self
+            .part_value(part, key)
             .as_list()
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
-        if place < knobs.len() {
-            knobs[place] = value;
+        if place < entries.len() {
+            entries[place] = value;
         }
-        self.with_part_value(spec::OSCILLATORS, spec::KNOBS, Data::List(knobs))
+        self.with_part_value(part, key, Data::List(entries))
     }
+}
+
+/// A list setting of a voice part, such as Basic's oscillators: its part, its key, and its items' first setting, which
+/// an item made only to hold a place holds.
+pub struct PartList {
+    pub part: &'static str,
+    pub key: &'static str,
+    pub first: &'static Setting,
 }

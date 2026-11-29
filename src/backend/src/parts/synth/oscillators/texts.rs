@@ -152,3 +152,15 @@ pub const MSG_DRUM_CHOKE_UNIT: &str = "{number}";
 pub const MSG_OVERLAP: &str = "Overlap";
 pub const MSG_KNOBS: &str = "Knobs";
 pub const MSG_DRUM_NAME: &str = "MechaDrum";
+/// Basic's oscillators: each one's heading and labels, filled with its number, their short labels, and the names of
+/// its waves.
+pub const MSG_OSCILLATOR_HEADING: &str = "OSC {number}";
+pub const MSG_OSCILLATOR_DETUNE: &str = "OSC {number} detune";
+pub const MSG_OSCILLATOR_FINE: &str = "OSC {number} fine";
+pub const MSG_OSCILLATOR_LEVEL: &str = "OSC {number} level";
+pub const MSG_SHORT_DETUNE: &str = "Detune";
+pub const MSG_SHORT_LEVEL: &str = "Level";
+pub const MSG_CENTS: &str = "{number:+d} c";
+pub const MSG_WAVEFORM_NAMES: [&str; 6] = ["Off", "Square", "Saw", "Sine", "Triangle", "Pulse"];
+/// A drum's knobs, each a gauge under its label.
+pub const MSG_KNOB_LABELS: [&str; 5] = ["Pitch", "Decay", "Color", "Shape", "Sweep"];

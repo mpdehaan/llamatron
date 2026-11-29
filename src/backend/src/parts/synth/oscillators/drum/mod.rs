@@ -51,11 +51,18 @@ pub static OVERLAP: Setting = Setting {
     default: Preset::Flag(false),
     read: Read::AsWritten,
 };
+/// The highest a knob turns to, as a MIDI controller's.
+const MOST_KNOB: i64 = 127;
+
+/// The machine's five knobs, each a gauge.
 pub static KNOBS: Setting = Setting {
     key: spec::KNOBS,
     label: texts::MSG_KNOBS,
     shown: None,
-    control: Control::ByTab,
+    control: Control::Gauges {
+        highest: MOST_KNOB,
+        labels: &texts::MSG_KNOB_LABELS,
+    },
     default: Preset::List(&[
         Preset::Whole(64),
         Preset::Whole(64),
@@ -74,6 +81,7 @@ pub static DRUM: Part = Part {
         LayoutItem::Setting(&MACHINE),
         LayoutItem::Setting(&CHOKE),
         LayoutItem::Setting(&OVERLAP),
+        LayoutItem::Setting(&KNOBS),
     ]),
     starts_on: &[],
     changes: &[],

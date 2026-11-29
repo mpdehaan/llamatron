@@ -243,8 +243,10 @@ fn differs(first: &[f32], second: &[f32]) -> bool {
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
 fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
-    // A value its tab draws with fields of its own, such as a drum's knobs, is tried by the tests of those fields.
-    setting_control(part_type, setting).filter(|control| *control != Control::ByTab)
+    // A value its tab draws with fields of its own, such as Basic's oscillators, or a row of gauges, such as a drum's
+    // knobs, is tried by the tests of those fields.
+    setting_control(part_type, setting)
+        .filter(|control| !matches!(control, Control::ByTab | Control::Gauges { .. }))
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
@@ -285,7 +287,7 @@ fn values_of(kind: Control) -> Vec<Data> {
             let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
             vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]
         }
-        Control::Part | Control::ByTab => Vec::new(),
+        Control::Part | Control::ByTab | Control::Gauges { .. } => Vec::new(),
     }
 }
 

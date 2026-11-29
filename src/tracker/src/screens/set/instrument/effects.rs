@@ -42,6 +42,8 @@ impl InstrumentEditor {
                         .iter()
                         .flat_map(|column| Self::laid_out_fields(column.items, sound, slot, ids))
                         .collect(),
+                    // A list lays out a part's own items; no slot holds one.
+                    Layout::List(_) => Vec::new(),
                 };
                 fields.extend(own);
                 fields.push(Self::labeled_field(&effects::MIX, sound, slot, ids));
