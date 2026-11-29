@@ -17,12 +17,12 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, song_wizard};
 
 use crate::app::App;
+use crate::forms::drawing::{table_widths, TableColumn};
 use crate::forms::nodes::{Edit, Field};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
 use crate::tables::generator_views::{GeneratorView, SettingView, VIEWS};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -535,21 +535,19 @@ impl<'a> Made<'a> {
             })
             .copied()
             .collect();
-        let plays_width = [
-            cell_width(plays.1),
-            cell_width(marks::MSG_TOGGLE_ON),
-            cell_width(marks::MSG_FIELD_TOGGLE_OFF),
-        ]
-        .into_iter()
-        .max()
-        .unwrap_or(0);
-        let played_width = choices
-            .iter()
-            .map(|choice| cell_width(&plain_text(choice)))
-            .chain([cell_width(played.1)])
-            .max()
-            .unwrap_or(0);
-        let widths = vec![plays_width, played_width];
+        let toggle_marks = [marks::MSG_TOGGLE_ON, marks::MSG_FIELD_TOGGLE_OFF];
+        let widths = table_widths(&[
+            TableColumn {
+                heading: plays.1,
+                values: toggle_marks.map(str::to_string).to_vec(),
+                picker: false,
+            },
+            TableColumn {
+                heading: played.1,
+                values: choices.iter().map(plain_text).collect(),
+                picker: true,
+            },
+        ]);
         let mut rows = Vec::new();
         for (place, kind) in kinds.iter().enumerate() {
             let on = own(kind, plays.0).is_none_or(|value| matches!(value, Data::Bool(true)));
