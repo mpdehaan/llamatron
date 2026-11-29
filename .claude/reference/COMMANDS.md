@@ -88,7 +88,6 @@ make docs                                        # make shots, then make site
 internal_tools/publish_docs.sh                   # make publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make push                                        # the one way to push: on main, the version raised where the Rust changed, the release tests,
                                                  #   every comparison (make compare-all), make docs, main pushed, then make publish
-internal_tools/bump.sh                           # the build number raised by hand, through internal_tools/bump_version.py
 .venv/bin/python internal_tools/make_diagrams.py [--check]   # the crates diagram in developer_docs/ARCHITECTURE.md from the code
 internal_tools/clean.sh                          # the tools' caches in .cache/, the examples' exports and the stray Python package folders in src/ removed, never output/
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
@@ -117,7 +116,7 @@ the recorder sets it for a take of the set's own sound.
 `src/tracker/src/version.rs` holds `PROGRAM_VERSION` (1.1 and a build number, such as `1.1.1`), shown by About and
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
 push by `make push` (its `make bump`, `internal_tools/bump_version.py --before-push`) when Rust under `src/` changed; by hand
-only with `internal_tools/bump.sh`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
+only with `make bump-now`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
 written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`
 keeps its mechanism with its first migration only, for the day a release needs one. Examples keep the `version` they
