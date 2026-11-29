@@ -154,8 +154,14 @@ def answer_of(code, printed, wrong):
     if code == DOES_NOT_APPLY:
         return NOT_APPLICABLE
     if code != 0:
-        return FAILED + wrong.strip()
+        return FAILED + repository_relative(wrong.strip())
     return printed.rstrip('\n')
+
+
+def repository_relative(text):
+    """Return text with every path inside the repository written from its top folder, so that an answer recorded on one
+    computer holds on another, wherever its copy of the repository is."""
+    return text.replace(str(TOP) + '/', '')
 
 
 def rust_answers(command, paths):
