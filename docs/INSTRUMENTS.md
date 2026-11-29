@@ -80,8 +80,8 @@ play through it.
 ![An instrument's settings, playing through
 FluidSynth](screenshots/instrument_editor.svg)
 
-The editor shows the instrument's Name, then its tabs. The first, Settings,
-holds how its steps' velocities play; the second, Engine, chooses what plays
+The editor is a row of tabs. The first, Settings, holds the instrument's Name
+and how its steps' velocities play; the second, Engine, chooses what plays
 the instrument and holds that engine's settings; a LlamaSynth instrument has
 seven more, Oscillators, Envelopes, Modulators, Filter, Amp, FX and Mod
 Matrix, and every other engine has the Settings and Engine tabs alone. A new instrument is off. `Tab` goes to the row of
