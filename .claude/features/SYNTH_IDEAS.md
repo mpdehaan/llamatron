@@ -348,3 +348,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 - **A wavefolder and a waveshaper**: two effects, a wavefolder folding a sound back on itself as it rises past its edges,
   for bright, shifting overtones, and a waveshaper bending a sound through a curve for its harmonics.
+
+- **The SID's arpeggio as a block of steps**: the SID's Arpeggio edited in a block of slots like the Draws page's, one
+  slot a step, as many as the arpeggio takes (eight), rather than typed as numbers; empty slots at the end of the list
+  are taken as not there, so that four filled slots make an arpeggio of four steps.
