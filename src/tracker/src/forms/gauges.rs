@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
-use crate::forms::nodes::Field;
+use crate::forms::nodes::{Field, NumberField};
 
 /// How many cells a gauge's bar takes.
 pub(crate) const GAUGE_CELLS: usize = 12;
@@ -94,15 +94,15 @@ pub(crate) fn bounded_gauge(
             (fill::VALUE, value_shown.into()),
         ],
     );
-    Field::number(
+    Field::number(NumberField {
         id,
         label,
-        Some(number),
-        Some(lowest),
-        Some(highest),
-        lowest,
-        Some(shown),
-    )
+        number: Some(number),
+        lowest: Some(lowest),
+        highest: Some(highest),
+        start: lowest,
+        shown: Some(shown),
+    })
 }
 
 /// A gauge field of a whole number; how says whether it grows logarithmically and what the number is divided by to be shown.
@@ -118,13 +118,13 @@ pub(crate) fn gauge(
     let (lowest, highest) = range;
     let (logarithmic, divisor) = how;
     let shown = gauge_text(number, lowest, highest, cells, unit, logarithmic, divisor);
-    Field::number(
+    Field::number(NumberField {
         id,
         label,
-        Some(number),
-        Some(lowest),
-        Some(highest),
-        lowest,
-        Some(shown),
-    )
+        number: Some(number),
+        lowest: Some(lowest),
+        highest: Some(highest),
+        start: lowest,
+        shown: Some(shown),
+    })
 }

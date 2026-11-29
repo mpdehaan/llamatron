@@ -14,7 +14,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
 use crate::app::App;
-use crate::forms::nodes::{Drawn, Edit, Field};
+use crate::forms::nodes::{ChoiceField, Drawn, Edit, Field, NumberField};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
@@ -54,15 +54,15 @@ fn slot_cells(
             } else {
                 None
             };
-            Field::number(
-                base + FIRST_SLOT + slot,
-                labels::MSG_DRAW_STRIP_LABEL,
-                *value,
-                Some(lowest),
-                Some(highest),
+            Field::number(NumberField {
+                id: base + FIRST_SLOT + slot,
+                label: labels::MSG_DRAW_STRIP_LABEL,
+                number: *value,
+                lowest: Some(lowest),
+                highest: Some(highest),
                 start,
                 shown,
-            )
+            })
             .with_clear(legends::What::CLEAR)
             .titled(&named(
                 messages::MSG_DRAW_SLOT_PROMPT,
@@ -122,44 +122,41 @@ impl DrawsPage {
             .and_then(|places| places.get(place).copied().flatten());
         strip.drawn = Drawn::Strip { lit };
         vec![
-            Field::choice(
-                base + DIRECTION,
-                labels::MSG_DRAW_DIRECTION_LABEL,
-                DRAW_DIRECTIONS
+            Field::choice(ChoiceField {
+                id: base + DIRECTION,
+                label: labels::MSG_DRAW_DIRECTION_LABEL,
+                choices: DRAW_DIRECTIONS
                     .iter()
                     .map(|each| each.to_string())
                     .collect(),
-                &direction,
-                None,
-            ),
-            Field::number(
-                base + SLOTS,
-                labels::MSG_DRAW_SLOTS_LABEL,
-                Some(slots.len() as i64),
-                Some(MIN_DRAW_SLOTS),
-                Some(MAX_DRAW_SLOTS),
-                0,
-                None,
-            ),
-            Field::number(
-                base + VALUE_MIN,
-                labels::MSG_DRAW_VALUE_MIN_LABEL,
-                Some(lowest),
-                Some(MIN_DRAW_VALUE),
-                Some(MAX_DRAW_VALUE),
-                0,
-                None,
-            )
+                current: &direction,
+                ..ChoiceField::default()
+            }),
+            Field::number(NumberField {
+                id: base + SLOTS,
+                label: labels::MSG_DRAW_SLOTS_LABEL,
+                number: Some(slots.len() as i64),
+                lowest: Some(MIN_DRAW_SLOTS),
+                highest: Some(MAX_DRAW_SLOTS),
+                ..NumberField::default()
+            }),
+            Field::number(NumberField {
+                id: base + VALUE_MIN,
+                label: labels::MSG_DRAW_VALUE_MIN_LABEL,
+                number: Some(lowest),
+                lowest: Some(MIN_DRAW_VALUE),
+                highest: Some(MAX_DRAW_VALUE),
+                ..NumberField::default()
+            })
             .with_clear(&MIN_DRAW_VALUE.to_string()),
-            Field::number(
-                base + VALUE_MAX,
-                labels::MSG_DRAW_VALUE_MAX_LABEL,
-                Some(highest),
-                Some(MIN_DRAW_VALUE),
-                Some(MAX_DRAW_VALUE),
-                0,
-                None,
-            )
+            Field::number(NumberField {
+                id: base + VALUE_MAX,
+                label: labels::MSG_DRAW_VALUE_MAX_LABEL,
+                number: Some(highest),
+                lowest: Some(MIN_DRAW_VALUE),
+                highest: Some(MAX_DRAW_VALUE),
+                ..NumberField::default()
+            })
             .with_clear(&MAX_DRAW_VALUE.to_string()),
             Field::toggle(
                 base + CONDITIONS_REDRAW,

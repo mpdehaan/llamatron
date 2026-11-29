@@ -21,7 +21,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::Style;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::screens::field_page::{Form, Node};
@@ -202,16 +202,16 @@ impl FilePage {
             .preferences
             .track_instrument_default(app.fluidsynth_installed)
             .word();
-        let mut field = Field::choice(
-            TRACK_INSTRUMENT_DEFAULT,
-            labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
-            words.clone(),
+        let mut field = Field::choice(ChoiceField {
+            id: TRACK_INSTRUMENT_DEFAULT,
+            label: labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL,
+            choices: words.clone(),
             current,
-            Some(named_in(
+            shown: Some(named_in(
                 labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES,
                 current,
             )),
-        );
+        });
         field = field.with_names(
             words
                 .iter()
@@ -228,13 +228,13 @@ impl FilePage {
             SetlistSetting::DEFAULT_FOLLOW_ACTION,
             defaults::DEFAULT_FOLLOW_ACTION,
         );
-        let mut follow_field = Field::choice(
-            FOLLOW,
-            labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
-            strings(FOLLOW_ACTION_CHOICES),
-            &follow,
-            Some(named_in(labels::MSG_FOLLOW_ACTION_NAMES, &follow)),
-        );
+        let mut follow_field = Field::choice(ChoiceField {
+            id: FOLLOW,
+            label: labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
+            choices: strings(FOLLOW_ACTION_CHOICES),
+            current: &follow,
+            shown: Some(named_in(labels::MSG_FOLLOW_ACTION_NAMES, &follow)),
+        });
         follow_field = follow_field.with_names(
             FOLLOW_ACTION_CHOICES
                 .iter()
@@ -303,13 +303,13 @@ impl FilePage {
             defaults::DEFAULT_OCTAVE,
         );
         let labels_now = octave_labels(setlist);
-        let mut octave_labels_field = Field::choice(
-            OCTAVE_LABELS,
-            labels::MSG_OCTAVE_LABELS_LABEL,
-            strings(OCTAVE_LABEL_CHOICES),
-            &labels_now,
-            Some(named_in(labels::MSG_OCTAVE_LABEL_NAMES, &labels_now)),
-        );
+        let mut octave_labels_field = Field::choice(ChoiceField {
+            id: OCTAVE_LABELS,
+            label: labels::MSG_OCTAVE_LABELS_LABEL,
+            choices: strings(OCTAVE_LABEL_CHOICES),
+            current: &labels_now,
+            shown: Some(named_in(labels::MSG_OCTAVE_LABEL_NAMES, &labels_now)),
+        });
         octave_labels_field = octave_labels_field.with_names(
             OCTAVE_LABEL_CHOICES
                 .iter()
@@ -335,13 +335,13 @@ impl FilePage {
             )
             .with_adjust(),
             octave_labels_field,
-            Field::choice(
-                STEP_SIZE,
-                labels::MSG_STEP_SIZE_LABEL,
-                strings(STEP_SIZE_CHOICES),
-                &step_size,
-                None,
-            ),
+            Field::choice(ChoiceField {
+                id: STEP_SIZE,
+                label: labels::MSG_STEP_SIZE_LABEL,
+                choices: strings(STEP_SIZE_CHOICES),
+                current: &step_size,
+                ..ChoiceField::default()
+            }),
         ]
     }
 
@@ -357,13 +357,13 @@ impl FilePage {
         let mut names = vec![first.to_string()];
         names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
         let shown = current.as_deref().map_or(first.to_string(), mode_name);
-        let mut visualizer = Field::choice(
-            VISUALIZER,
-            labels::MSG_VISUALIZER_LABEL,
+        let mut visualizer = Field::choice(ChoiceField {
+            id: VISUALIZER,
+            label: labels::MSG_VISUALIZER_LABEL,
             choices,
-            current.as_deref().unwrap_or(first),
-            Some(shown),
-        );
+            current: current.as_deref().unwrap_or(first),
+            shown: Some(shown),
+        });
         visualizer = visualizer.with_names(names);
         let hidden = hidden_visualizers(setlist);
         let hidden_shown = if hidden.is_empty() {
