@@ -13,7 +13,7 @@ them, the screenshots or the website.
   changed.
 - Every reply after a change to them gives a synopsis of what changed, grouped by document.
 - `CLAUDE.md` and `.claude/` are Claude's, to keep consistent and correct.
-- `.claude/tracker/` describes the Rust's pages and widgets by their Rust paths; a widget added, moved or renamed updates
+- `.claude/tracker/` is to describe the Rust's pages and widgets by their Rust paths; a widget added, moved or renamed updates
   it in the same change.
 
 ## The guide
@@ -33,8 +33,8 @@ them, the screenshots or the website.
   page for each tab of a built-in instrument in the tabs' order, Oscillators, Envelopes, LFOs, Filters, Amp, Effects and Mod Matrix; `docs/synths/engines/` a page for each engine,
   standard and drum, built or planned, under the agreed categories, a `####` heading each), Advanced
   (`docs/USER_SCRIPTS.md`, `docs/RECORDING.md`, `docs/BACKEND.md`, and from `developer_docs/`, `developer_docs/ARCHITECTURE.md`).
-- Every page in `docs/` MUST be linked from a row of those tables; a new page adds its row in the same change. `docs/INSTALLING.md` points
-  to `docs/INSTALLING.md`. Only `README.md`, `docs/GUIDE.md` and `docs/INSTALLING.md` are guides at the top folder.
+- Every page in `docs/` MUST be linked from a row of those tables; a new page adds its row in the same change. Only `README.md`
+  is a guide at the top folder.
 - Each thing is described on one page only; others link to it.
 - `docs/WHY_LLAMATRON.md` is updated when an idea it describes changes. `developer_docs/ARCHITECTURE.md` is a tour of the code for people
   who won't edit it, kept true.
@@ -78,8 +78,8 @@ them, the screenshots or the website.
 - Screenshots in `docs/screenshots/`: SVGs taken by `internal_tools/screenshots.sh` from llamatron itself, with `$VERSION` in
   place of the version and the shot's name as each style's id, so a bump alone changes none.
 - `.claude/reference/KEYMAP.md`, written by `internal_tools/key_map.sh` from llamatron's walk of itself.
-- The map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` stay as
-  the retired Python last wrote them until their generators are back.
+- The map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are
+  edited by hand; no generator writes them.
 
 ## Screenshots and the website
 

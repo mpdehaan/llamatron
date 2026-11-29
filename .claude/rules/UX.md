@@ -207,7 +207,7 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
 - **A page draws only inside the area it is given**, never reading the screen's, the header's or the legend's height,
   and drawing stores nothing the keys read: what the keys need of the layout is worked out by the layout and kept until
   the width or what is shown changes.
-- **Every page passes the layout checks** at 80x24 and 160x50 (`.claude/rules/TESTING.md`, not yet built); a page that fails is fixed,
+- **Every page passes the layout checks** at 80x24 and 160x50 (`.claude/rules/TESTING.md`); a page that fails is fixed,
   never exempted without the user's yes.
 - Bold, dim, reverse video, box characters and `▶`, because terminal backgrounds differ; everything fits 80x24. Color only where
   `.claude/tracker/SHARED.md` lists it; the visualizer never strobes or flashes.

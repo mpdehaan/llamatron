@@ -6,7 +6,7 @@ Read before consulting one. Each is consulted only when the user asks.
   carries a professor's review otherwise. Features meant to make music less predictable are never judged by what a band would play
   or tamed to the bar unless the user asks. When consulted: report where the agent disagreed, and record what is learned in the
   notes. For the song wizard and templates, advice is weighed on the music alone; how they work today is no argument, and the cost
-  is stated separately. Elsewhere designs change only on the user's word, and example sets never without the user's say-so. The
+  is stated separately. Elsewhere designs change only on the user's word, and example sets only as COMMUNICATION.md says. The
   professor MAY be told real works by name when the user asks about them; quoting no lyrics or melody, and no name enters the
   repository, history, notes or queue.
 - **The code maintainability expert**: a fresh background agent, only when the user asks, judging the code as an engineer who wants

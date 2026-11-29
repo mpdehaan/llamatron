@@ -105,7 +105,7 @@ language, is held to exactly the same standard as the program itself: no rule he
   memory. Display strings are made where shown.
 - **Keys.** Every binding is in one table, `src/tracker/src/generated/keybindings.rs`, a class for each page, dialog and component, each binding its keys, the name the
   legend shows and what it does; a page binds only its class's bindings. A key is written only as a constant of the names
-  crate's `keys`; a test that no class binds a key twice or shadows an everywhere key is not yet built. UX rules are in `.claude/rules/UX.md`.
+  crate's `keys`. UX rules are in `.claude/rules/UX.md`.
 
 ## Performance
 

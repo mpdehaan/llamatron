@@ -66,5 +66,4 @@ what attribution it needs. So every source records its terms, and every value ge
 ## Process
 
 - Nothing of the genre library goes on the website until the user says so.
-- No demo changes without the user's say-so.
 - A string stays in the library only when code acts on what it says.
