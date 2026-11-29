@@ -22,7 +22,6 @@ use rmpv::Value;
 use crate::drums::Hit;
 use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
 use crate::engine::MOST_FRAMES;
-use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::parts::effects::{self, Effect};
 use crate::parts::synth::amp::{self, AmpPart};
 use crate::parts::synth::envelopes::{
@@ -31,6 +30,7 @@ use crate::parts::synth::envelopes::{
 };
 use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
 use crate::parts::synth::low_pass_gate::{GateNote, GatePart, GateState};
+use crate::parts::synth::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
 use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::{

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mod Matrix tab: each slot's source, destination, amount and polarity.
 
+use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_backend::parts::synth::{modulators, oscillators};
 
 use super::*;
@@ -166,9 +167,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn matrix_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
-        let slot =
-            |number: usize, name: &str| sound.item(spec::MATRIX, number, name, SLOT_DEFAULTS);
-        let shown_label = |label: &str| named_in(labels::MSG_SLOT_SHOWN_LABELS, label);
+        let slot = |number: usize, name: &str| sound.matrix_setting(number, name);
         let offers = MatrixOffers::of(sound);
         let mut columns = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
@@ -177,47 +176,47 @@ impl InstrumentEditor {
             let fields = vec![
                 Self::source_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::SOURCE)),
-                    &numbered(synths::MSG_SLOT_SOURCE_LABEL),
+                    &numbered(slot::SOURCE.label),
                     &text(&slot(number, spec::SOURCE)),
                     false,
                     &offers,
                 )
-                .with_shown_label(&shown_label(synths::MSG_SLOT_SOURCE_LABEL)),
+                .with_shown_label(slot::SOURCE.shown.unwrap_or(slot::SOURCE.label)),
                 Self::source_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::VIA)),
-                    &numbered(synths::MSG_SLOT_VIA_LABEL),
+                    &numbered(slot::VIA.label),
                     &text(&slot(number, spec::VIA)),
                     true,
                     &offers,
                 )
-                .with_shown_label(&shown_label(synths::MSG_SLOT_VIA_LABEL)),
+                .with_shown_label(slot::VIA.shown.unwrap_or(slot::VIA.label)),
                 Self::destination_field(
                     ids.at(Write::Item(spec::MATRIX, number, spec::DESTINATION)),
-                    &numbered(synths::MSG_SLOT_DESTINATION_LABEL),
+                    &numbered(slot::DESTINATION.label),
                     &text(&slot(number, spec::DESTINATION)),
                     &offers,
                 )
-                .with_shown_label(&shown_label(synths::MSG_SLOT_DESTINATION_LABEL)),
+                .with_shown_label(slot::DESTINATION.shown.unwrap_or(slot::DESTINATION.label)),
                 chosen(
                     ids.at(Write::Item(spec::MATRIX, number, spec::POLARITY)),
-                    &numbered(synths::MSG_SLOT_POLARITY_LABEL),
+                    &numbered(slot::POLARITY.label),
                     MATRIX_POLARITIES,
-                    &names_in(labels::MSG_POLARITY_NAMES, MATRIX_POLARITIES),
+                    &matrix::texts::MSG_POLARITY_NAMES.map(str::to_string),
                     &text(&slot(number, spec::POLARITY)),
                 )
-                .with_shown_label(&shown_label(synths::MSG_SLOT_POLARITY_LABEL)),
+                .with_shown_label(slot::POLARITY.shown.unwrap_or(slot::POLARITY.label)),
                 bounded_gauge(
                     ids.at(Write::Item(spec::MATRIX, number, spec::AMOUNT)),
-                    &numbered(synths::MSG_SLOT_AMOUNT_LABEL),
+                    &numbered(slot::AMOUNT.label),
                     amount,
-                    (-MAX_MATRIX_AMOUNT, MAX_MATRIX_AMOUNT),
+                    (-slot::MOST_AMOUNT, slot::MOST_AMOUNT),
                     &Self::amount_range(
                         amount,
                         &text(&slot(number, spec::SOURCE)),
                         &text(&slot(number, spec::POLARITY)),
                     ),
                 )
-                .with_shown_label(&shown_label(synths::MSG_SLOT_AMOUNT_LABEL)),
+                .with_shown_label(slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label)),
             ];
             let (source_place, via_place) = (0, 1);
             let mut column = TabColumn::new(Some(&numbered(synths::MSG_SLOT_HEADING)), fields);

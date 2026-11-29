@@ -101,7 +101,6 @@ pub const MAX_GATE_OPEN: i64 = 16000;
 pub const MIN_PING_TIME: i64 = 5;
 pub const MAX_PING_TIME: i64 = 200;
 pub const MATRIX_SLOTS: i64 = 6;
-pub const MAX_MATRIX_AMOUNT: i64 = 100;
 pub const LFO_COUNT: i64 = 4;
 pub const MAX_TUNING: i64 = 12;
 pub const MIN_FILTER_DECAY_MS: i64 = 30;

@@ -200,6 +200,18 @@ impl Sound {
         effects::default_of(&effect, name).map_or(Data::Null, |preset| preset.to_data())
     }
 
+    /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
+    pub fn matrix_setting(&self, number: usize, name: &str) -> Data {
+        use llamatron_backend::parts::synth::matrix::slot::SLOT;
+        let stored = self
+            .value(spec::MATRIX)
+            .as_list()
+            .and_then(|items| items.get(number - 1))
+            .and_then(|item| item.get(name))
+            .cloned();
+        stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Preset::to_data))
+    }
+
     /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
     /// LFO unless set.
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {

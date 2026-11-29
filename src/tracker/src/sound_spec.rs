@@ -5,7 +5,7 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::parts::synth::{self, modulators};
+use llamatron_backend::parts::synth::{self, matrix, modulators};
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
@@ -13,7 +13,6 @@ use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::spec;
 
 use crate::instrument_sound::Sound;
-use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;
 const PERCENT: f64 = 100.0;
@@ -149,7 +148,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
     let count = sound.value(spec::MATRIX).as_list().map_or(0, <[Data]>::len);
     let mut read = Vec::new();
     for slot in 1..=count {
-        let settings = every_setting(sound, spec::MATRIX, slot, SLOT_DEFAULTS);
+        let settings = matrix_slot(sound, slot);
         for end in [MatrixSetting::SOURCE, MatrixSetting::VIA] {
             let number = settings
                 .get(end)
@@ -163,34 +162,22 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
     read
 }
 
-/// The matrix's slots, each amount a fraction either way.
+/// The matrix's slots, each setting as the slot's description says the backend reads it, the amount a fraction either
+/// way.
 fn matrix(sound: &Sound) -> Data {
     let count = sound.value(spec::MATRIX).as_list().map_or(0, <[Data]>::len);
-    let mut slots = Vec::new();
-    for number in 1..=count {
-        let mut slot = every_setting(sound, spec::MATRIX, number, SLOT_DEFAULTS);
-        let scaled = slot
-            .get(spec::AMOUNT)
-            .map(|value| share(value, PERCENT))
-            .unwrap_or(Data::Float(0.0));
-        set(&mut slot, spec::AMOUNT, scaled);
-        slots.push(slot);
-    }
-    Data::List(slots)
-}
-
-/// Every setting of an item of one of the sound's lists, its defaults' names in their order.
-fn every_setting(sound: &Sound, list: &str, number: usize, defaults: Preset) -> Data {
-    let names: Vec<&str> = match defaults {
-        Preset::Map(pairs) => pairs.iter().map(|(name, _)| *name).collect(),
-        _ => Vec::new(),
-    };
-    mapping(
-        names
-            .iter()
-            .map(|name| (*name, sound.item(list, number, name, defaults)))
+    Data::List(
+        (1..=count)
+            .map(|number| matrix_slot(sound, number))
             .collect(),
     )
+}
+
+/// One Mod Matrix slot as the backend reads it, by its number from 1.
+fn matrix_slot(sound: &Sound, number: usize) -> Data {
+    described_values(&matrix::slot::SLOT, &|key| {
+        sound.matrix_setting(number, key)
+    })
 }
 
 /// A mapping of names to values, in order.
@@ -254,6 +241,18 @@ fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
 /// description says the backend reads it.
 fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
     let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
+    pairs.extend(read_values(described, value_of));
+    mapping(pairs)
+}
+
+/// A described item, such as a Mod Matrix slot, as the backend reads it: each setting as its description says.
+fn described_values(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
+    mapping(read_values(described, value_of))
+}
+
+/// Each of a description's settings by its key, as its Read says the backend reads it.
+fn read_values(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Vec<(&'static str, Data)> {
+    let mut pairs = Vec::new();
     for setting in described.settings {
         let value = value_of(setting.key);
         let read = match setting.read.divisor() {
@@ -262,5 +261,5 @@ fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data
         };
         pairs.push((setting.key, read));
     }
-    mapping(pairs)
+    pairs
 }

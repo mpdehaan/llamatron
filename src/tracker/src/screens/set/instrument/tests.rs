@@ -95,7 +95,7 @@ fn a_midi_cc_source_shows_its_number_beside() {
     let source = format!("{CONTROL_PREFIX}{control}");
     let field = InstrumentEditor::source_field(
         1,
-        synths::MSG_SLOT_SOURCE_LABEL,
+        llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
         &source,
         false,
         &matrix_offers(spec::BASIC, &[]),
@@ -814,7 +814,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         };
         match InstrumentEditor::destination_field(
             1,
-            synths::MSG_SLOT_DESTINATION_LABEL,
+            llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
             spec::NONE,
             &matrix_offers(engine, &[]),
         )
@@ -849,14 +849,14 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
         let offers = matrix_offers(spec::BASIC, &slots);
         let sources = choices(InstrumentEditor::source_field(
             1,
-            synths::MSG_SLOT_SOURCE_LABEL,
+            llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
             spec::NONE,
             false,
             &offers,
         ));
         let destinations = choices(InstrumentEditor::destination_field(
             1,
-            synths::MSG_SLOT_DESTINATION_LABEL,
+            llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
             spec::NONE,
             &offers,
         ));
@@ -909,7 +909,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         };
         let field = InstrumentEditor::source_field(
             1,
-            synths::MSG_SLOT_SOURCE_LABEL,
+            llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
             spec::NONE,
             via,
             &matrix_offers(engine, &[]),

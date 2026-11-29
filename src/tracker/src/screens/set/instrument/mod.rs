@@ -31,7 +31,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::{
     LFO_COUNT, MATRIX_SLOTS, MAX_GLIDE_MS, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY,
-    MAX_KEYSWITCH_LEAD, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE, MAX_VELOCITY_PERCENT, MAX_VOICES,
+    MAX_KEYSWITCH_LEAD, MAX_PAN, MAX_SID_RATE, MAX_VELOCITY_PERCENT, MAX_VOICES,
     MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
     MIN_VELOCITY_PERCENT,
 };
@@ -52,7 +52,7 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS, SLOT_DEFAULTS};
+use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::themes::{self, Color};
 
 const NAME: usize = 0;

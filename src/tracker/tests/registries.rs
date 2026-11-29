@@ -9,8 +9,8 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_backend::modulation::matrix;
 use llamatron_backend::parts::effects;
+use llamatron_backend::parts::synth::matrix;
 use llamatron_backend::parts::synth::modulators as lfos;
 use llamatron_backend::parts::synth::oscillators;
 use llamatron_backend::parts::synth::{amp, envelopes, filters};

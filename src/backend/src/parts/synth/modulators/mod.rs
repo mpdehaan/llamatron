@@ -22,7 +22,7 @@ use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::dsp::blep::{blep, naive_triangle, sine};
 use crate::dsp::Random;
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
-use crate::modulation::matrix::{BankSource, RateRoute, WeightRoute};
+use crate::parts::synth::matrix::{BankSource, RateRoute, WeightRoute};
 use crate::parts::synth::speeds as speed;
 use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, truth, word};
@@ -566,7 +566,7 @@ fn shaped(shape: Shape, cycles: f64, step: f64, held: &[f64]) -> f64 {
 mod tests {
     use super::*;
     use crate::dsp::testing::{HALF_SECOND, RATE};
-    use crate::modulation::matrix::rate_routes;
+    use crate::parts::synth::matrix::rate_routes;
 
     /// Two neighboring values, a rise read from; a fast LFO's rate in hertz; and how near two counts of cycles or two
     /// cycles' places agree.
@@ -772,7 +772,7 @@ mod tests {
         ]);
         let slow_y = |slots: &[Value]| {
             let mut bank = LfoBank::compiled(&specs, RATE)
-                .with_weight_routes(crate::modulation::matrix::weight_routes(slots));
+                .with_weight_routes(crate::parts::synth::matrix::weight_routes(slots));
             let mut path = Vec::new();
             for _ in 0..(heard_seconds * RATE / MOST_FRAMES as f64) as usize {
                 bank.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);

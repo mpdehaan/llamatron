@@ -361,13 +361,6 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
         ]),
     ),
 ];
-pub static SLOT_DEFAULTS: Preset = Preset::Map(&[
-    (spec::SOURCE, Preset::Text(spec::NONE)),
-    (spec::VIA, Preset::Text(spec::NONE)),
-    (spec::DESTINATION, Preset::Text(spec::NONE)),
-    (spec::POLARITY, Preset::Text(spec::BIPOLAR)),
-    (spec::AMOUNT, Preset::Whole(0)),
-]);
 pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
     (spec::ENGINE, Preset::Text(spec::BASIC)),
     (spec::VOLUME, Preset::Whole(90)),
