@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The instrument page's tests.
+
+use llamatron_backend::parts::{Condition, Layout, LayoutItem};
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting,
@@ -512,7 +514,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         name: spec::FISH.to_string(),
     };
     let mode = id_of(&app, Write::Item(spec::EFFECTS, 1, spec::MODE));
-    editor.apply(&mut app, mode, Edit::Choice(ANALOG.to_string()));
+    editor.apply(&mut app, mode, Edit::Choice(spec::ANALOG.to_string()));
     let instrument = match app
         .document
         .get_setlist()
@@ -522,8 +524,14 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         _ => panic!("the instrument"),
     };
     let sound = Sound::of(&instrument);
-    for (name, value) in analog_starting_point() {
-        assert_eq!(sound.effect_setting(1, name), value, "{name}");
+    let described = &llamatron_backend::parts::effects::multitap::MULTITAP;
+    let analog = described
+        .changes
+        .iter()
+        .find(|change| change.key == spec::MODE && change.value == spec::ANALOG)
+        .expect("MultiTap starts somewhere new on Analog");
+    for (name, preset) in analog.sets {
+        assert_eq!(sound.effect_setting(1, name), preset.to_data(), "{name}");
     }
     let mut ids = Ids {
         last: 0,
@@ -534,7 +542,18 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         .clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
-    for (_, label) in ANALOG_SETTINGS {
+    let Layout::Items(items) = described.layout else {
+        panic!("MultiTap lays out its own items");
+    };
+    let analog_only = items.iter().filter_map(|item| match item {
+        LayoutItem::When(Condition::Is(key, value), setting)
+            if *key == spec::MODE && *value == spec::ANALOG =>
+        {
+            Some(setting.label)
+        }
+        _ => None,
+    });
+    for label in analog_only {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
     assert!(!shown.contains(&numbered(synths::MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));
