@@ -63,7 +63,13 @@ Writing r = −G, Newton's step Δ solves a_0 Δ_0 + c Δ_3 = r_0 and a_i Δ_i �
     Δ_0 = (r_0 − c α_3) / (a_0 + c β_3)
     Δ_i = α_i + β_i Δ_0
 
-One pass costs eight tanh, four divisions for the α and β, and one for Δ_0, with no matrix. Started from the straight
+One pass costs eight tanh, four divisions and one more for Δ_0, with no matrix. Each a_i divides both α_i and β_i, so
+it is turned over once, 1/a_i, and multiplied by; the four inversions are independent of one another and of the α's
+chain, so a pipelined divider overlaps them, and the chain α_1 → α_2 → α_3 runs on multiplications alone, which saves
+6 to 9% of a step against dividing inside the chain, the sound moving only in its last bits (260 dB under its level).
+Batching the four inversions into one division (one over their product, multiplied by the other three) saves nothing
+where the divider overlaps independent divisions, as on a recent laptop core: measured on the OTA's four stages, it was
+a few percent slower. Started from the straight
 line through the last two steps' voltages, 2v(n−1) − v(n−2), the method meets in one or two passes; four are the most
 it is given, which bounds the worst case for real time.
 
@@ -152,6 +158,6 @@ excites it.
 
 ## Cost
 
-Per voice, per sample, at 48 kHz, on a recent laptop core: about 225 ns undriven at 4x and about 500 ns driven at
-8x, Newton stopping at 10⁻⁴, against about 100 ns for a linearised one-pass ladder; each step is the Newton passes,
+Per voice, per sample, at 48 kHz, on a recent laptop core: about 205 ns undriven at 4x and about 450 ns driven at
+8x, Newton stopping at 10⁻⁴ and its diagonal turned over once, against about 100 ns for a linearised one-pass ladder; each step is the Newton passes,
 the halfbands a small part.
