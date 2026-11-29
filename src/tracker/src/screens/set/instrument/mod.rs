@@ -608,8 +608,9 @@ impl InstrumentEditor {
         let accent_shown =
             |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
         let in_effect = velocity.unwrap_or(DEFAULT_VELOCITY);
-        // The instrument's own settings are the first tab, so that the tabs have the page's height.
+        // The instrument's own settings, its Name among them, are the first tab, so that the tabs have the page's height.
         let settings = vec![
+            Field::name(NAME, &self.name),
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
                 labels::MSG_DEFAULT_VELOCITY_LABEL,
@@ -641,7 +642,7 @@ impl InstrumentEditor {
             )
             .with_clear(&percent_shown(UNCHANGED)),
         ];
-        let mut nodes = vec![Node::Field(Box::new(Field::name(NAME, &self.name)))];
+        let mut nodes = Vec::new();
         let settings_tab = Tab::new(
             synths::MSG_SETTINGS_TAB,
             vec![TabColumn::new(None, settings)],
