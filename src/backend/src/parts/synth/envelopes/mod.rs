@@ -211,17 +211,17 @@ pub static REGISTRY: &[Entry] = &[
     Entry {
         name: adsr::ADSR.name,
         part: Some(&adsr::ADSR),
-        build: |spec, _resonance| adsr::compiled(spec, spec::ADSR),
+        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::EveryStage),
     },
     Entry {
         name: ar::AR.name,
         part: Some(&ar::AR),
-        build: |spec, _resonance| adsr::compiled(spec, spec::AR),
+        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::Struck),
     },
     Entry {
         name: asr::ASR.name,
         part: Some(&asr::ASR),
-        build: |spec, _resonance| adsr::compiled(spec, spec::ASR),
+        build: |spec, _resonance| adsr::compiled(spec, adsr::Shape::Held),
     },
     Entry {
         name: chip_steps::CHIP_STEPS.name,

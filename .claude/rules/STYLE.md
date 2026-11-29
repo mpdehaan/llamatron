@@ -36,6 +36,11 @@ language, is held to exactly the same standard as the program itself: no rule he
   effect, LFO, Mod Matrix source and destination) and every page is an entry in its kind's registry, the one place the
   program builds it from and draws its lists from: no list of components or pages is written anywhere else, and a
   name no registry holds builds nothing rather than falling through to another.
+- **No part names another.** A part's type is named only in its own folder and in its kind's own files, which
+  register it, and nowhere in the tracker but its tables of ready-made sounds: a part or a page asks a part what it
+  does or offers, through its description or its kind, never whether it is a type by name; what two parts share
+  lives in a place of its own both use. The one connection by design is the patch's own: a low-pass gate in a part's
+  place unhooks the envelope that part had. Held by `src/backend/tests/no_part_names_another.rs`, tests aside.
 - **Self-contained from the start.** All work, of any kind and in any part of the program, is laid out as
   self-contained components before its first line is written, never gathered up afterwards: everything one
   component is, its data, defaults, names, texts, layout and behavior, lives in its own folder or file, so that
