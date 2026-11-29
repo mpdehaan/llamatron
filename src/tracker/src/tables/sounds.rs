@@ -3,32 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-pub use llamatron_backend::parts::Preset;
-
-/// How the instrument page shows one of a part's settings.
-#[derive(Clone, Copy, Debug)]
-pub enum SettingKind {
-    Choice {
-        choices: &'static [&'static str],
-        names: &'static [&'static str],
-    },
-    Toggle,
-    Number {
-        lowest: i64,
-        highest: i64,
-        unit: &'static str,
-        zero: Option<&'static str>,
-    },
-    SidTime {
-        highest: i64,
-        times: i64,
-    },
-    Gauge {
-        lowest: i64,
-        highest: i64,
-        what: &'static str,
-    },
-}
+pub use llamatron_backend::parts::{Control, Preset, Unit};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -957,100 +932,100 @@ pub static MODDED_SETTINGS: &[(&str, &str)] = &[
 ];
 
 /// How each setting is shown, and where a type of part shows one its own way, how it shows it there.
-pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
+pub static SETTING_KINDS: &[(&str, Control)] = &[
     (
         spec::RESPONSE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::BLEED,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::AMP_CHARACTER,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC1_SPEED,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             names: &["Audio", "Low", "Medium", "High"],
         },
     ),
     (
         spec::OSC1_RATE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC2_SPEED,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             names: &["Audio", "Low", "Medium", "High"],
         },
     ),
     (
         spec::OSC2_RATE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC3_SPEED,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[words::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH],
             names: &["Audio", "Low", "Medium", "High"],
         },
     ),
     (
         spec::OSC3_RATE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::MODEL,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::CLASSIC, spec::CONTINUOUS],
             names: &["Classic", "Continuous"],
         },
     ),
     (
         spec::CHARACTER,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::WARM, spec::COLD_START, spec::WORN],
             names: &["Warm", "Cold Start", "Worn"],
         },
     ),
     (
         spec::OSC1_RANGE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &["32", "16", "8", "4", "2"],
             names: &["32'", "16'", "8'", "4'", "2'"],
         },
     ),
     (
         spec::OSC1_WAVE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::TRIANGLE,
                 spec::SHARK,
@@ -1071,39 +1046,39 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC1_SHAPE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC1_FINE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: -100,
             highest: 100,
-            what: spec::TENTH_CENTS,
+            unit: Unit::TenthCents,
         },
     ),
     (
         spec::OSC2_FINE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: -100,
             highest: 100,
-            what: spec::TENTH_CENTS,
+            unit: Unit::TenthCents,
         },
     ),
     (
         spec::OSC3_FINE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: -100,
             highest: 100,
-            what: spec::TENTH_CENTS,
+            unit: Unit::TenthCents,
         },
     ),
     (
         spec::OSC1_TUNE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -2400,
             highest: 2400,
             unit: "{number:+d} ct",
@@ -1112,7 +1087,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC1_MIX,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
@@ -1121,22 +1096,22 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC1_SUB,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::OFF, "1", "2"],
             names: &["Off", "-1 octave", "-2 octaves"],
         },
     ),
-    (spec::OSC1_ON, SettingKind::Toggle),
+    (spec::OSC1_ON, Control::Toggle),
     (
         spec::OSC2_RANGE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &["32", "16", "8", "4", "2"],
             names: &["32'", "16'", "8'", "4'", "2'"],
         },
     ),
     (
         spec::OSC2_WAVE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::TRIANGLE,
                 spec::SHARK,
@@ -1157,15 +1132,15 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC2_SHAPE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC2_TUNE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -2400,
             highest: 2400,
             unit: "{number:+d} ct",
@@ -1174,7 +1149,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC2_MIX,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
@@ -1183,22 +1158,22 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC2_SUB,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::OFF, "1", "2"],
             names: &["Off", "-1 octave", "-2 octaves"],
         },
     ),
-    (spec::OSC2_ON, SettingKind::Toggle),
+    (spec::OSC2_ON, Control::Toggle),
     (
         spec::OSC3_RANGE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::LO, "32", "16", "8", "4", "2"],
             names: &["LO", "32'", "16'", "8'", "4'", "2'"],
         },
     ),
     (
         spec::OSC3_WAVE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::TRIANGLE,
                 spec::REVERSE_SAW,
@@ -1219,15 +1194,15 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC3_SHAPE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::OSC3_TUNE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -2400,
             highest: 2400,
             unit: "{number:+d} ct",
@@ -1236,7 +1211,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC3_MIX,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
@@ -1245,15 +1220,15 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::OSC3_SUB,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::OFF, "1", "2"],
             names: &["Off", "-1 octave", "-2 octaves"],
         },
     ),
-    (spec::OSC3_ON, SettingKind::Toggle),
+    (spec::OSC3_ON, Control::Toggle),
     (
         spec::NOISE_LEVEL,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
@@ -1262,27 +1237,27 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::RING,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
             zero: None,
         },
     ),
-    (spec::TUNE_SNAP, SettingKind::Toggle),
+    (spec::TUNE_SNAP, Control::Toggle),
     (
         spec::DRIFT,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
             zero: None,
         },
     ),
-    (spec::FEEDBACK_ON, SettingKind::Toggle),
+    (spec::FEEDBACK_ON, Control::Toggle),
     (
         spec::FEEDBACK,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 10,
             unit: "{number}",
@@ -1291,37 +1266,37 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         words::CIRCUIT,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::STOCK, words::MODDED],
             names: &["Stock", "Modded"],
         },
     ),
     (
         spec::FILTER_FM,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::WAVE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::TRIANGLE, spec::SAW, spec::PULSE, spec::NOISE],
             names: &["Triangle", "Saw", "Pulse", "Noise"],
         },
     ),
     (
         spec::PULSE_WIDTH,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::DETUNE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -100,
             highest: 100,
             unit: "{number:+d} c",
@@ -1330,17 +1305,17 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::FINE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: -100,
             highest: 100,
-            what: spec::TENTH_CENTS,
+            unit: Unit::TenthCents,
         },
     ),
-    (spec::RING_ON, SettingKind::Toggle),
-    (spec::SYNC_ON, SettingKind::Toggle),
+    (spec::RING_ON, Control::Toggle),
+    (spec::SYNC_ON, Control::Toggle),
     (
         spec::INTERVAL,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -24,
             highest: 24,
             unit: "{number:+d} st",
@@ -1349,14 +1324,14 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::CHIP_VOICE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::PULSE, spec::WAVE, spec::NOISE],
             names: &["Pulse", "Wave", "Noise"],
         },
     ),
     (
         spec::DUTY,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 file_format::Duty::EIGHTH,
                 file_format::Duty::QUARTER,
@@ -1368,7 +1343,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::WAVE_SHAPE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::TRIANGLE,
                 spec::SAW,
@@ -1381,14 +1356,14 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::NOISE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::LONG, spec::SHORT],
             names: &["Long", "Short"],
         },
     ),
     (
         spec::SWEEP_PACE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 7,
             unit: "every {number}",
@@ -1397,7 +1372,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::SWEEP_DIRECTION,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 file_format::ChipDirection::DOWN,
                 file_format::ChipDirection::UP,
@@ -1407,7 +1382,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::SWEEP_STEP,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 1,
             highest: 7,
             unit: "{number}",
@@ -1416,14 +1391,14 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::ACID_WAVE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::SAW, spec::SQUARE],
             names: &["Saw", "Square"],
         },
     ),
     (
         spec::TUNING,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -12,
             highest: 12,
             unit: "{number:+d} st",
@@ -1432,7 +1407,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::MACHINE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::KICK,
                 spec::HARD_KICK,
@@ -1461,25 +1436,25 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::CHOKE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 16,
             unit: "{number}",
             zero: Some(spec::NONE),
         },
     ),
-    (spec::OVERLAP, SettingKind::Toggle),
+    (spec::OVERLAP, Control::Toggle),
     (
         spec::ATTACK,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 10000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::ATTACK_CURVE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -100,
             highest: 100,
             unit: "{number:+d}",
@@ -1488,94 +1463,94 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::HOLD,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 2000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::DECAY,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 10000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::SNAP,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::SUSTAIN,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::RELEASE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 10000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::TRIGGER,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::TRIGGER, spec::GATE],
             names: &["Trigger", "Gate"],
         },
     ),
     (
         spec::TRIGGER_TIME,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 5,
             highest: 500,
-            what: spec::TENTHS,
+            unit: Unit::TenthMilliseconds,
         },
     ),
     (
         spec::MEMORY,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::AGE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::STABILITY,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::ACCENT,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::ACCENT_THRESHOLD,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 1,
             highest: 127,
             unit: "velocity {number}",
@@ -1584,39 +1559,39 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::ACCENT_SWEEP,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::ACCENT_DECAY,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 30,
             highest: 1000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::AMP_DECAY,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 200,
             highest: 8000,
-            what: spec::MILLISECONDS,
+            unit: Unit::Milliseconds,
         },
     ),
     (
         spec::SOFT_ATTACK,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 3,
             highest: 300,
-            what: spec::TENTHS,
+            unit: Unit::TenthMilliseconds,
         },
     ),
     (
         spec::START_LEVEL,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 15,
             unit: "{number}/15",
@@ -1625,7 +1600,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::LEVEL_PACE,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 7,
             unit: "every {number}",
@@ -1634,7 +1609,7 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::LEVEL_DIRECTION,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 file_format::ChipDirection::DOWN,
                 file_format::ChipDirection::UP,
@@ -1644,37 +1619,37 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::CUTOFF,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 20,
             highest: 18000,
-            what: spec::HERTZ,
+            unit: Unit::Hertz,
         },
     ),
     (
         spec::RESONANCE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::SLOPE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &["6", "12", "18", "24"],
             names: &["6 dB", "12 dB", "18 dB", "24 dB"],
         },
     ),
     (
         spec::MODE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::LOW, spec::BAND, spec::HIGH, spec::NOTCH],
             names: &["Low-pass", "Band-pass", "High-pass", "Notch"],
         },
     ),
     (
         spec::ENV_AMOUNT,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: -100,
             highest: 100,
             unit: "{number:+}%",
@@ -1683,64 +1658,64 @@ pub static SETTING_KINDS: &[(&str, SettingKind)] = &[
     ),
     (
         spec::BASS_COMPENSATION,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::KEY_TRACK,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::DRIVE,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 0,
             highest: 100,
-            what: spec::PERCENT,
+            unit: Unit::Percent,
         },
     ),
     (
         spec::GATE_MODE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::VCA, spec::LOWPASS, spec::BOTH],
             names: &["VCA", "Lowpass", "Both"],
         },
     ),
     (
         spec::OPEN,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 100,
             highest: 16000,
-            what: spec::HERTZ,
+            unit: Unit::Hertz,
         },
     ),
     (
         spec::SIGNAL,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::OSCILLATOR, spec::PING, spec::BOTH],
             names: &["Oscillator", "Ping", "Both"],
         },
     ),
     (
         spec::PING_TIME,
-        SettingKind::Gauge {
+        Control::Gauge {
             lowest: 5,
             highest: 200,
-            what: spec::TENTHS,
+            unit: Unit::TenthMilliseconds,
         },
     ),
 ];
-pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
+pub static TYPE_SETTING_KINDS: &[(&str, &str, Control)] = &[
     (
         spec::LOW_PASS_GATE,
         spec::TRIGGER,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[
                 spec::TRIGGER,
                 spec::GATE,
@@ -1754,7 +1729,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::LOW_PASS_GATE,
         spec::GATE_MODE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::LOWPASS, spec::BOTH],
             names: &["Lowpass", "Both"],
         },
@@ -1762,7 +1737,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         words::LOW_PASS_GATE_AMP,
         spec::TRIGGER,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::TRIGGER, spec::GATE, spec::ENV1],
             names: &["Trigger", "Gate", "Env 1"],
         },
@@ -1770,7 +1745,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::SID_ADSR,
         spec::ATTACK,
-        SettingKind::SidTime {
+        Control::SidTime {
             highest: 15,
             times: 1,
         },
@@ -1778,7 +1753,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::SID_ADSR,
         spec::DECAY,
-        SettingKind::SidTime {
+        Control::SidTime {
             highest: 15,
             times: 3,
         },
@@ -1786,7 +1761,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::SID_ADSR,
         spec::RELEASE,
-        SettingKind::SidTime {
+        Control::SidTime {
             highest: 15,
             times: 3,
         },
@@ -1794,7 +1769,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::SID_ADSR,
         spec::SUSTAIN,
-        SettingKind::Number {
+        Control::Bounded {
             lowest: 0,
             highest: 15,
             unit: "{number}/15",
@@ -1804,7 +1779,7 @@ pub static TYPE_SETTING_KINDS: &[(&str, &str, SettingKind)] = &[
     (
         spec::SALLEN_KEY,
         spec::MODE,
-        SettingKind::Choice {
+        Control::Choice {
             choices: &[spec::LOW, spec::HIGH],
             names: &["Low-pass", "High-pass"],
         },

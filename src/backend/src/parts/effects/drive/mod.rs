@@ -11,7 +11,7 @@ use llamatron_names::file_format::CURVES;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
 
 pub static DRIVE: Part = Part {
     name: names::NAME,
@@ -32,7 +32,11 @@ pub static DRIVE: Part = Part {
             key: spec::AMOUNT,
             label: texts::MSG_EFFECT_AMOUNT_LABEL,
             shown: Some(texts::MSG_EFFECT_AMOUNT_SHOWN),
-            control: Control::Percent,
+            control: Control::Gauge {
+                lowest: 0,
+                highest: 100,
+                unit: Unit::Percent,
+            },
             default: Preset::Whole(33),
             read: Read::Fraction,
         },

@@ -14,7 +14,7 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use crate::parts::{
-    Cell, Change, Condition, Control, Layout, LayoutItem, Part, Preset, Read, Row, Setting,
+    Cell, Change, Condition, Control, Layout, LayoutItem, Part, Preset, Read, Row, Setting, Unit,
 };
 
 /// How much of the echoes a new MultiTap mixes in.
@@ -294,8 +294,10 @@ pub static FEEDBACK: Setting = Setting {
     key: spec::FEEDBACK,
     label: texts::MSG_EFFECT_FEEDBACK_LABEL,
     shown: Some(texts::MSG_EFFECT_FEEDBACK_SHOWN),
-    control: Control::PercentUpTo {
-        most: MAX_TAP_FEEDBACK,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: MAX_TAP_FEEDBACK,
+        unit: Unit::Percent,
     },
     default: Preset::Whole(25),
     read: Read::Fraction,
@@ -305,9 +307,10 @@ pub static TONE: Setting = Setting {
     key: names::TONE,
     label: texts::MSG_EFFECT_TONE_LABEL,
     shown: Some(texts::MSG_EFFECT_TONE_SHOWN),
-    control: Control::Hertz {
+    control: Control::Gauge {
         lowest: MIN_TAP_TONE,
         highest: MAX_TAP_TONE,
+        unit: Unit::Hertz,
     },
     default: Preset::Whole(6000),
     read: Read::AsWritten,
@@ -317,9 +320,10 @@ pub static LOW_CUT: Setting = Setting {
     key: names::LOW_CUT,
     label: texts::MSG_EFFECT_LOW_CUT_LABEL,
     shown: Some(texts::MSG_EFFECT_LOW_CUT_SHOWN),
-    control: Control::Hertz {
+    control: Control::Gauge {
         lowest: MIN_TAP_LOW_CUT,
         highest: MAX_TAP_LOW_CUT,
+        unit: Unit::Hertz,
     },
     default: Preset::Whole(80),
     read: Read::AsWritten,
@@ -329,7 +333,11 @@ pub static DARKNESS: Setting = Setting {
     key: names::DARKNESS,
     label: texts::MSG_EFFECT_DARKNESS_LABEL,
     shown: Some(texts::MSG_EFFECT_DARKNESS_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(35),
     read: Read::Fraction,
 };
@@ -338,7 +346,11 @@ pub static NOISE: Setting = Setting {
     key: spec::NOISE,
     label: texts::MSG_EFFECT_NOISE_LABEL,
     shown: Some(texts::MSG_EFFECT_NOISE_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(15),
     read: Read::Fraction,
 };
@@ -347,7 +359,11 @@ pub static DRIVE: Setting = Setting {
     key: spec::DRIVE,
     label: texts::MSG_EFFECT_DRIVE_LABEL,
     shown: Some(texts::MSG_EFFECT_DRIVE_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(30),
     read: Read::Fraction,
 };
@@ -356,7 +372,11 @@ pub static WOW: Setting = Setting {
     key: names::WOW,
     label: texts::MSG_EFFECT_WOW_LABEL,
     shown: Some(texts::MSG_EFFECT_WOW_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(10),
     read: Read::Fraction,
 };
@@ -365,7 +385,11 @@ pub static FLUTTER: Setting = Setting {
     key: names::FLUTTER,
     label: texts::MSG_EFFECT_FLUTTER_LABEL,
     shown: Some(texts::MSG_EFFECT_FLUTTER_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(5),
     read: Read::Fraction,
 };

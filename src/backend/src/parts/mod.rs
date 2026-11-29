@@ -35,16 +35,32 @@ impl Preset {
 }
 
 /// What a setting is on the instrument page.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Control {
     /// A whole number between its ends, typed or stepped.
     Number { lowest: i64, highest: i64 },
-    /// A share from none to all, drawn as a gauge.
-    Percent,
+    /// A whole number between its ends drawn as a gauge, its value shown in its unit, or by a word where it is zero.
+    Bounded {
+        lowest: i64,
+        highest: i64,
+        unit: &'static str,
+        zero: Option<&'static str>,
+    },
+    /// A number between its ends drawn as a gauge, shown in its unit.
+    Gauge {
+        lowest: i64,
+        highest: i64,
+        unit: Unit,
+    },
     /// A lift or a cut in decibels, up to a most either way, drawn as a gauge from its middle.
     Shelf { most: i64 },
     /// On or off.
     Toggle,
+    /// One of a list of choices, each shown by the name at its place.
+    Choice {
+        choices: &'static [&'static str],
+        names: &'static [&'static str],
+    },
     /// One of a list of names, each shown by its table; the first where the one written is none of them.
     Named {
         choices: &'static [&'static str],
@@ -52,22 +68,30 @@ pub enum Control {
     },
     /// One of a list of sample rates, the first of which leaves the rate as it is.
     SampleRate { rates: &'static [i64] },
-    /// A share from none to a most below all, drawn as a gauge.
-    PercentUpTo { most: i64 },
-    /// A frequency in hertz between its ends, drawn as a gauge that grows as the ear hears pitch, stepped coarser as it
-    /// rises.
-    Hertz { lowest: i64, highest: i64 },
+    /// One of the parts its kind registers, the empty one first, then each by its name.
+    Part,
     /// A time in milliseconds between its ends, stepped coarser as it grows.
     Milliseconds { lowest: i64, highest: i64 },
     /// A share from none to all, drawn as a gauge of a few cells, narrow enough to share a row.
     NarrowPercent { cells: usize },
-    /// One of the parts its kind registers, the empty one first, then each by its name.
-    Part,
     /// One of the divisions of the beat, each the first of its pair, shown by its table.
     Division {
         divisions: &'static [(&'static str, f64)],
         shown: &'static [(&'static str, &'static str)],
     },
+    /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, a number of times
+    /// the chip's attack.
+    SidTime { highest: i64, times: i64 },
+}
+
+/// The unit a gauge's number is shown in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    Percent,
+    Milliseconds,
+    TenthMilliseconds,
+    TenthCents,
+    Hertz,
 }
 
 /// What decides whether a layout's item shows, or which setting a cell holds.
@@ -128,7 +152,7 @@ pub enum Read {
 }
 
 /// One setting of a part.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Setting {
     /// Its key in the set file and the spec.
     pub key: &'static str,
