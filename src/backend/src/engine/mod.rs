@@ -1171,4 +1171,45 @@ mod tests {
             "each new note rose from where its voice was"
         );
     }
+
+    #[test]
+    fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
+        let instruments = 6;
+        let (bin, _trash) = rtrb::RingBuffer::new(CHUNK);
+        let mut engine = Engine::new(RATE, Some(bin));
+        for number in 0..instruments {
+            engine.set_instrument(number, basic());
+        }
+        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+        // Each note is let go halfway through its chunk.
+        let halves = 2;
+        let released = (CHUNK / halves) as i64;
+        let played = |engine: &mut Engine, left: &mut [f32], right: &mut [f32], first: usize| {
+            for chunk in first..first + FORTY_CHUNKS {
+                let start = (chunk * CHUNK) as i64;
+                for number in 0..instruments {
+                    let pitch = MIDDLE_C + number as f64;
+                    engine.schedule(Event {
+                        instrument: number,
+                        ..note(start, NOTE_ON, pitch)
+                    });
+                    engine.schedule(Event {
+                        instrument: number,
+                        ..note(start + released, NOTE_OFF, pitch)
+                    });
+                }
+                engine.render(start, left, right);
+            }
+        };
+        played(&mut engine, &mut left, &mut right, 0);
+        assert_no_alloc::reset_violation_count();
+        assert_no_alloc::assert_no_alloc(|| {
+            played(&mut engine, &mut left, &mut right, FORTY_CHUNKS);
+        });
+        assert_eq!(
+            assert_no_alloc::violation_count(),
+            0,
+            "the callback's work allocated"
+        );
+    }
 }
