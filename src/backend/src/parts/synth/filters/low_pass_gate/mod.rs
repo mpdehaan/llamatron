@@ -162,7 +162,7 @@ pub static STABILITY: Setting = Setting {
 
 pub static LOW_PASS_GATE: Part = Part {
     name: spec::LOW_PASS_GATE,
-    shown_name: "",
+    shown_name: texts::MSG_LOW_PASS_GATE_NAME,
     settings: &[
         &TRIGGER,
         &TRIGGER_TIME,

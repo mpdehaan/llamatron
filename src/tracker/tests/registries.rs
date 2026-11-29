@@ -21,7 +21,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_names::{scenario, spec};
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::sound_spec::synth_spec;
-use llamatron_tracker::tables::sounds::PART_TYPES;
+use llamatron_tracker::tables::sounds::{offered_types, VOICE_PARTS};
 
 mod support;
 use support::{built_in, list, settings, DRUMS_FROM};
@@ -104,9 +104,9 @@ fn registry_of(part: &str) -> &str {
 fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() {
     let mut written: std::collections::BTreeMap<&str, BTreeSet<String>> =
         std::collections::BTreeMap::new();
-    for (part, kinds, _) in PART_TYPES {
+    for part in VOICE_PARTS {
         let registry = registered(part);
-        for kind in kinds.iter() {
+        for (kind, _) in offered_types(part) {
             let name = written_type(&spec_of(sound_with(part, kind)), part);
             assert!(
                 registry.contains(name.as_str()),
@@ -115,7 +115,7 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
             written.entry(registry_of(part)).or_default().insert(name);
         }
     }
-    for (part, _, _) in PART_TYPES {
+    for part in VOICE_PARTS {
         let written = &written[registry_of(part)];
         for name in registered(part) {
             assert!(

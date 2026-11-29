@@ -145,6 +145,19 @@ pub static DRIVE: Setting = Setting {
     read: Read::Fraction,
 };
 
+/// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    REGISTRY
+        .iter()
+        .map(|entry| {
+            let shown = entry
+                .part
+                .map_or(texts::MSG_NO_FILTER_NAME, |part| part.shown_name);
+            (entry.name, shown)
+        })
+        .collect()
+}
+
 /// The description of the filter type of a name, where one is registered.
 pub fn filter(name: &str) -> Option<&'static Part> {
     REGISTRY

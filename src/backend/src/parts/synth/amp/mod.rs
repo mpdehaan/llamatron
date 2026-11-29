@@ -98,12 +98,22 @@ pub struct Entry {
     pub kind: AmpKind,
 }
 
-/// Every Amp type, the one list of them.
+/// Every Amp type, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[Entry] = &[
     Entry {
         name: clean::CLEAN.name,
         part: &clean::CLEAN,
         kind: AmpKind::Clean,
+    },
+    Entry {
+        name: transistor::TRANSISTOR.name,
+        part: &transistor::TRANSISTOR,
+        kind: AmpKind::Transistor,
+    },
+    Entry {
+        name: ota::OTA.name,
+        part: &ota::OTA,
+        kind: AmpKind::Ota,
     },
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
     // clean beside it.
@@ -112,17 +122,15 @@ pub static REGISTRY: &[Entry] = &[
         part: &low_pass_gate::LOW_PASS_GATE,
         kind: AmpKind::Clean,
     },
-    Entry {
-        name: ota::OTA.name,
-        part: &ota::OTA,
-        kind: AmpKind::Ota,
-    },
-    Entry {
-        name: transistor::TRANSISTOR.name,
-        part: &transistor::TRANSISTOR,
-        kind: AmpKind::Transistor,
-    },
 ];
+
+/// Every Amp type, each its name and its name on the picker.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    REGISTRY
+        .iter()
+        .map(|entry| (entry.name, entry.part.shown_name))
+        .collect()
+}
 
 /// The description of the Amp type of a name, where one is registered.
 pub fn amp_type(name: &str) -> Option<&'static Part> {
