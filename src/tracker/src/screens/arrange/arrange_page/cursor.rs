@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where Arrange's cursor is: the tracks and places of the grid, and moving among them past the + of a group.
 
-use super::*;
+use super::{App, ArrangePage, ClipSlot, Place, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
 
 impl ArrangePage {
     /// The tracks' names as Arrange shows them, the melodic tracks first and then the drum tracks.

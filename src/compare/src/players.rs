@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
-use super::*;
+use super::{
+    characters, file_format, words, Data, CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS,
+    PROGRAM_EVERY, RENDER_SEED, SYNTH_EVERY,
+};
 
 /// Every song of a set rendered from one seed, as the harness's rendered_text writes it: each scene, then each clip's length
 /// and its notes, each start, end, MIDI number and velocity.

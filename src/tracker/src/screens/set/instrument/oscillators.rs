@@ -4,7 +4,7 @@
 //! The Oscillators tab: the oscillators' type and Voices, a column for each item of a type laid out as a list, any
 //! type's own columns, and a column of the rest.
 
-use super::*;
+use super::{labels, named_in, spec, synths, Ids, InstrumentEditor, Sound, Tab, TabColumn};
 
 impl InstrumentEditor {
     pub(super) fn oscillators_tab(sound: &Sound, ids: &mut Ids) -> Tab {

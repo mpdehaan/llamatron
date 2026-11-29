@@ -5,7 +5,10 @@
 
 use llamatron_names::spec;
 
-use crate::parts::synth::envelopes::*;
+use crate::parts::synth::envelopes::{
+    number, EnvelopePart, EnvelopeState, NoteTime, Value, CURVE_POWER, SHORTEST_ATTACK,
+    SHORTEST_TIME, SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
+};
 
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
 const TIMER_TARGET_SHARE: f64 = 0.5;

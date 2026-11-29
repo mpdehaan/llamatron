@@ -7,7 +7,11 @@
 use llamatron_names::{file_format, spec};
 
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::parts::synth::oscillators::*;
+use crate::parts::synth::oscillators::{
+    frequency_of, number, read, tables, word, wrapped, ChipVoice, Moves, OscillatorPart,
+    OscillatorState, Value, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH,
+    NOISE_STEPS_PER_CYCLE, PERIODS, SWEEP_TICKS, TABLE_SIZE,
+};
 
 /// What the chip's voice takes where its spec names none: its sweep's step.
 const DEFAULT_SWEEP_STEP: f64 = 3.0;

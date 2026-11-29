@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The render steps: the timelines, the clips and the songs rendered, and the MIDI and Live exports.
 
-use super::*;
+use super::{characters, is_tempo_message, made_up_routes, RENDER_SEED};
 
 /// Every song of a set rendered from one seed and laid out as real-time playback's timeline, an event a line.
 pub(super) fn timelines(

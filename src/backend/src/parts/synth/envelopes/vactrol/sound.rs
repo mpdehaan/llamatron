@@ -5,7 +5,7 @@
 
 use llamatron_names::spec;
 
-use crate::parts::synth::envelopes::*;
+use crate::parts::synth::envelopes::{number, spec_number, word, EnvelopePart, Value};
 use crate::parts::synth::photocell::{self, Cell, CellSettings, Lit};
 
 /// What a vactrol takes where its spec names none: its cell's rise and fall and a strike's width, in seconds, and its

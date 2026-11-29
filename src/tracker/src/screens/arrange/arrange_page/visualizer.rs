@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange's visualizers: the modes it can show, and stepping and showing one.
 
-use super::*;
+use super::{
+    messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT, HALVES, NAME_ROWS_UP,
+};
 
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.

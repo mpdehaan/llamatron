@@ -6,7 +6,12 @@
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 
-use super::*;
+use super::{
+    arpeggio_field, chosen, fill, flag_or_on, gauge, gauge_bar, glides_on, hertz_shown, labels,
+    lfo_speed, listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text,
+    Data, Field, Ids, InstrumentEditor, Sound, TabColumn, Write, FILTER_SHARINGS, GAUGE_CELLS,
+    MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
+};
 use crate::tables::sounds::Control;
 
 impl InstrumentEditor {

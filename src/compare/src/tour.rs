@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key tour: the frozen screens' stops replayed, the keys pressed between them, and each stop's screen.
 
-use super::*;
+use super::{characters, file_format, json_written, words, Data, UNIT_SEPARATOR};
 
 pub(super) fn folder_of(path: &str) -> std::path::PathBuf {
     std::path::Path::new(path)

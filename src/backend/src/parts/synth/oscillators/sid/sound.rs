@@ -6,7 +6,11 @@
 
 use llamatron_names::spec;
 
-use crate::parts::synth::oscillators::*;
+use crate::parts::synth::oscillators::{
+    blep, frequency_of, number, numbers, read, tables, truth, word, wrapped, Moves, OscillatorPart,
+    OscillatorState, SidWave, Value, FRAMES_PER_SECOND, MOST_STEP, NARROWEST,
+    SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE, WIDEST,
+};
 
 /// Half a cycle, where a ring's sign flips; and a full jump of a wave from -1 to 1, or back.
 const HALF_CYCLE: f64 = 0.5;

@@ -7,7 +7,11 @@ use llamatron_names::spec;
 
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::parts::synth::oscillators::MOST_OSCILLATORS;
-use crate::parts::synth::oscillators::*;
+use crate::parts::synth::oscillators::{
+    blep, frequency_of, list, number, word, Moves, OscillatorPart, OscillatorState, Partial, Value,
+    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_STEP, NARROWEST,
+    PULSE_MIDDLE, WIDEST,
+};
 use crate::parts::Setting;
 /// The cents of an octave; a Fine's tenths of a cent; and a Level's percent of full.
 const CENTS_AN_OCTAVE: f64 = 1200.0;
