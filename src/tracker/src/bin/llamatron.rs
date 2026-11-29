@@ -69,7 +69,7 @@ fn main() -> ExitCode {
     }
     let done = match &asked.kind {
         Some(kind) => export(&asked, kind),
-        None => llamatron_tracker::terminal::run(asked.set.as_deref(), &asked.launch),
+        None => llamatron_tracker::startup::run(asked.set.as_deref(), &asked.launch),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,
