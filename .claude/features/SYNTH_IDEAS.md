@@ -17,9 +17,6 @@ The professor's research is in `.claude/notes/synthesis/`.
   major up a degree in C major is D minor); a tied or glided note keeps the note it started on; a CC goes out ahead of
   its step's notes, only when its value changes, at most every 1/64 note, how often a setting of the MIDI tab with a
   default chosen from research into what devices handle.
-- **Demos of the new modulators**: a demo for each new kind as it is built, the LFO's Fade in, Sync and Smooth random,
-  and Snail, each made to show what the modulator does to music, and kept to the synth demos'
-  rules (DEMO_IDEAS.md).
 - **New-instrument choices**: Blank, Sampled (FluidSynth, where installed), Synth, Drum Synth or External MIDI, beside Normal
   and Percussion, each choosing a few settings that can still be changed. Mockup first.
 - **The Engine tab's rest** (DESIGNS.md, "The Instrument page's Engine tab and presets"): engine and block presets; and a

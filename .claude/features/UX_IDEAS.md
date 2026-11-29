@@ -38,8 +38,8 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
   the clock that drops a frame rather than queue it, with fewer distinct colors where that leaves more cells unchanged, the
   anti-strobe limit kept; timed before and after.
 - **Batch pattern editing** on a group: a discussion, then building.
-- **Transpose** by scale degrees, semitones or octaves, with a mockup; Grab track removed, each Grab step choosing the track
-  it grabs from; drop chords and smarter voice leading on the object tabs.
+- **Grab from any track**: Grab track removed, each Grab step choosing the track it grabs from; drop chords and smarter
+  voice leading on the object tabs.
 - **The sender falling behind**: When the sender is starved, it does not choke, and the status line says so in
   the warning color; what counts as behind, how often it says so, and the words, designed first.
 - **The pattern documents' Munge table** checked against the dialog's choices, heading by heading.

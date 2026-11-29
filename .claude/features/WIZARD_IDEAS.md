@@ -39,8 +39,6 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
 - **Starts with and Ends with** on the Form branch, stages as sections (S46).
 - **A section's changes** on the Form branch (S24 to S26).
 - **The Scale field** offering every scale; a meter changing inside a song (S23).
-- **The wizard's three modes**: Song, Chord Jam and MIDI; the MIDI import wizard (Quick, Selective, Import for Mashup) becomes
-  the MIDI mode, a mostly complete first draft proposed, reusing the wizard's panels and engine.
 - **The documentation**, deep and complete (S29), held back until release; the wizard stays out of the documents for people
   until the user says it is ready (S40a).
 
@@ -133,7 +131,7 @@ for the Rust port; a setting a person sees is named by the user when it is desig
 - **The wizard's three modes: Song, Chord Jam and MIDI**: The wizard opens on a choice of mode, the modes sharing as many
   panels and as much of the engine as they can. To discuss how it works before anything is built. 1. Song: the song wizard
   as it is. 2. Chord Jam: open-source chord progressions brought in, some as long as 64 bars; the person chooses the
-  accompaniment, and the wizard makes a song of the progression. 3. MIDI: now the Import Wizard, agreed and planned in
+  accompaniment, and the wizard makes a song of the progression. 3. MIDI: now the Import Wizard, Quick, Selective and Import for Mashup, a mostly complete first draft proposed, agreed and planned in
   .claude/planning/DESIGNS.md ("The Import Wizard"). What stays an idea: where the corpus is installed, browsing it, not
   with a file picker but a browser built for it, pleasant to look through, so that a person reaches something like a hip-hop
   version of Drunken Sailor in a few steps; what a user may download and browse of the corpus, given each source's terms, is

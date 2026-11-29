@@ -43,7 +43,7 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   firing a trigger, such as striking the last note played again, restarting a filter's or an envelope's sweep, or
   restarting a modulator, and the pattern's draws firing the same triggers. How it is modeled is a discussion.
 - **ChordToNote**, bass lines from a track's chords (`choose_note`: lowest, highest, random); with it a **Transpose** generator
-  (octaves, semitones, scale degrees).
+  (octaves, semitones, scale degrees), with a mockup.
 - **The Harmonizer**: each harmonizer is one voice, in the scale, exact half steps, voice-led, or later chord tones; Delay, one
   of the time settings with "(none)" as its default, makes a canon or a round (Canon, once a generator of its own, is this
   Delay: the clip repeated a number of steps later, moved along the scale and quieter); "Follow the melody's rhythm" (the

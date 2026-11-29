@@ -100,8 +100,7 @@ built.
   widgets, their kinds, the one layout pass, the junction function, the viewport and a migration, is in
   `.claude/notes/ui/WIDGET_MODEL.md`, with its open questions, discussed before this is designed):
   1. The widgets consolidated, needing no design decision: one cell-width measure, with `fit`, padding, slicing and the
-     canvas in cells and one way of centring; one stepping helper taking a direction value, replacing every comparison
-     of a key's name; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
+     canvas in cells and one way of centring; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
      pickers, the sound dialog and the Patterns and Generators pages; one viewport with a centered and a least-scroll
      policy for every scrolled list; a boxes module whose junction function works each box character out from the arms
      that meet, and one frame for every rectangle; every box fitted to the space it is given by the same means rather
@@ -298,9 +297,12 @@ built.
   straight line between two values: a value a step, never between steps. A glide between steps would add events between a
   step's moment and the next, at a rate to be chosen, in the render or in the real-time timeline and every export; questions
   are where the setting lives (the instrument, the track, the row), the curve, how dense the events are, what a DAW does
-  with them, and what it costs the render, measured. The ideas "Pitch bend" (a fifth kind of lane, `PB`, sent as pitch bend,
-  and the import that leaves it out today) and "Pitch bend as the electronic genres' riser and bass slide" below hold the
-  earlier thoughts, and are taken up with this one.
+  with them, and what it costs the render, measured. Pitch bend itself is a MIDI message of its own, with values from -8192 to 8191, which llamatron has no way to send
+  today, in a pattern, an export or real time, so the import leaves it out and counts it: a fifth kind of lane that a
+  track's CC setting names, `PB` say, whose 0 to 127 are sent as pitch bend with 64 as no bend, about 3 cents a level
+  over a bend of two semitones; the Live set already has a pitch bend target on every MIDI track
+  (`src/exporters/src/live.rs`). A good public-domain MIDI song that uses pitch bend goes in `examples/midi/`, to prove
+  it by the import's round trip. Once built, the electronic genres use it as a riser and a bass slide.
 - **A fill pattern for a clip, played over the scene's last bar**: A clip names a second pattern as its fill, and the fill
   plays in place of the clip's pattern at the end of the scene: a fill as long as a bar plays over the last bar, a shorter
   one over the last steps, so a drum fill is written once as its own pattern rather than worked out with draws and
@@ -316,7 +318,13 @@ built.
   copy. To decide: how an imported type is named so its sound is plain; whether a type can be renamed or deleted while a
   pattern plays it; how the Chord dialog marks the set's own types; and how an export names the chord. For the code: a
   section of the set like scales, the chord symbols the Chord row accepts read from the built-ins and the set, the Chord
-  dialog's quality list, and voices.chord_named in the import.
+  dialog's quality list, and the import's chord naming. A chord type need not be musically "right": it is a shape of
+  notes built from the step's note, such as three power chords stacked in octaves, an octave doubling with a note in
+  between, or a cluster, written as half steps above the note, as the named chords (`M`, `dom7`) are, or as scale steps,
+  as the numbered ones (`3`, `7`) are, so that it follows the scale. It would fix most of the problem with The
+  Entertainer: its right hand is mostly a melody note doubled an octave down with a note between, a shape no built-in
+  symbol has, so each hand is split across three tracks. A type's name must fit the pattern editor's five-character chord
+  cell and be told apart from the built-in symbols.
 - **A track's phrase pattern: each note plays a short pattern from that note**: A track names a pattern as its Phrase
   pattern (a setting of the track, not of the instrument, the user's design), and every note the track's clips play starts
   that pattern in the note's place, the phrase's degree 1 landing on the note played: a pattern of 1 3 5 3 played from a
@@ -348,22 +356,14 @@ built.
   port opened for listening, as the real-time playback opens one for sending, and the CC knob idea would share it.
 - **Chords**: ### Grabbing whole chords Today a grab step takes a single note, the chord's root, even when the track it
   grabs from plays a chord. A chord grab feature could let a step take the whole chord. If it comes, it should probably be a
-  choice rather than a change, because single-note grabs are what basslines and hocketing need. ### Custom chord types and
-  scale types Let a song define its own chord types and scale types, each a new kind of named object kept in the song, like
-  scales and arps already are, and then usable anywhere the built-in ones are. A custom chord wouldn't need to be musically
-  "right". It's just a shape of notes built from the step's note, such as three power chords stacked in octaves, an octave
-  doubling with a note in between, or a cluster. It would be written as half steps above the note, like the named chords
-  (`M`, `dom7`) are, or as scale steps, like the numbered ones (`3`, `7`), so that it follows the scale. It would also fix
-  most of the problem with The Entertainer described above: Joplin's right hand is mostly a melody note doubled an octave
-  down with a note between, a shape no built-in symbol has, so each hand had to be split across three tracks. A custom scale
+  choice rather than a change, because single-note grabs are what basslines and hocketing need. ### Custom scale
+  types Let a set define its own scale types (custom chord types are the idea "Chord types of your own"), a new kind of
+  named object usable anywhere the built-in ones are. A custom scale
   type would be one octave of half steps, as `ScaleType` values are, and a named scale could then use it as its type. The
   user noted that a user's scale type is independent of any root, so it's entered as half steps from the root
   rather than as note names, for instance by toggling keys on the Scale page's keyboard drawn from C
-  (`src/tracker/src/keys.rs`). Things to settle: names have to fit the pattern editor's 5-character chord
-  cell and be told apart from the built-in symbols, the chord and scale pickers would need a page for the song's own, and
-  renaming or deleting one has to update or refuse its uses, as with everything else. When custom chord types come, the
-  Import Wizard (.claude/planning/DESIGNS.md, its step 4) uses them, the user's wish: notes that start and end
-  together in a shape no built-in symbol has become a chord of the set's own on the Chord row rather than extra tracks. ###
+  (`src/tracker/src/keys.rs`). Things to settle: the scale picker would need a page for the set's own, and
+  renaming or deleting one has to update or refuse its uses, as with everything else. ###
   African scales Consider adding scale types from African traditions to the built-in list.
   Many of them don't sit on twelve equal half steps: the equiheptatonic scales of the Chopi timbila and of Ugandan and
   Mozambican xylophone music divide the octave into seven roughly equal steps, and the equipentatonic scales of the Gogo and
@@ -396,14 +396,6 @@ built.
   than the next step is allowed, how the piano roll draws a moved note, and whether the humanize idea shares the render
   work. Every exporter and real-time playback read the moved times; the render already places notes by exact lengths, so a
   step's offset would be one more term there.
-- **Pitch bend**: With the MIDI import's CCs. Pitch bend isn't a CC: it's a MIDI message of its
-  own, with values from -8192 to 8191, and llamatron has no way to send it, in a pattern, an export or real time, so the
-  import leaves it out and counts it. The user doesn't care for pitch bend much in electronic music, so it waits. Before
-  it's built, find a good public domain MIDI song that uses pitch bend, for `examples/midi/`, to prove it works by the round
-  trip (`py_legacy/internal_tools/test_all_sample_midi_against_import.sh`). Claude offered a fifth kind of lane that a track's CC
-  setting names, `PB` say, whose 0 to 127 are sent as pitch bend with 64 as no bend, about 3 cents a level over a bend of
-  two semitones; the Live set already has a pitch bend target on every MIDI track (`src/exporters/src/live.rs`).
-  Once built, the electronic genres use it as a riser and a bass slide.
 - **The program built by GitHub Actions**: llamatron built for each supported platform on each release
   and attached to it; setup.sh downloads the right ones and checks their checksums, so that no one needs Rust installed.
 - **Draws as decks: the professor's review of draws and ideas for them**: The professor's review, kept whole, set aside by
@@ -613,7 +605,7 @@ built.
   user: a small program the tests spin up, which makes itself visible as a MIDI device (a virtual port through
   CoreMIDI's virtual sources on a Mac, or the IAC driver) and records every event with its time, so that
   what the tracker sends over a real port is compared with the MIDI export, every example and demo through it, the timing
-  errors reported to the user with Claude's opinion of whether they would sound tight. - **MIDI clock**, so that other gear follows, from the same sender.
+  errors reported to the user with Claude's opinion of whether they would sound tight.
 - **Exporting to other DAWs**: Today llamatron exports an Ableton Live set, one MIDI file of the whole song, MIDI stems or a
   folder of MIDI clips. Which other DAWs get a project format of their own is to be decided: for now the stems
   and the single MIDI file are the way into any other DAW, and real-time MIDI will be the other. When one is chosen, a new
