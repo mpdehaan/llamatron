@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the backend's tests share: the sample rate they play at, a second's and half a second's samples at it, and
-//! the tones they play through a part.
+//! What the backend's tests share: the sample rate they play at, a second's and half a second's samples at it, the
+//! tones they play through a part, and how far apart two renders of one sound are.
 
 use std::f64::consts::TAU;
 
@@ -17,6 +17,9 @@ pub const TENTH_SECOND: usize = 4800;
 /// Two seconds of samples, long enough for a filter to settle and a tone's harmonics to be read.
 pub const TWO_SECONDS: usize = 96000;
 
+/// The decibels a render's difference is written in when two renders are the same to the last bit.
+pub const NO_DIFFERENCE: f64 = f64::NEG_INFINITY;
+
 /// A sine at a frequency and a level, at a sample of the tests' rate.
 pub fn sine(hertz: f64, level: f64, place: usize) -> f64 {
     level * (TAU * hertz * place as f64 / RATE).sin()
@@ -25,4 +28,26 @@ pub fn sine(hertz: f64, level: f64, place: usize) -> f64 {
 /// The decibels of an amplitude.
 pub fn decibels(amplitude: f64) -> f64 {
     super::DECIBELS_A_DECADE * amplitude.log10()
+}
+
+/// A naive saw at a frequency and a level, at a sample of the tests' rate, rich in harmonics for a filter to work on.
+pub fn saw(hertz: f64, level: f64, place: usize) -> f64 {
+    let phase = (hertz * place as f64 / RATE).fract();
+    level * (super::OCTAVE * phase - 1.0)
+}
+
+/// How far one render strays from another of the same sound: the largest difference between their samples, in
+/// decibels under the reference's own root mean square level.
+pub fn difference_decibels(reference: &[f64], other: &[f64]) -> f64 {
+    let power = reference.iter().map(|sample| sample * sample).sum::<f64>();
+    let level = (power / reference.len() as f64).sqrt();
+    let largest = reference
+        .iter()
+        .zip(other)
+        .map(|(first, second)| (first - second).abs())
+        .fold(0.0, f64::max);
+    if largest == 0.0 {
+        return NO_DIFFERENCE;
+    }
+    decibels(largest / level)
 }

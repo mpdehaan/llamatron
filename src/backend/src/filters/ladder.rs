@@ -9,7 +9,7 @@
 //! The four stages are integrated by the trapezoidal rule at eight times the rate when driven, four when not,, and the implicit equations that rule
 //! gives are solved by Newton's method each sample, in closed form: the stages' Jacobian is cyclic bidiagonal, each
 //! stage depending on itself and the stage before, the first on the last, so that one pass down the stages and one
-//! division solve it, with no matrix. Two or three passes meet to a billionth, never more than four.
+//! division solve it, with no matrix. One or two passes meet to a ten-thousandth of a unit, never more than four.
 //!
 //! What makes one ladder sound like a unit of its own is kept: each stage's capacitor a little off its value and each
 //! transistor pair a little off balance, the offsets giving the even harmonics a perfectly matched ladder lacks, both
@@ -48,9 +48,12 @@ const UNDRIVEN_HALFBANDS: usize = 2;
 /// The loop's gain at full Resonance: just under four, where the small-signal loop would oscillate on its own, so
 /// that the peak rings strongly when excited and always dies away.
 const MOST_FEEDBACK: f64 = 3.9;
-/// Newton's method stops once no stage moves by more than this, some 140 dB under full scale, and never takes more
-/// passes than this.
-const CLOSE_ENOUGH: f64 = 1e-7;
+/// Newton's method stops once no stage moves by more than this, and never takes more passes than this. A pass that
+/// moves a stage by a ten-thousandth leaves an error near its square, since the method meets quadratically, so that
+/// the output stays some 120 dB or more under its own level, typically 150 to 165, from the exact solution's (held
+/// by `a_ladder_solved_closely_sounds_the_same`), while a step is about a third quicker than solved to a
+/// ten-millionth, most steps then needing one pass fewer.
+const CLOSE_ENOUGH: f64 = 1e-4;
 const MOST_PASSES: usize = 4;
 /// A full-scale sample at Drive 0 in units of twice the thermal voltage: low enough that a sound at a moderate level
 /// keeps a strong resonant peak, the input pair only starting to hold it down as the sound grows loud, as a ladder fed
@@ -150,6 +153,9 @@ pub struct LadderSettings {
     halfbands: usize,
     /// The input's gain Drive's knob reaches, worked out once rather than at every sample, as it takes two powers.
     drive_gain: f64,
+    /// When Newton's method stops: CLOSE_ENOUGH and MOST_PASSES, unless a test asks for the exact solution.
+    close_enough: f64,
+    most_passes: usize,
 }
 
 impl LadderSettings {
@@ -167,6 +173,19 @@ impl LadderSettings {
                 UNDRIVEN_HALFBANDS
             },
             drive_gain: (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(drive.powf(DRIVE_BEND)),
+            close_enough: CLOSE_ENOUGH,
+            most_passes: MOST_PASSES,
+        }
+    }
+
+    /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
+    /// tests that measure how far CLOSE_ENOUGH moves the sound.
+    #[cfg(test)]
+    pub fn solved_closely(self, close_enough: f64, most_passes: usize) -> LadderSettings {
+        LadderSettings {
+            close_enough,
+            most_passes,
+            ..self
         }
     }
 
@@ -270,8 +289,10 @@ impl LadderState {
                 self.oversampled(halfband + 1, settings, second, tap),
             )
         } else {
-            let unit = &settings.unit;
-            (self.step(unit, first, tap), self.step(unit, second, tap))
+            (
+                self.step(settings, first, tap),
+                self.step(settings, second, tap),
+            )
         };
         self.halfbands[halfband].down(first, second)
     }
@@ -289,18 +310,18 @@ impl LadderState {
     /// One step at the fast rate: the stages' voltages solved by Newton's method, the integrators moved on, and
     /// the voltage of the stage asked for.
     #[inline]
-    fn step(&mut self, unit: &LadderUnit, input: f64, tap: usize) -> f64 {
+    fn step(&mut self, settings: &LadderSettings, input: f64, tap: usize) -> f64 {
         // The first guess runs on in a straight line from the last two steps, so that one or two passes meet.
         let mut voltages: [f64; STAGES] =
             std::array::from_fn(|stage| TWICE * self.voltages[stage] - self.earlier[stage]);
-        for _ in 0..MOST_PASSES {
-            let moved = self.newton_pass(unit, input, &voltages);
+        for _ in 0..settings.most_passes {
+            let moved = self.newton_pass(&settings.unit, input, &voltages);
             let mut most: f64 = 0.0;
             for (voltage, by) in voltages.iter_mut().zip(moved) {
                 *voltage += by;
                 most = most.max(by.abs());
             }
-            if most < CLOSE_ENOUGH {
+            if most < settings.close_enough {
                 break;
             }
         }
