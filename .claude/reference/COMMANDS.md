@@ -6,14 +6,16 @@ added, renamed or changed. `CLAUDE.md` keeps only the commands every session nee
 scripts for people.
 
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
-only `setup.sh`, `build.sh` and `llamatron.sh`; `user_scripts/` is for anyone using llamatron, and `internal_tools/` (the support
+only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
+them; `user_scripts/` is for anyone using llamatron, and `internal_tools/` (the support
 folder) for developing it. The Python they use is in `.venv`, made by `setup.sh` from `python/requirements.txt`; `py_legacy/`
 holds the retired Python program and its frozen answers, read-only, and none of these scripts runs it.
 
 ## The Top Folder
 
 ```
-sh setup.sh                    # once: .venv for the tools from python/requirements.txt, then sh build.sh
+sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from python/requirements.txt, then sh build.sh
+make                           # the Makefile's targets, each a short wrapper of a script, with what it does
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds

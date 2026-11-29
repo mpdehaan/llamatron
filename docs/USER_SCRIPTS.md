@@ -12,14 +12,15 @@ in place, such as the set to record, then its options, in any order.
 
 ### `setup.sh`
 
-Installs what llamatron needs and builds it: it makes `.venv`, a small Python
+Installs what llamatron needs and builds it: it offers to install `make`
+through Homebrew where it is missing, makes `.venv`, a small Python
 environment the development tools use, then runs `build.sh`, which offers to
 install Rust first. Last it offers the tools the commit check runs, as
 `make check-tools` does, each only on a yes, for working on llamatron. Run it once after cloning the repository
 ([Installing](INSTALLING.md)).
 
 ```
-make setup
+sh setup.sh
 ```
 
 Parameters: none.

@@ -34,7 +34,7 @@ or the tracker's player sends it as it plays.
 
 ```
 make                                          # the everyday tasks, each with what it does
-make setup                                    # once: the tools' environment, then the build
+sh setup.sh                                   # once: make, the tools' environment, then the build
 make build                                    # build llamatron after a change or a git pull
 make run SET=examples/learning/08_tie.yml     # the tracker on a set
 ./llamatron.sh SET --to midi                  # export without the tracker
