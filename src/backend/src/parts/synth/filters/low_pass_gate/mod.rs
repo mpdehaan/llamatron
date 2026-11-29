@@ -39,7 +39,7 @@ pub static TRIGGER_TIME: Setting = Setting {
         unit: Unit::TenthMilliseconds,
     },
     default: Preset::Whole(20),
-    read: Read::AsWritten,
+    read: Read::SecondsFromTenths,
 };
 pub static GATE_MODE: Setting = Setting {
     key: spec::GATE_MODE,
@@ -73,7 +73,7 @@ pub static PING_TIME: Setting = Setting {
         unit: Unit::TenthMilliseconds,
     },
     default: Preset::Whole(10),
-    read: Read::AsWritten,
+    read: Read::SecondsFromTenths,
 };
 pub static GATE_RESONANCE: Setting = Setting {
     key: spec::RESONANCE,

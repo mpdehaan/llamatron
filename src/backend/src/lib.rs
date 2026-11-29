@@ -9,7 +9,6 @@ pub mod daemon;
 pub mod drums;
 pub mod dsp;
 pub mod engine;
-pub mod envelopes;
 pub mod fluid;
 pub mod instrument;
 pub mod modulation;
