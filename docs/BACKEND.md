@@ -106,8 +106,8 @@ is held back by the same delay, so the two land together.
 | `audio/` | The sound card's stream and its callback, the clock, and WAV files. |
 | `engine/` | Notes and MIDI scheduled at exact samples, the mix, and the safety guard. |
 | `instrument/` | The patch that plays a built-in instrument's parts together. |
-| `oscillators/`, `modulation/` | Each part of a voice, a file for each type. |
-| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the filters, the envelopes and the Amp, in `parts/synth/filters/`, `parts/synth/envelopes/` and `parts/synth/amp/`. |
+| `modulation/` | The Modulators slots' LFOs and Snail, the Mod Matrix, and the LFO speeds Asheville's oscillators share. |
+| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`, and the parts of a voice, in `parts/synth/`: its oscillators, filters, envelopes and Amp, a folder each. |
 | `registry.rs` | The registries, the one place each part is built from by its name. |
 | `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |
@@ -120,7 +120,7 @@ those the Instrument page shows.
 
 | Part | File | What it does |
 | --- | --- | --- |
-| Oscillators | `oscillators/` (a file each), `oscillators/tables.rs` | The raw sound: Basic's band-limited waveforms, Asheville's three analog oscillators, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
+| Oscillators | `parts/synth/oscillators/`, a folder each, and its `tables.rs` | The raw sound: Basic's band-limited waveforms, Asheville's three analog oscillators, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
 | Env1, Env2, Env3 | `parts/synth/envelopes/`, a folder each | Env1 shapes the loudness, Env2 the filter's sweep, Env3 whatever the Mod Matrix sends it to: ADSR, AR, ASR, the SID chip's ADSR, the vactrol, the acid gate and the chip's sixteen steps. |
 | Mod 1 to Mod 4 | `modulation/lfos.rs`, `modulation/snail.rs` | The LFOs and the Snail, movement for the Mod Matrix. |
 | Filter | `parts/synth/filters/`, a folder each | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |

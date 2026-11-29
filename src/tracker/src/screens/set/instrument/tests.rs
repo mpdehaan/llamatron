@@ -67,8 +67,15 @@ fn a_filter_cutoff_shows_in_hertz() {
         last: 0,
         writes: Vec::new(),
     };
-    let field =
-        InstrumentEditor::setting_field(&sound, spec::FILTER, spec::LADDER, spec::CUTOFF, &mut ids);
+    let cutoff_label = part_label(
+        spec::FILTER,
+        llamatron_backend::parts::synth::filters::texts::MSG_CUTOFF,
+    );
+    let fields = InstrumentEditor::setting_fields(&sound, spec::FILTER, &mut ids);
+    let field = fields
+        .into_iter()
+        .find(|field| field.label == cutoff_label)
+        .expect("the Ladder shows its Cutoff");
     let hertz = named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, cutoff.into())]);
     assert!(field.value().ends_with(&hertz), "{}", field.value());
 }

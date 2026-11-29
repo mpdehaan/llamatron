@@ -131,6 +131,11 @@ impl InstrumentEditor {
                 let own = match part.layout {
                     Layout::Items(items) => Self::laid_out_fields(items, sound, number, ids),
                     Layout::InOrder => Self::described_fields(part, sound, number, ids),
+                    // An effect block is one column: an effect laid out in columns stands them one under another.
+                    Layout::Columns(columns) => columns
+                        .iter()
+                        .flat_map(|column| Self::laid_out_fields(column.items, sound, number, ids))
+                        .collect(),
                 };
                 fields.extend(own);
                 fields.push(Self::labeled_field(&effects::MIX, sound, number, ids));

@@ -243,7 +243,8 @@ fn differs(first: &[f32], second: &[f32]) -> bool {
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
 fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
-    setting_control(part_type, setting)
+    // A value its tab draws with fields of its own, such as a drum's knobs, is tried by the tests of those fields.
+    setting_control(part_type, setting).filter(|control| *control != Control::ByTab)
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
@@ -275,9 +276,18 @@ fn values_of(kind: Control) -> Vec<Data> {
         Control::Division { divisions, .. } => {
             divisions.iter().map(|(name, _)| Data::text(name)).collect()
         }
-        Control::Part => Vec::new(),
+        Control::Rate { .. } => vec![Data::Whole(0), Data::Whole(MAX_PERCENT as i128)],
+        Control::Arpeggio => {
+            let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
+            vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]
+        }
+        Control::Part | Control::ByTab => Vec::new(),
     }
 }
+
+/// The half steps an arpeggio the tests try steps through besides the note: an octave up, then a fifth.
+const OCTAVE_UP: i128 = 12;
+const FIFTH_UP: i128 = 7;
 
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
 /// sustain or a filter at a cutoff Env2 moves.

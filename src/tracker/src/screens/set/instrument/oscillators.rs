@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Oscillators tab: the oscillators' type and Voices, their columns, and Asheville's.
+//! The Oscillators tab: the oscillators' type and Voices, Basic's oscillators' columns, and any type's own columns.
 
 use super::*;
 
@@ -69,8 +69,10 @@ impl InstrumentEditor {
                 columns.push(TabColumn::new(Some(&heading), fields));
             }
         }
-        if kind == ASHEVILLE {
-            columns.extend(Self::asheville_columns(sound, ids));
+        // A type laid out in columns, such as Asheville's oscillators and its panel, stands them in the one row the
+        // box scrolls along.
+        if let Some(laid_out) = Self::described_columns(sound, spec::OSCILLATORS, ids) {
+            columns.extend(laid_out);
             let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
             tab.top = top;
             tab.not_ready = not_ready;
@@ -106,91 +108,5 @@ impl InstrumentEditor {
         tab.top = top;
         tab.not_ready = not_ready;
         tab
-    }
-
-    /// Asheville's columns, after its panel: a column for each oscillator, its Range, its Wave (or, on the Continuous
-    /// model, its Shape), Tune, Mix, Sub and On, then the panel's own settings.
-    pub(super) fn asheville_columns(sound: &Sound, ids: &mut Ids) -> Vec<TabColumn> {
-        let mut columns = Vec::new();
-        for (number, names) in ASHEVILLE_OSCILLATORS.iter().enumerate() {
-            let heading = named(
-                synths::MSG_OSCILLATOR_LABEL,
-                &[(fill::NUMBER, (number + 1).into())],
-            );
-            let speed = text(&sound.part_value(spec::OSCILLATORS, names[0]));
-            let fields = names
-                .iter()
-                .filter(|name| Self::asheville_shows(sound, &speed, name))
-                .map(|name| {
-                    let column_label = named_in(
-                        labels::MSG_ASHEVILLE_COLUMN_LABELS,
-                        name.rsplit_once(characters::WORD_JOINER)
-                            .map_or(*name, |(_, own)| own),
-                    );
-                    let field = if name.ends_with(RATE_SUFFIX) {
-                        Self::oscillator_rate_field(sound, &speed, name, ids)
-                    } else {
-                        Self::setting_field(sound, spec::OSCILLATORS, ASHEVILLE, name, ids)
-                    };
-                    field.with_shown_label(&column_label)
-                })
-                .collect();
-            columns.push(TabColumn::new(Some(&heading), fields));
-        }
-        let own = ASHEVILLE_PANEL
-            .iter()
-            .map(|name| Self::setting_field(sound, spec::OSCILLATORS, ASHEVILLE, name, ids))
-            .collect();
-        // The panel's own settings stand after the oscillators, in the one row the box scrolls along.
-        columns.push(TabColumn::new(
-            Some(&named_in(labels::MSG_PART_HEADINGS, spec::OSCILLATORS)),
-            own,
-        ));
-        columns
-    }
-
-    /// Whether an Asheville oscillator's setting shows: its Wave on the Classic model and its Shape on Continuous, its
-    /// Range at the Audio speed and its Rate at an LFO's.
-    pub(super) fn asheville_shows(sound: &Sound, speed: &str, name: &str) -> bool {
-        let continuous =
-            sound.part_value(spec::OSCILLATORS, spec::MODEL).as_str() == Some(CONTINUOUS);
-        let audio = speed == AUDIO_SPEED;
-        let model_hides = if continuous {
-            WAVE_SUFFIX
-        } else {
-            SHAPE_SUFFIX
-        };
-        let speed_hides = if audio { RATE_SUFFIX } else { RANGE_SUFFIX };
-        !name.ends_with(model_hides) && !name.ends_with(speed_hides)
-    }
-
-    /// An Asheville oscillator's Rate at an LFO's speed: a gauge of its percent, shown with the hertz it gives there.
-    pub(super) fn oscillator_rate_field(
-        sound: &Sound,
-        speed: &str,
-        name: &'static str,
-        ids: &mut Ids,
-    ) -> Field {
-        let percent = whole(&sound.part_value(spec::OSCILLATORS, name));
-        let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
-        let value = named(
-            synths::MSG_LFO_RATE_SHOWN,
-            &[
-                (fill::PERCENT, percent.into()),
-                (fill::HERTZ, hertz.as_str().into()),
-            ],
-        );
-        let label = part_label(
-            spec::OSCILLATORS,
-            &named_in(labels::MSG_PART_SETTING_NAMES, name),
-        );
-        let most = lfo_speed::MOST_PERCENT as i64;
-        bounded_gauge(
-            ids.at(Write::Part(spec::OSCILLATORS, name)),
-            &label,
-            percent,
-            (0, most),
-            &value,
-        )
     }
 }

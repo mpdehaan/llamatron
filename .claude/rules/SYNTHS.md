@@ -66,5 +66,5 @@ holds how their code is written, and `.claude/notes/synthesis/` the research the
   after it the last guard (`src/backend/src/engine/safety.rs`). Every oscillator, and every modulator running at audio
   rate, is held between about 8 Hz and 20 kHz (pitch 0 to 135) and under half the sample rate, whatever the pitch
   envelope, the Mod Matrix, an audio-rate LFO, a Key ratio or a glide asks (`frequency_of` in
-  `src/backend/src/oscillators/mod.rs`), so that no modulation drives a sound to a subsonic thump or past hearing; the
+  `src/backend/src/parts/synth/oscillators/mod.rs`), so that no modulation drives a sound to a subsonic thump or past hearing; the
   output's guards then apply to whatever any modulation makes. A new engine or modulator MUST keep both.
