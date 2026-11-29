@@ -15,7 +15,7 @@ pub mod texts;
 
 use std::f64::consts::PI;
 
-use llamatron_names::spec;
+use llamatron_names::{characters, spec};
 use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
@@ -159,6 +159,14 @@ pub fn in_slot(names: &[&str], number: usize) -> Vec<String> {
         .iter()
         .map(|name| format!("{}{number}{name}", spec::LFO))
         .collect()
+}
+
+/// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it
+/// reads one.
+pub fn slot_read(name: &str) -> Option<usize> {
+    let rest = name.strip_prefix(spec::LFO)?;
+    let number = rest.split(characters::WORD_JOINER).next()?;
+    number.parse::<usize>().ok()
 }
 
 /// The hertz an LFO's settings run it at, free: its Rate across its Speed's span.
