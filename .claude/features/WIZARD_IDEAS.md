@@ -135,7 +135,7 @@ for the Rust port; a setting a person sees is named by the user when it is desig
   .claude/planning/DESIGNS.md ("The Import Wizard"). What stays an idea: where the corpus is installed, browsing it, not
   with a file picker but a browser built for it, pleasant to look through, so that a person reaches something like a hip-hop
   version of Drunken Sailor in a few steps; what a user may download and browse of the corpus, given each source's terms, is
-  settled first. 4. iReal Pro's chord charts, like the import but different: a chart holds chords and a form rather than
+  settled first. 4. A chord-chart app's charts, like the import but different: a chart holds chords and a form rather than
   notes, so its chords are broken into scenes by the chart's sections and repeats, prompting where the chart leaves it
   unclear, and accompaniment is added as Chord Jam does. Claude may need to download a sample file to see the format.
 - **The song wizard's drummers refined**: the drummers refined: what each complexity adds in each style, how a drummer opens up from section to
