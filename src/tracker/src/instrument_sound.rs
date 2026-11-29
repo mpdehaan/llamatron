@@ -9,7 +9,7 @@ use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::tables::sounds::{Preset, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS};
+use crate::tables::sounds::{Preset, ENGINE_PRESETS, SOUND_DEFAULTS};
 /// A sound's list of LFOs.
 const LFOS: &str = spec::LFOS;
 
@@ -200,9 +200,30 @@ impl Sound {
         effects::default_of(&effect, name).map_or(Data::Null, |preset| preset.to_data())
     }
 
-    /// One setting of an LFO, by its number from 1, or its default.
+    /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
+    /// LFO unless set.
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
-        self.item(LFOS, number, name, LFO_DEFAULTS)
+        use llamatron_backend::parts::synth::modulators;
+        let slot = self
+            .value(LFOS)
+            .as_list()
+            .and_then(|items| items.get(number - 1))
+            .cloned()
+            .unwrap_or(Data::Map(Vec::new()));
+        if let Some(stored) = slot.get(name) {
+            return stored.clone();
+        }
+        let kind = slot
+            .get(TYPE)
+            .and_then(Data::as_str)
+            .unwrap_or(modulators::lfo::LFO.name)
+            .to_string();
+        if name == TYPE {
+            return Data::text(&kind);
+        }
+        modulators::modulator(&kind)
+            .and_then(|part| part.default_of(name))
+            .map_or(Data::Null, Preset::to_data)
     }
 
     /// One setting of an oscillator of a basic engine's, by its number from 1.

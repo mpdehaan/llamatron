@@ -108,16 +108,22 @@ impl InstrumentEditor {
         let field = match setting.control {
             Control::Rate { speed } => {
                 let speed = text(&sound.part_value(part, speed));
-                Self::rate_field(&label, &value, &speed, ids.at(write))
+                Self::rate_field(&label, &value, &speed, ids.at(write), GAUGE_CELLS)
             }
             Control::Arpeggio => return arpeggio_field(ids.at(write), &value),
-            control => Self::control_field(control, &label, &value, write, ids, GAUGE_CELLS),
+            _ => Self::control_field(setting, &label, &value, write, ids, GAUGE_CELLS),
         };
         field.with_shown_label(setting.shown.unwrap_or(setting.label))
     }
 
-    /// A Rate at a Speed: a gauge of its percent, shown with the hertz it gives there.
-    fn rate_field(label: &str, value: &Data, speed: &str, id: usize) -> Field {
+    /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there.
+    pub(super) fn rate_field(
+        label: &str,
+        value: &Data,
+        speed: &str,
+        id: usize,
+        cells: usize,
+    ) -> Field {
         let percent = whole(value);
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
@@ -128,7 +134,23 @@ impl InstrumentEditor {
             ],
         );
         let most = lfo_speed::MOST_PERCENT as i64;
-        bounded_gauge(id, label, percent, (0, most), &value)
+        let bar = gauge_bar(percent as f64 / most as f64, cells);
+        let shown = named(
+            synths::MSG_SOUND_GAUGE,
+            &[
+                (fill::GAUGE, bar.as_str().into()),
+                (fill::VALUE, value.as_str().into()),
+            ],
+        );
+        Field::number(
+            id,
+            label,
+            Some(percent),
+            Some(0),
+            Some(most),
+            0,
+            Some(shown),
+        )
     }
 
     pub(super) fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {
@@ -183,9 +205,22 @@ impl InstrumentEditor {
 
 /// Whether a layout's condition holds among a voice part's settings.
 fn part_holds(condition: &Condition, sound: &Sound, part: &str) -> bool {
+    condition_holds(condition, &|key| sound.part_value(part, key))
+}
+
+/// Whether a layout's condition holds, each setting it names read by its key: a switch on, as it is unless set off,
+/// or off; a setting holding a value or not; and every or any of a list of conditions.
+pub(super) fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
     match condition {
-        Condition::On(key) => flag_or_on(&sound.part_value(part, key)),
-        Condition::Is(key, value) => text(&sound.part_value(part, key)) == *value,
-        Condition::IsNot(key, value) => text(&sound.part_value(part, key)) != *value,
+        Condition::On(key) => flag_or_on(&value(key)),
+        Condition::Off(key) => !flag_or_on(&value(key)),
+        Condition::Is(key, wanted) => text(&value(key)) == *wanted,
+        Condition::IsNot(key, wanted) => text(&value(key)) != *wanted,
+        Condition::All(conditions) => conditions
+            .iter()
+            .all(|condition| condition_holds(condition, value)),
+        Condition::Any(conditions) => conditions
+            .iter()
+            .any(|condition| condition_holds(condition, value)),
     }
 }

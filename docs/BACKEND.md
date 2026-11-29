@@ -122,7 +122,7 @@ those the Instrument page shows.
 | --- | --- | --- |
 | Oscillators | `parts/synth/oscillators/`, a folder each, and its `tables.rs` | The raw sound: Basic's band-limited waveforms, Asheville's three analog oscillators, the SID-style chip, the Pocket chip, the acid bass's saw or square. |
 | Env1, Env2, Env3 | `parts/synth/envelopes/`, a folder each | Env1 shapes the loudness, Env2 the filter's sweep, Env3 whatever the Mod Matrix sends it to: ADSR, AR, ASR, the SID chip's ADSR, the vactrol, the acid gate and the chip's sixteen steps. |
-| Mod 1 to Mod 4 | `modulation/lfos.rs`, `modulation/snail.rs` | The LFOs and the Snail, movement for the Mod Matrix. |
+| Mod 1 to Mod 4 | `parts/synth/modulators/`, a folder each | The LFOs and the Snail, movement for the Mod Matrix. |
 | Filter | `parts/synth/filters/`, a folder each | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
 | Matrix | `modulation/matrix.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
 | FX1, FX2 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |

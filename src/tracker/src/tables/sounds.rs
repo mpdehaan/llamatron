@@ -360,24 +360,6 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
         ]),
     ),
 ];
-pub static LFO_DEFAULTS: Preset = Preset::Map(&[
-    (spec::TYPE, Preset::Text(spec::LFO)),
-    (spec::ON, Preset::Flag(true)),
-    (spec::SLOW, Preset::Whole(0)),
-    (spec::SLOWER, Preset::Whole(0)),
-    (spec::SLOW_SPEED, Preset::Whole(30)),
-    (spec::SLOWER_SPEED, Preset::Whole(50)),
-    (spec::SLOWEST_SPEED, Preset::Whole(30)),
-    (spec::SYNC, Preset::Flag(false)),
-    (spec::FADE_IN, Preset::Whole(0)),
-    (spec::DIVISION, Preset::Text("1/4")),
-    (spec::SHAPE, Preset::Text(spec::SINE)),
-    (spec::SPEED, Preset::Text(spec::MEDIUM)),
-    (spec::RATE_PERCENT, Preset::Whole(74)),
-    (spec::KEY, Preset::Flag(false)),
-    (spec::RATIO, Preset::Text("1:1")),
-    (spec::RESTART, Preset::Text(spec::ON_PLAY)),
-]);
 pub static SLOT_DEFAULTS: Preset = Preset::Map(&[
     (spec::SOURCE, Preset::Text(spec::NONE)),
     (spec::VIA, Preset::Text(spec::NONE)),
