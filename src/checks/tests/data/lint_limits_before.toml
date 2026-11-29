@@ -1,0 +1,4 @@
+# A crate's limits before a change, for the check that limits only go down.
+too-many-lines-threshold = 80
+excessive-nesting-threshold = 5
+too-many-arguments-threshold = 7

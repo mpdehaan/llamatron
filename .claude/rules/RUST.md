@@ -38,10 +38,14 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   second, it is split in the same change. The tracker's module tree follows the same rule (the user's): a folder per
   area of pages, a file per page, and the widgets in their own folder.
 
-- Lints: `[workspace.lints]` in `src/Cargo.toml`, each with its reason, and `src/clippy.toml`; rustfmt at 100 columns;
-  `use` lines in three blocks (`check-import-groups`); every warning denied. A lint that pushes toward chained
-  combinators or changes a render's arithmetic MUST NOT be turned on, such as `map_unwrap_or`, `option_if_let_else`
-  and the floating-point lints.
+- Lints: `[workspace.lints]` in `src/Cargo.toml`, each with its reason, and each crate's own `clippy.toml`; rustfmt
+  at 100 columns; `use` lines in three blocks (`check-import-groups`); every warning denied. A lint that pushes toward
+  chained combinators or changes a render's arithmetic MUST NOT be turned on, such as `map_unwrap_or`,
+  `option_if_let_else` and the floating-point lints.
+- The shape lints' limits only go down: each crate's `clippy.toml` sets its limits on a function's lines, its
+  nesting and its arguments at the crate's worst function, or at the rule's own number where the crate is already
+  inside it, and each is lowered as functions are brought up, never raised (`check-lint-limits`). An `#[expect]`'s
+  reason states a fact about the code, never a promise of later work.
 - Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
 - Every name a file uses is imported by its own name, so that a reader sees where it comes from: no glob import
   outside a test module, whose `use super::*` is allowed; clippy's `wildcard_imports` holds it.

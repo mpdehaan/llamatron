@@ -1,0 +1,4 @@
+# The same crate's limits after a change: its lines lowered, its arguments raised, which the check reports.
+too-many-lines-threshold = 60
+excessive-nesting-threshold = 5
+too-many-arguments-threshold = 8
