@@ -31,7 +31,7 @@ impl InstrumentEditor {
     }
 
     /// The Modulators tab: a boxed column for each slot, its Type, then the fields its type's description lays out.
-    pub(super) fn lfos_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn lfos_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
             let slot = Slot {
@@ -59,8 +59,6 @@ impl InstrumentEditor {
             column.boxed = true;
             columns.push(column);
         }
-        let mut tab = Tab::new(synths::MSG_LFOS_TAB, columns);
-        tab.not_ready = not_ready;
-        tab
+        Tab::new(synths::MSG_LFOS_TAB, columns)
     }
 }

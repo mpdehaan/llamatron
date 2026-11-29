@@ -9,7 +9,7 @@ use llamatron_backend::parts::{effects, Layout};
 use super::*;
 
 impl InstrumentEditor {
-    pub(super) fn effects_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn effects_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let effect = |number: usize, name: &str| sound.effect_setting(number, name);
         let mut columns = Vec::new();
         for number in 1..=EFFECT_BLOCKS as usize {
@@ -52,8 +52,6 @@ impl InstrumentEditor {
             column.boxed = true;
             columns.push(column);
         }
-        let mut tab = Tab::new(synths::MSG_FX_TAB, columns);
-        tab.not_ready = not_ready;
-        tab
+        Tab::new(synths::MSG_FX_TAB, columns)
     }
 }
