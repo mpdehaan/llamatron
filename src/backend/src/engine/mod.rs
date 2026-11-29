@@ -10,6 +10,7 @@
 //! go of is handed to the housekeeper to free, never freed in the callback.
 
 pub mod safety;
+pub mod workers;
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -160,7 +161,18 @@ pub struct Engine {
     pub guard: OutputGuard,
     pub counts: Counts,
     bin: Bin,
+    /// The helper threads a block's busy instruments are shared among, and where on their board each was put.
+    workers: workers::Workers,
+    handed: Vec<usize>,
+    /// Whether the last block's built-in synths took past SHARED_FROM_SHARE of its time, so that the next is shared
+    /// among the helpers; a lighter set stays on the audio thread alone.
+    shares: bool,
 }
+
+/// The share of a block's time past which its instruments are shared among the helper threads, and the fewest busy
+/// instruments worth sharing.
+const SHARED_FROM_SHARE: f64 = 0.25;
+const FEWEST_SHARED: usize = 2;
 
 impl Engine {
     pub fn new(rate: f64, bin: Bin) -> Engine {
@@ -177,6 +189,9 @@ impl Engine {
             guard: OutputGuard::new(rate),
             counts: Counts::default(),
             bin,
+            workers: workers::Workers::new(MOST_INSTRUMENTS),
+            handed: Vec::with_capacity(MOST_INSTRUMENTS),
+            shares: false,
         }
     }
 
@@ -345,11 +360,53 @@ impl Engine {
             }
             self.begin(event);
         }
-        for patch in self.instruments.iter_mut().flatten() {
-            patch.work_out(start, frames);
+        let began = std::time::Instant::now();
+        let busy = self
+            .instruments
+            .iter()
+            .flatten()
+            .filter(|patch| is_busy(patch))
+            .count();
+        if self.shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
+            self.work_out_shared(start, frames);
+        } else {
+            for patch in self.instruments.iter_mut().flatten() {
+                patch.work_out(start, frames);
+            }
         }
+        let budget = frames as f64 / self.rate;
+        self.shares = began.elapsed().as_secs_f64() > budget * SHARED_FROM_SHARE;
         self.mix_instruments(&mut mix[..frames]);
         self.counts.voices = self.voice_count() as u64;
+    }
+
+    /// Work out the block's instruments among the helper threads: each busy one handed out and taken back in its place,
+    /// the rest, with nothing playing or ringing, worked out on the audio thread, which is quick.
+    fn work_out_shared(&mut self, start: i64, frames: usize) {
+        let mut handed = std::mem::take(&mut self.handed);
+        handed.clear();
+        for number in 0..self.instruments.len() {
+            let Some(mut patch) = self.instruments[number].take() else {
+                continue;
+            };
+            if !is_busy(&patch) {
+                patch.work_out(start, frames);
+                self.instruments[number] = Some(patch);
+                continue;
+            }
+            match self.workers.hand_out(patch) {
+                Ok(()) => handed.push(number),
+                Err(mut patch) => {
+                    patch.work_out(start, frames);
+                    self.instruments[number] = Some(patch);
+                }
+            }
+        }
+        self.workers.work_out(start, frames);
+        for (at, number) in handed.iter().enumerate() {
+            self.instruments[*number] = self.workers.take_back(at);
+        }
+        self.handed = handed;
     }
 
     /// Mix the instruments' worked-out blocks in their order, so that the mix is the same however they were worked
@@ -665,6 +722,11 @@ impl Engine {
             }
         }
     }
+}
+
+/// Whether an instrument has work this block: a voice sounding, or its effects still ringing.
+fn is_busy(patch: &Patch) -> bool {
+    !patch.playing.is_empty() || patch.rings()
 }
 
 /// The place of an instrument's oldest sounding voice, where it already sounds as many voices as it may, or None
@@ -1009,6 +1071,50 @@ mod tests {
         assert!(
             engine.voices_in_order()[0].envelope_starts()[0] > 0.0,
             "Env1 rose from where it was"
+        );
+    }
+
+    /// Several instruments shared among helper threads sound exactly as they do worked out on the audio thread alone,
+    /// sample for sample, since each instrument touches only itself and they are mixed in their order.
+    #[test]
+    fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
+        let instruments = 6;
+        let helpers = 3;
+        let played = |shared: bool| {
+            let mut engine = Engine::new(RATE, None);
+            engine.workers =
+                workers::Workers::with_helpers(MOST_INSTRUMENTS, if shared { helpers } else { 0 });
+            let chord = [0.0, 4.0, 7.0];
+            for instrument in 0..instruments {
+                engine.set_instrument(instrument, basic_with_voices(chord.len() as i64));
+                for (place, step) in chord.iter().enumerate() {
+                    let mut event = note(
+                        place as i64 * CHUNK as i64,
+                        NOTE_ON,
+                        LOW_C + instrument as f64 + step,
+                    );
+                    event.instrument = instrument;
+                    engine.schedule(event);
+                }
+            }
+            let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+            let mut heard = Vec::new();
+            for chunk in 0..FORTY_CHUNKS {
+                engine.shares = shared;
+                engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+                heard.extend_from_slice(&left);
+            }
+            heard
+        };
+        let alone = played(false);
+        assert!(
+            alone.iter().any(|sample| *sample != 0.0),
+            "the instruments sound"
+        );
+        assert_eq!(
+            played(true),
+            alone,
+            "shared among helpers, every sample the same"
         );
     }
 
