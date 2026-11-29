@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
-    Control, MODDED_SETTINGS, PART_TYPES, SETTING_KINDS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
+    modded_only, setting_control, type_settings, Control, PART_TYPES,
 };
 use support::{built_in, list, settings};
 
@@ -243,16 +243,7 @@ fn differs(first: &[f32], second: &[f32]) -> bool {
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
 fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
-    TYPE_SETTING_KINDS
-        .iter()
-        .find(|(kind, name, _)| *kind == part_type && *name == setting)
-        .map(|(.., how)| *how)
-        .or_else(|| {
-            SETTING_KINDS
-                .iter()
-                .find(|(name, _)| *name == setting)
-                .map(|(_, how)| *how)
-        })
+    setting_control(part_type, setting)
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
@@ -447,9 +438,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(spec::OSC3_SPEED, spec::MEDIUM)]
         }
         (file_format::OscillatorType::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "8")],
-        (kind, name) if MODDED_SETTINGS.contains(&(kind, name)) => {
-            &[(scenario::CIRCUIT, scenario::MODDED)]
-        }
+        (kind, name) if modded_only(kind, name) => &[(scenario::CIRCUIT, scenario::MODDED)],
         _ => &[],
     }
 }
@@ -514,11 +503,7 @@ fn every_synth_control_changes_the_sound() {
 fn unwired_controls(part: &str, part_type: &str) -> Vec<String> {
     let mut unwired = Vec::new();
     let plain = instrument(tried_in(part, part_type));
-    let settings = TYPE_SETTINGS
-        .iter()
-        .find(|(kind, _)| *kind == part_type)
-        .map_or(&[][..], |(_, names)| *names);
-    for setting in settings {
+    for setting in type_settings(part_type) {
         if tried_apart(part_type, setting) {
             continue;
         }

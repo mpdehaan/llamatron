@@ -1,0 +1,31 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The Multimode: one filter as a low-pass, a band-pass, a high-pass or a notch.
+
+use llamatron_names::spec;
+
+use super::texts;
+use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+
+pub static MODE: Setting = Setting {
+    key: spec::MODE,
+    label: texts::MSG_MODE,
+    shown: None,
+    control: Control::Choice {
+        choices: &[spec::LOW, spec::BAND, spec::HIGH, spec::NOTCH],
+        names: &texts::MSG_MULTIMODE_MODES,
+    },
+    default: Preset::Text(spec::LOW),
+    read: Read::AsWritten,
+};
+
+pub static MULTIMODE: Part = Part {
+    name: spec::MULTIMODE,
+    shown_name: "",
+    settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
+    layout: Layout::InOrder,
+    starts_on: &[],
+    changes: &[],
+};
