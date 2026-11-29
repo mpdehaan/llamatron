@@ -32,7 +32,7 @@ use crate::keys::KeyItem;
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration};
 use crate::screens::arrange::arrange_tabs::{
-    self, built_in_kinds, built_in_on, tab_label_of, whole, BUILT_IN_IDS,
+    self, built_in_kinds, built_in_on, tab_label_of, BUILT_IN_IDS,
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -200,8 +200,7 @@ impl ClipPage {
         let steps = crate::screens::arrange::arrange_page::new_pattern_steps(app);
         let scale_length = first
             .get_written(PatternSetting::SCALE_LENGTH)
-            .and_then(Data::as_whole)
-            .map(|length| length as i64);
+            .and_then(Data::as_i64);
         if let Err(problem) = app.document.add_blank_pattern(
             name,
             steps,
@@ -781,8 +780,9 @@ impl Form for ClipPage {
         };
         let scene = self.scene(app);
         let data = clip.to_data();
-        let own = |name: &str| whole(clip.get_written(name));
-        let above = |name: &str| scene.and_then(|scene| whole(scene.get_written(name)));
+        let own = |name: &str| clip.get_written(name).and_then(Data::as_i64);
+        let above =
+            |name: &str| scene.and_then(|scene| scene.get_written(name).and_then(Data::as_i64));
         let mut tabs = vec![
             self.settings_tab(app, clip),
             arrange_tabs::velocity_tab(&own, &above),
@@ -1122,7 +1122,7 @@ fn ask_direction(app: &mut App, current: &str) {
 fn has_grab_steps(pattern: &llamatron_model::objects::pattern::Pattern) -> bool {
     pattern
         .row(file_format::Row::GRAB)
-        .is_some_and(|steps| steps.iter().any(|step| matches!(step, Data::Bool(true))))
+        .is_some_and(|steps| steps.iter().any(|step| step.is_true()))
 }
 
 #[cfg(test)]

@@ -76,20 +76,14 @@ impl Arp {
             Some(file_format::StrumDirection::DOWN_UP) => Order::DownUp,
             Some(_) => Order::Random,
         };
-        let offsets = written(OFFSETS).and_then(Data::as_list).map(|offsets| {
-            offsets
-                .iter()
-                .map(|offset| offset.as_whole().map(|offset| offset as i64))
-                .collect()
-        });
+        let offsets = written(OFFSETS)
+            .and_then(Data::as_list)
+            .map(|offsets| offsets.iter().map(|offset| offset.as_i64()).collect());
         Ok(Arp {
             step,
             order,
             seed,
-            octave_range: written(OCTAVE_RANGE)
-                .and_then(Data::as_whole)
-                .map(|range| range as i64)
-                .unwrap_or(1),
+            octave_range: written(OCTAVE_RANGE).and_then(Data::as_i64).unwrap_or(1),
             after_each_note: written(OCTAVE_JUMP).map(Data::as_written).as_deref()
                 == Some(words::AFTER_EACH_NOTE),
             offsets,

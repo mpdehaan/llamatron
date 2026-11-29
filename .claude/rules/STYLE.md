@@ -85,6 +85,9 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **One word for one thing:** `move_cursor` an arrow moves a cursor; `shift` carries what the cursor is on, `drop` puts it down;
   `advance` time moves on; `remove_step` and `insert_step`; `step_count` a count, `steps` the steps; `remarks` a settings
   page's lines under its settings (`notes` is only music, or the set's Notes); `toggle`; a refusal is text or nothing.
+- **One conversion, one place.** Turning a stored value into a number, a yes or no, a name or a list is a method of
+  its type, written once (`Data::as_i64`, `Data::is_true`, `Data::whole`, `Data::map_of`); a helper found in two files
+  with one body moves to the type it is about in the same change.
 - **Asking a value its kind is a design smell** where the kinds could share a trait and be asked to act.
 
 ## Text and keys

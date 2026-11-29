@@ -53,15 +53,6 @@ enum Place {
     Generator(&'static str),
 }
 
-fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(
-        pairs
-            .into_iter()
-            .map(|(key, value)| (Data::text(key), value))
-            .collect(),
-    )
-}
-
 /// A value a setting of its kind takes, or None for a kind a small set cannot fill without the thing it names.
 fn sample(setting: &Setting) -> Option<Data> {
     match setting.described {
@@ -95,7 +86,7 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
         if here {
             pairs.push((name, value.clone()));
         }
-        map(pairs)
+        Data::map_of(pairs)
     };
     let mut clip = vec![
         (file_format::FileLayout::TRACK, Data::text(TRACK_NAME)),
@@ -115,7 +106,7 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
         ));
         clip.push((
             file_format::FileLayout::GENERATORS,
-            Data::List(vec![map(vec![(
+            Data::List(vec![Data::map_of(vec![(
                 file_format::FileLayout::NAME,
                 Data::text(GENERATOR_NAME),
             )])]),
@@ -125,7 +116,7 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
     let mut set = vec![
         (
             file_format::Section::SCALES,
-            Data::List(vec![map(vec![
+            Data::List(vec![Data::map_of(vec![
                 (file_format::FileLayout::NAME, Data::text(SCALE)),
                 (file_format::ScaleSetting::ROOT, Data::text("C")),
                 (
@@ -190,7 +181,7 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
         matches!(place, Place::Song),
     );
     set.push((file_format::Section::SONGS, Data::List(vec![song])));
-    map(set)
+    Data::map_of(set)
 }
 
 /// The tables of every object and generator, by where their settings are written.

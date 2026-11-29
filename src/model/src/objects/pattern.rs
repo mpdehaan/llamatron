@@ -225,7 +225,7 @@ impl Pattern {
                 .and_then(|values| values.get(step))
                 .filter(|value| !value.is_null())
         };
-        at(Row::DEGREE).is_some() || matches!(at(Row::GRAB), Some(Data::Bool(true)))
+        at(Row::DEGREE).is_some() || at(Row::GRAB).is_some_and(Data::is_true)
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
@@ -236,7 +236,7 @@ impl Pattern {
                 .filter(|value| !value.is_null())
         };
         self.has_sound(step)
-            || matches!(at(Row::TIE), Some(Data::Bool(true)))
+            || at(Row::TIE).is_some_and(Data::is_true)
             || CC_ROWS.iter().any(|row| at(row).is_some())
     }
 

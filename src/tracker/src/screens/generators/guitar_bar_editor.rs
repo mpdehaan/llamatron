@@ -61,16 +61,12 @@ impl GuitarBar {
         let accents = if bar.is_none() && accents_written.is_none() {
             default_accents.to_vec()
         } else {
-            let listed: Vec<bool> =
-                accents_written
-                    .as_ref()
-                    .and_then(Data::as_list)
-                    .map_or(Vec::new(), |items| {
-                        items
-                            .iter()
-                            .map(|item| matches!(item, Data::Bool(true)))
-                            .collect()
-                    });
+            let listed: Vec<bool> = accents_written
+                .as_ref()
+                .and_then(Data::as_list)
+                .map_or(Vec::new(), |items| {
+                    items.iter().map(|item| item.is_true()).collect()
+                });
             (0..strokes.len())
                 .map(|place| listed.get(place).copied().unwrap_or(false))
                 .collect()

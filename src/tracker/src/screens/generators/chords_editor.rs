@@ -174,12 +174,7 @@ impl ChordsEditor {
                 count,
             ),
             inversions: (0..count)
-                .map(|place| {
-                    inversions_listed
-                        .get(place)
-                        .and_then(Data::as_whole)
-                        .map(|whole| whole as i64)
-                })
+                .map(|place| inversions_listed.get(place).and_then(Data::as_i64))
                 .collect(),
             tensions,
             chords,

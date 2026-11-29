@@ -60,8 +60,8 @@ fn written(app: &App, id: usize, edit: &Edit) -> Option<(&'static str, Option<Da
     let whole = |name: &str, default: i64| {
         setlist
             .get_written(name)
-            .and_then(Data::as_whole)
-            .map_or(default, |whole| whole as i64)
+            .and_then(Data::as_i64)
+            .unwrap_or(default)
     };
     let octave = |current: i64, offset: i64| (current + offset).clamp(MIN_OCTAVE, MAX_OCTAVE);
     match (id, edit) {

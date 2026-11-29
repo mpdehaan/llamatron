@@ -89,8 +89,8 @@ fn half_steps_of(tone: &Tone, scale: &ChordScale) -> i64 {
 /// The octave a step's note plays in: its own, or the default where it has none.
 fn octave_at(pattern: &Pattern, step: usize, default_octave: i64) -> i64 {
     value(pattern, Row::OCTAVE, step)
-        .and_then(Data::as_whole)
-        .map_or(default_octave, |octave| octave as i64)
+        .and_then(Data::as_i64)
+        .unwrap_or(default_octave)
 }
 
 /// A step's chord in root position as half steps, the root first and the notes above it in the order the chord is built,

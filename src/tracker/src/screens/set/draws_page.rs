@@ -36,13 +36,6 @@ pub struct DrawsPage;
 /// A change to a draw's settings, as the pairs of its data.
 type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
 
-fn whole(value: Option<&Data>) -> Option<i64> {
-    value
-        .filter(|value| !value.is_null())
-        .and_then(Data::as_whole)
-        .map(|whole| whole as i64)
-}
-
 /// A draw's slots as the cells of its strip: each a number within the draw's values, blank where the slot holds none,
 /// typed with a prompt naming the draw and the slot.
 fn slot_cells(
@@ -101,13 +94,21 @@ impl DrawsPage {
             .and_then(Data::as_str)
             .unwrap_or(DRAW_DIRECTIONS[0])
             .to_string();
-        let slots: Vec<Option<i64>> = written(DrawSetting::SLOTS)
-            .and_then(Data::as_list)
-            .map_or(vec![None; DEFAULT_SLOT_COUNT], |slots| {
-                slots.iter().map(|slot| whole(Some(slot))).collect()
-            });
-        let lowest = whole(written(DrawSetting::VALUE_MIN)).unwrap_or(MIN_DRAW_VALUE);
-        let highest = whole(written(DrawSetting::VALUE_MAX)).unwrap_or(MAX_DRAW_VALUE);
+        let slots: Vec<Option<i64>> = written(DrawSetting::SLOTS).and_then(Data::as_list).map_or(
+            vec![None; DEFAULT_SLOT_COUNT],
+            |slots| {
+                slots
+                    .iter()
+                    .map(|slot| Some(slot).and_then(Data::as_i64))
+                    .collect()
+            },
+        );
+        let lowest = written(DrawSetting::VALUE_MIN)
+            .and_then(Data::as_i64)
+            .unwrap_or(MIN_DRAW_VALUE);
+        let highest = written(DrawSetting::VALUE_MAX)
+            .and_then(Data::as_i64)
+            .unwrap_or(MAX_DRAW_VALUE);
         let redraws = matches!(
             written(DrawSetting::CONDITIONS_REDRAW),
             Some(Data::Bool(true))

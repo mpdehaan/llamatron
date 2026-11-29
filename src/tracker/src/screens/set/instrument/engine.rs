@@ -85,8 +85,8 @@ impl InstrumentEditor {
         } else {
             let channel = instrument
                 .get_written(InstrumentSetting::CHANNEL)
-                .and_then(Data::as_whole)
-                .map_or(1, |whole| whole as i64);
+                .and_then(Data::as_i64)
+                .unwrap_or(1);
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
                 synths::MSG_CHANNEL_LABEL,
@@ -123,17 +123,16 @@ impl InstrumentEditor {
         );
         let sound = instrument
             .get_written(InstrumentSetting::GM_SOUND)
-            .and_then(Data::as_whole)
-            .map(|whole| whole as i64);
+            .and_then(Data::as_i64);
         let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_shown);
         let lead = instrument
             .get_written(InstrumentSetting::KEYSWITCH_LEAD)
-            .and_then(Data::as_whole)
-            .map_or(0, |whole| whole as i64);
+            .and_then(Data::as_i64)
+            .unwrap_or(0);
         let latency = instrument
             .get_written(InstrumentSetting::LATENCY)
-            .and_then(Data::as_whole)
-            .map_or(0, |whole| whole as i64);
+            .and_then(Data::as_i64)
+            .unwrap_or(0);
         let milliseconds = |number: i64| {
             named(
                 synths::MSG_KEYSWITCH_LEAD_SHOWN,

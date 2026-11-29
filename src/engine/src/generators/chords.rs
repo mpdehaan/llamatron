@@ -123,10 +123,7 @@ impl<'a> ChordsSettings<'a> {
     }
 
     fn whole_or(&self, name: &str, default: i64) -> i64 {
-        self.written(name)
-            .and_then(Data::as_whole)
-            .map(|value| value as i64)
-            .unwrap_or(default)
+        self.written(name).and_then(Data::as_i64).unwrap_or(default)
     }
 
     fn chords(&self) -> Vec<i64> {
@@ -171,7 +168,7 @@ impl<'a> ChordsSettings<'a> {
             .collect();
         let inversions = row(self.data, INVERSIONS, count)
             .into_iter()
-            .map(|value| value.and_then(Data::as_whole).map(|value| value as i64))
+            .map(|value| value.and_then(Data::as_i64))
             .collect();
         let scales = row(self.data, SCALES, count)
             .into_iter()
@@ -220,7 +217,7 @@ impl<'a> ChordsSettings<'a> {
             highest_octave: self.whole_or(HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE),
             root_in_bass: self
                 .written(ROOT_IN_BASS)
-                .is_some_and(|value| *value == Data::Bool(true)),
+                .is_some_and(|value| value.is_true()),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
                 _ => None,
@@ -235,7 +232,7 @@ impl<'a> ChordsSettings<'a> {
             .get(CHORD)
             .filter(|value| !value.is_null())
             .map_or(FROM_SCALE.to_string(), Data::as_written);
-        let on_top = self.data.get(NOTE_ON_TOP) == Some(&Data::Bool(true));
+        let on_top = self.data.get(NOTE_ON_TOP).is_some_and(Data::is_true);
         AutoChord { chord, on_top }
     }
 

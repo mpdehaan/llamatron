@@ -221,7 +221,10 @@ impl InstrumentEditor {
             &slot_text(spec::DESTINATION),
         );
         let range = Self::amount_range(
-            whole(&sound.matrix_setting(number, spec::AMOUNT)),
+            sound
+                .matrix_setting(number, spec::AMOUNT)
+                .as_i64()
+                .unwrap_or(0),
             &source,
             &slot_text(spec::POLARITY),
         );
@@ -471,7 +474,7 @@ impl Lane<'_> {
 
     /// The lane's Amount cell, stepped between the most either way.
     fn amount_cell(&self, ids: &mut Ids) -> Field {
-        let amount = whole(&self.value(spec::AMOUNT));
+        let amount = self.value(spec::AMOUNT).as_i64().unwrap_or(0);
         let highest = slot::MOST_AMOUNT;
         Field::number(
             ids.at(self.write(spec::AMOUNT)),

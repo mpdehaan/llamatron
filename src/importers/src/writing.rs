@@ -73,15 +73,6 @@ fn text(value: &str) -> Data {
     Data::text(value)
 }
 
-fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(
-        pairs
-            .into_iter()
-            .map(|(key, value)| (text(key), value))
-            .collect(),
-    )
-}
-
 /// An exact length as a file holds it: a whole number, or text like 3/16.
 pub fn fraction_text(value: Rational) -> Data {
     if value.is_whole() {
@@ -375,7 +366,7 @@ impl SongWriter<'_> {
         };
         ImportedSong {
             name: song_name,
-            song: map(song),
+            song: Data::map_of(song),
             patterns,
             scales,
             instruments: self.instruments(),
@@ -400,7 +391,7 @@ impl SongWriter<'_> {
             lanes.resize(CC_ROWS.len(), Data::Null);
             data.push((file_format::TrackSetting::CC, Data::List(lanes)));
         }
-        map(data)
+        Data::map_of(data)
     }
 
     fn instruments(&self) -> Vec<(String, Data)> {
@@ -421,8 +412,8 @@ impl SongWriter<'_> {
                 ));
             }
             match made.iter_mut().find(|(found, _)| *found == name) {
-                Some((_, found)) => *found = map(data),
-                None => made.push((name, map(data))),
+                Some((_, found)) => *found = Data::map_of(data),
+                None => made.push((name, Data::map_of(data))),
             }
         }
         made
@@ -515,7 +506,7 @@ impl SongWriter<'_> {
                     taken.push(name.clone());
                     added.push((
                         name.clone(),
-                        map(vec![
+                        Data::map_of(vec![
                             (file_format::ScaleSetting::ROOT, text(&key.root)),
                             (file_format::ScaleSetting::TYPE, text(&key.kind)),
                         ]),
@@ -610,12 +601,12 @@ impl SongWriter<'_> {
             }
             let track = text(&track_names[clip.voice]);
             match clips.iter_mut().find(|(found, _)| *found == track) {
-                Some((_, found)) => *found = map(clip_data),
-                None => clips.push((track, map(clip_data))),
+                Some((_, found)) => *found = Data::map_of(clip_data),
+                None => clips.push((track, Data::map_of(clip_data))),
             }
         }
         data.push((Section::TRACKS, Data::Map(clips)));
-        map(data)
+        Data::map_of(data)
     }
 
     fn bars_named(&self, scene: &CutScene) -> String {

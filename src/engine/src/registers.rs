@@ -63,15 +63,10 @@ impl Draw {
                 .unwrap_or(file_format::Direction::FORWARD.to_string()),
             slots: written(file_format::DrawSetting::SLOTS)
                 .and_then(Data::as_list)
-                .map(|slots| {
-                    slots
-                        .iter()
-                        .map(|slot| slot.as_whole().map(|slot| slot as i64))
-                        .collect()
-                })
+                .map(|slots| slots.iter().map(|slot| slot.as_i64()).collect())
                 .unwrap_or_default(),
             redraws_in_conditions: written(file_format::DrawSetting::CONDITIONS_REDRAW)
-                == Some(&Data::Bool(true)),
+                .is_some_and(Data::is_true),
         }
     }
 

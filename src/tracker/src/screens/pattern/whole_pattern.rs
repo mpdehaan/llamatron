@@ -971,8 +971,7 @@ fn invert_melody(app: &mut App, place: &Place) {
         .get_setlist()
         .get_pattern(&place.name)
         .and_then(|pattern| pattern.get_written(file_format::PatternSetting::SCALE_LENGTH))
-        .and_then(Data::as_whole)
-        .map(|size| size as i64);
+        .and_then(Data::as_i64);
     let Some(size) = place.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;

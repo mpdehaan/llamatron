@@ -54,10 +54,7 @@ impl OffsetsEditor {
                 .get_written(words::OFFSETS)
                 .and_then(Data::as_list)
                 .map_or(Vec::new(), |offsets| {
-                    offsets
-                        .iter()
-                        .map(|offset| offset.as_whole().map(|whole| whole as i64))
-                        .collect()
+                    offsets.iter().map(|offset| offset.as_i64()).collect()
                 }),
             _ => Vec::new(),
         }

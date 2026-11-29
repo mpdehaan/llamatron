@@ -431,7 +431,9 @@ impl<'a> SongRealizer<'a> {
         // A soloed track plays alone: every other track is heard as muted, in real time and in every export.
         let is_soloed = |name: &str| {
             self.track(name).ok().is_some_and(|track| {
-                track.get_written(TrackSetting::SOLO) == Some(&Data::Bool(true))
+                track
+                    .get_written(TrackSetting::SOLO)
+                    .is_some_and(Data::is_true)
             })
         };
         let soloing = tracks.iter().any(|name| is_soloed(name));
@@ -443,12 +445,13 @@ impl<'a> SongRealizer<'a> {
                 .and_then(|instrument| {
                     instrument.get_written(file_format::InstrumentSetting::GM_SOUND)
                 })
-                .and_then(Data::as_whole)
-                .map(|sound| sound as i64);
+                .and_then(Data::as_i64);
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(GridColumn {
                 name: name.clone(),
-                mute: track.get_written(TrackSetting::MUTE) == Some(&Data::Bool(true))
+                mute: track
+                    .get_written(TrackSetting::MUTE)
+                    .is_some_and(Data::is_true)
                     || (soloing && !is_soloed(name)),
                 drum: track.is_drum(),
                 gm_sound,
@@ -1851,7 +1854,7 @@ fn ported_step(kind: &str, name: &str, settings: Data) -> Rendered<ChainStep> {
 
 /// Whether a built-in generator's settings switch it on: a built-in is off unless written on.
 fn is_switched_on(settings: &Data) -> bool {
-    settings.get(GENERATOR_ENABLED) == Some(&Data::Bool(true))
+    settings.get(GENERATOR_ENABLED).is_some_and(Data::is_true)
 }
 
 /// What a written-out scene lasts by the estimate: its seconds and each clip's, by track, or the problem that stops it.

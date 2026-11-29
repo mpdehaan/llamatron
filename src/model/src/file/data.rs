@@ -113,6 +113,31 @@ impl Data {
         matches!(self, Data::Null)
     }
 
+    /// A whole number as an i64, true and false not counted, or None for any other value.
+    pub fn as_i64(&self) -> Option<i64> {
+        self.as_whole().map(|whole| whole as i64)
+    }
+
+    /// Whether the value is true; any other value, false and nothing among them, is not.
+    pub fn is_true(&self) -> bool {
+        matches!(self, Data::Bool(true))
+    }
+
+    /// A whole number as a stored value.
+    pub fn whole(value: i64) -> Data {
+        Data::Whole(i128::from(value))
+    }
+
+    /// A mapping of text keys to values, in the order given.
+    pub fn map_of(pairs: Vec<(&str, Data)>) -> Data {
+        Data::Map(
+            pairs
+                .into_iter()
+                .map(|(key, value)| (Data::text(key), value))
+                .collect(),
+        )
+    }
+
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
     pub fn set(&mut self, key: &str, value: Data) {
         if let Data::Map(pairs) = self {

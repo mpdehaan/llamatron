@@ -46,7 +46,7 @@ impl StepRow {
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
-            .map(|step| *step == Data::Bool(true))
+            .map(|step| step.is_true())
             .collect();
         if !steps.iter().any(|step| *step) {
             return Ok(None);

@@ -70,7 +70,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     if synth::oscillators::plays(kind) == synth::oscillators::Plays::Hits {
         spec.push((spec::TUNED_FROM, Data::Whole(drums_from as i128)));
     }
-    mapping(spec)
+    Data::map_of(spec)
 }
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.
@@ -84,7 +84,7 @@ fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
     match crate::tables::sounds::described(&kind) {
         Some(described) => described_part(described, sound, part),
-        None => mapping(vec![(spec::TYPE, Data::text(&kind))]),
+        None => Data::map_of(vec![(spec::TYPE, Data::text(&kind))]),
     }
 }
 
@@ -118,7 +118,7 @@ fn effects(sound: &Sound) -> Data {
     let mut effects = Vec::new();
     for number in 1..=count {
         let settings = effects::every_setting();
-        let mut effect = mapping(
+        let mut effect = Data::map_of(
             settings
                 .iter()
                 .map(|setting| (setting.key, sound.effect_setting(number, setting.key)))
@@ -180,16 +180,6 @@ fn matrix_slot(sound: &Sound, number: usize) -> Data {
     })
 }
 
-/// A mapping of names to values, in order.
-fn mapping(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(
-        pairs
-            .into_iter()
-            .map(|(name, value)| (Data::text(name), value))
-            .collect(),
-    )
-}
-
 /// Put a value under a name in a mapping, replacing what it held.
 fn set(map: &mut Data, name: &str, value: Data) {
     if let Data::Map(pairs) = map {
@@ -242,12 +232,12 @@ fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
 fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
     let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
     pairs.extend(read_values(described, value_of));
-    mapping(pairs)
+    Data::map_of(pairs)
 }
 
 /// A described item, such as a Mod Matrix slot, as the backend reads it: each setting as its description says.
 fn described_values(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
-    mapping(read_values(described, value_of))
+    Data::map_of(read_values(described, value_of))
 }
 
 /// Each of a description's settings by its key, as its Read says the backend reads it.

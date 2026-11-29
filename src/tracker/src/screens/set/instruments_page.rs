@@ -80,8 +80,8 @@ fn channel_shown(instrument: &Instrument) -> String {
     }
     let channel = instrument
         .get_written(InstrumentSetting::CHANNEL)
-        .and_then(Data::as_whole)
-        .map_or(DEFAULT_CHANNEL, |whole| whole as i64);
+        .and_then(Data::as_i64)
+        .unwrap_or(DEFAULT_CHANNEL);
     channel.to_string()
 }
 

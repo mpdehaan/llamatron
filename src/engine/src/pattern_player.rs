@@ -235,10 +235,6 @@ fn truthy(value: &Data) -> bool {
     }
 }
 
-fn whole(value: &Data) -> Option<i64> {
-    value.as_whole().map(|value| value as i64)
-}
-
 fn text(value: &Data) -> Option<String> {
     (!value.is_null()).then(|| value.as_written())
 }
@@ -293,15 +289,15 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                 Row::GATE => step.gate = (!value.is_null()).then(|| value.clone()),
                 Row::DOT => step.dot = text(value),
                 Row::ACCIDENTAL => step.accidental = text(value),
-                Row::OCTAVE => step.octave = whole(value),
+                Row::OCTAVE => step.octave = value.as_i64(),
                 Row::CHORD => step.chord = text(value),
-                Row::VELOCITY => step.velocity = whole(value),
+                Row::VELOCITY => step.velocity = value.as_i64(),
                 Row::ACCENT => step.accent = truthy(value),
-                Row::PROBABILITY => step.probability = whole(value),
+                Row::PROBABILITY => step.probability = value.as_i64(),
                 Row::GLIDE => step.glide = truthy(value),
                 Row::TIE => step.tie = truthy(value),
-                Row::RATCHET => step.ratchet = whole(value),
-                Row::RATCHET_OFFSET => step.ratchet_offset = whole(value),
+                Row::RATCHET => step.ratchet = value.as_i64(),
+                Row::RATCHET_OFFSET => step.ratchet_offset = value.as_i64(),
                 Row::TENSION => {
                     step.tension = value
                         .as_list()
@@ -311,7 +307,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                         .collect();
                 }
                 Row::OMIT => step.omit = text(value).filter(|omit| !omit.is_empty()),
-                Row::INVERSION => step.inversion = whole(value),
+                Row::INVERSION => step.inversion = value.as_i64(),
                 Row::DOUBLE => step.double = text(value).filter(|double| !double.is_empty()),
                 Row::BASS => step.bass = text(value).filter(|bass| !bass.is_empty()),
                 Row::BASS_OCTAVE => step.bass_octave = truthy(value),
@@ -320,7 +316,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                         .as_list()
                         .unwrap_or(&[])
                         .iter()
-                        .filter_map(whole)
+                        .filter_map(Data::as_i64)
                         .collect();
                 }
                 Row::CHORD_SCALE => step.chord_scale = text(value).filter(|kind| !kind.is_empty()),
@@ -328,7 +324,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                 Row::GRAB => step.grab = truthy(value),
                 lane => {
                     step.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] =
-                        whole(value);
+                        value.as_i64();
                 }
             }
         }
@@ -344,8 +340,8 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
             };
             for (step, value) in steps.iter_mut().zip(values) {
                 match kind {
-                    DrawRow::Note => step.note_adds[name] = whole(value).unwrap_or(0),
-                    DrawRow::Velocity => step.velocity_adds[name] = whole(value).unwrap_or(0),
+                    DrawRow::Note => step.note_adds[name] = value.as_i64().unwrap_or(0),
+                    DrawRow::Velocity => step.velocity_adds[name] = value.as_i64().unwrap_or(0),
                     DrawRow::Reset => step.resets[name] = truthy(value),
                 }
             }
@@ -1009,7 +1005,7 @@ impl<'a> PatternPlayer<'a> {
             .scale_at(scale_name, octave, values.chord_scale.as_deref())?
             .map_err(|problem| RenderError::Refused(problem.0))?;
         let first = notes[0];
-        let degree = values.degree.as_ref().and_then(Data::as_whole).unwrap_or(0) as i64;
+        let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = scale_sound(
             &scale,
             degree + steps,
@@ -1100,7 +1096,7 @@ impl<'a> PatternPlayer<'a> {
             .and_then(|accidental| ACCIDENTALS.iter().find(|(found, _)| *found == accidental))
             .map(|(_, steps)| *steps)
             .unwrap_or(0);
-        let degree = values.degree.as_ref().and_then(Data::as_whole).unwrap_or(0) as i64;
+        let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let at = |degree: i64| {
             scale_sound(
                 &scale,

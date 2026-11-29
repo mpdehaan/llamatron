@@ -109,13 +109,6 @@ fn plain(text: String) -> DetailLine {
     detail(text, Kind::Plain, None)
 }
 
-fn whole(value: Option<&Data>) -> Option<i64> {
-    value
-        .filter(|value| !value.is_null())
-        .and_then(Data::as_whole)
-        .map(|whole| whole as i64)
-}
-
 fn text(value: Option<&Data>) -> Option<String> {
     value
         .filter(|value| !value.is_null())
@@ -161,8 +154,8 @@ fn velocity_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
     }
     let level = written(VELOCITY_SETTINGS[0])
         .as_ref()
-        .and_then(Data::as_whole)
-        .map_or(UNCHANGED, |whole| whole as i64);
+        .and_then(Data::as_i64)
+        .unwrap_or(UNCHANGED);
     let ramps = VELOCITY_SETTINGS[1..]
         .iter()
         .any(|name| written(name).is_some());
@@ -192,12 +185,8 @@ fn shape_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
         if start.is_none() && end.is_none() {
             continue;
         }
-        let value = |value: Option<Data>| {
-            value
-                .as_ref()
-                .and_then(Data::as_whole)
-                .map_or(UNCHANGED, |whole| whole as i64)
-        };
+        let value =
+            |value: Option<Data>| value.as_ref().and_then(Data::as_i64).unwrap_or(UNCHANGED);
         let shape_name = named_in(marks::MSG_DETAILS_SHAPE_NAMES, shape);
         lines.push(plain(named(
             marks::MSG_DETAILS_SHAPE,
@@ -382,7 +371,10 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
             }),
         ));
     }
-    let transpose = whole(track.get_written(TrackSetting::TRANSPOSE)).unwrap_or(0);
+    let transpose = track
+        .get_written(TrackSetting::TRANSPOSE)
+        .and_then(Data::as_i64)
+        .unwrap_or(0);
     if transpose != 0 {
         lines.push(plain(named(
             marks::MSG_DETAILS_TRANSPOSE,

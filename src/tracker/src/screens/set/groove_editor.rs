@@ -48,7 +48,7 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
         .as_list()
         .unwrap_or(&[])
         .iter()
-        .map(|cell| cell.as_whole().map(|whole| whole as i64))
+        .map(|cell| cell.as_i64())
         .collect();
     let length = match groove.get_cell_length() {
         Some(Data::Text(text)) => text.clone(),
