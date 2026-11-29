@@ -112,9 +112,12 @@ away rather than folding back down.
 The filter and the amp of modular synthesizers in one: a single
 light-sensitive cell, a vactrol, sets both how loud the note is and how
 bright, so the sound darkens as it fades, like a struck object. On the Filter
-tab it is each note's own, and the [Amp](AMP.md) still follows it, so the gate
-can shape the tone while another envelope shapes the loudness. The same gate
-can stand in the Amp's place instead ([Amp](AMP.md#low-pass-gate)).
+tab it is each note's own, and it switches To Filter off on the
+[Envelopes](ENVELOPES.md) tab, so Env 2 sweeps it no more. The [Amp](AMP.md)
+still follows it, opened by Env 1, so the low-pass gate can shape the tone
+while Env 1 shapes the loudness, and the note ends once either has closed.
+The same low-pass gate can stand in the Amp's place instead
+([Amp](AMP.md#low-pass-gate)).
 
 Trigger chooses what lights the cell: Trigger, a short flash at each note
 lasting its Trigger time; Gate, lit for as long as the note is held; or the

@@ -32,4 +32,5 @@ pub static SALLEN_KEY: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

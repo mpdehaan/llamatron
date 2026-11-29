@@ -41,7 +41,11 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
         ),
         (
             spec::DISCONNECT_FILTER,
-            Data::Bool(matches!(value(spec::DISCONNECT_FILTER), Data::Bool(true))),
+            Data::Bool(sound.connection_off(spec::DISCONNECT_FILTER)),
+        ),
+        (
+            spec::DISCONNECT_AMP,
+            Data::Bool(sound.connection_off(spec::DISCONNECT_AMP)),
         ),
         (spec::OSCILLATORS, oscillators.clone()),
         (

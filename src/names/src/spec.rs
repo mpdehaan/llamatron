@@ -50,6 +50,7 @@ pub const DESTINATION: &str = "destination";
 pub const DETUNE: &str = "detune";
 pub const DIGITAL: &str = "digital";
 pub const DIODE: &str = "diode";
+pub const DISCONNECT_AMP: &str = "disconnect_amp";
 pub const DISCONNECT_FILTER: &str = "disconnect_filter";
 pub const DIVISION: &str = "division";
 pub const DRIFT: &str = "drift";

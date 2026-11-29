@@ -21,4 +21,5 @@ pub static OTA: Part = Part {
     ],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

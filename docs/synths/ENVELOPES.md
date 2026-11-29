@@ -8,10 +8,18 @@ for whatever the [Mod Matrix](MOD_MATRIX.md) sends it to, such as the pitch
 for a falling tom or a laser zap. The Mod Matrix can send Env 1 and Env 2
 anywhere else too.
 
-At the foot of Env 2's column, Disconnect filter, off unless switched on,
-unhooks Env 2 from the filter: the cutoff then stays where the Filter tab sets
+At the foot of Env 1's column, To Amp, on unless switched off, wires Env 1 to
+the Amp; at the foot of Env 2's, To Filter, on unless switched off, wires Env 2
+to the filter. With To Filter off, the cutoff stays where the Filter tab sets
 it, and Env 2 is free for the Mod Matrix to send elsewhere, such as to the
-pulse width or to an LFO's depth through a Via.
+pulse width or to an LFO's depth through a Via. With To Amp off, the note's
+gate opens the Amp, as a gate patched into an amp would, its edges rounded so
+that it never clicks, and Env 1 is free for the Mod Matrix.
+
+The low-pass gate switches them off itself: on the Amp tab both, since it is
+the note's envelope, and on the Filter tab To Filter. Either can be switched
+back on. Choosing another Type in the low-pass gate's place turns back on what
+it switched off, but not what was switched off by hand.
 
 ![The Envelopes tab](../screenshots/synth_envelopes.svg)
 

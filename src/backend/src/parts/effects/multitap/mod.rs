@@ -531,4 +531,5 @@ pub static MULTITAP: Part = Part {
         ],
     }],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

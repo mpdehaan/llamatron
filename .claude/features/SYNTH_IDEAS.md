@@ -303,10 +303,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - **Random pitch steps within a Sweep Drum hit**: The Sweep Drum's third kind of in-hit modulation, random steps, the pitch
   jumping to a new random value several times a hit, as the late-1970s drum synthesizers' sample and hold did. Only with a
   modulator attached, never random on its own, and only if it is cheap to render; it may never be built.
-- **The envelopes let go of the LPG**: with the filter set to LPG, the low-pass gate is the note's envelope, so neither
-  envelope chops it up again: Env 1 stays enabled, to modulate anything, but is no longer routed to the amp, and Env 2
-  loses its route to the filter, the "(filter2)" its page shows, so that it no longer reaches the LPG. Nothing is written
-  under either; Env 1's heading simply no longer says "(amp)". To make the path plain, the instrument's tabs put Filter and Amp ahead of
+- **The envelopes let go of the LPG**: to make the path plain, the instrument's tabs put Filter and Amp ahead of
   Envelopes, and Mod Matrix right after Modulators: Oscillators, Filter, Amp, Envelopes, Modulators, Mod Matrix, then
   the rest, the documents' synth pages following the same order.
 - **Sine first on the Basic oscillators**: the Basic engine's oscillators start on a sine wave, and the sine stands at

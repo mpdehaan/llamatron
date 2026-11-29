@@ -130,4 +130,5 @@ pub static SNAIL: Part = Part {
         ],
         destinations: &[names::SLOW, names::SLOWER],
     },
+    unhooks: &[],
 };

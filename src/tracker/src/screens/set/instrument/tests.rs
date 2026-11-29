@@ -977,3 +977,69 @@ fn each_matrix_slot_is_headed_by_its_number() {
         .collect();
     assert_eq!(headings, wanted);
 }
+
+/// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.
+fn connection_shown(app: &App, key: &'static str) -> bool {
+    let editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let (nodes, _) = editor.built(app);
+    let field = field_at(&nodes, id_of(app, Write::Connection(key))).expect("the toggle is drawn");
+    matches!(field.kind, FieldKind::Toggle { on: true })
+}
+
+/// Choosing the low-pass gate on the Amp tab switches To Amp and To Filter off, a hand-set value of either giving way,
+/// in one undo step; choosing another type brings them back on, but a toggle switched off by hand stays off.
+#[test]
+fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
+    use llamatron_backend::parts::synth::{amp, low_pass_gate};
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), false);
+    let mut editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    // Each edit is a step, as a key leaves one.
+    app.document.record_edit();
+    let (to_amp, to_filter) = (spec::DISCONNECT_AMP, spec::DISCONNECT_FILTER);
+    assert!(connection_shown(&app, to_amp) && connection_shown(&app, to_filter));
+    let amp_type = id_of(&app, Write::PartType(spec::AMP));
+    let to_amp_toggle = id_of(&app, Write::Connection(to_amp));
+    let gate = low_pass_gate::IN_AMP.name.to_string();
+    editor.apply(&mut app, to_amp_toggle, Edit::Toggle(true));
+    app.document.record_edit();
+    editor.apply(&mut app, amp_type, Edit::Choice(gate.clone()));
+    app.document.record_edit();
+    assert!(!connection_shown(&app, to_amp), "the hand-set On gives way");
+    assert!(!connection_shown(&app, to_filter));
+    app.document.undo();
+    assert!(
+        connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
+        "one undo step"
+    );
+    editor.apply(&mut app, amp_type, Edit::Choice(gate));
+    app.document.record_edit();
+    editor.apply(
+        &mut app,
+        amp_type,
+        Edit::Choice(amp::clean::CLEAN.name.to_string()),
+    );
+    app.document.record_edit();
+    assert!(
+        connection_shown(&app, to_amp) && connection_shown(&app, to_filter),
+        "back on"
+    );
+    editor.apply(&mut app, to_amp_toggle, Edit::Toggle(false));
+    app.document.record_edit();
+    let gate = low_pass_gate::IN_AMP.name.to_string();
+    editor.apply(&mut app, amp_type, Edit::Choice(gate));
+    app.document.record_edit();
+    editor.apply(
+        &mut app,
+        amp_type,
+        Edit::Choice(amp::clean::CLEAN.name.to_string()),
+    );
+    app.document.record_edit();
+    assert!(
+        !connection_shown(&app, to_amp),
+        "switched off by hand, it stays off"
+    );
+}

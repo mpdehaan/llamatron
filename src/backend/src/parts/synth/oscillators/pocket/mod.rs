@@ -126,4 +126,5 @@ pub static POCKET: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: super::ONE_OSCILLATOR,
+    unhooks: &[],
 };

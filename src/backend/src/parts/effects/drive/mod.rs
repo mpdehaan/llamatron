@@ -45,4 +45,5 @@ pub static DRIVE: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

@@ -611,4 +611,5 @@ pub static ASHEVILLE: Part = Part {
             spec::OSC3_FINE,
         ],
     },
+    unhooks: &[],
 };

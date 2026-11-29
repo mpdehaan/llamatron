@@ -12,12 +12,20 @@ impl InstrumentEditor {
             .map(|part| {
                 let mut fields = vec![Self::type_field(sound, part, ids)];
                 fields.extend(Self::setting_fields(sound, part, ids));
-                // Env 2's switch stands at the foot of its column, so that its settings sit level with the others'.
-                if *part == FILTER_ENVELOPE && sound.part_type(part) != NO_ENVELOPE {
+                // Each envelope's connection stands at the foot of its column, so that its settings sit level with the
+                // others': Env 1's To Amp, and Env 2's To Filter while Env 2 is on.
+                let connection = match *part {
+                    AMP_ENVELOPE => Some((DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
+                    FILTER_ENVELOPE if sound.part_type(part) != NO_ENVELOPE => {
+                        Some((DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
+                    }
+                    _ => None,
+                };
+                if let Some((key, label)) = connection {
                     fields.push(Field::toggle(
-                        ids.at(Write::Sound(DISCONNECT_FILTER)),
-                        synths::MSG_DISCONNECT_FILTER_LABEL,
-                        flag(&sound.value(DISCONNECT_FILTER)),
+                        ids.at(Write::Connection(key)),
+                        label,
+                        !sound.connection_off(key),
                     ));
                 }
                 TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, part)), fields)

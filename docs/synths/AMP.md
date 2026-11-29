@@ -2,8 +2,9 @@
 
 The Amp, or VCA, is the last part of every note before the instrument's
 effects: it sets how loud the note sounds, opened by Env 1 as a key is played
-and closed as Env 1 falls. Every voice has its own, and it always closes when
-its note ends, so no sound is left droning. It sits on the Amp tab, between
+and closed as Env 1 falls, or by the note's gate where To Amp is switched off
+on the [Envelopes](ENVELOPES.md) tab. Every voice has its own, and it always
+closes when its note ends, so no sound is left droning. It sits on the Amp tab, between
 the Filter and FX tabs, in the order the sound flows: Oscillators, Filter,
 Amp, FX.
 
@@ -73,11 +74,17 @@ pushing it harder.
 A vactrol in the amp's place, the note's last stage: one light-sensitive cell
 that closes the sound and darkens it at once, as a struck or plucked thing
 fades. It is the same
-gate as the Filter tab's ([Filters](FILTERS.md#low-pass-gate)), with the same
-settings, but here it always closes when its note ends: its Trigger is
-Trigger, a short flash at each note; Gate, lit while the note is held; or Env
-1, whose level it follows through its cell. Its Mode adds VCA, the loudness
-alone.
+low-pass gate as the Filter tab's ([Filters](FILTERS.md#low-pass-gate)), with
+the same settings, but here it always closes when its note ends: its Trigger
+is Trigger, a short flash at each note; Gate, lit while the note is held; or
+Env 1, whose level it follows through its cell. Its Mode adds VCA, the
+loudness alone.
+
+Standing here, the low-pass gate is the note's envelope, so it switches To Amp
+and To Filter off on the [Envelopes](ENVELOPES.md) tab: Env 1 opens no Amp
+after it, and Env 2 sweeps no filter before it. Switched back on, To Amp lets
+a shorter envelope ride the Amp after the low-pass gate, and To Filter lets
+Env 2 sweep a filter on the Filter tab again.
 
 | Setting | Range | What it does |
 | --- | --- | --- |

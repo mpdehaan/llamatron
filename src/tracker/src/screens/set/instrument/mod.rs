@@ -196,6 +196,8 @@ enum Write {
     /// One of its sound's own settings, a part's type or setting, an item or entry of a part's list, or a setting of an
     /// item of one of its sound's lists by its number from 1.
     Sound(&'static str),
+    /// One of the voice's connections, such as To Amp's, shown on where the sound holds it unhooked as false.
+    Connection(&'static str),
     PartType(&'static str),
     Part(&'static str, &'static str),
     /// A setting of an item of a part's list, by the item's number from 1, such as one of Basic's oscillators' Waves.
@@ -222,9 +224,13 @@ const HERTZ_STRIDES: Strides = (
     500,
 );
 
-/// The envelope wired to the filter, the switch that unhooks it, and an envelope that is off.
+/// The envelopes wired to the Amp and to the filter, and the voice's connections the Envelopes tab shows at the foot
+/// of their columns, To Amp and To Filter.
+const AMP_ENVELOPE: &str = spec::ENV1;
 const FILTER_ENVELOPE: &str = spec::ENV2;
+const DISCONNECT_AMP: &str = spec::DISCONNECT_AMP;
 const DISCONNECT_FILTER: &str = spec::DISCONNECT_FILTER;
+/// An envelope that is off.
 const NO_ENVELOPE: &str = spec::NONE;
 
 /// Ids for the fields, counting on, with what each that writes writes, and how far a gauge steps.
@@ -1088,7 +1094,22 @@ fn sound_written(sound: &Sound, write: Write, value: Option<Data>) -> Option<Dat
                 .and_then(Data::as_str)
                 .unwrap_or("")
                 .to_string();
-            Some(sound.with_part_type(part, &kind))
+            // Choosing a type that unhooks a connection switches it off, in the same undo step, a connection switched
+            // on by hand giving way; leaving the type gives it back, but one switched off by hand stays off.
+            let mut changed = sound.with_part_type(part, &kind);
+            let unhooks =
+                crate::tables::sounds::described(&kind).map_or(&[][..], |part| part.unhooks);
+            for key in unhooks {
+                if changed.get(key) == Some(&Data::Bool(false)) {
+                    changed.remove(key);
+                }
+            }
+            Some(changed)
+        }
+        Write::Connection(key) => {
+            // The toggle shows the connection on; the sound holds whether it is unhooked.
+            let on = value.as_ref().is_some_and(flag);
+            Some(sound.with_value(key, Data::Bool(!on)))
         }
         Write::Part(part, name) => Some(sound.with_part_value(part, name, sound_value(value))),
         Write::ListItem(part, number, name) => {

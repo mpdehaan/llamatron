@@ -63,4 +63,5 @@ pub static DIODE: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };
