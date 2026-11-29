@@ -45,8 +45,8 @@ The rules broken most, each held in full where it points.
    "Explained before asked").
 4. A reply that asks starts with its header, read from `date`, numbers every question, and ends with the list of what
    is open (COMMUNICATION.md, "Every reply that asks something").
-5. Commit only after `internal_tools/check_before_commit.sh` exits 0, in a step of its own, naming each file
-   (`.claude/rules/TESTING.md`, "Running").
+5. Commit only after `internal_tools/check_before_commit.sh` exits 0, in a step of its own, through
+   `internal_tools/commit.sh`, naming each file (`.claude/rules/TESTING.md`, "Running").
 6. `sh build.sh` after every change that reaches the program, and nothing read from an older build (COMMUNICATION.md,
    "Building and committing").
 7. Push only when asked, only through `internal_tools/push_all.sh` (`.claude/rules/DOCS.md`).
@@ -110,6 +110,7 @@ sh setup.sh                                                     # once: the tool
 sh build.sh                                                     # build llamatron; run it before asking the user to test
 ./llamatron.sh examples/learning/08_tie.yml                     # the tracker, on a set
 internal_tools/check_before_commit.sh                           # before committing code; check its real exit code
+internal_tools/commit.sh FILE... <<'MESSAGE'                   # the only way to commit: the files named, the check passed on code
 .venv/bin/python internal_tools/compare_llamatron.py STEP       # llamatron held to the retired Python's frozen answers
 internal_tools/key_map.sh                                       # rewrite .claude/reference/KEYMAP.md after changing a key
 internal_tools/screenshots.sh                                   # the documents' screenshots, retaken only before a push

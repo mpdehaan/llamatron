@@ -84,7 +84,7 @@
 - Nothing is read, measured or shown from a program built before the latest change: the screenshot tool, the comparer
   and the headroom tool are rebuilt first (their own script, or `cargo build` of their package), and an older build's
   output is never taken as evidence.
-- Commit only the files Claude changed, by name, never `git add -A`; check `git status` first and mention changes Claude did not
+- Commit only the files Claude changed, by name, through `internal_tools/commit.sh`, never `git add -A`; check `git status` first and mention changes Claude did not
   make.
 - Agreed work is built before the next questions, and answers are acted on without asking for confirmation.
 - Through an agreed list of steps, go on without stopping, committing each as it lands (a feature in three to five commits: model
