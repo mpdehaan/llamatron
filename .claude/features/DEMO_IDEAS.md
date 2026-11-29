@@ -13,7 +13,7 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   changed.
 - **log_garden.yml** on ComplexOsc, with the low-pass gates: audio-rate FM and the complex oscillator put through its paces,
   long tones (half notes and longer) in the intro, not only plucks; its oscillator mapped to several CCs that the demo tweaks.
-- **switched_on_beep.yml** on Asheville: a Bach mashup in the style of the early synthesizer Bach albums, no drums
+- **switched_on_beep.yml** on Asheville: a Bach mashup played on the sounds of early analog synthesizers, no drums
   (`MASHUPS.md` first).
 - **llama_special.yml** on Monorail with Syrup pads: a hazy tune after 1980s public television documentaries, Oh8 drums.
 - **403_forbidden.yml** on MozaicHypersaw: trance, a MozaicClassic arpeggio, Oh9 drums.
