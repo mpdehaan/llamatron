@@ -9,10 +9,10 @@ use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
 use llamatron_math::rational::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{Scene, Song};
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
 };
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
 };
 #[cfg(test)]

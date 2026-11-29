@@ -18,12 +18,12 @@ use crate::objects::named::{plugin_table, Chain, GeneratorSettings, Groove, Name
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::schema::checking::{Context, InvalidValue};
-use crate::schema::generated::file_format::{
+use crate::schema::tables::file_format::{
     InstrumentSetting, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
-use crate::schema::generated::plugins::PLUGINS;
-use crate::schema::generated::settings::{INSTRUMENT, SETLIST};
-use crate::values::generated::lists::FACTORY_GROOVE_NAMES;
+use crate::schema::tables::plugins::PLUGINS;
+use crate::schema::tables::settings::{INSTRUMENT, SETLIST};
+use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]

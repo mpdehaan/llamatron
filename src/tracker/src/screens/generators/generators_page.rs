@@ -7,9 +7,9 @@
 use std::cell::Cell;
 
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::schema::generated::file_format::{Section, CHAIN_KIND};
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::names;

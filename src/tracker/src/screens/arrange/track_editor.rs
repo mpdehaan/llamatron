@@ -7,14 +7,14 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Track;
-use llamatron_model::schema::generated::defaults::DEFAULT_TRACK_ACCENT;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
+use llamatron_model::schema::tables::file_format::{
     SceneSetting, Section, SongSetting, TrackSetting, CC_ROWS,
 };
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
-use llamatron_model::schema::generated::midi::{
+use llamatron_model::schema::tables::midi::{
     MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY,
 };
 

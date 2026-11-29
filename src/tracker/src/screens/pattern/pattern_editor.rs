@@ -17,10 +17,10 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::file_format::{PatternSetting, Row, Section};
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::values::generated::note::ROOT_NAMES;
+use llamatron_model::schema::tables::file_format::{PatternSetting, Row, Section};
+use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::Note;
+use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
@@ -2134,8 +2134,8 @@ impl PatternEditor {
     /// Open the Chord dialog on a step, a single note among the qualities, and store what it answers on the step's Chord,
     /// Tension, Inversion, Scale and Double rows; the editor underneath shows the chord as the choice moves.
     fn pick_chord(&self, app: &mut App, step: usize, opens_on: usize) {
-        use llamatron_model::schema::generated::file_format::{CHORD_SYMBOLS, DOUBLINGS};
-        use llamatron_model::schema::generated::limits::INVERSIONS;
+        use llamatron_model::schema::tables::file_format::{CHORD_SYMBOLS, DOUBLINGS};
+        use llamatron_model::schema::tables::limits::INVERSIONS;
 
         use crate::screens::chord_dialog::{ChordChoice, ChordDialog, ChordOffer};
         let Some(pattern) = app.document.get_setlist().get_pattern(&self.name) else {
@@ -2325,7 +2325,7 @@ impl PatternEditor {
 
     /// Ask for the pattern's entry size: the song's first, then the step sizes, opening on what the pattern has now.
     fn pick_entry_size(&self, app: &mut App) {
-        use llamatron_model::schema::generated::file_format::STEP_SIZE_CHOICES;
+        use llamatron_model::schema::tables::file_format::STEP_SIZE_CHOICES;
         let written = app
             .document
             .get_setlist()

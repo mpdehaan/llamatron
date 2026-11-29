@@ -8,7 +8,7 @@ use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::Section;
+use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, marks, names};
 
 use crate::app::App;

@@ -10,18 +10,18 @@
 //! ENTER picks one and closes it, and ESC or Left closes it with nothing changed; after a pick the cursor goes on to the
 //! qualities, so that the next ENTER takes the chord.
 
-use llamatron_model::schema::generated::file_format::TENSIONS;
+use llamatron_model::schema::tables::file_format::TENSIONS;
 use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, Style};
-use crate::generated::tables::SCALE_CATEGORIES;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{box_lines, heading_lines, stacked, DIALOG_MARGIN, FLYOUT_SHIFT};
+use crate::tables::choices::SCALE_CATEGORIES;
 use crate::text::cell_width;
 use crate::text::Text;
 

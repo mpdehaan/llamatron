@@ -7,7 +7,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
     SongSetting, TrackSetting,
 };
@@ -18,7 +18,7 @@ use llamatron_strings::{named, names};
 const STEP_SIZE: &str = "1/16";
 const DEFAULT_OCTAVE: i128 = 5;
 const DEFAULT_DRUM_OCTAVE: i128 =
-    llamatron_model::schema::generated::defaults::DEFAULT_DRUM_OCTAVE as i128;
+    llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
 const OCTAVE_LABELS: &str = file_format::OctaveLabels::LIVE;
 /// The scale: C major.
 const ROOT: &str = "C";

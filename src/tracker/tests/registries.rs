@@ -13,13 +13,13 @@ use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
 use llamatron_backend::{effects, envelopes, filters, oscillators};
 use llamatron_model::file::data::Data;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_names::{scenario, spec};
-use llamatron_tracker::generated::sounds::PART_TYPES;
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::sound_spec::synth_spec;
+use llamatron_tracker::tables::sounds::PART_TYPES;
 
 mod support;
 use support::{built_in, list, settings, DRUMS_FROM};

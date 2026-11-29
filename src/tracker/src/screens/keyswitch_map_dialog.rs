@@ -12,8 +12,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::generated::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::tables::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 

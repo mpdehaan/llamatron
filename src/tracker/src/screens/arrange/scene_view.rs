@@ -15,7 +15,7 @@ use std::cell::{Cell, RefCell};
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
-use llamatron_model::values::generated::note::SHARP_NAMES;
+use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::{fill, keys, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};

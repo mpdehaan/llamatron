@@ -6,8 +6,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::new_name;
-use llamatron_model::schema::generated::file_format::{ClipSlotSetting, Section};
-use llamatron_model::schema::generated::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
+use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section};
+use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 

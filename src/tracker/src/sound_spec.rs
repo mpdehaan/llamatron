@@ -7,8 +7,8 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
-use llamatron_model::schema::generated::file_format::MatrixSetting;
-use llamatron_model::schema::generated::limits::LFO_COUNT;
+use llamatron_model::schema::tables::file_format::MatrixSetting;
+use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_names::name_templates;
@@ -16,8 +16,8 @@ use llamatron_names::{file_format, spec, words};
 use llamatron_strings::marks;
 use llamatron_strings::named;
 
-use crate::generated::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
 use crate::instrument_sound::Sound;
+use crate::tables::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
@@ -284,7 +284,7 @@ const MODDED: &str = words::MODDED;
 
 /// A setting's default for a type of part, as a new part of that type holds it.
 fn default_of(kind: &str, name: &str) -> Data {
-    crate::generated::sounds::TYPE_DEFAULTS
+    crate::tables::sounds::TYPE_DEFAULTS
         .iter()
         .find(|(found, _)| *found == kind)
         .map(|(_, preset)| preset.to_data())

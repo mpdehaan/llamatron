@@ -9,10 +9,10 @@ use std::collections::HashMap;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::ClipSlot;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, GuitarifySetting, Restart, SceneSetting, TrackSetting, GENERATOR_RESTART,
 };
-use llamatron_model::schema::generated::limits::MAX_CLIP_REPEAT;
+use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::CC_ROWS;
 use llamatron_names::{file_format, spec, words};

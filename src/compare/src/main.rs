@@ -589,7 +589,7 @@ fn live_edit_lines(
     setlist: &llamatron_model::objects::setlist::Setlist,
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    use llamatron_model::schema::generated::file_format::{Section, SongSetting};
+    use llamatron_model::schema::tables::file_format::{Section, SongSetting};
     use llamatron_tracker::realtime::player::Player;
     use llamatron_tracker::realtime::score::Score;
     let mut document = llamatron_tracker::document::Document::new(setlist.clone(), None);
@@ -1227,7 +1227,7 @@ const RENAMED: &str = "-renamed";
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let data = setlist.to_data();
-    let generator_sections: Vec<&str> = llamatron_model::schema::generated::plugins::PLUGINS
+    let generator_sections: Vec<&str> = llamatron_model::schema::tables::plugins::PLUGINS
         .iter()
         .map(|plugin| plugin.section)
         .chain([file_format::Section::CHAINS])

@@ -9,7 +9,7 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, spec, words};
 use llamatron_strings::{errors, named};
 
-use crate::values::generated::time_signature::{
+use crate::values::tables::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };
 use crate::ValueError;

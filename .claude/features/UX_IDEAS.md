@@ -172,7 +172,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   forgets tracks are there. To discuss before building: where the count shows, whether the choice is kept in the set file or
   only for the session, what the cursor does at a hidden track, and whether Scene View, the details view and the exports
   show hidden tracks. For the code: a setting of the track or of the song, the Arrange page's drawing and cursor skipping
-  hidden columns, a new dialog, and the key's binding in src/tracker/src/generated/keybindings.rs.
+  hidden columns, a new dialog, and the key's binding in src/tracker/src/tables/keybindings.rs.
 - **How the Chord dialog shows borrowed chords**: The Chord dialog's BORROW FROM SCALE list, a row that borrows no scale and
   then the scale categories, each a button that opens a flyout of its scale types, may be shown another way. To decide with
   the user: what a person wants to see when borrowing a chord, such as the chord each scale would give on the step rather
@@ -283,7 +283,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   set automatically, so that a personal library follows the user around; this overlaps with "A library of patterns, chains
   and arps" below and could be how that starts. What it would mean for the code: a `Settings` object in `support/` or a
   package of its own, read once at start with defaults for everything, passed to the app rather than read from a global;
-  `Document` and the pages ask it for defaults where they use `src/model/src/schema/generated/defaults.rs` today, so the file format's
+  `Document` and the pages ask it for defaults where they use `src/model/src/schema/tables/defaults.rs` today, so the file format's
   defaults stay what they are and the user's defaults only apply to what the tracker creates; the Ctrl+X dialog and the
   legends filter their lists through it; and the page itself is a `FieldPage` that writes the dotfile back. Tests set a
   dotfile path explicitly so that they never read the developer's own.
@@ -335,7 +335,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - **Reviewing every hotkey in the text UI**: Review the letter keys on every page of the text UI, to see whether any could
   be more logical, and only change them if it's warranted. This needs discussing before anything changes. Making one key
   more logical can mean moving another to free its letter, so the review should look at every page together. Every key
-  binding is in `src/tracker/src/generated/keybindings.rs`, one class for each page, and `py_legacy/internal_tools/keys.sh`
+  binding is in `src/tracker/src/tables/keybindings.rs`, one class for each page, and `py_legacy/internal_tools/keys.sh`
   prints them all, or every binding that has one key (`py_legacy/internal_tools/keys.sh --key s`), so that's the complete list to work
   from. Things already worth a look: - **The same letter meaning different things on different pages,** like the letter that
   opens a page from the main screen also sorting lists, or the one that moves a row down also removing a step in the pattern
@@ -351,7 +351,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   together under a short heading, like `Moving` (the arrows and the jumps to the ends), `Notes` (drawing, cutting,
   lengthening and erasing a note), `The pattern` (sizing, inserting and removing steps, reconfiguring) and `Views`
   (switching between the roll and the rows), each group in its own two columns with a blank line between, the way the
-  everywhere keys already sit apart. What it would mean for the code: a binding in `src/tracker/src/generated/keybindings.rs` would
+  everywhere keys already sit apart. What it would mean for the code: a binding in `src/tracker/src/tables/keybindings.rs` would
   take a group, a constant from a small class of group names in `src/strings/src/texts/legends.rs`, and `HelpDialog.key_columns`
   would lay out one block per group in the order the groups are declared, falling back to one block for a page that names no
   groups, so that the pages can be grouped one at a time. The legend wouldn't change. The rule that every page's help fits

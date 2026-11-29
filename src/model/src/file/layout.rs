@@ -11,8 +11,8 @@ use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
-use crate::schema::generated::file_format::{ClipSlotSetting, FileLayout, Section};
-use crate::schema::generated::plugins::PLUGINS;
+use crate::schema::tables::file_format::{ClipSlotSetting, FileLayout, Section};
+use crate::schema::tables::plugins::PLUGINS;
 
 pub const OBJECT_CHAINS: &str = Section::CHAINS;
 pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;

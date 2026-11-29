@@ -7,7 +7,7 @@
 use llamatron_math::Number;
 use llamatron_strings::errors;
 
-use crate::fundamentals::generated::enums::CHORD_TYPES;
+use crate::fundamentals::tables::enums::CHORD_TYPES;
 use crate::values::note::Note;
 use crate::ValueError;
 

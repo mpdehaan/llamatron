@@ -6,7 +6,7 @@
 //! open page that shows the thing.
 
 use llamatron_model::objects::naming::is_taken;
-use llamatron_model::schema::generated::limits::MAX_NAME_LENGTH;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 

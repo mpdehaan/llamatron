@@ -8,8 +8,8 @@
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{PROGRESSION_CHORDS, TENSIONS};
-use llamatron_model::schema::generated::limits::{
+use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
+use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION,
     MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
@@ -19,11 +19,11 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale};
-use crate::generated::tables::SCALE_TYPES_IN_ORDER;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
 
 /// The halves a gauge's line is drawn in, a half bar and a whole one.
@@ -327,7 +327,7 @@ impl ChordsEditor {
     /// root is a note of the scale becomes that plain degree, any other the degree a half step above it with a flat, or,
     /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     fn pick_progression(&self, app: &mut App) {
-        use crate::generated::tables::NAMED_PROGRESSIONS;
+        use crate::tables::choices::NAMED_PROGRESSIONS;
         let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
             .iter()
             .flat_map(|column| column.iter().copied())

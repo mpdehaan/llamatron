@@ -7,7 +7,7 @@
 //! with a sharp or a flat, flats where the key's signature has them.
 
 use llamatron_math::Rational;
-use llamatron_model::values::generated::note::{
+use llamatron_model::values::tables::note::{
     FLAT_NAMES, MAX_OCTAVE, MIN_OCTAVE, ROOT_NAMES, SHARP_NAMES,
 };
 use llamatron_names::characters;

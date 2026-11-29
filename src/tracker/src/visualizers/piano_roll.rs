@@ -10,7 +10,7 @@
 //! while every pitch heard fits them, and otherwise ease slowly toward the notes that sound. Drum tracks have lanes of
 //! their own at the bottom, where each hit is a short mark. The background is black.
 
-use llamatron_model::schema::generated::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_model::schema::tables::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 

@@ -7,11 +7,11 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
-use llamatron_model::schema::generated::defaults;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::defaults;
+use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SongSetting, TrackSetting,
 };
-use llamatron_model::schema::generated::plugins::PLUGINS;
+use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
 use llamatron_strings::{messages, named, names};
 

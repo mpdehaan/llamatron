@@ -7,21 +7,21 @@
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::schema::generated::file_format::{
+use llamatron_model::schema::tables::file_format::{
     GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
 };
-use llamatron_model::schema::generated::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::schema::generated::plugins::PLUGINS;
-use llamatron_model::schema::generated::settings::{Described, Plain};
+use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::forms::nodes::{Edit, Field};
-use crate::generated::generator_views::{GeneratorView, SettingView, VIEWS};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
+use crate::tables::generator_views::{GeneratorView, SettingView, VIEWS};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -231,7 +231,7 @@ fn drift_choices(app: &App, setting: &str) -> Vec<String> {
             .collect();
         return crate::settings::sorted_names(&names);
     }
-    llamatron_model::values::generated::note::ROOT_NAMES
+    llamatron_model::values::tables::note::ROOT_NAMES
         .iter()
         .map(|name| name.to_string())
         .collect()
@@ -265,7 +265,7 @@ fn data_text(value: &Data) -> String {
 /// and whether it is built into a track or a clip, which is off until enabled.
 pub struct Made<'a> {
     data: &'a Data,
-    table: &'static [llamatron_model::schema::generated::settings::Setting],
+    table: &'static [llamatron_model::schema::tables::settings::Setting],
     built_in: bool,
     view: &'static GeneratorView,
     app: &'a App,
@@ -418,7 +418,7 @@ impl<'a> Made<'a> {
 
     /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
     fn musician_kind(&self) -> (&'static str, bool, &'static str, &'static str) {
-        use crate::generated::tables::MUSICIAN_KINDS;
+        use crate::tables::choices::MUSICIAN_KINDS;
         let instrument = self
             .written(file_format::TrackSetting::INSTRUMENT)
             .map_or("rhythm guitarist".to_string(), data_text);
@@ -437,7 +437,7 @@ impl<'a> Made<'a> {
         match setting {
             words::GIVES_WAY => gives_way.to_string(),
             file_format::SetlistSetting::NOTES => notes.to_string(),
-            _ => crate::generated::tables::MUSICIAN_DEFAULTS
+            _ => crate::tables::choices::MUSICIAN_DEFAULTS
                 .iter()
                 .find(|(name, _)| *name == setting)
                 .map_or(String::new(), |(_, value)| plain_text(value)),
@@ -446,7 +446,7 @@ impl<'a> Made<'a> {
 
     /// Whether a condition a field shows only when holds: the musician plays pitches, or names a tune.
     fn holds(&self, condition: &str) -> bool {
-        if condition == crate::generated::tables::PLAYS_PITCHES {
+        if condition == crate::tables::choices::PLAYS_PITCHES {
             return self.musician_kind().1;
         }
         self.written(words::TUNE_FROM).is_some()
@@ -506,7 +506,7 @@ impl<'a> Made<'a> {
         played: (&str, &str),
         choices: &[Plain],
     ) -> Vec<Field> {
-        use llamatron_model::schema::generated::file_format::{SceneSetting, SECTION_KINDS};
+        use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
         let song = self.app.document.song();
         let used: Vec<String> = song
             .scenes()
@@ -585,7 +585,7 @@ impl<'a> Made<'a> {
 
     /// A Guitarify's bar as its field shows it: the ready-made bar it is, or custom, with its cells and their length.
     fn bar_shown(&self) -> String {
-        use crate::generated::tables::{DEFAULT_READY_BAR, READY_BARS};
+        use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
         let (_, default_cell, default_strokes, default_accents) = DEFAULT_READY_BAR;
         let texts = |value: Option<&Data>| {
             value
