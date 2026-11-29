@@ -1,9 +1,9 @@
 # The Genre Library: the Generator and What It Learns From
 
-The standing rules for the genre library, each stated once, in Claude's words. The library is no longer part of the program (the
-user's choice): what is left of its code measures a song's style for research, in `py_legacy/internal_tools/analysis_and_generation/measuring/`,
-beside the corpus tools that use it; the script that explained a song's style, the cell tools and the dataset study are gone. Not imported: read it
-before working on the library, a demo or a generator. The file names no band, artist or composer, and does not quote the user.
+The standing rules for the genre library, each stated once, in Claude's words. The library is not part of the program:
+its code, kept in the frozen tree, measures a song's style for research, in
+`py_legacy/internal_tools/analysis_and_generation/measuring/`, beside the corpus tools that use it. Read it before
+working on the library, a demo or a generator. The file names no band, artist or composer, and does not quote the user.
 
 ## What It Is
 

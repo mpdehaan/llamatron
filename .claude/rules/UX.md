@@ -53,18 +53,7 @@ changes it too. A new thing looks like the existing thing it is most like.
   footer shows one `←↑↓→ move`. Move mode's arrows `carry`, since they move a thing, not the cursor.
 - **Legend order**: ESC, the arrows, the keys the page has in all modes, then the rest. A key acting on a step says so in full:
   `insert step`, `remove step`, `insert cell`, `remove cell`. Every legend and F1's list of keys fits 80x24.
-- **Space on Arrange** plays and stops whenever a track of the song plays through an instrument that can sound, which
-  the play marks show, there being no Real Time switch; ENTER stays edit. On the corner over the scene names:
-  the song from the top, or stop all; on a scene's name: from that scene, or stop all; on a clip: that clip, or stop its track.
-  The mark under the cursor, `▶` or `■`, and the legend say which. A song played from Arrange plays on through every page; edits
-  are heard at the song's Live response; only a listening page's preview stops when its page is left; the corner or Ctrl+T stops
-  the song. While playing, a track or scene with clips cannot be deleted; anything can be inserted. A start by hand while
-  anything plays is at the next bar. A looping clip never holds its scene: the scene ends when its non-looping clips end, and the
-  loop stops where the next scene starts on its track; only a scene whose every clip loops waits. A
-  preview started while the song plays stops the song first, and so does one on a FluidSynth channel a track of the song
-  plays on. A clip launched by hand while a play goes on, and each lap of a looping clip, plays another take: new random
-  choices of its own, take 0 drawing as an export does. A MIDI device connected after llamatron starts is used after a
-  restart.
+- **Space on Arrange** plays and stops: see "Playing in real time".
 - **True or false** answers to Space and ENTER alike, one legend entry `Space/ENTER`: toggle rows, `Toggle`
   fields, a silent step in the offsets editor, the piano roll's pencil, the Use Draws rows' cycle. A picker on the roll takes a
   letter: `H` for the chord, drawing a note at the cursor first on an empty step.
@@ -90,6 +79,25 @@ changes it too. A new thing looks like the existing thing it is most like.
 - **A dialog's title is its question**, such as "Delete pattern (tune)?"; the text under it says only what the title does not,
   and a question that says all in its title has nothing under it. A dialog that asks for a name is titled "New" and the kind,
   or "Rename" or "Copy", the kind and the name in parentheses: "Rename pattern (tune)".
+
+## Playing in real time
+
+- **Space on Arrange** plays and stops whenever a track of the song plays through an instrument that can sound, which
+  the play marks show, there being no Real Time switch; ENTER stays edit.
+- **What Space plays** depends on the cursor: on the corner over the scene names, the song from the top, or stop all;
+  on a scene's name, from that scene, or stop all; on a clip, that clip, or stop its track. The mark under the cursor,
+  `▶` or `■`, and the legend say which.
+- **A song played from Arrange** plays on through every page, and edits are heard at the song's Live response; only a
+  listening page's preview stops when its page is left. The corner or Ctrl+T stops the song.
+- **While anything plays**, a track or scene with clips cannot be deleted; anything can be inserted. A start by hand is
+  at the next bar.
+- **A looping clip never holds its scene**: the scene ends when its non-looping clips end, and the loop stops where the
+  next scene starts on its track; only a scene whose every clip loops waits.
+- **A preview started while the song plays** stops the song first, and so does one on a FluidSynth channel a track of
+  the song plays on.
+- **Takes:** a clip launched by hand while a play goes on, and each lap of a looping clip, plays another take, new
+  random choices of its own; take 0 draws as an export does.
+- A MIDI device connected after llamatron starts is used after a restart.
 
 ## Settings pages
 

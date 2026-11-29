@@ -38,7 +38,6 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **Organized at every scale.** A file holds one subject in a sensible order, split only into things a reader would
   name; a type is a nameable thing with a visible
   contract; each line says plainly what it does. Three or four near-repeats get a helper whose name says what the shape means.
-  Keep making code simpler and more elegant, not only correct.
 - **A function reads like a book**: a reader follows it from its names, order and shape, without its comments:
   1. One thing a line: a chain is named first, `let band = choices.band();`, then used.
   2. One level per function, top to bottom.
