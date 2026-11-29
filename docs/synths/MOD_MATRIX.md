@@ -38,7 +38,7 @@ Polarity says how the route reads a source that swings both ways, as an LFO
 does. Bipolar, the default, shown `±`, moves what it moves from minus the
 Amount to plus it. Unipolar, shown `+`, moves it from nothing to the Amount,
 so an LFO on the Cutoff only ever opens the filter from where it is set. The
-bottom edge shows the range a slot gives, such as `-30% to +30%` or `+0% to
+bottom edge shows the range a slot gives, such as `-30% to +30%` or `0% to
 +30%`; a source that only rises, such as an envelope or Velocity, always
 moves from nothing to the Amount.
 
@@ -61,10 +61,11 @@ keeps its ratio to the note and is not moved.
 ## MIDI CC Sources
 
 A knob on a controller, or a CC row of a pattern, can move the sound through
-the matrix. The last entry of the Source and Via pickers is `MIDI CC`, and
-choosing it asks for the CC's number, from 0 to 127, 74 at first; the cell
-then shows the CC, such as `CC 74`, and choosing that entry again asks for
-its number again. The CC's value, from 0 to 127, moves its destination from
+the matrix. The last entry of the Source and Via pickers is `MIDI CC`, chosen
+or stepped to like any other. While a slot reads a MIDI CC, a row under it
+holds the CC's number, from 0 to 127, 74 at first, in the column of the
+Source or Via that reads it, such as `CC 74`: `[` and `]` step it, ENTER
+types it and `Bksp` gives 74 back. The CC's value, from 0 to 127, moves its destination from
 nothing to the slot's full Amount. A track's CC rows reach its built-in
 instrument as they reach any MIDI device, so a pattern whose CC row the track
 sends as CC 74, with a slot reading CC 74 into Cutoff, opens and closes the

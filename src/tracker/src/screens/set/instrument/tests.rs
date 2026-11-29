@@ -88,16 +88,17 @@ fn a_filter_cutoff_shows_in_hertz() {
     assert!(field.value().ends_with(&hertz), "{}", field.value());
 }
 
-/// A lane's Source reading a MIDI CC shows the CC by its number, "CC 74"; picking MIDI CC reads CC 74 and asks for the
-/// number, the number typed in answer is the CC read, and picking the CC read again asks again, starting from it.
+/// A lane's Source set to MIDI CC, chosen or stepped to, reads CC 74 and opens nothing; a row under the lane holds the
+/// CC's number in the Source column, "CC 74", where a number typed is the CC read and Bksp gives 74 back.
 #[test]
-fn picking_a_midi_cc_asks_for_its_number() {
+fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), false);
     let mut editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let lane = 1;
     let source = Write::Item(spec::MATRIX, lane, spec::SOURCE);
+    let number_cell = Write::Item(spec::MATRIX, lane, spec::SOURCE_CC);
     let source_read = |app: &App| {
         let editor = InstrumentEditor {
             name: spec::FISH.to_string(),
@@ -105,9 +106,16 @@ fn picking_a_midi_cc_asks_for_its_number() {
         let sound = Sound::of(editor.instrument(app).expect(spec::FISH));
         text(&sound.matrix_setting(lane, spec::SOURCE))
     };
-    let asked_from = |app: &mut App| match app.asking.take() {
-        Some(Edit::AskNumber { value, .. }) => Some(value),
-        _ => None,
+    let cell_shown = |app: &App, write: Write| {
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
+        let (nodes, ids) = editor.built(app);
+        ids.writes
+            .iter()
+            .find(|(_, found)| *found == write)
+            .and_then(|(id, _)| field_at(&nodes, *id))
+            .map(|cell| cell.value().to_string())
     };
     let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
     let source_cell = id_of(&app, source);
@@ -117,25 +125,32 @@ fn picking_a_midi_cc_asks_for_its_number() {
         Edit::Choice(MIDI_CC_CHOICE.to_string()),
     );
     assert_eq!(source_read(&app), first);
+    assert!(app.asking.is_none(), "nothing asked");
     assert_eq!(
-        asked_from(&mut app),
-        Some(DEFAULT_CC),
-        "the number is asked for"
+        cell_shown(&app, number_cell),
+        Some(InstrumentEditor::cc_shown(DEFAULT_CC))
     );
     let typed = 20;
-    editor.apply(&mut app, source_cell, Edit::Number(typed));
-    let read = format!("{CONTROL_PREFIX}{typed}");
-    assert_eq!(source_read(&app), read);
+    let number_id = id_of(&app, number_cell);
+    editor.apply(&mut app, number_id, Edit::Number(typed));
+    assert_eq!(source_read(&app), format!("{CONTROL_PREFIX}{typed}"));
+    editor.apply(&mut app, number_id, Edit::Clear);
+    assert_eq!(source_read(&app), first);
     let (nodes, _) = editor.built(&app);
-    let cell = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
-    assert_eq!(cell.value(), InstrumentEditor::cc_shown(typed));
-    editor.apply(&mut app, source_cell, Edit::Choice(read.clone()));
-    assert_eq!(
-        asked_from(&mut app),
-        Some(typed),
-        "asked again, from the CC read"
-    );
-    assert_eq!(source_read(&app), read);
+    let cleared = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
+    let FieldKind::Choice { choices, .. } = &cleared.kind else {
+        panic!("the Source cell is a choice");
+    };
+    // The last entry is MIDI CC; the one before it, the last source.
+    let before_midi_cc = 2;
+    let last_source = choices[choices.len() - before_midi_cc].clone();
+    editor.apply(&mut app, source_cell, Edit::Choice(last_source));
+    let (nodes, _) = editor.built(&app);
+    let on_last = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
+    assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
+    editor.apply(&mut app, source_cell, on_last.adjusted(1));
+    assert_eq!(source_read(&app), first, "] steps onto MIDI CC");
+    assert!(app.asking.is_none(), "stepping opens nothing");
 }
 
 /// The Filter field, a note's own or one shared, shows only on an instrument of more than one voice.

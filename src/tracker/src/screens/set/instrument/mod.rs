@@ -922,20 +922,11 @@ impl Form for InstrumentEditor {
             self.edit_arpeggio(app, &sound, part, edit);
             return;
         }
-        if let Some(read) = controlled_by_cc(write, &edit) {
+        if let Some(read) = controlled_by_cc(write, &edit, &sound) {
             let control = read.control.clamp(0, HIGHEST_CC);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
             let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
             self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
-            // A CC picked asks for its number at once, the answer coming back to the same cell.
-            if read.asks {
-                app.asking = Some(Edit::AskNumber {
-                    title: messages::MSG_MIDI_CC_TITLE.to_string(),
-                    value: control,
-                    lowest: Some(0),
-                    highest: Some(HIGHEST_CC),
-                });
-            }
             return;
         }
         let gm_sound = instrument
@@ -1017,32 +1008,42 @@ fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
     })
 }
 
-/// The CC a Mod Matrix slot's Source or Via is made to read by an edit: the slot, which of the two, the CC, and whether
-/// its number is then asked for.
+/// The CC a Mod Matrix slot's Source or Via is made to read by an edit: the slot, which of the two, and the CC.
 struct ReadsCc {
     number: usize,
     name: &'static str,
     control: i64,
-    asks: bool,
 }
 
-/// What an edit of a Source or Via makes it read, where it makes it read a CC: MIDI CC picked reads CC 74 and asks for
-/// the number, a CC read already picked again keeps its number and asks, and the number typed in answer reads that CC.
-fn controlled_by_cc(write: Write, edit: &Edit) -> Option<ReadsCc> {
-    let Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)) = write else {
-        return None;
-    };
-    let (control, asks) = match edit {
-        Edit::Choice(chosen) if chosen == MIDI_CC_CHOICE => (DEFAULT_CC, true),
-        Edit::Choice(chosen) => (control_number(chosen)?, true),
-        Edit::Number(control) => (*control, false),
+/// What an edit makes a slot's Source or Via read, where it makes it read a CC: MIDI CC chosen or stepped to reads the
+/// CC it read before, else CC 74, and the CC's number on the row under the slot, typed, stepped or cleared, changes it.
+fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc> {
+    let (number, name, control) = match (write, edit) {
+        (
+            Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
+            Edit::Choice(chosen),
+        ) if chosen == MIDI_CC_CHOICE => {
+            let read = text(&sound.matrix_setting(number, name));
+            (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
+        }
+        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
+            (number, spec::SOURCE, *control)
+        }
+        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
+            (number, spec::VIA, *control)
+        }
+        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
+            (number, spec::SOURCE, DEFAULT_CC)
+        }
+        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
+            (number, spec::VIA, DEFAULT_CC)
+        }
         _ => return None,
     };
     Some(ReadsCc {
         number,
         name,
         control,
-        asks,
     })
 }
 
