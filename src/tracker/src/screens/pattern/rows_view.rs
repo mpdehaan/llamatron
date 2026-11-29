@@ -31,6 +31,7 @@ use crate::keybindings::{self as bindings};
 use crate::keys::KeyItem;
 use crate::patterns::{self, value};
 use crate::settings::{named_in, shown_octave};
+use crate::text::cell_width;
 use crate::text::Text;
 
 pub const BASICS: &str = words::BASICS;
@@ -935,7 +936,7 @@ impl<'a> Rows<'a> {
         self.every_row()
             .iter()
             .flat_map(|row| self.labels(row))
-            .map(|label| label.chars().count())
+            .map(|label| cell_width(&label))
             .max()
             .unwrap_or(0)
             + LABEL_GAP
@@ -1695,7 +1696,7 @@ fn tension_text(held: Option<&Data>) -> String {
     };
     let texts: Vec<String> = tensions.iter().map(data_text).collect();
     for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
-        if texts.join(separator).chars().count() <= CELL_TEXT_WIDTH {
+        if cell_width(&texts.join(separator)) <= CELL_TEXT_WIDTH {
             return texts.join(separator);
         }
     }

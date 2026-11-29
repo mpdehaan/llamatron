@@ -20,6 +20,7 @@ use crate::keybindings::{
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::list_page::shown_around;
+use crate::text::cell_width;
 use crate::text::{centered_start, Text};
 
 /// How wide a dialog's box is unless what it holds needs more, and the room it keeps from the screen's sides.
@@ -53,7 +54,7 @@ pub(crate) fn heading_lines(title: &str, deletes: bool, width: usize) -> Vec<Tex
     } else {
         Style::BOLD
     };
-    if title.chars().count() <= width {
+    if cell_width(title) <= width {
         return vec![Text::styled(title, style)];
     }
     crate::drawing::wrapped(title, width)
@@ -267,7 +268,7 @@ impl ChoiceDialog {
             return self.typed.clone();
         }
         let first: Vec<char> = names[0].chars().collect();
-        let mut length = self.typed.chars().count();
+        let mut length = cell_width(&self.typed);
         while length < first.len() {
             let longer: String = first[..length + 1]
                 .iter()
@@ -448,7 +449,7 @@ impl PromptDialog {
             title: title.to_string(),
             label: String::new(),
             value: value.to_string(),
-            cursor: value.chars().count(),
+            cursor: cell_width(value),
             max_length: None,
             then: None,
         }
@@ -457,9 +458,8 @@ impl PromptDialog {
     /// The typed line: the mark, the label and the text around the cursor, the cursor's character reversed.
     fn typed_line(&self, width: usize) -> Text {
         let characters: Vec<char> = self.value.chars().collect();
-        let shown = width.saturating_sub(
-            marks::MSG_PROMPT_MARK.chars().count() + self.label.chars().count() + 1,
-        );
+        let shown =
+            width.saturating_sub(cell_width(marks::MSG_PROMPT_MARK) + cell_width(&self.label) + 1);
         let start = (self.cursor + 1).saturating_sub(shown);
         let text: Vec<char> = characters.iter().skip(start).take(shown).copied().collect();
         let at = self.cursor - start;
@@ -502,7 +502,7 @@ impl Page for PromptDialog {
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let length = self.value.chars().count();
+        let length = cell_width(&self.value);
         if item.is(&PromptKeys::CANCEL) {
             app.go_back();
         } else if item.is(&PromptKeys::MOVE) {
@@ -529,7 +529,7 @@ impl Page for PromptDialog {
     fn type_text(&mut self, _app: &mut App, character: char) {
         if self
             .max_length
-            .is_some_and(|most| self.value.chars().count() >= most)
+            .is_some_and(|most| cell_width(&self.value) >= most)
         {
             return;
         }
@@ -735,8 +735,8 @@ impl GridChoiceDialog {
             for cells in grid {
                 for (column, cell) in cells.iter().enumerate() {
                     let size = match cell {
-                        GridCell::Choice(place) => self.options[*place].chars().count(),
-                        GridCell::Heading(text) => text.chars().count(),
+                        GridCell::Choice(place) => cell_width(&self.options[*place]),
+                        GridCell::Heading(text) => cell_width(text),
                         GridCell::Gap => 0,
                     };
                     sizes[column] = sizes[column].max(size);
@@ -839,7 +839,7 @@ impl GridChoiceDialog {
                     };
                     line.append(&format!("{SPACE}{text}{SPACE}"), style);
                     line.append(
-                        &SPACE.repeat(size.saturating_sub(text.chars().count() + CHOICE_SPACES)),
+                        &SPACE.repeat(size.saturating_sub(cell_width(text) + CHOICE_SPACES)),
                         Style::PLAIN,
                     );
                 }
@@ -1442,7 +1442,7 @@ pub(crate) fn completed_from(labels: &[String], typed: &str) -> String {
         return typed.to_string();
     }
     let first: Vec<char> = labels[0].chars().collect();
-    let mut length = typed.chars().count();
+    let mut length = cell_width(typed);
     while length < first.len() {
         let longer: String = first[..length + 1]
             .iter()

@@ -18,6 +18,7 @@ use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// The dialog's fields, its scale length and its drum switch.
@@ -108,7 +109,7 @@ impl NewPatternDialog {
         ];
         let width = labels
             .iter()
-            .map(|label| label.chars().count())
+            .map(|label| cell_width(label))
             .max()
             .unwrap_or(0)
             + LABEL_ROOM;

@@ -23,6 +23,7 @@ use crate::screens::set::grooves_page::GroovesPage;
 use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
 use crate::style::Style as RichStyle;
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -385,7 +386,7 @@ impl MainPage {
         let label = padded(binding.name);
         let name = cell_name(binding);
         let start = (left + 1 + EDGE_GAP.len()) as i64;
-        let label_length = label.chars().count() as i64;
+        let label_length = cell_width(&label) as i64;
         middle.write(start, &label, Style::KEY);
         middle.write(
             start + label_length,
@@ -393,9 +394,8 @@ impl MainPage {
             name_style,
         );
         if let Some(count) = self.count(app, binding) {
-            let name_end =
-                start + label_length + NAME_GAP.len() as i64 + name.chars().count() as i64;
-            let length = count.chars().count() as i64;
+            let name_end = start + label_length + NAME_GAP.len() as i64 + cell_width(name) as i64;
+            let length = cell_width(&count) as i64;
             let column =
                 (right - 1 - length).max((name_end + NAME_GAP.len() as i64).min(right - length));
             middle.write(column, &count, Style::PLAIN);
@@ -420,7 +420,7 @@ impl MainPage {
             let labels: Vec<String> = rows.iter().map(|row| padded(row[column].name)).collect();
             let key_room = labels
                 .iter()
-                .map(|label| label.chars().count())
+                .map(|label| cell_width(label))
                 .max()
                 .unwrap_or(0) as i64;
             let start = (column_left + 1 + EDGE_GAP.len()) as i64;

@@ -85,7 +85,7 @@ fn tensions_shown(tensions: &[String]) -> String {
     }
     for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
         let joined = tensions.join(separator);
-        if joined.chars().count() <= CELL_ROOM {
+        if crate::text::cell_width(&joined) <= CELL_ROOM {
             return joined;
         }
     }
