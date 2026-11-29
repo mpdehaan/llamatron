@@ -28,7 +28,8 @@ language, is held to exactly the same standard as the program itself: no rule he
   a chord symbol, a key name, an exporter tag, a sound's setting, a Mod Matrix source or destination, a key the
   tracker sends the backend), is a named constant or a named `let`, such as `let shown_rows = 7;`,
   `const PREVIEW_CHANNEL: i64 = 15;`, `asheville(OSC2_PITCH, amount)`. A list or table of names is built from the
-  constants, never retyped. The empty text needs no name. Held by `check-named-values` and
+  constants, never retyped. The empty text needs no name. A number defined in exactly one place, as a field of a
+  description's struct, such as a setting's `highest` or its `default`, is named by its field. Held by `check-named-values` and
   `internal_tools/check_named_values.py`; an exemption needs the user's yes.
 - **A rule about shape is met by naming the thing a person would name**, never by cutting code into pieces or a clever line.
 - **Everything the program offers is registered.** Every component (engine, oscillator, filter, envelope, Amp,
