@@ -709,9 +709,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 Each agreed with the user; each proved with every export byte for byte the same where it touches the program.
 
-- **Field constructors with named values**: `Field::number`, `Field::choice` and the generator editor's field
-  builders, called as rows of seven or eight positional values, take one plain struct per field kind, written at the
-  call with each field named and the rest from `..Default::default()`; all 64 call sites.
 - **No bare yes or no, and no tuple parameters**: the ~240 bare `true`/`false` calls and the 16 tuple parameters
   (such as `start_play(.., false, false, false)` on the player) become two-value enums or named fields, as STYLE.md's
   "A call names its values" asks, as each function is touched.

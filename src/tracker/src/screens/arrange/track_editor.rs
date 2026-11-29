@@ -20,7 +20,7 @@ use llamatron_model::schema::tables::midi::{
 
 use crate::app::App;
 use crate::drawing::Style;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
@@ -194,15 +194,15 @@ impl TrackEditor {
                 let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| {
                     number.to_string()
                 });
-                Field::number(
-                    FIRST_OWN + CC_FIELDS_FROM + lane,
-                    &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
+                Field::number(NumberField {
+                    id: FIRST_OWN + CC_FIELDS_FROM + lane,
+                    label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
                     number,
-                    Some(MIN_CC_NUMBER),
-                    Some(MAX_CC_NUMBER),
-                    0,
-                    Some(shown),
-                )
+                    lowest: Some(MIN_CC_NUMBER),
+                    highest: Some(MAX_CC_NUMBER),
+                    shown: Some(shown),
+                    ..NumberField::default()
+                })
                 .with_clear(marks::MSG_NONE_SHOWN)
             })
             .collect();
@@ -524,44 +524,44 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
             highest,
             MAX_OCTAVE,
         ),
-        Field::number(
-            next(),
-            labels::MSG_DEFAULT_VELOCITY_LABEL,
-            Some(velocity_above),
-            Some(MIN_VELOCITY),
-            Some(MAX_VELOCITY),
-            velocity_above,
-            velocity_shown,
-        )
+        Field::number(NumberField {
+            id: next(),
+            label: labels::MSG_DEFAULT_VELOCITY_LABEL,
+            number: Some(velocity_above),
+            lowest: Some(MIN_VELOCITY),
+            highest: Some(MAX_VELOCITY),
+            start: velocity_above,
+            shown: velocity_shown,
+        })
         .with_clear(&velocity_cleared),
-        Field::number(
-            next(),
-            labels::MSG_ACCENT_LABEL,
-            Some(accent),
-            Some(0),
-            Some(MOST_TRACK_ACCENT),
-            0,
-            Some(named(
+        Field::number(NumberField {
+            id: next(),
+            label: labels::MSG_ACCENT_LABEL,
+            number: Some(accent),
+            lowest: Some(0),
+            highest: Some(MOST_TRACK_ACCENT),
+            shown: Some(named(
                 marks::MSG_ACCENT_SHOWN,
                 &[(fill::ACCENT, accent.into())],
             )),
-        )
+            ..NumberField::default()
+        })
         .with_clear(&named(
             marks::MSG_ACCENT_SHOWN,
             &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())],
         )),
-        Field::number(
-            next(),
-            labels::MSG_VELOCITY_PERCENT_LABEL,
-            Some(percent),
-            Some(MIN_VELOCITY_PERCENT),
-            Some(MAX_VELOCITY_PERCENT),
-            UNCHANGED_PERCENT,
-            Some(named(
+        Field::number(NumberField {
+            id: next(),
+            label: labels::MSG_VELOCITY_PERCENT_LABEL,
+            number: Some(percent),
+            lowest: Some(MIN_VELOCITY_PERCENT),
+            highest: Some(MAX_VELOCITY_PERCENT),
+            start: UNCHANGED_PERCENT,
+            shown: Some(named(
                 marks::MSG_PERCENT_SHOWN,
                 &[(fill::PERCENT, percent.into())],
             )),
-        )
+        })
         .with_clear(&named(
             marks::MSG_PERCENT_SHOWN,
             &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
@@ -583,15 +583,15 @@ fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
         } else {
             format!("{number:+}")
         };
-        Field::number(
+        Field::number(NumberField {
             id,
-            labels::MSG_TRANSPOSE_LABEL,
-            Some(number),
-            Some(-MAX_TRANSPOSE),
-            Some(MAX_TRANSPOSE),
-            0,
-            Some(shown),
-        )
+            label: labels::MSG_TRANSPOSE_LABEL,
+            number: Some(number),
+            lowest: Some(-MAX_TRANSPOSE),
+            highest: Some(MAX_TRANSPOSE),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
         .with_clear("0")
     }
 }

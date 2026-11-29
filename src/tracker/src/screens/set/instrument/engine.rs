@@ -5,10 +5,10 @@
 
 use super::{
     chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
-    synths, App, Data, Field, Ids, Instrument, InstrumentEditor, InstrumentSetting, Sound, Tab,
-    TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH, FLUIDSYNTH_DEVICE, GAUGE_CELLS, LLAMASYNTH,
-    MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIDI, MIN_CHANNEL,
-    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, PERCUSSION,
+    synths, App, Data, Field, Ids, Instrument, InstrumentEditor, InstrumentSetting, NumberField,
+    Sound, Tab, TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH, FLUIDSYNTH_DEVICE, GAUGE_CELLS,
+    LLAMASYNTH, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIDI,
+    MIN_CHANNEL, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, PERCUSSION,
 };
 
 impl InstrumentEditor {
@@ -93,15 +93,15 @@ impl InstrumentEditor {
                 .get_written(InstrumentSetting::CHANNEL)
                 .and_then(Data::as_i64)
                 .unwrap_or(1);
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
-                synths::MSG_CHANNEL_LABEL,
-                Some(channel),
-                Some(MIN_CHANNEL),
-                Some(MAX_CHANNEL),
-                1,
-                None,
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
+                label: synths::MSG_CHANNEL_LABEL,
+                number: Some(channel),
+                lowest: Some(MIN_CHANNEL),
+                highest: Some(MAX_CHANNEL),
+                start: 1,
+                ..NumberField::default()
+            })
             .titled(&named(
                 messages::MSG_CHANNEL_PROMPT,
                 &[
@@ -163,15 +163,15 @@ impl InstrumentEditor {
             .with_enter(legends::What::CHOOSE)
             .with_clear(marks::MSG_NONE_SHOWN),
             Self::pan_field(instrument, ids),
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::KEYSWITCH_LEAD)),
-                synths::MSG_KEYSWITCH_LEAD_LABEL,
-                Some(lead),
-                Some(MIN_KEYSWITCH_LEAD),
-                Some(MAX_KEYSWITCH_LEAD),
-                0,
-                Some(milliseconds(lead)),
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::KEYSWITCH_LEAD)),
+                label: synths::MSG_KEYSWITCH_LEAD_LABEL,
+                number: Some(lead),
+                lowest: Some(MIN_KEYSWITCH_LEAD),
+                highest: Some(MAX_KEYSWITCH_LEAD),
+                shown: Some(milliseconds(lead)),
+                ..NumberField::default()
+            })
             .titled(&named(
                 messages::MSG_KEYSWITCH_LEAD_PROMPT,
                 &[
@@ -179,15 +179,15 @@ impl InstrumentEditor {
                     (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
                 ],
             )),
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::LATENCY)),
-                synths::MSG_LATENCY_LABEL,
-                Some(latency),
-                Some(MIN_INSTRUMENT_LATENCY),
-                Some(MAX_INSTRUMENT_LATENCY),
-                0,
-                Some(milliseconds(latency)),
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::LATENCY)),
+                label: synths::MSG_LATENCY_LABEL,
+                number: Some(latency),
+                lowest: Some(MIN_INSTRUMENT_LATENCY),
+                highest: Some(MAX_INSTRUMENT_LATENCY),
+                shown: Some(milliseconds(latency)),
+                ..NumberField::default()
+            })
             .titled(&named(
                 messages::MSG_LATENCY_PROMPT,
                 &[

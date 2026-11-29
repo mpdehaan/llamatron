@@ -19,7 +19,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::page::Duration;
 use crate::screens::field_page::{Form, Node};
@@ -47,7 +47,14 @@ fn style_field(id: usize, label: &str, choices: &[&str], current: Option<String>
     let mut offered = vec![marks::MSG_NONE_SHOWN.to_string()];
     offered.extend(choices.iter().map(|choice| choice.to_string()));
     let current = current.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-    Field::choice(id, label, offered, &current, None).with_clear(marks::MSG_NONE_SHOWN)
+    Field::choice(ChoiceField {
+        id,
+        label,
+        choices: offered,
+        current: &current,
+        ..ChoiceField::default()
+    })
+    .with_clear(marks::MSG_NONE_SHOWN)
 }
 
 impl Form for SongPage {
@@ -198,18 +205,18 @@ fn tempo_field(song: &Song) -> Field {
         .split(characters::DECIMAL_POINT)
         .next()
         .and_then(|whole| whole.parse().ok());
-    Field::number(
-        TEMPO,
-        labels::MSG_TEMPO_LABEL,
-        tempo_number,
-        Some(MIN_TEMPO),
-        Some(MAX_TEMPO),
-        0,
-        Some(named(
+    Field::number(NumberField {
+        id: TEMPO,
+        label: labels::MSG_TEMPO_LABEL,
+        number: tempo_number,
+        lowest: Some(MIN_TEMPO),
+        highest: Some(MAX_TEMPO),
+        shown: Some(named(
             marks::MSG_TEMPO_SHOWN,
             &[(fill::TEMPO, tempo.as_str().into())],
         )),
-    )
+        ..NumberField::default()
+    })
 }
 
 /// The subgenres a genre offers and the variants a subgenre offers, none for a style not chosen.
@@ -240,16 +247,16 @@ fn response_field(song: &Song) -> Field {
         .iter()
         .map(|choice| named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, choice))
         .collect();
-    Field::choice(
-        LIVE_RESPONSE,
-        labels::MSG_LIVE_RESPONSIVENESS_LABEL,
-        LIVE_RESPONSIVENESSES
+    Field::choice(ChoiceField {
+        id: LIVE_RESPONSE,
+        label: labels::MSG_LIVE_RESPONSIVENESS_LABEL,
+        choices: LIVE_RESPONSIVENESSES
             .iter()
             .map(|each| each.to_string())
             .collect(),
-        &response,
-        Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
-    )
+        current: &response,
+        shown: Some(named_in(labels::MSG_LIVE_RESPONSIVENESS_NAMES, &response)),
+    })
     .with_names(response_names)
 }
 
@@ -262,13 +269,13 @@ fn visualizer_field(song: &Song) -> Field {
     let mut names = vec![first.to_string()];
     names.extend(VISUALIZER_NAMES.iter().map(|name| mode_name(name)));
     let shown = visualizer.as_deref().map_or(first.to_string(), mode_name);
-    Field::choice(
-        VISUALIZER,
-        labels::MSG_VISUALIZER_LABEL,
+    Field::choice(ChoiceField {
+        id: VISUALIZER,
+        label: labels::MSG_VISUALIZER_LABEL,
         choices,
-        visualizer.as_deref().unwrap_or(first),
-        Some(shown),
-    )
+        current: visualizer.as_deref().unwrap_or(first),
+        shown: Some(shown),
+    })
     .with_names(names)
 }
 

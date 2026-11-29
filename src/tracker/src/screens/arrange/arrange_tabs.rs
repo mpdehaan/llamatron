@@ -16,7 +16,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, named};
 
 use crate::app::App;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::forms::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::generators::plugin_editor::{view_write, Made};
@@ -70,15 +70,15 @@ fn velocity_ramp_setting(way: &str, part: &str) -> &'static str {
 /// scene's, for a clip that takes it from there.
 pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> Option<i64>) -> Tab {
     let level = own(file_format::TrackSetting::VELOCITY);
-    let level_field = Field::number(
-        VELOCITY_IDS,
-        labels::MSG_VELOCITY_PERCENT_LABEL,
-        level,
-        Some(MIN_VELOCITY_PERCENT),
-        Some(MAX_VELOCITY_PERCENT),
-        AS_WRITTEN,
-        Some(percent_shown(level.unwrap_or(AS_WRITTEN))),
-    )
+    let level_field = Field::number(NumberField {
+        id: VELOCITY_IDS,
+        label: labels::MSG_VELOCITY_PERCENT_LABEL,
+        number: level,
+        lowest: Some(MIN_VELOCITY_PERCENT),
+        highest: Some(MAX_VELOCITY_PERCENT),
+        start: AS_WRITTEN,
+        shown: Some(percent_shown(level.unwrap_or(AS_WRITTEN))),
+    })
     .with_clear(&percent_shown(AS_WRITTEN))
     .writing(file_format::TrackSetting::VELOCITY);
     let mut fields = Vec::new();
@@ -138,15 +138,15 @@ fn ramp_end_field(
     } else {
         percent_shown(AS_WRITTEN)
     };
-    Field::number(
+    Field::number(NumberField {
         id,
-        labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
-        own(name),
-        Some(MIN_VELOCITY_PERCENT),
-        Some(MAX_VELOCITY_PERCENT),
-        taken.unwrap_or(AS_WRITTEN),
-        Some(shown),
-    )
+        label: labeled(labels::MSG_VELOCITY_RAMP_LABELS, way, part),
+        number: own(name),
+        lowest: Some(MIN_VELOCITY_PERCENT),
+        highest: Some(MAX_VELOCITY_PERCENT),
+        start: taken.unwrap_or(AS_WRITTEN),
+        shown: Some(shown),
+    })
     .with_clear(&cleared)
     .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
     .writing(name)
@@ -174,19 +174,19 @@ fn ramp_over_field(
     } else {
         marks::MSG_NONE_SHOWN
     };
-    Field::number(
+    Field::number(NumberField {
         id,
-        labeled(
+        label: labeled(
             labels::MSG_VELOCITY_RAMP_LABELS,
             way,
             file_format::RampPart::OVER,
         ),
-        own(over),
-        Some(MIN_RAMP_BARS),
-        Some(MAX_RAMP_BARS),
-        taken.unwrap_or(MIN_RAMP_BARS),
-        Some(shown),
-    )
+        number: own(over),
+        lowest: Some(MIN_RAMP_BARS),
+        highest: Some(MAX_RAMP_BARS),
+        start: taken.unwrap_or(MIN_RAMP_BARS),
+        shown: Some(shown),
+    })
     .with_clear(cleared)
     .with_shown_label(&named_in(
         labels::MSG_RAMP_PART_LABELS,

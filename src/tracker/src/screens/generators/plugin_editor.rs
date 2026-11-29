@@ -17,11 +17,14 @@ use llamatron_strings::{labels, legends, marks, messages, named, song_wizard};
 
 use crate::app::App;
 use crate::forms::drawing::{table_widths, TableColumn};
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
-use crate::tables::generator_views::{GeneratorView, SettingView, VIEWS};
+use crate::tables::generator_views::{
+    ChoiceView, GaugeView, GeneratorView, InheritedChoiceView, NumberView, SettingView, ToggleView,
+    VIEWS,
+};
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -108,12 +111,12 @@ pub fn view_write(
     }
     let written = match (view, edit) {
         (
-            SettingView::Choice {
+            SettingView::Choice(ChoiceView {
                 setting,
                 choices,
                 default,
                 ..
-            },
+            }),
             Edit::Choice(chosen),
         ) => {
             let value = choices
@@ -123,11 +126,11 @@ pub fn view_write(
             (*setting, (value != plain_data(default)).then_some(value))
         }
         (
-            SettingView::InheritedChoice {
+            SettingView::InheritedChoice(InheritedChoiceView {
                 setting,
                 inherited_choice,
                 ..
-            },
+            }),
             Edit::Choice(chosen),
         ) => (
             *setting,
@@ -138,9 +141,9 @@ pub fn view_write(
             (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen)),
         ),
         (
-            SettingView::Number {
+            SettingView::Number(NumberView {
                 setting, default, ..
-            },
+            }),
             Edit::Number(number),
         ) => {
             let unwritten = match default {
@@ -150,9 +153,9 @@ pub fn view_write(
             (*setting, (!unwritten).then_some(Data::whole(*number)))
         }
         (
-            SettingView::Gauge {
+            SettingView::Gauge(GaugeView {
                 setting, default, ..
-            },
+            }),
             Edit::Number(number),
         ) => (
             *setting,
@@ -168,12 +171,12 @@ pub fn view_write(
             (number != default).then_some(Data::whole(*number)),
         ),
         (
-            SettingView::Toggle {
+            SettingView::Toggle(ToggleView {
                 setting,
                 default,
                 by_mode,
                 ..
-            },
+            }),
             Edit::Toggle(on),
         ) => {
             let in_mode = by_mode
@@ -390,9 +393,9 @@ impl<'a> Made<'a> {
     }
 
     fn chosen(&self, setting: &SettingView) -> String {
-        let SettingView::Choice {
+        let SettingView::Choice(ChoiceView {
             setting, default, ..
-        } = setting
+        }) = setting
         else {
             return String::new();
         };
@@ -668,15 +671,15 @@ impl<'a> Made<'a> {
             });
             let field_id = self.id();
             fields.push(
-                Field::number(
-                    field_id,
-                    &label(part),
-                    written,
-                    Some(lowest),
-                    Some(highest),
-                    UNCHANGED_PERCENT,
-                    Some(shown),
-                )
+                Field::number(NumberField {
+                    id: field_id,
+                    label: &label(part),
+                    number: written,
+                    lowest: Some(lowest),
+                    highest: Some(highest),
+                    start: UNCHANGED_PERCENT,
+                    shown: Some(shown),
+                })
                 .with_clear(legends::What::CLEAR)
                 .with_shown_label(&part_label(part))
                 .writing(&setting(part)),
@@ -698,13 +701,13 @@ impl<'a> Made<'a> {
             .map_or(SHAPE_THENS[0].to_string(), data_text);
         let then_id = self.id();
         fields.push(
-            Field::choice(
-                then_id,
-                &label(file_format::ShapePart::THEN),
-                SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
-                &then,
-                None,
-            )
+            Field::choice(ChoiceField {
+                id: then_id,
+                label: &label(file_format::ShapePart::THEN),
+                choices: SHAPE_THENS.iter().map(|each| each.to_string()).collect(),
+                current: &then,
+                ..ChoiceField::default()
+            })
             .with_shown_label(&part_label(file_format::ShapePart::THEN))
             .writing(&setting(file_format::ShapePart::THEN)),
         );
@@ -726,8 +729,14 @@ impl<'a> Made<'a> {
         choices.extend(times);
         let name = |choice: &str| named_in(labels::MSG_TIME_NAMES, choice);
         let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
-        let mut field = Field::choice(id, label, choices, &current, Some(name(&current)))
-            .with_clear(&name(first));
+        let mut field = Field::choice(ChoiceField {
+            id,
+            label,
+            choices,
+            current: &current,
+            shown: Some(name(&current)),
+        })
+        .with_clear(&name(first));
         field = field.with_names(names);
         field
     }
@@ -742,26 +751,9 @@ impl<'a> Made<'a> {
         let id = self.id();
         self.views.push((id, setting));
         match setting {
-            SettingView::Choice {
-                setting,
-                label,
-                choices,
-                default,
-                names,
-            } => self.choice_field(id, setting, label, choices, default, names),
-            SettingView::Number {
-                setting,
-                label,
-                default,
-                shown,
-                zero_shown,
-            } => self.number_field(id, setting, label, default, shown, zero_shown),
-            SettingView::Toggle {
-                setting,
-                label,
-                default,
-                by_mode,
-            } => self.toggle_field(id, setting, label, default, by_mode),
+            SettingView::Choice(view) => self.choice_field(id, view),
+            SettingView::Number(view) => self.number_field(id, view),
+            SettingView::Toggle(view) => self.toggle_field(id, view),
             SettingView::Octave {
                 setting,
                 label,
@@ -784,13 +776,7 @@ impl<'a> Made<'a> {
                     .with_enter(legends::What::EDIT)]
             }
             SettingView::Restart => self.restart_field(id),
-            SettingView::Gauge {
-                setting,
-                label,
-                lowest,
-                highest,
-                default,
-            } => self.gauge_field(id, setting, label, lowest, highest, default),
+            SettingView::Gauge(view) => self.gauge_field(id, view),
             SettingView::When { view, when } => {
                 if !self.holds(when) {
                     return Vec::new();
@@ -814,20 +800,7 @@ impl<'a> Made<'a> {
                 (played, played_label),
                 played_choices,
             ),
-            SettingView::InheritedChoice {
-                setting,
-                label,
-                choices,
-                inherited_choice,
-                inherited_shown,
-                inherited_what,
-            } => self.inherited_choice_field(
-                id,
-                setting,
-                label,
-                choices,
-                (inherited_choice, inherited_shown, inherited_what),
-            ),
+            SettingView::InheritedChoice(view) => self.inherited_choice_field(id, view),
             SettingView::GuitarBar { label } => {
                 vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)]
             }
@@ -838,15 +811,14 @@ impl<'a> Made<'a> {
     }
 
     /// A choice of a setting's values, each shown by its name where the view names it.
-    fn choice_field(
-        &mut self,
-        id: usize,
-        setting: &str,
-        label: &str,
-        choices: &[Plain],
-        default: &Plain,
-        names: &Option<&'static [(Plain, &'static str)]>,
-    ) -> Vec<Field> {
+    fn choice_field(&mut self, id: usize, view: &ChoiceView) -> Vec<Field> {
+        let ChoiceView {
+            setting,
+            label,
+            choices,
+            default,
+            names,
+        } = view;
         let current = self
             .written(setting)
             .map_or_else(|| plain_text(default), data_text);
@@ -857,7 +829,13 @@ impl<'a> Made<'a> {
                 .find(|(choice, _)| plain_text(choice) == current)
                 .map_or(current.clone(), |(_, name)| name.to_string())
         });
-        let mut field = Field::choice(id, label, choices.clone(), &current, shown);
+        let mut field = Field::choice(ChoiceField {
+            id,
+            label,
+            choices: choices.clone(),
+            current: &current,
+            shown,
+        });
         if let Some(names) = names {
             let shown_names = choices
                 .iter()
@@ -874,15 +852,14 @@ impl<'a> Made<'a> {
     }
 
     /// A number within its setting's bounds, shown as the view words it, and cleared to its default.
-    fn number_field(
-        &mut self,
-        id: usize,
-        setting: &str,
-        label: &str,
-        default: &Option<Plain>,
-        shown: &Option<&'static str>,
-        zero_shown: &Option<&'static str>,
-    ) -> Vec<Field> {
+    fn number_field(&mut self, id: usize, view: &NumberView) -> Vec<Field> {
+        let NumberView {
+            setting,
+            label,
+            default,
+            shown,
+            zero_shown,
+        } = view;
         let number = self.written(setting).and_then(Data::as_i64);
         let (lowest, highest) = self.limits_of(setting);
         let default = default
@@ -907,18 +884,26 @@ impl<'a> Made<'a> {
         let cleared = default.map_or(marks::MSG_NONE_SHOWN.to_string(), |default| {
             number_shown(default).unwrap_or_else(|| default.to_string())
         });
-        vec![Field::number(id, label, value, lowest, highest, start, text).with_clear(&cleared)]
+        vec![Field::number(NumberField {
+            id,
+            label,
+            number: value,
+            lowest,
+            highest,
+            start,
+            shown: text,
+        })
+        .with_clear(&cleared)]
     }
 
     /// An on or off setting, its default the mode's where the view gives one by mode.
-    fn toggle_field(
-        &mut self,
-        id: usize,
-        setting: &str,
-        label: &str,
-        default: &bool,
-        by_mode: &Option<&'static [(Plain, bool)]>,
-    ) -> Vec<Field> {
+    fn toggle_field(&mut self, id: usize, view: &ToggleView) -> Vec<Field> {
+        let ToggleView {
+            setting,
+            label,
+            default,
+            by_mode,
+        } = view;
         let mode = self.view.mode.map(|mode| self.chosen(mode));
         let toggle_default = by_mode
             .and_then(|by_mode| {
@@ -967,7 +952,14 @@ impl<'a> Made<'a> {
         }
         let mut choices = vec![marks::MSG_NONE_SHOWN.to_string()];
         choices.extend(crate::settings::sorted_names(&tracks));
-        vec![Field::choice(id, label, choices, &named_track, None).with_clear(marks::MSG_NONE_SHOWN)]
+        vec![Field::choice(ChoiceField {
+            id,
+            label,
+            choices,
+            current: &named_track,
+            ..ChoiceField::default()
+        })
+        .with_clear(marks::MSG_NONE_SHOWN)]
     }
 
     /// A row of offsets, each a number or a step left out, edited in their own editor.
@@ -1003,27 +995,26 @@ impl<'a> Made<'a> {
             .iter()
             .map(|choice| named_in(labels::MSG_RESTART_NAMES, choice))
             .collect();
-        let mut field = Field::choice(
+        let mut field = Field::choice(ChoiceField {
             id,
-            labels::MSG_RESTART_LABEL,
+            label: labels::MSG_RESTART_LABEL,
             choices,
-            &current,
-            Some(named_in(labels::MSG_RESTART_NAMES, &current)),
-        );
+            current: &current,
+            shown: Some(named_in(labels::MSG_RESTART_NAMES, &current)),
+        });
         field = field.with_names(names);
         vec![field]
     }
 
     /// A number drawn as a gauge from its lowest to its highest.
-    fn gauge_field(
-        &mut self,
-        id: usize,
-        setting: &str,
-        label: &str,
-        lowest: &i64,
-        highest: &i64,
-        default: &i64,
-    ) -> Vec<Field> {
+    fn gauge_field(&mut self, id: usize, view: &GaugeView) -> Vec<Field> {
+        let GaugeView {
+            setting,
+            label,
+            lowest,
+            highest,
+            default,
+        } = view;
         let number = self
             .written(setting)
             .and_then(Data::as_whole)
@@ -1040,15 +1031,15 @@ impl<'a> Made<'a> {
                 (fill::PLACE, number.into()),
             ],
         );
-        vec![Field::number(
+        vec![Field::number(NumberField {
             id,
             label,
-            Some(number),
-            Some(*lowest),
-            Some(*highest),
-            *lowest,
-            Some(shown),
-        )]
+            number: Some(number),
+            lowest: Some(*lowest),
+            highest: Some(*highest),
+            start: *lowest,
+            shown: Some(shown),
+        })]
     }
 
     /// A chord progression, shown as roman numerals in the song's scale, edited in its own editor.
@@ -1096,14 +1087,15 @@ impl<'a> Made<'a> {
     }
 
     /// A choice whose first entry takes the value from above, shown with what it takes.
-    fn inherited_choice_field(
-        &mut self,
-        id: usize,
-        setting: &str,
-        label: &str,
-        choices: &[Plain],
-        (inherited_choice, inherited_shown, inherited_what): (&str, &str, &str),
-    ) -> Vec<Field> {
+    fn inherited_choice_field(&mut self, id: usize, view: &InheritedChoiceView) -> Vec<Field> {
+        let InheritedChoiceView {
+            setting,
+            label,
+            choices,
+            inherited_choice,
+            inherited_shown,
+            inherited_what,
+        } = view;
         let value = self.musician_own(setting);
         let (current, shown) = if self.written(setting).is_none() {
             (
@@ -1115,7 +1107,14 @@ impl<'a> Made<'a> {
         };
         let mut offered = vec![inherited_choice.to_string()];
         offered.extend(choices.iter().map(plain_text));
-        vec![Field::choice(id, label, offered, &current, Some(shown)).with_clear(inherited_what)]
+        vec![Field::choice(ChoiceField {
+            id,
+            label,
+            choices: offered,
+            current: &current,
+            shown: Some(shown),
+        })
+        .with_clear(inherited_what)]
     }
 
     /// A section's heading, marked where a setting inside it is written, and its settings' fields.
@@ -1188,14 +1187,14 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
 /// The setting a view shows, where it shows one.
 fn setting_name(view: &SettingView) -> Option<&'static str> {
     match view {
-        SettingView::Choice { setting, .. }
-        | SettingView::Number { setting, .. }
-        | SettingView::Toggle { setting, .. }
+        SettingView::Choice(ChoiceView { setting, .. })
+        | SettingView::Number(NumberView { setting, .. })
+        | SettingView::Toggle(ToggleView { setting, .. })
         | SettingView::Octave { setting, .. }
         | SettingView::Track { setting, .. }
         | SettingView::Offsets { setting, .. }
-        | SettingView::InheritedChoice { setting, .. }
-        | SettingView::Gauge { setting, .. }
+        | SettingView::InheritedChoice(InheritedChoiceView { setting, .. })
+        | SettingView::Gauge(GaugeView { setting, .. })
         | SettingView::Time { setting, .. }
         | SettingView::Steps { setting, .. } => Some(setting),
         _ => None,

@@ -8,9 +8,9 @@ use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
 use super::{
     arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, gauge_bar, gauge_text, lfo_speed,
-    named, names_in, rate_shown, spec, synths, text, Data, Field, Ids, InstrumentEditor, Strides,
-    Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT, MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE,
-    TENTHS, TIME_STRIDES,
+    named, names_in, rate_shown, spec, synths, text, Data, Field, Ids, InstrumentEditor,
+    NumberField, Strides, Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT, MAX_SID_RATE,
+    SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
 };
 
 impl InstrumentEditor {
@@ -60,9 +60,12 @@ impl InstrumentEditor {
             }
             Control::Arpeggio => arpeggio_field(ids.at(write), value),
             // Never drawn as one field: its tab draws fields of its own for it.
-            Control::ByTab | Control::Gauges { .. } => {
-                Field::number(ids.at(write), label, None, None, None, 1, None)
-            }
+            Control::ByTab | Control::Gauges { .. } => Field::number(NumberField {
+                id: ids.at(write),
+                label,
+                start: 1,
+                ..NumberField::default()
+            }),
             Control::Scaled { .. } => {
                 Self::scaled_field(setting, label, value, ids.at(write), cells)
             }
@@ -82,7 +85,11 @@ impl InstrumentEditor {
             zero,
         } = control
         else {
-            return Field::number(id, label, None, None, None, 0, None);
+            return Field::number(NumberField {
+                id,
+                label,
+                ..NumberField::default()
+            });
         };
         let number = value.as_i64().unwrap_or(0);
         let value_shown = match zero {
@@ -103,15 +110,15 @@ impl InstrumentEditor {
                 (fill::MILLISECONDS, milliseconds.into()),
             ],
         );
-        Field::number(
+        Field::number(NumberField {
             id,
             label,
-            Some(rate),
-            Some(0),
-            Some(MAX_SID_RATE),
-            0,
-            Some(shown),
-        )
+            number: Some(rate),
+            lowest: Some(0),
+            highest: Some(MAX_SID_RATE),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
     }
 
     /// A number drawn as a gauge of the tab's cells, shown in its unit once divided by its divisor; typing starts from
@@ -130,7 +137,11 @@ impl InstrumentEditor {
             divisor,
         } = setting.control
         else {
-            return Field::number(id, label, None, None, None, 0, None);
+            return Field::number(NumberField {
+                id,
+                label,
+                ..NumberField::default()
+            });
         };
         let number = value.as_i64().unwrap_or(0);
         let shown = gauge_text(number, lowest, highest, cells, unit, false, divisor);
@@ -138,15 +149,15 @@ impl InstrumentEditor {
             Preset::Whole(default) => default,
             _ => lowest,
         };
-        Field::number(
+        Field::number(NumberField {
             id,
             label,
-            Some(number),
-            Some(lowest),
-            Some(highest),
+            number: Some(number),
+            lowest: Some(lowest),
+            highest: Some(highest),
             start,
-            Some(shown),
-        )
+            shown: Some(shown),
+        })
     }
 
     /// A time in milliseconds up to its highest drawn as a gauge growing finer near none, shown by its word at none.
@@ -178,7 +189,15 @@ impl InstrumentEditor {
                 (fill::VALUE, off.into()),
             ],
         );
-        Field::number(id, label, Some(0), Some(0), Some(highest), 0, Some(shown))
+        Field::number(NumberField {
+            id,
+            label,
+            number: Some(0),
+            lowest: Some(0),
+            highest: Some(highest),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
     }
 
     /// A shelf: a gauge of decibels from a cut of its most to a lift of its most, halfway at 0 dB, which Bksp brings back,
@@ -201,15 +220,15 @@ impl InstrumentEditor {
                 (spec::VALUE, shown(decibels).as_str().into()),
             ],
         );
-        Field::number(
+        Field::number(NumberField {
             id,
             label,
-            Some(decibels),
-            Some(-most),
-            Some(most),
-            0,
-            Some(value),
-        )
+            number: Some(decibels),
+            lowest: Some(-most),
+            highest: Some(most),
+            shown: Some(value),
+            ..NumberField::default()
+        })
         .with_clear(&shown(0))
     }
 
@@ -228,27 +247,32 @@ impl InstrumentEditor {
                     synths::MSG_MILLISECONDS_SHOWN,
                     &[(fill::NUMBER, number.into())],
                 );
-                Field::number(
-                    ids.at(write),
+                Field::number(NumberField {
+                    id: ids.at(write),
                     label,
-                    Some(number),
-                    Some(lowest),
-                    Some(highest),
-                    lowest,
-                    Some(shown),
-                )
+                    number: Some(number),
+                    lowest: Some(lowest),
+                    highest: Some(highest),
+                    start: lowest,
+                    shown: Some(shown),
+                })
                 .with_strides(TIME_STRIDES)
             }
-            Control::Number { lowest, highest } => Field::number(
-                ids.at(write),
+            Control::Number { lowest, highest } => Field::number(NumberField {
+                id: ids.at(write),
                 label,
-                Some(number),
-                Some(lowest),
-                Some(highest),
-                lowest,
-                None,
-            ),
-            _ => Field::number(ids.at(write), label, Some(number), None, None, 0, None),
+                number: Some(number),
+                lowest: Some(lowest),
+                highest: Some(highest),
+                start: lowest,
+                ..NumberField::default()
+            }),
+            _ => Field::number(NumberField {
+                id: ids.at(write),
+                label,
+                number: Some(number),
+                ..NumberField::default()
+            }),
         }
     }
 
@@ -276,15 +300,15 @@ impl InstrumentEditor {
                         (fill::VALUE, percent.as_str().into()),
                     ],
                 );
-                Field::number(
-                    ids.at(write),
+                Field::number(NumberField {
+                    id: ids.at(write),
                     label,
-                    Some(number),
-                    Some(0),
-                    Some(MAX_PERCENT),
-                    0,
-                    Some(shown),
-                )
+                    number: Some(number),
+                    lowest: Some(0),
+                    highest: Some(MAX_PERCENT),
+                    shown: Some(shown),
+                    ..NumberField::default()
+                })
             }
             Control::Gauge {
                 lowest,
@@ -303,7 +327,12 @@ impl InstrumentEditor {
                 )
                 .with_strides(gauge_strides(unit))
             }
-            _ => Field::number(ids.at(write), label, Some(number), None, None, 0, None),
+            _ => Field::number(NumberField {
+                id: ids.at(write),
+                label,
+                number: Some(number),
+                ..NumberField::default()
+            }),
         }
     }
 

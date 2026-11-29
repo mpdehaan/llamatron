@@ -25,7 +25,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
 use crate::app::App;
 use crate::drawing::Style;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::keys::KeyItem;
@@ -585,16 +585,16 @@ impl ClipPage {
             .iter()
             .map(|choice| named_in(labels::MSG_PATTERN_ORDER_NAMES, choice))
             .collect();
-        let mut order_field = Field::choice(
-            PATTERN_ORDER,
-            labels::MSG_PATTERN_ORDER_LABEL,
-            PATTERN_ORDERS
+        let mut order_field = Field::choice(ChoiceField {
+            id: PATTERN_ORDER,
+            label: labels::MSG_PATTERN_ORDER_LABEL,
+            choices: PATTERN_ORDERS
                 .iter()
                 .map(|choice| choice.to_string())
                 .collect(),
-            &order,
-            Some(named_in(labels::MSG_PATTERN_ORDER_NAMES, &order)),
-        );
+            current: &order,
+            shown: Some(named_in(labels::MSG_PATTERN_ORDER_NAMES, &order)),
+        });
         order_field = order_field.with_names(order_names);
         let repeat = clip.get_repeat();
         let mut order_fields = vec![
@@ -607,15 +607,15 @@ impl ClipPage {
             .with_adjust()
             .with_enter(legends::What::CHOOSE)
             .with_clear(legends::MSG_FROM_PATTERN_WHAT),
-            Field::number(
-                REPEAT,
-                labels::MSG_REPEAT_LABEL,
-                Some(repeat),
-                Some(1),
-                Some(MAX_CLIP_REPEAT),
-                1,
-                None,
-            ),
+            Field::number(NumberField {
+                id: REPEAT,
+                label: labels::MSG_REPEAT_LABEL,
+                number: Some(repeat),
+                lowest: Some(1),
+                highest: Some(MAX_CLIP_REPEAT),
+                start: 1,
+                ..NumberField::default()
+            }),
             Field::toggle(LOOP, labels::MSG_LOOP_LABEL, clip.loops()),
         ];
         if repeat > 1 {
@@ -1059,16 +1059,16 @@ fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
     } else {
         action_name
     };
-    let mut action_field = Field::choice(
-        FOLLOW_ACTION,
-        labels::MSG_FOLLOW_ACTION_LABEL,
-        FOLLOW_ACTION_CHOICES
+    let mut action_field = Field::choice(ChoiceField {
+        id: FOLLOW_ACTION,
+        label: labels::MSG_FOLLOW_ACTION_LABEL,
+        choices: FOLLOW_ACTION_CHOICES
             .iter()
             .map(|choice| choice.to_string())
             .collect(),
-        &action,
-        Some(shown),
-    );
+        current: &action,
+        shown: Some(shown),
+    });
     action_field = action_field.with_names(
         FOLLOW_ACTION_CHOICES
             .iter()

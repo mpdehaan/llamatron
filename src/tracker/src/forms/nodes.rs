@@ -155,6 +155,30 @@ pub enum Edit {
     },
 }
 
+/// What a number field is made of, each value named where the field is made: its id and label, the number it holds,
+/// its ends, the number it starts from where it holds none, and its text where that is not the number.
+#[derive(Clone, Debug, Default)]
+pub struct NumberField<'a> {
+    pub id: usize,
+    pub label: &'a str,
+    pub number: Option<i64>,
+    pub lowest: Option<i64>,
+    pub highest: Option<i64>,
+    pub start: i64,
+    pub shown: Option<String>,
+}
+
+/// What a choice field is made of, each value named where the field is made: its id and label, its choices, the one
+/// chosen, and its text where that is not the choice itself.
+#[derive(Clone, Debug, Default)]
+pub struct ChoiceField<'a> {
+    pub id: usize,
+    pub label: &'a str,
+    pub choices: Vec<String>,
+    pub current: &'a str,
+    pub shown: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Field {
     pub id: usize,
@@ -251,15 +275,16 @@ impl Field {
     }
 
     /// A whole number between two ends, either of which may be None; shown is its text where that isn't the number.
-    pub fn number(
-        id: usize,
-        label: &str,
-        number: Option<i64>,
-        lowest: Option<i64>,
-        highest: Option<i64>,
-        start: i64,
-        shown: Option<String>,
-    ) -> Field {
+    pub fn number(made: NumberField<'_>) -> Field {
+        let NumberField {
+            id,
+            label,
+            number,
+            lowest,
+            highest,
+            start,
+            shown,
+        } = made;
         let value = shown.unwrap_or_else(|| number.unwrap_or(start).to_string());
         let mut field = Field::plain(
             id,
@@ -287,13 +312,14 @@ impl Field {
     }
 
     /// One of a fixed list of choices, shown as its text where given.
-    pub fn choice(
-        id: usize,
-        label: &str,
-        choices: Vec<String>,
-        current: &str,
-        shown: Option<String>,
-    ) -> Field {
+    pub fn choice(made: ChoiceField<'_>) -> Field {
+        let ChoiceField {
+            id,
+            label,
+            choices,
+            current,
+            shown,
+        } = made;
         let value = shown.unwrap_or_else(|| current.to_string());
         let mut field = Field::plain(
             id,

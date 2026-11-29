@@ -45,7 +45,7 @@ use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
-use crate::forms::nodes::{Edit, Field, Strides, STEPS_OF_ONE};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField, Strides, STEPS_OF_ONE};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::instrument_sound::PartList;
 use crate::instrument_sound::PresetData;
@@ -175,13 +175,13 @@ fn chosen(id: usize, label: &str, choices: &[&str], names: &[String], current: &
         .position(|choice| *choice == current)
         .unwrap_or(0);
     let shown = names.get(place).cloned().unwrap_or_default();
-    Field::choice(
+    Field::choice(ChoiceField {
         id,
         label,
-        choices.iter().map(|choice| choice.to_string()).collect(),
+        choices: choices.iter().map(|choice| choice.to_string()).collect(),
         current,
-        Some(shown),
-    )
+        shown: Some(shown),
+    })
     .with_names(names.to_vec())
 }
 
@@ -579,35 +579,35 @@ impl InstrumentEditor {
         // The instrument's own settings, its Name among them, are the first tab, so that the tabs have the page's height.
         let settings = vec![
             Field::name(NAME, &self.name),
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
-                labels::MSG_DEFAULT_VELOCITY_LABEL,
-                Some(in_effect),
-                Some(MIN_VELOCITY),
-                Some(MAX_VELOCITY),
-                DEFAULT_VELOCITY,
-                None,
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
+                label: labels::MSG_DEFAULT_VELOCITY_LABEL,
+                number: Some(in_effect),
+                lowest: Some(MIN_VELOCITY),
+                highest: Some(MAX_VELOCITY),
+                start: DEFAULT_VELOCITY,
+                ..NumberField::default()
+            })
             .with_clear(&DEFAULT_VELOCITY.to_string()),
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::ACCENT)),
-                labels::MSG_ACCENT_LABEL,
-                Some(accent),
-                Some(0),
-                Some(MOST_INSTRUMENT_ACCENT),
-                DEFAULT_ACCENT,
-                Some(accent_shown(accent)),
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::ACCENT)),
+                label: labels::MSG_ACCENT_LABEL,
+                number: Some(accent),
+                lowest: Some(0),
+                highest: Some(MOST_INSTRUMENT_ACCENT),
+                start: DEFAULT_ACCENT,
+                shown: Some(accent_shown(accent)),
+            })
             .with_clear(&accent_shown(DEFAULT_ACCENT)),
-            Field::number(
-                ids.at(Write::Setting(InstrumentSetting::VELOCITY)),
-                labels::MSG_VELOCITY_PERCENT_LABEL,
-                percent,
-                Some(MIN_VELOCITY_PERCENT),
-                Some(MAX_VELOCITY_PERCENT),
-                UNCHANGED,
-                Some(percent_shown(percent.unwrap_or(UNCHANGED))),
-            )
+            Field::number(NumberField {
+                id: ids.at(Write::Setting(InstrumentSetting::VELOCITY)),
+                label: labels::MSG_VELOCITY_PERCENT_LABEL,
+                number: percent,
+                lowest: Some(MIN_VELOCITY_PERCENT),
+                highest: Some(MAX_VELOCITY_PERCENT),
+                start: UNCHANGED,
+                shown: Some(percent_shown(percent.unwrap_or(UNCHANGED))),
+            })
             .with_clear(&percent_shown(UNCHANGED)),
         ];
         let mut nodes = Vec::new();

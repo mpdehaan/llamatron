@@ -22,7 +22,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::app::App;
 use crate::drawing::Style;
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::lengths::Lengths;
@@ -242,22 +242,22 @@ impl ScenePage {
         };
         let groove = groove_shown(song, scene);
         let playing = vec![
-            Field::choice(
-                SECTION,
-                labels::MSG_SCENE_SECTION_LABEL,
-                sections,
-                &section,
-                None,
-            ),
-            Field::number(
-                REPEAT,
-                labels::MSG_REPEAT_LABEL,
-                Some(repeat),
-                Some(1),
-                Some(MAX_SCENE_REPEAT),
-                1,
-                None,
-            ),
+            Field::choice(ChoiceField {
+                id: SECTION,
+                label: labels::MSG_SCENE_SECTION_LABEL,
+                choices: sections,
+                current: &section,
+                ..ChoiceField::default()
+            }),
+            Field::number(NumberField {
+                id: REPEAT,
+                label: labels::MSG_REPEAT_LABEL,
+                number: Some(repeat),
+                lowest: Some(1),
+                highest: Some(MAX_SCENE_REPEAT),
+                start: 1,
+                ..NumberField::default()
+            }),
             Field::toggle(LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, together),
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
@@ -297,15 +297,15 @@ impl ScenePage {
             ),
         };
         let tempo_number = percent.map(|percent| percent.to_float().round() as i64);
-        Field::number(
-            TEMPO,
-            labels::MSG_TEMPO_LABEL,
-            tempo_number,
-            Some(MIN_TEMPO_PERCENT),
-            Some(MAX_TEMPO_PERCENT),
-            AS_WRITTEN,
-            Some(tempo_shown),
-        )
+        Field::number(NumberField {
+            id: TEMPO,
+            label: labels::MSG_TEMPO_LABEL,
+            number: tempo_number,
+            lowest: Some(MIN_TEMPO_PERCENT),
+            highest: Some(MAX_TEMPO_PERCENT),
+            start: AS_WRITTEN,
+            shown: Some(tempo_shown),
+        })
         .with_clear(legends::MSG_FROM_SONG_WHAT)
     }
 
@@ -354,15 +354,15 @@ impl ScenePage {
                     ),
                 };
                 fields.push(
-                    Field::number(
+                    Field::number(NumberField {
                         id,
-                        labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
-                        number.map(|percent| percent.to_float().round() as i64),
-                        Some(MIN_TEMPO_PERCENT),
-                        Some(MAX_TEMPO_PERCENT),
-                        AS_WRITTEN,
-                        Some(shown),
-                    )
+                        label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+                        number: number.map(|percent| percent.to_float().round() as i64),
+                        lowest: Some(MIN_TEMPO_PERCENT),
+                        highest: Some(MAX_TEMPO_PERCENT),
+                        start: AS_WRITTEN,
+                        shown: Some(shown),
+                    })
                     .with_clear(&blank)
                     .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
                     .writing(setting(part)),
@@ -371,19 +371,19 @@ impl ScenePage {
             id += 1;
             let shown = over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_shown);
             fields.push(
-                Field::number(
+                Field::number(NumberField {
                     id,
-                    labeled(
+                    label: labeled(
                         labels::MSG_TEMPO_RAMP_LABELS,
                         way,
                         file_format::RampPart::OVER,
                     ),
-                    over,
-                    Some(MIN_RAMP_BARS),
-                    Some(MAX_RAMP_BARS),
-                    MIN_RAMP_BARS,
-                    Some(shown),
-                )
+                    number: over,
+                    lowest: Some(MIN_RAMP_BARS),
+                    highest: Some(MAX_RAMP_BARS),
+                    start: MIN_RAMP_BARS,
+                    shown: Some(shown),
+                })
                 .with_clear(marks::MSG_NONE_SHOWN)
                 .with_shown_label(&named_in(
                     labels::MSG_RAMP_PART_LABELS,
