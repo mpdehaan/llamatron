@@ -344,7 +344,14 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - **Cycling envelopes**: an envelope set to cycle starts again by itself each time it completes, so that it runs on
   as a repeating shape, besides being started by the note.
 
-- **Organic envelope types**: more envelope types whose shapes feel natural rather than geometric.
+- **Natural envelope shapes**: an envelope type that plays a natural loudness contour from a table, stretched over its
+  time, so that a plain oscillator takes on the gesture of a real or an unusual thing, as hybrid synthesis: a pluck, a
+  struck string's two-stage decay, a bowed swell, a breath with a sustain loop held while the key is down, a bouncing
+  ball, a shaker, a bell's bloom, a reverse swell, a scrape. The same shape on Env 1 and Env 2 makes a saw pluck or bow;
+  on Env 3, a natural pitch drop. Each shape is chosen by family and kept alive by a small variation on each note.
+  Knowing each note's length from the score before it ends, an envelope can choose its articulation itself: a short
+  note a short articulation, a long one a swell into a living sustain, and a note following another without a gap
+  slurred, with no fresh attack. The instrument need not always choose; it can answer keyswitches instead.
 
 - **A wavefolder and a waveshaper**: two effects, a wavefolder folding a sound back on itself as it rises past its edges,
   for bright, shifting overtones, and a waveshaper bending a sound through a curve for its harmonics.
