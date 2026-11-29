@@ -117,7 +117,7 @@ pub enum StartProblem {
 }
 
 impl StartProblem {
-    /// The word the tracker reads to choose its message (user_strings/errors.py).
+    /// The word the tracker reads to choose its message.
     pub fn code(&self) -> &'static str {
         match self {
             StartProblem::NoDevice => spec::NO_DEVICE,

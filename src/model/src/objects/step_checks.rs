@@ -254,7 +254,7 @@ fn problem_of(
         }
         StepCheck::Chord if drum => Some(errors::ERR_CHORD_ON_DRUMS.to_string()),
         StepCheck::Chord => {
-            let symbol = CHORD_SYMBOLS.contains(&value.python_str().as_str());
+            let symbol = CHORD_SYMBOLS.contains(&value.as_written().as_str());
             unless(
                 symbol,
                 named(
@@ -290,7 +290,7 @@ fn choice_problem(row: &str, value: &Data) -> Option<String> {
         description
             .choices
             .iter()
-            .map(|choice| plain_data(choice).python_str())
+            .map(|choice| plain_data(choice).as_written())
             .collect()
     });
     unless(

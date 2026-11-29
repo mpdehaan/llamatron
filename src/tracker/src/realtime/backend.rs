@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The real-time sender (the Python realtime/sender_process/rust_sender.py): the backend's sending loop, run on a thread of
+//! The real-time sender: the backend's sending loop, run on a thread of
 //! llamatron's own process, which sends the player's events on time through the MIDI ports, the built-in synths and
 //! FluidSynth. Its messages are handed across a channel as the backend's values; the events cross as slim records, each
 //! port named by its place and each play's tag by a number. Closing ends the loop and waits a little for its thread.
@@ -61,8 +61,7 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
 const LIBRARY_FOLDER: &str = words::LIB;
 const GAIN: f64 = 0.55;
 
-/// The computer's MIDI output ports by their shown names; none in a screen tour, which lists no ports, as the Python's
-/// tests list none.
+/// The computer's MIDI output ports by their shown names; none in a screen tour, which lists no ports.
 #[cfg(target_os = "macos")]
 pub fn output_port_names() -> Vec<String> {
     if !SENDING_ALLOWED.load(Ordering::SeqCst) {
@@ -115,7 +114,7 @@ pub struct OpenedPort {
 }
 
 /// Whether the sender may start: the screen tour switches it off, so that no tour ever opens a MIDI port or the sound
-/// card, as the Python's tests refuse a real FluidSynth and list no ports.
+/// card.
 pub static SENDING_ALLOWED: AtomicBool = AtomicBool::new(true);
 
 /// The tracker's side of the sender: the backend's sending loop on a thread of this process, handed its messages through

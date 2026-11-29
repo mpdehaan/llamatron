@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Notes, rests and degrees (the Python model/values/note.py): the immutable sounds a clip is made of.
+//! Notes, rests and degrees: the immutable sounds a clip is made of.
 //!
 //! A note is a spelled pitch, `C#4`, with a length in whole notes or none (the clip's note length then applies), a velocity
 //! or none, and whether it glides into the next; enharmonic spellings compare equal, as do notes whatever their velocity or

@@ -59,11 +59,12 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-internal_tools/check_before_commit.sh            # before committing code: the import groups, how pages draw, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons on it with the crash sweep beside them; build.sh and the push build the release
+internal_tools/check_before_commit.sh            # before committing code: the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons on it with the crash sweep beside them; build.sh and the push build the release
 internal_tools/install_check_tools.sh            # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete
 src/target/release/check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, from each file's syntax tree; the commit check runs it over every line
 src/target/release/check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, from each file's syntax tree; the commit check runs it
 src/target/release/check-page-drawing [FILE ...]              # the pages outside the bespoke layouts that count characters, align text with a format's width or write a box character, from each page's syntax tree; the commit check runs it
+src/target/release/check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
 .venv/bin/python internal_tools/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
                                                  #   the change can affect, the crash sweep, the architecture diagram and the Python tests;
                                                  #   read its real exit code

@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The transport (the Python interface/tracker/transport.py): the tracker's side of real-time playback, between the pages
+//! The transport: the tracker's side of real-time playback, between the pages
 //! and the player. It says why nothing can play before anything is rendered, works out each track's route from its
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
-use llamatron_math::python_random::PythonRandom;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::objects::song::Song;
@@ -629,7 +629,7 @@ impl Transport {
     ) -> Result<f64, String> {
         let playing = self.is_playing();
         if !playing || self.seed.is_none() {
-            self.seed = Some(PythonRandom::unseeded().randrange(0, SEED_RANGE, 1) as i64);
+            self.seed = Some(MersenneTwister::unseeded().randrange(0, SEED_RANGE, 1) as i64);
         }
         let mut ports: Vec<OpenedPort> = Vec::new();
         for (_, route) in &routes {

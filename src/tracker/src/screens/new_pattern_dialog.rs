@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The New Pattern dialog (the Python dialogs/new_pattern_dialog.py): asks what kind of pattern to make, one written for a
+//! The New Pattern dialog: asks what kind of pattern to make, one written for a
 //! scale of so many notes or a drum pattern. Up and Down move between the Scale length, the Drum pattern toggle and the row
 //! of buttons. On the Scale length [ and ] step the number, any scale below the fewest notes, and ENTER is OK; on the
 //! toggle Space or ENTER flips it, and a drum pattern has no scale length, so that row then shows the blocked cell's mark;

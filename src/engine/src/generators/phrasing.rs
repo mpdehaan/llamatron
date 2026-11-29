@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Phrasing generator (the Python engine/generators/phrasing/): a tune delivered as a singer or a horn player delivers it,
+//! The Phrasing generator: a tune delivered as a singer or a horn player delivers it,
 //! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
 //! is left out, no pitch changes and nothing is drawn by chance.
 
@@ -49,7 +49,7 @@ impl Phrasing {
             settings
                 .get(name)
                 .filter(|value| !value.is_null())
-                .map(Data::python_str)
+                .map(Data::as_written)
                 .unwrap_or(default.to_string())
         };
         let line_bars = settings

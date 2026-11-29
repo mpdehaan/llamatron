@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange (the Python screens/arrange/arrange_page.py and arrange_drawing.py): the current song's scenes down and tracks
+//! Arrange: the current song's scenes down and tracks
 //! across, each clip with its pattern and a bar as long as it plays, the cursor's cell in a double-lined frame, and the
 //! keys of what the cursor is on; its details view, Move mode, and Scene View (scene_view.rs) over the page.
 //!

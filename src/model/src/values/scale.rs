@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scales and the scale types llamatron names (the Python model/values/scale.py): a scale runs upward from its root, and
+//! Scales and the scale types llamatron names: a scale runs upward from its root, and
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
 use llamatron_math::Number;

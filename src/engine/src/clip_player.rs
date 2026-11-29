@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Playing a track's clip in a scene (the Python engine/realizer/clip_slot_player.py): its patterns, laid end to end, passed
+//! Playing a track's clip in a scene: its patterns, laid end to end, passed
 //! through repeat times, or for a looping clip as many times as fill its scene, cut where the scene ends.
 
 use std::collections::HashMap;
@@ -95,7 +95,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let grab = match grab_track {
             Some(other) => {
                 self.realizer
-                    .grab_source(self.scene, self.track_name, &other.python_str())?
+                    .grab_source(self.scene, self.track_name, &other.as_written())?
             }
             None => None,
         };
@@ -271,7 +271,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 if step
                     .settings
                     .get(GuitarifySetting::MODE)
-                    .map(Data::python_str)
+                    .map(Data::as_written)
                     .as_deref()
                     == Some(words::STRUM) =>
             {
@@ -325,12 +325,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .settings
             .get(words::CHORDS_FROM)
             .filter(|name| !name.is_null())
-            .map(Data::python_str);
+            .map(Data::as_written);
         let tune_from = step
             .settings
             .get(words::TUNE_FROM)
             .filter(|name| !name.is_null())
-            .map(Data::python_str);
+            .map(Data::as_written);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
             true => None,
             false => self.realizer.chords_followed(
@@ -345,7 +345,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 .scene
                 .get_written(SceneSetting::SECTION)
                 .filter(|section| !section.is_null())
-                .map(Data::python_str),
+                .map(Data::as_written),
             chords,
             tune: self
                 .realizer
@@ -369,7 +369,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let restart = step
             .settings
             .get(GENERATOR_RESTART)
-            .map(|restart| restart.python_str());
+            .map(|restart| restart.as_written());
         self.realizer
             .continuation(self.scene, self.track_name, key, restart.as_deref())
     }
@@ -402,7 +402,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                         .unwrap_or(0) as i64,
                     _ => 0,
                 };
-                let restart = settings.get(GENERATOR_RESTART).map(Data::python_str);
+                let restart = settings.get(GENERATOR_RESTART).map(Data::as_written);
                 let span = self
                     .realizer
                     .run_span(self.scene, restart.as_deref(), clip_length)?;
@@ -682,7 +682,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .clip_slot
             .get_written(ClipSlotSetting::MORPH_TO)
             .filter(|name| !name.is_null())
-            .map(Data::python_str)
+            .map(Data::as_written)
         else {
             return Ok(played);
         };
@@ -701,7 +701,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .clip_slot
             .get_written(ClipSlotSetting::MORPH_STYLE)
             .filter(|style| !style.is_null())
-            .map(Data::python_str)
+            .map(Data::as_written)
         else {
             return Err(crate::error::RenderError::Refused(
                 "a morph needs its style".to_string(),

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The player (the Python realtime/render_process/player.py): launches a score's scenes and clips, and hands each clip's
+//! The player: launches a score's scenes and clips, and hands each clip's
 //! events to a sender as its moment comes.
 //!
 //! A scene launched by hand plays every clip of it. A scene is done when every clip launched in it that doesn't loop has

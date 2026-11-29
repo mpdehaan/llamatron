@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Arp generator (the Python engine/generators/arp/): each chord played one note at a time, a step long, for as long as
+//! The Arp generator: each chord played one note at a time, a step long, for as long as
 //! the chord lasts, in its order, climbing through its octave range, each note moved along the scale by its offsets, a
 //! silent offset a rest that uses up no note. With offsets or an octave range a single note is a chord of one.
 
 use std::cell::RefCell;
 
-use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
@@ -45,8 +45,8 @@ pub struct Arp {
     after_each_note: bool,
     offsets: Option<Vec<Option<i64>>>,
     // Where the draws of the same track's clip before in the run reached, for an Arp that carries on, and where this one's do.
-    start_state: Option<PythonRandom>,
-    end_state: RefCell<Option<PythonRandom>>,
+    start_state: Option<MersenneTwister>,
+    end_state: RefCell<Option<MersenneTwister>>,
 }
 
 impl Arp {
@@ -69,7 +69,7 @@ impl Arp {
                 }
             }
         };
-        let order = match written(ORDER).map(Data::python_str).as_deref() {
+        let order = match written(ORDER).map(Data::as_written).as_deref() {
             None | Some(file_format::ChipDirection::UP) => Order::Up,
             Some(file_format::ChipDirection::DOWN) => Order::Down,
             Some(words::UP_DOWN) => Order::UpDown,
@@ -90,7 +90,7 @@ impl Arp {
                 .and_then(Data::as_whole)
                 .map(|range| range as i64)
                 .unwrap_or(1),
-            after_each_note: written(OCTAVE_JUMP).map(Data::python_str).as_deref()
+            after_each_note: written(OCTAVE_JUMP).map(Data::as_written).as_deref()
                 == Some(words::AFTER_EACH_NOTE),
             offsets,
             start_state: match start_state {
@@ -104,8 +104,8 @@ impl Arp {
     pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut random = match (self.seed, &self.start_state) {
             (Some(_), Some(state)) => state.clone(),
-            (Some(seed), None) => PythonRandom::new(Seed::Whole(seed)),
-            (None, _) => PythonRandom::unseeded(),
+            (Some(seed), None) => MersenneTwister::new(Seed::Whole(seed)),
+            (None, _) => MersenneTwister::unseeded(),
         };
         let original = clip.resolved_sounds()?;
         let scale = clip.scale.as_ref();
@@ -150,7 +150,7 @@ impl Arp {
     fn arpeggiate(
         &self,
         positions: &[Sound],
-        random: &mut PythonRandom,
+        random: &mut MersenneTwister,
         scale: Option<&Scale>,
     ) -> Rendered<Vec<Sound>> {
         let mut result = Vec::new();
@@ -188,7 +188,7 @@ impl Arp {
         &self,
         chord: &[NoteSound],
         length: Rational,
-        random: &mut PythonRandom,
+        random: &mut MersenneTwister,
         scale: Option<&Scale>,
     ) -> Rendered<Vec<Sound>> {
         let notes = self.climb(chord)?;

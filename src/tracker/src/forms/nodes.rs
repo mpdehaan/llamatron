@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields a settings page is made of (the Python forms/nodes.py): a Field is a label, the text of its value, and what
+//! The fields a settings page is made of: a Field is a label, the text of its value, and what
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Renaming a named thing of the set (the Python shared/page.py's ask_name and shows_named_item.py's rename): a prompt for a
+//! Renaming a named thing of the set: a prompt for a
 //! new name, which cannot be empty or another thing's, the rename followed through every reference by name and by every
 //! open page that shows the thing.
 

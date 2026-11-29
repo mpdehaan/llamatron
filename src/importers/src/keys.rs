@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The keys an import plays in (the Python importers/keys.py and music_theory/analysis/keys.py): a file's key signature
+//! The keys an import plays in: a file's key signature
 //! taken as a major or minor scale, or, where it says none, the key its notes are in by how long each note of the octave
 //! sounds against the Krumhansl-Kessler profiles; and each note written as a degree of the key, a note outside it a degree
 //! with a sharp or a flat, flats where the key's signature has them.
@@ -13,7 +13,7 @@ use llamatron_model::values::generated::note::{
 use llamatron_names::characters;
 use llamatron_names::file_format;
 
-use crate::python_sum;
+use crate::compensated_sum;
 use crate::reading::PartNote;
 
 /// The m after a minor key's root, such as Am.
@@ -126,16 +126,16 @@ impl Heard for PartNote {
 }
 
 fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) -> f64 {
-    let first_mean = python_sum(first.iter().copied()) / NOTES_AN_OCTAVE as f64;
-    let second_mean = python_sum(second.iter().copied()) / NOTES_AN_OCTAVE as f64;
-    let together = python_sum(
+    let first_mean = compensated_sum(first.iter().copied()) / NOTES_AN_OCTAVE as f64;
+    let second_mean = compensated_sum(second.iter().copied()) / NOTES_AN_OCTAVE as f64;
+    let together = compensated_sum(
         first
             .iter()
             .zip(second)
             .map(|(a, b)| (a - first_mean) * (b - second_mean)),
     );
-    let spread = (python_sum(first.iter().map(|a| (a - first_mean) * (a - first_mean)))
-        * python_sum(second.iter().map(|b| (b - second_mean) * (b - second_mean))))
+    let spread = (compensated_sum(first.iter().map(|a| (a - first_mean) * (a - first_mean)))
+        * compensated_sum(second.iter().map(|b| (b - second_mean) * (b - second_mean))))
     .powf(SQUARE_ROOT);
     if spread == 0.0 {
         0.0

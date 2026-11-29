@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The score (the Python realtime/render_process/score.py): a song rendered for real-time playback, each clip's events
+//! The score: a song rendered for real-time playback, each clip's events
 //! counted from its scene's start, with what the song says about launching: how long each scene lasts, which clips loop,
 //! each clip's follow action and whether each scene launches together. A scene that repeats is written out once a repeat
 //! by the render, and the score keeps those rows together as one scene, so that launching a scene plays all of its

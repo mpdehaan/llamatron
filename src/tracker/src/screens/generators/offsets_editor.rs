@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The offsets editor (the Python screens/shared/offsets_editor.py and components/signed_gauge.py): an arpeggiator's
+//! The offsets editor: an arpeggiator's
 //! offsets in a row, each step's offset a bar rising or falling from the zero line, a blank step silent.
 
 use llamatron_model::file::data::Data;

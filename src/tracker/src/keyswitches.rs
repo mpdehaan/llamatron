@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's keyswitches as the pattern editor names them (the Python keyswitch_text.py and the pattern editor's
-//! keyswitch_instrument): the ten slots of an instrument's Keyswitch Map, each a name and a MIDI note or neither, and the
+//! An instrument's keyswitches as the pattern editor names them: the ten slots of an instrument's Keyswitch Map, each a name and a MIDI note or neither, and the
 //! instrument a pattern's steps are named by, where one is known for certain.
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;

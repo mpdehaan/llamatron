@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The list page (the Python screens/shared/list_page.py and named_list_page.py): a table with a cursor, a + row at the
+//! The list page: a table with a cursor, a + row at the
 //! bottom where the page adds, and / searching the rows by their names; a page of a section's named things adds the keys
 //! that open, rename, copy, delete, move and sort the selected one.
 

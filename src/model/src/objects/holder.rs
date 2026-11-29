@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What every stored object shares (the Python model/objects/llama_data.py, HoldsSettings): its settings, each a name of its
+//! What every stored object shares: its settings, each a name of its
 //! class's description table with the value the file writes for it, or nothing where the file leaves it out, checked as they
 //! are read and written back in the table's order.
 
@@ -18,7 +18,7 @@ pub struct SongFileError {
 }
 
 impl SongFileError {
-    /// A value refused at a place in the file, as the Python's reading(where) says it.
+    /// A value refused at a place in the file.
     pub fn at(place: &str, problem: InvalidValue) -> SongFileError {
         let place = match &problem.within {
             Some(within) => llamatron_strings::named(
@@ -116,7 +116,7 @@ impl Holder {
     }
 }
 
-/// A file's data with every name not allowed taken out, as the Python's pass_over_unknown does.
+/// A file's data with every name not allowed taken out.
 pub fn passed_over(data: &Data, allowed: &dyn Fn(&str) -> bool) -> Data {
     match data {
         Data::Map(pairs) => Data::Map(

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scene's page (the Python screens/arrange/scene_page.py and pages/scene.py): its name, then its settings in tabs:
+//! A scene's page: its name, then its settings in tabs:
 //! what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
 //! how long it plays.
 
@@ -53,7 +53,7 @@ fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
     } else {
-        llamatron_strings::fill::python_float(tempo.to_float())
+        llamatron_strings::fill::shortest_float(tempo.to_float())
     }
 }
 

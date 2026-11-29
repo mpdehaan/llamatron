@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Grooves (the Python model/objects/groove.py): a groove moves each note's start by its cell's share of the cell's length,
+//! Grooves: a groove moves each note's start by its cell's share of the cell's length,
 //! cell after cell around the groove, and a clip's groove is chosen by its track, then its scene, then its song, a false
 //! anywhere switching grooving off. A groove that moves nothing is no groove at all.
 
@@ -139,6 +139,6 @@ pub fn groove_for(setlist: &Setlist, choices: &[Option<&Data>]) -> Rendered<Opti
     let Some(name) = choices.iter().flatten().find(|choice| !choice.is_null()) else {
         return Ok(None);
     };
-    let groove = Groove::named(setlist, &name.python_str())?;
+    let groove = Groove::named(setlist, &name.as_written())?;
     Ok((!groove.is_straight()).then_some(groove))
 }

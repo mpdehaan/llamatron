@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main screen (the Python screens/set/main_page.py): a button for every page and the file's actions, with a
+//! The main screen: a button for every page and the file's actions, with a
 //! double-lined box around what the cursor is on. Arrange is a bar across the top; under it three rows of three, in the order
 //! a song is made; then a blank line and one bar with the file's six actions in two rows on the grid's own columns.
 //!

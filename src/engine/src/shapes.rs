@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Shapes as a clip plays (the Python engine/realizer/shapes.py, model/objects/shapes.py and velocity_ramps.py): Density
+//! Shapes as a clip plays: Density
 //! thins a finished clip's notes, the strongest places in the bar kept longest; Swell scales their velocity; Articulate
 //! their length, each by a percentage ramping from its start to its end over its span, then holding, repeating or bouncing.
 //! A dropped note becomes a rest of its length, and a lengthened one is held past its place but never past the track's next
@@ -88,7 +88,7 @@ pub fn shape_values(
         end: percent(end.as_ref()).unwrap_or(Rational::whole(UNCHANGED)),
         over,
         then: part(file_format::ShapePart::THEN)
-            .map(|then| then.python_str())
+            .map(|then| then.as_written())
             .filter(|then| !then.is_empty())
             .unwrap_or(file_format::PartSetting::HOLD.to_string()),
         accent,

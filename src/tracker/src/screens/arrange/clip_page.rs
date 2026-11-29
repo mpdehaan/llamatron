@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's page (the Python screens/arrange/clip_page.py, pages/clip.py and the clip's part of pages/arrange_tabs.py): its
+//! A clip's page: its
 //! name, its patterns with a + row, then its settings in tabs: its order and what it plays, its velocity, its shapes, the
 //! draws it resets, a tab for each generator built into it and its other generators; then its Listen button, and under
 //! them how long it plays.

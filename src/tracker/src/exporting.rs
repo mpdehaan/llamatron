@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Exporting the current song (the Python everywhere.py's export and the document's): Ctrl+X asks which kind, and the
+//! Exporting the current song: Ctrl+X asks which kind, and the
 //! export is written beside the set's file, named <set>_<song> plus what the file is, replacing an earlier one of its kind.
 //! A set with no file is saved first; a scene in which every clip loops blocks every export, since it would never end.
 

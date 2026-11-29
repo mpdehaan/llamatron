@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A whole set as it is stored (the Python model/objects/setlist.py, instrument.py): its settings, then its sections in the
+//! A whole set as it is stored: its settings, then its sections in the
 //! order a file writes them, each a list of named items or left out: scales, patterns, every generator plugin's section in
 //! the order of the plugins' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
@@ -197,7 +197,7 @@ fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
 }
 
 impl Setlist {
-    /// The set a file's text holds, read as the Python reads it: loaded, migrated, laid out as the objects read it, and every
+    /// The set a file's text holds, read: loaded, migrated, laid out as the objects read it, and every
     /// part checked in the order the file is read.
     pub fn read_text(text: &str) -> Result<Setlist, SongFileError> {
         let data =
@@ -296,7 +296,7 @@ impl Setlist {
             }
             let mut items = Vec::new();
             for (name, item) in held.as_map().unwrap_or(&[]) {
-                let name = name.python_str();
+                let name = name.as_written();
                 let read = setlist.read_item(section, item).map_err(|problem| {
                     SongFileError::at(&setlist.place(section, &name), problem)
                 })?;
@@ -414,7 +414,7 @@ impl Setlist {
 /// Refuse a groove of the set's own named as a factory groove is, before any groove is read, with the name refused.
 fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
-        let name = name.python_str();
+        let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
             let names = crate::schema::checking::listed(FACTORY_GROOVE_NAMES);
             let problem = named(

@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The munges of a pattern that work on its notes (the Python pattern_munges.py): joining and dividing them, moving them
+//! The munges of a pattern that work on its notes: joining and dividing them, moving them
 //! among the rests, changing their pitches and loudness, and shuffling the steps. Each is one edit of the whole pattern, as
 //! the pattern editor's Munge dialog offers; the munges that only reorder, copy or blank steps are on Pattern itself.
 
 use std::collections::BTreeMap;
 
-use llamatron_math::python_random::PythonRandom;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_names::file_format;
 use llamatron_strings::{errors, named};
 
@@ -140,7 +140,7 @@ impl Pattern {
 
     /// Move the notes earlier and later among the rests, at random: the notes keep their order and their lengths, and every
     /// rest is still there, somewhere else.
-    pub fn randomize_rhythm(&mut self, random: &mut PythonRandom) -> Result<(), InvalidValue> {
+    pub fn randomize_rhythm(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
@@ -174,7 +174,7 @@ impl Pattern {
     }
 
     /// Shuffle which pitch each note plays, leaving the rhythm, the lengths and the loudness where they are.
-    pub fn randomize_pitches(&mut self, random: &mut PythonRandom) {
+    pub fn randomize_pitches(&mut self, random: &mut MersenneTwister) {
         let mut pitches: Vec<Vec<Data>> = self
             .written_notes()
             .into_iter()
@@ -214,7 +214,7 @@ impl Pattern {
 
     /// Move each typed velocity by a random amount, at most so much up or down, kept to what a velocity may be; a blank
     /// velocity stays blank.
-    pub fn humanize_velocity(&mut self, most: i64, random: &mut PythonRandom) {
+    pub fn humanize_velocity(&mut self, most: i64, random: &mut MersenneTwister) {
         let Some(place) = Self::place_of(VELOCITY) else {
             return;
         };
@@ -278,7 +278,7 @@ impl Pattern {
     }
 
     /// Put the steps in a random order.
-    pub fn shuffle(&mut self, random: &mut PythonRandom) -> Result<(), InvalidValue> {
+    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order);
         self.rearrange(&order)
@@ -288,7 +288,7 @@ impl Pattern {
     pub fn shuffle_from(
         &mut self,
         step: usize,
-        random: &mut PythonRandom,
+        random: &mut MersenneTwister,
     ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         self.shuffle_part(step, self.steps as usize - 1, random)
@@ -298,7 +298,7 @@ impl Pattern {
     pub fn shuffle_through(
         &mut self,
         step: usize,
-        random: &mut PythonRandom,
+        random: &mut MersenneTwister,
     ) -> Result<(), InvalidValue> {
         self.check_step(step as i128)?;
         self.shuffle_part(0, step, random)
@@ -309,7 +309,7 @@ impl Pattern {
         &mut self,
         first: usize,
         last: usize,
-        random: &mut PythonRandom,
+        random: &mut MersenneTwister,
     ) -> Result<(), InvalidValue> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order[first..=last]);

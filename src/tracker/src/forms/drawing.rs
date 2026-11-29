@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a settings page's fields are drawn (the Python renderers/fields.py, tab_box.py and components/button_row.py): a
+//! How a settings page's fields are drawn: a
 //! setting as its label and value on one line with the cursor's mark before it, a button boxed, a heading, a row of cells,
 //! and a tab box with its row of tabs over the chosen tab's settings.
 

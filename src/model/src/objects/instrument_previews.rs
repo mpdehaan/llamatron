@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's preview pattern (the Python model/objects/instrument_previews.py): a pattern of its own for designing
+//! An instrument's preview pattern: a pattern of its own for designing
 //! its sound before any music exists, which the Instrument page's Preview pattern button opens and Listen plays.
 //!
 //! Each instrument holds its own preview, written inside it under `preview`, so that it is renamed, copied and deleted with

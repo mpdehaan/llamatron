@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's page (the Python screens/set/instrument_editor.py, pages/instrument.py, sound_tabs.py, part_fields.py,
-//! lfo_blocks.py and effect_blocks.py): its name, how loud it plays, its role, kind and engine, then its MIDI tab and its
+//! An instrument's page: its name, how loud it plays, its role, kind and engine, then its MIDI tab and its
 //! built-in sound's tabs, and its buttons.
 
 use llamatron_model::file::data::Data;

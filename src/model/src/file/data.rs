@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A set file's data as the Python program loads it (model/file/safe_yaml.py, PyYAML's safe loader): nothing, true or
+//! A set file's data as a safe YAML loader loads it: nothing, true or
 //! false, a whole number, a float, text, a list, or a mapping that keeps its keys in the order the file gives them.
 //!
 //! The file is read by yaml-rust2 for its structure, and each plain scalar's kind is decided by PyYAML's own rules, YAML
 //! 1.1's, so that llamatron reads every set as llamatron reads it: `on`, `yes` and `True` are true, `010` is eight, `1:30`
 //! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
 
-use llamatron_math::number::python_float_text;
+use llamatron_math::number::shortest_float_text;
 use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -138,15 +138,15 @@ impl Data {
 
 impl Data {
     /// The value as Python's str() writes it, for a message: text as it is, the rest as repr() writes it.
-    pub fn python_str(&self) -> String {
+    pub fn as_written(&self) -> String {
         match self {
             Data::Text(text) => text.clone(),
-            other => other.python_repr(),
+            other => other.single_quoted(),
         }
     }
 
     /// The value as Python's repr() writes it: `'abc'`, `5`, `0.25`, `True`, `None`, `[1, 'a']`, `{'a': 1}`.
-    pub fn python_repr(&self) -> String {
+    pub fn single_quoted(&self) -> String {
         match self {
             Data::Null => "None".into(),
             Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
@@ -155,13 +155,13 @@ impl Data {
             Data::Float(float) if float.is_infinite() => {
                 if *float > 0.0 { words::INF } else { "-inf" }.into()
             }
-            Data::Float(float) => python_float_text(*float),
-            Data::Text(text) => llamatron_strings::fill::python_repr(text),
+            Data::Float(float) => shortest_float_text(*float),
+            Data::Text(text) => llamatron_strings::fill::single_quoted(text),
             Data::List(items) => format!(
                 "[{}]",
                 items
                     .iter()
-                    .map(Data::python_repr)
+                    .map(Data::single_quoted)
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -169,7 +169,11 @@ impl Data {
                 "{{{}}}",
                 pairs
                     .iter()
-                    .map(|(key, value)| format!("{}: {}", key.python_repr(), value.python_repr()))
+                    .map(|(key, value)| format!(
+                        "{}: {}",
+                        key.single_quoted(),
+                        value.single_quoted()
+                    ))
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -185,8 +189,8 @@ impl From<&Data> for llamatron_strings::Value {
             Data::Float(float) => llamatron_strings::Value::Float(*float),
             Data::Text(text) => llamatron_strings::Value::Text(text.clone()),
             other => llamatron_strings::Value::Shown {
-                shown: other.python_str(),
-                repr: other.python_repr(),
+                shown: other.as_written(),
+                repr: other.single_quoted(),
             },
         }
     }
@@ -223,7 +227,7 @@ fn yaml_of(data: &Data) -> yaml_rust2::Yaml {
     }
 }
 
-/// Read a YAML text as the Python program reads it: one document, or nothing where the text is empty.
+/// Read a YAML text: one document, or nothing where the text is empty.
 pub fn load(text: &str) -> Result<Data, NotYaml> {
     let mut parser = Parser::new_from_str(text);
     let mut builder = Builder::default();
@@ -547,7 +551,7 @@ pub fn yaml_float(value: f64) -> String {
     if value.is_infinite() {
         return if value > 0.0 { ".inf" } else { "-.inf" }.to_string();
     }
-    let text = python_float_text(value).to_lowercase();
+    let text = shortest_float_text(value).to_lowercase();
     if !text.contains(characters::DECIMAL_POINT) && text.contains(characters::EXPONENT_MARK) {
         return text.replacen(characters::EXPONENT_MARK, ".0e", 1);
     }

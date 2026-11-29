@@ -25,7 +25,7 @@ fn kind_and_repr(data: &Data) -> (String, String) {
         ),
         Data::Float(float) => (
             scenario::FLOAT.into(),
-            llamatron_math::number::python_float_text(*float),
+            llamatron_math::number::shortest_float_text(*float),
         ),
         Data::Text(text) => (scenario::STR.into(), format!("'{text}'")),
         _ => (scenario::OTHER.into(), String::new()),

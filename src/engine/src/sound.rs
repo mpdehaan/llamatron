@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a clip plays, as the render makes it (the Python model/values/sound.py and math/length.py): a rest, a note, a chord,
+//! What a clip plays, as the render makes it: a rest, a note, a chord,
 //! a degree, a sound held past its place, or a phrase of sounds played one after another from a held place. Every sound has
 //! a length, the time until the next position of the clip starts, exact, or none for one that takes the clip's note length.
 //! A chord's length is its longest note's.
@@ -17,7 +17,7 @@ use llamatron_names::fill;
 use llamatron_strings::errors;
 use llamatron_strings::named;
 
-/// A note that would leave the MIDI range or the octaves, which the Python raises as a ValueError and a caller may catch.
+/// A note that would leave the MIDI range or the octaves, an error a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OutOfRange(pub String);
 
@@ -25,7 +25,7 @@ pub struct OutOfRange(pub String);
 pub const FINEST_LENGTH: i128 = 1_000_000;
 
 /// A number as an exact length: a rational or whole number as it is, a float, or a rational finer than a millionth, as the
-/// nearest length no finer than FINEST_LENGTH, so that three twelfths make a quarter (the Python's Length.exact).
+/// nearest length no finer than FINEST_LENGTH, so that three twelfths make a quarter.
 pub fn exact_length(value: Number) -> Rational {
     match value {
         Number::Exact(rational) if rational.denominator() <= FINEST_LENGTH => rational,
@@ -221,7 +221,7 @@ impl Sound {
 
 impl NoteSound {
     /// The note moved a number of half steps, spelled with flats if its name has one and with sharps otherwise; None outside
-    /// the MIDI range, where the Python raises.
+    /// the MIDI range, where it refuses.
     pub fn half_step(&self, steps: i64) -> Option<NoteSound> {
         let midi = self.midi + steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
@@ -249,7 +249,7 @@ fn spelled(name: &str) -> &'static str {
         .unwrap_or("C")
 }
 
-/// The note a degree of a scale plays, as the render makes it (the Python Scale.sound_at): its root's MIDI number, moved by
+/// The note a degree of a scale plays, as the render makes it: its root's MIDI number, moved by
 /// the scale's steps, some scale notes and half steps, spelled with flats where the root is; or what is wrong with a note
 /// outside the MIDI range.
 pub fn scale_sound(
@@ -315,7 +315,7 @@ impl Sound {
 }
 
 /// A note moved a number of notes along a scale, or by half steps without one; a note not in the scale keeps its distance
-/// from the scale note below it (the Python engine/parts/scale_moves.py).
+/// from the scale note below it.
 pub fn along_scale(
     note: NoteSound,
     steps: i64,

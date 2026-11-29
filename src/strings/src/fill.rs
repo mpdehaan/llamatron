@@ -99,7 +99,7 @@ impl Value {
         match self {
             Value::Text(text) => text.clone(),
             Value::Whole(whole) => whole.to_string(),
-            Value::Float(float) => python_float(*float),
+            Value::Float(float) => shortest_float(*float),
             Value::Shown { shown, .. } => shown.clone(),
         }
     }
@@ -107,7 +107,7 @@ impl Value {
     /// The value as repr() writes it.
     fn repr(&self) -> String {
         match self {
-            Value::Text(text) => python_repr(text),
+            Value::Text(text) => single_quoted(text),
             Value::Shown { repr, .. } => repr.clone(),
             _ => self.shown(),
         }
@@ -115,10 +115,10 @@ impl Value {
 }
 
 /// A float as Python's str writes it: the shortest text that reads back exactly, with a point, and Python's exponent form.
-pub use llamatron_math::number::python_float_text as python_float;
+pub use llamatron_math::number::shortest_float_text as shortest_float;
 
 /// A text as Python's repr writes it: in single quotes, or double where it holds a single quote and no double.
-pub fn python_repr(text: &str) -> String {
+pub fn single_quoted(text: &str) -> String {
     let quote = if text.contains(characters::APOSTROPHE) && !text.contains(characters::QUOTE) {
         characters::QUOTE
     } else {
@@ -295,7 +295,7 @@ fn formatted(value: &Value, spec: &str, as_text: bool) -> String {
             format!("{:.*}", places, (*whole as f64).abs())
         }
         (Value::Whole(whole), _, _) => whole.unsigned_abs().to_string(),
-        (Value::Float(float), _, None) => python_float(float.abs()),
+        (Value::Float(float), _, None) => shortest_float(float.abs()),
         (Value::Text(text), _, _) => text.clone(),
         (Value::Shown { shown, .. }, _, _) => shown.clone(),
     };
@@ -417,12 +417,12 @@ mod tests {
 
     /// A float and a text are written as Python's str and repr write them.
     #[test]
-    fn floats_and_texts_read_as_python_writes_them() {
+    fn floats_and_texts_read_as_they_are_written() {
         let (huge, tiny, tenth, whole) = (1e16, 1.5e-05, 0.1, 3.0);
-        assert_eq!(python_float(huge), "1e+16");
-        assert_eq!(python_float(tiny), "1.5e-05");
-        assert_eq!(python_float(tenth), "0.1");
-        assert_eq!(python_float(whole), "3.0");
-        assert_eq!(python_repr("it's"), "\"it's\"");
+        assert_eq!(shortest_float(huge), "1e+16");
+        assert_eq!(shortest_float(tiny), "1.5e-05");
+        assert_eq!(shortest_float(tenth), "0.1");
+        assert_eq!(shortest_float(whole), "3.0");
+        assert_eq!(single_quoted("it's"), "\"it's\"");
     }
 }

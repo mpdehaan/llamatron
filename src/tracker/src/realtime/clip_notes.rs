@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's notes as they sound (the Python realtime/render_process/clip_notes.py), read from its events counted from its
+//! A clip's notes as they sound, read from its events counted from its
 //! scene's start: what the green light after a track's name asks, what the visualizer hears, and what sounds at a moment
 //! where a clip is cut.
 

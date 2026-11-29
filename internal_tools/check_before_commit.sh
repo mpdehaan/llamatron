@@ -53,6 +53,8 @@ if [ -n "$changed" ]; then
     # No page outside the bespoke layouts counts characters, aligns text with a format or writes a box character: the
     # widgets draw (.claude/rules/UX.md, "Drawing").
     "$built/check-page-drawing"
+    # No name holds the word python and no comment speaks of the retired program (.claude/rules/RUST.md).
+    "$built/check-retired-names"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Scales page (the Python screens/set/scales_page.py and pages/scale_list.py): the set's scales, each with its notes,
+//! The Scales page: the set's scales, each with its notes,
 //! its size and how much uses it, the song's own marked; ENTER opens a scale's page.
 
 use llamatron_model::objects::setlist::Item;

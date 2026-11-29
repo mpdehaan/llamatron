@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Songs page (the Python screens/set/songs_page.py and pages/song_list.py): every song of the set, the current one
+//! The Songs page: every song of the set, the current one
 //! marked, each with its tempo, its scale and how many tracks and scenes it has; Space makes one current and ENTER opens its
 //! settings.
 

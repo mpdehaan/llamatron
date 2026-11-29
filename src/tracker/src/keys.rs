@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A binding tied to where it is bound (the Python interface/tracker/key_table.py): its keys, what they're called on screen
+//! A binding tied to where it is bound: its keys, what they're called on screen
 //! and what they do there. The page names its action by the binding itself, matched as the very static it is, since two
 //! bindings may hold the same keys and words.
 
@@ -99,7 +99,7 @@ pub fn first_key(binding: &Binding) -> &'static str {
 }
 
 /// Bindings with a class's own in the order its IN_HELP lists them, each run of its own between a part's bindings put in
-/// order, as the Python's in_order does.
+/// order.
 pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
     let mut result = Vec::new();
     let mut run: Vec<KeyItem> = Vec::new();

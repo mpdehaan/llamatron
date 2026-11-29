@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor (the Python screens/pattern/pattern_editor.py, grid_drawing.py, roll_drawing.py and
-//! components/piano_roll.py): one pattern's steps on the piano roll, a row per note of the scale across the octaves with notes
+//! The pattern editor: one pattern's steps on the piano roll, a row per note of the scale across the octaves with notes
 //! as bars, under a header of the pattern's settings and over a line describing the cursor's step. The rows view is not
 //! ported yet, and the page says so while it shows.
 //!

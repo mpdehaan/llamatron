@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A number as the Python program holds one: a whole number, an exact rational, or a float, mixed by Python's rules, so
+//! A number as a set file's values hold one: a whole number, an exact rational, or a float, mixed by Python's rules, so
 //! that llamatron rounds exactly where llamatron rounded and its exports come out byte for byte the same.
 //!
 //! Python's rules, which this keeps: whole numbers stay whole under +, - and *, and give a float under / (true division);
@@ -258,7 +258,7 @@ impl fmt::Display for Number {
         match self {
             Number::Whole(whole) => write!(formatter, "{whole}"),
             Number::Exact(rational) => write!(formatter, "{rational}"),
-            Number::Float(float) => write!(formatter, "{}", python_float_text(*float)),
+            Number::Float(float) => write!(formatter, "{}", shortest_float_text(*float)),
         }
     }
 }
@@ -274,7 +274,7 @@ pub fn floor_divided(numerator: i128, denominator: i128) -> i128 {
 }
 
 /// A float as Python's str() writes it.
-pub fn python_float_text(value: f64) -> String {
+pub fn shortest_float_text(value: f64) -> String {
     if value.is_nan() {
         return words::NAN.to_string();
     }

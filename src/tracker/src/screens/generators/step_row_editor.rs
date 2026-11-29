@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A generator's row of steps, each on or off (the Python screens/shared/step_row_editor.py), such as the steps a Timing
+//! A generator's row of steps, each on or off, such as the steps a Timing
 //! rushes.
 
 use llamatron_model::file::data::Data;

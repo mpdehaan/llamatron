@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The order a pattern's steps play in, for each of a step sequencer's directions, and the order a clip's patterns play in (the
-//! Python engine/realizer/step_order.py and pattern_order.py), and the random streams their choices are drawn from.
+//! The order a pattern's steps play in, for each of a step sequencer's directions, and the order a clip's patterns play in,
+//! and the random streams their choices are drawn from.
 
 use std::collections::HashMap;
 
-use llamatron_math::python_random::{PythonRandom, Seed};
+use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::schema::generated::file_format::{Direction, PatternOrder};
 
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
@@ -14,7 +14,7 @@ use llamatron_model::schema::generated::file_format::{Direction, PatternOrder};
 /// new take each time.
 pub struct DrawnWhenAsked {
     seed: Option<String>,
-    random: Option<PythonRandom>,
+    random: Option<MersenneTwister>,
 }
 
 impl DrawnWhenAsked {
@@ -22,11 +22,11 @@ impl DrawnWhenAsked {
         DrawnWhenAsked { seed, random: None }
     }
 
-    pub fn source(&mut self) -> &mut PythonRandom {
+    pub fn source(&mut self) -> &mut MersenneTwister {
         let seed = &self.seed;
         self.random.get_or_insert_with(|| match seed {
-            Some(text) => PythonRandom::new(Seed::Text(text)),
-            None => PythonRandom::unseeded(),
+            Some(text) => MersenneTwister::new(Seed::Text(text)),
+            None => MersenneTwister::unseeded(),
         })
     }
 
@@ -89,7 +89,7 @@ const THERE_AND_BACK: i64 = 2;
 
 /// Which way a direction that chooses as it goes moves this time: brownian on half the time, back a quarter and staying put
 /// the rest; eitherway on or back, half the time each.
-pub fn chosen_move(direction: &str, choices: &mut PythonRandom) -> i64 {
+pub fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64 {
     let chance = choices.random();
     if chance < ONWARD_SHARE {
         return 1;

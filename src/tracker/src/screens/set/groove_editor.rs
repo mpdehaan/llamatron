@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The groove editor (the Python screens/set/groove_editor.py): one groove's cells in a row, each a percentage of its cell
+//! The groove editor: one groove's cells in a row, each a percentage of its cell
 //! late or early, which can be edited unless the groove is a factory one, which can only be looked at.
 
 use llamatron_engine::groove::FACTORY_GROOVES;
@@ -26,7 +26,7 @@ use crate::text::Text;
 use crate::themes::{self, Color};
 
 const CELL_WIDTH: usize = 5;
-/// How long a groove's cell can be, in the order S steps through them (the Python groove.py's GROOVE_CELL_LENGTH_CHOICES).
+/// How long a groove's cell can be, in the order S steps through them.
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
 
 /// A groove's cells and its cell length as the file writes it, a factory one's or the set's own.

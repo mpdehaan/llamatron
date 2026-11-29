@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
-//! screens compare with the Python program's: its attributes, then its color, then `on` its background.
+//! screens compare with the frozen screens: its attributes, then its color, then `on` its background.
 
 use llamatron_names::{characters, words};
 

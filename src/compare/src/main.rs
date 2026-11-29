@@ -83,7 +83,7 @@ fn json(data: &Data) -> String {
             "-Infinity"
         }
         .into(),
-        Data::Float(float) => llamatron_math::number::python_float_text(*float),
+        Data::Float(float) => llamatron_math::number::shortest_float_text(*float),
         Data::Text(text) => json_text(text),
         Data::List(items) => format!(
             "[{}]",
@@ -107,7 +107,10 @@ fn json_key(key: &Data) -> String {
         Data::Null => "\"null\"".into(),
         Data::Bool(flag) => format!("\"{}\"", if *flag { words::TRUE } else { words::FALSE }),
         Data::Whole(whole) => format!("\"{whole}\""),
-        Data::Float(float) => format!("\"{}\"", llamatron_math::number::python_float_text(*float)),
+        Data::Float(float) => format!(
+            "\"{}\"",
+            llamatron_math::number::shortest_float_text(*float)
+        ),
         other => json(other),
     }
 }
@@ -469,7 +472,7 @@ impl llamatron_tracker::realtime::player::Sender for RecordingSender {
             self.lines.push(format!(
                 "add {} {} {} {} {} {} {} {} {} {}",
                 event.whole,
-                llamatron_math::number::python_float_text(event.seconds),
+                llamatron_math::number::shortest_float_text(event.seconds),
                 event.port,
                 event.channel,
                 event.kind,
@@ -486,7 +489,7 @@ impl llamatron_tracker::realtime::player::Sender for RecordingSender {
         let after = if after == f64::NEG_INFINITY {
             "-inf".to_string()
         } else {
-            llamatron_math::number::python_float_text(after)
+            llamatron_math::number::shortest_float_text(after)
         };
         self.lines.push(format!(
             "forget {} {} {} {after}",
@@ -550,7 +553,7 @@ fn players(
         }
         sender.lines.push(format!(
             "ended {}",
-            llamatron_math::number::python_float_text(now)
+            llamatron_math::number::shortest_float_text(now)
         ));
         let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
         player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
@@ -695,7 +698,7 @@ fn timelines(
             texts.push(format!(
                 "{} {} {} {} {} {} {} {} {}",
                 event.whole,
-                llamatron_math::number::python_float_text(event.seconds),
+                llamatron_math::number::shortest_float_text(event.seconds),
                 event.port,
                 event.channel,
                 event.kind,
@@ -750,13 +753,13 @@ fn rendered_songs(
         for (place, row) in grid.rows.iter().enumerate() {
             let tempo = row
                 .tempo
-                .map(llamatron_math::number::python_float_text)
+                .map(llamatron_math::number::shortest_float_text)
                 .unwrap_or("None".to_string());
             lines.push(format!("scene {place} tempo {tempo}"));
             for (time, tempo) in &row.tempo_changes {
                 lines.push(format!(
                     "  tempo {time} {}",
-                    llamatron_math::number::python_float_text(*tempo)
+                    llamatron_math::number::shortest_float_text(*tempo)
                 ));
             }
             for track in &grid.tracks {
@@ -839,7 +842,7 @@ fn json_written(data: &Data, out: &mut String) {
         Data::Null => out.push_str(words::NULL),
         Data::Bool(value) => out.push_str(if *value { words::TRUE } else { words::FALSE }),
         Data::Whole(value) => out.push_str(&value.to_string()),
-        Data::Float(value) => out.push_str(&llamatron_math::number::python_float_text(*value)),
+        Data::Float(value) => out.push_str(&llamatron_math::number::shortest_float_text(*value)),
         Data::Text(text) => {
             out.push(characters::QUOTE);
             for character in text.chars() {
@@ -871,7 +874,7 @@ fn json_written(data: &Data, out: &mut String) {
                 if place > 0 {
                     out.push_str(", ");
                 }
-                json_written(&Data::text(&key.python_str()), out);
+                json_written(&Data::text(&key.as_written()), out);
                 out.push_str(": ");
                 json_written(value, out);
             }
@@ -899,7 +902,7 @@ fn import_choices(
             .time_signature
             .as_deref()
             .map_or(Data::Null, Data::text),
-        Data::text(&found.tempo.python_str()),
+        Data::text(&found.tempo.as_written()),
         Data::List(
             found
                 .keys

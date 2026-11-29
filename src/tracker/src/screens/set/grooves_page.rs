@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Grooves page (the Python screens/set/grooves_page.py and pages/groove_list.py): the factory grooves every set has,
+//! The Grooves page: the factory grooves every set has,
 //! then the set's own, each with its cells, its cell length and its uses; a factory groove can only be looked at and copied.
 
 use llamatron_engine::groove::FACTORY_GROOVES;

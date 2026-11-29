@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A settings page's tab box as plain nodes (the Python forms/tab_box.py): its tabs, each with fields across its top and
+//! A settings page's tab box as plain nodes: its tabs, each with fields across its top and
 //! columns under headings, and where the cursor goes from a field among the spots the tracker drew them at.
 
 use llamatron_names::fill;

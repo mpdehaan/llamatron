@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Playing one pass through a pattern, step by step, into notes, chords and rests (the Python
-//! engine/realizer/pattern_player.py).
+//! Playing one pass through a pattern, step by step, into notes, chords and rests.
 //!
 //! Every step takes its step size. A step that plays sounds for its gate, which can run past later steps but not past the
 //! end of the pass. A tied step plays nothing and keeps the note before it sounding to the tied step's end, whatever its
@@ -241,7 +240,7 @@ fn whole(value: &Data) -> Option<i64> {
 }
 
 fn text(value: &Data) -> Option<String> {
-    (!value.is_null()).then(|| value.python_str())
+    (!value.is_null()).then(|| value.as_written())
 }
 /// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages
 /// and keyswitches before it; nothing at all where it was cut at its start. Done says whether the statement ended the
@@ -308,7 +307,7 @@ fn every_step_values(pattern: &Pattern) -> Rendered<Vec<StepValues>> {
                         .as_list()
                         .unwrap_or(&[])
                         .iter()
-                        .map(Data::python_str)
+                        .map(Data::as_written)
                         .collect();
                 }
                 Row::OMIT => step.omit = text(value).filter(|omit| !omit.is_empty()),
@@ -918,7 +917,7 @@ impl<'a> PatternPlayer<'a> {
                 };
             let kind_name = kind
                 .map(str::to_string)
-                .unwrap_or_else(|| named.get_kind().python_str());
+                .unwrap_or_else(|| named.get_kind().as_written());
             let kind = ScaleType::named(
                 &kind_name
                     .trim()
@@ -1151,7 +1150,7 @@ fn drum_sound(
     let letter = values
         .degree
         .as_ref()
-        .map(Data::python_str)
+        .map(Data::as_written)
         .unwrap_or_default();
     let name = format!("{letter}{}", values.accidental.as_deref().unwrap_or(""));
     let note = Sound::named_note(&name, octave, Some(length), Some(velocity), glide)?;

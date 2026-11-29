@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Patterns page's edits (the Python screens/pattern/patterns_page.py's): A makes a pattern in the cursor's group,
+//! The Patterns page's edits: A makes a pattern in the cursor's group,
 //! asking its kind and its name, and opens it; N renames a pattern, C copies it, G moves it to another group or a new one
 //! and Bksp deletes it once nothing uses it; on the row of tabs N renames the group, C copies all of it and Bksp takes
 //! every pattern out of it; the + New tab makes a group, which shows with only its + (New) row until a pattern is made in

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Voice leading (the Python music_theory/fundamentals/voice_leading.py and pattern_munges.py's apply_voice_leading):
+//! Voice leading:
 //! moving from one chord to the next with as little movement as the notes allow. A keyboard player going from C major to
 //! F major keeps C, moves E up a half step to F and G up a whole step to A, rather than jumping the whole hand; voice
 //! leading chooses, for each chord after the first, the inversion, and where asked the octave, whose notes move least

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's own settings as the pages read them, each with its default where the file leaves it out (the Python Setlist's
-//! getters).
+//! The set's own settings as the pages read them, each with its default where the file leaves it out.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
@@ -95,7 +94,7 @@ pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
 pub fn number_text(value: &Data) -> String {
     match llamatron_model::schema::checking::number(value) {
         Ok(rational) if rational.denominator() == 1 => rational.numerator().to_string(),
-        Ok(rational) => llamatron_strings::fill::python_float(rational.to_float()),
+        Ok(rational) => llamatron_strings::fill::shortest_float(rational.to_float()),
         Err(_) => String::new(),
     }
 }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Voice leading (the Python music_theory/fundamentals/voice_leading.py): moving from one chord to the next with as little
+//! Voice leading: moving from one chord to the next with as little
 //! movement as the notes allow. Pitches are MIDI numbers.
 
 use crate::fundamentals::generated::intervals::HALF_STEPS_PER_OCTAVE;

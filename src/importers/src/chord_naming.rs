@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Naming the chord some pitches sound (the Python music_theory/harmony/chord_naming.py), the readings tried in the order a
+//! Naming the chord some pitches sound, the readings tried in the order a
 //! player names a chord, plainest first: a chord in root position or an inversion; that with one change, notes doubled an
 //! octave away, chord tones left out of a four-note chord, or one tension added; that with two of those; and a slash chord.
 //! Where two readings fit at one rank, a root in the key wins, then the chord of the step before.

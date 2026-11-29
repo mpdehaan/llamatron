@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's rows view (the Python components/pattern_rows.py, pattern_row.py and the rows beside it, and
-//! screens/pattern/pattern_drawing.py): the pinned Degree gauge and Octave rows, then the rows in sections that open and
+//! The pattern editor's rows view: the pinned Degree gauge and Octave rows, then the rows in sections that open and
 //! close, each row's cells per step, and the keys of the row the cursor is on.
 //!
 //! The rows view's grid is a bespoke layout, drawn by hand on the canvas, since no widget draws

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Realizer, which plays a song into clips (the Python engine/realizer/song_realizer.py and written_scene.py): every
+//! The Realizer, which plays a song into clips: every
 //! scene in order, a scene that repeats written out once for each repeat, each track's clip in it played, and a scene's
 //! length worked out without playing, as its longest clip that does not loop.
 
@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{Scene, Song, Track};
@@ -95,7 +95,7 @@ impl WrittenScene<'_> {
     }
 }
 
-/// A tempo or a percentage as the Python reads one, an exact number.
+/// A tempo or a percentage read as an exact number.
 fn exact(value: &Data) -> Option<Rational> {
     llamatron_model::schema::checking::number(value).ok()
 }
@@ -268,7 +268,7 @@ pub struct SongRealizer<'a> {
     uses_draws: bool,
     changes_registers: bool,
     // What draws the draws' random values, for the whole render, and each written scene's timeline of the draws' values.
-    register_chooser: RefCell<PythonRandom>,
+    register_chooser: RefCell<MersenneTwister>,
     timelines: RefCell<HashMap<i64, Rc<Timeline>>>,
     // Each clip played to count what its steps draw, with what they draw, by written scene and track.
     counted: RefCell<HashMap<(i64, String), Counted>>,
@@ -325,10 +325,10 @@ impl<'a> SongRealizer<'a> {
                 .any(|draw| !draw.filled_places().is_empty()),
             changes_registers: takes_draws(setlist),
             register_chooser: RefCell::new(match seed {
-                Some(seed) => PythonRandom::new(Seed::Whole(
+                Some(seed) => MersenneTwister::new(Seed::Whole(
                     seed as i128 * SEED_SONG_FACTOR + REGISTER_SEED_OFFSET,
                 )),
-                None => PythonRandom::unseeded(),
+                None => MersenneTwister::unseeded(),
             }),
             timelines: RefCell::new(HashMap::new()),
             counted: RefCell::new(HashMap::new()),
@@ -488,7 +488,7 @@ impl<'a> SongRealizer<'a> {
         let mut origins = Vec::new();
         for step in self.chains_of(scene, track)? {
             if step.kind == spec::DRIFT {
-                let restart = step.settings.get(GENERATOR_RESTART).map(Data::python_str);
+                let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
                 let start = self.run_start(scene, restart.as_deref());
                 origins.push((step.name.clone(), self.scene_start(&self.scenes[start])?));
                 names.push(step.name);
@@ -544,9 +544,9 @@ impl<'a> SongRealizer<'a> {
             .settings
             .get(file_format::MatrixSetting::SOURCE)
             .filter(|source| !source.is_null())
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or_default();
-        let restart = step.settings.get(GENERATOR_RESTART).map(Data::python_str);
+        let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
         let mut dealt: Dealt = Vec::new();
         let pool = self.pool(scene, &step.name, &source)?;
         if !pool.is_empty() && self.plays_source(scene, &source) {
@@ -621,7 +621,7 @@ impl<'a> SongRealizer<'a> {
                 if let Some(values) = crate::generators::guitarify::strum_values(&step.settings) {
                     found = Some((
                         values,
-                        step.settings.get(GENERATOR_RESTART).map(Data::python_str),
+                        step.settings.get(GENERATOR_RESTART).map(Data::as_written),
                     ));
                 }
             }
@@ -662,7 +662,7 @@ impl<'a> SongRealizer<'a> {
     /// every scene and track.
     fn strum_seed(&self, scene: &WrittenScene<'_>, track: &str) -> Option<i128> {
         let seed = self.seed? as i128;
-        let drawn = PythonRandom::new(Seed::Whole(seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET))
+        let drawn = MersenneTwister::new(Seed::Whole(seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET))
             .randrange_to(STRUM_SEEDS);
         let place = self
             .song
@@ -710,7 +710,7 @@ impl<'a> SongRealizer<'a> {
             let pattern_step = pattern
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
                 .unwrap_or(self.setlist.get_step_size());
-            let restart = step.settings.get(GENERATOR_RESTART).map(Data::python_str);
+            let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
             let offset = self.run_offset(scene, restart.as_deref())?;
             rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }
@@ -1031,7 +1031,7 @@ impl<'a> SongRealizer<'a> {
             .filter(|track| !ending.contains(track))
             .collect();
         let fixed = self.fixed_lengths(scene, &every, &cut, ending.is_empty())?;
-        let guess = Rc::new(RefCell::new(PythonRandom::new(Seed::Whole(0))));
+        let guess = Rc::new(RefCell::new(MersenneTwister::new(Seed::Whole(0))));
         self.guesses.borrow_mut().insert(
             number,
             Guess::Solo {
@@ -1286,7 +1286,7 @@ impl<'a> SongRealizer<'a> {
             .filter_map(Data::as_list)
             .flatten()
         {
-            steps.extend(self.chain_run(&name.python_str())?);
+            steps.extend(self.chain_run(&name.as_written())?);
         }
         Ok(steps)
     }
@@ -1513,7 +1513,7 @@ impl<'a> SongRealizer<'a> {
         self.played_once(scene, track)
     }
 
-    /// Each written-out scene's estimate, as the Python's estimate gives it: how long it lasts and each of its clips, in
+    /// Each written-out scene's estimate, as the frozen answers give it: how long it lasts and each of its clips, in
     /// seconds, or its problem, worked out without playing.
     /// Refuse a scene whose playing would fail without playing it: a pattern with scale degrees where neither its clip, nor
     /// the scene, nor the song has a scale, or grabs that go round in a circle.
@@ -1604,7 +1604,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long the song lasts in seconds, every written-out scene's length at its tempo, timed beat by beat where it ramps,
-    /// or None where any scene's length can't be worked out, as the Python's estimate sums its plays.
+    /// or None where any scene's length can't be worked out, summed over its plays.
     pub fn song_seconds(&self) -> Option<f64> {
         let mut exact = Rational::ZERO;
         let mut float: Option<f64> = None;
@@ -1757,7 +1757,7 @@ enum Guess {
     Solo {
         start: Values,
         draws: Option<Box<DrawPlay>>,
-        chooser: Rc<RefCell<PythonRandom>>,
+        chooser: Rc<RefCell<MersenneTwister>>,
     },
     Trial(Rc<Timeline>),
 }
@@ -1862,7 +1862,7 @@ pub struct SceneEstimate {
     pub problem: Option<String>,
 }
 
-/// How many seconds into a row of tempos a time in whole notes falls, as the Python's RowClock works it out.
+/// How many seconds into a row of tempos a time in whole notes falls.
 fn row_seconds_at(tempos: &[(Rational, f64)], time: Rational) -> f64 {
     let whole = |tempo: f64| WHOLE_NOTE_SECONDS_AT_ONE as f64 / tempo;
     let mut starts = Vec::new();

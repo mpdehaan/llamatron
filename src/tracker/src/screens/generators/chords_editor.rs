@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Chords generator's progression (the Python screens/shared/chords_editor.py): each chord's degree as a gauge, its Roman
+//! A Chords generator's progression: each chord's degree as a gauge, its Roman
 //! numeral and its name in the song's scale, and under them the rows that change it: its sharp or flat, its quality, its
 //! tensions, the scale it borrows and its inversion. Up and Down choose the row the keys edit.
 
@@ -18,7 +18,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
-use crate::chord_text::{borrowed, chord_half_steps, python_title, ChordInWords, ChordScale};
+use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale};
 use crate::generated::tables::SCALE_TYPES_IN_ORDER;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
@@ -897,7 +897,7 @@ fn shown_numerals(written: &str) -> String {
 /// A chord's scale as its cell shows it: the kind's words in title case, cut to the cell, or nothing for none.
 fn scale_shown(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
-        python_title(&kind.replace(characters::WORD_JOINER, " "))
+        in_title_case(&kind.replace(characters::WORD_JOINER, " "))
             .chars()
             .take(CELL_ROOM)
             .collect()

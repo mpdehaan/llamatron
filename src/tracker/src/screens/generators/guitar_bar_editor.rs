@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Guitarify's bar (the Python screens/shared/guitar_bar_editor.py): a stroke a cell, each accented or not, and how long
+//! A Guitarify's bar: a stroke a cell, each accented or not, and how long
 //! a cell lasts.
 
 use llamatron_model::file::data::Data;

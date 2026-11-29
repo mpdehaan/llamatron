@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the everywhere keys do (the Python screens/shared/everywhere.py): saving, saving as, opening a set and quitting, each
+//! What the everywhere keys do: saving, saving as, opening a set and quitting, each
 //! asking first where the set or its file says to.
 
 use std::path::{Path, PathBuf};

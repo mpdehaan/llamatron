@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's Keyswitch Map (the Python dialogs/keyswitch_map_dialog.py): ten slots, numbered from 0, each with a name
+//! An instrument's Keyswitch Map: ten slots, numbered from 0, each with a name
 //! and the note that switches it. Up and Down move through the slots and down to the OK and CANCEL buttons. On a slot, N
 //! names it, Bksp empties it, and ENTER opens the note picker, drawn over the map two cells down and to the right as every
 //! flyout is: one octave of keys, with the octave picked apart from the key. The picker opens on the slot's note, or, for a

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page (the Python screens/shared/page.py): a full screen drawn as lines of styled text, the header, the page's body, the
+//! A page: a full screen drawn as lines of styled text, the header, the page's body, the
 //! status line, a rule and the legend; and what every page answers, its keys, what a key does, and its crumbs and theme.
 
 use llamatron_names::characters;
@@ -41,7 +41,7 @@ pub enum Duration {
 }
 
 pub trait Page {
-    /// The Python page's class name, which the screen tour records at each stop.
+    /// The page's name, as the frozen screens' tour records it at each stop.
     fn name(&self) -> &'static str;
 
     /// What kind of place the cursor is on, such as a clip on Arrange or a button on a settings page, as a walk of the program

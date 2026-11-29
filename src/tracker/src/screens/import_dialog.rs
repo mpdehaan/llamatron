@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The import dialog and the dialog after an import (the Python dialogs/import_dialog.py and imported_dialog.py, and
-//! screens/set/importing.py).
+//! The import dialog and the dialog after an import.
 //!
 //! The import dialog says what a MIDI file holds, dim, then the import's choices as fields, what the import would make and
 //! its warnings, and Import and CANCEL. Up and Down move between the fields and the row of buttons; on a field [ and ] step
@@ -221,7 +220,7 @@ impl ImportDialog {
                 (fill::TRACKS, found.tracks.into()),
                 (fill::BARS, found.bars.into()),
                 (fill::TIME_SIGNATURE, signature.as_str().into()),
-                (fill::TEMPO, found.tempo.python_str().as_str().into()),
+                (fill::TEMPO, found.tempo.as_written().as_str().into()),
                 (fill::KEYS, keys.as_str().into()),
             ],
         )

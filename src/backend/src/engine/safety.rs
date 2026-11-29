@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What keeps the built-in synths safe for ears and speakers whatever a patch does, with no setting that turns it off
-//! (.claude/notes/synthesis/SYNTH_SAFETY.md, and the Python engine's safety.py, every check of which is kept).
+//! (.claude/notes/synthesis/SYNTH_SAFETY.md).
 //!
 //! An instrument's chunk that holds a number not finite, or a peak far past anything a patch makes, is a fault: the
 //! instrument is silenced and set back to rest. The output's guard then finishes the whole mix, in order:

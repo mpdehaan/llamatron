@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A chord in words (the Python interface/tracker/chord_text.py, with the spelling of model/values/chords.py): its name,
+//! A chord in words: its name,
 //! such as Am, its long name, such as A Minor, and its notes spelled in its scale, such as A C E.
 
 use llamatron_engine::tables::FIXED_CHORDS;
@@ -59,7 +59,7 @@ pub struct SpelledChord {
 }
 
 /// Text in title case as Python makes it: each letter after one that is not a letter in capitals, the rest in lower case.
-pub fn python_title(text: &str) -> String {
+pub fn in_title_case(text: &str) -> String {
     let mut result = String::new();
     let mut after_letter = false;
     for character in text.chars() {
@@ -96,7 +96,7 @@ pub fn scale_shown(scale: &ChordScale) -> String {
             (fill::ROOT, scale.root.as_str().into()),
             (
                 fill::KIND,
-                python_title(&scale.kind.replace(characters::WORD_JOINER, " "))
+                in_title_case(&scale.kind.replace(characters::WORD_JOINER, " "))
                     .as_str()
                     .into(),
             ),
@@ -277,7 +277,7 @@ fn first_chord_name(symbol: &str) -> String {
         .iter()
         .find(|(found, _)| *found == symbol)
         .map_or("", |(_, names)| names);
-    python_title(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
+    in_title_case(names.split(characters::LIST_SEPARATOR).next().unwrap_or(""))
 }
 
 /// A chord on a degree of a scale, spelled: its root's name, its symbol's or the scale's own chord, and its tensions.

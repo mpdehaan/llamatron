@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's grid (the Python forms/pattern_grid.py and renderers/pattern_grid.py): its rules, a double joint
+//! The pattern editor's grid: its rules, a double joint
 //! where a step starts a beat and the cursor's cell boxed in double rules, the line of step numbers, the rows view's rows and
 //! the piano roll's rows, each a label column and a cell per step.
 

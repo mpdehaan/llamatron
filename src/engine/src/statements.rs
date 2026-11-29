@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Statements about the draws (the Python model/objects/conditions.py): a draw compared with a number or another draw, asked
+//! Statements about the draws: a draw compared with a number or another draw, asked
 //! whether it is odd or even, or a sum worked out first and its result compared. Every sum is in integers: a division rounds
 //! down and a remainder takes the sign of what divides; a draw that divides and holds 0 makes the statement true.
 
@@ -58,7 +58,7 @@ fn floor_divided(first: i64, second: i64) -> i64 {
 }
 
 /// A remainder that takes the sign of what divides, as Python's % does.
-fn python_mod(first: i64, second: i64) -> i64 {
+fn floored_remainder(first: i64, second: i64) -> i64 {
     first - second * floor_divided(first, second)
 }
 
@@ -78,7 +78,7 @@ impl Statement {
     /// draw or make no whole statement.
     pub fn of(parts: &[Option<&Data>]) -> Option<Statement> {
         let register = draw_place(parts[0]?.as_str()?)?;
-        let operator = parts.get(1).copied().flatten()?.python_str();
+        let operator = parts.get(1).copied().flatten()?.as_written();
         let present = |place: usize| parts.get(place).copied().flatten();
         let statement = if PARITY.contains(&operator.as_str()) {
             if present(VALUE_PLACE).is_some()
@@ -110,7 +110,7 @@ impl Statement {
             if (operator == "%" || operator == "/") && value == Operand::Number(0) {
                 return None;
             }
-            let comparison = present(COMPARISON_PLACE)?.python_str();
+            let comparison = present(COMPARISON_PLACE)?.as_written();
             if !COMPARING.contains(&comparison.as_str()) {
                 return None;
             }
@@ -153,7 +153,7 @@ impl Statement {
             "+" => held + value,
             "-" => held - value,
             "*" => held * value,
-            "%" => python_mod(held, value),
+            "%" => floored_remainder(held, value),
             _ => floor_divided(held, value),
         };
         compared(

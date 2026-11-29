@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Instruments page (the Python screens/set/instruments_page.py and pages/instrument_list.py): each instrument, what it
+//! The Instruments page: each instrument, what it
 //! plays through, its MIDI channel and how often the set uses it.
 
 use llamatron_model::file::data::Data;

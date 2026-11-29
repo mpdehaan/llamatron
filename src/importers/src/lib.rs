@@ -13,7 +13,7 @@ pub mod voices;
 pub mod writing;
 
 /// Python's float sum, which adds with Neumaier's compensation since Python 3.12, so that a sum comes out as Python's does.
-pub fn python_sum(values: impl IntoIterator<Item = f64>) -> f64 {
+pub fn compensated_sum(values: impl IntoIterator<Item = f64>) -> f64 {
     let mut total = 0.0f64;
     let mut compensation = 0.0f64;
     for value in values {

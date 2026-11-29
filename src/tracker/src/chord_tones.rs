@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The notes a step's chord adds above its own note (the Python pattern_notes.py's chord_tones), each a degree, an octave
+//! The notes a step's chord adds above its own note, each a degree, an octave
 //! and a sharp or flat in the scale the pattern plays under: the piano roll draws them as thin lines, and voice leading
 //! measures chords by them.
 

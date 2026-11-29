@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's edits of the current song (the Python arrange_page.py's): adding, inserting, copying and deleting scenes and
+//! Arrange's edits of the current song: adding, inserting, copying and deleting scenes and
 //! tracks, and adding, pasting and deleting clips, a blank pattern made for an empty cell.
 
 use llamatron_model::file::data::Data;

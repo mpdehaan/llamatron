@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One scale's page (the Python screens/set/scale_page.py and pages/scale.py): its name, root and kind, and under them its
+//! One scale's page: its name, root and kind, and under them its
 //! notes, what uses it, and a keyboard with the scale's keys filled and the root bracketed.
 
 use llamatron_model::objects::setlist::Item;
@@ -215,7 +215,7 @@ impl Form for ScalePage {
     }
 
     /// [ and ] step the root a half step, flats kept flat and anything else sharp, and the kind along every kind. A scale
-    /// named for its notes is not yet renamed to follow them, as the Python renames it.
+    /// named for its notes is not yet renamed to follow them.
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
         use llamatron_model::objects::setlist::Item;
         use llamatron_model::schema::generated::file_format::Section;

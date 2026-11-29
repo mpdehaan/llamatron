@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tabs a scene's page and a clip's page share (the Python pages/arrange_tabs.py, velocity_fields.py and
-//! shape_fields.py): how loud it plays and its ramps, its shapes, the draws it resets and its other generators.
+//! The tabs a scene's page and a clip's page share: how loud it plays and its ramps, its shapes, the draws it resets and its other generators.
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::Song;

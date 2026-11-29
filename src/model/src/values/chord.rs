@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Chords and the chord types llamatron names (the Python model/values/chord.py): a chord is notes sounded together, equal to
+//! Chords and the chord types llamatron names: a chord is notes sounded together, equal to
 //! another of the same pitches and lengths in any order; a chord type is a shape, its notes above the root in half steps.
 
 use llamatron_math::Number;

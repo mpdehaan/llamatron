@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The small things a set names: a scale (model/objects/named_scale.py), a groove (groove.py), a chain of generators
-//! (chain.py), and a generator's settings, kept as the file writes them (engine/generators/settings_base.py).
+//! The small things a set names: a scale, a groove, a chain of generators, and a generator's settings, kept as the file
+//! writes them.
 
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named};

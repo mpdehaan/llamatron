@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Auto chord: the Chords generator's mode that turns each single note of a clip into a chord, so that an instrument needs
-//! no chords of its own to play them (the Python engine/generators/chords/auto_chord.py and engine/parts/chords_on_notes.py).
+//! no chords of its own to play them.
 //!
 //! From scale builds the triad the note's place in the clip's scale builds, major, minor, diminished or augmented as the
 //! scale says, and leaves a note outside the scale a single note, a passing note staying a passing note. Major, Minor,

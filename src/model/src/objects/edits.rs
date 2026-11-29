@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Renaming, copying, removing, moving and sorting the named items of a set's sections, worked on the set's data as its
-//! objects hold it (the Python NamedItems, and each object's rename_references): a rename follows every setting that names
+//! objects hold it: a rename follows every setting that names
 //! the item, so that nothing is left naming a name that has gone.
 
 use llamatron_names::{file_format, spec, words};
@@ -445,7 +445,7 @@ fn song_mut<'a>(set: &'a mut Data, song: &str) -> Option<&'a mut Data> {
     }
 }
 
-// Arrange's edits of a song's scenes, tracks and clips (the Python song.py's and scene.py's).
+// Arrange's edits of a song's scenes, tracks and clips.
 
 /// The setting that names a scene, and those that name a clip's one pattern or its several.
 const SCENE_NAME: &str = file_format::FileLayout::NAME;

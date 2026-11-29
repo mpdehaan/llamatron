@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song cut into scenes and patterns (the Python importers/cutting.py). Nothing is ever cut: a scene splits only at a
+//! The song cut into scenes and patterns. Nothing is ever cut: a scene splits only at a
 //! step no note is held across. Patterns keep within the longest asked for: the song is cut into phrases of whole bars, each
 //! a scene, each voice's clip in it the shortest pattern it can repeat; where a phrase's end isn't clean, the scene ends at
 //! the clean step before it and a short scene runs to the clean step after. Splits fall on bar lines where they can, then

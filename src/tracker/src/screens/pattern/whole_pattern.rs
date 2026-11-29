@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's whole-pattern keys (the Python pattern_editor.py's): S asks for the number of steps, N renames the
+//! The pattern editor's whole-pattern keys: S asks for the number of steps, N renames the
 //! pattern, R reconfigures it (load over, step size, time signature, drum, direction, rename, scale length) and M munges
 //! it, rearranging, copying, clearing and reshaping its steps. Each answers through the editor's cursor request: a step to
 //! put the cursor on, or the top of the rows view.
 
 use std::cell::RefCell;
 
-use llamatron_math::python_random::PythonRandom;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
@@ -42,7 +42,7 @@ const DOUBLED: usize = 2;
 
 thread_local! {
     /// The program's own random stream, which the munges that edit a pattern at random draw from, no seed applying.
-    static RANDOM: RefCell<PythonRandom> = RefCell::new(PythonRandom::unseeded());
+    static RANDOM: RefCell<MersenneTwister> = RefCell::new(MersenneTwister::unseeded());
 }
 
 /// Where the editor is: its pattern, the cursor's step, and what the pattern's notes are measured against.
@@ -492,7 +492,7 @@ fn written(app: &App, name: &str, setting: &str) -> String {
         .map(|value| {
             value
                 .as_str()
-                .map_or_else(|| value.python_str(), str::to_string)
+                .map_or_else(|| value.as_written(), str::to_string)
         })
         .unwrap_or_default()
 }
@@ -720,7 +720,7 @@ fn grown_too_long(app: &mut App, steps: usize) -> bool {
 }
 
 /// Draw from the program's own random stream.
-fn at_random<T>(draw: impl FnOnce(&mut PythonRandom) -> T) -> T {
+fn at_random<T>(draw: impl FnOnce(&mut MersenneTwister) -> T) -> T {
     RANDOM.with(|random| draw(&mut random.borrow_mut()))
 }
 

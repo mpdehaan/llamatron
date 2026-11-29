@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The wavetables the built-in instruments read: one cycle of each waveform, band-limited for each octave, so that a note
-//! never holds a harmonic above half the sample rate (the Python engine's `tables.py`, which this follows exactly).
+//! never holds a harmonic above half the sample rate.
 //!
 //! A table is `TABLE_SIZE` samples, a power of two, so that a read position wraps with a mask. Each waveform has a table
 //! for each octave band, holding its harmonics up to the highest that stays under half the sample rate at the band's top

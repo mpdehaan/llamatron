@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arithmetic on the positions a clip lists (the Python engine/clips/positions.py): cutting positions to a length and taking
+//! Arithmetic on the positions a clip lists: cutting positions to a length and taking
 //! pieces out of them, which sections, repeats and generators need.
 
 use llamatron_math::Rational;

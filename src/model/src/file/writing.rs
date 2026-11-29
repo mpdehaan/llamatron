@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Writing a set's data as the text of a set file, line for line as the Python program writes it (model/file/
-//! setlist_writer.py), so that llamatron saves the very file llamatron saves: the set's settings, its notes as a block,
+//! Writing a set's data as the text of a set file, line for line as the frozen answers hold it, so that every save of a
+//! set writes the same file: the set's settings, its notes as a block,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets.
 
@@ -210,8 +210,8 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
         .get(PatternSetting::STEPS)
         .cloned()
         .unwrap_or(Data::Null);
-    // The steps are written with str(), as the Python writes them, not as YAML.
-    let mut lines = vec![setting(PatternSetting::STEPS, &python_str(&steps))];
+    // The steps are written as plain text, not as YAML.
+    let mut lines = vec![setting(PatternSetting::STEPS, &as_written(&steps))];
     if truthy(pattern.get(PatternSetting::DRUM)) {
         lines.push(DRUM_LINE.into());
     }
@@ -229,12 +229,12 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
 }
 
 /// A value as Python's str() writes it, for the one place the writer formats a value with no YAML: a pattern's steps.
-fn python_str(value: &Data) -> String {
+fn as_written(value: &Data) -> String {
     match value {
         Data::Null => "None".into(),
         Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
         Data::Whole(whole) => whole.to_string(),
-        Data::Float(float) => llamatron_math::number::python_float_text(*float),
+        Data::Float(float) => llamatron_math::number::shortest_float_text(*float),
         Data::Text(written) => written.clone(),
         other => text(other),
     }
@@ -265,7 +265,7 @@ fn scene_lines(scene: &Data) -> Vec<String> {
         } else {
             INDENT.repeat(ITEM_DEPTH)
         };
-        let key_text = python_str(key);
+        let key_text = as_written(key);
         let clips = matches!(key, Data::Text(written) if written == FileLayout::CLIPS);
         if !clips {
             lines.push(format!("{prefix}{}", setting(&key_text, &text(value))));

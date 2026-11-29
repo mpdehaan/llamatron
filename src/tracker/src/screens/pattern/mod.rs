@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages that edit patterns (the Python screens/pattern/).
+//! The pages that edit patterns.
 
 pub mod pattern_editor;
 pub mod patterns_page;

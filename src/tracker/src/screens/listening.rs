@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Listening (the Python screens/shared/listening.py): how the clip page plays one clip again and again, and how the
+//! Listening: how the clip page plays one clip again and again, and how the
 //! Patterns page and the pattern editor play a pattern through the pattern preview, beside the song, with one key.
 //!
 //! A clip plays as its scene would, looping until stopped, through its track's instrument; where the track has none, a

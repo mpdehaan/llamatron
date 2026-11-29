@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The MIDI files llamatron writes (the Python exporters/midi_messages.py, clip_tree.py and midi_arrangement.py), byte for
+//! The MIDI files llamatron writes, byte for
 //! byte as the mido library writes them: events at ticks, 480 to a quarter note, sorted by tick and then kind, each track's
 //! messages with the gaps between them as delta times, running status kept between channel messages.
 //!
