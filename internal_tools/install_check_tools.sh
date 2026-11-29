@@ -5,7 +5,8 @@
 
 # What it does: offer to install the tools the commit check runs besides Rust's own, each only on a yes
 #
-#     sh internal_tools/install_check_tools.sh
+#     sh internal_tools/install_check_tools.sh          # asks before installing each tool
+#     sh internal_tools/install_check_tools.sh --yes    # the yes given at once, for a batch run: installs every missing tool
 #
 # The commit check (internal_tools/check_before_commit.sh) checks every dependency's license with cargo-deny and finds
 # unused dependencies with cargo-machete. Each goes in your home folder through cargo, and this script asks before
@@ -23,8 +24,23 @@ if [ -x "$HOME/.cargo/bin/cargo" ]; then
     PATH="$HOME/.cargo/bin:$PATH"
 fi
 
-# Asks a yes or no question, and answers no when nobody is at the keyboard to say.
+# The flag that gives the yes on the command line, so that nothing is asked.
+YES_FLAG='--yes'
+answer_given='no'
+for argument in "$@"; do
+    if [ "$argument" = "$YES_FLAG" ]; then
+        answer_given='yes'
+    else
+        echo "unknown option $argument; the one option is $YES_FLAG"
+        exit 1
+    fi
+done
+
+# Asks a yes or no question, and answers no when nobody is at the keyboard to say, unless the yes was given at once.
 asked_yes() {
+    if [ "$answer_given" = 'yes' ]; then
+        return 0
+    fi
     answer=''
     if [ -t 0 ]; then
         printf '%s [y/N] ' "$1"
