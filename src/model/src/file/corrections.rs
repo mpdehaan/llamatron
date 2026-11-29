@@ -239,7 +239,7 @@ fn correct_settings(
 /// A pattern's rows with each step that cannot be used brought within its row's limits, a row at once; a row holding a
 /// step with no allowed value near it is left for the file to refuse.
 fn correct_rows(pattern: &mut Data, place: &str, corrections: &mut Vec<Correction>) {
-    let drum = pattern.get(PatternSetting::DRUM) == Some(&Data::Bool(true));
+    let drum = pattern.get(PatternSetting::DRUM).is_some_and(Data::is_true);
     let Data::Map(pairs) = pattern else { return };
     for (key, values) in pairs.iter_mut() {
         let Some(row) = key.as_str().filter(|name| PATTERN_ROWS.contains(name)) else {

@@ -725,11 +725,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   `degree_sound` in `src/engine/src/pattern_player.rs`, which pass length, velocity, glide, octave, shift, drum and
   where together, take one `StepPlay` built once per step and passed by reference; the exemptions promising it go;
   render timings before and after.
-- **One conversion of a stored value, one place**: `Data` gains `as_i64`, `is_true`, `Data::whole` and `Data::map_of`;
-  the copies of `whole`, the ~76 inline conversion chains, the hand comparisons with `Data::Bool(true)` and the five
-  map builders go. STYLE.md gains "One conversion, one place": turning a stored value into a number, a yes or no, a
-  name or a list is a method of its type, written once, and a helper found in two files with one body moves to the
-  type it is about in the same change.
 - **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.

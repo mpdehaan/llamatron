@@ -1252,7 +1252,10 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
         else {
             panic!("the instrument")
         };
-        whole(&Sound::of(instrument).part_value(spec::ENV1, spec::RELEASE))
+        Sound::of(instrument)
+            .part_value(spec::ENV1, spec::RELEASE)
+            .as_i64()
+            .unwrap_or(0)
     };
     let field = id_of(&app, Write::Part(spec::ENV1, spec::RELEASE));
     let (typed, held, stepped) = (5, 200, 210);

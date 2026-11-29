@@ -28,7 +28,7 @@ use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration};
 use crate::screens::arrange::arrange_tabs::{
-    self, bars_shown, labeled, percent_shown, whole, AS_WRITTEN, TEMPO_RAMP_IDS,
+    self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
@@ -219,7 +219,10 @@ impl ScenePage {
             .to_string();
         let mut sections = vec![marks::MSG_NONE_SHOWN.to_string()];
         sections.extend(SECTION_KINDS.iter().map(|kind| kind.to_string()));
-        let repeat = whole(scene.get_written(SceneSetting::REPEAT)).unwrap_or(1);
+        let repeat = scene
+            .get_written(SceneSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(1);
         let together = !matches!(
             scene.get_written(SceneSetting::LAUNCH_TOGETHER),
             Some(Data::Bool(false))
@@ -321,7 +324,9 @@ impl ScenePage {
         let mut id = TEMPO_RAMP_IDS;
         for way in RAMP_WAYS {
             let setting = |part: &str| labeled(TEMPO_RAMP_SETTINGS, way, part);
-            let over = whole(scene.get_written(setting(file_format::RampPart::OVER)));
+            let over = scene
+                .get_written(setting(file_format::RampPart::OVER))
+                .and_then(Data::as_i64);
             let ramps = over.is_some()
                 && [file_format::RampPart::START, file_format::RampPart::END]
                     .iter()
@@ -467,7 +472,7 @@ impl Form for ScenePage {
             return Vec::new();
         };
         let data = scene.to_data();
-        let own = |name: &str| whole(scene.get_written(name));
+        let own = |name: &str| scene.get_written(name).and_then(Data::as_i64);
         let above = |_: &str| None;
         let tabs = vec![
             self.settings_tab(app, scene),

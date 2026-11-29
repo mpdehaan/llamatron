@@ -48,10 +48,6 @@ pub struct TrackEditor {
     pub name: String,
 }
 
-fn whole(value: Option<&Data>) -> Option<i64> {
-    value.and_then(Data::as_whole).map(|whole| whole as i64)
-}
-
 /// The ids of the Settings tab's fields, in the order the tab makes them, and the first of the MIDI CC lanes'; the Kind
 /// line between Instrument and Mute only shows, and takes no key.
 const INSTRUMENT: usize = FIRST_OWN + 1;
@@ -88,12 +84,7 @@ impl TrackEditor {
         let Some(track) = self.track(app) else {
             return false;
         };
-        let whole = |name: &str| {
-            track
-                .get_written(name)
-                .and_then(Data::as_whole)
-                .map(|whole| whole as i64)
-        };
+        let written_whole = |name: &str| track.get_written(name).and_then(Data::as_i64);
         if (BUILT_IN_IDS..FIRST_OWN).contains(&id) {
             let built_ins = track.get_written(TrackSetting::BUILT_IN);
             let Some(value) = arrange_tabs::built_ins_after(app, built_ins, id, edit) else {
@@ -149,8 +140,8 @@ impl TrackEditor {
             ),
             (TRANSPOSE, Edit::Clear) => self.write(app, TrackSetting::TRANSPOSE, None),
             (LOWEST_OCTAVE | HIGHEST_OCTAVE, Edit::Adjust(offset)) => {
-                let lowest = whole(TrackSetting::LOWEST_OCTAVE).unwrap_or(MIN_OCTAVE);
-                let highest = whole(TrackSetting::HIGHEST_OCTAVE).unwrap_or(MAX_OCTAVE);
+                let lowest = written_whole(TrackSetting::LOWEST_OCTAVE).unwrap_or(MIN_OCTAVE);
+                let highest = written_whole(TrackSetting::HIGHEST_OCTAVE).unwrap_or(MAX_OCTAVE);
                 let (setting, value) =
                     octave_bound_after(id == LOWEST_OCTAVE, (lowest, highest), *offset);
                 self.write(app, setting, value);
@@ -205,10 +196,7 @@ impl TrackEditor {
             .unwrap_or_default();
         let fields = (0..CC_ROWS.len())
             .map(|lane| {
-                let number = lanes
-                    .get(lane)
-                    .and_then(Data::as_whole)
-                    .map(|whole| whole as i64);
+                let number = lanes.get(lane).and_then(Data::as_i64);
                 let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| {
                     number.to_string()
                 });
@@ -250,7 +238,7 @@ impl TrackEditor {
                 .get_written(TrackSetting::BUILT_IN)
                 .and_then(|built_ins| built_ins.get(kind))
                 .and_then(|settings| settings.get(file_format::GENERATOR_ENABLED))
-                .is_some_and(|value| matches!(value, Data::Bool(true)));
+                .is_some_and(|value| value.is_true());
             if on {
                 let name = scene.get_name().unwrap_or_else(|| {
                     named(
@@ -497,8 +485,14 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         id
     };
     let transpose = transpose_field(next(), track, drum);
-    let lowest = whole(track.get_written(TrackSetting::LOWEST_OCTAVE)).unwrap_or(MIN_OCTAVE);
-    let highest = whole(track.get_written(TrackSetting::HIGHEST_OCTAVE)).unwrap_or(MAX_OCTAVE);
+    let lowest = track
+        .get_written(TrackSetting::LOWEST_OCTAVE)
+        .and_then(Data::as_i64)
+        .unwrap_or(MIN_OCTAVE);
+    let highest = track
+        .get_written(TrackSetting::HIGHEST_OCTAVE)
+        .and_then(Data::as_i64)
+        .unwrap_or(MAX_OCTAVE);
     let octave = |id: usize, label: &str, octave: i64, default: i64| {
         Field::custom(id, label, &shown_octave(setlist, octave).to_string())
             .with_adjust()
@@ -523,7 +517,10 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         MAX_VELOCITY.to_string()
     };
     let accent = song.accent_of(track, setlist);
-    let percent = whole(track.get_written(TrackSetting::VELOCITY)).unwrap_or(UNCHANGED_PERCENT);
+    let percent = track
+        .get_written(TrackSetting::VELOCITY)
+        .and_then(Data::as_i64)
+        .unwrap_or(UNCHANGED_PERCENT);
     vec![
         transpose,
         octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
@@ -583,7 +580,10 @@ fn transpose_field(id: usize, track: &Track, drum: bool) -> Field {
     if drum {
         Field::custom(id, labels::MSG_TRANSPOSE_LABEL, marks::MSG_DRUM_TRACK_SHOWN)
     } else {
-        let number = whole(track.get_written(TrackSetting::TRANSPOSE)).unwrap_or(0);
+        let number = track
+            .get_written(TrackSetting::TRANSPOSE)
+            .and_then(Data::as_i64)
+            .unwrap_or(0);
         let shown = if number == 0 {
             "0".to_string()
         } else {

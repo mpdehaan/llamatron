@@ -42,7 +42,7 @@ fn operand(value: &Data) -> Option<Operand> {
     if let Some(place) = value.as_str().and_then(draw_place) {
         return Some(Operand::Draw(place));
     }
-    let number = value.as_whole()? as i64;
+    let number = value.as_i64()?;
     (-MAX_STATEMENT_NUMBER..=MAX_STATEMENT_NUMBER)
         .contains(&number)
         .then_some(Operand::Number(number))

@@ -27,10 +27,6 @@ use crate::values::scale::{Scale, ScaleType};
 use crate::values::time_signature::TimeSignature;
 use crate::ValueError;
 
-fn whole(value: Option<&Data>) -> Option<i64> {
-    value.and_then(Data::as_whole).map(|value| value as i64)
-}
-
 fn text(value: Option<&Data>) -> Option<String> {
     value.filter(|value| !value.is_null()).map(Data::as_written)
 }
@@ -113,11 +109,14 @@ impl Setlist {
     }
 
     pub fn get_default_octave(&self) -> i64 {
-        whole(self.get_written(SetlistSetting::DEFAULT_OCTAVE)).unwrap_or(defaults::DEFAULT_OCTAVE)
+        self.get_written(SetlistSetting::DEFAULT_OCTAVE)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_OCTAVE)
     }
 
     pub fn get_default_drum_octave(&self) -> i64 {
-        whole(self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE))
+        self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
+            .and_then(Data::as_i64)
             .unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
     }
 }
@@ -210,7 +209,9 @@ impl Song {
 
 impl Scene {
     pub fn get_repeat(&self) -> i64 {
-        whole(self.get_written(SceneSetting::REPEAT)).unwrap_or(defaults::DEFAULT_REPEAT)
+        self.get_written(SceneSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_REPEAT)
     }
 
     pub fn get_scale_name(&self) -> Option<String> {
@@ -282,7 +283,9 @@ impl ClipSlot {
     }
 
     pub fn get_repeat(&self) -> i64 {
-        whole(self.get_written(ClipSlotSetting::REPEAT)).unwrap_or(defaults::DEFAULT_REPEAT)
+        self.get_written(ClipSlotSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_REPEAT)
     }
 
     pub fn get_direction(&self) -> Option<String> {
@@ -303,15 +306,20 @@ impl Track {
         if self.is_drum() {
             return defaults::DEFAULT_TRANSPOSE;
         }
-        whole(self.get_written(TrackSetting::TRANSPOSE)).unwrap_or(defaults::DEFAULT_TRANSPOSE)
+        self.get_written(TrackSetting::TRANSPOSE)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_TRANSPOSE)
     }
 
     pub fn get_default_velocity(&self) -> Option<i64> {
-        whole(self.get_written(TrackSetting::DEFAULT_VELOCITY))
+        self.get_written(TrackSetting::DEFAULT_VELOCITY)
+            .and_then(Data::as_i64)
     }
 
     pub fn get_accent(&self) -> i64 {
-        whole(self.get_written(TrackSetting::ACCENT)).unwrap_or(defaults::DEFAULT_TRACK_ACCENT)
+        self.get_written(TrackSetting::ACCENT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_TRACK_ACCENT)
     }
 
     pub fn get_instrument_name(&self) -> Option<String> {
@@ -321,23 +329,29 @@ impl Track {
 
 impl Instrument {
     pub fn get_default_velocity(&self) -> Option<i64> {
-        whole(self.get_written(InstrumentSetting::DEFAULT_VELOCITY))
+        self.get_written(InstrumentSetting::DEFAULT_VELOCITY)
+            .and_then(Data::as_i64)
     }
 
     pub fn get_accent(&self) -> i64 {
-        whole(self.get_written(InstrumentSetting::ACCENT))
+        self.get_written(InstrumentSetting::ACCENT)
+            .and_then(Data::as_i64)
             .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT)
     }
 
     /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
     pub fn get_pan(&self) -> i64 {
-        whole(self.get_written(InstrumentSetting::PAN)).unwrap_or(defaults::DEFAULT_PAN)
+        self.get_written(InstrumentSetting::PAN)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_PAN)
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
     /// its Pan was never set, so that nothing is sent and the player's own middle stands.
     pub fn pan_control(&self) -> Option<i64> {
-        whole(self.get_written(InstrumentSetting::PAN)).map(pan_control_of)
+        self.get_written(InstrumentSetting::PAN)
+            .and_then(Data::as_i64)
+            .map(pan_control_of)
     }
 
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
@@ -350,13 +364,14 @@ impl Instrument {
         };
         slots
             .iter()
-            .map(|slot| whole(slot.get(KEYSWITCH_NOTE)))
+            .map(|slot| slot.get(KEYSWITCH_NOTE).and_then(Data::as_i64))
             .collect()
     }
 
     /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
     pub fn keyswitch_lead(&self) -> i64 {
-        whole(self.get_written(InstrumentSetting::KEYSWITCH_LEAD))
+        self.get_written(InstrumentSetting::KEYSWITCH_LEAD)
+            .and_then(Data::as_i64)
             .unwrap_or(defaults::DEFAULT_KEYSWITCH_LEAD)
     }
 

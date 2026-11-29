@@ -302,7 +302,7 @@ impl<'a> Rows<'a> {
     }
 
     fn shown_degree(&self, step: usize) -> Option<i64> {
-        let degree = value(self.pattern, Row::DEGREE, step)?.as_whole()? as i64;
+        let degree = value(self.pattern, Row::DEGREE, step)?.as_i64()?;
         match self.scale_size() {
             Some(size) if self.has_gauge() => {
                 Some((degree - MIN_DEGREE).rem_euclid(size as i64) + MIN_DEGREE)
@@ -632,7 +632,7 @@ impl<'a> Rows<'a> {
                 if !note && !self.on_rests(name) {
                     return String::new();
                 }
-                if matches!(held, Some(Data::Bool(true))) {
+                if held.is_some_and(Data::is_true) {
                     marks::MSG_TOGGLE_ON
                 } else {
                     marks::MSG_TOGGLE_OFF
@@ -1318,7 +1318,7 @@ impl<'a> Rows<'a> {
 
     /// A new note made with what every note has: an octave, and no tie, since a tie only holds the note before it.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
-        if value(self.pattern, Row::TIE, step).is_some_and(|tie| matches!(tie, Data::Bool(true))) {
+        if value(self.pattern, Row::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.writes
                 .push((Row::TIE.to_string(), Some(Data::Bool(false))));
         }
@@ -1334,8 +1334,7 @@ impl<'a> Rows<'a> {
     /// Turn a row's value on or off: a grab on an empty step gives it a note first, and a keyswitch slot's row adds or takes
     /// its slot from the step's keyswitches.
     fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on =
-            value(self.pattern, row, step).is_some_and(|value| matches!(value, Data::Bool(true)));
+        let on = value(self.pattern, row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
         if row == Row::GRAB && !on && !self.is_note(step) {
             let note = if self.is_drum() {
@@ -1417,8 +1416,8 @@ impl<'a> Rows<'a> {
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let Some(size) = self.scale_size() else {
             let now = value(self.pattern, Row::DEGREE, step)
-                .and_then(Data::as_whole)
-                .map_or(0, |whole| whole as i64);
+                .and_then(Data::as_i64)
+                .unwrap_or(0);
             let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
             return self.with_note(
                 step,
@@ -1550,7 +1549,7 @@ impl<'a> Rows<'a> {
         }
         let number = match current.as_ref() {
             Some(Data::Text(name)) if VALUE_NAMES.contains(&name.as_str()) => 0,
-            Some(value) => value.as_whole().map_or(0, |whole| whole as i64) + offset,
+            Some(value) => value.as_i64().unwrap_or(0) + offset,
             None => return RowEdit::default(),
         };
         if number.abs() > MAX_STATEMENT_NUMBER {

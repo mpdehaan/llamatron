@@ -26,8 +26,8 @@ pub fn bool_of(setlist: &Setlist, name: &str, default: bool) -> bool {
 pub fn whole_of(setlist: &Setlist, name: &str, default: i64) -> i64 {
     setlist
         .get_written(name)
-        .and_then(Data::as_whole)
-        .map_or(default, |whole| whole as i64)
+        .and_then(Data::as_i64)
+        .unwrap_or(default)
 }
 
 pub fn choice_of(setlist: &Setlist, name: &str, default: &str) -> String {

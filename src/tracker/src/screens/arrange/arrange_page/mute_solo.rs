@@ -19,7 +19,7 @@ impl ArrangePage {
         app.document
             .song()
             .get_track(track)
-            .is_some_and(|held| held.get_written(setting) == Some(&Data::Bool(true)))
+            .is_some_and(|held| held.get_written(setting).is_some_and(Data::is_true))
     }
 
     /// Whether a track is silent: muted, or another track soloed.

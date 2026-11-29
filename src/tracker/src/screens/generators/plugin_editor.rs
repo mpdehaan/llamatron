@@ -339,7 +339,7 @@ impl<'a> Made<'a> {
 
     pub fn is_enabled(&self) -> bool {
         match self.written(GENERATOR_ENABLED) {
-            Some(value) => matches!(value, Data::Bool(true)),
+            Some(value) => value.is_true(),
             None => !self.built_in,
         }
     }
@@ -550,7 +550,7 @@ impl<'a> Made<'a> {
         ]);
         let mut rows = Vec::new();
         for (place, kind) in kinds.iter().enumerate() {
-            let on = own(kind, plays.0).is_none_or(|value| matches!(value, Data::Bool(true)));
+            let on = own(kind, plays.0).is_none_or(|value| value.is_true());
             let toggle_id = self.id();
             let mut cells = vec![Field::toggle(toggle_id, plays.1, on)];
             let played_id = self.id();
@@ -607,10 +607,7 @@ impl<'a> Made<'a> {
                 .written(file_format::GuitarifySetting::ACCENTS)
                 .and_then(Data::as_list)
                 .map_or(Vec::new(), |items| {
-                    items
-                        .iter()
-                        .map(|item| matches!(item, Data::Bool(true)))
-                        .collect()
+                    items.iter().map(|item| item.is_true()).collect()
                 });
             (0..bar.len())
                 .map(|place| written.get(place).copied().unwrap_or(false))
@@ -664,10 +661,7 @@ impl<'a> Made<'a> {
             .any(|part| self.written(&setting(part)).is_some());
         let mut fields = vec![Field::heading(id, &name, is_set, None, false)];
         for part in [file_format::RampPart::START, file_format::RampPart::END] {
-            let written = self
-                .written(&setting(part))
-                .and_then(Data::as_whole)
-                .map(|whole| whole as i64);
+            let written = self.written(&setting(part)).and_then(Data::as_i64);
             let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
                 named(
                     marks::MSG_SHAPE_PERCENT_SHOWN,
@@ -891,10 +885,7 @@ impl<'a> Made<'a> {
         shown: &Option<&'static str>,
         zero_shown: &Option<&'static str>,
     ) -> Vec<Field> {
-        let number = self
-            .written(setting)
-            .and_then(Data::as_whole)
-            .map(|whole| whole as i64);
+        let number = self.written(setting).and_then(Data::as_i64);
         let (lowest, highest) = self.limits_of(setting);
         let default = default
             .as_ref()
@@ -941,7 +932,7 @@ impl<'a> Made<'a> {
             .unwrap_or(*default);
         let on = self
             .written(setting)
-            .map_or(toggle_default, |value| matches!(value, Data::Bool(true)));
+            .map_or(toggle_default, |value| value.is_true());
         vec![Field::toggle(id, label, on)]
     }
 
@@ -1254,8 +1245,8 @@ impl PluginEditor {
         {
             Some(Item::Generator(settings)) => settings
                 .get_written(setting)
-                .and_then(Data::as_whole)
-                .map_or(default, |whole| whole as i64),
+                .and_then(Data::as_i64)
+                .unwrap_or(default),
             _ => default,
         }
     }
@@ -1535,10 +1526,7 @@ impl PluginEditor {
             _ => None,
         };
         let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
-        let number = written
-            .as_ref()
-            .and_then(Data::as_whole)
-            .map_or(0, |whole| whole as i64);
+        let number = written.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let (lowest, highest) = setting_limits(self.kind, setting);
         let as_number = |number: i64| (number != 0).then_some(Data::Whole(number as i128));
         match edit {

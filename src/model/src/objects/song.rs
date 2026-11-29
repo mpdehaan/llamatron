@@ -27,12 +27,8 @@ pub struct Names<'a> {
 
 /// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
 fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
-    let octave = |name: &str, default: i64| {
-        settings
-            .get(name)
-            .and_then(Data::as_whole)
-            .map_or(default, |octave| octave as i64)
-    };
+    let octave =
+        |name: &str, default: i64| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
     let lowest = octave(TrackSetting::LOWEST_OCTAVE, limits::MIN_OCTAVE);
     let highest = octave(TrackSetting::HIGHEST_OCTAVE, limits::MAX_OCTAVE);
     if lowest > highest {
@@ -49,12 +45,8 @@ fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
 
 /// Refuse a draw whose lowest value is above its highest, or with a slot outside them.
 fn checked_draw_range(settings: &Holder) -> Result<(), InvalidValue> {
-    let value = |name: &str, default: i64| {
-        settings
-            .get(name)
-            .and_then(Data::as_whole)
-            .map_or(default, |value| value as i64)
-    };
+    let value =
+        |name: &str, default: i64| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
     let lowest = value(DrawSetting::VALUE_MIN, limits::MIN_DRAW_VALUE);
     let highest = value(DrawSetting::VALUE_MAX, limits::MAX_DRAW_VALUE);
     if lowest > highest {
@@ -243,7 +235,9 @@ impl Track {
     }
 
     pub fn is_drum(&self) -> bool {
-        self.settings.get(TrackSetting::DRUM) == Some(&Data::Bool(true))
+        self.settings
+            .get(TrackSetting::DRUM)
+            .is_some_and(Data::is_true)
     }
 
     pub fn get_written(&self, name: &str) -> Option<&Data> {

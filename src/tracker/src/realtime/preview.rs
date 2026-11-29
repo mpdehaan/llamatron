@@ -800,8 +800,8 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
     }
     let channel = held
         .get_written(InstrumentSetting::CHANNEL)
-        .and_then(Data::as_whole)
-        .map_or(1, |channel| channel as i64)
+        .and_then(Data::as_i64)
+        .unwrap_or(1)
         - CHANNEL_OFFSET;
     Route {
         port: device,

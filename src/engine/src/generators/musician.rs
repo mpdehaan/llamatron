@@ -159,7 +159,7 @@ impl Musician {
                 .map(Data::as_written)
                 .unwrap_or(default.to_string())
         };
-        let whole = |name: &str| written(name).and_then(Data::as_whole).unwrap_or(0) as i64;
+        let whole = |name: &str| written(name).and_then(Data::as_i64).unwrap_or(0);
         let player = instrument(&text(
             file_format::TrackSetting::INSTRUMENT,
             words::RHYTHM_GUITARIST,

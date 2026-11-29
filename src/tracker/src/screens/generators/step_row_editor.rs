@@ -46,10 +46,7 @@ impl StepRowEditor {
             _ => None,
         };
         match written {
-            Some(steps) => steps
-                .iter()
-                .map(|step| matches!(step, Data::Bool(true)))
-                .collect(),
+            Some(steps) => steps.iter().map(|step| step.is_true()).collect(),
             None => vec![false; UNLIT_STEPS],
         }
     }

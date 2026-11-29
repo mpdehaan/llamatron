@@ -240,7 +240,7 @@ impl<'a> Roll<'a> {
     }
 
     fn grabs(&self, step: usize) -> bool {
-        matches!(value(self.pattern, Row::GRAB, step), Some(Data::Bool(true)))
+        value(self.pattern, Row::GRAB, step).is_some_and(Data::is_true)
     }
 
     fn pitch_of(&self, step: usize) -> Option<i64> {
@@ -975,7 +975,7 @@ impl PatternEditor {
         let step = self.step.get();
         let number = step + 1;
         if !patterns::has_sound(roll.pattern, step) {
-            let tied = matches!(value(roll.pattern, Row::TIE, step), Some(Data::Bool(true)));
+            let tied = value(roll.pattern, Row::TIE, step).is_some_and(Data::is_true);
             return named(
                 if tied {
                     messages::MSG_DESCRIBE_TIED
@@ -1002,7 +1002,7 @@ impl PatternEditor {
                 )],
             )
         };
-        let sound = if matches!(value(roll.pattern, Row::GRAB, step), Some(Data::Bool(true))) {
+        let sound = if value(roll.pattern, Row::GRAB, step).is_some_and(Data::is_true) {
             messages::MSG_GRABBED_SOUND.to_string()
         } else {
             match self.note_name(app, roll, scale_name.as_deref(), step) {
@@ -1078,9 +1078,7 @@ impl PatternEditor {
         let accidental = value(roll.pattern, Row::ACCIDENTAL, step)
             .and_then(Data::as_str)
             .unwrap_or("");
-        let octave = value(roll.pattern, Row::OCTAVE, step)
-            .and_then(Data::as_whole)
-            .map(|whole| whole as i64);
+        let octave = value(roll.pattern, Row::OCTAVE, step).and_then(Data::as_i64);
         let setlist = app.document.get_setlist();
         let offset = if octave_labels(setlist) == file_format::OctaveLabels::LIVE {
             LIVE_OCTAVE_OFFSET
@@ -1098,7 +1096,7 @@ impl PatternEditor {
         let scale = scale?;
         let octave = octave.unwrap_or(setlist.get_default_octave());
         let half_steps = scale_half_steps(setlist, scale);
-        let degree = degree.as_whole()? as i64;
+        let degree = degree.as_i64()?;
         let (octaves_up, place) = (
             (degree - MIN_DEGREE).div_euclid(half_steps.len() as i64),
             (degree - MIN_DEGREE).rem_euclid(half_steps.len() as i64),
@@ -2026,8 +2024,7 @@ impl PatternEditor {
             })
             .unwrap_or(roll.step_size);
         let grabs = here.is_some_and(|start| {
-            value(roll.pattern, Row::GRAB, start)
-                .is_some_and(|grab| matches!(grab, Data::Bool(true)))
+            value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())
         });
         RollPlace {
             step,
@@ -2148,9 +2145,7 @@ impl PatternEditor {
         };
         let current = ChordChoice {
             quality: text_of(Row::CHORD),
-            inversion: value(pattern, Row::INVERSION, step)
-                .and_then(Data::as_whole)
-                .map(|whole| whole as i64),
+            inversion: value(pattern, Row::INVERSION, step).and_then(Data::as_i64),
             tensions: value(pattern, Row::TENSION, step)
                 .and_then(Data::as_list)
                 .map(|tensions| {

@@ -36,13 +36,6 @@ pub const SHAPE_IDS: usize = 300;
 pub const RESET_IDS: usize = 400;
 pub const GENERATORS: usize = 500;
 
-pub fn whole(value: Option<&Data>) -> Option<i64> {
-    value
-        .filter(|value| !value.is_null())
-        .and_then(Data::as_whole)
-        .map(|whole| whole as i64)
-}
-
 /// A percentage as a field shows it.
 pub fn percent_shown(percent: i64) -> String {
     named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
@@ -305,7 +298,7 @@ pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
 /// Whether a built-in generator's data says it is switched on, which it is not until enabled.
 pub fn built_in_on(data: Option<&Data>) -> bool {
     data.and_then(|settings| settings.get(GENERATOR_ENABLED))
-        .is_some_and(|value| matches!(value, Data::Bool(true)))
+        .is_some_and(|value| value.is_true())
 }
 
 /// A tab of a generator built into a track or a clip, made from its plugin's view, its fields' ids counting from first_id;

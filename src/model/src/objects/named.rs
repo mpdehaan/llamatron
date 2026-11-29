@@ -249,11 +249,8 @@ const VOICING_HIGHEST_OCTAVE: &str = file_format::TrackSetting::HIGHEST_OCTAVE;
 
 /// Refuse a Chords generator voicing from an octave above the one it voices up to, once each is checked on its own.
 fn checked_voicing_range(data: &Data) -> Result<(), InvalidValue> {
-    let octave = |name: &str, default: i64| {
-        data.get(name)
-            .and_then(Data::as_whole)
-            .map_or(default, |octave| octave as i64)
-    };
+    let octave =
+        |name: &str, default: i64| data.get(name).and_then(Data::as_i64).unwrap_or(default);
     let lowest = octave(VOICING_LOWEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE);
     let highest = octave(VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE);
     if lowest > highest {

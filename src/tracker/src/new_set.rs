@@ -31,16 +31,6 @@ const ROOT_DEGREE: i128 = 1;
 /// The number the first of each kind of thing is named with.
 const FIRST: i64 = 1;
 
-/// A map from its keys and values.
-fn map(pairs: Vec<(&str, Data)>) -> Data {
-    Data::Map(
-        pairs
-            .into_iter()
-            .map(|(key, value)| (Data::text(key), value))
-            .collect(),
-    )
-}
-
 /// The first of a kind's names, such as `scene-1` or `main1`, in the way of joining its template gives.
 fn first_named(template: &str, word: &str) -> String {
     named(
@@ -52,18 +42,18 @@ fn first_named(template: &str, word: &str) -> String {
 /// The new song: its tempo and scale, a main track and a drum track each playing its instrument, and one scene whose
 /// main track plays the new pattern.
 fn new_song(main: &str, drum: &str, scene: &str, pattern: &str, scale: &str) -> Data {
-    map(vec![
+    Data::map_of(vec![
         (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
         (SongSetting::TEMPO, Data::Whole(TEMPO)),
         (SongSetting::SCALE, Data::text(scale)),
         (
             Section::TRACKS,
             Data::List(vec![
-                map(vec![
+                Data::map_of(vec![
                     (FileLayout::NAME, Data::text(main)),
                     (TrackSetting::INSTRUMENT, Data::text(main)),
                 ]),
-                map(vec![
+                Data::map_of(vec![
                     (FileLayout::NAME, Data::text(drum)),
                     (TrackSetting::DRUM, Data::Bool(true)),
                     (TrackSetting::INSTRUMENT, Data::text(drum)),
@@ -72,11 +62,11 @@ fn new_song(main: &str, drum: &str, scene: &str, pattern: &str, scale: &str) -> 
         ),
         (
             Section::SCENES,
-            Data::List(vec![map(vec![
+            Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(scene)),
                 (
                     FileLayout::CLIPS,
-                    Data::List(vec![map(vec![
+                    Data::List(vec![Data::map_of(vec![
                         (FileLayout::TRACK, Data::text(main)),
                         (ClipSlotSetting::PATTERN, Data::text(pattern)),
                     ])]),
@@ -115,7 +105,7 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         settings
     };
     let song = new_song(&main, &drum, &scene, &pattern, &scale);
-    let set = map(vec![
+    let set = Data::map_of(vec![
         (SetlistSetting::STEP_SIZE, Data::text(STEP_SIZE)),
         (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(DEFAULT_OCTAVE)),
         (
@@ -125,7 +115,7 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         (SetlistSetting::OCTAVE_LABELS, Data::text(OCTAVE_LABELS)),
         (
             Section::SCALES,
-            Data::List(vec![map(vec![
+            Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&scale)),
                 (ScaleSetting::ROOT, Data::text(ROOT)),
                 (ScaleSetting::TYPE, Data::text(SCALE_TYPE)),
@@ -133,7 +123,7 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         ),
         (
             Section::PATTERNS,
-            Data::List(vec![map(vec![
+            Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&pattern)),
                 (PatternSetting::STEPS, Data::Whole(STEPS as i128)),
                 (PatternSetting::GROUP, Data::text(&main)),
