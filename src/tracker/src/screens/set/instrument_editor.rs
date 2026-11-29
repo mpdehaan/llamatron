@@ -1468,15 +1468,6 @@ impl InstrumentEditor {
     fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {
         let sharing = text(&sound.value(spec::FILTER_SHARING));
         let mut fields = vec![
-            Field::number(
-                ids.at(Write::Sound(spec::VOICES)),
-                labels::MSG_VOICES_LABEL,
-                Some(whole(&sound.value(spec::VOICES))),
-                Some(1),
-                Some(MAX_VOICES),
-                1,
-                None,
-            ),
             Field::toggle(
                 ids.at(Write::Sound(spec::GLIDES)),
                 labels::MSG_GLIDE_LABEL,
@@ -1506,10 +1497,28 @@ impl InstrumentEditor {
         fields
     }
 
+    /// Voices, how many notes sound at once, beside the oscillators that play them, from 1 to 8, the Type's own unless
+    /// set; none for a drum, whose hits are its own.
+    fn voices_field(sound: &Sound, ids: &mut Ids) -> Option<Field> {
+        if sound.part_type(spec::OSCILLATORS) == spec::DRUM {
+            return None;
+        }
+        Some(Field::number(
+            ids.at(Write::Sound(spec::VOICES)),
+            labels::MSG_VOICES_LABEL,
+            Some(whole(&sound.value(spec::VOICES))),
+            Some(1),
+            Some(MAX_VOICES),
+            1,
+            None,
+        ))
+    }
+
     fn oscillators_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
-        let top = vec![Self::type_field(sound, spec::OSCILLATORS, ids)];
-        let mut columns = Vec::new();
+        let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, ids)];
+        top.extend(Self::voices_field(sound, ids));
         let kind = sound.part_type(spec::OSCILLATORS);
+        let mut columns = Vec::new();
         if kind == spec::BASIC {
             for number in 1..=BASIC_OSCILLATORS {
                 let heading = named(
@@ -3235,6 +3244,84 @@ mod tests {
         (labels_shown, tabs[0].columns[0].fields.clone())
     }
 
+    /// A tab of an instrument's page, by its label.
+    fn tab_named(app: &App, label: &str) -> Tab {
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
+        let (nodes, _) = editor.built(app);
+        nodes
+            .iter()
+            .find_map(|node| match node {
+                Node::TabBox(tab_box) => {
+                    tab_box.tabs.iter().find(|tab| tab.label == label).cloned()
+                }
+                Node::Field(_) => None,
+            })
+            .expect("the tab")
+    }
+
+    /// The Voices field a sound's Oscillators tab shows over its oscillators, if any.
+    fn voices_shown(sound: Data) -> Option<Field> {
+        let app = engine_app(built_in_fish(sound), false);
+        let tab = tab_named(&app, labels::MSG_OSCILLATORS_TAB);
+        tab.top
+            .into_iter()
+            .find(|field| field.label == labels::MSG_VOICES_LABEL)
+    }
+
+    /// A sound whose engine is Basic and whose oscillators are of a Type.
+    fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
+        let mut pairs = vec![(spec::OSCILLATORS, map(&[(spec::TYPE, Data::text(kind))]))];
+        pairs.extend(more.iter().cloned());
+        sound_of(spec::BASIC, &pairs)
+    }
+
+    /// Voices stands over the oscillators of every Type but a drum's, and plays as the Type does unless set: one voice
+    /// for the monosynths' oscillators, Asheville, SID, Pocket and Oh3's, even where the sound's engine is Basic's,
+    /// several for Basic's; and a drum, MechaDrum, keeps its Oscillators tab and shows no Voices.
+    #[test]
+    fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
+        let monosynths = [spec::ASHEVILLE, spec::SID, spec::POCKET, spec::ACID];
+        let one = 1.to_string();
+        for kind in monosynths {
+            let shown =
+                voices_shown(oscillators_of(kind, &[])).expect("Voices over the oscillators");
+            assert_eq!(shown.value(), one, "{kind} plays one voice");
+            let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
+            assert_eq!(
+                played.value(spec::VOICES),
+                Data::Whole(1),
+                "{kind} is sent as one voice"
+            );
+        }
+        let basic = voices_shown(oscillators_of(spec::BASIC, &[]))
+            .expect("Voices over Basic's oscillators");
+        assert_ne!(basic.value(), one, "Basic plays several voices");
+        assert!(
+            voices_shown(oscillators_of(spec::DRUM, &[])).is_none(),
+            "a drum shows no Voices"
+        );
+    }
+
+    /// Choosing a Type of oscillators brings Voices back to the Type's own, however many the sound was set to, and
+    /// Voices can then be raised again.
+    #[test]
+    fn a_new_type_of_oscillators_plays_its_own_voices() {
+        let raised = Data::Whole(MAX_VOICES.into());
+        let sound = Sound::of(&instrument_of(&built_in_fish(oscillators_of(
+            spec::BASIC,
+            &[(spec::VOICES, raised.clone())],
+        ))));
+        let asheville = sound.with_part_type(spec::OSCILLATORS, spec::ASHEVILLE);
+        let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
+        assert_eq!(mono.value(spec::VOICES), Data::Whole(1));
+        let raised_again = Sound::of(&instrument_of(&built_in_fish(
+            mono.with_value(spec::VOICES, raised.clone()),
+        )));
+        assert_eq!(raised_again.value(spec::VOICES), raised);
+    }
+
     fn labels_of(fields: &[Field]) -> Vec<&str> {
         fields.iter().map(|field| field.label.as_str()).collect()
     }
@@ -3312,7 +3399,10 @@ mod tests {
             Some(labels::MSG_ENGINE_TAB)
         );
         assert!(tabs.iter().any(|tab| tab == labels::MSG_OSCILLATORS_TAB));
-        assert!(labels_of(&fields).contains(&labels::MSG_VOICES_LABEL));
+        assert!(
+            !labels_of(&fields).contains(&labels::MSG_VOICES_LABEL),
+            "Voices stands with the oscillators, not on the Engine tab"
+        );
         let off = engine_app(
             fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]),
             false,
