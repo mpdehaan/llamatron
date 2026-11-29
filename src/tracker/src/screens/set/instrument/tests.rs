@@ -1048,6 +1048,57 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     );
 }
 
+/// Whether the Envelopes tab draws the toggle of one of the voice's connections at all.
+fn connection_drawn(app: &App, key: &'static str) -> bool {
+    let editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let (nodes, ids) = editor.built(app);
+    let write = Write::Connection(key);
+    ids.writes
+        .iter()
+        .find(|(_, found)| *found == write)
+        .is_some_and(|(id, _)| field_at(&nodes, *id).is_some())
+}
+
+/// To Filter is hidden while the Filter tab holds the low-pass gate, which has no Env amount for Env 2 to reach, and
+/// comes back with another filter; with the low-pass gate on the Amp tab instead, a filter stays on the Filter tab, and
+/// To Filter stays drawn, off, so that Env 2 can be wired back to it.
+#[test]
+fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
+    use llamatron_backend::parts::synth::{filters, low_pass_gate};
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), false);
+    let mut editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let to_filter = spec::DISCONNECT_FILTER;
+    let filter_type = id_of(&app, Write::PartType(spec::FILTER));
+    let in_filter = low_pass_gate::IN_FILTER.name.to_string();
+    editor.apply(&mut app, filter_type, Edit::Choice(in_filter));
+    assert!(
+        !connection_drawn(&app, to_filter),
+        "nothing for To Filter to reach"
+    );
+    let ladder = filters::ladder::LADDER.name.to_string();
+    let filter_type = id_of(&app, Write::PartType(spec::FILTER));
+    editor.apply(&mut app, filter_type, Edit::Choice(ladder));
+    assert!(
+        connection_shown(&app, to_filter),
+        "back with a filter, on again"
+    );
+    let amp_type = id_of(&app, Write::PartType(spec::AMP));
+    let in_amp = low_pass_gate::IN_AMP.name.to_string();
+    editor.apply(&mut app, amp_type, Edit::Choice(in_amp));
+    assert!(
+        connection_drawn(&app, to_filter),
+        "a filter still stands on the Filter tab"
+    );
+    assert!(
+        !connection_shown(&app, to_filter),
+        "switched off by the low-pass gate on the Amp tab"
+    );
+}
+
 /// The instruments list names the synth an instrument plays as its oscillators are now: one opened on Basic and changed
 /// to Asheville on the Oscillators tab reads Asheville, not the Basic it started from.
 #[test]
