@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that the shape lints' limits only go down (.claude/rules/RUST.md, "Lints"): each crate's `clippy.toml`
+//! The check that the shape lints' limits only go down (.claude/rules/RUST.md, RU5): each crate's `clippy.toml`
 //! holds its limits on a function's lines, its nesting and its arguments, set at the crate's worst function and lowered
 //! as functions are brought up, and no change may raise one.
 //!
