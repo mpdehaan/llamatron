@@ -45,9 +45,9 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::sound_spec::DELAY_DIVISIONS;
 use crate::synth_parts::effects::multitap::{
-    MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT, MIN_TAP_TONE,
+    DELAY_DIVISIONS, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT,
+    MIN_TAP_TONE,
 };
 use crate::synth_parts::effects::EFFECT_BLOCKS;
 use crate::tables::sounds::{

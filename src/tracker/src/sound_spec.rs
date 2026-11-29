@@ -17,6 +17,7 @@ use llamatron_strings::named;
 use llamatron_strings::synths;
 
 use crate::instrument_sound::Sound;
+use crate::synth_parts::effects::multitap::{DELAY_DIVISIONS, TAPS};
 use crate::synth_parts::{effects, Read};
 use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
@@ -170,7 +171,6 @@ const PANEL_TOP: f64 = 10.0;
 /// Asheville's oscillators on its panel; MultiTap's last tap, the one it feeds back from where its settings name none;
 /// and a pulse's duty where its spec names none, a square's.
 const PANEL_OSCILLATORS: i128 = 3;
-const LAST_TAP: i128 = 4;
 const DEFAULT_DUTY: f64 = 0.5;
 
 /// Asheville's panel as the backend reads it: each oscillator's footage in half steps, wave, shape, cents, mix and sub,
@@ -644,7 +644,7 @@ fn effects(sound: &Sound) -> Data {
             let tap = from
                 .as_str()
                 .and_then(|tap| tap.parse::<i128>().ok())
-                .unwrap_or(LAST_TAP);
+                .unwrap_or(TAPS);
             set(&mut effect, spec::FEEDBACK_FROM, Data::Whole(tap));
         }
         let fractions = settings
@@ -663,30 +663,14 @@ fn effects(sound: &Sound) -> Data {
     Data::List(effects)
 }
 
-/// MultiTap's effect name, and each division of the beat a synced tap may take with the quarter notes it lasts.
+/// MultiTap's effect name.
 const MULTITAP: &str = spec::MULTITAP;
-const THIRD: f64 = 1.0 / 3.0;
-pub const DELAY_DIVISIONS: [(&str, f64); 13] = [
-    ("1/32", 0.125),
-    ("1/16t", 0.25 * 2.0 * THIRD),
-    ("1/16", 0.25),
-    ("1/16d", 0.375),
-    ("1/8t", THIRD),
-    ("1/8", 0.5),
-    ("1/8d", 0.75),
-    ("1/4t", 2.0 * THIRD),
-    ("1/4", 1.0),
-    ("1/4d", 1.5),
-    ("1/2", 2.0),
-    ("1/2d", 3.0),
-    ("1/1", 4.0),
-];
 
 /// A MultiTap's four taps as the backend reads them: each a share of a quarter note while Sync is on, else seconds, and
 /// its level as a fraction, and whether it sounds.
 fn taps(sound: &Sound, number: usize) -> Data {
     let synced = !matches!(sound.effect_setting(number, spec::SYNC), Data::Bool(false));
-    let taps = (1..=LAST_TAP)
+    let taps = (1..=TAPS)
         .map(|tap| {
             let setting = |name: &str| {
                 sound.effect_setting(
