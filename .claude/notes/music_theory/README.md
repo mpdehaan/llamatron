@@ -72,7 +72,7 @@ summary of any of it written for people.
 - `BASS_LINES.md`: the ways a bass part is written, by family, each named for
   its sound; keyboard and organ bass.
 - `DRUM_MACHINES.md`: the machines, what each gave its genres, electronic
-  percussion by style. Machines are named, as products.
+  percussion by style. Machines are described by what they did, never named.
 - `BAND_INTERPLAY.md`: who answers whom, layering, making room, intensity
   through a song; trading parts: fixed chunks, swapping roles, signaling the
   handoff.
