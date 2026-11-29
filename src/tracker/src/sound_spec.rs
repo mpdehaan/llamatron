@@ -5,6 +5,8 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
+use llamatron_backend::parts::effects::multitap::{DELAY_DIVISIONS, TAPS};
+use llamatron_backend::parts::{effects, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
@@ -16,9 +18,8 @@ use llamatron_names::{file_format, spec, words};
 use llamatron_strings::named;
 use llamatron_strings::synths;
 
+use crate::instrument_sound::PresetData;
 use crate::instrument_sound::Sound;
-use crate::synth_parts::effects::multitap::{DELAY_DIVISIONS, TAPS};
-use crate::synth_parts::{effects, Read};
 use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;

@@ -3,16 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
-/// A piece of a set's data as a preset or a default holds it.
-#[derive(Clone, Copy, Debug)]
-pub enum Preset {
-    Null,
-    Flag(bool),
-    Whole(i64),
-    Text(&'static str),
-    List(&'static [Preset]),
-    Map(&'static [(&'static str, Preset)]),
-}
+pub use llamatron_backend::parts::Preset;
 
 /// How the instrument page shows one of a part's settings.
 #[derive(Clone, Copy, Debug)]

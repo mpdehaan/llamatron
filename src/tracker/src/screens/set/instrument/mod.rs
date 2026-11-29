@@ -16,6 +16,11 @@ mod oscillators;
 #[cfg(test)]
 mod tests;
 
+use llamatron_backend::parts::effects::multitap::{
+    DELAY_DIVISIONS, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT,
+    MIN_TAP_TONE,
+};
+use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -45,11 +50,6 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::synth_parts::effects::multitap::{
-    DELAY_DIVISIONS, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT,
-    MIN_TAP_TONE,
-};
-use crate::synth_parts::effects::EFFECT_BLOCKS;
 use crate::tables::sounds::{
     SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
     SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,

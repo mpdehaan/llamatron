@@ -19,7 +19,6 @@ use rmpv::Value;
 
 use crate::drums::Hit;
 use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
-use crate::effects::{self, Effect};
 use crate::engine::MOST_FRAMES;
 use crate::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
@@ -32,6 +31,7 @@ use crate::modulation::lfos::{self, LfoBank, LFO_COUNT};
 use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::modulation::snail::WEIGHTED_COUNT;
 use crate::oscillators::{self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS};
+use crate::parts::effects::{self, Effect};
 use crate::protocol::values::{field, list, number, truth, word};
 
 /// The level an instrument plays at where its spec names none.

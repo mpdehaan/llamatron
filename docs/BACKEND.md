@@ -106,7 +106,8 @@ is held back by the same delay, so the two land together.
 | `audio/` | The sound card's stream and its callback, the clock, and WAV files. |
 | `engine/` | Notes and MIDI scheduled at exact samples, the mix, and the safety guard. |
 | `instrument/` | The patch that plays a built-in instrument's parts together, and the Amp. |
-| `oscillators/`, `envelopes/`, `filters/`, `modulation/`, `effects/` | Each part of a voice, a file for each type. |
+| `oscillators/`, `envelopes/`, `filters/`, `modulation/` | Each part of a voice, a file for each type. |
+| `parts/` | The parts that live in one folder each, holding everything of a part: what its settings are, as the Instrument page shows them, beside its sound. Today the effects, in `parts/effects/`. |
 | `registry.rs` | The registries, the one place each part is built from by its name. |
 | `drums/` | MechaDrum's recipes. |
 | `fluid/` | FluidSynth, loaded at run time. |
@@ -124,7 +125,7 @@ those the Instrument page shows.
 | Mod 1 to Mod 4 | `modulation/lfos.rs`, `modulation/snail.rs` | The LFOs and the Snail, movement for the Mod Matrix. |
 | Filter | `filters/mod.rs` | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
 | Matrix | `modulation/matrix.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
-| FX1, FX2 | `effects/` | Bitcrush, Drive, Bax and MultiTap, a file each. |
+| FX1, FX2 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |
 
 `instrument/patch.rs` puts the parts together into an instrument and plays its
 notes one sample at a time. The filters are zero-delay-feedback models: each

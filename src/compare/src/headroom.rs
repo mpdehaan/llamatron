@@ -12,6 +12,7 @@ use std::time::Instant;
 
 use llamatron_backend::engine::{Engine, Event, NOTE_OFF, NOTE_ON};
 use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
@@ -21,7 +22,6 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::{scenario, spec, words};
 use llamatron_tracker::instrument_sound::Sound;
-use llamatron_tracker::synth_parts::effects::EFFECT_BLOCKS;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
 /// The rates tried: CD audio's and the usual sound card's.
@@ -213,9 +213,9 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             sound: settings(&routed),
         },
     ));
-    let effects = llamatron_backend::effects::REGISTRY
+    let effects = llamatron_backend::parts::effects::REGISTRY
         .iter()
-        .map(|entry| entry.name);
+        .map(|entry| entry.part.name);
     for effect in effects {
         let mut pairs = plain(spec::BASIC);
         pairs.push((SoundSetting::EFFECTS, every_effect(effect)));
