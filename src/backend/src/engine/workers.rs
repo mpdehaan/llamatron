@@ -189,8 +189,75 @@ impl Drop for Workers {
     }
 }
 
-/// A helper's life: sleep until woken, work out what the board holds for a new block, and end when told.
+/// The length of the block a helper's real-time promise is made for, in seconds: 128 frames at 44.1 kHz, the
+/// shortest the program asks a sound card for; a longer block only leaves a helper more room. Of it, how much a
+/// helper says it may need to work, and by when it must be done.
+const PROMISED_BLOCK_SECONDS: f64 = 128.0 / 44_100.0;
+const PROMISED_WORK_SHARE: f64 = 0.5;
+const PROMISED_DEADLINE_SHARE: f64 = 1.0;
+const NANOSECONDS: f64 = 1_000_000_000.0;
+
+/// Ask the system to run this thread as audio: on macOS, the time-constraint policy, by which the system knows the
+/// thread works a share of every block and must be done within it, and so runs it promptly on a fast core, as the
+/// audio thread is run. Elsewhere, such as on Linux, a helper is a plain thread, which needs no rights to make.
+#[cfg(target_os = "macos")]
+#[expect(
+    deprecated,
+    reason = "libc marks the mach clock's calls deprecated in favor of another crate; they are the calls the system's own monotonic clock is read by"
+)]
+fn run_as_audio() {
+    /// The mach structure a time-constraint policy is given in, in the clock's ticks.
+    #[repr(C)]
+    struct TimeConstraint {
+        period: u32,
+        computation: u32,
+        constraint: u32,
+        preemptible: i32,
+    }
+    /// The mach policy's flavor and its size in 32-bit words, from the system's thread_policy.h.
+    const TIME_CONSTRAINT_FLAVOR: u32 = 2;
+    const TIME_CONSTRAINT_WORDS: u32 = 4;
+    extern "C" {
+        fn thread_policy_set(thread: u32, flavor: u32, policy: *mut i32, count: u32) -> i32;
+    }
+    let mut timebase = libc::mach_timebase_info { numer: 0, denom: 0 };
+    // SAFETY: mach_timebase_info only writes the two numbers of the struct it is given, which lives on this stack.
+    unsafe { libc::mach_timebase_info(&mut timebase) };
+    if timebase.numer == 0 {
+        return;
+    }
+    let ticks = |seconds: f64| {
+        (seconds * NANOSECONDS * f64::from(timebase.denom) / f64::from(timebase.numer)) as u32
+    };
+    let mut policy = TimeConstraint {
+        period: ticks(PROMISED_BLOCK_SECONDS),
+        computation: ticks(PROMISED_BLOCK_SECONDS * PROMISED_WORK_SHARE),
+        constraint: ticks(PROMISED_BLOCK_SECONDS * PROMISED_DEADLINE_SHARE),
+        preemptible: 1,
+    };
+    // SAFETY: pthread_self names the calling thread, which is alive while it calls, and pthread_mach_thread_np only
+    // reads it.
+    let thread = unsafe { libc::pthread_mach_thread_np(libc::pthread_self()) };
+    // SAFETY: the policy is the mach structure the flavor names, four 32-bit words living on this stack for the call,
+    // and the thread is this one; a refusal leaves the thread as it was, a plain thread, which the result says.
+    let _ = unsafe {
+        thread_policy_set(
+            thread,
+            TIME_CONSTRAINT_FLAVOR,
+            std::ptr::addr_of_mut!(policy).cast::<i32>(),
+            TIME_CONSTRAINT_WORDS,
+        )
+    };
+}
+
+/// Elsewhere a helper stays a plain thread.
+#[cfg(not(target_os = "macos"))]
+fn run_as_audio() {}
+
+/// A helper's life: run as audio, sleep until woken, work out what the board holds for a new block, and end when
+/// told.
 fn help(board: &Board) {
+    run_as_audio();
     let mut seen = board.round.load(Ordering::Acquire);
     loop {
         thread::park();
