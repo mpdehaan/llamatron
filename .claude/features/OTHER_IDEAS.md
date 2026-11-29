@@ -596,7 +596,7 @@ built.
   to a lane with no CC number, a condition comparing registers nothing changes, an add past a register's limit, a pattern no
   clip plays, a scene that waits forever. What it needs: a list of checks, each a function of the set returning findings in
   the tracker's words, run on demand from a page or the command line, and perhaps on save; some checks overlap the uses and
-  corrections the tracker already has (`src/model/src/file/corrections.rs` and the uses the pages list), which it would build on
+  corrections the tracker already has (`src/model/src/file/corrections.rs`, `src/tracker/src/uses.rs`), which it would build on
   rather than repeat. Undecided: where its report shows, whether it can fix what it finds, and which checks come first. The
   user added, while designing Progression: it could flag things that don't make sense, like a progression on a drum track
   (which does nothing), recommend features, and perhaps refactor a song. It also reports on a song and suggests things to
