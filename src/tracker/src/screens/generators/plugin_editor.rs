@@ -57,7 +57,9 @@ pub struct PluginEditor {
 
 /// A plugin's word for what its page edits.
 pub fn caption_word(kind: &str) -> &'static str {
-    use llamatron_strings::plugin_texts::*;
+    use llamatron_strings::plugin_texts::{
+        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+    };
     match kind {
         words::ARP => arp::MSG_CAPTION_WORD,
         words::CHORDS => chords::MSG_CAPTION_WORD,

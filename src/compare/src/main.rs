@@ -27,15 +27,21 @@ use llamatron_model::file::data::{json_text, load, Data};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, keys, spec, words};
 
-use self::edits::*;
-use self::explore::*;
-use self::import::*;
-use self::json::*;
-use self::players::*;
-use self::renders::*;
-use self::shots::*;
-use self::steps::*;
-use self::tour::*;
+use self::edits::{
+    edits_of, pattern_edits_of, rational_text, HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS,
+    SHOT_TITLE, VERSION_PLACEHOLDER,
+};
+use self::explore::{explore, keymap};
+use self::import::imported;
+use self::json::{json, json_written};
+use self::players::{is_tempo_message, made_up_routes, players};
+use self::renders::{exported_live, exported_midi, rendered_songs, timelines, NEW_SET};
+use self::shots::{screenshots, shot_changes};
+use self::steps::{play_set, run_step, screens_of_set, wav_of_set};
+use self::tour::{
+    toured, DIVIDED_STEP_PARTS, EDITED_SECTIONS, EVERY_OTHER, INVERTED_OCTAVE, INVERTED_SCALE,
+    RENAMED, TONES_OCTAVE,
+};
 
 /// The separator between the parts of a tour key, which no key or name holds.
 const UNIT_SEPARATOR: char = '\x1f';
@@ -166,7 +172,7 @@ const RENDER_SEED: i64 = 1;
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::shots::with_folder_shown_as_home;
 
     /// A screen of one line, its pieces' styles left plain.
     fn line_of(pieces: &[&str]) -> Vec<Vec<(String, String)>> {

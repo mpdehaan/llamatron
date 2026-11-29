@@ -6,7 +6,12 @@
 
 use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
-use super::*;
+use super::{
+    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, gauge_bar, gauge_text, lfo_speed,
+    named, names_in, rate_shown, spec, synths, text, Data, Field, Ids, InstrumentEditor, Strides,
+    Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT, MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE,
+    TENTHS, TIME_STRIDES,
+};
 
 impl InstrumentEditor {
     /// A setting's field as its control shows it, under a label, its gauges as wide as the tab's cells.

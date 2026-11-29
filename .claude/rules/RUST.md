@@ -43,6 +43,8 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   combinators or changes a render's arithmetic MUST NOT be turned on, such as `map_unwrap_or`, `option_if_let_else`
   and the floating-point lints.
 - Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
+- Every name a file uses is imported by its own name, so that a reader sees where it comes from: no glob import
+  outside a test module, whose `use super::*` is allowed; clippy's `wildcard_imports` holds it.
 - No new name, comment or page refers to the retired Python or to "not ported"; existing ones are removed when their code
   is touched, and nothing not ported is reachable from a key, except the page that says a page is not ported yet, until
   the last is ported. A comment may say how the Python language writes or rounds a value the frozen answers hold.

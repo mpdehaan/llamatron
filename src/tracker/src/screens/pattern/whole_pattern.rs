@@ -103,7 +103,15 @@ mod munge {
 /// The heading each munge is listed under.
 fn munge_groups_unsorted() -> Vec<(&'static str, Vec<usize>)> {
     use labels::MungeGroup;
-    use munge::*;
+    use munge::{
+        CLEAR_ALL_BUT_PITCH, CLEAR_CHORDS, CLEAR_EVERY, CLEAR_STATEMENTS, COPY_AFTER_TO_END,
+        COPY_AFTER_TO_START, COPY_BEFORE_TO_END, COPY_BEFORE_TO_START, CROP, DIVIDE_NOTES,
+        HUMANIZE_VELOCITY, INTERLEAVE, INVERT_MELODY, JOIN_NOTES, MIRROR, PIVOT, RANDOMIZE,
+        RANDOMIZE_AFTER, RANDOMIZE_BEFORE, RANDOMIZE_PITCHES, RANDOMIZE_RHYTHM, REVERSE,
+        REVERSE_AFTER, REVERSE_BEFORE, REVERSE_PITCHES, ROLL_LEFT, ROLL_LEFT_AT_CURSOR, ROLL_RIGHT,
+        ROLL_RIGHT_AT_CURSOR, SMOOTH_CCS, SMOOTH_VELOCITY, SPLICE, SPLICE_AT_CURSOR, SPLICE_BEFORE,
+        SPLIT, VOICE_LEADING, VOICE_LEADING_OCTAVES,
+    };
     vec![
         (
             MungeGroup::CLEAR,
@@ -727,7 +735,15 @@ fn at_random<T>(draw: impl FnOnce(&mut MersenneTwister) -> T) -> T {
 /// Do one of the munge dialog's choices. A rearranging leaves the cursor on its step, so that choosing the same way again
 /// undoes it.
 fn munge_as(app: &mut App, place: &Place, choice: usize) {
-    use munge::*;
+    use munge::{
+        CLEAR_ALL_BUT_PITCH, CLEAR_CHORDS, CLEAR_EVERY, CLEAR_STATEMENTS, COPY_AFTER_TO_END,
+        COPY_AFTER_TO_START, COPY_BEFORE_TO_END, COPY_BEFORE_TO_START, CROP, DIVIDE_NOTES,
+        HUMANIZE_VELOCITY, INTERLEAVE, INVERT_MELODY, JOIN_NOTES, MIRROR, PIVOT, RANDOMIZE,
+        RANDOMIZE_AFTER, RANDOMIZE_BEFORE, RANDOMIZE_PITCHES, RANDOMIZE_RHYTHM, REVERSE,
+        REVERSE_AFTER, REVERSE_BEFORE, ROLL_LEFT, ROLL_LEFT_AT_CURSOR, ROLL_RIGHT,
+        ROLL_RIGHT_AT_CURSOR, SMOOTH_CCS, SMOOTH_VELOCITY, SPLICE, SPLICE_AT_CURSOR, SPLICE_BEFORE,
+        SPLIT, VOICE_LEADING, VOICE_LEADING_OCTAVES,
+    };
     let (name, step, steps) = (place.name.as_str(), place.step, place.steps);
     let last = steps.saturating_sub(1);
     match choice {
@@ -822,7 +838,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
 /// Copy the cursor's step with the steps before it, or with the steps after it, to the end of the pattern or before its
 /// start, unless the pattern would hold too many steps; after a copy before the start the cursor stays on its note.
 fn copy_steps(app: &mut App, place: &Place, choice: usize) {
-    use munge::*;
+    use munge::{COPY_AFTER_TO_START, COPY_BEFORE_TO_END, COPY_BEFORE_TO_START};
     let (first, last) = if matches!(choice, COPY_BEFORE_TO_END | COPY_BEFORE_TO_START) {
         (0, place.step)
     } else {
@@ -849,7 +865,7 @@ fn copy_steps(app: &mut App, place: &Place, choice: usize) {
 /// the first or before the cursor's step, or interleaved, one after each step, which makes this one twice as long. The
 /// cursor stays on its note.
 fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
-    use munge::*;
+    use munge::{INTERLEAVE, SPLICE, SPLICE_BEFORE};
     let others = other_pattern_names(app, &place.name);
     if others.is_empty() {
         app.refuse(errors::ERR_NO_OTHER_PATTERNS);

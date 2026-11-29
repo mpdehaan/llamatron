@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Filter tab.
 
-use super::*;
+use super::{spec, synths, Ids, InstrumentEditor, Sound, Tab, TabColumn};
 
 impl InstrumentEditor {
     pub(super) fn filter_tab(sound: &Sound, ids: &mut Ids) -> Tab {

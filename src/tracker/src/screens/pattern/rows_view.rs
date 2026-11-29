@@ -685,7 +685,12 @@ impl<'a> Rows<'a> {
     // The keys of the cursor's row.
 
     pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
-        use bindings::*;
+        use bindings::{
+            AccentRow, AccidentalRow, Binding, CcRow, ChordRow, ChordScaleRow, CycleRow, DotRow,
+            DrawResetRow, GateRow, GlideRow, GrabRow, InversionRow, KeyClass, KeyswitchSlotRow,
+            NumberRow, PatternRow, RegisterRow, SectionRow, SlideRow, StatementRow, TensionRow,
+            TieRow, ToggleRow,
+        };
         let of = |class: &'static KeyClass, binding: &'static Binding| KeyItem::of(class, binding);
         let RowName::Row(name) = row else {
             let RowName::Section(section) = row else {
@@ -783,7 +788,7 @@ impl<'a> Rows<'a> {
     /// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with [ and ] and a note
     /// switched on, and Bksp where a note is written.
     fn degree_keys(&self, step: usize) -> Vec<KeyItem> {
-        use bindings::*;
+        use bindings::{Binding, DegreeRow, PatternRow};
         let of = |binding: &'static Binding| KeyItem::of(&DegreeRow::CLASS, binding);
         let mut keys = Vec::new();
         if self.is_drum() {
@@ -817,7 +822,7 @@ impl<'a> Rows<'a> {
 
     /// The Octave row's keys: its digits, as the set's octave labels show them, [ and ], and its default.
     fn octave_keys(&self) -> Vec<KeyItem> {
-        use bindings::*;
+        use bindings::{Binding, OctaveRow, PatternRow};
         let of = |binding: &'static Binding| KeyItem::of(&OctaveRow::CLASS, binding);
         let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
         let label = named(
@@ -1147,7 +1152,10 @@ impl RowEdit {
 impl<'a> Rows<'a> {
     /// What a key on a row does at a step, typed being the digits typed into the cell so far.
     pub fn edit(&self, row: &str, step: usize, item: &KeyItem, key: &str, typed: &str) -> RowEdit {
-        use bindings::*;
+        use bindings::{
+            ChordRow, CycleRow, DegreeRow, GateRow, NumberRow, OctaveRow, PatternRow, StatementRow,
+            ToggleRow,
+        };
         if let Some(slot) = crate::keyswitches::slot_of_row(row) {
             return self.slot_edit(slot, step, item);
         }
@@ -1247,7 +1255,7 @@ impl<'a> Rows<'a> {
         item: &KeyItem,
         value_here: Option<&Data>,
     ) -> Option<RowAsking> {
-        use bindings::*;
+        use bindings::{ChordRow, GateRow, NumberRow};
         if item.is(&ChordRow::CHOOSE) {
             use crate::screens::chord_dialog::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
             let opens_on = match row {
@@ -1303,7 +1311,7 @@ impl<'a> Rows<'a> {
 
     /// What a key does on a keyswitch slot's row: Space or ENTER switches the slot at the step, Bksp switches it off.
     fn slot_edit(&self, slot: usize, step: usize, item: &KeyItem) -> RowEdit {
-        use bindings::*;
+        use bindings::ToggleRow;
         if item.is(&ToggleRow::TOGGLE) {
             return self.set_slot(slot, step, !self.slot_is_on(slot, step));
         }

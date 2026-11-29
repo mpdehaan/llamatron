@@ -3,7 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
-use super::*;
+use super::{
+    edits_of, exported_live, exported_midi, file_format, imported, json, load, pattern_edits_of,
+    players, rendered_songs, timelines, toured, words, ExitCode, Write, DOES_NOT_APPLY,
+    HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED, SECONDS_PLACE,
+    SMALL_HEIGHT, SMALL_WIDTH, TICK_MILLISECONDS, WIDTH_PLACE,
+};
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
 /// ends with, 0 where it went well.

@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use super::*;
+use super::{
+    labels, named_in, spec, synths, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write,
+    AMP_ENVELOPE, DISCONNECT_AMP, DISCONNECT_FILTER, ENVELOPE_PARTS, FILTER_ENVELOPE, NO_ENVELOPE,
+};
 
 impl InstrumentEditor {
     pub(super) fn envelopes_tab(sound: &Sound, ids: &mut Ids) -> Tab {

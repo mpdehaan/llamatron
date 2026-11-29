@@ -57,7 +57,9 @@ enum Listed {
 
 /// A generator plugin's label, the word its pages call it by.
 pub fn label_of(kind: &str) -> &'static str {
-    use llamatron_strings::plugin_texts::*;
+    use llamatron_strings::plugin_texts::{
+        arp, chords, drift, guitarify, hocket, musician, phrasing, shapes, timing,
+    };
     match kind {
         words::ARP => arp::MSG_LABEL,
         words::CHORDS => chords::MSG_LABEL,

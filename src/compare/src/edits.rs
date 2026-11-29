@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
-use super::*;
+use super::{
+    file_format, fill, json, keys, words, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
+    EDITED_SECTIONS, EDITED_VELOCITY, EVERY_OTHER, HALVES, INVERTED_OCTAVE, INVERTED_SCALE,
+    MAJOR_THIRD, PITCH_CLASSES, RENAMED, TONES_OCTAVE,
+};
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
@@ -84,7 +88,9 @@ pub(super) fn set_at(data: &mut Data, path: &[&str], items: Data) {
 /// The edits of a section's first item: renamed, copied with a name none of taken holds, deleted, moved where there
 /// is another, and the section sorted.
 pub(super) fn section_edits(data: &Data, section: &str, taken: &[String]) -> Vec<Data> {
-    use llamatron_model::objects::edits::*;
+    use llamatron_model::objects::edits::{
+        copied_in_set, moved_in_section, removed_from_set, renamed_in_set, sorted_section,
+    };
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let held = names_in(data, section);
@@ -134,7 +140,7 @@ pub(super) fn scene_edits(
     data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::*;
+    use llamatron_model::objects::edits::{added_scene, copied_scene, removed_clip, removed_scene};
     let mut results = Vec::new();
     let scenes = setlist
         .get_song(song)
@@ -178,7 +184,10 @@ pub(super) fn song_edits(
     data: &Data,
     song: &str,
 ) -> Vec<Data> {
-    use llamatron_model::objects::edits::*;
+    use llamatron_model::objects::edits::{
+        added_track, copied_track, fractured, moved_in_section, removed_track, renamed_track,
+        sorted_section,
+    };
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data

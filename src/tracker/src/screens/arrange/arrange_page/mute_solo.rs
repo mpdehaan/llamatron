@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Mute and solo on Arrange, for the cursor's track.
 
-use super::*;
+use super::{App, ArrangePage, Data, KeyItem, Keys, TrackSetting};
 
 impl ArrangePage {
     /// Whether a track is a drum track.

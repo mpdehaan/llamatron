@@ -769,8 +769,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   promise of later work.
 - **The tools' longest functions broken up**: the screenshot tool's `shots` as a table of shots walked by one loop,
   and the comparer's `edits_of_pattern` likewise.
-- **No glob imports outside tests**: `use super::*` and every glob outside a test module go, held by clippy's
-  `wildcard_imports`; RUST.md says so.
 - **The entire function brought up to standard**: STYLE.md's "A function touched is brought up to standard" says
   plainly that the entire function is brought up to standard: a function is touched when any line of its body or
   signature changes, and then the entire function, never only its changed lines, meets every rule of STYLE.md (four

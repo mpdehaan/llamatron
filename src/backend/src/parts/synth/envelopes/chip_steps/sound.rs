@@ -5,7 +5,10 @@
 
 use llamatron_names::{file_format, spec};
 
-use crate::parts::synth::envelopes::*;
+use crate::parts::synth::envelopes::{
+    number, word, EnvelopePart, EnvelopeState, NoteTime, Value, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS,
+    SHORTEST_ATTACK,
+};
 
 /// The level, of the chip's sixteen, chip steps start at where the spec names none.
 const DEFAULT_START_LEVEL: f64 = 15.0;

@@ -6,7 +6,10 @@
 
 use llamatron_backend::parts::{effects, Layout};
 
-use super::*;
+use super::{
+    chosen, fill, named, spec, synths, text, Ids, InstrumentEditor, Slot, Sound, Tab, TabColumn,
+    Write, EFFECT_BLOCKS,
+};
 
 impl InstrumentEditor {
     pub(super) fn effects_tab(sound: &Sound, ids: &mut Ids) -> Tab {

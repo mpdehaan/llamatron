@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The import step: the choices a MIDI file is imported with, and what it becomes.
 
-use super::*;
+use super::{
+    file_format, json_written, rational_text, spec, words, Data, LONGEST_LONGEST_PATTERN, NEW_SET,
+    QUARTER, RENDER_SEED, SHORTEST_LONGEST_PATTERN, SIXTEENTH,
+};
 
 /// What importing each MIDI file a path stands for into a new set makes, as JSON: the file itself, or each song of a set
 /// as its whole-song MIDI export.

@@ -6,7 +6,12 @@
 use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_backend::parts::synth::{modulators, oscillators};
 
-use super::*;
+use super::{
+    chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
+    text, Data, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write, BIPOLAR_SOURCES,
+    DEFAULT_CC, HIGHEST_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SLOTS,
+    MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
+};
 use crate::forms::drawing::{table_widths, TableColumn};
 
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
