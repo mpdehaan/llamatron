@@ -21,17 +21,15 @@ use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, Section, BIPOLAR_SOURCES, CURVES, EFFECTS, FILTER_SHARINGS,
-    FLUIDSYNTH_DEVICE, LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
-    MATRIX_SOURCES, OSCILLATOR_WAVEFORMS,
+    InstrumentSetting, Section, BIPOLAR_SOURCES, EFFECTS, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
+    LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
+    OSCILLATOR_WAVEFORMS,
 };
 use llamatron_model::schema::tables::limits::{
-    EFFECT_BLOCKS, KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_BITS, MAX_DETUNE_CENTS, MAX_GLIDE_MS,
-    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN,
-    MAX_SID_RATE, MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE,
-    MAX_VELOCITY_PERCENT, MAX_VOICES, MAX_VOLUME_PERCENT, MIN_BITS, MIN_GM_SOUND,
-    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_TAP_LOW_CUT, MIN_TAP_TONE,
-    MIN_VELOCITY_PERCENT, MOST_BAX_DECIBELS,
+    KNOB_COUNT, LFO_COUNT, MATRIX_SLOTS, MAX_DETUNE_CENTS, MAX_GLIDE_MS, MAX_GM_SOUND,
+    MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_KNOB, MAX_MATRIX_AMOUNT, MAX_PAN, MAX_SID_RATE,
+    MAX_VELOCITY_PERCENT, MAX_VOICES, MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY,
+    MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::characters;
@@ -48,6 +46,10 @@ use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::sound_spec::DELAY_DIVISIONS;
+use crate::synth_parts::effects::multitap::{
+    MAX_TAP_FEEDBACK, MAX_TAP_LOW_CUT, MAX_TAP_MS, MAX_TAP_TONE, MIN_TAP_LOW_CUT, MIN_TAP_TONE,
+};
+use crate::synth_parts::effects::EFFECT_BLOCKS;
 use crate::tables::sounds::{
     SettingKind, ENGINES_OF_ROLE, LFO_DEFAULTS, PART_TYPES, SETTING_KINDS, SID_ATTACK_MS,
     SLOT_DEFAULTS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
@@ -93,9 +95,6 @@ const DEFAULT_VELOCITY: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
 const UNCHANGED: i64 = 100;
 const TENTHS: i64 = 10;
-const CRUSH_RATES: [i64; 11] = [
-    0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000,
-];
 const MIDI: &str = file_format::InstrumentKind::MIDI;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 /// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
@@ -106,10 +105,6 @@ const ENGINES: &[&str] = &[OFF, MIDI, FLUIDSYNTH, LLAMASYNTH];
 /// The instrument's two roles.
 const NORMAL: &str = file_format::InstrumentRole::NORMAL;
 const PERCUSSION: &str = spec::PERCUSSION;
-const NONE_EFFECT: &str = spec::NONE;
-const BITCRUSH: &str = spec::BITCRUSH;
-const BAX: &str = spec::BAX;
-const MULTITAP: &str = spec::MULTITAP;
 /// The cells of a MultiTap tap's level gauge, narrow to share its row with the tap's time.
 const TAP_LEVEL_CELLS: usize = 3;
 /// How wide a tap's time is shown, its widest choice's width, a division such as 1/16t or a time such as 4000 ms, so that

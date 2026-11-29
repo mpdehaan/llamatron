@@ -14,13 +14,14 @@ use llamatron_backend::engine::{Engine, Event, NOTE_OFF, NOTE_ON};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
-use llamatron_model::schema::tables::limits::{EFFECT_BLOCKS, LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
+use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
 use llamatron_names::file_format::SoundSetting;
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting,
 };
 use llamatron_names::{scenario, spec, words};
 use llamatron_tracker::instrument_sound::Sound;
+use llamatron_tracker::synth_parts::effects::EFFECT_BLOCKS;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
 /// The rates tried: CD audio's and the usual sound card's.
