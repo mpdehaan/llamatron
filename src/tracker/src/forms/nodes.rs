@@ -5,8 +5,10 @@
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
 
-use llamatron_names::fill;
+use llamatron_names::{characters, fill};
 use llamatron_strings::{labels, legends, marks, named};
+
+use crate::text::{cell_width, centered_start};
 
 /// The line of a strip's six its values stand on, under its top edge, numbers and rule.
 const STRIP_VALUES_LINE: usize = 4;
@@ -311,6 +313,19 @@ impl Field {
         field
     }
 
+    /// A button that shows one of two faces, its name centered in the room of the wider name, so that it never changes
+    /// its width as it changes its name.
+    pub fn button_of_two_faces(
+        id: usize,
+        key_name: &str,
+        shown: &ButtonFace,
+        other: &ButtonFace,
+    ) -> Field {
+        let room = cell_width(shown.name).max(cell_width(other.name));
+        let label = centered_in(shown.name, room);
+        Field::button(id, &label, key_name, shown.enter_what)
+    }
+
     /// A section's heading; said is what it shows after its name in place of the mark of a value inside.
     pub fn heading(
         id: usize,
@@ -591,5 +606,47 @@ impl Field {
             Kind::Text { blank, .. } => Edit::Text(blank.clone()),
             _ => Edit::Clear,
         }
+    }
+}
+
+/// One face of a button of two faces: the name it shows and what ENTER does then, as the legend says it.
+pub struct ButtonFace {
+    pub name: &'static str,
+    pub enter_what: &'static str,
+}
+
+/// A name centered in a room of cells, the odd cell after it.
+fn centered_in(name: &str, room: usize) -> String {
+    let before = centered_start(room, cell_width(name));
+    let after = room.saturating_sub(before + cell_width(name));
+    format!(
+        "{}{name}{}",
+        characters::SPACE.to_string().repeat(before),
+        characters::SPACE.to_string().repeat(after)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A button's two faces, the shorter first.
+    const SHORT: ButtonFace = ButtonFace {
+        name: labels::MSG_STOP_LISTENING_LABEL,
+        enter_what: legends::MSG_STOP_LISTENING_WHAT,
+    };
+    const LONG: ButtonFace = ButtonFace {
+        name: labels::MSG_LISTEN_LABEL,
+        enter_what: legends::MSG_LISTEN_WHAT,
+    };
+
+    #[test]
+    fn a_button_of_two_faces_keeps_its_width_whichever_it_shows() {
+        let id = 0;
+        let short = Field::button_of_two_faces(id, legends::KeyName::L, &SHORT, &LONG);
+        let long = Field::button_of_two_faces(id, legends::KeyName::L, &LONG, &SHORT);
+        assert_eq!(cell_width(&short.label), cell_width(&long.label));
+        assert_eq!(short.label.trim(), SHORT.name);
+        assert_eq!(short.enter_what, SHORT.enter_what);
     }
 }

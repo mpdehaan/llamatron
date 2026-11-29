@@ -810,27 +810,14 @@ impl Form for ClipPage {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs,
         }));
-        // Both names take the room of the longer, so that the button never changes its width as it changes its name.
-        let width = labels::MSG_LISTEN_LABEL
-            .chars()
-            .count()
-            .max(labels::MSG_STOP_LISTENING_LABEL.chars().count());
-        let button = if crate::screens::listening::is_listening(app, self.index, &self.track) {
-            Field::button(
-                LISTEN,
-                &format!("{:^width$}", labels::MSG_STOP_LISTENING_LABEL),
-                legends::KeyName::L,
-                legends::MSG_STOP_LISTENING_WHAT,
-            )
+        let key = if crate::screens::listening::is_listening(app, self.index, &self.track) {
+            crate::screens::listening::ListenKey::Stop
         } else {
-            Field::button(
-                LISTEN,
-                &format!("{:^width$}", labels::MSG_LISTEN_LABEL),
-                legends::KeyName::L,
-                legends::MSG_LISTEN_WHAT,
-            )
+            crate::screens::listening::ListenKey::Listen
         };
-        nodes.push(Node::Field(Box::new(button)));
+        nodes.push(Node::Field(Box::new(
+            crate::screens::listening::listen_button(LISTEN, key),
+        )));
         nodes
     }
 

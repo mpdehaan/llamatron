@@ -992,27 +992,14 @@ impl InstrumentEditor {
         (nodes, ids)
     }
 
-    /// The Listen button, which does what L does: it starts listening to the instrument, or stops it while it plays, both
-    /// names taking the room of the longer so that the button never changes its width.
+    /// The Listen button, which listens to the instrument, or stops it while it plays.
     fn listen_button(&self, app: &App, id: usize) -> Field {
-        let width = labels::MSG_LISTEN_LABEL
-            .chars()
-            .count()
-            .max(labels::MSG_STOP_LISTENING_LABEL.chars().count());
-        if self.is_listening(app) {
-            return Field::button(
-                id,
-                &format!("{:^width$}", labels::MSG_STOP_LISTENING_LABEL),
-                legends::KeyName::L,
-                legends::MSG_STOP_LISTENING_WHAT,
-            );
-        }
-        Field::button(
-            id,
-            &format!("{:^width$}", labels::MSG_LISTEN_LABEL),
-            legends::KeyName::L,
-            legends::MSG_LISTEN_WHAT,
-        )
+        let key = if self.is_listening(app) {
+            crate::screens::listening::ListenKey::Stop
+        } else {
+            crate::screens::listening::ListenKey::Listen
+        };
+        crate::screens::listening::listen_button(id, key)
     }
 
     /// Whether the instrument's preview pattern is being listened to.
