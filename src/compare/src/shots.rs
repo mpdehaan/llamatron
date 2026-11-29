@@ -66,15 +66,12 @@ pub(super) struct Shot {
 pub(super) enum Reach {
     /// From the row of tabs, the tab whose first field is the one named.
     Tab(&'static str),
-    /// Down the page, the field named.
-    Field(&'static str),
 }
 
 /// The set of the built-in synths' screenshots: an instrument on each engine, and a lead using every part.
 pub(super) const SYNTH_SET: &str = "src/compare/sets/synths.yml";
-/// The most tabs, or fields, a shot tries before it gives up on finding its place.
+/// The most tabs a shot tries before it gives up on finding its place.
 pub(super) const MOST_TABS: usize = 16;
-pub(super) const MOST_FIELDS: usize = 40;
 /// The first field of an instrument's Oscillators tab, which finds it.
 pub(super) const OSCILLATORS_FIELD: &str = "Osc Type";
 /// The first fields of the Envelopes and Filter tabs.
@@ -103,21 +100,6 @@ pub(super) fn turn_to_tab(
         press(tracker, keys::RIGHT);
     }
     Err(format!("no tab starting with the field {first_field}"))
-}
-
-/// Move a settings page's cursor down until the page says it is on the field named.
-pub(super) fn go_to_field(
-    tracker: &mut llamatron_tracker::app::Tracker,
-    label: &str,
-) -> Result<(), String> {
-    for _ in 0..MOST_FIELDS {
-        if tracker.top().place_kind(&tracker.app).trim() == label {
-            return Ok(());
-        }
-        tracker.press(&llamatron_tracker::keys::pressed_key(keys::DOWN));
-        llamatron_tracker::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
-    }
-    Err(format!("no field {label}"))
 }
 
 /// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
@@ -183,10 +165,11 @@ pub(super) fn shots() -> Vec<Shot> {
             keys(&[keys::ENTER, keys::ENTER]),
         ])
     };
+    // The instrument page opens on its row of tabs.
     let synth = |name: &'static str, instrument: &str, first_field: &'static str| Shot {
         name,
         set: SYNTH_SET,
-        keys: joined(vec![to_instrument(instrument), keys(&[keys::TAB])]),
+        keys: to_instrument(instrument),
         reach: Some(Reach::Tab(first_field)),
     };
     vec![
@@ -334,12 +317,12 @@ pub(super) fn shots() -> Vec<Shot> {
             SHOT_SET,
             keys(&[words::I, keys::ENTER]),
         ),
-        // The instrument page with the cursor on Engine, the field that chooses a built-in synth.
+        // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
         Shot {
             name: words::SYNTH_ENGINE_FIELD,
             set: SYNTH_SET,
             keys: to_instrument(file_format::OscillatorType::BASIC),
-            reach: Some(Reach::Field("Engine")),
+            reach: Some(Reach::Tab("Engine")),
         },
         synth(
             words::SYNTH_BASIC,
@@ -393,7 +376,8 @@ pub(super) fn shots() -> Vec<Shot> {
         synth(words::SYNTH_LFOS, "wobble lead", LFOS_FIELD),
         synth(words::SYNTH_FILTER, "wobble lead", FILTER_FIELD),
         synth(words::SYNTH_EFFECTS, "wobble lead", "FX 1"),
-        synth(words::SYNTH_MATRIX, "wobble lead", "Slot 1 source"),
+        // The Mod Matrix table's first row is slot 1's, headed by its number.
+        synth(words::SYNTH_MATRIX, "wobble lead", "1"),
         shot(
             words::CHORDS_GENERATOR,
             PROGRESSION_SET,
@@ -564,7 +548,6 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         }
         let reached = match shot.reach {
             Some(Reach::Tab(first_field)) => turn_to_tab(&mut tracker, first_field),
-            Some(Reach::Field(label)) => go_to_field(&mut tracker, label),
             None => Ok(()),
         };
         {
