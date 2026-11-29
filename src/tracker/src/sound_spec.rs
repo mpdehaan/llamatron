@@ -5,7 +5,7 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::parts::{effects, Read};
+use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
@@ -24,9 +24,6 @@ use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 const MILLISECONDS: f64 = 1000.0;
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
 const PERCENT: f64 = 100.0;
-/// How many decibels a filter's pole falls by, and the poles a filter has unless its slope says.
-const DB_A_POLE: i64 = 6;
-const FOUR_POLES: i64 = 4;
 /// The pulse shares of the chip's duty cycles, and the rise and fall in seconds of each vactrol cell.
 const DUTY_SHARES: [(&str, f64); 4] = [
     (file_format::Duty::EIGHTH, 0.125),
@@ -452,51 +449,14 @@ fn gate(sound: &Sound, part: &str) -> Data {
 
 fn filter(sound: &Sound) -> Data {
     let kind = sound.part_type(FILTER);
-    let setting = |name: &str| sound.part_value(FILTER, name);
     let typed = (spec::TYPE, Data::text(&kind));
     match kind.as_str() {
         spec::NONE => mapping(vec![typed]),
         spec::LOW_PASS_GATE => gate(sound, FILTER),
-        _ => {
-            let mode = if kind == spec::MULTIMODE || kind == spec::SALLEN_KEY {
-                setting(spec::MODE)
-            } else {
-                Data::text(spec::LOW)
-            };
-            let poles = if kind == spec::LADDER {
-                Data::Whole((whole(&setting(spec::SLOPE)).div_euclid(DB_A_POLE)) as i128)
-            } else {
-                Data::Whole(FOUR_POLES as i128)
-            };
-            mapping(vec![
-                typed,
-                (spec::MODE, mode),
-                (spec::POLES, poles),
-                (spec::CUTOFF, setting(spec::CUTOFF)),
-                (spec::RESONANCE, share(&setting(spec::RESONANCE), PERCENT)),
-                (spec::ENV_AMOUNT, share(&setting(spec::ENV_AMOUNT), PERCENT)),
-                (spec::KEY_TRACK, share(&setting(spec::KEY_TRACK), PERCENT)),
-                (spec::DRIVE, share(&setting(spec::DRIVE), PERCENT)),
-                // Only the Ladder gives back the bass its Resonance thins; the others keep their own response.
-                (
-                    spec::BASS_COMPENSATION,
-                    if kind == spec::LADDER {
-                        share(&setting(spec::BASS_COMPENSATION), PERCENT)
-                    } else {
-                        Data::Float(0.0)
-                    },
-                ),
-                // The Diode's Filter FM, the oscillator moving the cutoff for growl, is a modification: none on Stock.
-                (
-                    spec::FILTER_FM,
-                    if kind == spec::DIODE && setting(CIRCUIT).as_str() == Some(MODDED) {
-                        share(&setting(spec::FILTER_FM), PERCENT)
-                    } else {
-                        Data::Float(0.0)
-                    },
-                ),
-            ])
-        }
+        _ => match crate::tables::sounds::described(&kind) {
+            Some(described) => described_part(described, sound, FILTER),
+            None => mapping(vec![typed]),
+        },
     }
 }
 
@@ -731,20 +691,6 @@ fn number(value: &Data) -> f64 {
     }
 }
 
-/// A whole number, 0 for anything else.
-fn whole(value: &Data) -> i64 {
-    // A choice of numbers, such as the ladder's slope, is stored as its text when picked on the page.
-    value
-        .as_whole()
-        .map(|whole| whole as i64)
-        .or_else(|| {
-            value
-                .as_str()
-                .and_then(|text| text.trim().parse::<i64>().ok())
-        })
-        .unwrap_or(0)
-}
-
 /// Whether a value counts as nothing, as Python's truth does: none, false, zero or empty.
 fn is_falsy(value: &Data) -> bool {
     match value {
@@ -756,4 +702,19 @@ fn is_falsy(value: &Data) -> bool {
         Data::List(items) => items.is_empty(),
         Data::Map(pairs) => pairs.is_empty(),
     }
+}
+
+/// A described part as the backend reads it: its type, then each of its settings, each as its description says the
+/// backend reads it.
+fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
+    let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
+    for setting in described.settings {
+        let value = sound.part_value(part, setting.key);
+        let read = match setting.read {
+            Read::AsWritten => value,
+            Read::Fraction => share(&value, PERCENT),
+        };
+        pairs.push((setting.key, read));
+    }
+    mapping(pairs)
 }
