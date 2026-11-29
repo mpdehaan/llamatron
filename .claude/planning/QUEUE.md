@@ -43,7 +43,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 - UX_IDEAS: Space on an empty drum Note step.
 - OTHER_IDEAS: The song wizard's screens comparison in Rust.
 - DEMO_IDEAS: Engines and effects under each synth demo.
-- SYNTH_IDEAS: Modulators for MIDI instruments (the user's top priority, next).
 - SYNTH_IDEAS: Figures; MultiLFO; Snail's faster mode; New-instrument choices
    (mockup).
 - SYNTH_IDEAS: Durham (mockup).
