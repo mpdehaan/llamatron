@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's details (the Python screens/arrange/arrange_details.py): under each track's name, scene's bar and clip's bar,
+//! Arrange's details: under each track's name, scene's bar and clip's bar,
 //! the chains it runs and the settings that are not their defaults, and the room the columns and rows need for them.
 //!
 //! Part of Arrange's bespoke grid, drawn by hand on the canvas, since the details fit the grid's
@@ -315,7 +315,7 @@ fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
     } else {
-        llamatron_strings::fill::python_float(tempo.to_float())
+        llamatron_strings::fill::shortest_float(tempo.to_float())
     }
 }
 

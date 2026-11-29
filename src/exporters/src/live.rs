@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A song as an Ableton Live 12 set (the Python exporters/ableton_project.py), in Session View and Arrangement View: each
+//! A song as an Ableton Live 12 set, in Session View and Arrangement View: each
 //! scene and track slot holds its clip, and in Arrangement View the scenes play one after another, each as long as its
 //! longest clip. The set is built from a template saved by Live: its first MIDI track, which must hold a clip, is copied for
 //! each track of the song with any instruments on it, the other MIDI and audio tracks left out and the return tracks kept.
@@ -92,7 +92,7 @@ fn tempo_text(tempo: f64, song: bool) -> String {
     if song && tempo.fract() == 0.0 {
         return format!("{}", tempo as i64);
     }
-    llamatron_math::number::python_float_text(tempo)
+    llamatron_math::number::shortest_float_text(tempo)
 }
 
 fn live_boolean(value: bool) -> &'static str {

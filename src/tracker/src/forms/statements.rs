@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The statements about the draws that the pattern editor's When rows hold (the Python forms/statement_rows.py): how wide
+//! The statements about the draws that the pattern editor's When rows hold: how wide
 //! each part is drawn, so that nothing moves as a line changes, and how a statement is started and changed part by part.
 
 use llamatron_model::file::data::Data;

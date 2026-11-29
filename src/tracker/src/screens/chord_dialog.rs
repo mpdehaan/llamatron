@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog (the Python dialogs/chord_dialog.py): one chord's quality, inversion, tensions and borrowed scale as
+//! The Chord dialog: one chord's quality, inversion, tensions and borrowed scale as
 //! lists side by side, with the notes doubled an octave away between the inversion and the tensions where a pattern's step
 //! is chosen, and what the chord comes to said under them as the choice moves, its name in the scale it is drawn from and
 //! its exact notes. Up and Down move in a list, Left, Right and Tab go from list to list, Space turns the tension under the
@@ -119,7 +119,7 @@ fn row_of_kind(kind: Option<&str>) -> usize {
 
 /// A scale type's name in words, such as Harmonic Minor.
 fn kind_words(kind: &str) -> String {
-    crate::chord_text::python_title(&kind.replace(characters::WORD_JOINER, " "))
+    crate::chord_text::in_title_case(&kind.replace(characters::WORD_JOINER, " "))
 }
 
 /// Lines made up to a height with blank ones.

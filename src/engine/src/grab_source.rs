@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a track has played, for another track's grab steps to take notes from, as a step sequencer's note grab does (the Python
-//! engine/realizer/grab_source.py): the note each position of a finished clip starts, a chord's its root, its first note as
+//! What a track has played, for another track's grab steps to take notes from, as a step sequencer's note grab does: the note each position of a finished clip starts, a chord's its root, its first note as
 //! built, by when it starts on the grid.
 
 use llamatron_math::Rational;

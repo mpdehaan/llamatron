@@ -4,7 +4,7 @@
 //! CPython's `random.Random`, number for number: the Mersenne Twister its C module keeps, its two ways of seeding (a whole
 //! number's 32-bit words, or a text's bytes with their SHA-512 digest, read as one big whole number), and the exact
 //! algorithm of each call llamatron's generators make (random, getrandbits, randrange, randint, choice, shuffle, uniform,
-//! choices, sample, gauss), so that a seeded render here draws the very numbers the Python program drew.
+//! choices, sample, gauss), so that a seeded render here draws the very numbers the frozen answers were made with.
 
 use std::f64::consts::PI;
 
@@ -53,15 +53,15 @@ pub enum Seed<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PythonRandom {
+pub struct MersenneTwister {
     state: [u32; SIZE],
     place: usize,
     gauss_next: Option<f64>,
 }
 
-impl PythonRandom {
+impl MersenneTwister {
     /// A generator seeded as `random.Random(seed)` seeds one.
-    pub fn new(seed: Seed<'_>) -> PythonRandom {
+    pub fn new(seed: Seed<'_>) -> MersenneTwister {
         let key = match seed {
             Seed::Whole(value) => words_of_whole(value.unsigned_abs()),
             Seed::Text(text) => {
@@ -70,7 +70,7 @@ impl PythonRandom {
                 words_of_big_endian(&bytes)
             }
         };
-        let mut generator = PythonRandom {
+        let mut generator = MersenneTwister {
             state: [0; SIZE],
             place: SIZE,
             gauss_next: None,
@@ -80,12 +80,12 @@ impl PythonRandom {
     }
 
     /// A generator seeded from the clock, as Python's own module is when the program starts, for a render with no seed.
-    pub fn unseeded() -> PythonRandom {
+    pub fn unseeded() -> MersenneTwister {
         let nanoseconds = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|since| since.as_nanos())
             .unwrap_or(0);
-        PythonRandom::new(Seed::Whole(
+        MersenneTwister::new(Seed::Whole(
             (nanoseconds ^ (std::process::id() as u128) << PROCESS_ID_SHIFT) as i128,
         ))
     }

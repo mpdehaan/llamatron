@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern as a set stores it (the Python model/objects/pattern.py): its count of steps, its settings, and its rows, each a
-//! list of a value a step, kept as each row's kind keeps them (model/schema/row_descriptions.py) and written back leaving out
+//! A pattern as a set stores it: its count of steps, its settings, and its rows, each a
+//! list of a value a step, kept as each row's kind keeps them and written back leaving out
 //! the rows with nothing in them, so that files stay short.
 
 #[path = "pattern_munges.rs"]

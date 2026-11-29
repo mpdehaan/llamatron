@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set file's layout beside the objects' data, and back (the Python model/file/file_layout.py). In the file, everything a
+//! The set file's layout beside the objects' data, and back. In the file, everything a
 //! person names is an item of a list with its name first, every generator of every kind is one list, each item saying its
 //! kind, and a chain, a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
 //! named things by name, each kind of generator apart, and the chains apart.

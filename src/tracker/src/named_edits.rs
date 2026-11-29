@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The document's edits to anything that has a name (the Python document_parts/named_edits.py and set_edits.py's adds):
+//! The document's edits to anything that has a name:
 //! renaming, copying, deleting, moving and sorting take the section the thing is in, the current song's tracks among them,
 //! each worked on the set's data through the model's edits; and adding a song, a scale or a groove.
 
@@ -82,7 +82,7 @@ impl Document {
         new_name(word, &self.names_taken(section))
     }
 
-    /// Add a generator of a section with the settings a new one starts with (the Python's settings_of(kind).new()): a chain
+    /// Add a generator of a section with the settings a new one starts with: a chain
     /// with no steps, an arpeggiator playing up, and any other kind with nothing set.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == Section::CHAINS {

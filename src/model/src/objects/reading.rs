@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What playing a set reads of its objects: each setting as the program uses it, its default filled in where the file leaves
-//! it out, and each length read from its text (the getters of the Python model/objects/).
+//! it out, and each length read from its text.
 
 use llamatron_math::Rational;
 use llamatron_names::characters;
@@ -32,7 +32,7 @@ fn whole(value: Option<&Data>) -> Option<i64> {
 }
 
 fn text(value: Option<&Data>) -> Option<String> {
-    value.filter(|value| !value.is_null()).map(Data::python_str)
+    value.filter(|value| !value.is_null()).map(Data::as_written)
 }
 
 /// Whether a value is what Python takes as true.
@@ -127,7 +127,7 @@ impl NamedScale {
         ScaleType::named(
             &self
                 .get_kind()
-                .python_str()
+                .as_written()
                 .trim()
                 .to_uppercase()
                 .replace(characters::SPACE, "_"),
@@ -136,11 +136,11 @@ impl NamedScale {
 
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
-        let root = Note::new(&self.get_root().python_str(), octave, None, None, false)?;
+        let root = Note::new(&self.get_root().as_written(), octave, None, None, false)?;
         let kind = self.scale_type().ok_or_else(|| {
             ValueError(named(
                 errors::ERR_NO_SUCH_SCALE_TYPE,
-                &[(fill::KIND, (self.get_kind().python_str()).into())],
+                &[(fill::KIND, (self.get_kind().as_written()).into())],
             ))
         })?;
         Ok(Scale::new(root, kind))
@@ -246,7 +246,7 @@ impl ClipSlot {
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
-            .map(Data::python_str)
+            .map(Data::as_written)
             .collect()
     }
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the pattern pages ask about a pattern (the Python model/objects/pattern_notes.py and the document's pattern_edits.py):
+//! What the pattern pages ask about a pattern:
 //! its values step by step, its notes as the steps they cover through ties or a gate, the scales it plays under and the
 //! octaves the one track that plays it reaches.
 
@@ -240,7 +240,7 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     ))
 }
 
-// Changing the notes as the piano roll does (the Python pattern_notes.py's PatternNotes).
+// Changing the notes as the piano roll does.
 
 /// The rows a split note's new start takes from the note it held.
 const SPLIT_ROWS: [&str; 5] = [

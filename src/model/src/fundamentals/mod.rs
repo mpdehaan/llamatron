@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Music theory's fundamentals (the Python music_theory/fundamentals/): intervals, the scale and chord shapes, generated from
-//! the Python, and voice leading.
+//! Music theory's fundamentals: intervals, the scale and chord shapes, and voice leading.
 
 pub mod generated;
 pub mod voice_leading;

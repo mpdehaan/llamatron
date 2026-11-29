@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track's page (the Python screens/arrange/track_editor.py and pages/track.py): its name, then its settings in tabs:
+//! A track's page: its name, then its settings in tabs:
 //! Settings, with its routing and its notes, its MIDI CC lanes, a tab for each generator built into it, and its other
 //! generators.
 

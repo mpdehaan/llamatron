@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set being edited (the Python interface/tracker/document.py): the set, the file it came from, whether it changed since,
+//! The set being edited: the set, the file it came from, whether it changed since,
 //! and the current song.
 
 use std::path::{Path, PathBuf};

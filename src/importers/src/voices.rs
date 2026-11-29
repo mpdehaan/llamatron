@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A part's notes split into voices (the Python importers/voices.py), since a pattern's step holds one note or one chord and
+//! A part's notes split into voices, since a pattern's step holds one note or one chord and
 //! a step's note lasts until it ends, so that nothing is ever cut or left out: drums by sound; a part playing both hands into
 //! its treble and its bass; notes together in a chord's shape one chord; and whatever still overlaps into voices by rank at
 //! each moment, so that a melody keeps to its voice as long as it can.

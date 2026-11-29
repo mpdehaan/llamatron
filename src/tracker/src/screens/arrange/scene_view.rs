@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scene View (the Python interface/tracker/components/scene_view.py and inset_window.py): what one scene of Arrange
+//! Scene View: what one scene of Arrange
 //! plays, every track's notes laid over each other in one read-only piano roll, inside an Inset Window over the page.
 //!
 //! Its first line says which view shows, as written or as played, which V switches, and the window's band says it too,

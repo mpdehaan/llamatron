@@ -7,7 +7,7 @@
 //!
 //! The arithmetic follows Rich's operation for operation, since a float printed differently would change every file.
 
-use llamatron_math::number::python_float_text;
+use llamatron_math::number::shortest_float_text;
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, svg, words};
 use llamatron_strings::named;
@@ -315,13 +315,13 @@ pub fn screen_svg(
         svg::SVG_PAGE,
         &[
             (fill::VIEW_WIDTH, (view_width).to_string().into()),
-            (fill::VIEW_HEIGHT, (python_float_text(view_height)).into()),
+            (fill::VIEW_HEIGHT, (shortest_float_text(view_height)).into()),
             (fill::ID, (unique_id).to_string().into()),
             (fill::CHAR_HEIGHT, (CHAR_HEIGHT).to_string().into()),
-            (fill::LINE_HEIGHT, (python_float_text(line_height)).into()),
+            (fill::LINE_HEIGHT, (shortest_float_text(line_height)).into()),
             (fill::STYLES, (styles.join("\n")).into()),
-            (fill::CLIP_WIDTH, (python_float_text(clip_width)).into()),
-            (fill::CLIP_HEIGHT, (python_float_text(clip_height)).into()),
+            (fill::CLIP_WIDTH, (shortest_float_text(clip_width)).into()),
+            (fill::CLIP_HEIGHT, (shortest_float_text(clip_height)).into()),
             (fill::CLIPS, (clips.join("\n")).into()),
             (fill::WINDOW, (chrome).into()),
             (fill::LEFT, (MARGIN + PADDING_SIDE).to_string().into()),

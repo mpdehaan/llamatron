@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The chord heard on each beat of some music, from every note sounding in the beat (the Python
-//! music_theory/harmony/heard_chords.py), as Scene View shows it. Each note is counted by how long it sounds in the beat:
+//! The chord heard on each beat of some music, from every note sounding in the beat, as Scene View shows it. Each note is counted by how long it sounds in the beat:
 //! every note of a chord symbol must sound, up to two others may sound besides as passing notes, and the chord that sounds
 //! longest wins, named and numbered in the scale, with the bass after a slash when it isn't the root. The drums are left
 //! out.

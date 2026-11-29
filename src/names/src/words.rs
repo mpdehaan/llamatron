@@ -211,6 +211,10 @@ pub const FORGET: &str = "forget";
 pub const FORMAT: &str = "format";
 /// The attribute that marks code built only for the tests, and its argument.
 pub const CFG: &str = "cfg";
+/// The folder of the retired program, kept frozen beside its answers.
+pub const FROZEN_TREE: &str = "py_legacy";
+/// The word for the language the retired program was written in, which no name in the Rust holds.
+pub const RETIRED_LANGUAGE_WORD: &str = "python";
 pub const TEST: &str = "test";
 pub const FOUND: &str = "found";
 pub const FRACTURE: &str = "fracture";

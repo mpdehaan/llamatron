@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker in a real terminal (what Textual's app does for the Python): the screen drawn in the alternate screen with
+//! The tracker in a real terminal: the screen drawn in the alternate screen with
 //! raw keys, each key pressed into the tracker by the name the pages bind, until the tracker quits. A panic puts the
 //! terminal back before its message prints, so that a crash never leaves the shell garbled.
 

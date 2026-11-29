@@ -2,7 +2,7 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Write src/math/tests/data/python_random_cases.txt: CPython's random.Random drawing every call llamatron's generators
-make, from whole and text seeds, so that the Rust port of it (src/math/src/python_random.rs) is held to CPython number for
+make, from whole and text seeds, so that the Rust port of it (src/math/src/mersenne_twister.rs) is held to CPython number for
 number. Each line is a seed's kind, the seed, the call, its arguments and what it gave, tab separated, a fresh generator a
 line, its call made three times; floats are written by repr, which reads back exactly.
 

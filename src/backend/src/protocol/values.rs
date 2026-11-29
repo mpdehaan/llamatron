@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reading the tracker's MessagePack values: a patch spec is a mapping of names, as the tracker's `built_in_sound.py`
+//! Reading the tracker's MessagePack values: a patch spec is a mapping of names, as the tracker's `sound_spec.rs`
 //! writes it, read here with a default for anything left out, so that an older or newer tracker never crashes the daemon.
 
 use rmpv::Value;

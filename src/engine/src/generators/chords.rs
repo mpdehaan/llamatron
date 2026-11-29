@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chords generator (the Python engine/generators/chords/): a clip's notes moved through a progression, or along the chords
+//! The Chords generator: a clip's notes moved through a progression, or along the chords
 //! another track plays, then voiced nearest the chord before where voice leading is on.
 //!
 //! A progression takes the clip's pattern as written over chord I. Each chord lasts every, a bar unless set, counted from the
@@ -99,18 +99,18 @@ impl<'a> ChordsSettings<'a> {
 
     pub fn get_mode(&self) -> String {
         self.written(MODE)
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or(VOICING.to_string())
     }
 
     pub fn get_restart(&self) -> Option<String> {
         self.written(GENERATOR_RESTART)
-            .map(Data::python_str)
+            .map(Data::as_written)
             .filter(|restart| !restart.is_empty())
     }
 
     pub fn get_chords_from(&self) -> Option<String> {
-        self.written(CHORDS_FROM).map(Data::python_str)
+        self.written(CHORDS_FROM).map(Data::as_written)
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
@@ -179,7 +179,7 @@ impl<'a> ChordsSettings<'a> {
                 value.and_then(|kind| {
                     ScaleType::named(
                         &kind
-                            .python_str()
+                            .as_written()
                             .trim()
                             .to_uppercase()
                             .replace(characters::SPACE, "_"),
@@ -196,7 +196,7 @@ impl<'a> ChordsSettings<'a> {
             .iter()
             .zip(row(self.data, TENSION_ROW, count))
             .map(|(quality, added)| {
-                replaced_places(quality.map(Data::python_str).as_deref(), added)
+                replaced_places(quality.map(Data::as_written).as_deref(), added)
             })
             .collect();
         let plain =
@@ -234,7 +234,7 @@ impl<'a> ChordsSettings<'a> {
             .data
             .get(CHORD)
             .filter(|value| !value.is_null())
-            .map_or(FROM_SCALE.to_string(), Data::python_str);
+            .map_or(FROM_SCALE.to_string(), Data::as_written);
         let on_top = self.data.get(NOTE_ON_TOP) == Some(&Data::Bool(true));
         AutoChord { chord, on_top }
     }
@@ -274,7 +274,7 @@ fn tensions_in_order(value: &Data) -> Vec<i64> {
         .as_list()
         .unwrap_or(&[])
         .iter()
-        .map(Data::python_str)
+        .map(Data::as_written)
         .collect();
     TENSIONS
         .iter()
@@ -312,7 +312,7 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&Data>) -> Vec<(i64, i
         }
     }
     for tension in tensions.and_then(Data::as_list).unwrap_or(&[]) {
-        let name = tension.python_str();
+        let name = tension.as_written();
         let Some((_, steps)) = TENSIONS.iter().find(|(found, _)| *found == name) else {
             continue;
         };

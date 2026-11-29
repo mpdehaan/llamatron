@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A two-octave keyboard drawn in text (the Python components/keyboard.py), showing which keys a scale uses: the black keys
+//! A two-octave keyboard drawn in text, showing which keys a scale uses: the black keys
 //! on a row above the white keys, the scale's keys filled and the rest hatched, and the names beneath bracketing the root.
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One cell of the grid a song renders into (the Python engine/clips/clip.py): the sounds it plays in order, the scale its
+//! One cell of the grid a song renders into: the sounds it plays in order, the scale its
 //! degrees take, and whether it loops. A clip of no length of its own ends after its last position.
 
 use llamatron_math::Rational;

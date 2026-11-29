@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The file format's tables whose values the generated constants cannot hold (the Python file_format.py's FIXED_CHORDS,
-//! GATE_MODIFIERS and DOUBLED_NOTES), written by hand.
+//! The file format's tables whose values the generated constants cannot hold, written by hand.
 
 use llamatron_math::Rational;
 use llamatron_names::file_format;

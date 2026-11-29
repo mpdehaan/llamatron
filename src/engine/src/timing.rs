@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's notes as they play (the Python engine/timing/timing.py, clip_ticks.py and sounding.py): when each starts and ends,
+//! A clip's notes as they play: when each starts and ends,
 //! in whole notes from the clip's start, its MIDI number and velocity. This is where a degree finally becomes a note. A note
 //! that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
@@ -86,10 +86,10 @@ impl StrumPlan {
             }
         }
         let mut chooser = match self.seed {
-            Some(seed) => {
-                llamatron_math::PythonRandom::new(llamatron_math::Seed::Whole(seed + place as i128))
-            }
-            None => llamatron_math::PythonRandom::unseeded(),
+            Some(seed) => llamatron_math::MersenneTwister::new(llamatron_math::Seed::Whole(
+                seed + place as i128,
+            )),
+            None => llamatron_math::MersenneTwister::unseeded(),
         };
         let mut delay = Rational::ZERO;
         let last = (pitches.len() as i128 - 1).max(1);

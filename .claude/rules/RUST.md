@@ -42,7 +42,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   and the floating-point lints.
 - Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
 - No new name, comment or page refers to the retired Python or to "not ported"; existing ones are removed when their code
-  is touched, and nothing not ported is reachable from a key.
+  is touched, and nothing not ported is reachable from a key. `check-retired-names` holds the names and comments.
 - The code MAY do what only macOS offers where it helps, such as its audio threads' scheduling, and MUST do a
   generic thing elsewhere that is expected to work on any other system, such as Linux, which cannot be tested here:
   each such place says so and keeps both paths building.

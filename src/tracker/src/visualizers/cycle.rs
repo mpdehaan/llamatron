@@ -9,7 +9,7 @@
 
 use std::sync::OnceLock;
 
-use llamatron_math::python_random::{PythonRandom, Seed};
+use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_names::words;
 
 use super::{made, Hearing, Mode};
@@ -31,7 +31,7 @@ fn cycle_order() -> &'static [&'static str] {
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos() as i128);
-        PythonRandom::new(Seed::Whole(seed)).shuffle(&mut order);
+        MersenneTwister::new(Seed::Whole(seed)).shuffle(&mut order);
         order
     })
 }

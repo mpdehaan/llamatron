@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and redo (the Python interface/tracker/history.py): the set as each key left it, a step back and forward, and the
+//! Undo and redo: the set as each key left it, a step back and forward, and the
 //! words for what a step changed.
 
 use std::collections::VecDeque;
@@ -281,10 +281,10 @@ const SCENES: &str = file_format::Section::SCENES;
 const SONGS: &str = file_format::Section::SONGS;
 const SCENE_NAME: &str = file_format::FileLayout::NAME;
 
-/// What the step between two snapshots renamed (the Python history.py's renamed_items). A rename keeps an item's place and
+/// What the step between two snapshots renamed. A rename keeps an item's place and
 /// its own data and changes only its name, which tells it from a removal and an addition; the references a rename updates
-/// are in other items, so they don't get in the way. A scale named after its root and kind, which the Python also counts as
-/// the same scale as they change, waits on that renaming being ported.
+/// are in other items, so they don't get in the way. A scale named after its root and kind keeps its name as
+/// they change.
 pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {

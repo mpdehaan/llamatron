@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Open page (the Python screens/set/open_page.py and pages/folder_list.py): picks a set file to open, starting in the
+//! The Open page: picks a set file to open, starting in the
 //! examples folder, or the folder it was last in this session. Ctrl+O shows it from every page. A folder's rows are the
 //! folder above, then its folders, then its set files, each sorted by name with capitals ignored.
 

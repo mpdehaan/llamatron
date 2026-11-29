@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How long the current song's scenes and clips last in seconds (the Python interface/tracker/lengths.py), from the
+//! How long the current song's scenes and clips last in seconds, from the
 //! realizer's estimate of each written-out scene: a scene plays once a repeat, its plays one after another.
 
 use llamatron_engine::realizer::{SceneEstimate, SongRealizer};

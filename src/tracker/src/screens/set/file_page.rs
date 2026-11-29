@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The File/Global page (the Python screens/set/file_page.py and pages/file_global.py) in two tabs: File, the set's own
+//! The File/Global page in two tabs: File, the set's own
 //! settings, General and Defaults side by side, and Global, the settings of the config file for every set; its buttons
 //! New, Open, Save and Save As; and under them where the set's file is, where the current song exports, and where the
 //! config file is.

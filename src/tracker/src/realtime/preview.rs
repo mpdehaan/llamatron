@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern preview (the Python interface/tracker/pattern_preview.py): Listen on the Patterns page, in the pattern
+//! The pattern preview: Listen on the Patterns page, in the pattern
 //! editor, and on the clip page while Real Time is off. One key plays a pattern at once, again and again, and the same key
 //! stops it. The preview has a transport of its own beside the song's, so that it never stops or restarts a song played
 //! from Arrange and is heard over it.

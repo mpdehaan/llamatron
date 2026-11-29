@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A song and its parts as a set stores them (the Python model/objects/song.py, track.py, scene.py, clip_slot.py and
-//! draw.py): the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
+//! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named};
@@ -372,7 +371,7 @@ impl Scene {
         if let Some(tracks) = data.get(OBJECT_SCENE_TRACKS) {
             let mut read = Vec::new();
             for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
-                let track = track.python_str();
+                let track = track.as_written();
                 if !names.has_track(&track) {
                     return Err(InvalidValue::new(named(
                         errors::ERR_NO_SUCH_TRACK,
@@ -704,7 +703,7 @@ impl Song {
                             &[(words::NAMES, DRAW_NAMES.join(", ").into())],
                         )));
                     }
-                    read.push((name.python_str(), Draw::from_data(draw)?));
+                    read.push((name.as_written(), Draw::from_data(draw)?));
                 }
                 Some(read)
             }
@@ -716,11 +715,11 @@ impl Song {
                     .as_map()
                     .unwrap_or(&[])
                     .iter()
-                    .map(|(name, _)| name.python_str())
+                    .map(|(name, _)| name.as_written())
                     .collect();
                 let mut read = Vec::new();
                 for (name, track) in tracks.as_map().unwrap_or(&[]) {
-                    read.push((name.python_str(), Track::from_data(track, &names)?));
+                    read.push((name.as_written(), Track::from_data(track, &names)?));
                 }
                 Some(read)
             }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The theme colors (the Python interface/tracker/themes.py): each kind of page has a color of its own, drawn as a stripe
+//! The theme colors: each kind of page has a color of its own, drawn as a stripe
 //! under the header in place of its rule.
 
 use crate::style::Style;
@@ -63,7 +63,7 @@ fn mixed(low: Color, high: Color, share: f64) -> Color {
     )
 }
 
-/// A color of the same hue moved toward black or white until its luminance is the edges', as the Python balances it.
+/// A color of the same hue moved toward black or white until its luminance is the edges'.
 pub fn balanced(color: Color) -> Color {
     balanced_to(color, EDGE_LUMINANCE)
 }

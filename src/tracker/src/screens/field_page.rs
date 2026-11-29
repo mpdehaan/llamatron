@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings page (the Python screens/shared/field_page.py, forms/navigator.py and renderers/settings_page.py): settings
+//! The settings page: settings
 //! in a column, a tab box among them, and buttons under them, where the keys depend on the setting under the cursor. A page
 //! of settings says only its form and what its edits store; this draws it and moves its cursor.
 
@@ -52,7 +52,7 @@ pub trait Form {
         true
     }
 
-    /// The Python page's class name.
+    /// The page's name, as the frozen screens' tour records it.
     fn name(&self) -> &'static str;
     fn class(&self) -> &'static KeyClass;
     fn crumbs(&self, app: &App) -> Vec<String>;

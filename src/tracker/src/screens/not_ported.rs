@@ -11,7 +11,7 @@ use crate::page::Page;
 use crate::text::Text;
 
 pub struct NotPorted {
-    /// The Python page's class name.
+    /// The page's name, as the frozen screens' tour records it.
     pub name: String,
 }
 

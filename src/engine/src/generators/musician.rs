@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The musicians of a band (the Python engine/generators/musician/): each plays a track's part as a player of that
+//! The musicians of a band: each plays a track's part as a player of that
 //! instrument would in the song, by the kind of section its scene is, round the tune another track carries and along the
 //! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
-use llamatron_math::{PythonRandom, Rational, Seed};
+use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_names::{file_format, spec, words};
 
@@ -138,7 +138,7 @@ pub fn plays_pitches(settings: &Data) -> bool {
     instrument(
         &settings
             .get(file_format::TrackSetting::INSTRUMENT)
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or_default(),
     )
     .range
@@ -156,7 +156,7 @@ impl Musician {
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| {
             written(name)
-                .map(Data::python_str)
+                .map(Data::as_written)
                 .unwrap_or(default.to_string())
         };
         let whole = |name: &str| written(name).and_then(Data::as_whole).unwrap_or(0) as i64;
@@ -177,7 +177,7 @@ impl Musician {
         let form = own
             .get(words::PLAYED)
             .filter(|form| !form.is_null())
-            .map(Data::python_str)
+            .map(Data::as_written)
             .unwrap_or(words::WHOLE.to_string());
         Musician {
             gives_way: text(words::GIVES_WAY, player.gives_way),
@@ -432,8 +432,8 @@ impl Musician {
     /// Every note louder or softer by the musician's loudness, a loose one's each a little more by chance from the seed.
     fn play_loud(&self, parts: &mut [Part], notes: &[usize]) {
         let mut dice = match self.seed {
-            Some(seed) => PythonRandom::new(Seed::Whole(seed)),
-            None => PythonRandom::unseeded(),
+            Some(seed) => MersenneTwister::new(Seed::Whole(seed)),
+            None => MersenneTwister::unseeded(),
         };
         let reach = self.looseness * LOOSE_REACH;
         for place in notes {

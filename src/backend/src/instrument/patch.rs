@@ -276,7 +276,7 @@ impl Patch {
         }
     }
 
-    /// The instrument a spec describes, as the tracker writes it (model/objects/built_in_sound.py).
+    /// The instrument a spec describes, as the tracker writes it (src/tracker/src/sound_spec.rs).
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);

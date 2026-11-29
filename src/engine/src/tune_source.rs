@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When a finished clip sounds, which a musician reads from the track that carries the tune, to play round it (the Python
-//! engine/realizer/tune_source.py): each stretch from when a note starts to when it stops, a held one past its place.
+//! When a finished clip sounds, which a musician reads from the track that carries the tune, to play round it: each stretch from when a note starts to when it stops, a held one past its place.
 
 use llamatron_math::Rational;
 

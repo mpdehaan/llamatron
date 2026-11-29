@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A built-in instrument's sound as the backend compiles it (the Python built_in_sound.py's SoundSpec): read a part at a
+//! A built-in instrument's sound as the backend compiles it: read a part at a
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 

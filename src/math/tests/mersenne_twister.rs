@@ -4,7 +4,7 @@
 //! The Rust port of CPython's random numbers, held to CPython case for case: tests/data/python_random_cases.txt, written by
 //! internal_tools/python_random_cases.py from CPython itself.
 
-use llamatron_math::{PythonRandom, Seed};
+use llamatron_math::{MersenneTwister, Seed};
 use llamatron_names::characters;
 use llamatron_names::{file_format, scenario};
 
@@ -33,7 +33,7 @@ fn joined<T: ToString>(items: impl IntoIterator<Item = T>) -> String {
 }
 
 /// A float as Python's repr writes it: the shortest text that reads back exactly, with a point.
-fn python_float(value: f64) -> String {
+fn shortest_float(value: f64) -> String {
     let text = format!("{value:?}");
     if text.contains(FLOAT_MARKS) {
         text
@@ -42,10 +42,10 @@ fn python_float(value: f64) -> String {
     }
 }
 
-fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String {
+fn drawn(generator: &mut MersenneTwister, call: &str, arguments: &[f64]) -> String {
     let whole = |place: usize| arguments[place] as i128;
     match call {
-        file_format::Direction::RANDOM => python_float(generator.random()),
+        file_format::Direction::RANDOM => shortest_float(generator.random()),
         scenario::GETRANDBITS => generator.getrandbits(whole(0) as u32).to_string(),
         scenario::RANDRANGE if arguments.len() == 1 => generator.randrange_to(whole(0)).to_string(),
         scenario::RANDRANGE => generator
@@ -58,7 +58,7 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
             generator.shuffle(&mut items);
             joined(items)
         }
-        scenario::UNIFORM => python_float(generator.uniform(arguments[0], arguments[1])),
+        scenario::UNIFORM => shortest_float(generator.uniform(arguments[0], arguments[1])),
         scenario::CHOICES => {
             joined(generator.choices_places(whole(0) as usize, None, whole(1) as usize))
         }
@@ -66,7 +66,7 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
             joined(generator.choices_places(WEIGHTS.len(), Some(&WEIGHTS), whole(0) as usize))
         }
         scenario::SAMPLE => joined(generator.sample_places(whole(0) as usize, whole(1) as usize)),
-        scenario::GAUSS => python_float(generator.gauss(arguments[0], arguments[1])),
+        scenario::GAUSS => shortest_float(generator.gauss(arguments[0], arguments[1])),
         #[expect(
             clippy::panic,
             reason = "a case the test cannot draw is the test's own failure"
@@ -76,7 +76,7 @@ fn drawn(generator: &mut PythonRandom, call: &str, arguments: &[f64]) -> String 
 }
 
 #[test]
-fn every_call_draws_what_cpython_drew() {
+fn every_call_draws_what_the_reference_drew() {
     let mut checked = 0;
     for line in CASES.lines() {
         let fields: Vec<&str> = line.split(characters::TAB).collect();
@@ -89,8 +89,10 @@ fn every_call_draws_what_cpython_drew() {
             .map(|part| part.parse().expect("a number"))
             .collect();
         let mut generator = match kind {
-            scenario::WHOLE => PythonRandom::new(Seed::Whole(seed.parse().expect("a whole seed"))),
-            _ => PythonRandom::new(Seed::Text(seed)),
+            scenario::WHOLE => {
+                MersenneTwister::new(Seed::Whole(seed.parse().expect("a whole seed")))
+            }
+            _ => MersenneTwister::new(Seed::Text(seed)),
         };
         let results: Vec<String> = (0..DRAWS_A_CASE)
             .map(|_| drawn(&mut generator, call, &arguments))

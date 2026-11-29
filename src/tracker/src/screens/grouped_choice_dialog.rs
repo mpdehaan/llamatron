@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Grouped Choice dialog (the Python dialogs/grouped_choice_dialog.py): a picker whose choices lie under headings that
+//! The Grouped Choice dialog: a picker whose choices lie under headings that
 //! open and close, and that still searches every choice as you type.
 
 use llamatron_names::characters;

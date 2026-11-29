@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What one scene of Arrange plays, as Scene View shows it (the Python interface/tracker/scene_notes.py and
-//! engine/realizer/as_written.py): every track's notes as played, the song's render, or as written, its patterns alone,
+//! What one scene of Arrange plays, as Scene View shows it: every track's notes as played, the song's render, or as written, its patterns alone,
 //! with its repeats laid end to end from the scene's start; and the tempo, scale and groove the scene plays with in the end
 //! and where each comes from.
 
@@ -263,7 +262,7 @@ fn tempo_text(tempo: Rational) -> String {
     if tempo.denominator() == 1 {
         tempo.numerator().to_string()
     } else {
-        llamatron_strings::fill::python_float(tempo.to_float())
+        llamatron_strings::fill::shortest_float(tempo.to_float())
     }
 }
 

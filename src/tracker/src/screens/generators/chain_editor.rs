@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A chain's page (the Python screens/generators/chain_editor.py and pages/chain.py): its steps in the order they run, each a
+//! A chain's page: its steps in the order they run, each a
 //! generator's kind and name, a generator that comes again counted.
 
 use llamatron_model::objects::setlist::Item;

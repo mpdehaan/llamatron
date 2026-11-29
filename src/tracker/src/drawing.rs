@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What every screen draws with (the Python interface/tracker/drawing.py): the styles, the box characters, and the helpers
+//! What every screen draws with: the styles, the box characters, and the helpers
 //! that fit text to a width.
 
 use llamatron_names::characters;
@@ -47,7 +47,7 @@ impl Style {
     pub const DRAW_LIGHT: &'static str = "bold #be5aff";
     pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
-    /// Red, as the Python's dialogs come out of Rich: by the terminal's palette number, which is its red.
+    /// Red, by the terminal's palette number, which is its red.
     pub const DELETE_TITLE: &'static str = "bold color(1)";
     pub const DETAILS_DIVIDER: &'static str = words::BLUE;
     /// Arrange's frame of its headings and the line between its main and drum tracks.
@@ -112,7 +112,7 @@ pub enum Align {
     Center,
 }
 
-/// Text cut or padded to exactly a width, cut with an ellipsis, as the Python's fit.
+/// Text cut or padded to exactly a width, cut with an ellipsis.
 pub fn fit(text: &str, width: usize) -> String {
     fit_aligned(text, width, Align::Left)
 }

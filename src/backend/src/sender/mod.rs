@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real-time sender: the tracker's events, sent on time through MIDI ports, the built-in synths and FluidSynth, on a
-//! thread of its own (the Python Realtime Sender Process, which this replaces). The engine (engine.rs) holds the events and
+//! thread of its own. The engine (engine.rs) holds the events and
 //! knows what sounds; the outputs (outputs.rs) are the ports; this module is the thread's loop and the records the tracker
 //! sends events as.
 
