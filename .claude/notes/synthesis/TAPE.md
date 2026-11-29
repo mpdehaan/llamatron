@@ -582,7 +582,99 @@ How the stages combine, as a listener hears them:
 - **Second generation**: everything compounds: more hiss, duller, more saturated, a more complex, less periodic wobble
   from two transports at once.
 
-## 13. Open Projects Consulted
+## 13. Tape-Like Processing Without Tape
+
+The research behind the Tape Saturator, a character of the mixer's stage (`.claude/features/SYNTH_IDEAS.md`):
+how a processor that is no tape machine keeps tape's saturation and tone, in a few dozen cycles a sample, and leaves
+out its noise and pitch movement, which every track would pay for and which Wow & Flutter, an effect of its own,
+gives instead.
+
+### 13.1 What Is Kept
+
+Of the seven things a listener hears in tape (sections 2 to 7), a tape-like processor keeps the soft, level-dependent
+curve, the treble's smaller headroom, the head bump and the even harmonics of an asymmetric curve, often the steady
+loss of the top, and drops hiss, modulation noise, wow and flutter.
+
+### 13.2 A Soft Curve Inside an Emphasis Pair
+
+The core of it gives the curve and the treble's headroom at once. A high shelf `E` lifts the treble, a memoryless
+curve `f` saturates, and the exact inverse shelf brings the treble down:
+
+```
+y = E⁻¹( f( E(x) ) )
+```
+
+At low levels `f(x) ≈ x` and the chain is the identity. As the level rises the lifted treble saturates first, by the
+shelf's gain, and the de-emphasis turns the curve's harmonics down by as much: tape's distortion is smooth rather
+than fizzy because its harmonics are themselves low-passed. The studio standards' time constants put the corner near
+3 to 4.5 kHz (about 35 to 50 µs) with a lift of 6 to 15 dB; a lower corner (1.3 to 2.3 kHz, 120 or 70 µs) with a
+deeper lift saturates the highs much earlier, as a cassette does. Two first-order shelves, a pole and a zero each,
+are naturally inverse. A gentle low shelf around the curve, with its inverse after, makes the bass saturate less or
+more.
+
+### 13.3 A Top That Closes as the Level Rises
+
+Self-erasure is imitated without distortion by an envelope follower moving a high shelf's gain, or a one-pole
+low-pass's corner, down as the level rises: linear and time-varying, its coefficient updated every 8 to 32 samples
+and interpolated, so that it makes nothing worth calling aliasing. Fast (attack 1 to 5 ms, release 50 to 150 ms) it
+tames sibilance and cymbal wash; slow, it breathes.
+
+### 13.4 Slew Limiting
+
+A soft slew filter,
+
+```
+y[n] = y[n−1] + k·s·tanh( (x[n] − y[n−1]) / s )
+```
+
+is a one-pole low-pass of coefficient `k` at small differences and a limit of slope `k·s` a sample at large ones: a
+low-pass that closes as the signal gets louder and brighter. It is a contraction toward the input for `0 < k ≤ 1`,
+and so stable, but as a nonlinearity inside a loop it takes no simple antiderivative (Holters, 2019) and needs 2x
+oversampling; the top that closes (13.3) gives most of its effect without aliasing at all.
+
+### 13.5 Asymmetry and Even Harmonics
+
+`f(x + b) − f(b)` makes second harmonic, with a DC blocker (a one-pole high-pass near 5 Hz) after the curve, never
+before it. The lean is the bias of section 3.6: too little bias brighter and grittier, with more second harmonic,
+too much duller and smoother with less distortion, the Tape Saturator's Bias running between them. An envelope added
+to `b` makes loud passages lean further and recover over tens of milliseconds, as coupling capacitors charge.
+
+### 13.6 Gentle Compression
+
+Tape's glue is mostly instant peak saturation; a gentle compressor makes the stage work below it too. The standard
+design (Giannoulis, Massberg and Reiss, 2012) is a feed-forward detector, a gain computer in decibels with threshold
+`T`, ratio `R` and knee `W`:
+
+- below the knee, `2(x − T) < −W`: `y = x`;
+- inside it: `y = x + (1/R − 1)(x − T + W/2)² / (2W)`;
+- above it: `y = T + (x − T)/R`;
+
+and a smoothing stage. For tape's feel: a ratio of 1.3 to 2, a knee of 10 to 20 dB, an RMS-like detector, an attack
+of 10 to 30 ms so that the curve, not the compressor, takes a transient's first edge, and two releases, about 50 ms
+and 1 to 2 s, the gain taking the larger reduction, so that short peaks recover quickly and long loud passages hold
+without pumping. Feed-forward has no loop and so no question of stability. A bus links its two channels' detectors so
+that the image does not move. Makeup gain is worked out from threshold and ratio.
+
+### 13.7 The Bump and the Top
+
+The head bump is a peaking biquad of +1 to +3 dB at 40 to 100 Hz with a Q near 1, with a gentle 18 to 25 Hz
+high-pass for the dip below it; driven through a saturating curve, as Airwindows' Tape drives its bump through `sin`
+and `asin`, it cannot build up under a long bass note. The top's steady loss is a one-pole or gentle second-order
+low-pass near 16 to 20 kHz.
+
+### 13.8 Costs and Safety
+
+Per sample per channel, from operation counts: the emphasis pair 10 cycles; the curve with first-order antiderivative
+anti-aliasing 25 to 60 (`tanh` through `log_cosh`, or `sign(x)(1 − e^{−a|x|})` whose antiderivative is
+`|x| + (e^{−a|x|} − 1)/a`, one exponential); asymmetry and the DC blocker 6; the closing top 12 to 20; the compressor
+15 to 25; the bump 10 to 20; the top's loss 5 to 10. A whole stage costs 120 to 170 cycles a channel, about 0.5% of a
+core a stereo track; 2x oversampling, needed only at high Drive, adds 40 to 100. Every track's stage has the same
+delay, a fixed one filled when the stage is off, or an IIR halfband's near-zero one; a Mix blend runs its clean path
+delayed as the curve's is, as Drive's does. Every gain and coefficient is smoothed, denormals flushed in the bump,
+blocker and detector, the bias clamped, and the output level matched, as Drive's is, so that a sine at the reference
+level keeps its loudness.
+
+## 14. Open Projects Consulted
 
 | Project | License | What it models (verified by reading its source) |
 | --- | --- | --- |
@@ -592,11 +684,13 @@ How the stages combine, as a listener hears them:
 | Faust libraries | `hysteresis.lib` LGPL-2.1-only; `aanl.lib` parts MIT | a tanh-based Jiles-Atherton with four Hermite-interpolated substeps; first- and second-order antiderivative antialiasing |
 | ZetaCarinaeModules, Michael Hampton | GPL-3.0 | the Ornstein-Uhlenbeck process the CHOW source adapts (credited in its comments; not read directly) |
 | Vital (its open source release) | GPL-3.0 | no tape stage: its effects folder holds compressor, delay, distortion, phaser and reverb |
+| Calf Studio Gear, Tape Simulator and Saturator | LGPL-2.0-or-later | two low-pass biquads around the curve `sign(x)(1 − e^{−3|x|})`, LFOs on the low-pass and the stereo angle, shaped hiss; its noise source returns only −1 or 0 and so carries DC, not to be copied |
+| chowdsp_utils | waveshapers and compressor modules GPL-3.0, core BSD-3 | first- and second-order antiderivative clippers; a level detector, gain computer and compressor |
 
 Not verified: the Airwindows processes listed but not read; measured timings of the CHOW solvers (the costs above are
 from operation counts); the head bump frequencies, which vary with head geometry and are given as typical ranges.
 
-## 14. References
+## 15. References
 
 - D. C. Jiles and D. L. Atherton, "Theory of ferromagnetic hysteresis", Journal of Magnetism and Magnetic Materials,
   vol. 61, 1986.
