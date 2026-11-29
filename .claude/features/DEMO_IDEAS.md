@@ -1,8 +1,8 @@
 # Demo Ideas
 
 Wanted demos and examples: what each is, never its status or order (those are in `.claude/planning/QUEUE.md`). An idea
-leaves this file once built. `.claude/format/EXAMPLES.md` says how examples are made; rewriting an existing example needs the
-user's yes first.
+leaves this file once built. `.claude/format/EXAMPLES.md` says how examples are made; rewriting an existing example is as
+COMMUNICATION.md says.
 
 ## Synth Demos
 
