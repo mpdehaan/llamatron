@@ -327,7 +327,7 @@ built.
   symbol has, so each hand is split across three tracks. A type's name must fit the pattern editor's five-character chord
   cell and be told apart from the built-in symbols.
 - **A track's phrase pattern: each note plays a short pattern from that note**: A track names a pattern as its Phrase
-  pattern (a setting of the track, not of the instrument, the user's design), and every note the track's clips play starts
+  pattern (a setting of the track, not of the instrument), and every note the track's clips play starts
   that pattern in the note's place, the phrase's degree 1 landing on the note played: a pattern of 1 3 5 3 played from a
   written D in C major sounds D F A F. One note becomes a figure, so a line of long notes turns into an arpeggiated or
   riffing part, and the figure is written once. To decide: how long the phrase plays (the note's length, cutting the phrase

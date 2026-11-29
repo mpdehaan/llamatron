@@ -19,7 +19,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - No zombie processes: whatever Rust starts, a thread or a process, ends when its owner ends, and every stream closed on the way
   out.
 - The visualizers are ported from the retired Python's constants and intent, not screen for screen: the comparisons do not hold
-  them, and their algorithms may be made better, remembering a person is watching (the user's direction).
+  them, and their algorithms may be made better, remembering a person is watching.
 
 ## The code
 
@@ -54,7 +54,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   player's tick take no lock another thread holds across expensive work: they use `try_lock` or a lock-free hand-off.
 - Every item, public or private, has a documentation comment saying what it is or does. The documentation lints are
   turned on crate by crate as each crate meets them; until then the rule is held by reading.
-- An improvement to how a built-in filter sounds MAY be built without asking (the user's standing yes), reported in
+- An improvement to how a built-in filter sounds MAY be built without asking, reported in
   the recap with what changed and the timing before and after.
-- Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument (the user's direction),
+- Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument,
   chosen and tested on purpose.

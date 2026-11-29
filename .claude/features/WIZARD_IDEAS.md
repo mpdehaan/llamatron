@@ -132,7 +132,7 @@ for the Rust port; a setting a person sees is named by the user when it is desig
   panels and as much of the engine as they can. To discuss how it works before anything is built. 1. Song: the song wizard
   as it is. 2. Chord Jam: open-source chord progressions brought in, some as long as 64 bars; the person chooses the
   accompaniment, and the wizard makes a song of the progression. 3. MIDI: now the Import Wizard, Quick, Selective and Import for Mashup, a mostly complete first draft proposed, its
-  numbered naming the user's rule: scenes named `S01 A, bars 1-8`, each run of scenes in one key sharing a scale named
+  numbered naming: scenes named `S01 A, bars 1-8`, each run of scenes in one key sharing a scale named
   after the scene that begins it, `S01_C_major`, a new one at every key change and every return, patterns in the group
   of the letter of the first scene that plays them and named after it, `a1`, `a2`, and each clip named after its
   scene's number and its patterns, `S01:a1,a2`, up to 60 characters; agreed and planned in

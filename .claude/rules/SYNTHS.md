@@ -48,18 +48,18 @@ holds how their code is written, and `.claude/notes/synthesis/` the research the
   fixed, wandering cycles, such as Snail, has none.
 - The engine is held to behavior and to the hardware each part stands for, not to the retired program's samples (the
   user's direction).
-- **Every engine and drum its own settings** (the user's rule): every built-in engine and drum has its own settings; no
+- **Every engine and drum its own settings**: every built-in engine and drum has its own settings; no
   engine shares another's settings or hides a different sound behind generic knobs; a flavor that is a variant of another
   engine's sound is a preset of that engine. An engine's settings are discussed with the user before they are built, each
   with a mockup of its Synth tab.
-- **Few controls a module** (the user's rule): limits are good; a module shows the few controls that make its sound, never
+- **Few controls a module**: limits are good; a module shows the few controls that make its sound, never
   forty sliders, so that a player finds what each can do. An "all sweet spot" instrument is welcome, and one piece of code MAY
   be offered as several oscillator types, each a different face of it with its own small set of controls.
-- **Presets** (the user's rule): every block type, effect and engine has at most 8 factory presets, each different from the
+- **Presets**: every block type, effect and engine has at most 8 factory presets, each different from the
   others and representative of the instrument, the most useful first, few exotic ones. An engine preset loads the topology
   alone, the type of each block, and each block then takes its type's first preset. Every list of presets is brought to the
   user for a discussion once every synth is built, where the user may rename or delete them; until then they are drafts.
-- **Protections whatever the patch** (the user's rule): the built-in synths protect ears and speakers whatever a patch
+- **Protections whatever the patch**: the built-in synths protect ears and speakers whatever a patch
   does, with no setting that turns the protections off: an instrument whose chunk holds a number that is not finite, or is far
   louder than any patch makes, is silenced and its filters start again from rest, so that nothing can hang screaming; the
   output takes out DC and subsonic movement and ultrasonic hash, and a limiter holds its peaks under a ceiling, the soft knee

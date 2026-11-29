@@ -127,7 +127,7 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   note of each cycle as a triad and the rest as single notes.
 - **Melodic figures for melody generators**: Short melodic figures, a few notes each, counted across many works: which turns
   of phrase a style favors, how a figure is elaborated and ornamented. An experiment to recognize styles by them was
-  started and deleted, the user's choice, since figures may only be collected from sources clearly in the public domain
+  started and deleted, since figures may only be collected from sources clearly in the public domain
   (classical scores, folk tunes, ragtime), where styles are already recognized best. The idea kept is the other use: a
   melody generator that builds a line from a style's favored figures and its ways of varying one. What it touches in the
   code: a table of figures per style measured from the public-domain corpus alone, a measuring tool to cut a
