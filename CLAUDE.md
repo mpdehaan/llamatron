@@ -2,8 +2,9 @@
 
 Guidance for Claude Code in this repository.
 
-MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. Every rule in this file, its imports and `.claude/rules/` is the user's. Claude MUST NOT
-change, weaken or add an exception to a MUST without the user's yes, and asks before changing any other rule.
+MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. Every rule in this file and in every file of `.claude/` is the user's, whether or not it says so; where a choice was
+Claude's, it says "Claude's choice". Claude MUST NOT change, weaken or add an exception to a MUST without the user's
+yes, and asks before changing any other rule.
 
 ## Mandates
 
@@ -18,10 +19,10 @@ These come before every other rule, whatever the task, mode or tool permits.
     in subfolders by purpose, such as demo sets for the user in `/tmp/claude/llamatron/demos`.
   - The folders under `/private/tmp` whose names start with `claude`, where Claude Code keeps session scratch files.
   - `~/.claude/`, on any computer: read anything there, such as this project's session transcripts and saved tool
-    results, to recover what a summary dropped or an agent's report too large to arrive (the user's allowance); never
+    results, to recover what a summary dropped or an agent's report too large to arrive; never
     written but through the memory and the tools that own it.
   - FluidSynth's program, `/opt/homebrew/bin/fluidsynth` or `/usr/local/bin/fluidsynth`, and its SoundFont,
-    `~/soundfonts/GeneralUser-GS.sf2`: run and read, for the WAV export and its checks (the user's allowance).
+    `~/soundfonts/GeneralUser-GS.sf2`: run and read, for the WAV export and its checks.
   - `~/Devel/backup_llamatron/`: written only during a rewrite of history the user agreed, for its full mirror
     (`.claude/rules/COMMUNICATION.md`, "Building and committing").
 - Status of work and lists of planned work MUST NOT go into source control: what is done, partly done or next, a queue, a plan's
@@ -123,7 +124,7 @@ internal_tools/push_all.sh                                      # the only way t
 written into every set file. Versions are compared number by number, never as decimals. The build number is raised once per
 push by `internal_tools/push_all.sh` (via `internal_tools/bump_version.py --before-push`) when Rust under `src/` changed; by hand
 only with `internal_tools/bump.sh`, never a hand edit. The first two numbers are the user's. `BUILD_DATE` and `BUILD_TIME` are
-written with each bump. While no older file needs opening (the user's word), a layout change needs no migration:
+written with each bump. While no older file needs opening, a layout change needs no migration:
 every shipped set and test set is moved to the new layout in the same change, and `src/model/src/file/migrations.rs`
 keeps its mechanism with its first migration only, for the day a release needs one. Examples keep the `version` they
 were saved with.

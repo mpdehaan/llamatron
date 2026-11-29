@@ -119,14 +119,14 @@ language, is held to exactly the same standard as the program itself: no rule he
 - A key rename or structural change moves every shipped set and test set to the new layout in the same change, exports
   unchanged; when a migration is needed: `CLAUDE.md`, "Version".
 - A tempo ramp changes the tempo at every step of the set's step size, a slope, never a stair of bars or beats (the
-  user's rule); a visualizer setting is never refused, since modes come and go (the user's rule).
+  user's rule); a visualizer setting is never refused, since modes come and go.
 - A removed setting gets no migration: the reader passes over unknown names, and the next save drops them.
 - A rename MUST update every reference by name.
 
 ## Files, scripts, documents
 
 - No new folder whose name starts with a dot is committed, since one is easily missed in what a commit adds; `.claude/` is the
-  one there is (the user's rule). Caches and other working files go in git-ignored dot folders, such as `.cache/`.
+  one there is. Caches and other working files go in git-ignored dot folders, such as `.cache/`.
 - Scripts are plain `sh`, `#!/bin/sh`, named with underscores. Setup instructions MUST NOT need `make`. A script that installs
   something offers to install what it needs first and installs nothing without a yes.
 - Every change carries its documentation and moves every path naming what it moved (`.claude/rules/DOCS.md`).

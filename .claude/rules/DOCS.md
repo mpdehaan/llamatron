@@ -63,9 +63,9 @@ them, the screenshots or the website.
   chatbot would write. When Claude explains a feature to the user, it still starts from what a player does that the
   feature stands for, with a small example.
 - American spelling everywhere, in every document, the user's own included, and in the code and its comments: color,
-  center, behavior (the user's rule); a British spelling is corrected wherever it is found.
+  center, behavior; a British spelling is corrected wherever it is found.
 - Prose flows in full sentences, without chatbot phrases ("Let's dive in."). Say a thing once and link the rest.
-- The markdown wraps its prose and list items at 78 characters, so that it reads easily in a terminal (the user's ask), as
+- The markdown wraps its prose and list items at 78 characters, so that it reads easily in a terminal, as
   `.claude/notes/music_theory/` does; tables, headings, code blocks, HTML comments and the parts a tool generates keep their own lines.
 - The names the tracker shows, never code names that differ.
 - No document mentions a song's seed, which is not offered to a person.
@@ -97,7 +97,7 @@ them, the screenshots or the website.
   `internal_tools/screenshots.sh`, only changed shots committed; the website built by `internal_tools/build_docs.sh` into
   `output/web_docs/`, which git ignores), then the push of `main`, then `internal_tools/publish_docs.sh`, which pushes the built
   site as the whole of the `gh-pages` branch that GitHub Pages serves, and refuses while `main` holds unpushed commits. A
-  rebuild request runs `internal_tools/rebuild_docs.sh` alone. The built website is never committed to `main` (the user's rule).
+  rebuild request runs `internal_tools/rebuild_docs.sh` alone. The built website is never committed to `main`.
 - The screenshots are a regression check Claude reads, never a prompt to the user: the rebuild prints each changed shot's
   lines a person sees, before and after (`llamatron-compare shot-changes`). Claude runs `internal_tools/rebuild_docs.sh`
   first, reads every change, and only then runs the push; the push's recap says which change of the work each shot
