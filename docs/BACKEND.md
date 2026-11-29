@@ -72,6 +72,15 @@ never waits.
 - **The housekeeper** frees what the audio thread has finished with, such as
   an instrument that has been replaced, so that the audio thread never frees
   memory either.
+- **The helpers** work out a busy block's instruments beside the audio
+  thread, one helper for each core the system reports but one. Each block
+  they share, the audio thread hands out its busy instruments, wakes as many
+  helpers as it has instruments to hand out, less one, works out instruments
+  itself, and mixes them all in their order once the last is done, so the
+  sound is the same on any number of cores. They share the work once the
+  instruments take past a quarter of a block, and stop a second after they
+  no longer do. A helper sleeps until it is woken; on a Mac it asks the
+  system to run it as audio.
 
 The reader and the audio thread pass things through lock-free queues (`rtrb`),
 one thread filling and the other emptying without either waiting.

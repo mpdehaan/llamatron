@@ -16,7 +16,7 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 0. DESIGNS: The widget model, its steps 1 to 3 (after every value is named).
 0. OTHER_IDEAS: Constants of one meaning defined once (after the expert reviews are discussed).
 0. OTHER_IDEAS: The code reviewed for duplication and clarity by the Rust expert (after every other consultation).
-1. SYNTH_IDEAS: Synths on several threads.
+1. SYNTH_IDEAS: The rest of the instruments on several cores.
 2. SYNTH_IDEAS: Steps, a per-frame table for every engine; SID closer to its chip; Glissando and LFO extras.
 3. OTHER_IDEAS: Page tests that read the page.
 4. SYNTH_IDEAS: The mixer on each track; The Bus page; FluidSynth through the effects; Stereo.
