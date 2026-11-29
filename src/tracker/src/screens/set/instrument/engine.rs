@@ -1,0 +1,224 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
+
+use super::*;
+
+impl InstrumentEditor {
+    /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a
+    /// General MIDI sound and pan, or the built-in synths' Voice settings.
+    pub(super) fn engine_tab(
+        &self,
+        app: &App,
+        instrument: &Instrument,
+        sound: &Sound,
+        ids: &mut Ids,
+    ) -> Tab {
+        let engine = Self::engine_of(instrument);
+        let percussion = self.role(app, instrument, sound) == PERCUSSION;
+        let top = vec![
+            chosen(
+                ids.at(Write::EngineOf),
+                synths::MSG_ENGINE_LABEL,
+                ENGINES,
+                &names_in(labels::MSG_ENGINE_KIND_NAMES, ENGINES),
+                engine,
+            ),
+            Field::toggle(
+                ids.at(Write::Percussion),
+                synths::MSG_PERCUSSION_LABEL,
+                percussion,
+            ),
+        ];
+        let sending = self.sending_fields(instrument, percussion, ids);
+        let kept: &[&str] = match engine {
+            MIDI => &[
+                synths::MSG_DEVICE_LABEL,
+                synths::MSG_CHANNEL_LABEL,
+                synths::MSG_KEYSWITCH_LEAD_LABEL,
+                synths::MSG_LATENCY_LABEL,
+            ],
+            FLUIDSYNTH if percussion => &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL],
+            FLUIDSYNTH => &[
+                synths::MSG_GM_SOUND_LABEL,
+                synths::MSG_PAN_LABEL,
+                synths::MSG_CHANNEL_LABEL,
+            ],
+            _ => &[],
+        };
+        let mut fields: Vec<Field> = Vec::new();
+        for label in kept {
+            fields.extend(
+                sending
+                    .iter()
+                    .filter(|field| field.label == *label)
+                    .cloned(),
+            );
+        }
+        if engine == LLAMASYNTH {
+            fields = Self::voice_fields(sound, ids);
+        }
+        let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);
+        tab.top = top;
+        tab
+    }
+
+    /// Every field of how an instrument is sent to a device or FluidSynth, which the Engine tab shows those of its
+    /// engine from: its Device, Channel, General MIDI sound, Pan, keyswitch lead and latency.
+    /// An instrument's Channel: typed within MIDI's channels, or through FluidSynth, where every track gets a channel of
+    /// its own, shown as the drums' 10 for a percussion instrument and chosen for any other.
+    pub(super) fn channel_field(
+        instrument: &Instrument,
+        through_fluidsynth: bool,
+        percussion: bool,
+        ids: &mut Ids,
+    ) -> Field {
+        if through_fluidsynth {
+            // Every track through FluidSynth gets a channel of its own, a percussion instrument's tracks the drums' 10.
+            let shown = if percussion {
+                synths::MSG_DRUM_CHANNEL_SHOWN
+            } else {
+                synths::MSG_AUTO_CHANNEL_SHOWN
+            };
+            Field::custom(ids.next(), synths::MSG_CHANNEL_LABEL, shown)
+        } else {
+            let channel = instrument
+                .get_written(InstrumentSetting::CHANNEL)
+                .and_then(Data::as_whole)
+                .map_or(1, |whole| whole as i64);
+            Field::number(
+                ids.at(Write::Setting(InstrumentSetting::CHANNEL)),
+                synths::MSG_CHANNEL_LABEL,
+                Some(channel),
+                Some(MIN_CHANNEL),
+                Some(MAX_CHANNEL),
+                1,
+                None,
+            )
+            .titled(&named(
+                messages::MSG_CHANNEL_PROMPT,
+                &[
+                    (fill::LOWEST, MIN_CHANNEL.into()),
+                    (fill::HIGHEST, MAX_CHANNEL.into()),
+                ],
+            ))
+        }
+    }
+
+    pub(super) fn sending_fields(
+        &self,
+        instrument: &Instrument,
+        percussion: bool,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        let device = instrument
+            .get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str);
+        let channel = Self::channel_field(
+            instrument,
+            device == Some(FLUIDSYNTH_DEVICE),
+            percussion,
+            ids,
+        );
+        let sound = instrument
+            .get_written(InstrumentSetting::GM_SOUND)
+            .and_then(Data::as_whole)
+            .map(|whole| whole as i64);
+        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_shown);
+        let lead = instrument
+            .get_written(InstrumentSetting::KEYSWITCH_LEAD)
+            .and_then(Data::as_whole)
+            .map_or(0, |whole| whole as i64);
+        let latency = instrument
+            .get_written(InstrumentSetting::LATENCY)
+            .and_then(Data::as_whole)
+            .map_or(0, |whole| whole as i64);
+        let milliseconds = |number: i64| {
+            named(
+                synths::MSG_KEYSWITCH_LEAD_SHOWN,
+                &[(fill::MILLISECONDS, number.into())],
+            )
+        };
+        let mut fields = vec![
+            Field::custom(
+                ids.at(Write::Setting(InstrumentSetting::DEVICE)),
+                synths::MSG_DEVICE_LABEL,
+                device.unwrap_or(synths::MSG_NO_DEVICE_SHOWN),
+            )
+            .with_enter(legends::What::CHOOSE)
+            .with_clear(marks::MSG_NONE_SHOWN),
+            channel,
+            Field::custom(
+                ids.at(Write::GmSound),
+                synths::MSG_GM_SOUND_LABEL,
+                &sound_shown,
+            )
+            .with_adjust()
+            .with_enter(legends::What::CHOOSE)
+            .with_clear(marks::MSG_NONE_SHOWN),
+            Self::pan_field(instrument, ids),
+            Field::number(
+                ids.at(Write::Setting(InstrumentSetting::KEYSWITCH_LEAD)),
+                synths::MSG_KEYSWITCH_LEAD_LABEL,
+                Some(lead),
+                Some(MIN_KEYSWITCH_LEAD),
+                Some(MAX_KEYSWITCH_LEAD),
+                0,
+                Some(milliseconds(lead)),
+            )
+            .titled(&named(
+                messages::MSG_KEYSWITCH_LEAD_PROMPT,
+                &[
+                    (spec::LOWEST, MIN_KEYSWITCH_LEAD.into()),
+                    (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
+                ],
+            )),
+            Field::number(
+                ids.at(Write::Setting(InstrumentSetting::LATENCY)),
+                synths::MSG_LATENCY_LABEL,
+                Some(latency),
+                Some(MIN_INSTRUMENT_LATENCY),
+                Some(MAX_INSTRUMENT_LATENCY),
+                0,
+                Some(milliseconds(latency)),
+            )
+            .titled(&named(
+                messages::MSG_LATENCY_PROMPT,
+                &[
+                    (spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()),
+                    (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into()),
+                ],
+            )),
+        ];
+        // Only FluidSynth is sent the pan, since a device's own pan is its player's to set.
+        if device != Some(FLUIDSYNTH_DEVICE) {
+            fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
+        }
+        fields
+    }
+
+    /// A FluidSynth instrument's Pan, a gauge from hard left at 0% to hard right at 100%, the middle at 50% unless set.
+    pub(super) fn pan_field(instrument: &Instrument, ids: &mut Ids) -> Field {
+        let pan = instrument.get_pan();
+        let unit = if pan == DEFAULT_PAN {
+            synths::MSG_PAN_CENTER_SHOWN
+        } else {
+            synths::MSG_SOUND_PERCENT_SHOWN
+        };
+        let center = named(
+            synths::MSG_PAN_CENTER_SHOWN,
+            &[(fill::NUMBER, DEFAULT_PAN.into())],
+        );
+        gauge(
+            ids.at(Write::Setting(InstrumentSetting::PAN)),
+            synths::MSG_PAN_LABEL,
+            pan,
+            (MIN_PAN, MAX_PAN),
+            GAUGE_CELLS,
+            unit,
+            (false, 1),
+        )
+        .with_clear(&center)
+    }
+}

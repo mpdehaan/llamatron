@@ -191,7 +191,7 @@ impl Listing for InstrumentsPage {
                 app.document.change_set(|setlist| {
                     setlist.add_item(Section::INSTRUMENTS, &name, Item::Instrument(instrument));
                 });
-                let page = crate::screens::set::instrument_editor::InstrumentEditor { name };
+                let page = crate::screens::set::instrument::InstrumentEditor { name };
                 app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
             });
             let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
@@ -204,7 +204,7 @@ impl Listing for InstrumentsPage {
             return None;
         }
         if let (true, Some(name)) = (item.is(&Keys::EDIT), row) {
-            let page = crate::screens::set::instrument_editor::InstrumentEditor {
+            let page = crate::screens::set::instrument::InstrumentEditor {
                 name: name.to_string(),
             };
             app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));

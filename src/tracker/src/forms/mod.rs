@@ -5,6 +5,7 @@
 //! them, with nothing of how they look, which drawing.rs here draws.
 
 pub mod drawing;
+pub mod gauges;
 pub mod nodes;
 pub mod pattern_grid;
 pub mod statements;
