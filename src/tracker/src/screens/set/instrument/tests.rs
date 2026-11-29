@@ -678,9 +678,9 @@ fn no_field_shows_an_unfilled_placeholder() {
         .iter()
         .flat_map(|(_, engines)| engines.iter().copied());
     let pairs = engines.flat_map(|engine| {
-        llamatron_backend::effects::REGISTRY
+        llamatron_backend::parts::effects::REGISTRY
             .iter()
-            .map(move |entry| (engine, entry.name))
+            .map(move |entry| (engine, entry.part.name))
     });
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(spec::EFFECT, Data::text(effect))])]);

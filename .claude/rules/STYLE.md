@@ -80,10 +80,13 @@ language, is held to exactly the same standard as the program itself: no rule he
 - **Every shown or raised text is a template constant** in `src/strings/src/texts/`, filled by name: `ERR_` for anything saying
   what went wrong, dialog titles too, in `errors.rs`; `MSG_`
   for all else, in the module of how it is used (labels, legends, messages, marks, names, the command line). Comments and
-  documentation stay where they are.
+  documentation stay where they are. A synth or effect part provides its own texts, its labels and its shown name, as
+  named template constants in its own folder of `src/backend/src/parts/`; every other text stays in the strings crate.
 - **Where names live**: every name used as a value is defined once, in the names crate (`src/names`), at the bottom of
   the layers, and imported, never redeclared as a local constant; every crate, the strings and the backend
-  included, reads it there. Unused constants are removed. No list of sections or settings is kept by hand where the
+  included, reads it there; a synth or effect part's own keys and limits are defined once in its own folder of
+  `src/backend/src/parts/`, so that working on a part changes that folder alone, and only names shared beyond one part
+  live in the names crate. Unused constants are removed. No list of sections or settings is kept by hand where the
   schema holds it. Different meanings are different constants even where their values agree: a dozen minimums of 0
   are a dozen constants, each named for what it bounds.
 - **Data is built as data and serialized**: no code or data format is typed in a string anywhere, in any language,
