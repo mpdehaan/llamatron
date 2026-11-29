@@ -16,8 +16,8 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   sender's, the renderer's and the audio callback's, and never unwinds across it.
 - Every safety check of the backend's `src/backend/src/engine/safety.rs` is kept, whatever a patch does, and none can be turned off
   (`.claude/features/REALTIME_PLAYBACK.md`, "Protections whatever the patch").
-- No zombie processes: whatever Rust starts, a thread or a process, ends when its owner ends, the parent's death detected and
-  answered, and every stream closed on the way out.
+- No zombie processes: whatever Rust starts, a thread or a process, ends when its owner ends, and every stream closed on the way
+  out.
 - The visualizers are ported from the retired Python's constants and intent, not screen for screen: the comparisons do not hold
   them, and their algorithms may be made better, remembering a person is watching (the user's direction).
 - `setup.sh` and `build.sh` build llamatron on the user's computer, offering to install Rust first; a prebuilt
@@ -34,7 +34,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   building into `src/target/`; a crate uses only the crates its manifest names, so the compiler keeps the layering.
 - The code is in folders by kind, as Rust arranges a crate (a folder a module, its `mod.rs` naming its parts and
   holding only what the kind shares): `protocol/`, `daemon/`, `audio/`, `engine/`, `instrument/`, `oscillators/`,
-  `filters/`, `envelopes/`, `modulation/`, `effects/`, `drums/`, `fluid/`, `dsp/` today. Each component, such as one
+  `filters/`, `envelopes/`, `modulation/`, `effects/`, `drums/`, `fluid/`, `sender/`, `dsp/`. Each component, such as one
   oscillator type, one filter, one envelope type or one effect, is a file of its own in its kind's folder; code that
   several kinds use lives in `dsp/`. A folder holds one kind, and a file holds one component; where either grows a
   second, it is split in the same change. The tracker's module tree follows the same rule (the user's): a folder per
@@ -53,7 +53,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - The code MAY do what only macOS offers where it helps, such as its audio threads' scheduling, and MUST do a
   generic thing elsewhere that is expected to work on any other system, such as Linux, which cannot be tested here:
   each such place says so and keeps both paths building.
-- No `unsafe` outside the edges where the daemon calls the operating system (its clock, its parent's id) or the sampler library it loads at run time; each `unsafe` block has a comment saying why it is sound.
+- No `unsafe` outside the edges where the daemon calls the operating system (its clock, and the helper threads' real-time policy on a Mac) or the sampler library it loads at run time; each `unsafe` block has a comment saying why it is sound.
 - The audio callback allocates nothing, takes no lock that another thread may hold for long, and reads
   its work from lock-free single-producer, single-consumer queues; patches are swapped whole. The sender thread and the
   player's tick take no lock another thread holds across expensive work: they use `try_lock` or a lock-free hand-off.

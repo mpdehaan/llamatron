@@ -185,36 +185,36 @@ row says which, and a reply says which too.
 | scene, track | a row and a column of Arrange | `Scene`, `Track`. Rendered, a `ClipRow` and a `ClipColumn` |
 | clip | a clip on Arrange | `ClipSlot` is what a track plays in a scene, as the file stores it. `Clip` is the finished notes in the grid. Messages always say clip |
 | pattern | a pattern, shared by every song | `Pattern` |
-| a wizard panel | one part of the song wizard's tree, such as Genre, Band, a player, Composition, Chords, a section or Apply, with the fields shown at its right. Always "wizard panel" when speaking to the user, never "branch", which reads as a git branch | `Branch` and its subclasses in `interface/tracker/screens/wizard/` |
+| a wizard panel | one part of the song wizard's tree, such as Genre, Band, a player, Composition, Chords, a section or Apply, with the fields shown at its right. Always "wizard panel" when speaking to the user, never "branch", which reads as a git branch | nothing in the Rust yet |
 | the main screen, the main menu | the grid of cells the tracker opens on | `MainPage` |
 | the pattern editor | the page that edits one pattern, in either view | `PatternEditor` |
-| the roll, the piano roll | the pattern editor's piano roll view | `PianoRoll`, `RollDrawing`, `editor.roll` |
-| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `PatternDrawing`, `editor.rows_view` |
-| sections, the accordion | the headings `+ Basics` to `+ Mute When` in the rows view | `SectionRow`, `SECTIONS`, `RowSection` |
+| the roll, the piano roll | the pattern editor's piano roll view | `PianoRoll`, `RollRow`, `RollCell`, `editor::roll` |
+| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `Rows`, `editor::rows_view` |
+| sections, the accordion | the headings `+ Basics` to `+ Mute When` in the rows view | `SectionRow`, `SECTIONS` |
 | the pinned rows | Degree and Octave, which stay at the top of the rows view | `PINNED_ROWS` |
 | the Degree gauge | the vertical Degree gauge in the rows view, a bar on each step rising to the step's degree | `DegreeRow` |
-| the offsets gauge | the vertical offsets gauge in the offsets editor, a bar on each step rising or falling from the zero line | `SignedGauge`, `OffsetsEditor` |
-| the length bars | the horizontal length bars on Arrange, as long as a scene or a clip plays | `LengthBar`, `SCENE_BAR`, `CLIP_BAR` |
-| the box, the frame | the double-lined box around what Arrange's cursor is on | `Frame` |
+| the offsets gauge | the vertical offsets gauge in the offsets editor, a bar on each step rising or falling from the zero line | `OffsetsEditor` |
+| the length bars | the horizontal length bars on Arrange, as long as a scene or a clip plays | `LengthBar` |
+| the box, the frame | the double-lined box around what Arrange's cursor is on | `BoxCharacters` |
 | the triangle, the mark | `▶` at the left of the selected row | `SELECTED_MARK`, `cursor_mark` |
-| the slash, a blocked cell | a dim `/` in a cell that can't take a value | `MSG_BLOCKED_CELL`, `PatternRow.blocked` |
+| the slash, a blocked cell | a dim `/` in a cell that can't take a value | `MSG_BLOCKED_CELL`, `PatternRow::blocked` |
 | a toggle, the dot | `●` in a cell that's on | `ToggleRow`, `MSG_TOGGLE_ON` |
-| the pencil, the knife, the eraser | Space, `K` and `Bksp` on the piano roll | `PLACE`, `KNIFE` and `ERASE` of `keybindings.PianoRoll` |
-| ghosts | the thin dim lines of a chord's other notes on the piano roll | `ghost_cell`, `ghosts_of` |
+| the pencil, the knife, the eraser | Space, `K` and `Bksp` on the piano roll | `PLACE`, `KNIFE` and `ERASE` of `keybindings::PianoRoll` |
+| ghosts | the thin dim lines of a chord's other notes on the piano roll | `ghost_pitches` |
 | entry size | Entry size, how long a note drawn on the piano roll lasts | `entry_size` |
 | grab | the Grab row of a pattern and the Grab track of a clip | `grab`, `grab_track`, `GrabRow` |
-| munge | Munge, `M` in the pattern editor | `Munge`, `munges_in_order`, and `Pattern`'s methods that rearrange, copy, clear and smooth its steps |
+| munge | Munge, `M` in the pattern editor | `Munge`, `munge_groups`, and `Pattern`'s methods that rearrange, copy, clear and smooth its steps |
 | reconfigure | the dialog `R` opens in the pattern editor | `Reconfigure` |
-| generators, arps, AutoRatchets | Generators, with Arpeggiators and AutoRatchets under it | `Arp`, `AutoRatchet`, `ArpSettings`, `AutoRatchetSettings` |
+| generators, arps | Generators, one list by name with each one's kind | `Arp` |
 | chain | a chain of generators a clip runs | `Chain` |
-| groove, swing | Grooves, with the factory grooves first | `Groove`, `FactoryGroove` |
+| groove, swing | Grooves, with the factory grooves first | `Groove`, `FACTORY_GROOVES` |
 | kind, of a scale | Kind on the Scale page, and scale type in a message | `ScaleType` |
-| export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each `Exporter` in `exporters/` writes with `export()` |
-| Live, Ableton | Ableton Live set, in the export dialog | `AbletonProject` |
+| export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each module of `exporters/` writes its file, such as `live::live_set` |
+| Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
 | the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/generated/keybindings.rs` |
 | a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/generated/keybindings.rs` |
-| the everywhere keys | Ctrl+S, Ctrl+O, Ctrl+X, Ctrl+T, Ctrl+Z, Ctrl+Y, F1 and F2 | `everywhere_keys`, `keybindings.Page.EVERYWHERE` |
-| the status line | the dim line above the legend | `StatusLine`, `Page.say` |
+| the everywhere keys | Ctrl+S, Ctrl+O, Ctrl+X, Ctrl+T, Ctrl+Z, Ctrl+Y, F1 and F2 | `everywhere_keys`, `keybindings::Page::EVERYWHERE` |
+| the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
 | a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom | `FieldPage` with `Field` and `Button`, and `ListPage` |
@@ -222,14 +222,14 @@ row says which, and a reply says which too.
 | the demos, the examples | the sets in `examples/` | every set in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `.claude/features/`, one a topic | |
 | the support folder | nothing on screen: `internal_tools/`, the folder of development tools and scripts | `internal_tools/` |
-| follow action, advance | Follow action on the clip page, "With Scene" or "Off", and Default follow action on the File/Global page | `FollowAction`, `ClipSlotSetting.FOLLOW_ACTION`, `follow_action_of` |
-| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneSetting.LAUNCH_TOGETHER`, `Scene.launches_together` |
-| an instrument, a device | an instrument on the Instruments page, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `Section.INSTRUMENTS`, `TrackSetting.INSTRUMENT`, `Song::plays_in_real_time` |
-| the Realtime Sender Process | nothing on screen: the separate process that plays MIDI in real time, fed each clip's events by the player | `RealtimeMIDISenderProcess` |
+| follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowAction`, `ClipSlotSetting::FOLLOW_ACTION`, `follow_action_field` |
+| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneSetting::LAUNCH_TOGETHER`, `Scene::launches_together` |
+| an instrument, a device | an instrument on the Instruments page, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `Section::INSTRUMENTS`, `TrackSetting::INSTRUMENT`, `Song::plays_in_real_time` |
+| the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment | `daemon::sending`, `sender` |
 | the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `Score` |
 | the Realizer | nothing on screen: the part of llamatron that plays a song into clips, draws the draws and tests the statements as it evaluates the patterns and the other objects | `SongRealizer`, with a `ClipSlotPlayer` and a `PatternPlayer` for each clip |
-| the transport | nothing on screen: the tracker's side of real-time playback, which every page asks what plays | `Transport`, `app.transport` |
-| play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage.play_song`, `play_scene`, `play_clip`, `stop_playing_all`, `stop_clip`, `on_corner` |
+| the transport | nothing on screen: the tracker's side of real-time playback, which every page asks what plays | `Transport`, `app::transport` |
+| play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage::play_song`, `play_scene`, `Transport::play_clips`, `stop_all`, `stop_clip`, `on_corner` |
 | listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons | `listen`, `listen_to_pattern` in `src/tracker/src/screens/listening.rs` |
-| the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` | `Style.PLAYING`, `Style.SOUNDING`, `LengthBar.draw(played=)`, `MSG_PLAYING_CLOCK` |
-| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page.SILENCE`, `Transport.silence_everything`, `PlaybackEngine.silence` |
+| the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` | `Style::PLAYING`, `Style::SOUNDING`, `LengthBar`, `MSG_PLAYING_CLOCK` |
+| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `Engine::silence` |

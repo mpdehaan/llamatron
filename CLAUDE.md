@@ -60,7 +60,7 @@ Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and n
 - `.claude/reference/KEYMAP.md`: every key on every page, written by `internal_tools/key_map.sh` from a walk of llamatron. Look
   a key up here before reading a page's code; rerun the script after changing a key.
 - `.claude/rules/DOCS.md`: how the documents and the website are written and kept current.
-- `.claude/features/`: one file per standalone feature: `SONG_WIZARD.md` (before working in `py_legacy/src/llamatron/wizards/create_song/`),
+- `.claude/features/`: one file per standalone feature: `SONG_WIZARD.md` (before working on the song wizard or its port),
   `GENRES.md` (before working on a demo or a generator; nothing of the genre library goes on the website until the user says
   so), `GENRE_REVIEW.md` (before changing a band genre's template or the solo, riff, loudness or instrument writers),
   `MASHUPS.md`, `REALTIME_PLAYBACK.md`, `VISUALIZER.md`, `RECORDING.md`, `EXPERTS.md` (before consulting an expert agent).
@@ -72,7 +72,7 @@ Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and n
 - `src/strings/src/texts/`: every piece of text the program shows or raises.
 - `README.md`, `docs/GUIDE.md`, `docs/INSTALLING.md`, `docs/`: for people; the user edits them too (`.claude/rules/DOCS.md`).
 
-`python/tests/test_doc_paths.py` checks that every source path these documents name exists.
+`python/tests/test_doc_paths.py` checks that every path these documents name from a top folder of the repository exists.
 
 ## Compliance
 
@@ -149,7 +149,7 @@ A note about a component goes in its file; a standalone feature gets its own fil
 | A generator | `.claude/format/GENERATORS.md` |
 | An example, a demo or a homage | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
 | Keys, help, main screen, dialogs, settings pages, files, the document, undo, status line, header, colors | `.claude/tracker/SHARED.md` |
-| File, Songs, Scales, Generators, Chains, Grooves, Instruments, Registers pages | `.claude/tracker/PAGES.md` |
+| File, Songs, Scales, Generators, Chains, Grooves, Instruments, Draws pages | `.claude/tracker/PAGES.md` |
 | Arrange, details view, Scene View, track editor, clip page | `.claude/tracker/ARRANGE.md` |
 | Pattern editor, piano roll, keyswitches, offsets and groove editors | `.claude/tracker/PATTERN_EDITOR.md` |
 | The visualizer | `.claude/features/VISUALIZER.md` |
