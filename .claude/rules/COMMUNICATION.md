@@ -125,8 +125,8 @@
 - `.claude/planning/QUEUE.md` is only the order of work, tracked in git, very short, naming each idea by its file and bold
   name and saying nothing of what it is, nor any status; its order is its lines' order, and instructions about order stay in it. It is not a master file: the
   ideas files decide what is wanted, and a computer without a queue makes one from them.
-- A request arriving mid-work goes into its ideas file and its place in the queue where the user says, the bottom by
-  default, and the reply says where. Agreed but unbuilt designs go in `.claude/planning/DESIGNS.md` (or
+- A request arriving mid-work goes into its ideas file, and the reply says which; it goes into the queue only where
+  the user places it there, never by default. Agreed but unbuilt designs go in `.claude/planning/DESIGNS.md` (or
   `.claude/planning/WIZARD_DESIGNS.md`); a design leaves once built.
 - Before working on a feature, Claude checks that its idea is still in its ideas file. One that is gone was likely built on
   another computer: Claude checks `git log`, drops it from the queue, and does not build it again.
