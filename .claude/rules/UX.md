@@ -203,8 +203,8 @@ All made by the model's naming (`src/model/src/objects/naming.rs`):
 - **Box joints are worked out, never chosen**: every box character comes from the junction function, a frame or a grid
   builder.
 - **A bespoke layout needs the user's yes**: a page draws its body by hand on the canvas only where no widget can show it
-  and the user agreed, today Arrange's grid, the pattern editor's grids, the main screen's cells, the visualizers and the
-  title card. Its file says why at the top, and it still reports where each thing that takes the cursor is drawn.
+  and the user agreed, today Arrange's grid and its details, Scene View, the pattern editor's grids, the main screen's cells,
+  the visualizers and the title card. Its file says why at the top, and it still reports where each thing that takes the cursor is drawn.
 - **A new widget, or a new kind of one, is proposed first**, with a drawing, the existing widget nearest to it and why
   that one cannot grow to it; it is built with unit tests of its widths and joints before a page uses it.
 - **Two near-copies make a widget**: where a second page draws the same shape of thing as another, such as a button that

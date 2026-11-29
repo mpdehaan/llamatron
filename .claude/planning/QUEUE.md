@@ -73,4 +73,5 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 34. SYNTH_IDEAS: The Mod Matrix names each destination by its block.
 35. SYNTH_IDEAS: Waveguide, scanned, formant and granular synthesis discussed.
 36. Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
-37. OTHER_IDEAS: The documents' third concise pass, last of all.
+37. OTHER_IDEAS: Documentation comments on every item.
+38. OTHER_IDEAS: The documents' third concise pass, last of all.
