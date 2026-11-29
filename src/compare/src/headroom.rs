@@ -21,7 +21,7 @@ use llamatron_names::file_format::SoundSetting;
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting,
 };
-use llamatron_names::{scenario, spec};
+use llamatron_names::{scenario, spec, words};
 use llamatron_tracker::generated::sounds::ENGINES_OF_ROLE;
 use llamatron_tracker::instrument_sound::Sound;
 
@@ -32,7 +32,7 @@ const BLOCK_FRAMES: usize = 128;
 /// Each voice's scale run: the major scale's half steps above its first note, each note's length, and how many runs.
 const MAJOR_STEPS: [f64; 8] = [0.0, 2.0, 4.0, 5.0, 7.0, 9.0, 11.0, 12.0];
 const NOTE_SECONDS: f64 = 0.04;
-const RUNS: usize = 2;
+const RUNS: usize = 1;
 /// The step by which the count of instruments grows until one does not fit, and the halving after.
 const DOUBLING: usize = 2;
 /// The share of blocks faster than the one the count is decided by.
@@ -364,45 +364,59 @@ fn line(name: &str, held: &Measured, rate: f64) -> String {
 }
 
 /// The costliest sound of each kind, by its mean time with one instrument.
-fn costliest<'a>(results: &'a [(&'static str, String, Measured)], kind: &str) -> Option<&'a str> {
-    results
+fn costliest<'a>(costs: &'a [(&'static str, String, f64)], kind: &str) -> Option<&'a str> {
+    costs
         .iter()
         .filter(|(found, _, _)| *found == kind)
-        .max_by(|one, other| one.2.one.mean.total_cmp(&other.2.one.mean))
+        .max_by(|one, other| one.2.total_cmp(&other.2))
         .map(|(_, name, _)| name.as_str())
 }
 
-/// Print the report at each rate: every component alone, then the worst combination.
-pub(crate) fn report() {
-    for rate in RATES {
+/// Print the report at each rate asked for, or both: the costliest of each kind found from one instrument of every
+/// component, then the worst combination's count; with everything asked for, every component's count too, which
+/// takes minutes rather than seconds.
+pub(crate) fn report(arguments: &[String]) {
+    let everything = arguments.iter().any(|argument| argument == words::ALL);
+    let asked: Vec<f64> = arguments
+        .iter()
+        .filter_map(|argument| argument.parse().ok())
+        .collect();
+    let rates = if asked.is_empty() {
+        RATES.to_vec()
+    } else {
+        asked
+    };
+    for rate in rates {
         println!(
             "at {} Hz, a block of {BLOCK_FRAMES} frames lasts {:.2} ms",
             rate,
             BLOCK_FRAMES as f64 / rate * MILLISECONDS
         );
-        let mut results = Vec::new();
+        let mut costs = Vec::new();
         for (kind, trial) in component_trials() {
             let name = format!("{kind}: {}", trial.name);
-            match measured(&trial.sound, rate) {
-                Ok(held) => {
-                    println!("{}", line(&name, &held, rate));
-                    results.push((kind, trial.name, held));
+            if everything {
+                match measured(&trial.sound, rate) {
+                    Ok(held) => {
+                        println!("{}", line(&name, &held, rate));
+                        costs.push((kind, trial.name, held.one.mean));
+                    }
+                    Err(problem) => println!("  {name}: {problem}"),
                 }
+                continue;
+            }
+            match played(&trial.sound, 1, rate) {
+                Ok(one) => costs.push((kind, trial.name, one.mean)),
                 Err(problem) => println!("  {name}: {problem}"),
             }
         }
-        let engine = costliest(&results, SoundSetting::ENGINE)
-            .unwrap_or(spec::BASIC)
-            .to_string();
-        let filter_kind = costliest(&results, SoundSetting::FILTER)
-            .unwrap_or(spec::NONE)
-            .to_string();
-        let shape = costliest(&results, SoundSetting::LFOS)
-            .unwrap_or(spec::SNAIL)
-            .to_string();
-        let effect = costliest(&results, SoundSetting::EFFECTS)
-            .unwrap_or(spec::NONE)
-            .to_string();
+        let worst_of = |kind: &str, otherwise: &'static str| {
+            costliest(&costs, kind).unwrap_or(otherwise).to_string()
+        };
+        let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
+        let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
+        let shape = worst_of(SoundSetting::LFOS, spec::SNAIL);
+        let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
         let mut pairs = plain(&engine);
         pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
         pairs.push((SoundSetting::LFOS, every_lfo(&shape)));

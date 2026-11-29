@@ -382,7 +382,7 @@ fn main() -> ExitCode {
         );
     }
     if arguments.first().map(String::as_str) == Some(words::HEADROOM) {
-        headroom::report();
+        headroom::report(&arguments[1..]);
         return ExitCode::SUCCESS;
     }
     if arguments.first().map(String::as_str) == Some(words::SCREENSHOTS) {
