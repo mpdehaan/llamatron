@@ -5,7 +5,6 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::parts::effects::multitap::{DELAY_DIVISIONS, TAPS};
 use llamatron_backend::parts::{effects, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::lfo_speed;
@@ -637,17 +636,6 @@ fn effects(sound: &Sound) -> Data {
         if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
             continue;
         }
-        if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(MULTITAP) {
-            put(&mut effect, spec::TAPS, taps(sound, number));
-            let feedback = share(&sound.effect_setting(number, spec::FEEDBACK), PERCENT);
-            set(&mut effect, spec::FEEDBACK, feedback);
-            let from = sound.effect_setting(number, spec::FEEDBACK_FROM);
-            let tap = from
-                .as_str()
-                .and_then(|tap| tap.parse::<i128>().ok())
-                .unwrap_or(TAPS);
-            set(&mut effect, spec::FEEDBACK_FROM, Data::Whole(tap));
-        }
         let fractions = settings
             .iter()
             .filter(|setting| setting.read == Read::Fraction)
@@ -662,48 +650,6 @@ fn effects(sound: &Sound) -> Data {
         effects.push(effect);
     }
     Data::List(effects)
-}
-
-/// MultiTap's effect name.
-const MULTITAP: &str = spec::MULTITAP;
-
-/// A MultiTap's four taps as the backend reads them: each a share of a quarter note while Sync is on, else seconds, and
-/// its level as a fraction, and whether it sounds.
-fn taps(sound: &Sound, number: usize) -> Data {
-    let synced = !matches!(sound.effect_setting(number, spec::SYNC), Data::Bool(false));
-    let taps = (1..=TAPS)
-        .map(|tap| {
-            let setting = |name: &str| {
-                sound.effect_setting(
-                    number,
-                    &named(
-                        name_templates::TAP_SETTING,
-                        &[
-                            (fill::NUMBER, (tap).to_string().into()),
-                            (fill::NAME, (name).to_string().into()),
-                        ],
-                    ),
-                )
-            };
-            let time = if synced {
-                let division = setting(spec::DIVISION);
-                let quarters = DELAY_DIVISIONS
-                    .iter()
-                    .find(|(name, _)| division.as_str() == Some(name))
-                    .map_or(1.0, |(_, quarters)| *quarters);
-                (spec::QUARTERS, Data::Float(quarters))
-            } else {
-                (spec::SECONDS, share(&setting(spec::MS), MILLISECONDS))
-            };
-            let on = Data::Bool(!matches!(setting(spec::ON), Data::Bool(false)));
-            mapping(vec![
-                time,
-                (spec::LEVEL, share(&setting(spec::LEVEL), PERCENT)),
-                (spec::ON, on),
-            ])
-        })
-        .collect();
-    Data::List(taps)
 }
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
@@ -772,16 +718,6 @@ fn set(map: &mut Data, name: &str, value: Data) {
     if let Data::Map(pairs) = map {
         if let Some(pair) = pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
             pair.1 = value;
-        }
-    }
-}
-
-/// Put a value under a name in a mapping, adding the name where the mapping does not hold it yet.
-fn put(map: &mut Data, name: &str, value: Data) {
-    if let Data::Map(pairs) = map {
-        match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
-            Some(pair) => pair.1 = value,
-            None => pairs.push((Data::text(name), value)),
         }
     }
 }
