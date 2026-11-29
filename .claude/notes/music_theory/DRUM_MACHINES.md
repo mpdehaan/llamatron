@@ -1,7 +1,6 @@
 # Drum Machines and Electronic Percussion
 
-Machines are named here, as products that shaped styles; no artist or record
-is. What a machine could and could not do is why whole genres sound as they
+Machines are described here by what they did, never named as products. What a machine could and could not do is why whole genres sound as they
 do, so a machine's limits are a style's rules.
 
 ## What the Step Sequencer Did to Rhythm
@@ -22,7 +21,7 @@ do, so a machine's limits are a style's rules.
 
 ## The Machines and What Each Gave
 
-- **Preset rhythm boxes of the 1970s** (the CR-78 and its kin): soft analog
+- **Preset rhythm boxes of the 1970s**: soft analog
   ticks and thumps, preset rock, waltz, bossa and shuffle patterns with a few
   variations; the sound of early new wave and synth-pop, used as a texture as
   much as a drummer.
@@ -39,13 +38,13 @@ do, so a machine's limits are a style's rules.
   pop and rock: big, clean, exact, a huge snare (often with a cut-off reverb)
   on two and four, hand claps and tambourine layered on, sixteenth-note hats
   played evenly, tom fills that run down the kit.
-- **DMX**: sampled drums with a punchy, dry, hard sound; early hip hop, dance
+- **The early 1980s sampled drum machine**: sampled drums with a punchy, dry, hard sound; early hip hop, dance
   pop and new wave, heavy kick-and-snare patterns.
 - **The early sampling drum machines** onward: samplers with pads. Drums taken from
   records, low-resolution and gritty, played in by hand and swung; chopped
   breaks. The sampling drum machine's pads and its swing made the laid-back, late-snare feel of
   boom bap; its sixteen pads made playing a pattern like an instrument normal.
-- **HR-16**, **SR-16**, **SR-18**: affordable boxes of realistic sampled kits
+- **The affordable sampled-kit boxes**: affordable boxes of realistic sampled kits
   with preset patterns played in by drummers, each with an A and a B part and
   a fill for each, a loudness-sensitive sound that changes tone with force,
   and a footswitch to move through a song. The songwriter's and the demo's
