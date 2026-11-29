@@ -104,8 +104,9 @@ pub struct OscillatorState {
     /// moves works out its powers of two once, not every sample.
     pub speeds_for: f64,
     pub speeds: [f64; MOST_OSCILLATORS],
-    /// Oh3's coupling into its filter, a one-pole high-pass, made as its note begins.
-    pub coupling: OnePoleHighpass,
+    /// Oh3's coupling into its filter, a one-pole high-pass, made as its note begins, or the first time the voice plays
+    /// Oh3, where a note began on another oscillator type and its sound changed to Oh3 while it sounded.
+    pub coupling: Option<OnePoleHighpass>,
     /// Asheville: each oscillator's last value, which the Mod Matrix's Osc 1 to Osc 3 sources read; its noise's state;
     /// the mixer's last output, which Feedback loops back; and when the note began after the instrument started, with
     /// the voice's own random number, from which each oscillator's drift is its own.
@@ -343,6 +344,10 @@ pub struct Moves {
     /// with it, and its pulse width.
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
+    /// What the Mod Matrix moves each of Asheville's oscillators' Mix by, and Basic's oscillator's Level, a share of
+    /// full either way, unrounded.
+    pub osc_mix: [f64; OWN_OSCILLATORS],
+    pub level: f64,
 }
 
 /// How many oscillators of Asheville's the Mod Matrix moves one by one.
@@ -350,16 +355,34 @@ pub const OWN_OSCILLATORS: usize = asheville::OSCILLATOR_COUNT;
 /// The most oscillators an engine has, each a phase and a speed of a voice's own.
 pub const MOST_OSCILLATORS: usize = asheville::OSCILLATOR_COUNT;
 
+/// Whether a pitch sweep starts again as a note's pitch changes: on a note struck, not through a slide.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Sweep {
+    Restarts,
+    GoesOn,
+}
+
 impl OscillatorPart {
     /// Ready a voice's state as its note begins.
     pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         *state = OscillatorState::default();
         if let OscillatorPart::Acid { rate, .. } = self {
-            state.coupling = OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate);
+            state.coupling = Some(OnePoleHighpass::new(acid::COUPLING_HIGHPASS_HZ, *rate));
         }
+        self.retune(state, pitch, Sweep::Restarts);
+    }
+
+    /// Tune what a type holds of the note's pitch to a note it now plays, as a restrike or a slide makes it play: the
+    /// handheld chip's period register, set from the pitch, its sweep starting again from there where a new note is
+    /// struck, as one written to the chip does, and going on through a slide. A type that reads the pitch as it plays
+    /// holds nothing of it.
+    pub fn retune(&self, state: &mut OscillatorState, pitch: f64, sweep: Sweep) {
         if let OscillatorPart::Pocket { .. } = self {
             state.period = ((PERIODS - CHIP_CLOCK / frequency_of(pitch)).round() as i64)
                 .clamp(0, LONGEST_PERIOD);
+            if sweep == Sweep::Restarts {
+                state.ticks = 0;
+            }
         }
     }
 
