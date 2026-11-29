@@ -1,0 +1,32 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The Amp tab: the volume and the amp's settings.
+
+use super::*;
+
+impl InstrumentEditor {
+    /// The instrument's Volume, a gauge dimming everything it plays, after its effects.
+    pub(super) fn volume_field(sound: &Sound, ids: &mut Ids) -> Field {
+        gauge(
+            ids.at(Write::Sound(spec::VOLUME)),
+            synths::MSG_VOLUME_LABEL,
+            whole(&sound.value(spec::VOLUME)),
+            (0, MAX_VOLUME_PERCENT),
+            GAUGE_CELLS,
+            synths::MSG_SOUND_PERCENT_SHOWN,
+            (false, 1),
+        )
+    }
+
+    /// The Amp tab: its type, then the instrument's Volume, then the Amp's own settings.
+    pub(super) fn amp_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+        let top = vec![Self::type_field(sound, spec::AMP, ids)];
+        let mut fields = vec![Self::volume_field(sound, ids)];
+        fields.extend(Self::setting_fields(sound, spec::AMP, ids));
+        let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
+        tab.top = top;
+        tab.not_ready = not_ready;
+        tab
+    }
+}

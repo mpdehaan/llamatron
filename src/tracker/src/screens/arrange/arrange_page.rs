@@ -1054,7 +1054,7 @@ impl ArrangePage {
             }
             Section::INSTRUMENTS => {
                 app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                    crate::screens::set::instrument_editor::InstrumentEditor { name: target.name },
+                    crate::screens::set::instrument::InstrumentEditor { name: target.name },
                 )));
             }
             // The Add chain line is answered by its own key, so no other kind of line comes here.
