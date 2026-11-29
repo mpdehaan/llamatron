@@ -342,3 +342,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   instead be started by an event of any envelope, itself excepted or not, such as the end of an ADSR's attack, its
   decay or its sustain, or its release; and perhaps by an LFO crossing zero, where so configured. To be discussed
   before it is designed.
+
+- **Cycling envelopes**: an envelope set to cycle starts again by itself each time it completes, so that it runs on
+  as a repeating shape, besides being started by the note.
+
+- **Organic envelope types**: more envelope types whose shapes feel natural rather than geometric.
