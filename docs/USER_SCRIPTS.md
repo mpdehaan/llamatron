@@ -1,7 +1,7 @@
 # User Scripts
 
-The scripts in `user_scripts/` are for anyone using llamatron; the development
-tools are in `internal_tools/`. Each is plain `sh`, needing nothing installed
+The scripts in `user_scripts/` are for anyone using llamatron; the everyday
+tasks of developing it are the `make` targets, which `make` lists. Each is plain `sh`, needing nothing installed
 first, and runs from the project folder wherever it is started, passing on any
 options it is given: `sh user_scripts/NAME.sh`.
 
@@ -14,13 +14,12 @@ in place, such as the set to record, then its options, in any order.
 
 Installs what llamatron needs and builds it: it makes `.venv`, a small Python
 environment the development tools use, then runs `build.sh`, which offers to
-install Rust first. Last it offers the tools the commit check runs, through
-`internal_tools/install_check_tools.sh`, each only on a yes, for working on
-llamatron. Run it once after cloning the repository
+install Rust first. Last it offers the tools the commit check runs, as
+`make check-tools` does, each only on a yes, for working on llamatron. Run it once after cloning the repository
 ([Installing](INSTALLING.md)).
 
 ```
-sh setup.sh
+make setup
 ```
 
 Parameters: none.
@@ -32,7 +31,7 @@ first ([Building llamatron](BUILDING_THE_BACKEND.md)). Run it after cloning
 the repository and after updating it.
 
 ```
-sh build.sh
+make build
 ```
 
 Parameters: none.

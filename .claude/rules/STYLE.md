@@ -126,6 +126,6 @@ language, is held to exactly the same standard as the program itself: no rule he
 
 - No new folder whose name starts with a dot is committed, since one is easily missed in what a commit adds; `.claude/` is the
   one there is. Caches and other working files go in git-ignored dot folders, such as `.cache/`.
-- Scripts are plain `sh`, `#!/bin/sh`, named with underscores. Setup instructions MUST NOT need `make`. A script that installs
+- Scripts are plain `sh`, `#!/bin/sh`, named with underscores. A script that installs
   something offers to install what it needs first and installs nothing without a yes.
 - Every change carries its documentation and moves every path naming what it moved (`.claude/rules/DOCS.md`).
