@@ -24,11 +24,10 @@ pub mod multimode;
 pub mod ota;
 pub mod sallen_key;
 
-use std::f64::consts::PI;
-
 use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE};
@@ -374,7 +373,7 @@ impl FilterPart {
         resonance_moved: f64,
     ) -> f64 {
         if state.countdown == 0 {
-            let cutoff = self.cutoff * OCTAVE.powf(octaves);
+            let cutoff = self.cutoff * octaves_ratio(octaves);
             let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
             let step = self.coefficient_step();
             state
@@ -395,7 +394,7 @@ impl FilterPart {
             .get_or_insert_with(|| AcidFilterState::new(self.rate));
         // Filter FM moves the cutoff at the audio's own rate, so its coefficients are worked out every sample.
         if state.countdown == 0 || self.fm != 0.0 {
-            let cutoff = self.cutoff * OCTAVE.powf(octaves + self.fm * input);
+            let cutoff = self.cutoff * octaves_ratio(octaves + self.fm * input);
             let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
             acid.prepare(cutoff, resonance, self.rate);
             state.countdown = self.coefficient_step();
@@ -421,7 +420,7 @@ impl FilterPart {
             sallen_key::Form::Low
         };
         if state.countdown == 0 {
-            let cutoff = (self.cutoff * OCTAVE.powf(octaves))
+            let cutoff = (self.cutoff * octaves_ratio(octaves))
                 .clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
             let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
             state
@@ -440,8 +439,8 @@ impl FilterPart {
 
     fn prepare(&self, state: &mut FilterState, octaves: f64, resonance_moved: f64) {
         let cutoff =
-            (self.cutoff * OCTAVE.powf(octaves)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
-        state.g = (PI * cutoff / self.running_rate()).tan();
+            (self.cutoff * octaves_ratio(octaves)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
+        state.g = prewarped(cutoff / self.running_rate());
         let resonance = (self.resonance + resonance_moved).clamp(0.0, 1.0);
         state.feedback = match self.kind {
             // The Ladder runs its own circuit (ladder.rs), never the shared ladder.
@@ -465,6 +464,7 @@ impl FilterPart {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsp::cutoff::exactly;
     use crate::dsp::testing::{
         decibels, difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
         TWO_SECONDS,
@@ -789,16 +789,15 @@ mod tests {
         filters
     }
 
-    /// The largest a change to a filter of a kind moves its sound over the measured settings and levels, in decibels
-    /// under the sound's level.
-    fn largest_difference(kind: &str, changed: impl Fn(&mut FilterPart)) -> f64 {
+    /// The largest a filter of a kind strays from a reference render of it, over the measured settings and levels, in
+    /// decibels under the sound's level: the reference the swept saw at a level through the filter, as a test
+    /// renders it more exactly.
+    fn largest_difference(kind: &str, reference: impl Fn(&FilterPart, f64) -> Vec<f64>) -> f64 {
         let mut largest = f64::NEG_INFINITY;
         for filter in measured_filters(kind) {
-            let mut other = filter;
-            changed(&mut other);
             for level in MEASURED_LEVELS {
                 let moved =
-                    difference_decibels(&swept_saw(&filter, level), &swept_saw(&other, level));
+                    difference_decibels(&swept_saw(&filter, level), &reference(&filter, level));
                 largest = largest.max(moved);
             }
         }
@@ -811,9 +810,30 @@ mod tests {
     #[test]
     fn a_ladder_solved_closely_sounds_the_same() {
         let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
-        let largest = largest_difference(spec::LADDER, |filter| {
-            filter.ladder = filter.ladder.solved_closely(closest, most_passes);
+        let largest = largest_difference(spec::LADDER, |filter, level| {
+            let closely = FilterPart {
+                ladder: filter.ladder.solved_closely(closest, most_passes),
+                ..*filter
+            };
+            swept_saw(&closely, level)
         });
         assert!(largest < unheard, "{largest:.1} dB");
+    }
+
+    /// Every filter's coefficients are worked out by the quick prewarped tangent and exp2 rather than the library's
+    /// tangent and general power, and sound the same: at every measured setting, its cutoff swept at audio rate, each
+    /// filter's sound strays from the library's by under -120 dB of its level.
+    #[test]
+    fn every_filter_with_the_quick_curves_sounds_the_same() {
+        let unheard = -120.0;
+        for kind in REGISTRY
+            .iter()
+            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .map(|entry| entry.name)
+        {
+            let largest =
+                largest_difference(kind, |filter, level| exactly(|| swept_saw(filter, level)));
+            assert!(largest < unheard, "{kind}: {largest:.1} dB");
+        }
     }
 }

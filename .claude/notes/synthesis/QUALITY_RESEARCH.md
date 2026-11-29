@@ -228,6 +228,30 @@ or tabulate `g` against pitch in cents (one read and lerp). The resonance thresh
 `1/(1 + g(g+k))` should be computed together. Audio-rate filter FM needs per-sample coefficients, so a cheap `tan` is
 then essential.
 
+**The tangent by Lambert's continued fraction.** tan y = y / (1 − y² / (3 − y² / (5 − y² / (7 − …)))). Its [5/4]
+convergent,
+
+    tan y ≈ y (945 − 105 y² + y⁴) / (945 − 420 y² + 15 y⁴),
+
+is within 1.3·10⁻⁸ of the tangent, relatively, for 0 ≤ y ≤ π/4; the [7/6] convergent, the same as the ladder's tanh
+with its signs alternated, is within 2·10⁻¹³. Above a quarter turn the tangent is reflected, tan(π x) = 1 / tan(π(½ − x)),
+and one over the rational is the rational turned over, so the reflection costs no second division: the whole range up
+to 0.45 fs, where the tangent reaches 6.3, holds to the same 1.3·10⁻⁸, a cutoff off by under 2·10⁻⁵ of a cent. The two
+sides meet at π/4 with a step of twice that error. In a dependent chain, as a modulated cutoff's coefficient is, the
+[5/4] costs about 11 ns against about 15 ns for a library tangent on a recent laptop core, the [7/6] about 13 ns; at
+throughput, 0.3 against 1.6 ns over a loop's cost.
+
+**Octaves to a ratio.** A cutoff moved by octaves is multiplied by 2^octaves. A library's exp2 is exact to its last bit
+and, on a recent laptop core, as quick as a polynomial: about 12 ns in a dependent chain, against 12 to 14 ns for a
+degree-six polynomial in the octave's fraction on [−½, ½] scaled by the exponent's bits, whose error is 1.6·10⁻⁷. A
+general power, `powf(2, x)`, matched exp2 there, but on systems whose library's power is general it is several times
+slower, so exp2 is the one to call.
+
+Measured through every built-in filter, a saw swept slowly by an octave and a half and at 220 Hz by 0.7 of an octave,
+cutoffs from 80 Hz to 9 kHz, Resonance and Drive from none to full: the [5/4] tangent moves the sound at most 131 dB
+under its level (the OTA at 9 kHz, full Resonance), typically far below 200 dB, and saves 3 to 14 ns a sample per voice
+where the coefficients are worked out every sample.
+
 ## 4. Oversampling
 
 A nonlinearity inside a filter loop, or a driven shaper, generates harmonics above Nyquist. Oversampling runs the

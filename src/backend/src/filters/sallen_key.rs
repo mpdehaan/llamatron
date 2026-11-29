@@ -10,7 +10,7 @@
 //! itself adapted from Odin 2 by TheWaveWarden, GPL-3.0-or-later, after Will Pirkle's virtual-analog
 //! design of the circuit. The implementation here is our own.
 
-use std::f64::consts::PI;
+use crate::dsp::cutoff::prewarped;
 
 /// The loop gain at full resonance, as sst-filters has it: just short of two, where the loop would ring on by itself, so
 /// that full resonance rings long after a note but never holds a tone with no input to stop it.
@@ -66,7 +66,7 @@ impl SallenKeyState {
     // After sst-filters' K35Filter.h makeCoefficients (Surge Synth Team, GPL-3.0-or-later), from Odin 2
     // (TheWaveWarden, GPL-3.0-or-later).
     pub fn prepare(&mut self, form: Form, cutoff: f64, resonance: f64, rate: f64) {
-        let g = (PI * cutoff / rate).tan();
+        let g = prewarped(cutoff / rate);
         let share = g / (1.0 + g);
         let loop_gain = (resonance * MOST_LOOP_GAIN).clamp(LEAST_LOOP_GAIN, MOST_LOOP_GAIN);
         self.share = share;
