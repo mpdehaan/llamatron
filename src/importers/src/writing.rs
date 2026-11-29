@@ -700,7 +700,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
         return groups;
     };
     for scene in song.scenes() {
-        for track in song.get_track_names() {
+        for track in song.track_names() {
             let Some(clip) = scene.get_clip_slot(track) else {
                 continue;
             };

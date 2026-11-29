@@ -524,7 +524,7 @@ fn players(
             continue;
         };
         texts.push(format!("song {name}"));
-        let routes = made_up_routes(&song.get_track_names());
+        let routes = made_up_routes(&song.track_names());
         let score = llamatron_tracker::realtime::score::Score::new(
             setlist,
             song,
@@ -552,11 +552,7 @@ fn players(
             "ended {}",
             llamatron_math::number::python_float_text(now)
         ));
-        let tracks: Vec<String> = song
-            .get_track_names()
-            .into_iter()
-            .map(str::to_string)
-            .collect();
+        let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
         player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
         for step in 0..PLAYER_SCENARIO_STEPS {
             now += PLAYER_STEP;
@@ -600,7 +596,7 @@ fn live_edit_lines(
         return Ok(sender.lines);
     }
     let score_now = |document: &llamatron_tracker::document::Document| {
-        let routes = made_up_routes(&document.song().get_track_names());
+        let routes = made_up_routes(&document.song().track_names());
         Score::new(
             document.get_setlist(),
             document.song(),
@@ -621,7 +617,7 @@ fn live_edit_lines(
     let scenes = document.song().scenes().len();
     let tracks: Vec<String> = document
         .song()
-        .get_track_names()
+        .track_names()
         .into_iter()
         .map(str::to_string)
         .collect();
@@ -691,7 +687,7 @@ fn timelines(
         texts.push(format!("song {name}"));
         let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
             .render()?;
-        let routes = made_up_routes(&song.get_track_names());
+        let routes = made_up_routes(&song.track_names());
         for event in llamatron_tracker::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
             .filter(|event| !is_tempo_message(event))

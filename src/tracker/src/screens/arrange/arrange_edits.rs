@@ -419,7 +419,7 @@ impl ArrangePage {
         let copied_drum = app
             .document
             .get_setlist()
-            .get_item(Section::PATTERNS, &copied.get_pattern_name());
+            .get_item(Section::PATTERNS, &copied.first_pattern_name());
         let fits = match copied_drum {
             Some(llamatron_model::objects::setlist::Item::Pattern(pattern)) => {
                 pattern.is_drum() == Self::is_drum_track(app, &track)

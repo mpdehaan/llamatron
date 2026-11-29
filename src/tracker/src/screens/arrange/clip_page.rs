@@ -293,7 +293,7 @@ impl ClipPage {
         }
         let name = self
             .clip_slot(app)
-            .map(|clip| clip.get_display_name())
+            .map(|clip| clip.display_name())
             .unwrap_or_default();
         crate::screens::listening::listen(app, self.index, &self.track, &name);
     }
@@ -442,7 +442,7 @@ impl ClipPage {
         let names: Vec<String> = app
             .document
             .song()
-            .get_track_names()
+            .track_names()
             .into_iter()
             .filter(|name| *name != self.track)
             .map(str::to_string)
@@ -532,7 +532,7 @@ impl ClipPage {
             }
             None => named(
                 marks::MSG_CLIP_NAMED_FOR_PATTERN,
-                &[(fill::PATTERN, clip.get_pattern_name().as_str().into())],
+                &[(fill::PATTERN, clip.first_pattern_name().as_str().into())],
             ),
         }
     }
@@ -567,7 +567,7 @@ impl ClipPage {
         let direction = app
             .document
             .get_setlist()
-            .get_pattern(&clip.get_pattern_name())
+            .get_pattern(&clip.first_pattern_name())
             .and_then(|pattern| pattern.get_direction())
             .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
         named(

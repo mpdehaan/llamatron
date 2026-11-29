@@ -95,7 +95,7 @@ impl Listing for SongsPage {
                 mark.to_string(),
                 number_text(&song.get_tempo()),
                 scale,
-                song.get_track_names().len().to_string(),
+                song.track_names().len().to_string(),
                 song.scenes().len().to_string(),
             ];
             rows.push((name.to_string(), cells));

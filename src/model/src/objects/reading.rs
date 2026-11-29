@@ -101,15 +101,15 @@ impl Setlist {
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.
-    pub fn get_pattern_step_size(&self, pattern: &Pattern) -> Rational {
+    pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
         pattern
             .get_step_size()
             .unwrap_or_else(|| self.get_step_size())
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
-    pub fn get_pattern_length(&self, pattern: &Pattern) -> Rational {
-        Rational::whole(pattern.get_steps()) * self.get_pattern_step_size(pattern)
+    pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
+        Rational::whole(pattern.get_steps()) * self.pattern_step_size(pattern)
     }
 
     pub fn get_default_octave(&self) -> i64 {
@@ -123,7 +123,7 @@ impl Setlist {
 }
 
 impl NamedScale {
-    pub fn get_scale_type(&self) -> Option<ScaleType> {
+    pub fn scale_type(&self) -> Option<ScaleType> {
         ScaleType::named(
             &self
                 .get_kind()
@@ -137,7 +137,7 @@ impl NamedScale {
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
         let root = Note::new(&self.get_root().python_str(), octave, None, None, false)?;
-        let kind = self.get_scale_type().ok_or_else(|| {
+        let kind = self.scale_type().ok_or_else(|| {
             ValueError(named(
                 errors::ERR_NO_SUCH_SCALE_TYPE,
                 &[(fill::KIND, (self.get_kind().python_str()).into())],
@@ -162,7 +162,7 @@ impl Pattern {
     }
 
     /// The octave of the pattern's first step with one, or None.
-    pub fn get_first_octave(&self) -> Option<i64> {
+    pub fn first_octave(&self) -> Option<i64> {
         self.row(file_format::Row::OCTAVE)?
             .iter()
             .find_map(|octave| octave.as_whole())
@@ -200,7 +200,7 @@ impl Song {
             .map(|(_, track)| track)
     }
 
-    pub fn get_track_names(&self) -> Vec<&str> {
+    pub fn track_names(&self) -> Vec<&str> {
         self.tracks()
             .iter()
             .map(|(name, _)| name.as_str())
@@ -228,7 +228,7 @@ impl Scene {
             .map(|(_, clip)| clip)
     }
 
-    pub fn get_track_names(&self) -> Vec<&str> {
+    pub fn track_names(&self) -> Vec<&str> {
         self.clip_slots()
             .iter()
             .map(|(name, _)| name.as_str())
@@ -250,7 +250,7 @@ impl ClipSlot {
             .collect()
     }
 
-    pub fn get_pattern_name(&self) -> String {
+    pub fn first_pattern_name(&self) -> String {
         self.get_pattern_names()
             .into_iter()
             .next()
@@ -258,7 +258,7 @@ impl ClipSlot {
     }
 
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
-    pub fn get_display_name(&self) -> String {
+    pub fn display_name(&self) -> String {
         if let Some(name) =
             text(self.get_written(ClipSlotSetting::NAME)).filter(|name| !name.is_empty())
         {
@@ -408,7 +408,7 @@ impl Song {
     /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
     /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
     pub fn plays_in_real_time(&self, setlist: &Setlist) -> bool {
-        self.get_track_names()
+        self.track_names()
             .iter()
             .filter_map(|name| self.get_track(name))
             .any(|track| {

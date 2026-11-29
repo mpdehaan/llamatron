@@ -83,11 +83,7 @@ impl Score {
     ) -> Rendered<Score> {
         let realizer = SongRealizer::new(setlist, song, seed).looping_scenes_go_round();
         let grid = realizer.render()?;
-        let tracks: Vec<String> = song
-            .get_track_names()
-            .into_iter()
-            .map(str::to_string)
-            .collect();
+        let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
         let mut score = Score {
             tracks,
             scene_seconds: Vec::new(),

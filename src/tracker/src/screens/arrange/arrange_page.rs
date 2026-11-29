@@ -147,7 +147,7 @@ pub fn shown_name(name: &str) -> String {
 }
 
 fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
-    let name = clip.get_display_name();
+    let name = clip.display_name();
     let mut shown = String::new();
     if clip.get_direction().is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
@@ -269,7 +269,7 @@ impl ArrangePage {
                 return true;
             };
             let name = Self::clip(app, index, &track)
-                .map(|clip| clip.get_display_name())
+                .map(|clip| clip.display_name())
                 .unwrap_or_default();
             let clip = named(
                 messages::MSG_CLIP_ON_TRACK,
@@ -353,7 +353,7 @@ impl ArrangePage {
                 return true;
             };
             if let Some(clip) = Self::clip(app, self.row.get() as usize, &track) {
-                let name = clip.get_pattern_name();
+                let name = clip.first_pattern_name();
                 let crumbs = self.crumbs(app);
                 app.show_page(crate::screens::pattern::open_clip_pattern(
                     &name, crumbs, &track,
@@ -810,7 +810,7 @@ impl ArrangePage {
             ),
             Moving::Clip => {
                 let clip =
-                    Self::clip(app, row, &track).map_or(String::new(), ClipSlot::get_display_name);
+                    Self::clip(app, row, &track).map_or(String::new(), ClipSlot::display_name);
                 named(
                     messages::MSG_CUT_CLIP,
                     &[(fill::NAME, clip.as_str().into())],
