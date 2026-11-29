@@ -1,6 +1,6 @@
 # Arrange
 
-Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details view, Scene View, and the track editor and clip page; playing from the pages is in `.claude/features/REALTIME_PLAYBACK.md`. `CLAUDE.md` says which part to read for which work.
+Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details view, Scene View, and the track editor and clip page; playing from the pages is in. `CLAUDE.md` says which part to read for which work.
 
 ## Arrange
 
@@ -41,7 +41,7 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
 - The page has no details line under the grid.
 - Whenever a track's instrument can sound, the corner over the scene names is a place of its own
   (`on_corner`, the header row at `SCENE_COLUMN`, which `clamp` lets the cursor reach then and
-  not otherwise), and Space plays and stops (`.claude/features/REALTIME_PLAYBACK.md`).
+  not otherwise), and Space plays and stops.
 
 ### How Arrange is drawn
 
@@ -76,8 +76,8 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
   in place of reverse video (`frame_place`). An empty cell shows `+` over `add` only under the
   cursor.
 - The bars are `LengthBar`s (`interface/tracker/components/length_bar.py`). `SCENE_BAR`, hatched, is a scene's
-  seconds against `Lengths.longest_scene_seconds()`. `CLIP_BAR` is a clip's seconds against
-  `Lengths.scene_play_seconds()`, its scene's first play, full for a looping clip and blank where
+  seconds against `Lengths.longest_scene_seconds`. `CLIP_BAR` is a clip's seconds against
+  `Lengths.scene_play_seconds`, its scene's first play, full for a looping clip and blank where
   a length can't be worked out. When a track's instrument can sound a clip's bar is `CLIP_BAR_WITH_BUTTON`, two
   columns shorter, after the clip's play button (`play_button`: a dim `▶`, or `■` in
   `Style.PLAYING` while the clip plays), the corner holds `MSG_SONG_BUTTON` (`▶ song` or
@@ -208,7 +208,7 @@ Reference notes for Claude, one part of `.claude/tracker/`: Arrange, its details
 - The clip page refuses a grab that would go round in a circle, and pasting a clip drops one,
   using `Document.grab_circle`.
 - The clip page's `L` (`ClipPage.LISTEN`, or `STOP_LISTENING` while the clip plays) and its
-  Listen button (`listen_button`, which stops while the clip plays) listen to the clip (`.claude/features/REALTIME_PLAYBACK.md`).
+  Listen button (`listen_button`, which stops while the clip plays) listen to the clip.
 
 
 ## The clip page's list of patterns

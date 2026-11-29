@@ -15,7 +15,7 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   reach people as messages from `src/strings/src/texts/`; a panic is caught at every edge of a thread of its own, the
   sender's, the renderer's and the audio callback's, and never unwinds across it.
 - Every safety check of the backend's `src/backend/src/engine/safety.rs` is kept, whatever a patch does, and none can be turned off
-  (`.claude/features/REALTIME_PLAYBACK.md`, "Protections whatever the patch").
+  (`.claude/rules/SYNTHS.md`, "Protections whatever the patch").
 - No zombie processes: whatever Rust starts, a thread or a process, ends when its owner ends, and every stream closed on the way
   out.
 - The visualizers are ported from the retired Python's constants and intent, not screen for screen: the comparisons do not hold
