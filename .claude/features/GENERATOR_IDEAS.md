@@ -8,8 +8,8 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
 ## How Generators Work
 
 - **Built-in generators** (DESIGNS.md, "Built-in generators and the tab box"): the plugins self-contained with the shared view
-  page; combined into nine generators (Chords from Progression and Follow Chords, 1226 A; Timing from Rush and Drag, Shorten
-  perhaps too; whether AutoRatchet joins the Arpeggiator; Strum into Guitarify; Density, Swell and Articulate); the tab box and
+  page; combined into nine generators (Chords from Progression and Follow Chords; Timing from Rush and Drag, Shorten
+  perhaps too; Strum into Guitarify; Density, Swell and Articulate); the tab box and
   built-ins on clips, tracks and scenes; whether tempo ramps could be a generator.
 - **A generator as a self-contained plugin**: Its strings, key bindings, editor page, help, limits, file names, tools,
   screenshots and tests in its own folder; a design from what removing Euclid touched.
@@ -65,8 +65,8 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   overlaps: the Progression generator already moves a figure through chords, and the wizard's bass player already writes
   lines, so the questions are whether Bassify replaces either or sits beside them, and whether a bar of strokes is the right
   picture for a bass.
-- **A humanize generator**: At the top priority. A generator, beside the arpeggiators,
-  AutoRatchets and the coming Drift, that makes a part sound played by a person rather than a machine: small random changes
+- **A humanize generator**: A generator, beside the arpeggiators
+  and Drift, that makes a part sound played by a person rather than a machine: small random changes
   to each note's velocity, its timing a little early or late, and perhaps its gate a little longer or shorter, each within a
   range the composer sets, with a seed like an arp's so that a take can be repeated. Drift's Vel+= with a small range does
   the velocity part slowly, trigger by trigger; humanize works note by note, which is what a player's hands do. What it
@@ -98,8 +98,8 @@ never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed 
   offsets: a velocity row adding to or taking from each step's velocity, so an arpeggio fades or swells across its steps,
   and a CC row adding to or taking from one CC, chosen on the Arpeggiator's page (only one CC, the user's limit), so a
   filter can open across the figure. At least in the pattern grid, the user's words: the arpeggiator's own grid of steps
-  first. To decide: the ranges, what a CC row sends where the clip sends no value of that CC (a value to add to), and
-  whether an AutoRatchet's repeats should take the same rows.
+  first. To decide: the ranges, what a CC row sends where the clip sends no value of that CC (a value to add
+  to).
 - **Inversions for AutoChord**: AutoChord, the Chords generator's mode that turns single notes into chords, choosing an
   inversion for the chords it builds, beyond the root position and Note on top it has.
 - **Transforms that enrich a melody**: Ways to make a basic melody or part richer, each one a choice the user makes, and

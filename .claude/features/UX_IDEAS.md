@@ -40,13 +40,11 @@ Wanted changes to how the tracker looks and is used: what each is, never its sta
 - **Batch pattern editing** on a group: a discussion, then building.
 - **Transpose** by scale degrees, semitones or octaves, with a mockup; Grab track removed, each Grab step choosing the track
   it grabs from; drop chords and smarter voice leading on the object tabs.
-- **The sender falling behind**: When the Realtime Sender Process is starved, it does not choke, and the status line says so in
+- **The sender falling behind**: When the sender is starved, it does not choke, and the status line says so in
   the warning color; what counts as behind, how often it says so, and the words, designed first.
 - **The pattern documents' Munge table** checked against the dialog's choices, heading by heading.
 
 ## More UX Ideas
-
-In the order of their priority, the highest first.
 
 - **A picker field's mark that is not taken for the other arrows**: A settings field that opens a list of choices shows a
   dim down-pointing triangle after its value (`MSG_PICKER_MARK`). At a small text size, and from a distance, that mark reads
@@ -108,7 +106,7 @@ In the order of their priority, the highest first.
   editor as `P` does. The user wants to talk this over before it's started.
 - **The pattern editor's rows in more sections, so that a pattern's many options are easier to understand**: The user finds
   a pattern has too many options to take in, and wants more of the rows view's sections (the accordion, the headings from `+
-  Basics` to `+ Set Registers`) so that each opened section holds a few related rows. To discuss before it is built: which
+  Basics` to `+ Mute When`) so that each opened section holds a few related rows. To discuss before it is built: which
   rows belong together, what each new section is called, which open by default, and whether the pinned rows, Degree and
   Octave, stay as they are. A closed heading already says `(set)` when anything inside holds a value, so splitting hides
   nothing that is used. It touches `SECTIONS` and the row descriptions behind the rows view
@@ -117,10 +115,10 @@ In the order of their priority, the highest first.
 - **Performance Dashboard**: The user's name and idea: a dialog that pops up while a song plays, with dials that nudge and
   tweak the song as it plays, held in memory and not written into the set: the tempo offset of the idea "A tempo offset for
   everything playing on Arrange, while playing live", a key change offset that transposes what plays, and on the same panel
-  CC controllers for the instruments, with visual feedback whenever a dial moves. It touches the real-time redesign's agreed
-  step that makes the Realtime Sender Process a program of its own, which already plans a message for a knob's value and
-  last-moment changes the sender applies (velocity scale, transpose, mute, CC passed through), so a dial is heard at once
-  without a render; a tempo offset needs the render process to retime what it hands over instead. To discuss: which dials,
+  CC controllers for the instruments, with visual feedback whenever a dial moves. It touches the sender, the backend's thread, which
+  would take a message for a knob's value and apply last-moment changes (velocity scale, transpose, mute, CC passed
+  through), so a dial is heard at once without a render; a tempo offset needs the render to retime what it hands over
+  instead. To discuss: which dials,
   how they are drawn and reached with the keys (a dial in the tracker's characters, `[` and `]` to turn it), whether a tweak
   can be kept into the set afterwards, what an export hears (nothing, most likely), and how the panel would appear in a web
   interface, as part of the declarative UI discussion.
@@ -212,7 +210,7 @@ In the order of their priority, the highest first.
   Patterns page or the pattern editor, belongs with this: `uses_of` already puts the uses into words, so a key that shows
   them in a `MessageDialog` is most of it.
 - **Arrange scrolls with what plays, when launched for recording**: For the demo recorder
-  (docs/RECORDING.md, being built). A long song has more scenes than fit on an 80 by 24 console, and a video of the Arrange
+  (docs/RECORDING.md). A long song has more scenes than fit on an 80 by 24 console, and a video of the Arrange
   page that stays on the first scenes shows nothing of the rest. The user suggests that Arrange scrolls down to keep the
   playing scene in view, and only when the tracker is launched with a flag, say `--launch-for-recording`, which may set
   other properties for a take too, rather than always, since in ordinary use the cursor decides what Arrange shows and the
@@ -228,28 +226,26 @@ In the order of their priority, the highest first.
   scenes or tracks run past the console. What it would mean for the code: one component that draws the bar from the count of
   rows, the rows shown and the first row in view, used by `ChoiceDialog`, `ListPage` and the rest, each giving up one column
   at its right.
-- **Details shown on one track, scene or clip of Arrange**: Rather than the details view opening every cell at once (`R`), a
+- **Details shown on one track, scene or clip of Arrange**: Rather than the details view opening every cell at once (`D`), a
   key would open the details of what the cursor is on alone, and the same key again close them: on a track's name, the whole
   column; on a scene's name, the whole row; on a clip, that clip only, though its scene's row and its track's column grow to
-  fit it, since a row is as tall and a column as wide as its largest cell. For the code: `ArrangeDrawing.track_width` and
-  `scene_lines` would ask which columns, rows and cells are open, a set kept on the page or the app for the session, rather
-  than the one switch `shows_arrange_details`, and `draw_details` and the Tab picking would act only on open cells;
-  `details_layout` already works the widths and heights out per column and per row. Whether the blue dividers show while
-  only some cells are open, and how this sits beside `R`, are to be discussed.
+  fit it, since a row is as tall and a column as wide as its largest cell. For the code: the details view
+  (`src/tracker/src/screens/arrange/details.rs`) would ask which columns, rows and cells are open, a set kept on the page
+  for the session, rather than one switch for all, and the Tab picking would act only on open cells. Whether the blue dividers show while
+  only some cells are open, and how this sits beside `D`, are to be discussed.
 - **A tree sidebar, to try on a branch**: The user's idea, to be described more later: a sidebar beside the
   page, drawn as a tree whose nodes expand and collapse, so that what's under each song (its tracks, scenes and clips, and
   the set's shared patterns, scales, generators, chains and grooves above them) can be seen at a glance, along with where
   you are and what you're looking at. It may not work out, so it's something to try on a branch rather than build straight
   in. What it would touch, roughly: every page is laid out for 80 columns, and the pattern editor and the Arrange grid use
   all of them, so the sidebar would have to fold away or only show on wider terminals, or replace the crumbs on the top line
-  rather than sit beside the page. Textual has a `Tree` widget, which would need checking against the rule that the tracker
-  draws with bold, dim, reverse video and box characters only. If the tree can also be moved in, it becomes the first way to
+  rather than sit beside the page. If the tree can also be moved in, it becomes the first way to
   jump between pages that isn't up or down one level, which is the question under "What Tab means, once pages can jump".
 - **Buttons: rows on a page that do what a key does**: The File/Global page already has Save and Open rows that do what
   Ctrl+S and Ctrl+O do, so that the page can be worked with the arrow keys alone, and the user wants that idea finished and
   named: a "button" is a row on a page, drawn like the menu rows on the main screen, that ENTER presses and that shows the
   hotkey it stands for, so nothing is reachable only by a key. The File/Global page has Save and Open buttons below its
-  settings, and the clip page Play and Stop; Save as is still `W` alone. Buttons are for places where a Ctrl+ or other
+  settings, and the clip page Play and Stop. Buttons are for places where a Ctrl+ or other
   shortcut has a logical home on the page too; the rest of the UI is easy enough to move around that it doesn't need them
   yet. Where they'd go next: - **The pattern editor**: A Munge button right after the step grid, which opens the munge
   dialog and shows `M`, so that munging moves out of the footer and the footer gets shorter. - **Claude's other candidates,
@@ -295,18 +291,16 @@ In the order of their priority, the highest first.
 - **Color: a light terminal's palette, and switching itself off**: Color has arrived allowance by allowance
   (`.claude/rules/UX.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
   are left. The colors were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
-  reads badly: `Style` in `interface/tracker/drawing.py` is the one place styles are named, so a palette is a mapping from
-  each of its names to a Rich style, picked when the app starts. And color should switch itself off where a terminal cannot
-  show it, with no setting: what to look up is Textual's `theme`, `available_themes` and `register_theme` (the app runs with
-  `ansi_color=True` today, which keeps the terminal's own sixteen colors), whether it asks the terminal for its background
-  color and exposes the answer, Rich's `Console.color_system` for the color depth, and the `COLORTERM` and `NO_COLOR`
-  environment variables, which a terminal sets and a person can set to switch color off. Also asked for and not built: the
-  piano roll's cursor box in a color of its own.
+  reads badly: `Style` in `src/tracker/src/drawing.rs` is the one place styles are named, so a palette is a mapping from
+  each of its names to a style, picked when the program starts. And color should switch itself off where a terminal
+  cannot show it, with no setting: what to look up is how a terminal reports its background color and its color depth,
+  and the `COLORTERM` and `NO_COLOR` environment variables, which a terminal sets and a person can set to switch color
+  off. Also wanted: the piano roll's cursor box in a color of its own.
 - **Keys for the rest of what's global, to discuss**: What works on every page is a Ctrl+ key or a function key, so that the
   plain letters are always a page's own (`.claude/rules/UX.md`, "Keys and legends"). Two things are left to discuss. New and
   Save As are still plain letters on the File/Global page, and whether they count as global and should take Ctrl+ keys too.
   And whether the things that matter most, Save, Export and Open, could take function keys as well, since one key is easier
-  to type than Ctrl and a letter; F1, F2, F3 and F5 are taken, macOS keeps F9 and above for its windows, and on a Mac the
+  to type than Ctrl and a letter; F1, F2 and F3 are taken, macOS keeps F9 and above for its windows, and on a Mac the
   function keys need Fn unless they're set to standard keys, which weighs against it. Ctrl+C, Ctrl+Z and a few others are
   taken already.
 - **A llama that runs across the bottom of the screen**: Asked for by the user: a small llama drawn in ASCII
@@ -316,12 +310,12 @@ In the order of their priority, the highest first.
   llama that stood on the main screen until the first key press; the running one replaced it the same day. What the llamas
   look like is to be discussed then, with sketches to iterate on first, as with every drawing. What it would mean for the
   code: the drawing as a tuple of `MSG_` lines, like the About dialog's cow (`MSG_COW`), and a mirrored copy for the way
-  back; a Textual timer on the app that moves the llama a column or two at a time along the line above the legend, or over
+  back; a timer on the app that moves the llama a column or two at a time along the line above the legend, or over
   the status line, which every page shares, so that it runs on whatever page is open; `Document.save` and the export telling
   the app which happened, which starts the next run with the right llama or llamas; the app remembering which way the last
   run went; and the run leaving the keys working throughout, since it's only a drawing. The tests would step the timer by
   hand rather than wait, and check that a save starts a run the other way.
-- **Every object has a unique name**: All objects must have unique names. Patterns, tracks, scales, arps, AutoRatchets and
+- **Every object has a unique name**: All objects must have unique names. Patterns, tracks, scales, generators and
   chains already do, within each kind, because the file stores them by name. The exception is scenes: their names are
   optional and can repeat, which is why the grid's `ClipRow` and `ClipColumn` have ids today. Making this a rule means: -
   **Scenes always get a name,** and a unique one. A new scene already gets a name like `scene 3`, so mostly this means
@@ -371,13 +365,13 @@ In the order of their priority, the highest first.
   to remember, by giving every action a way to be reached without a letter. The user knows some keys will stay; which, and
   how the pattern editor's views are reached, is for the audit to propose. What the audit would look at, page by page, with
   what's already there: - **The main screen and the list pages** are nearly there: Up and Down move, ENTER opens, and every
-  list has a `+` row where ENTER adds. Rename, copy, move, sort and delete are letters only (`N`, `C`, `U/D`, `S`, `Bksp`),
+  list has a `+` row where ENTER adds. Rename, copy, move, sort and delete are letters only (`N`, `C`, `M`, `S`, `Bksp`),
   so a row would need a way to reach them: a dialog of actions on the selected row, perhaps on a second ENTER or on Tab, or
   action buttons under the list the way the settings pages have `Button`s. - **The settings pages** are there: Up and Down
   pick a field, Left and Right change it, ENTER types or chooses, Space or ENTER toggles, and the action rows are `Button`s
   reached with the cursor. - **The pattern editor** is the furthest away: the rows' values are typed or nudged with `[`/`]`
   on every row that takes a number (Degree, Octave, Gate, Velocity, Prob, Ratchet, Ratchet Offset, the CC rows and the
-  register change rows like `BX+=`, all through `PatternRow.adjust_keys`), and the whole-pattern actions sit behind `R`,
+  draw rows like `Note+=`), and the whole-pattern actions sit behind `R`,
   `S`, `I` and `D`, which could join the Reconfigure dialog or a sidebar of buttons. No key needs Shift
   (`.claude/rules/UX.md`), so the audit proposes no Shift or Ctrl with an arrow. - **Arrange** reaches every clip, scene and
   track with the arrows and opens them with ENTER, but copying, pasting, inserting and deleting are letters; the same dialog
@@ -389,17 +383,12 @@ In the order of their priority, the highest first.
   write up, per page, which actions have no letterless way to them and what that way would be, before anything changes. The
   user wants that write-up, and an opinion on how to group each page's keys in the F1 dialog, once the queued work is done.
   It belongs with the hotkey review and the grouped F1 dialog above, since all three are about there being less to remember.
-- **The Registers page as a grid**: The Registers page (`R` on the main screen) lists sixteen settings in one column: AX
-  default, AX minimum, AX maximum, AX wraps, then the same for BX, CX and DX. The user wants it drawn as a grid like the
-  pattern editor's instead, with the registers' names, AX, BX, CX and DX, across the top and one row for each kind of
-  setting down the side: default, minimum, maximum and wraps. Each value is then a cell, four columns by four rows, which
-  reads at a glance and is much shorter. What it touches in the code: `RegistersPage` in
-  `the retired Python's registers_page.py` is a `FieldPage`, a column of `Field`s, so it would become a
-  page that draws its own grid, with a cursor that moves in both directions like the pattern editor's, and the keys
-  depending on the row under the cursor: digits, `+` and `-`, `ENTER` and `Bksp` on the number rows, and `Space` or `ENTER`
-  on the wraps row. The grid drawing of the pattern editor (`screens/pattern/grid_drawing.py`) could be shared, since it's
-  the same box characters and reverse-video cursor. `Document.set_register_setting` and the refusal messages stay as they
-  are, and `TestRegistersPage` would change with the keys. The help text would need rewriting for the new keys.
+- **The Draws page as a grid**: The Draws page (`D` on the main screen) lists each draw's settings in a section of its
+  own. The user wants them drawn as a grid like the pattern editor's instead, the draws' names, AD to HD, across the top
+  and one row for each kind of setting down the side, each value a cell, which reads at a glance and is much shorter. The
+  page would draw its own grid, with a cursor that moves in both directions like the pattern editor's, and keys that
+  depend on the row under the cursor; the pattern editor's grid drawing (`src/tracker/src/forms/pattern_grid.rs`) could
+  be shared, since it is the same box characters and reverse-video cursor.
 - **Stepping to the previous and next pattern of the group, in the pattern editor**: The user's idea: in the pattern editor,
   a pair of keys steps to the previous and the next pattern of the pattern group the open pattern is in, in the order the
   Patterns page lists them. The pattern shown changes in the view that is open, the piano roll or the rows, and nothing else

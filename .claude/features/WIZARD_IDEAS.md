@@ -51,10 +51,10 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
   riffs by section. Electronic and experimental only after proposals to the user, since the players must serve electronic music.
 - **The first riff's leftovers**: The genre's first riff still on the Hooks panel; a player answering the tune answers the
   wizard's tune, not an edited one; any line choosable as the hook line.
-- **Interplay** (298 B): an Instrumental switch on the Genre branch with a default by subgenre, hidden where a genre has no
+- **Interplay**: an Instrumental switch on the Genre branch with a default by subgenre, hidden where a genre has no
   singer; an instrumental writes the tune for an instrument and drops the backup singers; "Beside the tune": lays out, fills,
   answers, doubles the hook, riff; then harmonized hooks and twin leads; then trading the tune and Interplay in the solo. Soul's
-  horns answer and keep the chords. Open: 291, 295 to 297, 299. A singer told from an instrumental lead, each role named for
+  horns answer and keep the chords. A singer told from an instrumental lead, each role named for
   what it is.
 - **One guitarist's fills** between sung lines.
 - **How a player ends bars**, by style: each style's own endings, a choice of flavours, a consistent manner through a song that
@@ -74,14 +74,14 @@ built is in `SONG_WIZARD.md`. An idea leaves this file once built.
   notes** by genre and instrument, set by the subgenre.
 - **Phrasing by section kind** (`PHRASING.md`): a verse of long lines and short tags, a pre-chorus of parallel lines rising, a
   chorus of hook, answer, running lines and a tag, a bridge of cells and calls, an ending's extra line; styles adjusting it
-  through their templates. The professor fills in each subgenre's verse and chorus feel. 252 and 253 open (stages; a demo).
+  through their templates. The professor fills in each subgenre's verse and chorus feel.
 - **The wizard tuning itself** by simulated annealing against the checks, keeping variety, no AI model checked in; the
   professor asked whether the idea is right.
 - **The bridge and the solo** of the rock preset sound like neither; the professor may judge from the notes.
 - **The last chorus** ends its last line on the home note, earlier ones on any note of the home chord.
 - **Syllables and stresses** per line of a melody, so that a verse sounds sung: a discussion.
-- **The second hook**, a tag becoming its own thing (878): explained, then the professor asked. More than one hook in a song.
-- **The hook in the intro and the ending** by genre (402 A); the hook in electronic (on or off, what a hook is there) and in
+- **The second hook**, a tag becoming its own thing: explained, then the professor asked. More than one hook in a song.
+- **The hook in the intro and the ending** by genre; the hook in electronic (on or off, what a hook is there) and in
   classical, where it is a motif with another name and options of its own.
 - **The professor's review of every style template**: Forms, each section's plan of lines, who plays where, nothing built
   being fixed; every melody writer's gauges and behaviors used per subgenre, the presets living in the templates; which
@@ -130,8 +130,6 @@ for the Rust port; a setting a person sees is named by the user when it is desig
 
 ## More Wizard Ideas
 
-In the order of their priority, the highest first.
-
 - **The wizard's three modes: Song, Chord Jam and MIDI**: The wizard opens on a choice of mode, the modes sharing as many
   panels and as much of the engine as they can. To discuss how it works before anything is built. 1. Song: the song wizard
   as it is. 2. Chord Jam: open-source chord progressions brought in, some as long as 64 bars; the person chooses the
@@ -142,8 +140,7 @@ In the order of their priority, the highest first.
   settled first. 4. iReal Pro's chord charts, like the import but different: a chart holds chords and a form rather than
   notes, so its chords are broken into scenes by the chart's sections and repeats, prompting where the chart leaves it
   unclear, and accompaniment is added as Chord Jam does. Claude may need to download a sample file to see the format.
-- **The song wizard's drummers refined**: The players work and the user is happy with them from a sample of the trial songs.
-  Later, the drummers may be refined: what each complexity adds in each style, how a drummer opens up from section to
+- **The song wizard's drummers refined**: the drummers refined: what each complexity adds in each style, how a drummer opens up from section to
   section, the fills and where they come. The decorations are in each style template's `players` block
   (`.claude/features/SONG_WIZARD.md`).
 - **A Hip Hop genre for the song wizard**: The user's ask: a style template for hip hop, with its subgenres, from clean
@@ -161,8 +158,8 @@ In the order of their priority, the highest first.
   between two lead players. Undecided: whether the count alone is chosen and the genre decides what the extra player does,
   or the person picks the extra player's job.
 - **Jamming: a song interpreted and stretched out**: The user sees jam music not as a genre or a set of sounds but as a way
-  of interpreting a song: stretching the song out in interesting ways. Waiting, by the user's choice, until discussed
-  further. What is agreed in principle: a jam would be something a song of any rock or blues subgenre can do, a long section
+  of interpreting a song: stretching the song out in interesting ways. To be discussed further. What is agreed in
+  principle: a jam would be something a song of any rock or blues subgenre can do, a long section
   on one or two chords with rising Intensity and the lead passing between players, of two kinds, inside the song (the song's
   chords, quiet to a peak) and outside the song (a new groove in a mode, a change of key, a return); jams can be long. The
   "southern epic" ending, a jump in tempo and a long outro, goes with it. The notes are

@@ -48,8 +48,6 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
 
 ## More Demo Ideas
 
-In the order of their priority, the highest first.
-
 - **Demos by genre**: original music in each style asked, never a copy of a song, about three minutes unless noted:
   Electronic, filter_sweep, idm_chaos1 to idm_chaos3 and drift_berlin; Classical, drift_canon, drift_pastoral (a pastoral
   for strings, winds and horn in F major, Drift shaping dynamics and ornaments and borrowing Lydian), chamber_music,
@@ -82,7 +80,7 @@ In the order of their priority, the highest first.
   plays in 3/4 or 6/8 yet, so at least one song should. It gets an entry in `docs/DEMOS.md`, a description that says what to
   keep when changing it, and a place in `HAND_WRITTEN` in `tests/app/test_demos.py` unless it's written through
   `tests/data/demo_sources/make_demos.py`. The genre and the tunes are to be decided with the user first.
-- **Code Examples**: The user's idea, to be discussed once the genre work has rested for a while. A top-level folder,
+- **Code Examples**: A top-level folder,
   `code_examples/`, of scripts the user calls "code example" tasks, which Claude may generate when asked. Together they show
   the "API" for llamatron, marked unstable, since the classes underneath are internal and change freely. Every code example
   builds its set from llamatron's own objects, never from YAML, unless the user says otherwise for one. The first three: - a
