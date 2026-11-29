@@ -26,6 +26,12 @@ if [ -n "$code" ]; then
         exit 1
     fi
 fi
-git add -- "$@"
+# Each named file is staged, its deletion too where it is gone from disk; one already staged as deleted is in neither
+# the files nor the index, and the commit takes its deletion as it is.
+for file in "$@"; do
+    if [ -e "$file" ] || git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
+        git add --all -- "$file"
+    fi
+done
 git commit -q -F - -- "$@"
 git log --oneline -1
