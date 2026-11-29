@@ -36,6 +36,9 @@ opt-level = 3
 # The lints the commit check holds (.claude/rules/STYLE.md and RUST.md); its
 # `-D warnings` makes each `warn` a failure. Thresholds are in clippy.toml.
 [workspace.lints.rust]
+# unsafe only at the edges where the backend calls the system or the sampler library it loads (.claude/rules/RUST.md),
+# each of them excepted with its reason.
+unsafe_code = "deny"
 unsafe_op_in_unsafe_fn = "warn"
 trivial_casts = "warn"
 trivial_numeric_casts = "warn"
@@ -46,6 +49,8 @@ unreachable_pub = "warn"
 unused_qualifications = "warn"
 
 [workspace.lints.clippy]
+# Every exemption is an expect, which fails once the lint it excuses no longer fires.
+allow_attributes = "warn"
 # No unwrap outside tests; an expect only at a start-up check that says why.
 unwrap_used = "warn"
 unwrap_in_result = "warn"

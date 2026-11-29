@@ -664,7 +664,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// A pass part way through the clip's morph into its target: the target, played in the clip's direction or its own and
     /// keeping its place from pass to pass, comes in further each repeat, from none of it on the first to all on the last. A
     /// pass a statement cut short, or one with no positions, is left as it played.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "its values become one struct with the call-naming work"
     )]

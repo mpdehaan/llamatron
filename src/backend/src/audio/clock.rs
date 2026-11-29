@@ -4,6 +4,11 @@
 //! The clock notes are timed on: `mach_absolute_time`, in seconds, which is the very clock the tracker's
 //! `time.perf_counter` reads on macOS, so that a note's time needs no conversion between the two processes.
 
+#![expect(
+    unsafe_code,
+    reason = "the monotonic clock is read through the system's own calls, each block saying why it is sound"
+)]
+
 use std::sync::OnceLock;
 
 static SCALE: OnceLock<f64> = OnceLock::new();
