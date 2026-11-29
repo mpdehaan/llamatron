@@ -112,6 +112,8 @@ pub struct LadderUnit {
     pub offsets: [f64; STAGES],
     /// Each offset's own tanh, worked out once, which each stage's curve takes away so that it passes through nothing.
     rests: [f64; STAGES],
+    /// One over each capacitor's share, worked out once, by which the stages' gains are multiplied as the cutoff moves.
+    capacitor_inverses: [f64; STAGES],
 }
 
 impl LadderUnit {
@@ -129,6 +131,7 @@ impl LadderUnit {
             capacitors,
             offsets,
             rests,
+            capacitor_inverses: capacitors.map(|capacitor| 1.0 / capacitor),
         }
     }
 
@@ -139,6 +142,7 @@ impl LadderUnit {
             capacitors: [1.0; STAGES],
             offsets: [0.0; STAGES],
             rests: [0.0; STAGES],
+            capacitor_inverses: [1.0; STAGES],
         }
     }
 }
@@ -152,8 +156,11 @@ pub struct LadderSettings {
     pub compensation: f64,
     pub poles: usize,
     halfbands: usize,
-    /// The input's gain Drive's knob reaches, worked out once rather than at every sample, as it takes two powers.
-    drive_gain: f64,
+    /// The input's gain at full scale, by Drive's knob, and the output's level, which holds the level as Drive rises by
+    /// the square root of the knob's gain: worked out once rather than at every sample, as they take two powers, a
+    /// root and a division.
+    input_gain: f64,
+    output_level: f64,
     /// When Newton's method stops: CLOSE_ENOUGH and MOST_PASSES, unless a test asks for the exact solution.
     close_enough: f64,
     most_passes: usize,
@@ -163,6 +170,7 @@ impl LadderSettings {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
     pub fn new(drive: f64, compensation: f64, poles: usize) -> LadderSettings {
         let drive = drive.clamp(0.0, 1.0);
+        let drive_gain = (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(drive.powf(DRIVE_BEND));
         LadderSettings {
             unit: LadderUnit::default(),
             drive,
@@ -173,7 +181,8 @@ impl LadderSettings {
             } else {
                 UNDRIVEN_HALFBANDS
             },
-            drive_gain: (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(drive.powf(DRIVE_BEND)),
+            input_gain: FULL_SCALE * drive_gain,
+            output_level: 1.0 / (FULL_SCALE * drive_gain.sqrt()),
             close_enough: CLOSE_ENOUGH,
             most_passes: MOST_PASSES,
         }
@@ -246,10 +255,11 @@ impl LadderState {
         let cutoff =
             (cutoff * octaves_ratio(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
         let fast = settings.fast() * rate;
-        // One tangent serves every stage, each divided by its own capacitor.
+        // One tangent serves every stage, each divided by its own capacitor, by its inverse worked out with the unit.
         let warped = prewarped(cutoff / fast);
-        for (gain, capacitor) in self.gains.iter_mut().zip(settings.unit.capacitors) {
-            *gain = warped / capacitor;
+        let inverses = settings.unit.capacitor_inverses;
+        for (gain, inverse) in self.gains.iter_mut().zip(inverses) {
+            *gain = warped * inverse;
         }
         self.feedback = MOST_FEEDBACK * resonance.clamp(0.0, 1.0);
         self.compensation = settings.compensation;
@@ -259,17 +269,16 @@ impl LadderState {
     /// the rate through two halfbands, then the coupling capacitor.
     #[inline]
     pub fn process(&mut self, settings: &LadderSettings, input: f64, rate: f64) -> f64 {
-        let drive_gain = settings.drive_gain;
         // The tanh's scale moves with the thermal voltage, as the cutoff does.
         let thermal = 1.0 + self.drift;
-        let fed = input * FULL_SCALE * drive_gain / thermal;
+        let fed = input * settings.input_gain / thermal;
         let tap = settings.poles - 1;
         let out = self.oversampled(0, settings, fed, tap);
         // The level held as Drive rises by the square root of its gain, as a player sets a driven filter's level.
         // Bass compensation gives back what the Resonance thins, 1/(1 + k) of the passband, at the output, so that Drive
         // alone decides how hard the input pair is pushed.
         let given_back = 1.0 + self.compensation * self.feedback;
-        let level = thermal * given_back / (FULL_SCALE * drive_gain.sqrt());
+        let level = thermal * given_back * settings.output_level;
         self.coupled(out * level, rate)
     }
 
@@ -370,9 +379,12 @@ impl LadderState {
         let from_last = coupling[0] * self.feedback;
         let (mut alpha, mut beta) = ([0.0; STAGES], [0.0; STAGES]);
         beta[0] = 1.0;
+        // Each stage's diagonal divides both its alpha and its beta, so it is turned over once and multiplied by; the
+        // four turn over side by side, ahead of the alphas' chain, which then runs on multiplications alone.
+        let inverse = diagonal.map(|entry| 1.0 / entry);
         for stage in 1..STAGES {
-            alpha[stage] = (wanted[stage] + coupling[stage] * alpha[stage - 1]) / diagonal[stage];
-            beta[stage] = coupling[stage] * beta[stage - 1] / diagonal[stage];
+            alpha[stage] = (wanted[stage] + coupling[stage] * alpha[stage - 1]) * inverse[stage];
+            beta[stage] = coupling[stage] * beta[stage - 1] * inverse[stage];
         }
         let last = STAGES - 1;
         let first = (wanted[0] - from_last * alpha[last]) / (diagonal[0] + from_last * beta[last]);
