@@ -59,8 +59,8 @@ sleeping and then spinning up to it.
 
 ## Threads
 
-Three threads share the engine's work, so that the one that makes the sound
-never waits.
+The engine's work is shared among threads, so that the one that makes the
+sound never waits.
 
 - **The reader** reads the tracker's messages. It compiles each instrument,
   building its wavetables, and renders each drum hit the first time it is
