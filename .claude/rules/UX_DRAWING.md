@@ -68,7 +68,7 @@ The tracker draws with bold, dim, reverse video, box characters and `▶`. Color
    there.
 10. In a recording nobody performs (`Launch.boxes_playing_scene`), a blue double box around the playing scene's name
     (`Style::PLAYING_SCENE`) and none around the cursor; with `--announce` (`Launch.announce`), `SCENE: verse`
-    (`MSG_SCENE_ANNOUNCED`) in reverse video for `NAME_SECONDS` (`src/tracker/src/screens/arrange/arrange_page.rs`).
+    (`MSG_SCENE_ANNOUNCED`) in reverse video for `NAME_SECONDS` (`src/tracker/src/screens/arrange/arrange_page/mod.rs`).
 11. The Patterns page's `[ New Pattern ]` and `[ New Pattern Group ]` in the Patterns theme color; a group heading bold.
 12. The Draws page's theme and a draw's slot lit while playing, bright violet (`themes.DRAWS`, `Style::DRAW_LIGHT`).
 

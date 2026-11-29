@@ -89,7 +89,7 @@ The pages draw more of their own:
 - `screens/list_page.rs` draws list rows and scrolls with `shown_around`.
 - `screens/one_row_editor.rs`, `screens/pattern/rows_view.rs`,
   `screens/pattern/pattern_editor.rs`, `forms/pattern_grid.rs`,
-  `screens/arrange/grid.rs`, `screens/arrange/arrange_page.rs`,
+  `screens/arrange/grid.rs`, `screens/arrange/arrange_page/mod.rs`,
   `screens/arrange/scene_view.rs` and `screens/main_page.rs` draw grids and
   frames by hand on the canvas. These are the bespoke layouts `UX.md`
   allows; they keep the right to lay out their bodies, but each also builds
