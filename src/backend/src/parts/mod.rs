@@ -279,6 +279,9 @@ pub struct Part {
     pub changes: &'static [Change],
     /// What the part gives the Mod Matrix to read and to move.
     pub offers: Offers,
+    /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
+    /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
+    pub unhooks: &'static [&'static str],
 }
 
 /// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's

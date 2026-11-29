@@ -1223,3 +1223,105 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
     );
     assert!(differs(&first, &second), "each moves its own oscillator");
 }
+
+/// Whether moving an envelope's Attack changes how a sound plays: whether the envelope reaches anything heard.
+fn envelope_heard(base: &Data, envelope: &str) -> bool {
+    let slow_attack = 400;
+    let adsr = llamatron_backend::parts::synth::envelopes::adsr::ADSR.name;
+    let plain = instrument(base.clone());
+    let typed_envelope = Sound::of(&plain).with_part_value(envelope, spec::TYPE, text(adsr));
+    let typed = with_sound(&plain, typed_envelope);
+    let moved = Sound::of(&typed).with_part_value(envelope, spec::ATTACK, whole(slow_attack));
+    differs(&played(&typed), &played(&with_sound(&typed, moved)))
+}
+
+/// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
+fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
+    let mut pairs = vec![
+        (spec::ENGINE, text(spec::BASIC)),
+        (spec::FILTER, typed(filter)),
+        (spec::AMP, typed(amp)),
+    ];
+    pairs.extend(connections.iter().cloned());
+    sound(&pairs)
+}
+
+/// The low-pass gate on the Amp tab is the note's envelope: Env 1 opens no Amp after it and Env 2 sweeps no filter
+/// before it, until To Amp and To Filter are switched back on; on the Filter tab it takes Env 2's sweep alone, and Env
+/// 1 still opens the Amp after it.
+#[test]
+fn a_low_pass_gate_unhooks_the_envelopes_it_stands_for() {
+    use llamatron_backend::parts::synth::{amp, filters, low_pass_gate};
+    let ladder = filters::ladder::LADDER.name;
+    let clean = amp::clean::CLEAN.name;
+    let in_amp = low_pass_gate::IN_AMP.name;
+    let in_filter = low_pass_gate::IN_FILTER.name;
+    let unhooked = routed(ladder, in_amp, &[]);
+    assert!(
+        !envelope_heard(&unhooked, spec::ENV1),
+        "Env 1 opens no Amp after the LPG"
+    );
+    assert!(
+        !envelope_heard(&unhooked, spec::ENV2),
+        "Env 2 sweeps no Ladder before it"
+    );
+    let switched_back = [
+        (spec::DISCONNECT_AMP, switch(false)),
+        (spec::DISCONNECT_FILTER, switch(false)),
+    ];
+    let rewired = routed(ladder, in_amp, &switched_back);
+    assert!(
+        envelope_heard(&rewired, spec::ENV1),
+        "To Amp on: Env 1 rides the Amp after the LPG"
+    );
+    assert!(
+        envelope_heard(&rewired, spec::ENV2),
+        "To Filter on: Env 2 sweeps the Ladder"
+    );
+    let gate_filter = routed(in_filter, clean, &[]);
+    assert!(
+        envelope_heard(&gate_filter, spec::ENV1),
+        "Env 1 still opens the Amp"
+    );
+    assert!(
+        !envelope_heard(&gate_filter, spec::ENV2),
+        "Env 2 sweeps no LPG"
+    );
+}
+
+/// With To Amp off and no low-pass gate on the Amp tab, the note's gate opens the Amp, as a gate patched into an amp
+/// would: Env 1 shapes nothing heard, the note starts without a click, sounds while held and falls silent just after
+/// its release.
+#[test]
+fn to_amp_off_opens_the_amp_by_the_notes_gate_without_a_click() {
+    use llamatron_backend::parts::synth::{amp, filters};
+    let gated = routed(
+        filters::NO_FILTER,
+        amp::clean::CLEAN.name,
+        &[(spec::DISCONNECT_AMP, switch(true))],
+    );
+    assert!(
+        !envelope_heard(&gated, spec::ENV1),
+        "Env 1 shapes nothing heard"
+    );
+    let playing = played(&instrument(gated));
+    let (first_sample, quiet) = (0, 1e-3);
+    assert!(
+        f64::from(playing[first_sample].abs()) < quiet,
+        "no click as it starts"
+    );
+    let held_most = playing[..(HELD_SECONDS * RATE) as usize]
+        .iter()
+        .fold(0.0_f32, |most, sample| most.max(sample.abs()));
+    let heard = 0.1;
+    assert!(
+        f64::from(held_most) > heard,
+        "sounds while held: {held_most}"
+    );
+    let after_release = HELD_SECONDS + TAIL_AFTER_SECONDS;
+    assert_eq!(
+        energy_after(&playing, after_release),
+        0.0,
+        "silent just after its release"
+    );
+}

@@ -101,4 +101,5 @@ pub static BASIC: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: super::ONE_OSCILLATOR,
+    unhooks: &[],
 };

@@ -177,8 +177,10 @@ pub struct Modular {
     last_octaves: f64,
     last_resonance: f64,
     matrix: ModMatrix,
-    /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless Disconnect filter unhooks it.
+    /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
     env2_to_filter: bool,
+    /// Whether Env 1 opens the Amp, as it does unless To Amp is off; off, the note's gate opens it, its edges rounded.
+    env1_to_amp: bool,
     reads_env2: bool,
     matrix_reads_env2: bool,
     /// The Snail outputs the matrix reads, by slot and place, which each voice copies a sample at a time.
@@ -644,6 +646,11 @@ impl Patch {
             } else {
                 (1.0 + moved.amp).clamp(0.0, MOST_AMP)
             };
+            // Env 1 opens the Amp while To Amp is on, after a low-pass gate in the Amp's place where one stands, so
+            // that a shorter envelope can ride it; off, a gate in the Amp's place is the amp alone, and with none the
+            // note's gate opens the Amp, as a gate patched into an amp would, its edges rounded so that it never
+            // clicks.
+            let env1_opening = sources.envelopes[0] * velocity_of[0];
             let out = match &modular.gates[AMP_GATE] {
                 Some(gate) => {
                     let gate_note = voice.gate_note(sample, moved.cutoff);
@@ -652,21 +659,46 @@ impl Patch {
                         note,
                         &lit_of(&sources.envelopes),
                     );
-                    gate.process(&mut voice.gates[AMP_GATE], wave, light, gate_note) * moved_amp
+                    let gated = gate.process(&mut voice.gates[AMP_GATE], wave, light, gate_note);
+                    if modular.env1_to_amp {
+                        modular.amp.process(gated, env1_opening, moved_amp)
+                    } else {
+                        gated * moved_amp
+                    }
                 }
-                None => modular
-                    .amp
-                    .process(wave, sources.envelopes[0] * velocity_of[0], moved_amp),
+                None => {
+                    let opening = if modular.env1_to_amp {
+                        env1_opening
+                    } else {
+                        rounded_gate(note) * voice.level
+                    };
+                    modular.amp.process(wave, opening, moved_amp)
+                }
             };
             buffer[offset + place] += out as f32;
         }
         voice.reach = reach;
-        // A gate in the Amp's place ends the note when it has closed; otherwise Env 1, which opens the Amp, does.
-        let env1_done = voice.envelopes[0].done;
-        let closed = match &modular.gates[AMP_GATE] {
-            Some(gate) => gate.is_done(&voice.gates[AMP_GATE], env1_done),
-            None => env1_done,
+        // The note ends once anything in its path has closed for good, since nothing passes it: a low-pass gate in
+        // either place, Env 1 where it opens the Amp, or the note's gate where it opens the Amp in Env 1's place.
+        let envelopes_done: [bool; ENVELOPE_COUNT] =
+            std::array::from_fn(|place| voice.envelopes[place].done);
+        let gate_done = |place: usize| {
+            modular.gates[place]
+                .as_ref()
+                .is_some_and(|gate| gate.is_done(&voice.gates[place], &envelopes_done))
         };
+        let chunk_end = NoteTime {
+            age: (first + count as i64 - voice.start) as f64 / rate,
+            released: voice
+                .release_at
+                .map(|released| (released - voice.start) as f64 / rate),
+        };
+        let amp_closed = if modular.env1_to_amp {
+            envelopes_done[ENV1_PLACE]
+        } else {
+            modular.gates[AMP_GATE].is_none() && rounded_gate_closed(chunk_end)
+        };
+        let closed = gate_done(AMP_GATE) || gate_done(FILTER_GATE) || amp_closed;
         if closed {
             voice.silent = true;
         }
@@ -774,6 +806,32 @@ impl Patch {
     }
 }
 
+/// How long the note's gate takes to open the Amp, and to shut it after the release, where it opens the Amp in Env 1's
+/// place: a few milliseconds, rounded as a raised cosine, quick enough to sound square and slow enough never to click.
+const ROUNDED_EDGE_SECONDS: f64 = 0.003;
+/// A raised cosine's middle and its swing about it, by which it runs from 0 to 1.
+const RAISED_MIDDLE: f64 = 0.5;
+const RAISED_SWING: f64 = 0.5;
+
+/// The note's gate as it opens the Amp: rising over a rounded edge as the note starts, held while the key is, and
+/// falling over a rounded edge after its release.
+fn rounded_gate(note: NoteTime) -> f64 {
+    let edge = |seconds: f64| {
+        let along = (seconds / ROUNDED_EDGE_SECONDS).clamp(0.0, 1.0);
+        RAISED_MIDDLE - RAISED_SWING * (std::f64::consts::PI * along).cos()
+    };
+    let falling = note
+        .released
+        .map_or(1.0, |released| 1.0 - edge(note.age - released));
+    edge(note.age) * falling
+}
+
+/// Whether the note's gate has shut the Amp for good: its rounded edge after the release has ended.
+fn rounded_gate_closed(note: NoteTime) -> bool {
+    note.released
+        .is_some_and(|released| note.age - released >= ROUNDED_EDGE_SECONDS)
+}
+
 /// Cents to a semitone, and a Fine's tenths to a cent.
 const CENTS_A_SEMITONE: f64 = 100.0;
 const TENTHS_A_CENT: f64 = 10.0;
@@ -825,6 +883,7 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !truth(spec, spec::DISCONNECT_FILTER, false);
+    let env1_to_amp = !truth(spec, spec::DISCONNECT_AMP, false);
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
     let envelopes = [
@@ -844,6 +903,7 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
         own_filter: gates[FILTER_GATE].is_some() || truth(spec, spec::FILTER_PER_NOTE, true),
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
         env2_to_filter,
+        env1_to_amp,
         matrix_reads_env2,
         snail_reads,
         noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],

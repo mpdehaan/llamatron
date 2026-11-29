@@ -246,6 +246,18 @@ impl Sound {
     }
 
     /// The sound with one of its own settings changed.
+    /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing
+    /// in its place unhooks it, as the low-pass gate does.
+    pub fn connection_off(&self, key: &str) -> bool {
+        if let Some(own) = self.own(key) {
+            return matches!(own, Data::Bool(true));
+        }
+        crate::tables::sounds::VOICE_PARTS.iter().any(|part| {
+            crate::tables::sounds::described(&self.part_type(part))
+                .is_some_and(|described| described.unhooks.contains(&key))
+        })
+    }
+
     pub fn with_value(&self, name: &str, value: Data) -> Data {
         let mut sound = self.written_or_empty();
         put(&mut sound, name, value);

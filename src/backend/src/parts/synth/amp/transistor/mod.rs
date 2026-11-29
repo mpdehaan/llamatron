@@ -31,4 +31,5 @@ pub static TRANSISTOR: Part = Part {
     starts_on: &[(spec::RESPONSE, Preset::Whole(30))],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

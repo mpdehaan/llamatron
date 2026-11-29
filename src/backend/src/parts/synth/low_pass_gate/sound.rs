@@ -213,10 +213,10 @@ impl GatePart {
     }
 
     /// Whether the gate has closed for good: its own cell gone dark, or its envelope done and its light faded after it.
-    pub fn is_done(&self, state: &GateState, envelope_done: bool) -> bool {
+    pub fn is_done(&self, state: &GateState, envelopes_done: &[bool; ENVELOPE_COUNT]) -> bool {
         match self.trigger {
             GateTrigger::Cell => state.cell.done,
-            GateTrigger::Envelope(_) => envelope_done && state.light < DARK_LIGHT,
+            GateTrigger::Envelope(place) => envelopes_done[place] && state.light < DARK_LIGHT,
         }
     }
 
@@ -315,7 +315,10 @@ mod tests {
             loudest = loudest.max(struck.light(&mut state, note, &DARK));
         }
         assert!(loudest > OPENED, "{loudest}");
-        assert!(struck.is_done(&state, false), "closed by itself");
+        assert!(
+            struck.is_done(&state, &[false; ENVELOPE_COUNT]),
+            "closed by itself"
+        );
     }
 
     /// A gate lit by an envelope follows it smoothed by its cell: it lags a sudden rise, and closes only once the envelope
@@ -337,12 +340,16 @@ mod tests {
         for _ in 0..SECOND {
             lit.light(&mut state, note, &ENV1_FULL);
         }
-        assert!(!lit.is_done(&state, true), "still lit as the envelope ends");
+        let env1_ended = [true, false, false];
+        assert!(
+            !lit.is_done(&state, &env1_ended),
+            "still lit as the envelope ends"
+        );
         let faded_seconds = 5;
         for _ in 0..faded_seconds * SECOND {
             lit.light(&mut state, note, &DARK);
         }
-        assert!(lit.is_done(&state, true));
+        assert!(lit.is_done(&state, &env1_ended));
         assert!(lit.reads_envelope(ENV1_PLACE) && !lit.reads_envelope(ENV2_PLACE));
     }
 
