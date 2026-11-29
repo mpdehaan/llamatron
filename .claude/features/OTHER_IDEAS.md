@@ -5,11 +5,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Rules
 
-- **The support folder consolidated**: after the expert reviews, the tools in `internal_tools/` are reviewed: those that
-  overlap merged, those not used or not used for a long time removed, and nothing kept only for rebuilding the retired
-  Python program, its frozen answers standing in for it, unless the song wizard's port in Rust needs it; and which of the
-  tools that stay are rewritten in Rust, likely many.
-
 - **The code's churn studied**: after the expert reviews are discussed, an agent counts how often each Rust and test
   file has changed in git, and reports what the most changed files suggest: a restructuring that would read more
   plainly to a person, or that would need fewer changes as the program grows.
@@ -135,7 +130,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   the key map's walk, with the screen tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) moved out of the tracker
   into it as its modules. The scripts in `internal_tools/` build and run it under its new name. With it, the port's
   leftovers go from the shipped program: no page shows a
-  Python class's name, and the stray Python folders in `src/` are deleted.
+  Python class's name. The Python tools that carry logic are rewritten in it: `compare_llamatron.py` with the
+  `python/` package it uses, `bump_version.py`, `make_diagrams.py` and `stage_docs_site.py`; `serve_docs.py` gives way
+  to the website builder's own preview server, and `check_named_values.py` and its test go once no Python tool is left.
+  The shell scripts stay as thin starters.
 - **The tracker's tables named for what they are**: `src/tracker/src/generated/` becomes `src/tracker/src/tables/`, the
   program's own tables of keys, generator pages, synth defaults and the new set, edited by hand, its documentation
   saying so; the false "generated" banners go, the key bindings are split by page group, each key a `Key::` constant

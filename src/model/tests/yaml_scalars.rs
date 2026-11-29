@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron reads every plain scalar as PyYAML reads it: tests/data/yaml_scalar_cases.txt, written by
-//! internal_tools/yaml_scalar_cases.py from PyYAML itself.
+//! llamatron reads every plain scalar as PyYAML reads it: tests/data/yaml_scalar_cases.txt, written once
+//! from PyYAML itself.
 
 use llamatron_model::file::data::{resolved, Data};
 use llamatron_names::characters;
