@@ -189,7 +189,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let shapes = llamatron_backend::modulation::lfos::SHAPES
+    let shapes = llamatron_backend::parts::synth::modulators::SHAPES
         .iter()
         .map(|shape| shape.name);
     for shape in shapes.chain([spec::SNAIL]) {

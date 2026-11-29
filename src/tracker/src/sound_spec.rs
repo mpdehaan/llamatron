@@ -5,14 +5,13 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
-use llamatron_backend::modulation::lfo_speed;
+use llamatron_backend::parts::synth::modulators;
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::MatrixSetting;
 use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::characters;
 use llamatron_names::spec;
-use llamatron_strings::synths;
 
 use crate::instrument_sound::Sound;
 use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
@@ -85,112 +84,23 @@ fn part(sound: &Sound, part: &str) -> Data {
 /// How a Mod Matrix source names a Modulators slot, followed by its number and, for one of a Snail's outputs, the
 /// output's name.
 const LFO_SOURCE_PREFIX: &str = spec::LFO;
-/// A slot's Type that holds a Snail.
-const SNAIL_TYPE: &str = spec::SNAIL;
-/// A Snail's lane's speed: its setting, held as a whole number of its unit, the seconds a unit lasts, its lowest,
-/// highest and default in its units, and how its value is shown.
-pub struct LaneSpeed {
-    pub name: &'static str,
-    pub seconds_a_unit: f64,
-    pub lowest: i64,
-    pub highest: i64,
-    pub default: i64,
-    pub shown: &'static str,
-    pub divisor: i64,
-}
-
-/// Slow's speed in seconds, 5 to 60; Slower's in tenths of a minute, 1 to 10 minutes; Slowest's in minutes, 10 to 60:
-/// about how long a trip of the lane's from one side to the other takes.
-pub const SNAIL_LANES: [LaneSpeed; 3] = [
-    LaneSpeed {
-        name: spec::SLOW_SPEED,
-        seconds_a_unit: 1.0,
-        lowest: 5,
-        highest: 60,
-        default: 30,
-        shown: synths::MSG_SECONDS_SHOWN,
-        divisor: 1,
-    },
-    LaneSpeed {
-        name: spec::SLOWER_SPEED,
-        seconds_a_unit: 6.0,
-        lowest: 10,
-        highest: 100,
-        default: 50,
-        shown: synths::MSG_TENTH_MINUTES_SHOWN,
-        divisor: 10,
-    },
-    LaneSpeed {
-        name: spec::SLOWEST_SPEED,
-        seconds_a_unit: 60.0,
-        lowest: 10,
-        highest: 60,
-        default: 30,
-        shown: synths::MSG_MINUTES_SHOWN,
-        divisor: 1,
-    },
-];
-
-/// The LFOs in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads, so that
-/// the matrix finds each by its number and the engine works out only the LFOs something hears.
+/// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
+/// so that the matrix finds each by its number and the engine works out only what something hears; each other slot
+/// its type and every setting of its type's description, as the description says the backend reads it.
 fn lfos(sound: &Sound) -> Data {
     let read = lfos_read(sound);
     let mut lfos = Vec::new();
     for number in 1..=LFO_COUNT as usize {
-        // Each setting as the slot's Type plays it: an LFO leaves an LFO+'s own settings out (Sound::lfo_setting).
         let setting = |name: &str| sound.lfo_setting(number, name);
-        if is_falsy(&setting(spec::ON)) || !read.contains(&number) {
+        let kind = text_of(&setting(spec::TYPE));
+        let described = modulators::modulator(&kind);
+        let Some(described) =
+            described.filter(|_| !is_falsy(&setting(spec::ON)) && read.contains(&number))
+        else {
             lfos.push(Data::Null);
             continue;
-        }
-        // A Snail has its two weightings, each a fraction either way, and each lane's speed, the seconds its switch
-        // chooses.
-        if setting(spec::TYPE).as_str() == Some(SNAIL_TYPE) {
-            let seconds = SNAIL_LANES.iter().map(|lane| {
-                let held = setting(lane.name)
-                    .as_whole()
-                    .map_or(lane.default, |held| held as i64);
-                Data::Float(held as f64 * lane.seconds_a_unit)
-            });
-            lfos.push(mapping(vec![
-                (spec::TYPE, Data::text(SNAIL_TYPE)),
-                (spec::SLOW, share(&setting(spec::SLOW), PERCENT)),
-                (spec::SLOWER, share(&setting(spec::SLOWER), PERCENT)),
-                (spec::SECONDS, Data::List(seconds.collect())),
-            ]));
-            continue;
-        }
-        let speed = setting(spec::SPEED)
-            .as_str()
-            .unwrap_or(lfo_speed::DEFAULT_SPEED)
-            .to_string();
-        let percent = setting(spec::RATE_PERCENT).as_whole().unwrap_or(0) as f64;
-        let mut lfo = vec![
-            (spec::SHAPE, setting(spec::SHAPE)),
-            (spec::RATE, Data::Float(lfo_speed::hertz(&speed, percent))),
-            (spec::RESTART, setting(spec::RESTART)),
-            (spec::FADE_IN, share(&setting(spec::FADE_IN), MILLISECONDS)),
-        ];
-        // A synced LFO's cycle is a length of the beat, which the backend times by the song's tempo.
-        if setting(spec::SYNC) == Data::Bool(true) {
-            let division = setting(spec::DIVISION)
-                .as_str()
-                .unwrap_or(lfo_speed::DEFAULT_DIVISION)
-                .to_string();
-            lfo.push((
-                spec::QUARTERS,
-                Data::Float(lfo_speed::quarters_of(&division)),
-            ));
-        }
-        // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
-        if speed == lfo_speed::AUDIO_SPEED && setting(spec::KEY) == Data::Bool(true) {
-            let ratio = setting(spec::RATIO)
-                .as_str()
-                .map(lfo_speed::ratio_multiple)
-                .unwrap_or(1.0);
-            lfo.push((spec::KEY_RATIO, Data::Float(ratio)));
-        }
-        lfos.push(mapping(lfo));
+        };
+        lfos.push(described_settings(described, &setting));
     }
     Data::List(lfos)
 }
@@ -304,6 +214,11 @@ fn share(value: &Data, whole: f64) -> Data {
     Data::Float(number(value) / whole)
 }
 
+/// A value's text, or nothing where it holds none.
+fn text_of(value: &Data) -> String {
+    value.as_str().unwrap_or_default().to_string()
+}
+
 /// A number, whole or not, as a float.
 fn number(value: &Data) -> f64 {
     match value {
@@ -329,9 +244,15 @@ fn is_falsy(value: &Data) -> bool {
 /// A described part as the backend reads it: its type, then each of its settings, each as its description says the
 /// backend reads it.
 fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
+    described_settings(described, &|key| sound.part_value(part, key))
+}
+
+/// A described part or slot as the backend reads it, each setting read by its key: its type, then each setting as its
+/// description says the backend reads it.
+fn described_settings(described: &Part, value_of: &dyn Fn(&str) -> Data) -> Data {
     let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
     for setting in described.settings {
-        let value = sound.part_value(part, setting.key);
+        let value = value_of(setting.key);
         let read = match setting.read.divisor() {
             Some(divisor) => share(&value, divisor),
             None => value,

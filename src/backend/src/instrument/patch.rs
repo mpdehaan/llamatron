@@ -7,7 +7,9 @@
 //! random value; the oscillator, its pitch moved by glide and the matrix; its filter, its cutoff
 //! moved by Env2 through the Env amount (and an acid accent's extra depth), key tracking and the matrix; and the amp, Env1
 //! times its velocity, moved by the matrix. A filter is each note's own, or the instrument's, shared by every note and moved
-//! by the newest, as a paraphonic synth's is; a low-pass gate is always the note's own and is its amp, lit by Env1.
+//! by the newest, as a paraphonic synth's is. A low-pass gate is always the note's own, lit by its Trigger, the note's own
+//! trigger unless set: in the Filter's place it is the filter, Env2 sweeping none, and in the Amp's place it is the amp,
+//! Env1 opening none.
 //!
 //! A drum instrument's notes replay hits rendered ahead on the reader thread (drums.rs), cutting the last hit unless they
 //! overlap, and choking the others of their group.
@@ -20,9 +22,7 @@ use rmpv::Value;
 use crate::drums::Hit;
 use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
 use crate::engine::MOST_FRAMES;
-use crate::modulation::lfos::{self, LfoBank, LFO_COUNT};
 use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
-use crate::modulation::snail::WEIGHTED_COUNT;
 use crate::parts::effects::{self, Effect};
 use crate::parts::synth::amp::{self, AmpPart};
 use crate::parts::synth::envelopes::{
@@ -31,6 +31,8 @@ use crate::parts::synth::envelopes::{
 };
 use crate::parts::synth::filters::low_pass_gate::{GateNote, GatePart, GateState};
 use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
+use crate::parts::synth::modulators::snail::WEIGHTED_COUNT;
+use crate::parts::synth::modulators::{self, LfoBank, LFO_COUNT};
 use crate::parts::synth::oscillators::{
     self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS,
 };
@@ -570,7 +572,7 @@ impl Patch {
             }
             if fading {
                 for (lfo, fade) in sources.lfos.iter_mut().zip(fades.iter()) {
-                    *lfo *= lfos::faded_in(note.age, *fade);
+                    *lfo *= modulators::faded_in(note.age, *fade);
                 }
             }
             let moved = if modular.matrix.routes.is_empty() {
@@ -807,7 +809,7 @@ fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     // filter FM is smooth rather than stepped.
     let lfo_rates: Vec<f64> = list(spec, spec::LFOS)
         .iter()
-        .map(|lfo| number(lfo, spec::RATE, 0.0))
+        .map(modulators::hertz_of)
         .collect();
     let audio_rate = |source: Source| match source {
         Source::Oscillator | Source::Osc(_) => true,
@@ -952,7 +954,11 @@ mod tests {
                 (spec::DESTINATION.into(), spec::CUTOFF.into()),
                 (spec::AMOUNT.into(), half_amount.into()),
             ]);
-            let lfo = Value::Map(vec![(spec::RATE.into(), lfo_hertz.into())]);
+            let (speed, percent) = modulators::lfo::speed::rate_at(lfo_hertz);
+            let lfo = Value::Map(vec![
+                (spec::SPEED.into(), speed.into()),
+                (spec::RATE_PERCENT.into(), percent.into()),
+            ]);
             let spec = Value::Map(vec![
                 (
                     spec::FILTER.into(),

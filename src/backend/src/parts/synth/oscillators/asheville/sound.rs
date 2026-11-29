@@ -24,7 +24,7 @@ use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, NOISE_SEED_SCALE};
-use crate::modulation::lfo_speed;
+use crate::parts::synth::modulators::lfo::speed as lfo_speed;
 use crate::parts::synth::oscillators::{frequency_of, Moves, OscillatorState};
 use crate::protocol::values::{number, truth, word};
 

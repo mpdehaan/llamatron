@@ -6,4 +6,5 @@
 pub mod amp;
 pub mod envelopes;
 pub mod filters;
+pub mod modulators;
 pub mod oscillators;
