@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Diode: a ladder of diodes, softer and squelchier, and in its Modded circuit the oscillator moving its cutoff.
 
+mod sound;
+
 use llamatron_names::{spec, words};
 
+pub use self::sound::*;
 use super::texts;
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit};

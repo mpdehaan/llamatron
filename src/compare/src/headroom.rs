@@ -175,7 +175,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
             },
         ));
     }
-    let filters = llamatron_backend::filters::REGISTRY
+    let filters = llamatron_backend::parts::synth::filters::REGISTRY
         .iter()
         .map(|entry| entry.name);
     for kind in filters {

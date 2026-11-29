@@ -12,7 +12,8 @@ use std::collections::BTreeSet;
 use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
 use llamatron_backend::parts::effects;
-use llamatron_backend::{envelopes, filters, oscillators};
+use llamatron_backend::parts::synth::filters;
+use llamatron_backend::{envelopes, oscillators};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,

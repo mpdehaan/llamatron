@@ -77,7 +77,7 @@ pub static TYPES: &[Named<AmpKind>] = &[
     // The low-pass gate in the Amp's slot is the voice's amp itself (filters/gate.rs); the Amp's own circuit stays
     // clean beside it.
     Named {
-        name: crate::filters::gate::LOW_PASS_GATE,
+        name: crate::parts::synth::filters::low_pass_gate::NAME,
         value: AmpKind::Clean,
     },
 ];

@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Ladder: four poles of transistors, its slope from 6 to 24 dB, giving back the bass its Resonance thins.
 
+mod sound;
+
 use llamatron_names::spec;
 
+pub use self::sound::*;
 use super::texts;
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
