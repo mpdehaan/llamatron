@@ -13,8 +13,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 - OTHER_IDEAS: Each oscillator its own implementation; The settings pages' shared trait narrowed; The readers on their
   objects, and the Realizer by subject.
 - OTHER_IDEAS: The entire function brought up to standard.
-- OTHER_IDEAS: Flat over nested, and plain over clever.
-- OTHER_IDEAS: The timing allowance tightened.
 - OTHER_IDEAS: No bare yes or no, and no tuple parameters.
 - OTHER_IDEAS: Documentation comments on every item.
 - OTHER_IDEAS: Lint limits that only go down.

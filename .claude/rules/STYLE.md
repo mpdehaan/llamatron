@@ -14,15 +14,27 @@ language, is held to exactly the same standard as the program itself: no rule he
   `.claude/rules/SYNTHS.md` for a sound. A line modeled on nearby code is checked against them before it is written.
   Nearby code that breaks a rule shows how the program works, never how to write: the new line follows the rule, and
   the old one is fixed where its function is touched or named in the recap.
-- **A function touched is brought up to standard.** When a change is done, every function it touched meets these
-  rules, the work kept to those functions; where that would change an export or cost time on a timing path, it is
-  named in the recap first.
+- **The entire function touched is brought up to standard.** A function is touched when any line of its body or
+  signature changes, and then the entire function, never only its changed lines, meets every rule here: four
+  arguments or one named struct, no bare yes or no, no value typed in place, three blocks deep at most, one level top
+  to bottom, its texts constants, documented. Where it is too large, it is brought up first in a commit of its own
+  with every export unchanged, and the change follows; where that would change an export or cost time on a timing
+  path, it is left and named in the recap.
 - **Bounds for stepping**: moving through a list goes through the one stepping helper, which handles an empty list. A
   direction is a value, such as up or left, never a key's name compared as text.
 - **Readable over clever.** Explicit, simple, flat; errors never pass silently.
-- **Timing comes first where it matters.** The synthesis and every timing-sensitive path (the audio callback, the sender, the
-  player's tick, the render's per-note loop) MAY break any rule here where the rule would cost time (the user's standing
-  allowance), with a comment saying why; their names stay plain.
+- **Flat over nested.** Three blocks deep at most. An early end returns early, with `let ... else` or a guard. A loop
+  body that would need a fourth level is a function named for one turn of the loop. A closure holds one expression.
+- **Plain over clever.** Always written the plain way, never: a closure called where it is written; a tuple matched to
+  test two things at once; a chain of more than three adapters, or a closure inside a closure; a thing recognized by
+  the spelling of its name; a tuple standing for parameters.
+- **A table's order is written once**: the order of a table's entries, such as its columns or its rows, is the table's
+  own, and every list drawn from it follows it rather than repeating it.
+- **Timing comes first where it matters.** Only the functions of the five timing paths themselves, the synthesis, the
+  audio callback, the sender, the player's tick and the render's per-note loop, MAY break a rule here where the rule
+  would cost time, never the rest of the file around them. Each rule broken says, in a comment, what the plain way cost
+  when it was measured, never that it will be measured; an allowance with no measurement is taken away when its
+  function is next touched. Names, constants and documentation are never traded for time.
 - **Every value with a meaning is named, in the entire program, tests included.** A number other than 0 and 1 in
   their plain sense, and every name used as a value (a file key or value, a setting, a kind, a mode, a note name,
   a chord symbol, a key name, an exporter tag, a sound's setting, a Mod Matrix source or destination, a key the
