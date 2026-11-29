@@ -148,6 +148,8 @@ pub struct LadderSettings {
     pub compensation: f64,
     pub poles: usize,
     halfbands: usize,
+    /// The input's gain Drive's knob reaches, worked out once rather than at every sample, as it takes two powers.
+    drive_gain: f64,
 }
 
 impl LadderSettings {
@@ -164,6 +166,7 @@ impl LadderSettings {
             } else {
                 UNDRIVEN_HALFBANDS
             },
+            drive_gain: (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(drive.powf(DRIVE_BEND)),
         }
     }
 
@@ -223,8 +226,10 @@ impl LadderState {
         let cutoff =
             (cutoff * OCTAVE.powf(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
         let fast = settings.fast() * rate;
+        // One tangent serves every stage, each divided by its own capacitor.
+        let warped = (PI * cutoff / fast).tan();
         for (gain, capacitor) in self.gains.iter_mut().zip(settings.unit.capacitors) {
-            *gain = (PI * cutoff / fast).tan() / capacitor;
+            *gain = warped / capacitor;
         }
         self.feedback = MOST_FEEDBACK * resonance.clamp(0.0, 1.0);
         self.compensation = settings.compensation;
@@ -234,7 +239,7 @@ impl LadderState {
     /// the rate through two halfbands, then the coupling capacitor.
     #[inline]
     pub fn process(&mut self, settings: &LadderSettings, input: f64, rate: f64) -> f64 {
-        let drive_gain = (MOST_DRIVEN_LEVEL / FULL_SCALE).powf(settings.drive.powf(DRIVE_BEND));
+        let drive_gain = settings.drive_gain;
         // The tanh's scale moves with the thermal voltage, as the cutoff does.
         let thermal = 1.0 + self.drift;
         let fed = input * FULL_SCALE * drive_gain / thermal;
