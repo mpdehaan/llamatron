@@ -282,6 +282,11 @@ fn spec_number(spec: &Value, key: &str) -> Option<f64> {
 }
 
 impl EnvelopePart {
+    /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
+    pub fn accents(&self) -> bool {
+        matches!(self, EnvelopePart::AcidGate { .. })
+    }
+
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
     pub fn takes_velocity(&self) -> bool {
         matches!(self, EnvelopePart::Photocell(_))
