@@ -756,10 +756,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   then, designed first, the five caches always used together become one type with methods.
 - **A note's onset worked out once**: the start moved by groove and nudge, written twice in `timed_events`, becomes
   `clip.onset_at(start)`, and the function is split into its three passes.
-- **No always-false parameter on the instrument tabs**: the `not_ready` passed as `false` to the seven tab builders
-  goes.
-- **The Mod Matrix table's columns written once**: one table of the five columns, heading, values and whether a
-  picker, from which the headings, widths and cells are built; the tab's functions on a type of their own.
 - **Widths measured only in terminal cells**: the 33 character counts in the tracker, 15 in the widgets' file, use the
   cell-width function, and `check-page-drawing` covers the widgets' folder.
 - **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length
