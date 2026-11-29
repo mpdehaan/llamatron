@@ -44,6 +44,10 @@ pub fn soft_limit_share(y: f64) -> f64 {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SmoothTanh {
     previous: f64,
+    /// The last input's log cosh, kept so that a sample works out one antiderivative rather than two; read only while
+    /// `curve_known` holds, since a span too short for the antiderivative leaves it unworked.
+    previous_curve: f64,
+    curve_known: bool,
 }
 
 impl SmoothTanh {
@@ -51,12 +55,47 @@ impl SmoothTanh {
     #[inline]
     pub fn process(&mut self, input: f64) -> f64 {
         let span = input - self.previous;
-        let out = if span.abs() < CLOSEST_INPUTS {
-            ((input + self.previous) / TWICE).tanh()
+        if span.abs() < CLOSEST_INPUTS {
+            let out = ((input + self.previous) / TWICE).tanh();
+            self.previous = input;
+            self.curve_known = false;
+            return out;
+        }
+        let curve = log_cosh(input);
+        let previous_curve = if self.curve_known {
+            self.previous_curve
         } else {
-            (log_cosh(input) - log_cosh(self.previous)) / span
+            log_cosh(self.previous)
         };
         self.previous = input;
-        out
+        self.previous_curve = curve;
+        self.curve_known = true;
+        (curve - previous_curve) / span
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The smoothed tanh is the average of tanh over each span, whichever way it got there: through a run of moving
+    /// inputs, where each sample reuses the last input's antiderivative, through a held input, where the span is too
+    /// short and the curve is read at the middle, and through a moving input again after a held one.
+    #[test]
+    fn the_smoothed_tanh_averages_over_every_span() {
+        let (low, high, held) = (-2.5, 3.0, 0.7);
+        let inputs = [low, high, low, held, held, held, high, low, held, high];
+        let mut curve = SmoothTanh::default();
+        let mut previous = 0.0;
+        for input in inputs {
+            let span: f64 = input - previous;
+            let average = if span.abs() < CLOSEST_INPUTS {
+                ((input + previous) / TWICE).tanh()
+            } else {
+                (log_cosh(input) - log_cosh(previous)) / span
+            };
+            assert_eq!(curve.process(input), average, "from {previous} to {input}");
+            previous = input;
+        }
     }
 }
