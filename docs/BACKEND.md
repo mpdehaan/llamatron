@@ -82,8 +82,10 @@ sound never waits.
   no longer do. A helper sleeps until it is woken; on a Mac it asks the
   system to run it as audio.
 
-The reader and the audio thread pass things through lock-free queues (`rtrb`),
-one thread filling and the other emptying without either waiting.
+The reader, the sender and the audio thread pass things through lock-free
+queues (`rtrb`), each with one thread filling it and the audio thread emptying
+it: the reader's carries instruments, the sender's carries notes, so neither
+waits on the other, and the audio thread takes the reader's first.
 
 ## Placing a Note on Its Sample
 
