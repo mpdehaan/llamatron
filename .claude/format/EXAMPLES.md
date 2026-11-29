@@ -8,10 +8,9 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   the program: every set there is musically interesting to them. A set that exists only to test
   the program, such as one with wrong values, never lives there; test data lives beside the tests, in each crate's `tests/data/` and
   `py_legacy/frozen_test_data/test_data/`.
-- A demo holds one song, never more (after Claude made a demo of two songs to fit every shape of a feature
-  in it unasked): where a feature seems to need more than one song or a shape no demo has, Claude asks first and keeps to what
-  was asked.
-- A song made from now on, by Claude or by the song wizard, orders its tracks with the chord tracks first, then the lead and
+- A demo holds one song. Where a feature seems to need more than one song, or a shape no demo has, Claude asks first
+  and keeps to what was asked.
+- A new song, made by Claude or by the song wizard, orders its tracks with the chord tracks first, then the lead and
   the backing tracks, then the bass, and the drums last (the bass's place is Claude's choice). Existing examples
   keep the order they have.
 - `examples/` is in folders by purpose, which `src/tracker/tests/every_set_plays.rs` walks:
@@ -42,7 +41,7 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
   line is, how many beats a note lasts, the share of steps, leaps and repeated notes, the share of chord tones, and how
   syncopated it is; no note, rhythm or tab in order reaches Claude, and nothing of them is stored. Claude writes the tune new
   from those traits and the chords. The traits come from what Claude knows of the work or from the user; Claude fetches no
-  page of a site whose terms forbid copying or automated reading, the chord-analysis site first used among them.
+  page of a site whose terms forbid copying or automated reading.
 - What Claude knows of the work studied for its style is used freely in a genre demo: its chords and how long each lasts, its form, its
   arrangement and instruments, its groove and tempo, its devices such as a key change or a stop, and the general traits of its
   melody. No run of notes of its melody, riff or bass line is written from memory, and every tune is new.
@@ -68,8 +67,8 @@ Reference notes for Claude, one part of `.claude/format/`: the rules for the set
 - Whether a new feature gets a demo is asked of the user every time (`.claude/rules/COMMUNICATION.md`,
   "Discussing a feature").
 - A new example aims at three minutes and may run from two to four; shorter is fine where shorter is better, though several
-  named scenes that show different options are usually worth their time, since a person can play each. Another length is the user's to ask for. The demos written before the
-  rule keep their lengths. It is a rule for writing a demo, kept by reading the length each demo's summary shows, not by a
+  named scenes that show different options are usually worth their time, since a person can play each. Another length is the user's to ask for. Existing
+  demos keep their lengths. It is a rule for writing a demo, kept by reading the length each demo's summary shows, not by a
   test.
 - `src/tracker/tests/every_set_plays.rs` opens and plays every demo without checking what it plays, and the
   comparisons hold every export byte for byte, so a demo is edited freely and every change heard is approved.
