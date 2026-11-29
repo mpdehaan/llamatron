@@ -33,3 +33,11 @@ pub const MSG_CIRCUITS: [&str; 2] = ["Stock", "Modded"];
 pub const MSG_TRIGGERS: [&str; 5] = ["Trigger", "Gate", "Env 1", "Env 2", "Env 3"];
 pub const MSG_GATE_MODES: [&str; 2] = ["Lowpass", "Both"];
 pub const MSG_SIGNALS: [&str; 3] = ["Oscillator", "Ping", "Both"];
+/// Each filter type's name on its picker, and the empty slot's.
+pub const MSG_LADDER_NAME: &str = "Ladder";
+pub const MSG_DIODE_NAME: &str = "Diode";
+pub const MSG_MULTIMODE_NAME: &str = "Multimode";
+pub const MSG_OTA_NAME: &str = "OTA";
+pub const MSG_LOW_PASS_GATE_NAME: &str = "Low-pass gate";
+pub const MSG_SALLEN_KEY_NAME: &str = "Sallen-Key";
+pub const MSG_NO_FILTER_NAME: &str = "(none)";

@@ -41,3 +41,4 @@ pub const MSG_CHIP_STEPS_LEVEL_PACE_UNIT: &str = "every {number}";
 pub const MSG_LEVEL_DIRECTION: &str = "Level goes";
 pub const MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES: [&str; 2] = ["Down", "Up"];
 pub const MSG_CHIP_STEPS_NAME: &str = "Chip steps";
+pub const MSG_OFF_NAME: &str = "Off";

@@ -40,7 +40,7 @@ const SLOPES: [&str; 4] = ["6", "12", "18", "24"];
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,
-    shown_name: "",
+    shown_name: texts::MSG_LADDER_NAME,
     settings: &[
         &CUTOFF,
         &RESONANCE,

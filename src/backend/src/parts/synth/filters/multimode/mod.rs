@@ -25,7 +25,7 @@ pub static MODE: Setting = Setting {
 
 pub static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,
-    shown_name: "",
+    shown_name: texts::MSG_MULTIMODE_NAME,
     settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
     layout: Layout::InOrder,
     starts_on: &[],

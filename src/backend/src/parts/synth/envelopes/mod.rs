@@ -206,7 +206,7 @@ const RESTING_SECONDS: f64 = 60.0;
 const TIRED_SLOWER: f64 = 1.0;
 
 /// The envelope type that is no envelope, which Env2 and Env3 may hold.
-const OFF: &str = spec::NONE;
+pub const OFF: &str = spec::NONE;
 
 /// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
 /// capacitor is fed through. A type no entry holds is no envelope.
@@ -286,6 +286,22 @@ pub static REGISTRY: &[Entry] = &[
         build: |spec, _resonance| vactrol::vactrol(spec),
     },
 ];
+
+/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which only Env 2 and
+/// Env 3 may be.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    REGISTRY
+        .iter()
+        .map(|entry| {
+            (
+                entry.name,
+                entry
+                    .part
+                    .map_or(texts::MSG_OFF_NAME, |part| part.shown_name),
+            )
+        })
+        .collect()
+}
 
 /// The description of the envelope type of a name, where one is registered.
 pub fn envelope(name: &str) -> Option<&'static Part> {

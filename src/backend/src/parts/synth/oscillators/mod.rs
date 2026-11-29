@@ -234,12 +234,12 @@ pub struct Entry {
     pub build: Build,
 }
 
-/// Every oscillator type, the one list of them.
+/// Every oscillator type, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[Entry] = &[
     Entry {
-        name: acid::ACID.name,
-        part: &acid::ACID,
-        build: acid::compiled,
+        name: basic::BASIC.name,
+        part: &basic::BASIC,
+        build: |spec, _rate| basic::compiled(spec),
     },
     Entry {
         name: asheville::ASHEVILLE.name,
@@ -247,14 +247,9 @@ pub static REGISTRY: &[Entry] = &[
         build: |spec, _rate| OscillatorPart::Asheville(Box::new(asheville::compiled(spec))),
     },
     Entry {
-        name: basic::BASIC.name,
-        part: &basic::BASIC,
-        build: |spec, _rate| basic::compiled(spec),
-    },
-    Entry {
-        name: drum::DRUM.name,
-        part: &drum::DRUM,
-        build: |_spec, _rate| OscillatorPart::Silent,
+        name: sid::SID.name,
+        part: &sid::SID,
+        build: sid::compiled,
     },
     Entry {
         name: pocket::POCKET.name,
@@ -262,11 +257,24 @@ pub static REGISTRY: &[Entry] = &[
         build: pocket::compiled,
     },
     Entry {
-        name: sid::SID.name,
-        part: &sid::SID,
-        build: sid::compiled,
+        name: acid::ACID.name,
+        part: &acid::ACID,
+        build: acid::compiled,
+    },
+    Entry {
+        name: drum::DRUM.name,
+        part: &drum::DRUM,
+        build: |_spec, _rate| OscillatorPart::Silent,
     },
 ];
+
+/// Every oscillator type, each its name and its name on the picker.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    REGISTRY
+        .iter()
+        .map(|entry| (entry.name, entry.part.shown_name))
+        .collect()
+}
 
 /// The description of the oscillator type of a name, where one is registered.
 pub fn oscillator(name: &str) -> Option<&'static Part> {

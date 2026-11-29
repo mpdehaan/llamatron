@@ -38,7 +38,7 @@ pub static FILTER_FM: Setting = Setting {
 
 pub static DIODE: Part = Part {
     name: spec::DIODE,
-    shown_name: "",
+    shown_name: texts::MSG_DIODE_NAME,
     settings: &[
         &CIRCUIT,
         &CUTOFF,

@@ -50,7 +50,7 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::tables::sounds::{ENGINES_OF_ROLE, PART_TYPES, SID_ATTACK_MS, SLOT_DEFAULTS};
+use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS, SLOT_DEFAULTS};
 use crate::themes::{self, Color};
 
 const NAME: usize = 0;
@@ -209,15 +209,9 @@ const NOT_A_NAME: char = '(';
 /// A part's types, each with its name, in the order its picker lists them: the filter's and the envelopes' by name, as a
 /// picker's choices are, an entry that is no name, such as (none), first; another part's in its own order.
 fn listed_types(part: &str) -> Vec<(&'static str, String)> {
-    let (_, kinds, names) = PART_TYPES
-        .iter()
-        .find(|(found, ..)| *found == part)
-        .copied()
-        .unwrap_or(("", &[], &[]));
-    let mut types: Vec<(&'static str, String)> = kinds
-        .iter()
-        .copied()
-        .zip(names.iter().map(|name| name.to_string()))
+    let mut types: Vec<(&'static str, String)> = crate::tables::sounds::offered_types(part)
+        .into_iter()
+        .map(|(kind, name)| (kind, name.to_string()))
         .collect();
     if part == FILTER_PART || ENVELOPE_PARTS.contains(&part) {
         types.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));

@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
-    modded_only, setting_control, type_settings, Control, PART_TYPES,
+    modded_only, offered_types, setting_control, type_settings, Control, VOICE_PARTS,
 };
 use support::{built_in, list, settings};
 
@@ -493,9 +493,13 @@ fn written(value: &str) -> Data {
 /// parts' types are tried side by side, one thread a type, since each plays many notes.
 #[test]
 fn every_synth_control_changes_the_sound() {
-    let trials: Vec<(&str, &str)> = PART_TYPES
+    let trials: Vec<(&str, &str)> = VOICE_PARTS
         .iter()
-        .flat_map(|(part, types, _)| types.iter().map(move |part_type| (*part, *part_type)))
+        .flat_map(|part| {
+            offered_types(part)
+                .into_iter()
+                .map(move |(part_type, _)| (*part, part_type))
+        })
         .collect();
     let unwired: Vec<String> = std::thread::scope(|scope| {
         let running: Vec<_> = trials
