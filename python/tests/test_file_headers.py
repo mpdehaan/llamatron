@@ -1,9 +1,10 @@
 # llamatron: a music program
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one,
-and every shell script starts with #!/bin/sh (.claude/COMPLIANCE.md and .claude/rules/STYLE.md). The retired Python
-in py_legacy/ is frozen and left as it is."""
+"""Every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one;
+every shell script starts with #!/bin/sh and is named with underscores; and no folder whose name starts with a dot is
+tracked but .claude/ (.claude/COMPLIANCE.md and .claude/rules/STYLE.md). The retired Python in py_legacy/ is frozen
+and left as it is."""
 
 import pathlib
 import subprocess
@@ -25,6 +26,8 @@ SCRIPT_INTERPRETER = "#!/bin/sh"
 FROZEN = "py_legacy/"
 ENCODING = "utf-8"
 GIT, LIST_FILES = "git", "ls-files"
+DOT, HYPHEN, FOLDER_SEPARATOR = ".", "-", "/"
+DOT_FOLDERS_ALLOWED = (".claude",)
 
 
 def tracked_code():
@@ -58,6 +61,22 @@ class FileHeadersTest(unittest.TestCase):
             first = (TOP / path).read_text(encoding=ENCODING).split("\n")[0]
             with self.subTest(path=path):
                 self.assertEqual(first, SCRIPT_INTERPRETER)
+
+
+    def test_every_script_is_named_with_underscores(self):
+        for path in tracked_code():
+            name = pathlib.PurePosixPath(path).name
+            if name.endswith(SCRIPT_SUFFIX):
+                with self.subTest(path=path):
+                    self.assertNotIn(HYPHEN, name)
+
+    def test_no_dot_folder_is_tracked_but_the_rules(self):
+        listed = subprocess.run([GIT, LIST_FILES], cwd=TOP, capture_output=True, text=True, check=True)
+        for path in listed.stdout.split():
+            folders = path.split(FOLDER_SEPARATOR)[:-1]
+            dotted = [folder for folder in folders if folder.startswith(DOT) and folder not in DOT_FOLDERS_ALLOWED]
+            with self.subTest(path=path):
+                self.assertEqual(dotted, [])
 
 
 if __name__ == "__main__":

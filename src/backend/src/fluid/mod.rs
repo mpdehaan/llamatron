@@ -9,6 +9,11 @@
 //! process of its own, as before. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the
 //! audio thread, the only thread that touches it afterwards, which is why FluidSynth's own locking is turned off.
 
+#![expect(
+    unsafe_code,
+    reason = "the sampler library is loaded at run time and called through its C functions, each block saying why it is sound"
+)]
+
 use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 use libloading::Library;

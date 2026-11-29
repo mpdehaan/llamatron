@@ -517,10 +517,6 @@ fn build_tracks(
     Ok(())
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "its values become one struct with the call-naming work"
-)]
 fn build_clip(
     grid: &Grid,
     prototype: &Element,
