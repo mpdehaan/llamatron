@@ -108,6 +108,11 @@ pub enum Control {
     /// A time in milliseconds from none to its highest drawn as a gauge growing finer near none, shown by a word at
     /// none.
     TimeOrOff { highest: i64, off: &'static str },
+    /// A list of whole numbers from none to its highest, each a gauge under its own label, as many as its labels.
+    Gauges {
+        highest: i64,
+        labels: &'static [&'static str],
+    },
 }
 
 /// The unit a gauge's number is shown in.
@@ -239,6 +244,19 @@ pub enum Layout {
     InOrder,
     Items(&'static [LayoutItem]),
     Columns(&'static [Column]),
+    /// The items of a list setting side by side, each a column under its heading filled with its number, its settings
+    /// laid out by the list's items.
+    List(List),
+}
+
+/// A list setting laid out as columns: its key, how many of its items show, the heading each is under, filled with
+/// its number from 1, and the item's settings, each shown by its own label filled with the same number.
+#[derive(Clone, Copy, Debug)]
+pub struct List {
+    pub key: &'static str,
+    pub count: usize,
+    pub heading: &'static str,
+    pub items: &'static [LayoutItem],
 }
 
 /// One column of a part's layout: its heading, the part's own where it has none, and its items top to bottom.

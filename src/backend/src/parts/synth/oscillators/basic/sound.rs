@@ -8,28 +8,26 @@ use llamatron_names::spec;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::parts::synth::oscillators::MOST_OSCILLATORS;
 use crate::parts::synth::oscillators::*;
-/// The cents of an octave; a Fine's tenths of a cent; a Level's percent of full; and how many of its oscillators Basic
-/// plays, its first alone, a set from before it had one keeping only that.
+use crate::parts::Setting;
+/// The cents of an octave; a Fine's tenths of a cent; and a Level's percent of full.
 const CENTS_AN_OCTAVE: f64 = 1200.0;
 const TENTHS_A_CENT: f64 = 10.0;
 const PERCENT: f64 = 100.0;
-const BASIC_OSCILLATORS: usize = 1;
 
 /// Basic's oscillator from its spec: each oscillator its Wave, Detune, Fine and Level as the page writes them, one off
 /// sounding nothing.
 pub fn compiled(spec: &Value) -> OscillatorPart {
     let mut partials = Vec::new();
-    for entry in list(spec, spec::OSCILLATORS).iter().take(BASIC_OSCILLATORS) {
-        let setting = |name: &str| super::OSCILLATOR_DEFAULTS.get(name);
-        let unset_wave = setting(spec::WAVEFORM)
-            .and_then(|wave| wave.text())
-            .unwrap_or(spec::OFF);
+    // Each oscillator's settings fall back on their own defaults where it leaves them out.
+    let default = |setting: &Setting| setting.default_read().unwrap_or(0.0);
+    let unset_wave = super::WAVEFORM.default.text().unwrap_or(spec::OFF);
+    for entry in list(spec, spec::OSCILLATORS).iter().take(super::PLAYED) {
         let Some(waveform) = Waveform::named(word(entry, spec::WAVEFORM, unset_wave)) else {
             continue;
         };
-        let detune = number(entry, spec::DETUNE, 0.0);
-        let fine = number(entry, spec::FINE, 0.0);
-        let level = number(entry, spec::LEVEL, PERCENT) / PERCENT;
+        let detune = number(entry, spec::DETUNE, default(&super::DETUNE));
+        let fine = number(entry, spec::FINE, default(&super::FINE));
+        let level = number(entry, spec::LEVEL, default(&super::LEVEL)) / PERCENT;
         partials.push(Partial {
             waveform,
             cents: detune + fine / TENTHS_A_CENT,

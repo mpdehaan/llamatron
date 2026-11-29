@@ -53,7 +53,9 @@ impl InstrumentEditor {
             }
             Control::Arpeggio => arpeggio_field(ids.at(write), value),
             // Never drawn as one field: its tab draws fields of its own for it.
-            Control::ByTab => Field::number(ids.at(write), label, None, None, None, 1, None),
+            Control::ByTab | Control::Gauges { .. } => {
+                Field::number(ids.at(write), label, None, None, None, 1, None)
+            }
             Control::Scaled { .. } => {
                 Self::scaled_field(setting, label, value, ids.at(write), cells)
             }

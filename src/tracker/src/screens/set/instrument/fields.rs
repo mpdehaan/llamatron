@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields every tab is built from: a part's type, its settings by their kinds, and the voices.
 
+use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 
 use super::*;
@@ -46,14 +47,52 @@ impl InstrumentEditor {
                 .settings
                 .iter()
                 .filter(|setting| setting.control != Control::ByTab)
-                .map(|setting| Self::part_field(setting, sound, part, ids))
+                .flat_map(|setting| Self::part_fields(setting, sound, part, ids))
                 .collect(),
             Layout::Items(items) => Self::items_fields(items, sound, part, ids),
             Layout::Columns(columns) => columns
                 .iter()
                 .flat_map(|column| Self::items_fields(column.items, sound, part, ids))
                 .collect(),
+            // A list's items are columns of their own (list_columns).
+            Layout::List(_) => Vec::new(),
         }
+    }
+
+    /// A column for each item of a part's list, where its type is laid out as one: each under its heading filled with
+    /// its number, its settings by their labels filled with the same number.
+    pub(super) fn list_columns(sound: &Sound, part: &'static str, ids: &mut Ids) -> Vec<TabColumn> {
+        let Some(described) = crate::tables::sounds::described(&sound.part_type(part)) else {
+            return Vec::new();
+        };
+        let Layout::List(list) = described.layout else {
+            return Vec::new();
+        };
+        let Some(part_list) = part_list(sound, part) else {
+            return Vec::new();
+        };
+        let mut columns = Vec::new();
+        for number in 1..=list.count {
+            let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
+            let fields = list
+                .items
+                .iter()
+                .filter_map(|item| match item {
+                    LayoutItem::Setting(setting) => Some(*setting),
+                    LayoutItem::When(..) | LayoutItem::Row(_) => None,
+                })
+                .map(|setting| {
+                    let value = sound.list_item(&part_list, number, setting);
+                    let write = Write::ListItem(part, number, setting.key);
+                    let label = numbered(setting.label);
+                    let field =
+                        Self::control_field(setting, &label, &value, write, ids, GAUGE_CELLS);
+                    field.with_shown_label(setting.shown.unwrap_or(setting.label))
+                })
+                .collect();
+            columns.push(TabColumn::new(Some(&numbered(list.heading)), fields));
+        }
+        columns
     }
 
     /// A part's layout in columns, each column under its heading, the part's own where it names none; none where its
@@ -95,7 +134,40 @@ impl InstrumentEditor {
                 }
                 LayoutItem::Row(_) => None,
             })
-            .map(|setting| Self::part_field(setting, sound, part, ids))
+            .flat_map(|setting| Self::part_fields(setting, sound, part, ids))
+            .collect()
+    }
+
+    /// A described setting's fields: a gauge for each of a list's numbers under its own label, or the setting's one
+    /// field.
+    fn part_fields(
+        setting: &Setting,
+        sound: &Sound,
+        part: &'static str,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        let Control::Gauges { highest, labels } = setting.control else {
+            return vec![Self::part_field(setting, sound, part, ids)];
+        };
+        let numbers = sound.part_value(part, setting.key);
+        labels
+            .iter()
+            .enumerate()
+            .map(|(place, label)| {
+                let number = numbers
+                    .as_list()
+                    .and_then(|numbers| numbers.get(place))
+                    .map_or(0, whole);
+                gauge(
+                    ids.at(Write::ListEntry(part, setting.key, place)),
+                    label,
+                    number,
+                    (0, highest),
+                    GAUGE_CELLS,
+                    synths::MSG_NUMBER_SHOWN,
+                    (false, 1),
+                )
+            })
             .collect()
     }
 
@@ -188,7 +260,8 @@ impl InstrumentEditor {
     /// Voices, how many notes sound at once, beside the oscillators that play them, from 1 to 8, the Type's own unless
     /// set; none for a drum, whose hits are its own.
     pub(super) fn voices_field(sound: &Sound, ids: &mut Ids) -> Option<Field> {
-        if sound.part_type(spec::OSCILLATORS) == spec::DRUM {
+        let kind = sound.part_type(spec::OSCILLATORS);
+        if oscillator_types::plays(&kind) == oscillator_types::Plays::Hits {
             return None;
         }
         Some(Field::number(
