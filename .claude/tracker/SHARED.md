@@ -333,7 +333,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   clips; it is one of the recorder's views, so it can't be asked for with `--visualizer`.
 - Opening goes through `open_file(page=, path=, then=)` in `screens/shared/everywhere.py`, which the
   Open page calls. `Document.load_or_correct(path)` returns the document and the corrections the
-  file needed (`.claude/format/MODEL.md`, "Corrections"): none for a file that reads strictly, and
+  file needed: none for a file that reads strictly, and
   otherwise a document that is unsaved and has no saved state for an undo to go back to
   (`_differs_from_its_file`). A problem with no correction is told in a `MessageDialog`.
 - With corrections, `offer_corrected` asks with a `CorrectionsDialog`
@@ -439,7 +439,7 @@ A page asks for one of some values with `Page.pick(title=, values=, then=, curre
   `History(depth=)` is only for tests. Nothing shows or sets the depth, and nothing about the
   history is ever saved.
 - A snapshot's data is `Setlist.kept_data()`: every stored object keeps its own file data until
-  the object changes (`LlamaData.kept_data`, `.claude/format/MODEL.md`, "The composition model"), and
+  the object changes, and
   the set's is put together from its items', so a snapshot shares every piece that no edit
   touched with the snapshot before, and recording an edit costs the size of the edit, not of the
   set. The history copies nothing, and nothing may change a snapshot's data: `Snapshot` is
