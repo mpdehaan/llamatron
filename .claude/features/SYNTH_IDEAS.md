@@ -39,9 +39,6 @@ The professor's research is in `.claude/notes/synthesis/`.
 - **Every synthesis research ends with suggestions**: each piece of the professor's research, above and below, ends with
   suggested instruments, oscillator blocks for the Oscillators tab or whole engines, and suggested effects, each
   described by what it does and how it sounds.
-- **Additive synthesis researched**: the professor researches additive synthesis and brings ideas for oscillators, and
-  additions to the existing designs that would make them more special, such as wave types for the Spectral oscillator,
-  with a survey of the kinds of synthesis the ideas have not explored much.
 - **Waveguide, scanned, formant and granular synthesis discussed**: the professor's research, in
   `.claude/notes/synthesis/SYNTHESIS_KINDS_RESEARCH.md`, talked over with the user: its suggested oscillator blocks and
   effects, its order of building, and the decisions it leaves to the user.
@@ -156,7 +153,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   Rings' resonator (the Resonator filter), sst-filters' further models (license checked).
 - **More of FluidSynth** exposed as an engine of the backend.
 - **The agreed engines' designs**: ComplexOsc (one engine for the classic West Coast and the modern complex oscillator), Hurt
-  (after the harmonic oscillator, now to become Spectral), the Choir, and the modular study's engines (Formant Blip,
+  (after the harmonic oscillator, now to become Spectral, built from `.claude/notes/synthesis/ADDITIVE.md`), the Choir, and the modular study's engines (Formant Blip,
   Bytecrunch, Flock and the rest), as agreed in `.claude/planning/DESIGNS.md`, "Built-in engines agreed and not yet built".
 
 ## Mixing
