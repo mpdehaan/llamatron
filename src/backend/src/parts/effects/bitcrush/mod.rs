@@ -21,7 +21,8 @@ pub const CRUSH_RATES: [i64; 11] = [
 ];
 
 pub static BITCRUSH: Part = Part {
-    name: spec::BITCRUSH,
+    name: names::NAME,
+    shown_name: texts::MSG_NAME_SHOWN,
     settings: &[
         &Setting {
             key: names::BITS,

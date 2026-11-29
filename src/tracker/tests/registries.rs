@@ -15,7 +15,7 @@ use llamatron_backend::parts::effects;
 use llamatron_backend::{envelopes, filters, oscillators};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
-    DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+    DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_names::{scenario, spec};
 use llamatron_tracker::instrument_sound::Sound;
@@ -125,21 +125,27 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
     }
 }
 
-/// Every effect the file names is registered, its description beside its sound, and every registered effect is one the
-/// file names.
+/// The effect picker offers the empty block and every registered effect, each once, and each effect is written into
+/// the spec as itself.
 #[test]
-fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
-    let offered: BTreeSet<&str> = EFFECTS
-        .iter()
-        .copied()
-        .filter(|name| *name != NOTHING)
+fn every_registered_effect_is_offered_once_and_written_as_itself() {
+    let offered: Vec<&str> = effects::offered()
+        .into_iter()
+        .map(|(name, _)| name)
         .collect();
-    let registered: BTreeSet<&str> = effects::REGISTRY
-        .iter()
-        .map(|entry| entry.part.name)
-        .collect();
-    assert_eq!(offered, registered);
-    for name in &offered {
+    let once: BTreeSet<&str> = offered.iter().copied().collect();
+    assert_eq!(once.len(), offered.len(), "no effect is offered twice");
+    assert_eq!(
+        offered.first(),
+        Some(&NOTHING),
+        "the empty block comes first"
+    );
+    assert_eq!(
+        offered.len(),
+        effects::REGISTRY.len() + 1,
+        "every registered effect is offered"
+    );
+    for name in offered.iter().filter(|name| **name != NOTHING) {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[
             (spec::ENGINE, Data::text(spec::BASIC)),

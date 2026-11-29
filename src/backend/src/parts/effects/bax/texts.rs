@@ -9,3 +9,5 @@ pub const MSG_EFFECT_TREBLE_LABEL: &str = "FX {number} treble";
 /// The short labels the tab shows beside each setting.
 pub const MSG_EFFECT_BASS_SHOWN: &str = "Bass";
 pub const MSG_EFFECT_TREBLE_SHOWN: &str = "Treble";
+/// The effect's name as the effect picker shows it.
+pub const MSG_NAME_SHOWN: &str = "Bax";
