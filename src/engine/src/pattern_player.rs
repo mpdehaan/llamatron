@@ -155,6 +155,61 @@ pub struct Pass {
     pub keyswitches: Vec<SwitchedSlots>,
 }
 
+/// What a step plays with, worked out once a step: its values, the length of each of its slices, its velocity and
+/// octave, whether its pattern is a drum's, and where it is in the song, for messages.
+#[derive(Clone, Copy)]
+struct StepPlay<'a> {
+    values: &'a StepValues,
+    length: Rational,
+    velocity: i64,
+    octave: i64,
+    drum: bool,
+    where_: &'a str,
+}
+
+/// What a pass through a pattern is for: one the clip plays, which grabs and changes the registers, or the target a
+/// morph aims at, which does neither.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PassUse {
+    Played,
+    Target,
+}
+
+/// What a clip asks of one pass through a pattern: the pattern by name, the direction it overrides the pattern's
+/// with, where the pass starts in the clip, the registers its statements read, and what the pass is for.
+#[derive(Clone, Copy)]
+pub struct PassCall<'a> {
+    pub pattern_name: &'a str,
+    pub direction: Option<&'a str>,
+    pub start: Rational,
+    pub registers: &'a Registers,
+    pub pass_use: PassUse,
+}
+
+/// What a pass hands one step: its values, its gate, whether its pattern is a drum's, where it is in the song, the
+/// velocity and the degrees the draws add, the note a grab took, whether a statement lets it be heard, and whether the
+/// pass only counts its slices.
+#[derive(Clone, Copy)]
+struct StepCall<'a> {
+    values: &'a StepValues,
+    length: Rational,
+    drum: bool,
+    where_: &'a str,
+    velocity_added: i64,
+    note_moved: i64,
+    grabbed: Option<i64>,
+    heard: bool,
+    counting: bool,
+}
+
+/// What changes from one slice of a ratcheted step to the next: whether it glides into what follows, and how far it
+/// is moved.
+#[derive(Clone, Copy)]
+struct Slice {
+    glide: bool,
+    shift: i64,
+}
+
 /// What one step holds on the rows a pass plays.
 #[derive(Clone, Debug, Default)]
 struct StepValues {
@@ -497,28 +552,28 @@ impl<'a> PatternPlayer<'a> {
         }
     }
 
-    /// One pass through a pattern, its steps in the pattern's direction unless direction overrides it.
-    /// start is where the pass starts in the clip, where a grab step looks; grabs says whether the pass's grab steps grab,
-    /// which only the clip's own patterns do.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
-    )]
+    /// One pass through a pattern, its steps in the pattern's direction unless the call's direction overrides it,
+    /// starting where the call says in the clip, where a grab step looks.
     #[expect(
         clippy::too_many_lines,
         reason = "the render's loop over a pass's steps, whose state stays in locals from step to step for speed"
     )]
     pub fn play_pass(
         &self,
-        pattern_name: &str,
-        direction: Option<&str>,
+        call: &PassCall<'_>,
         rolls: &mut DrawnWhenAsked,
         order: &mut StepOrder,
-        start: Rational,
-        grabs: bool,
-        registers: &Registers,
-        changes_registers: bool,
     ) -> Rendered<Pass> {
+        let PassCall {
+            pattern_name,
+            direction,
+            start,
+            registers,
+            pass_use,
+        } = *call;
+        // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
+        let grabs = pass_use == PassUse::Played;
+        let changes_registers = pass_use == PassUse::Played;
         let pattern = self.pattern(pattern_name)?;
         let step_length = self.setlist.pattern_step_size(pattern);
         let pass_length = self.pattern_length(pattern);
@@ -660,16 +715,19 @@ impl<'a> PatternPlayer<'a> {
                     slots: values.keyswitch.clone(),
                 });
             }
-            let step_sound = self.step(
+            let heard = !muted;
+            let step_call = StepCall {
                 values,
-                gate,
+                length: gate,
                 drum,
-                &where_,
-                (velocity_added, note_moved),
-                rolls,
+                where_: &where_,
+                velocity_added,
+                note_moved,
                 grabbed,
-                (!muted, counting),
-            )?;
+                heard,
+                counting,
+            };
+            let step_sound = self.step(&step_call, rolls)?;
             sounding.push((time, step_sound));
         }
         let played = Pass {
@@ -687,21 +745,18 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
-    )]
-    fn step(
-        &self,
-        values: &StepValues,
-        length: Rational,
-        drum: bool,
-        where_: &str,
-        (velocity_added, note_moved): (i64, i64),
-        rolls: &mut DrawnWhenAsked,
-        grabbed: Option<i64>,
-        (heard, counting): (bool, bool),
-    ) -> Rendered<Vec<Sound>> {
+    fn step(&self, call: &StepCall<'_>, rolls: &mut DrawnWhenAsked) -> Rendered<Vec<Sound>> {
+        let StepCall {
+            values,
+            length,
+            drum,
+            where_,
+            velocity_added,
+            note_moved,
+            grabbed,
+            heard,
+            counting,
+        } = *call;
         let octave = values.octave.unwrap_or(if drum {
             self.default_drum_octave
         } else {
@@ -723,32 +778,23 @@ impl<'a> PatternPlayer<'a> {
             } else {
                 self.effects.borrow().degree
             };
+        let play = StepPlay {
+            values,
+            length: slice_length,
+            velocity,
+            octave,
+            drum,
+            where_,
+        };
         let mut slices = Vec::new();
         for place in 0..ratchet {
             let shift = transpose + moved + place * offset;
             // Only the last slice glides into what follows the step.
             let glide = values.glide && place == ratchet - 1;
+            let slice = Slice { glide, shift };
             let mut sound = match grabbed {
-                Some(number) => self.grabbed_sound(
-                    number,
-                    values.chord.as_deref(),
-                    slice_length,
-                    velocity,
-                    glide,
-                    shift,
-                    drum,
-                    where_,
-                )?,
-                None => self.sound(
-                    values,
-                    drum,
-                    slice_length,
-                    velocity,
-                    glide,
-                    octave,
-                    shift,
-                    where_,
-                )?,
+                Some(number) => self.grabbed_sound(&play, number, slice)?,
+                None => self.sound(&play, slice)?,
             };
             // Most steps play one note as it is, so only a step with chord rows is voiced.
             if values.is_voiced() {
@@ -776,21 +822,17 @@ impl<'a> PatternPlayer<'a> {
 
     /// A grabbed note, moved along the clip's scale, or by half steps for drums, with the step's chord built on it; a note
     /// moved outside the MIDI range stays where it was grabbed, and a chord's note that would is left out.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
-    )]
-    fn grabbed_sound(
-        &self,
-        number: i64,
-        chord: Option<&str>,
-        length: Rational,
-        velocity: i64,
-        glide: bool,
-        shift: i64,
-        drum: bool,
-        where_: &str,
-    ) -> Rendered<Sound> {
+    fn grabbed_sound(&self, play: &StepPlay<'_>, number: i64, slice: Slice) -> Rendered<Sound> {
+        let StepPlay {
+            values,
+            length,
+            velocity,
+            drum,
+            where_,
+            ..
+        } = *play;
+        let Slice { glide, shift } = slice;
+        let chord = values.chord.as_deref();
         let note = NoteSound {
             length: Some(length),
             midi: number,
@@ -842,31 +884,22 @@ impl<'a> PatternPlayer<'a> {
 
     /// A step's note or chord, moved by scale degrees or, for drums, half steps; a note moved outside the MIDI range goes
     /// to the nearest octave that fits.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
-    )]
-    fn sound(
-        &self,
-        values: &StepValues,
-        drum: bool,
-        length: Rational,
-        velocity: i64,
-        glide: bool,
-        octave: i64,
-        shift: i64,
-        where_: &str,
-    ) -> Rendered<Sound> {
+    fn sound(&self, play: &StepPlay<'_>, slice: Slice) -> Rendered<Sound> {
+        let StepPlay {
+            octave,
+            drum,
+            where_,
+            ..
+        } = *play;
         let size = self.notes_per_octave(drum)?;
-        let (octaves, shift) = (shift.div_euclid(size), shift.rem_euclid(size));
+        let (octaves, shift) = (slice.shift.div_euclid(size), slice.shift.rem_euclid(size));
         let octave = (octave + octaves).clamp(MIN_OCTAVE, MAX_OCTAVE);
+        let within_octave = Slice { shift, ..slice };
         let attempt = |at_octave: i64| -> Rendered<Result<Sound, OutOfRange>> {
             if drum {
-                Ok(drum_sound(
-                    values, at_octave, length, velocity, glide, shift,
-                ))
+                Ok(drum_sound(play, within_octave, at_octave))
             } else {
-                self.degree_sound(values, length, velocity, glide, at_octave, shift, where_)
+                self.degree_sound(play, within_octave, at_octave)
             }
         };
         let problem = match attempt(octave)? {
@@ -1060,21 +1093,22 @@ impl<'a> PatternPlayer<'a> {
         })
     }
 
-    /// A step's note or chord of the scale; the outer error refuses the set, the inner is a note that does not fit.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the render's per-note path, whose values become one struct with the call-naming work once its cost is measured"
-    )]
+    /// A step's note or chord of the scale at an octave; the outer error refuses the set, the inner is a note that does
+    /// not fit.
     fn degree_sound(
         &self,
-        values: &StepValues,
-        length: Rational,
-        velocity: i64,
-        glide: bool,
+        play: &StepPlay<'_>,
+        slice: Slice,
         octave: i64,
-        shift: i64,
-        where_: &str,
     ) -> Rendered<Result<Sound, OutOfRange>> {
+        let StepPlay {
+            values,
+            length,
+            velocity,
+            where_,
+            ..
+        } = *play;
+        let Slice { glide, shift } = slice;
         let Some(scale_name) = &self.scale_name else {
             return Err(llamatron_strings::out_of_line(|| {
                 RenderError::Refused(named(
@@ -1134,15 +1168,15 @@ impl<'a> PatternPlayer<'a> {
     }
 }
 
-/// A drum step's note, named by its letter and accidental, moved some half steps.
-fn drum_sound(
-    values: &StepValues,
-    octave: i64,
-    length: Rational,
-    velocity: i64,
-    glide: bool,
-    shift: i64,
-) -> Result<Sound, OutOfRange> {
+/// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
+fn drum_sound(play: &StepPlay<'_>, slice: Slice, octave: i64) -> Result<Sound, OutOfRange> {
+    let StepPlay {
+        values,
+        length,
+        velocity,
+        ..
+    } = *play;
+    let Slice { glide, shift } = slice;
     let letter = values
         .degree
         .as_ref()
