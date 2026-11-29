@@ -145,6 +145,9 @@ pub struct FilterPart {
     pub amount: f64,
     pub key_track: f64,
     pub push: f64,
+    /// The tanh of the push, by which Drive's curve is held at full scale, worked out once as the filter is compiled
+    /// rather than at every sample.
+    push_full_scale: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub ladder: LadderSettings,
     pub poles: usize,
@@ -253,6 +256,7 @@ impl FilterPart {
             amount,
             key_track: number(spec, spec::KEY_TRACK, 0.0),
             push,
+            push_full_scale: push.tanh(),
             ladder: LadderSettings::new(
                 number(spec, spec::DRIVE, 0.0),
                 number(spec, spec::BASS_COMPENSATION, DEFAULT_BASS_COMPENSATION),
@@ -345,7 +349,7 @@ impl FilterPart {
         if self.push == 1.0 {
             input
         } else {
-            state.drive_curve.process(input * self.push) / self.push.tanh()
+            state.drive_curve.process(input * self.push) / self.push_full_scale
         }
     }
 
