@@ -108,6 +108,10 @@
   `git checkout` undo it. A removal is one plain command on one exact path, with no `-f`, no wildcard and nothing chained
   after it, inside the repository or `/tmp/claude/llamatron` only; untracked files in the repository go through
   `git clean` or `git rm`, which name what they touch.
+- **Commands a person can read.** Each shell command does one thing: a build, the check and a commit are separate
+  calls, never chained. Files are edited with the editing tool, never by a script written inline. A commit names each
+  file literally, read from `git status` in a call before it, with only its message in a heredoc; no list is built at
+  run time and no shell-specific expansion is used.
 - **The release is current.** After every change that reaches the program, Claude runs `sh build.sh`, so that the
   release the user runs is never older than the code, even where the user said a rebuild was not needed.
 - **Nothing from an older build.** Nothing is read, measured or shown from a program built before the latest change:
