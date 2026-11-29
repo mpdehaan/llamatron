@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_names::{file_format, fill, spec, words};
-use llamatron_strings::{labels, legends, marks, messages, named};
+use llamatron_strings::{labels, legends, marks, messages, named, song_wizard};
 
 use crate::app::App;
 use crate::forms::nodes::{Edit, Field};
@@ -1043,11 +1043,11 @@ impl<'a> Made<'a> {
             .map_or(*default, |whole| whole as i64);
         let drawn = format!(
             "{}{}",
-            marks::MSG_WIZARD_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
-            marks::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
+            song_wizard::MSG_WIZARD_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
+            song_wizard::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
         );
         let shown = named(
-            marks::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
+            song_wizard::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
             &[
                 (fill::GAUGE, drawn.as_str().into()),
                 (fill::PLACE, number.into()),

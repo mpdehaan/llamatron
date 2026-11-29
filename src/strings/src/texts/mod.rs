@@ -29,4 +29,6 @@ pub mod reprs;
 #[rustfmt::skip]
 pub mod song_wizard;
 #[rustfmt::skip]
+pub mod synths;
+#[rustfmt::skip]
 pub mod visualizers;
