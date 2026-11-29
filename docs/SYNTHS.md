@@ -95,7 +95,7 @@ Each part has a page of its own:
 | Four modulators, each an LFO or a Snail | [LFOs](synths/LFOS.md) |
 | The filter or the low-pass gate | [Filters](synths/FILTERS.md) |
 | The Amp each note ends in | [Amp](synths/AMP.md) |
-| Two effects in order, the FX tab | [Effects](synths/EFFECTS.md) |
+| Four effects in order, the FX tab | [Effects](synths/EFFECTS.md) |
 | Six routes of what moves what | [Mod Matrix](synths/MOD_MATRIX.md) |
 
 A setting shown as a bar is a gauge: `[` and `]` step it, by more as a time or

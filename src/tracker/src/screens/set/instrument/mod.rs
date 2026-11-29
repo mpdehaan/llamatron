@@ -608,8 +608,8 @@ impl InstrumentEditor {
         let accent_shown =
             |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
         let in_effect = velocity.unwrap_or(DEFAULT_VELOCITY);
-        let nodes = vec![
-            Field::name(NAME, &self.name),
+        // The instrument's own settings are the first tab, so that the tabs have the page's height.
+        let settings = vec![
             Field::number(
                 ids.at(Write::Setting(InstrumentSetting::DEFAULT_VELOCITY)),
                 labels::MSG_DEFAULT_VELOCITY_LABEL,
@@ -641,12 +641,16 @@ impl InstrumentEditor {
             )
             .with_clear(&percent_shown(UNCHANGED)),
         ];
-        let mut nodes: Vec<Node> = nodes
-            .into_iter()
-            .map(|field| Node::Field(Box::new(field)))
-            .collect();
+        let mut nodes = vec![Node::Field(Box::new(Field::name(NAME, &self.name)))];
+        let settings_tab = Tab::new(
+            synths::MSG_SETTINGS_TAB,
+            vec![TabColumn::new(None, settings)],
+        );
         // The synth's own tabs follow the Engine tab only where LlamaSynth plays the instrument.
-        let mut tabs = vec![self.engine_tab(app, instrument, &sound, &mut ids)];
+        let mut tabs = vec![
+            settings_tab,
+            self.engine_tab(app, instrument, &sound, &mut ids),
+        ];
         if Self::engine_of(instrument) == LLAMASYNTH {
             let ready = false;
             tabs.extend([

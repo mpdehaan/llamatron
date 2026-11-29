@@ -297,7 +297,11 @@ fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
         })
         .expect("a tab box");
     let labels_shown = tabs.iter().map(|tab| tab.label.clone()).collect();
-    (labels_shown, tabs[0].columns[0].fields.clone())
+    let engine = tabs
+        .iter()
+        .find(|tab| tab.label == synths::MSG_ENGINE_TAB)
+        .expect("an Engine tab");
+    (labels_shown, engine.columns[0].fields.clone())
 }
 
 /// A tab of an instrument's page, by its label.
@@ -379,7 +383,7 @@ fn labels_of(fields: &[Field]) -> Vec<&str> {
     fields.iter().map(|field| field.label.as_str()).collect()
 }
 
-/// The Engine tab shows what the engine chosen plays by, and only LlamaSynth has the synth's tabs after it: a
+/// The Settings tab comes first and the Engine tab second, showing what the engine chosen plays by, and only LlamaSynth has the synth's tabs after them: a
 /// FluidSynth instrument its GM sound, Pan in the middle and an automatic channel, a percussion one the drums' channel
 /// and no GM sound; an outside device its Device, Channel, keyswitch lead and latency; LlamaSynth its Voice settings.
 #[test]
@@ -393,7 +397,7 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         false,
     );
     let (tabs, fields) = engine_tabs(&fluid);
-    assert_eq!(tabs, [synths::MSG_ENGINE_TAB]);
+    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
     assert_eq!(
         labels_of(&fields),
         [
@@ -452,7 +456,7 @@ fn the_engine_tab_shows_its_engines_own_fields() {
     let (tabs, fields) = engine_tabs(&synth);
     assert_eq!(
         tabs.first().map(String::as_str),
-        Some(synths::MSG_ENGINE_TAB)
+        Some(synths::MSG_SETTINGS_TAB)
     );
     assert!(tabs.iter().any(|tab| tab == synths::MSG_OSCILLATORS_TAB));
     assert!(
@@ -464,7 +468,7 @@ fn the_engine_tab_shows_its_engines_own_fields() {
         false,
     );
     let (tabs, fields) = engine_tabs(&off);
-    assert_eq!(tabs, [synths::MSG_ENGINE_TAB]);
+    assert_eq!(tabs, [synths::MSG_SETTINGS_TAB, synths::MSG_ENGINE_TAB]);
     assert!(fields.is_empty());
 }
 
