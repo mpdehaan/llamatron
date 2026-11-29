@@ -401,7 +401,7 @@ Reference notes for Claude, one part of `.claude/format/`: what a set file holds
   (the clip's end still cuts), `control_points` moves each CC value with its step, and
   `grab_source.py` reads with `grooved=False`.
 - Renaming a groove updates the song, scenes and tracks, and `uses_of` in `interface/pages/uses.py` lists
-  what uses one (`.claude/format/MODEL.md`, "Renames"). A song that sets no groove names the default one, `none`,
+  what uses one. A song that sets no groove names the default one, `none`,
   which `Song.names_item` says, so the factory groove `none` counts that song as a use.
 - `tests/engine/realizer/test_grooves.py` and `tests/interface/tracker/test_tui_grooves.py` test it.
 
