@@ -108,3 +108,5 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   navigating around the tracker, an early build, so the program has changed since and will go on changing. `docs/GUIDE.md`.
   - `https://www.youtube.com/watch?v=zcIWxtHWwtQ`: The Entertainer played in real time, with no live editing and no cursor
   moving. `docs/DEMOS.md`. The user will say when more demos are uploaded, and which demos they show.
+
+- **Chip synth demos**: a Flight of the Bumblebee and a speed metal piece, both played on the chip synths.

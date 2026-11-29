@@ -142,4 +142,5 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   and Articulate, sharing their time settings, or a generator of its own; how it meets a pattern's own CC lane of the same
   controller; and what the wizard says when the preview synth does not answer to the controller, since General MIDI sounds
   often ignore 74.
-- **Guitarify presets**: Whole settings taken from the Guitarify demo, beside the ready-made bars `R` reaches.
+- **Guitarify presets**: on the Guitarify page, presets for most of its settings, taken from the Guitarify demo, beside
+  the ready-made bars `R` reaches.
