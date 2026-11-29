@@ -233,10 +233,8 @@ built.
   taken; how the MIDI files are given (the MIDI (Stems) export, the single file, or the set itself); which visualizer mode,
   or Cycle; the intro's look and length; the video's size and frame rate; and what is done when the audio and the MIDI
   disagree in length.
-- **Accents on beats: velocity in grooves**: We should use the time signature information of the arrangement demo to add
-  velocity on beats. We should research whether we can automatically use, in a per track setting, some knowledge of time
-  signature to maybe auto fill in the velocity numbers, but this can be explored seperately. Claude's note:
-  this and "velocity shaping in grooves" are the same feature seen from two sides. A groove already repeats a row of cells
+- **Accents on beats: velocity in grooves**: the time signature used to add velocity on the beats, and, explored apart,
+  a per-track setting that fills the velocities in from the time signature on its own. This and "velocity shaping in grooves" are the same feature seen from two sides. A groove already repeats a row of cells
   from the start of the scene, so a second row on a groove, a velocity amount per cell, gives accents on the beats per track
   with no new concept, chosen the way grooves are now. Swing on the classic samplers, drum machines, grooveboxes and step
   sequencers is timing only, and a velocity-only pattern is an accent row rather than a groove, which is why timing came
@@ -338,7 +336,7 @@ built.
   is a whole pattern, with its rows, rhythm and gates.
 - **MIDI clock sent to a track's device**: The real-time sender sends MIDI clock, 24 pulses to the quarter note, with Start
   and Stop, so that a hardware sequencer or synth can follow llamatron's tempo. Off by default and switched on for each
-  track, a setting of the track, since clock confuses some synths, such as an Analog Four. It needs the
+  track, a setting of the track, since clock confuses some synths. It needs the
   sender to schedule notes with CoreMIDI timestamps, the real-time redesign's stage 3, so that the pulses are steady; the
   clock follows tempo changes and ramps, starts on a launch from silence and stops with Ctrl+T and the corner's stop.
 - **Pitch rows and rhythm rows of different lengths**: A pattern's pitch rows (Degree, Octave, Chord and the like) and its
