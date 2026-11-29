@@ -14,12 +14,13 @@
 //! coming in, a Ping alone (a short pulse each note, rung through the gate), or both; key tracking moves the open cutoff
 //! with the note, so that a pinged gate plays in tune.
 
-use std::f64::consts::{LN_10, PI};
+use std::f64::consts::LN_10;
 
 use llamatron_names::spec;
 use rmpv::Value;
 
-use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::dsp::cutoff::{octaves_ratio, prewarped};
+use crate::dsp::{flushed, HIGHEST_SHARE, SEMITONES_AN_OCTAVE};
 use crate::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -212,10 +213,10 @@ impl GatePart {
         }
         if state.countdown == 0 {
             let opened = self.open
-                * OCTAVE.powf(self.key_track * (note.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE);
-            let cutoff = (opened * conductance * LIT_OHMS * OCTAVE.powf(note.octaves))
+                * octaves_ratio(self.key_track * (note.pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE);
+            let cutoff = (opened * conductance * LIT_OHMS * octaves_ratio(note.octaves))
                 .clamp(LOWEST_CUTOFF, HIGHEST_SHARE * self.rate);
-            state.g = (PI * cutoff / self.rate).tan();
+            state.g = prewarped(cutoff / self.rate);
             state.countdown = COEFFICIENT_STEP;
         }
         state.countdown -= 1;
@@ -278,7 +279,8 @@ fn gain(conductance: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{RATE, SECOND};
+    use crate::dsp::cutoff::exactly;
+    use crate::dsp::testing::{difference_decibels, saw, sine, QUARTER_SECOND, RATE, SECOND};
     use crate::envelopes::{ENV1_PLACE, ENV2_PLACE};
 
     /// No envelope lit, and Env 1 alone at full; and the level a gate's light comes out at least at its brightest.
@@ -364,5 +366,35 @@ mod tests {
         let loud = vca.process(&mut state, signal, bright, note);
         assert!((loud - signal).abs() < near, "{loud}");
         assert!(quiet > 0.0 && quiet < loud);
+    }
+
+    /// A gate's filter, in either mode, worked out by the quick prewarped tangent and exp2 rather than the library's
+    /// tangent and general power, sounds the same: a saw through it, its light and its cutoff swept, strays from the
+    /// library's by under -120 dB of its level.
+    #[test]
+    fn a_gate_with_the_quick_curves_sounds_the_same() {
+        let (note_hertz, level, middle_c, unheard) = (110.0, 0.5, 60.0, -120.0);
+        let (light_hertz, sweep_hertz, sweep_octaves) = (2.0, 220.0, 0.7);
+        for mode in [spec::LOWPASS, spec::BOTH] {
+            let filtering = gate(&[(spec::MODE, mode.into())]);
+            let heard = || {
+                let mut state = GateState::default();
+                (0..QUARTER_SECOND)
+                    .map(|place| {
+                        let note = GateNote {
+                            place: place as f64,
+                            pitch: middle_c,
+                            level: 1.0,
+                            octaves: sweep_octaves * sine(sweep_hertz, 1.0, place),
+                        };
+                        let light = OPENED + OPENED * sine(light_hertz, 1.0, place);
+                        let input = saw(note_hertz, level, place);
+                        filtering.process(&mut state, input, light, note)
+                    })
+                    .collect::<Vec<f64>>()
+            };
+            let moved = difference_decibels(&heard(), &exactly(heard));
+            assert!(moved < unheard, "{mode}: {moved:.1} dB");
+        }
     }
 }

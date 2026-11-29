@@ -22,10 +22,11 @@
 // The stage equations after D'Angelo and Välimäki (ICASSP 2013) and Huovilainen (DAFx 2004), both published papers; the
 // closed-form Newton solve and the implementation are our own.
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::TAU;
 
+use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
-use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE, OCTAVE};
+use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE};
 
 /// The ladder's stages.
 pub const STAGES: usize = 4;
@@ -243,10 +244,10 @@ impl LadderState {
         let octaves_moved =
             self.drift * (cutoff.max(LOWEST_CUTOFF) / CONVERTER_CENTER_HERTZ).log2();
         let cutoff =
-            (cutoff * OCTAVE.powf(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
+            (cutoff * octaves_ratio(octaves_moved)).clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate);
         let fast = settings.fast() * rate;
         // One tangent serves every stage, each divided by its own capacitor.
-        let warped = (PI * cutoff / fast).tan();
+        let warped = prewarped(cutoff / fast);
         for (gain, capacitor) in self.gains.iter_mut().zip(settings.unit.capacitors) {
             *gain = warped / capacitor;
         }
