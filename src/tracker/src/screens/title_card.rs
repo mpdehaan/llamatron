@@ -8,6 +8,9 @@
 //! left under them, shaded through many tones of the blue, and is gone; the address shows two lines under the word. A title
 //! shown for a set time fades to black over its last moments. The letters are drawn twice as wide where the screen has
 //! room, since a terminal's cells are about twice as tall as they are wide.
+//!
+//! The title card is a bespoke layout, drawn by hand on the canvas, since its letters are drawn
+//! as pictures.
 
 use std::f64::consts::{PI, TAU};
 

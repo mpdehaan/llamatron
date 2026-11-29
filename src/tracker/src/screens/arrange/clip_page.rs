@@ -36,8 +36,8 @@ use crate::screens::arrange::arrange_tabs::{
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
-use crate::text::cell_width;
 use crate::text::Text;
+use crate::text::{cell_width, padded};
 use crate::themes::{self, Color};
 
 /// The fewest plays a clip morphs across, two.
@@ -994,7 +994,7 @@ fn lined_up(rows: &[(String, String)]) -> Vec<String> {
         .unwrap_or(0);
     rows.iter()
         .map(|(name, description)| {
-            let padded = format!("{name:<widest$}");
+            let padded = padded(name, widest);
             named(
                 marks::MSG_COLUMN_LINE,
                 &[

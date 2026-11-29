@@ -5,6 +5,9 @@
 //! components/piano_roll.py): one pattern's steps on the piano roll, a row per note of the scale across the octaves with notes
 //! as bars, under a header of the pattern's settings and over a line describing the cursor's step. The rows view is not
 //! ported yet, and the page says so while it shows.
+//!
+//! The pattern editor's grids are a bespoke layout, drawn by hand on the canvas, since no widget
+//! draws a piano roll.
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
