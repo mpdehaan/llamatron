@@ -61,6 +61,8 @@ pub enum Control {
     Milliseconds { lowest: i64, highest: i64 },
     /// A share from none to all, drawn as a gauge of a few cells, narrow enough to share a row.
     NarrowPercent { cells: usize },
+    /// One of the parts its kind registers, the empty one first, then each by its name.
+    Part,
     /// One of the divisions of the beat, each the first of its pair, shown by its table.
     Division {
         divisions: &'static [(&'static str, f64)],
@@ -150,7 +152,9 @@ pub enum Layout {
 /// differ from the same setting of the other parts of its kind, and where its settings start when one takes a value.
 #[derive(Clone, Copy, Debug)]
 pub struct Part {
+    /// Its name in the set file, and its name as a picker shows it.
     pub name: &'static str,
+    pub shown_name: &'static str,
     pub settings: &'static [&'static Setting],
     pub layout: Layout,
     pub starts_on: &'static [(&'static str, Preset)],

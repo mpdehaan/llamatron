@@ -164,7 +164,10 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
     ]);
     let milliseconds = 1000.0;
     let delay = Value::Map(vec![
-        (spec::EFFECT.into(), spec::MULTITAP.into()),
+        (
+            spec::EFFECT.into(),
+            crate::parts::effects::multitap::names::NAME.into(),
+        ),
         (spec::SYNC.into(), false.into()),
         (
             crate::parts::effects::multitap::names::TAP1_MS.into(),

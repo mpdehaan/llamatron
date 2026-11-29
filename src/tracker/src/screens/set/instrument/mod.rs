@@ -22,8 +22,8 @@ use llamatron_model::objects::lfo_speed;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
-    InstrumentSetting, Section, BIPOLAR_SOURCES, EFFECTS, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
-    LFO_RESTARTS, LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
+    InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE, LFO_RESTARTS,
+    LFO_SHAPES, LFO_TYPES, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
     OSCILLATOR_WAVEFORMS,
 };
 use llamatron_model::schema::tables::limits::{
