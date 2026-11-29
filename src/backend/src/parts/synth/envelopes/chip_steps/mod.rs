@@ -9,7 +9,7 @@ use llamatron_names::{file_format, spec};
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 pub static START_LEVEL: Setting = Setting {
     key: spec::START_LEVEL,
@@ -59,4 +59,5 @@ pub static CHIP_STEPS: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

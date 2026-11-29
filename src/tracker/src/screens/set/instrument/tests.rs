@@ -9,6 +9,7 @@ use llamatron_names::file_format::{
     Section, SongSetting, TrackSetting,
 };
 
+use super::matrix::MatrixOffers;
 use super::*;
 
 /// A map of settings, built as data.
@@ -44,6 +45,13 @@ fn built_in_fish(sound: Data) -> Data {
 /// The instrument data describes.
 fn instrument_of(data: &Data) -> Instrument {
     Instrument::from_data(data).expect("the scenario's instrument is valid")
+}
+
+/// What the Mod Matrix offers an instrument of an engine, its Modulators slots as given.
+fn matrix_offers(engine: &str, slots: &[Data]) -> MatrixOffers {
+    let more = [(spec::LFOS, Data::List(slots.to_vec()))];
+    let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(engine, &more))));
+    MatrixOffers::of(&sound)
 }
 
 /// A built-in instrument on a ladder filter at a cutoff in hertz.
@@ -90,8 +98,7 @@ fn a_midi_cc_source_shows_its_number_beside() {
         synths::MSG_SLOT_SOURCE_LABEL,
         &source,
         false,
-        false,
-        &NO_SNAILS,
+        &matrix_offers(spec::BASIC, &[]),
     );
     assert_eq!(field.value(), synths::MSG_MIDI_CC_CHOICE);
     let (place, id) = (0, 2);
@@ -800,12 +807,16 @@ fn basics_tab_shows_its_one_oscillator_alone() {
 #[test]
 fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
     let names = |asheville: bool| -> Vec<String> {
+        let engine = if asheville {
+            spec::ASHEVILLE
+        } else {
+            spec::BASIC
+        };
         match InstrumentEditor::destination_field(
             1,
             synths::MSG_SLOT_DESTINATION_LABEL,
             spec::NONE,
-            asheville,
-            &NO_SNAILS,
+            &matrix_offers(engine, &[]),
         )
         .kind
         {
@@ -833,22 +844,21 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
         }
     };
     let name = |pairs: &[(&str, &str)], key: &str| named_in(pairs, key);
-    let snail_first: Snails = [true, false, false, false];
-    for (snails, holds_snail) in [(NO_SNAILS, false), (snail_first, true)] {
+    let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
+    for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
+        let offers = matrix_offers(spec::BASIC, &slots);
         let sources = choices(InstrumentEditor::source_field(
             1,
             synths::MSG_SLOT_SOURCE_LABEL,
             spec::NONE,
             false,
-            false,
-            &snails,
+            &offers,
         ));
         let destinations = choices(InstrumentEditor::destination_field(
             1,
             synths::MSG_SLOT_DESTINATION_LABEL,
             spec::NONE,
-            false,
-            &snails,
+            &offers,
         ));
         let has =
             |list: &[String], key: &str, pairs: &[(&str, &str)]| list.contains(&name(pairs, key));
@@ -892,20 +902,24 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
 #[test]
 fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     let names_of = |asheville: bool, via: bool| -> Vec<String> {
+        let engine = if asheville {
+            spec::ASHEVILLE
+        } else {
+            spec::BASIC
+        };
         let field = InstrumentEditor::source_field(
             1,
             synths::MSG_SLOT_SOURCE_LABEL,
             spec::NONE,
-            asheville,
             via,
-            &NO_SNAILS,
+            &matrix_offers(engine, &[]),
         );
         match field.kind {
             FieldKind::Choice { names, .. } => names.unwrap_or_default(),
             _ => Vec::new(),
         }
     };
-    let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, ONE_OSCILLATOR_SOURCE);
+    let first = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::OSC);
     let per_note = named_in(labels::MSG_MATRIX_SOURCE_NAMES, SOURCES_ONLY[0]);
     let one = names_of(false, false);
     assert_eq!(
@@ -914,7 +928,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         "{one:?}"
     );
     let three = names_of(true, false);
-    for source in ASHEVILLE_SOURCES {
+    for source in [spec::OSC1, spec::OSC2, spec::OSC3] {
         assert!(
             three.contains(&named_in(labels::MSG_MATRIX_SOURCE_NAMES, source)),
             "{three:?}"

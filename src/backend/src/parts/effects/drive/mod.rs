@@ -11,7 +11,7 @@ use llamatron_names::file_format::CURVES;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static DRIVE: Part = Part {
     name: names::NAME,
@@ -44,4 +44,5 @@ pub static DRIVE: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

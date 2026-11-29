@@ -11,7 +11,7 @@ use llamatron_names::{spec, words};
 pub use self::sound::*;
 use super::{names, texts};
 use crate::parts::{
-    Column, Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit,
+    Column, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
 };
 
 pub static MODEL: Setting = Setting {
@@ -593,4 +593,22 @@ pub static ASHEVILLE: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    // Each of the three oscillators, to read and to move, in place of one oscillator's.
+    offers: Offers {
+        sources: &[spec::OSC1, spec::OSC2, spec::OSC3],
+        destinations: &[
+            spec::OSC1_PITCH,
+            spec::OSC1_PULSE_WIDTH,
+            spec::OSC1_DETUNE,
+            spec::OSC1_FINE,
+            spec::OSC2_PITCH,
+            spec::OSC2_PULSE_WIDTH,
+            spec::OSC2_DETUNE,
+            spec::OSC2_FINE,
+            spec::OSC3_PITCH,
+            spec::OSC3_PULSE_WIDTH,
+            spec::OSC3_DETUNE,
+            spec::OSC3_FINE,
+        ],
+    },
 };
