@@ -35,6 +35,7 @@ pub mod sound_spec;
 pub mod startup;
 pub mod style;
 pub mod svg;
+pub mod synth_parts;
 pub mod tables;
 pub mod terminal;
 pub mod text;
