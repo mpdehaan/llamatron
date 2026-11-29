@@ -56,8 +56,12 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 - The audio callback allocates nothing, takes no lock that another thread may hold for long, and reads
   its work from lock-free single-producer, single-consumer queues; patches are swapped whole. The sender thread and the
   player's tick take no lock another thread holds across expensive work: they use `try_lock` or a lock-free hand-off.
-- Every item, public or private, has a documentation comment saying what it is or does. The documentation lints are
-  turned on crate by crate as each crate meets them; until then the rule is held by reading.
+- A documentation comment says what a reader cannot get from the name and the signature. Every type, trait, module
+  and function another module uses has one, and so does every function whose name alone leaves a question; a constant
+  whose name and value say everything, such as a key's name, needs none. One comment stands on one item: a comment
+  describing several constants is split, so that none drifts. A function needing a comment for one of its blocks
+  names that block as a function. The documentation lints are turned on crate by crate as each crate meets the rule,
+  the crates with the fewest gaps first; until then the rule is held by reading.
 - An improvement to how a built-in filter sounds MAY be built without asking, reported in
   the recap with what changed and the timing before and after.
 - Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument,

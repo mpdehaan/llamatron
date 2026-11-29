@@ -23,13 +23,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
   under another name.
 
-- **Documentation comments on every item**: RUST.md's documentation rule reworded: a documentation comment says what
-  a reader cannot get from the name and the signature; every type, trait, module and function another module uses has
-  one, and every function whose name alone leaves a question; a constant whose name and value say everything, such as
-  a key's name, needs none; one comment stands on one item, a comment describing several constants split so that none
-  drifts; a function needing a comment for one of its blocks names that block as a function. The documentation lints
-  are then turned on crate by crate as each crate meets the rule, starting with the crates with the fewest gaps
-  (strings, checks, math).
+- **Documentation comments on every item**: every crate's root holds the `missing_docs` lint, as RUST.md's
+  documentation rule asks, each crate's public items documented first, those of fewest gaps first. The strings and
+  names crates' text and name constants, whose names say everything, are a question for the user: the lint asks a
+  comment of each, which the rule does not.
 - **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
   links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
   place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.

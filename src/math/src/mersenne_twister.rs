@@ -48,10 +48,14 @@ const TWICE: f64 = 2.0;
 /// A seed as Python takes one.
 #[derive(Clone, Copy)]
 pub enum Seed<'a> {
+    /// A whole number, its words fed in from the lowest, its sign dropped.
     Whole(i128),
+    /// A text, seeded by its bytes followed by their SHA-512 digest, as Python's version 2 seeding does.
     Text(&'a str),
 }
 
+/// The Mersenne Twister, MT19937, drawing the same numbers from a seed as Python's `random` module, so that every
+/// render of a song draws as the retired program's did.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MersenneTwister {
     state: [u32; SIZE],

@@ -8,6 +8,8 @@
 //!
 //! Run with no arguments, it reads every Rust file of `src/`; with files named, each of them. It prints each place a
 //! block stands out of order or out of its run, and fails where it prints any.
+// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
+#![warn(missing_docs)]
 
 use std::process::ExitCode;
 

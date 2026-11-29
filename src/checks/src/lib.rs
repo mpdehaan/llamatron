@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the commit check's readers of the Rust source share: the walk of the source's files.
+// Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
+#![warn(missing_docs)]
 
 use llamatron_names::words;
 

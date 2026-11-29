@@ -30,6 +30,8 @@ const DECIMAL: i128 = 10;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotANumber(pub String);
 
+/// An exact fraction, always in lowest terms with a positive denominator, so that two equal values are equal fields:
+/// every length and time of the music is one, never a float.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Rational {
     numerator: i128,
@@ -45,10 +47,12 @@ fn gcd(first: i128, second: i128) -> i128 {
 }
 
 impl Rational {
+    /// Nothing, 0/1.
     pub const ZERO: Rational = Rational {
         numerator: 0,
         denominator: 1,
     };
+    /// One whole, 1/1.
     pub const ONE: Rational = Rational {
         numerator: 1,
         denominator: 1,
@@ -65,6 +69,7 @@ impl Rational {
         }
     }
 
+    /// A whole number as a fraction, over one.
     pub fn whole(value: i128) -> Rational {
         Rational {
             numerator: value,
@@ -72,14 +77,17 @@ impl Rational {
         }
     }
 
+    /// The numerator in lowest terms, carrying the sign.
     pub fn numerator(&self) -> i128 {
         self.numerator
     }
 
+    /// The denominator in lowest terms, always positive.
     pub fn denominator(&self) -> i128 {
         self.denominator
     }
 
+    /// Whether it is a whole number, its denominator one.
     pub fn is_whole(&self) -> bool {
         self.denominator == 1
     }
@@ -120,6 +128,7 @@ impl Rational {
         Rational::new(numerator, 1i128 << shift)
     }
 
+    /// The nearest float, its numerator divided by its denominator.
     pub fn to_float(&self) -> f64 {
         self.numerator as f64 / self.denominator as f64
     }
@@ -146,6 +155,7 @@ impl Rational {
         }
     }
 
+    /// Its size without its sign.
     pub fn abs(&self) -> Rational {
         Rational {
             numerator: self.numerator.abs(),
