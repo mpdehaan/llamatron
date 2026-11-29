@@ -12,6 +12,10 @@ reference of any kind.
 - `TAPE.md`: magnetic tape and its machines: hysteresis and its solvers, bias, play-head losses and head bump,
   equalisation standards, hiss, wow and flutter and their modulated-delay realization, dropouts and crinkle, a second
   generation, azimuth, and the costs of each stage in a per-instrument callback.
+- `ADDITIVE.md`: additive synthesis for the Spectral engine: making partials (accumulators, rotating phasors, the
+  Chebyshev recurrence, inverse-FFT synthesis, summation formulas), recipes of levels, spectral envelopes, each
+  partial's envelope, inharmonicity, partials fitted to a scale, morphing, bandwidth-enhanced noise, phases and peak
+  level, band-limiting without clicks, and costs.
 - `QUALITY_RESEARCH.md`: character and quality in the virtual-analog building blocks: oscillator anti-aliasing (BLEP,
   DPW, BLAMP, mip-mapped tables), analog drift, zero-delay-feedback filters and their nonlinear solvers (ladder, diode,
   OTA, Sallen-Key, SVF), oversampling, antiderivative anti-aliasing, drive and bitcrushing, envelopes, the low-pass
