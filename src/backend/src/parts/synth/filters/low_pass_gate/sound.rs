@@ -16,12 +16,12 @@
 
 use std::f64::consts::LN_10;
 
-use llamatron_names::spec;
+use llamatron_names::{spec, words};
 use rmpv::Value;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{flushed, HIGHEST_SHARE, SEMITONES_AN_OCTAVE};
-use crate::envelopes::{
+use crate::parts::synth::envelopes::{
     self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use crate::protocol::values::{number, word};
@@ -112,10 +112,12 @@ pub struct GatePart {
 impl GatePart {
     /// A gate from its spec, or None for a spec of another type.
     pub fn compiled(spec: &Value, rate: f64) -> Option<GatePart> {
-        if word(spec, spec::TYPE, spec::NONE) != NAME {
+        // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
+        let named = word(spec, spec::TYPE, spec::NONE);
+        if named != NAME && named != words::LOW_PASS_GATE_AMP {
             return None;
         }
-        let mode = match word(spec, spec::MODE, spec::BOTH) {
+        let mode = match word(spec, spec::GATE_MODE, spec::BOTH) {
             spec::VCA => GateMode::Vca,
             spec::LOWPASS => GateMode::Lowpass,
             _ => GateMode::Both,
@@ -246,12 +248,12 @@ impl GatePart {
 
 /// The gate's own cell as the Envelopes tab's vactrol would be: struck by a flash as long as its Trigger time, or held.
 fn cell_spec(spec: &Value, held: bool) -> Value {
-    let drive = if held { spec::GATE } else { spec::STRIKE };
+    let trigger = if held { spec::GATE } else { spec::TRIGGER };
     Value::Map(vec![
         (spec::TYPE.into(), spec::VACTROL.into()),
-        (spec::DRIVE.into(), drive.into()),
+        (spec::TRIGGER.into(), trigger.into()),
         (
-            spec::STRIKE_WIDTH.into(),
+            spec::TRIGGER_TIME.into(),
             number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS).into(),
         ),
         (
@@ -281,7 +283,7 @@ mod tests {
     use super::*;
     use crate::dsp::cutoff::exactly;
     use crate::dsp::testing::{difference_decibels, saw, sine, QUARTER_SECOND, RATE, SECOND};
-    use crate::envelopes::{ENV1_PLACE, ENV2_PLACE};
+    use crate::parts::synth::envelopes::{ENV1_PLACE, ENV2_PLACE};
 
     /// No envelope lit, and Env 1 alone at full; and the level a gate's light comes out at least at its brightest.
     const DARK: [f64; ENVELOPE_COUNT] = [0.0; ENVELOPE_COUNT];
@@ -303,7 +305,7 @@ mod tests {
     fn a_gate_on_its_own_trigger_opens_then_closes() {
         let struck = gate(&[
             (spec::TRIGGER, spec::TRIGGER.into()),
-            (spec::MODE, spec::VCA.into()),
+            (spec::GATE_MODE, spec::VCA.into()),
         ]);
         let (mut state, mut memory) = (GateState::default(), EnvelopeMemory::default());
         struck.start(&mut state, &mut memory, 1.0, 0.0);
@@ -352,7 +354,7 @@ mod tests {
     /// In VCA mode the gate only sets loudness: a steady signal comes out in proportion, unfiltered, louder with more light.
     #[test]
     fn a_vca_gate_sets_loudness_alone() {
-        let vca = gate(&[(spec::MODE, spec::VCA.into())]);
+        let vca = gate(&[(spec::GATE_MODE, spec::VCA.into())]);
         let mut state = GateState::default();
         let (place, middle_c, near) = (1_000.0, 60.0, 1e-3);
         let note = GateNote {

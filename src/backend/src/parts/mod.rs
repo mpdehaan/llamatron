@@ -145,11 +145,46 @@ pub struct Change {
     pub sets: &'static [(&'static str, Preset)],
 }
 
-/// How the backend reads a setting: as it is written, or a percentage read as a fraction.
+/// How the backend reads a setting: as it is written, a percentage as a fraction, milliseconds or tenths of one as
+/// seconds, or a panel's knob of 0 to 10 as a fraction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Read {
     AsWritten,
     Fraction,
+    Seconds,
+    SecondsFromTenths,
+    Tenths,
+}
+
+/// What a whole percent, a millisecond, a tenth of one and a panel's knob are of what the backend reads.
+const PERCENT: f64 = 100.0;
+const MILLISECONDS: f64 = 1000.0;
+const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
+const PANEL_TOP: f64 = 10.0;
+
+impl Read {
+    /// What the written number is divided by for the backend, where it is read as a number of another unit.
+    pub fn divisor(self) -> Option<f64> {
+        match self {
+            Read::AsWritten => None,
+            Read::Fraction => Some(PERCENT),
+            Read::Seconds => Some(MILLISECONDS),
+            Read::SecondsFromTenths => Some(TENTHS_OF_MILLISECONDS),
+            Read::Tenths => Some(PANEL_TOP),
+        }
+    }
+}
+
+impl Setting {
+    /// The setting's default as the backend reads it, a number in the unit its Read gives; none where the default
+    /// is no number.
+    pub fn default_read(&self) -> Option<f64> {
+        let Preset::Whole(whole) = self.default else {
+            return None;
+        };
+        let divisor = self.read.divisor().unwrap_or(1.0);
+        Some(whole as f64 / divisor)
+    }
 }
 
 /// One setting of a part.

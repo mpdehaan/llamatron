@@ -5,5 +5,4 @@
 //! Instrument page shows them (the oscillators, envelopes, filters, modulation and effects, each a module of its own), and
 //! the Amp each voice ends in.
 
-pub mod amp;
 pub mod patch;
