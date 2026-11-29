@@ -31,4 +31,5 @@ pub static MULTIMODE: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

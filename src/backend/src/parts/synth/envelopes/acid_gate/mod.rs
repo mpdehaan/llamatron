@@ -124,4 +124,5 @@ pub static ACID_GATE: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

@@ -58,4 +58,5 @@ pub static BITCRUSH: Part = Part {
     starts_on: &[],
     changes: &[],
     offers: Offers::NOTHING,
+    unhooks: &[],
 };

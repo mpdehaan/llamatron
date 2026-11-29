@@ -148,4 +148,5 @@ pub static LFO: Part = Part {
         sources: &[names::SLOT_ITSELF],
         destinations: &[names::RATE],
     },
+    unhooks: &[],
 };
