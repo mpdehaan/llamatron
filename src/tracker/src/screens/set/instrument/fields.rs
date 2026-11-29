@@ -9,8 +9,8 @@ use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 use super::{
     arpeggio_field, chosen, fill, flag_or_on, gauge, gauge_bar, glides_on, hertz_shown, labels,
     lfo_speed, listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text,
-    Data, Field, Ids, InstrumentEditor, Sound, TabColumn, Write, FILTER_SHARINGS, GAUGE_CELLS,
-    MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
+    Data, Field, Ids, InstrumentEditor, NumberField, Sound, TabColumn, Write, FILTER_SHARINGS,
+    GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
 };
 use crate::tables::sounds::Control;
 
@@ -220,15 +220,15 @@ impl InstrumentEditor {
                 (fill::VALUE, value.as_str().into()),
             ],
         );
-        Field::number(
+        Field::number(NumberField {
             id,
             label,
-            Some(percent),
-            Some(0),
-            Some(most),
-            0,
-            Some(shown),
-        )
+            number: Some(percent),
+            lowest: Some(0),
+            highest: Some(most),
+            shown: Some(shown),
+            ..NumberField::default()
+        })
     }
 
     pub(super) fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {
@@ -271,15 +271,15 @@ impl InstrumentEditor {
         if oscillator_types::plays(&kind) == oscillator_types::Plays::Hits {
             return None;
         }
-        Some(Field::number(
-            ids.at(Write::Sound(spec::VOICES)),
-            synths::MSG_VOICES_LABEL,
-            Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
-            Some(1),
-            Some(MAX_VOICES),
-            1,
-            None,
-        ))
+        Some(Field::number(NumberField {
+            id: ids.at(Write::Sound(spec::VOICES)),
+            label: synths::MSG_VOICES_LABEL,
+            number: Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
+            lowest: Some(1),
+            highest: Some(MAX_VOICES),
+            start: 1,
+            ..NumberField::default()
+        }))
     }
 }
 

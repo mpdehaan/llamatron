@@ -8,9 +8,9 @@ use llamatron_backend::parts::synth::{modulators, oscillators};
 
 use super::{
     chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
-    text, Data, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write, BIPOLAR_SOURCES,
-    DEFAULT_CC, HIGHEST_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SLOTS,
-    MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
+    text, ChoiceField, Data, Field, Ids, InstrumentEditor, NumberField, Sound, Tab, TabColumn,
+    Write, BIPOLAR_SOURCES, DEFAULT_CC, HIGHEST_CC, LFO_COUNT, MATRIX_DESTINATIONS,
+    MATRIX_POLARITIES, MATRIX_SLOTS, MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
 };
 use crate::forms::drawing::{table_widths, TableColumn};
 
@@ -275,15 +275,15 @@ impl InstrumentEditor {
 
     /// A CC's number on the row under its lane, "CC 74", typed or stepped from 0 to 127, and cleared to 74.
     fn cc_cell(id: usize, label: &str, control: i64) -> Field {
-        let mut cell = Field::number(
+        let mut cell = Field::number(NumberField {
             id,
             label,
-            Some(control),
-            Some(0),
-            Some(HIGHEST_CC),
-            DEFAULT_CC,
-            Some(Self::cc_shown(control)),
-        )
+            number: Some(control),
+            lowest: Some(0),
+            highest: Some(HIGHEST_CC),
+            start: DEFAULT_CC,
+            shown: Some(Self::cc_shown(control)),
+        })
         .with_clear(&Self::cc_shown(DEFAULT_CC));
         cell.title = Some(messages::MSG_MIDI_CC_TITLE.to_string());
         cell
@@ -460,16 +460,16 @@ impl Lane<'_> {
             .position(|each| *each == polarity)
             .unwrap_or(0);
         let mark = matrix::texts::MSG_POLARITY_MARKS[place].to_string();
-        Field::choice(
-            ids.at(self.write(spec::POLARITY)),
-            &self.label(slot::POLARITY.label),
-            MATRIX_POLARITIES
+        Field::choice(ChoiceField {
+            id: ids.at(self.write(spec::POLARITY)),
+            label: &self.label(slot::POLARITY.label),
+            choices: MATRIX_POLARITIES
                 .iter()
                 .map(|each| each.to_string())
                 .collect(),
-            &polarity,
-            Some(mark),
-        )
+            current: &polarity,
+            shown: Some(mark),
+        })
         .with_names(
             matrix::texts::MSG_POLARITY_NAMES
                 .map(str::to_string)
@@ -481,14 +481,14 @@ impl Lane<'_> {
     fn amount_cell(&self, ids: &mut Ids) -> Field {
         let amount = self.value(spec::AMOUNT).as_i64().unwrap_or(0);
         let highest = slot::MOST_AMOUNT;
-        Field::number(
-            ids.at(self.write(spec::AMOUNT)),
-            &self.label(slot::AMOUNT.label),
-            Some(amount),
-            Some(-highest),
-            Some(highest),
-            slot::AMOUNT.default.whole().unwrap_or(0),
-            Some(InstrumentEditor::amount_shown(amount)),
-        )
+        Field::number(NumberField {
+            id: ids.at(self.write(spec::AMOUNT)),
+            label: &self.label(slot::AMOUNT.label),
+            number: Some(amount),
+            lowest: Some(-highest),
+            highest: Some(highest),
+            start: slot::AMOUNT.default.whole().unwrap_or(0),
+            shown: Some(InstrumentEditor::amount_shown(amount)),
+        })
     }
 }
