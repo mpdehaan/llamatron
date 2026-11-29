@@ -29,7 +29,7 @@ use crate::generators::Generator;
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
-use crate::pattern_player::{Pass, PatternPlayer};
+use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer};
 use crate::realizer::{ChainStep, GeneratorKey, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
@@ -705,16 +705,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             ));
         };
         let direction = self.clip_slot.get_direction();
-        let aimed = player.play_pass(
-            &target_name,
-            direction.as_deref(),
-            rolls,
-            target_order,
+        let target_call = PassCall {
+            pattern_name: &target_name,
+            direction: direction.as_deref(),
             start,
-            false,
-            self.registers,
-            false,
-        )?;
+            registers: self.registers,
+            pass_use: PassUse::Target,
+        };
+        let aimed = player.play_pass(&target_call, rolls, target_order)?;
         let target = Clip::of(aimed.sounds, scale)
             .with_controls(aimed.controls)
             .looped_to(played.length)?;
@@ -747,16 +745,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Pass> {
         let direction = self.clip_slot.get_direction();
         if names.len() == 1 {
-            return player.play_pass(
-                &names[0],
-                direction.as_deref(),
-                rolls,
-                order,
+            let call = PassCall {
+                pattern_name: &names[0],
+                direction: direction.as_deref(),
                 start,
-                true,
-                self.registers,
-                true,
-            );
+                registers: self.registers,
+                pass_use: PassUse::Played,
+            };
+            return player.play_pass(&call, rolls, order);
         }
         let mut sounds = Vec::new();
         let mut controls = Vec::new();
@@ -765,16 +761,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut tied_from_before = Rational::ZERO;
         let mut done = false;
         for (place, name) in names.iter().enumerate() {
-            let played = player.play_pass(
-                name,
-                direction.as_deref(),
-                rolls,
-                order,
-                start + total,
-                true,
-                self.registers,
-                true,
-            )?;
+            let call = PassCall {
+                pattern_name: name,
+                direction: direction.as_deref(),
+                start: start + total,
+                registers: self.registers,
+                pass_use: PassUse::Played,
+            };
+            let played = player.play_pass(&call, rolls, order)?;
             if place == 0 {
                 tied_from_before = played.tied_from_before;
             } else if played.tied_from_before > Rational::ZERO {
