@@ -157,7 +157,8 @@ impl InstrumentEditor {
                 let number = numbers
                     .as_list()
                     .and_then(|numbers| numbers.get(place))
-                    .map_or(0, whole);
+                    .and_then(Data::as_i64)
+                    .unwrap_or(0);
                 gauge(
                     ids.at(Write::ListEntry(part, setting.key, place)),
                     label,
@@ -196,7 +197,7 @@ impl InstrumentEditor {
         id: usize,
         cells: usize,
     ) -> Field {
-        let percent = whole(value);
+        let percent = value.as_i64().unwrap_or(0);
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
         let value = named(
             synths::MSG_LFO_RATE_SHOWN,
@@ -236,7 +237,7 @@ impl InstrumentEditor {
             gauge(
                 ids.at(Write::Sound(spec::GLIDE)),
                 synths::MSG_GLIDE_TIME_LABEL,
-                whole(&sound.value(spec::GLIDE)),
+                sound.value(spec::GLIDE).as_i64().unwrap_or(0),
                 (0, MAX_GLIDE_MS),
                 GAUGE_CELLS,
                 synths::MSG_MILLISECONDS_SHOWN,
@@ -252,7 +253,7 @@ impl InstrumentEditor {
             ),
         ];
         // A note's own filter or a shared one differ only while two notes sound at once, which one voice never does.
-        if whole(&sound.value(spec::VOICES)) <= 1 {
+        if sound.value(spec::VOICES).as_i64().unwrap_or(0) <= 1 {
             fields.retain(|field| field.label != synths::MSG_FILTER_SHARING_LABEL);
         }
         fields
@@ -268,7 +269,7 @@ impl InstrumentEditor {
         Some(Field::number(
             ids.at(Write::Sound(spec::VOICES)),
             synths::MSG_VOICES_LABEL,
-            Some(whole(&sound.value(spec::VOICES))),
+            Some(sound.value(spec::VOICES).as_i64().unwrap_or(0)),
             Some(1),
             Some(MAX_VOICES),
             1,

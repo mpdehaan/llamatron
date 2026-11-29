@@ -806,7 +806,8 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
     let is_drum = |track: &str| song.get_track(track).is_some_and(|held| held.is_drum());
     let is_muted = |track: &str| {
         song.get_track(track).is_some_and(|held| {
-            matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true)))
+            held.get_written(TrackSetting::MUTE)
+                .is_some_and(Data::is_true)
         })
     };
     let mut melodic = 0;
@@ -856,8 +857,8 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
 fn device_route(held: &Instrument, device: String, early: f64) -> Route {
     let channel = held
         .get_written(InstrumentSetting::CHANNEL)
-        .and_then(Data::as_whole)
-        .map_or(1, |channel| channel as i64)
+        .and_then(Data::as_i64)
+        .unwrap_or(1)
         - CHANNEL_OFFSET;
     Route {
         port: device,
@@ -875,8 +876,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> Route {
 fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
     let sound = held
         .get_written(InstrumentSetting::GM_SOUND)
-        .and_then(Data::as_whole)
-        .map(|sound| sound as i64);
+        .and_then(Data::as_i64);
     let program = if drum {
         None
     } else {
@@ -949,8 +949,8 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
         }
         let channel = instrument
             .get_written(InstrumentSetting::CHANNEL)
-            .and_then(Data::as_whole)
-            .map_or(1, |channel| channel as i64)
+            .and_then(Data::as_i64)
+            .unwrap_or(1)
             - CHANNEL_OFFSET;
         if !pairs.contains(&(device.clone(), channel)) {
             pairs.push((device, channel));

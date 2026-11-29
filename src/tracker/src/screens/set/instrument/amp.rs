@@ -11,7 +11,7 @@ impl InstrumentEditor {
         gauge(
             ids.at(Write::Sound(spec::VOLUME)),
             synths::MSG_VOLUME_LABEL,
-            whole(&sound.value(spec::VOLUME)),
+            sound.value(spec::VOLUME).as_i64().unwrap_or(0),
             (0, MAX_VOLUME_PERCENT),
             GAUGE_CELLS,
             synths::MSG_SOUND_PERCENT_SHOWN,

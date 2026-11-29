@@ -168,12 +168,8 @@ impl Guitarify {
                 .filter(|value| !value.is_empty())
                 .unwrap_or(default.to_string())
         };
-        let whole = |name: &str, default: i64| {
-            written(name)
-                .and_then(Data::as_whole)
-                .map(|value| value as i64)
-                .unwrap_or(default)
-        };
+        let whole =
+            |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
         let _ = GENERATOR_ENABLED;
         let bar_written = written(GuitarifySetting::BAR)
             .and_then(Data::as_list)
@@ -193,7 +189,7 @@ impl Guitarify {
                     .and_then(Data::as_list)
                     .unwrap_or(&[])
                     .iter()
-                    .map(|accent| *accent == Data::Bool(true))
+                    .map(|accent| accent.is_true())
                     .collect();
                 (0..bar.len())
                     .map(|place| listed.get(place).copied().unwrap_or(false))
@@ -233,7 +229,7 @@ impl Guitarify {
             bar,
             accents,
             cell,
-            let_ring: written(GuitarifySetting::LET_RING) == Some(&Data::Bool(true)),
+            let_ring: written(GuitarifySetting::LET_RING).is_some_and(Data::is_true),
             gap,
             fade: whole(GuitarifySetting::FADE, DEFAULT_FADE),
             loose_timing: whole(GuitarifySetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING),
@@ -907,12 +903,7 @@ pub fn strum_values(settings: &Data) -> Option<(String, i64, i64, i64, Option<i6
     {
         return None;
     }
-    let whole = |name: &str, default: i64| {
-        written(name)
-            .and_then(Data::as_whole)
-            .map(|value| value as i64)
-            .unwrap_or(default)
-    };
+    let whole = |name: &str, default: i64| written(name).and_then(Data::as_i64).unwrap_or(default);
     let direction = written(GuitarifySetting::DIRECTION)
         .map(Data::as_written)
         .filter(|direction| !direction.is_empty())

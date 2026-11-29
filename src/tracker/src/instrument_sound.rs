@@ -262,7 +262,7 @@ impl Sound {
     /// in its place unhooks it, as the low-pass gate does.
     pub fn connection_off(&self, key: &str) -> bool {
         if let Some(own) = self.own(key) {
-            return matches!(own, Data::Bool(true));
+            return own.is_true();
         }
         crate::tables::sounds::VOICE_PARTS.iter().any(|part| {
             crate::tables::sounds::described(&self.part_type(part))

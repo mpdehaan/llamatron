@@ -69,8 +69,7 @@ pub fn keyswitches_of(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
                 .map(str::to_string),
             note: slot
                 .get(file_format::KeyswitchSetting::NOTE)
-                .and_then(Data::as_whole)
-                .map(|note| note as i64),
+                .and_then(Data::as_i64),
         })
         .collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());

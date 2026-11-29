@@ -183,10 +183,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track_name)?;
         let numbers: Vec<Option<i64>> =
             match track.get_written(TrackSetting::CC).and_then(Data::as_list) {
-                Some(numbers) => numbers
-                    .iter()
-                    .map(|number| number.as_whole().map(|number| number as i64))
-                    .collect(),
+                Some(numbers) => numbers.iter().map(|number| number.as_i64()).collect(),
                 None => vec![None; CC_ROWS.len()],
             };
         Ok(controls

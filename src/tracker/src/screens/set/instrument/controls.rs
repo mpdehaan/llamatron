@@ -30,7 +30,9 @@ impl InstrumentEditor {
             Control::SidTime { times, .. } => {
                 Self::sid_time_field(times, label, value, ids.at(write))
             }
-            Control::Shelf { most } => Self::shelf_field(ids.at(write), label, whole(value), most),
+            Control::Shelf { most } => {
+                Self::shelf_field(ids.at(write), label, value.as_i64().unwrap_or(0), most)
+            }
             Control::Toggle => Field::toggle(ids.at(write), label, flag(value)),
             Control::Choice { choices, names } => {
                 let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
@@ -43,7 +45,7 @@ impl InstrumentEditor {
             // A Rate drawn where its part's Speed is not read shows its percent alone; a part's tab draws it with
             // the hertz its Speed gives (fields.rs).
             Control::Rate { .. } => {
-                let percent = whole(value);
+                let percent = value.as_i64().unwrap_or(0);
                 let most = lfo_speed::MOST_PERCENT as i64;
                 let shown = named(
                     synths::MSG_SOUND_PERCENT_SHOWN,
@@ -77,7 +79,7 @@ impl InstrumentEditor {
         else {
             return Field::number(id, label, None, None, None, 0, None);
         };
-        let number = whole(value);
+        let number = value.as_i64().unwrap_or(0);
         let value_shown = match zero {
             Some(zero) if number == 0 => zero.to_string(),
             _ => named(unit, &[(fill::NUMBER, number.into())]),
@@ -87,7 +89,7 @@ impl InstrumentEditor {
 
     /// A rate of the SID chip's envelope, shown with the milliseconds it takes, a number of times the chip's attack.
     fn sid_time_field(times: i64, label: &str, value: &Data, id: usize) -> Field {
-        let rate = whole(value);
+        let rate = value.as_i64().unwrap_or(0);
         let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
         let shown = named(
             synths::MSG_SID_RATE_SHOWN,
@@ -125,7 +127,7 @@ impl InstrumentEditor {
         else {
             return Field::number(id, label, None, None, None, 0, None);
         };
-        let number = whole(value);
+        let number = value.as_i64().unwrap_or(0);
         let shown = gauge_text(number, lowest, highest, cells, unit, false, divisor);
         let start = match setting.default {
             Preset::Whole(default) => default,
@@ -150,7 +152,7 @@ impl InstrumentEditor {
         id: usize,
         cells: usize,
     ) -> Field {
-        let milliseconds = whole(value);
+        let milliseconds = value.as_i64().unwrap_or(0);
         if milliseconds > 0 {
             let unit = synths::MSG_MILLISECONDS_SHOWN;
             return gauge(
@@ -214,7 +216,7 @@ impl InstrumentEditor {
         write: Write,
         ids: &mut Ids,
     ) -> Field {
-        let number = whole(value);
+        let number = value.as_i64().unwrap_or(0);
         match control {
             Control::Milliseconds { lowest, highest } => {
                 let shown = named(
@@ -254,7 +256,7 @@ impl InstrumentEditor {
         ids: &mut Ids,
         cells: usize,
     ) -> Field {
-        let number = whole(value);
+        let number = value.as_i64().unwrap_or(0);
         match control {
             Control::NarrowPercent { cells } => {
                 let bar = gauge_bar(number as f64 / MAX_PERCENT as f64, cells);
@@ -329,7 +331,7 @@ impl InstrumentEditor {
                     label,
                     &choices,
                     &names,
-                    &whole(value).to_string(),
+                    &value.as_i64().unwrap_or(0).to_string(),
                 )
             }
             Control::Named { choices, shown } => {

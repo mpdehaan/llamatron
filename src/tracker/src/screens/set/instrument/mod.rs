@@ -134,16 +134,12 @@ fn glides_on(sound: &Sound) -> bool {
     !matches!(sound.value(spec::GLIDES), Data::Bool(false))
 }
 
-fn whole(value: &Data) -> i64 {
-    value.as_whole().map_or(0, |whole| whole as i64)
-}
-
 fn text(value: &Data) -> String {
     value.as_str().unwrap_or("").to_string()
 }
 
 fn flag(value: &Data) -> bool {
-    matches!(value, Data::Bool(true))
+    value.is_true()
 }
 
 /// A choice among values, each shown by its name.
@@ -309,9 +305,7 @@ impl InstrumentEditor {
                 self.choose_engine(app, device, &engine);
             }
             Write::Percussion => {
-                let on = value
-                    .as_ref()
-                    .is_some_and(|value| *value == Data::Bool(true));
+                let on = value.as_ref().is_some_and(|value| value.is_true());
                 self.change_percussion(app, sound, on);
             }
             _ => {
@@ -365,12 +359,16 @@ impl InstrumentEditor {
         use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
         let steps: Vec<i64> = match edit {
             Edit::Enter => {
-                let typed: Vec<String> = sound
-                    .part_value(part, ARPEGGIO)
-                    .as_list()
-                    .map_or(Vec::new(), |steps| {
-                        steps.iter().map(|step| whole(step).to_string()).collect()
-                    });
+                let typed: Vec<String> =
+                    sound
+                        .part_value(part, ARPEGGIO)
+                        .as_list()
+                        .map_or(Vec::new(), |steps| {
+                            steps
+                                .iter()
+                                .map(|step| step.as_i64().unwrap_or(0).to_string())
+                                .collect()
+                        });
                 app.asking = Some(Edit::AskText {
                     title: named(
                         messages::MSG_ARPEGGIO_PROMPT,
@@ -601,8 +599,7 @@ impl InstrumentEditor {
         let accent = instrument.get_accent();
         let percent = instrument
             .get_written(InstrumentSetting::VELOCITY)
-            .and_then(Data::as_whole)
-            .map(|whole| whole as i64);
+            .and_then(Data::as_i64);
         let percent_shown =
             |percent: i64| named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())]);
         let accent_shown =
@@ -930,8 +927,8 @@ impl Form for InstrumentEditor {
         }
         let gm_sound = instrument
             .get_written(InstrumentSetting::GM_SOUND)
-            .and_then(Data::as_whole)
-            .map_or(0, |whole| whole as i64);
+            .and_then(Data::as_i64)
+            .unwrap_or(0);
         let Some(value) = value_of(edit, write, gm_sound) else {
             return;
         };
@@ -982,7 +979,10 @@ fn gm_sound_shown(sound: i64) -> String {
 /// A part's Arpeggio: its steps in a row, or none, edited in their own editor.
 fn arpeggio_field(id: usize, value: &Data) -> Field {
     let steps: Vec<String> = value.as_list().map_or(Vec::new(), |steps| {
-        steps.iter().map(|step| whole(step).to_string()).collect()
+        steps
+            .iter()
+            .map(|step| step.as_i64().unwrap_or(0).to_string())
+            .collect()
     });
     let shown = if steps.is_empty() {
         synths::MSG_ARPEGGIO_NONE_SHOWN.to_string()

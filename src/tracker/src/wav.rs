@@ -195,7 +195,9 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
         .into_iter()
         .filter(|track| {
             song.get_track(track).is_some_and(|held| {
-                !matches!(held.get_written(TrackSetting::MUTE), Some(Data::Bool(true)))
+                !held
+                    .get_written(TrackSetting::MUTE)
+                    .is_some_and(Data::is_true)
             })
         })
         .filter(|track| passes(document, track))

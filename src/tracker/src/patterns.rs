@@ -29,7 +29,7 @@ pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Dat
 }
 
 fn truthy(value: Option<&Data>) -> bool {
-    matches!(value, Some(Data::Bool(true)))
+    value.is_some_and(Data::is_true)
 }
 
 /// Whether a step plays something: a degree, or a grab.
@@ -236,8 +236,8 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     let octave = |setting: &str, default: i64| {
         track
             .get_written(setting)
-            .and_then(Data::as_whole)
-            .map_or(default, |whole| whole as i64)
+            .and_then(Data::as_i64)
+            .unwrap_or(default)
     };
     Some((
         octave(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE),
@@ -283,9 +283,7 @@ fn whole_steps_down(length: Rational, step_size: Rational) -> usize {
 pub fn holding_note(pattern: &Pattern, step: usize) -> Option<usize> {
     let mut step = step as i64;
     while value(pattern, Row::DEGREE, step as usize).is_none() {
-        if !value(pattern, Row::TIE, step as usize)
-            .is_some_and(|tie| matches!(tie, Data::Bool(true)))
-        {
+        if !value(pattern, Row::TIE, step as usize).is_some_and(|tie| tie.is_true()) {
             return None;
         }
         step -= 1;
@@ -321,9 +319,7 @@ fn place_note(
 ) -> Edited {
     let steps = pattern.get_steps() as usize;
     let end = step + covered;
-    if end < steps
-        && value(pattern, Row::TIE, end).is_some_and(|tie| matches!(tie, Data::Bool(true)))
-    {
+    if end < steps && value(pattern, Row::TIE, end).is_some_and(|tie| tie.is_true()) {
         split_note(pattern, end)?;
     }
     pattern
@@ -437,9 +433,7 @@ pub fn shorten_note(
     step_size: Rational,
 ) -> Result<bool, String> {
     let last = start + note_span(pattern, start, step_size) - 1;
-    if last > start
-        && value(pattern, Row::TIE, last).is_some_and(|tie| matches!(tie, Data::Bool(true)))
-    {
+    if last > start && value(pattern, Row::TIE, last).is_some_and(|tie| tie.is_true()) {
         put(pattern, Row::TIE, last, Some(Data::Bool(false)))?;
         return Ok(true);
     }

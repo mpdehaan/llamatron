@@ -251,8 +251,7 @@ impl Pattern {
                 .map_or(default_octave, |octave| octave as i64)
         };
         let place = |pattern: &Pattern, note: usize| {
-            octave_of(pattern, note) * scale_size
-                + pattern.held(DEGREE, note).as_whole().unwrap_or(0) as i64
+            octave_of(pattern, note) * scale_size + pattern.held(DEGREE, note).as_i64().unwrap_or(0)
                 - MIN_DEGREE
         };
         let mut mirrored = Vec::new();
