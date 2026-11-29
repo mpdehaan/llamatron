@@ -20,7 +20,7 @@ use self::bax::Bax;
 use self::bitcrush::Bitcrush;
 use self::drive::{Curve, Drive};
 use self::multitap::MultiTap;
-use crate::parts::{Control, Part, Preset, Read, Setting};
+use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
 
 /// What an effect is, as its entry builds it.
@@ -130,7 +130,11 @@ pub static MIX: Setting = Setting {
     key: spec::MIX,
     label: texts::MSG_EFFECT_MIX_LABEL,
     shown: Some(texts::MSG_EFFECT_MIX_SHOWN),
-    control: Control::Percent,
+    control: Control::Gauge {
+        lowest: 0,
+        highest: 100,
+        unit: Unit::Percent,
+    },
     default: Preset::Whole(100),
     read: Read::Fraction,
 };

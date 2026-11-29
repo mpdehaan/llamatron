@@ -9,10 +9,11 @@
 use llamatron_backend::instrument::patch::{Patch, Voice};
 use llamatron_model::file::data::{load, Data};
 use llamatron_model::objects::setlist::Instrument;
+use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
-    SettingKind, MODDED_SETTINGS, PART_TYPES, SETTING_KINDS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
+    Control, MODDED_SETTINGS, PART_TYPES, SETTING_KINDS, TYPE_SETTINGS, TYPE_SETTING_KINDS,
 };
 use support::{built_in, list, settings};
 
@@ -241,7 +242,7 @@ fn differs(first: &[f32], second: &[f32]) -> bool {
 }
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
-fn kind_of(part_type: &str, setting: &str) -> Option<SettingKind> {
+fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
     TYPE_SETTING_KINDS
         .iter()
         .find(|(kind, name, _)| *kind == part_type && *name == setting)
@@ -255,21 +256,35 @@ fn kind_of(part_type: &str, setting: &str) -> Option<SettingKind> {
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
-fn values_of(kind: SettingKind) -> Vec<Data> {
+fn values_of(kind: Control) -> Vec<Data> {
     match kind {
-        SettingKind::Choice { choices, .. } => {
+        Control::Choice { choices, .. } | Control::Named { choices, .. } => {
             choices.iter().map(|choice| Data::text(choice)).collect()
         }
-        SettingKind::Toggle => vec![Data::Bool(false), Data::Bool(true)],
-        SettingKind::Number {
+        Control::Toggle => vec![Data::Bool(false), Data::Bool(true)],
+        Control::Number {
             lowest, highest, ..
         }
-        | SettingKind::Gauge {
+        | Control::Bounded {
             lowest, highest, ..
-        } => {
+        }
+        | Control::Gauge {
+            lowest, highest, ..
+        }
+        | Control::Milliseconds { lowest, highest } => {
             vec![Data::Whole(lowest as i128), Data::Whole(highest as i128)]
         }
-        SettingKind::SidTime { highest, .. } => vec![Data::Whole(0), Data::Whole(highest as i128)],
+        Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::Whole(highest as i128)],
+        Control::Shelf { most } => vec![Data::Whole(-(most as i128)), Data::Whole(most as i128)],
+        Control::NarrowPercent { .. } => vec![Data::Whole(0), Data::Whole(MAX_PERCENT as i128)],
+        Control::SampleRate { rates } => rates
+            .iter()
+            .map(|rate| Data::Whole(*rate as i128))
+            .collect(),
+        Control::Division { divisions, .. } => {
+            divisions.iter().map(|(name, _)| Data::text(name)).collect()
+        }
+        Control::Part => Vec::new(),
     }
 }
 
