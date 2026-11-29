@@ -9,7 +9,6 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 0. OTHER_IDEAS: The style rules reviewed by the Rust expert.
 0. OTHER_IDEAS: The rules reviewed by a Claude Code expert (after the Rust expert's review).
 0. SYNTH_IDEAS: Additive synthesis researched (after the expert reviews).
-0. SYNTH_IDEAS: Tape-style saturation researched (after the expert reviews).
 0. OTHER_IDEAS: The support folder consolidated (after the expert reviews).
 0. OTHER_IDEAS: The code's churn studied (after the expert reviews are discussed).
 0. DESIGNS: The call naming its values.
