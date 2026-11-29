@@ -26,47 +26,25 @@ pub const ENV3_PLACE: usize = 2;
 use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::parts::synth::photocell::Cell;
 use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, word};
 
-const SILENT: f64 = 1e-4;
-/// How much of Drift's warmth a vactrol's rise takes, against its fall's whole; and a velocity's top, by which a
-/// velocity's share becomes the number an accent's threshold is set in.
-const RISE_WARMTH_SHARE: f64 = 0.5;
+/// A level too quiet to hear, below which an envelope is done.
+pub(crate) const SILENT: f64 = 1e-4;
+/// A velocity's top, by which a velocity's share becomes the number an accent's threshold is set in.
 const VELOCITY_TOP: f64 = 127.0;
 const T60: f64 = 6.908;
 /// The shortest rise that does not click, half a millisecond, about 24 samples: as snappy as the quickest analog
 /// envelopes, with no step at a note's start sharp enough to be heard as a tick.
-const SHORTEST_ATTACK: f64 = 0.0005;
+pub(crate) const SHORTEST_ATTACK: f64 = 0.0005;
 /// The shortest decay or release to -60 dB that does not click, 2 ms: its first sample falls by under a twelfth.
 const SHORTEST_TIME: f64 = 0.002;
-/// A vactrol's shortest fall: its hyperbola falls fastest at its very start, so it needs a little longer than an
-/// exponential not to click, still far quicker than any real cell.
-const SHORTEST_CELL_FALL: f64 = 0.004;
 const CURVE_POWER: f64 = 5.64;
 const TIMER_CURVE: f64 = 50.0;
 const STRAIGHT: f64 = 1.0;
 const SWELL_BEND: f64 = 5.0;
 const SNAP_SPEED: f64 = 8.0;
-const RISE_POWER: f64 = 0.7;
-/// How far a vactrol's cell has fallen at its Fall time: to a tenth, so that it halves about a ninth of the way there,
-/// quick at first and then lingering, its strike a pluck with a body rather than a click.
-const FALL_TO: f64 = 0.1;
-const WEAKEST_DRIVE: f64 = 0.05;
-const LEAK_SECONDS: f64 = 2.0;
-const MOST_LIGHT: f64 = 1.5;
-const AGE_DIMMING: f64 = 0.25;
-const AGE_SLOWER_RISE: f64 = 0.5;
-const AGE_LONGER_FALL: f64 = 0.6;
-const AGE_MORE_MEMORY: f64 = 2.0;
-const AGE_SPREAD: f64 = 0.05;
-const AGE_RISE_SPREAD: f64 = 0.03;
-const FALL_SPREAD: f64 = 0.15;
-const RISE_SPREAD: f64 = 0.10;
-const LIGHT_SPREAD: f64 = 0.08;
-const DRIFT: f64 = 0.10;
-const MOST_LIGHT_SPREAD: f64 = 1.05;
-const WARMTH: [(f64, f64, f64); 3] = [(17.3, 0.5, 0.7), (29.1, 0.3, 2.1), (7.9, 0.2, 4.4)];
 const ACCENT_ATTACK: f64 = 0.001;
 const END_FADE: f64 = 0.008;
 const ACCENT_LOUDER: f64 = 0.7;
@@ -133,17 +111,8 @@ pub enum EnvelopePart {
         held: Vec<(f64, f64)>,
         release_step: f64,
     },
-    Vactrol {
-        rise: f64,
-        fall: f64,
-        gated: bool,
-        width: f64,
-        memory: f64,
-        light: f64,
-        unstable: (f64, f64, f64),
-        drift: f64,
-        full: f64,
-    },
+    /// A photoresistor cell, the vactrol's.
+    Photocell(Cell),
     AcidGate {
         accent: f64,
         threshold: f64,
@@ -193,17 +162,6 @@ impl EnvelopeMemory {
         }
     }
 }
-
-// The light history of a cadmium-sulfide cell, after the vactrol of Mutable Instruments' Streams (streams/vactrol.cc,
-// Emilie Gillet, 2014, MIT license): a cell kept lit grows less sensitive within about a second and recovers over about a
-// minute in the dark, so a cell played hard answers more slowly than a rested one. The implementation is our own: the
-// history is charged by how long each note kept the cell lit, and slows the next note's rise.
-/// How fast the cell tires under light, and how slowly it rests in the dark, in seconds.
-const TIRING_SECONDS: f64 = 1.0;
-const RESTING_SECONDS: f64 = 60.0;
-/// How much slower a fully tired cell rises than a rested one: twice as slow (Streams goes as far as five times, which
-/// blurs a pluck; this keeps the effect a character, not a change of sound).
-const TIRED_SLOWER: f64 = 1.0;
 
 /// The envelope type that is no envelope, which Env2 and Env3 may hold.
 pub const OFF: &str = spec::NONE;
@@ -311,17 +269,6 @@ pub fn envelope(name: &str) -> Option<&'static Part> {
         .and_then(|entry| entry.part)
 }
 
-/// The Response of a slow cell, the vactrol's default: two thirds of the way from fast to lazy.
-pub const SLOW_RESPONSE: f64 = 0.67;
-/// The cells the Response passes through, from fast to lazy, each its place along the gauge, its rise and its fall in
-/// seconds: the fast, classic, slow and lazy cells of the vactrol's datasheets.
-const CELLS: [(f64, f64, f64); 4] = [
-    (0.0, 0.0025, 0.035),
-    (0.33, 0.005, 0.08),
-    (SLOW_RESPONSE, 0.012, 0.25),
-    (1.0, 0.02, 0.6),
-];
-
 /// A number the spec holds, or None where it holds none.
 fn spec_number(spec: &Value, key: &str) -> Option<f64> {
     spec.as_map()?
@@ -337,7 +284,7 @@ fn spec_number(spec: &Value, key: &str) -> Option<f64> {
 impl EnvelopePart {
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
     pub fn takes_velocity(&self) -> bool {
-        matches!(self, EnvelopePart::Vactrol { .. })
+        matches!(self, EnvelopePart::Photocell(_))
     }
 
     /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock; the
@@ -350,65 +297,7 @@ impl EnvelopePart {
     ) -> (EnvelopeState, f64, Option<f64>) {
         let mut state = EnvelopeState::default();
         match self {
-            EnvelopePart::Vactrol {
-                rise,
-                fall,
-                memory: keep,
-                light,
-                unstable,
-                drift,
-                gated,
-                width,
-                full,
-            } => {
-                // The cell's light as this note strikes it: the last note's, risen and fallen to now. A gated note still
-                // held is taken as lit until now.
-                if let Some((mut last, began)) = memory.last_note {
-                    let age = (seconds - began).max(0.0);
-                    // A gated note was held until its release, or until now if it is still held.
-                    let held = memory
-                        .released_at
-                        .map_or(age, |released| (released - began).clamp(0.0, age));
-                    let note = NoteTime {
-                        age,
-                        released: gated.then_some(held),
-                    };
-                    memory.left =
-                        vactrol::vactrol_level(&mut last, note, *gated, *width, *full) * full;
-                    memory.left_at = seconds;
-                    // The last note lit the cell while held, or for its strike, and on through its fall.
-                    let lit = if *gated { held } else { *width };
-                    let active = age.min(lit + *fall);
-                    memory.history *=
-                        (-(began - memory.history_at).max(0.0) / RESTING_SECONDS).exp();
-                    memory.history +=
-                        (1.0 - memory.history) * (1.0 - (-active / TIRING_SECONDS).exp());
-                    memory.history_at = began + active;
-                }
-                memory.history *= (-(seconds - memory.history_at).max(0.0) / RESTING_SECONDS).exp();
-                memory.history_at = seconds;
-                let since = (seconds - memory.left_at).max(0.0);
-                let hyperbola = (1.0 / FALL_TO - 1.0) / fall;
-                state.start_level =
-                    keep * vactrol::fallen_scaled(memory.left, since, hyperbola, *full);
-                let (mut rise, mut fall, mut light) = (*rise, *fall, *light);
-                if unstable.0 > 0.0 || unstable.1 > 0.0 || unstable.2 > 0.0 {
-                    let (first, second, third) = vactrol::hit_normals(memory.hits);
-                    let warmth = vactrol::room_warmth(seconds);
-                    fall *= (unstable.0 * first).exp() * (1.0 + drift * warmth);
-                    rise *=
-                        (unstable.1 * second).exp() * (1.0 + RISE_WARMTH_SHARE * drift * warmth);
-                    light = (light * (unstable.2 * third).exp()).min(MOST_LIGHT_SPREAD);
-                }
-                memory.hits += 1;
-                rise *= 1.0 + TIRED_SLOWER * memory.history;
-                state.drive = (velocity * light).max(WEAKEST_DRIVE);
-                state.rise = rise * state.drive.powf(-RISE_POWER);
-                state.hyperbola = (1.0 / FALL_TO - 1.0) / fall;
-                memory.last_note = Some((state, seconds));
-                memory.released_at = None;
-                (state, 0.0, None)
-            }
+            EnvelopePart::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
             EnvelopePart::AcidGate {
                 accent,
                 threshold,
@@ -450,9 +339,7 @@ impl EnvelopePart {
             EnvelopePart::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }
-            EnvelopePart::Vactrol {
-                gated, width, full, ..
-            } => vactrol::vactrol_level(state, note, *gated, *width, *full),
+            EnvelopePart::Photocell(cell) => cell.level(state, note),
             EnvelopePart::AcidGate {
                 accent,
                 accent_decay,
