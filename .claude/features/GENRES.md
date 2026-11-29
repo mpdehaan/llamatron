@@ -7,11 +7,12 @@ before working on the library, a demo or a generator. The file names no band, ar
 
 ## What It Is
 
-- Python that a person can read, and not an AI model. Its words live in `py_legacy/internal_tools/analysis_and_generation/measuring/strings.py`.
-- What ships is something a person can read, diff and search: Python, with data as modules of named constants. Numbers may be
+- Code that a person can read, and not an AI model. The retired measuring code's words live in
+  `py_legacy/internal_tools/analysis_and_generation/measuring/strings.py`.
+- What ships is something a person can read, diff and search: code, with data as named constants. Numbers may be
   generated from the corpus by the development tools, each recording the sources it stands on. No binary or trained model
-  ships, since nobody can tell what one knows inside. Learning libraries are instruments for development only, never in
-  `requirements.txt`, and a new one is named to the user first.
+  ships, since nobody can tell what one knows inside. Learning libraries are instruments for development only, never shipped,
+  and a new one is named to the user first.
 - The code decides. While the generator runs, nothing outside llamatron's code makes a choice about the song, and the plan the
   generator prints shows every choice.
 - Every value says where it came from: measured from how many pieces of which source, or a recipe Claude wrote. What the code
@@ -49,7 +50,7 @@ records the sources it stands on. A source with a known fault in one field is le
 away whole. Scholarly sources count fully, recorded performances nearly so, crowd-made sources below half; where crowd-made
 files are all a kind of music has, they are what it is learned from, at their low weight and said to be so, and one kind's norms
 never stand in for another's. The same creator spelled differently across sources is resolved to one identity before anything
-is merged or counted (`corpus/identities.py`).
+is merged or counted (`py_legacy/internal_tools/analysis_and_generation/corpus/identities.py`).
 
 ## Licenses Travel With Knowledge
 
@@ -59,7 +60,7 @@ what attribution it needs. So every source records its terms, and every value ge
 ## Ideas Kept for the Generator
 
 - **Balancing with sliders.** A style is a network of traits that pull on one another, and making or adjusting a song balances
-  them; the person sets how much each matters, with no AI model inside (a design not built, its notes removed at the user's word).
+  them; the person sets how much each matters, with no AI model inside.
 - **Players that listen.** Simulated players, each producing a part while reacting to the others: trading, answering, comping
   under a soloist, vamping until a cue, laying out, building together.
 
