@@ -110,8 +110,9 @@ changes it too. A new thing looks like the existing thing it is most like.
   whole tab, or out of the box to what is under it, and Up from under the box comes in at the foot of its first column.
 - A tab box keeps its columns in one row, never two, so that what stands under it, such as the Listen button, stays on
   screen: where the row is wider than the box, the box shows as many columns as fit, always the cursor's, scrolling
-  sideways as Left and Right move on, a dim line over the row saying how many are hidden at each side (`◀ 1 more`,
-  `3 more ▶`). A tab box takes the height of its tallest tab, so that changing tab never moves what is under it;
+  sideways as Left and Right move on, the box's bottom edge saying in dim text how many are hidden at each side
+  (`└─ ◀ 1 more ──── 3 more ▶ ─┘`), so that the count takes no row of its own; one blank line stands between the box
+  and the buttons under it. A tab box takes the height of its tallest tab, so that changing tab never moves what is under it;
   where that is more than the page has room for, the box is cut to fit, never to fewer than three rows, its bottom edge
   always drawn and its rows scrolling to keep the cursor's in sight, so that what stands under it stays on the page. In a one-row editor Up and Down
   also step. A value with its own list of choices opens a picker with a letter. A gate is stepped or typed,

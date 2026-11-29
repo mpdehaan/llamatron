@@ -13,7 +13,7 @@ use llamatron_strings::{labels, legends, marks, named};
 use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, SPACE};
 use crate::forms::nodes::{Drawn, Field};
 use crate::forms::tab_box::{Spot, Tab, TabBox, ON_TAB_ROW, TOP_BAND};
-use crate::text::Text;
+use crate::text::{cell_width, Text};
 
 const CELL_GAP: &str = "  ";
 const COLUMN_GAP: &str = INDENT;
@@ -386,7 +386,7 @@ pub fn box_rows(looks: &Looks<'_>, tab_box: &TabBox, width: usize) -> usize {
     tab_box
         .tabs
         .iter()
-        .map(|tab| tab_contents(looks, tab, inner, None).0.len())
+        .map(|tab| tab_contents(looks, tab, inner, None).lines.len())
         .max()
         .unwrap_or(0)
         + SPACE_UNDER
@@ -408,7 +408,11 @@ pub fn box_lines(
 ) -> (Vec<Text>, Option<usize>, usize) {
     let inner = inner_width(width);
     let height = box_rows(looks, tab_box, width);
-    let (mut lines, selected) = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
+    let Contents {
+        mut lines,
+        selected,
+        hidden,
+    } = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
     if tab_box.tabs[chosen].not_ready {
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
         for line in &mut lines {
@@ -420,13 +424,18 @@ pub fn box_lines(
         lines.push(Text::default());
     }
     let (shown, first) = windowed_rows(lines, selected, window);
-    let result = boxed_tabs(
+    let mut result = boxed_tabs(
         &tab_box.tabs,
         chosen,
         width,
         cursor == Some(ON_TAB_ROW),
         &shown,
     );
+    // The columns hidden at either side are counted in the bottom edge, so that the count takes no row of its own.
+    if hidden.any() {
+        result.pop();
+        result.push(bottom_edge_counting(hidden, width));
+    }
     if cursor == Some(ON_TAB_ROW) {
         return (result, Some(NAME_LINE), first);
     }
@@ -532,12 +541,28 @@ pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
     spots
 }
 
-fn tab_contents(
-    looks: &Looks<'_>,
-    tab: &Tab,
-    inner: usize,
-    cursor: Option<i64>,
-) -> (Vec<Text>, Option<usize>) {
+/// A tab's lines inside its box, the line the cursor is on among them, and how many columns are hidden at either side.
+struct Contents {
+    lines: Vec<Text>,
+    selected: Option<usize>,
+    hidden: Hidden,
+}
+
+/// How many columns of a row too wide for its box are hidden at its left and at its right.
+#[derive(Clone, Copy, Default)]
+struct Hidden {
+    left: usize,
+    right: usize,
+}
+
+impl Hidden {
+    /// Whether any column is hidden.
+    fn any(self) -> bool {
+        self.left > 0 || self.right > 0
+    }
+}
+
+fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>) -> Contents {
     let mut lines = vec![Text::default()];
     let mut selected = None;
     let top_width = tab
@@ -560,7 +585,7 @@ fn tab_contents(
     let after_top = cursor
         .filter(|place| *place >= tab.top.len() as i64)
         .map(|place| place - tab.top.len() as i64);
-    let (bands, band_selected) = bands(looks, tab, inner, after_top);
+    let (bands, band_selected, hidden) = bands(looks, tab, inner, after_top);
     if let Some(line) = band_selected {
         selected = Some(lines.len() + line);
     }
@@ -571,7 +596,11 @@ fn tab_contents(
             lines.push(Text::styled(remark, Style::DIM));
         }
     }
-    (lines, selected)
+    Contents {
+        lines,
+        selected,
+        hidden,
+    }
 }
 
 fn bands(
@@ -579,11 +608,12 @@ fn bands(
     tab: &Tab,
     inner: usize,
     cursor: Option<i64>,
-) -> (Vec<Text>, Option<usize>) {
+) -> (Vec<Text>, Option<usize>, Hidden) {
     let drawn = drawn_columns(looks, tab, inner, cursor);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
     let mut lines: Vec<Text> = Vec::new();
     let mut selected = None;
+    let mut hidden = Hidden::default();
     for (band_place, band) in bands_of(&widths, &footer_columns(tab))
         .into_iter()
         .enumerate()
@@ -591,7 +621,7 @@ fn bands(
         if !lines.is_empty() {
             lines.push(Text::default());
         }
-        // The row of columns shows as many as fit, always the cursor's, with a line saying how many are hidden each side.
+        // The row of columns shows as many as fit, always the cursor's, counting how many are hidden each side.
         let band = if band_place == 0 {
             let cursor_place = band.iter().position(|place| drawn[*place].1.is_some());
             let (start, end) = shown_window(
@@ -599,9 +629,10 @@ fn bands(
                 inner,
                 cursor_place,
             );
-            if start > 0 || end + 1 < band.len() {
-                lines.push(hidden_line(start, band.len() - 1 - end, inner));
-            }
+            hidden = Hidden {
+                left: start,
+                right: band.len() - 1 - end,
+            };
             band[start..=end].to_vec()
         } else {
             band
@@ -637,7 +668,7 @@ fn bands(
             }
         }
     }
-    (lines, selected)
+    (lines, selected, hidden)
 }
 
 fn drawn_columns(
@@ -740,24 +771,35 @@ fn shown_window(widths: &[usize], inner: usize, cursor: Option<usize>) -> (usize
     (start, end)
 }
 
-/// The dim line over a row of columns that scrolls: how many are hidden at the left and at the right, each only where
-/// some are.
-fn hidden_line(left: usize, right: usize, inner: usize) -> Text {
-    let left_text = if left > 0 {
-        named(marks::MSG_HIDDEN_LEFT, &[(fill::COUNT, left.into())])
-    } else {
-        String::new()
+/// A tab box's bottom edge of a width, counting the columns hidden at its left and right in dim text along the rule:
+/// `└─ ◀ 1 more ───── 3 more ▶ ─┘`.
+fn bottom_edge_counting(hidden: Hidden, width: usize) -> Text {
+    let counted = |count: usize, template: &str| {
+        if count > 0 {
+            format!(
+                "{SPACE}{}{SPACE}",
+                named(template, &[(fill::COUNT, count.into())])
+            )
+        } else {
+            String::new()
+        }
     };
-    let right_text = if right > 0 {
-        named(marks::MSG_HIDDEN_RIGHT, &[(fill::COUNT, right.into())])
-    } else {
-        String::new()
-    };
-    let gap = inner.saturating_sub(left_text.chars().count() + right_text.chars().count());
-    Text::styled(
-        &format!("{left_text}{}{right_text}", SPACE.repeat(gap)),
-        Style::DIM,
-    )
+    let left = counted(hidden.left, marks::MSG_HIDDEN_LEFT);
+    let right = counted(hidden.right, marks::MSG_HIDDEN_RIGHT);
+    let rule_lead = Box::RULE;
+    let rule_tail = Box::RULE;
+    let used = SIDES
+        + cell_width(rule_lead)
+        + cell_width(&left)
+        + cell_width(&right)
+        + cell_width(rule_tail);
+    let middle = Box::RULE.repeat(width.saturating_sub(used));
+    let mut edge = Text::plain(&format!("{}{rule_lead}", Box::BOTTOM_LEFT));
+    edge.append(&left, Style::DIM);
+    edge.append(&middle, Style::PLAIN);
+    edge.append(&right, Style::DIM);
+    edge.append(&format!("{rule_tail}{}", Box::BOTTOM_RIGHT), Style::PLAIN);
+    edge
 }
 
 fn band_width(widths: &[usize]) -> usize {

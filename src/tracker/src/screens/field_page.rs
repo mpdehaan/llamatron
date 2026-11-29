@@ -669,7 +669,10 @@ impl<F: Form> FieldPage<F> {
                     selected = lines.len() + line;
                 }
                 lines.extend(drawn);
-                lines.push(Text::default());
+                // The buttons keep their own blank line above them; only a field under the box needs one here.
+                if place + count + 1 < first_button {
+                    lines.push(Text::default());
+                }
                 inside_box = count;
                 continue;
             }
