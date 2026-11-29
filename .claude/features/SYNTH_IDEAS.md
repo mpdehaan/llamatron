@@ -67,6 +67,12 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   saved with the set; if built, the single Instrument page goes.
 - **Presets** for the built-in synths: a discussion.
 
+- **The oscillators' Mix from 0 to 100**: an oscillator's Mix on Asheville runs from 0 to 100 rather than 0 to 10;
+  which other knobs of the kind follow (Noise, Ring, Feedback) is asked first, and every set written before is moved
+  by ten so that it keeps its sound.
+- **The Sallen-Key and OTA filters measured**: the Sallen-Key and OTA filters, which sound weaker than the others, are
+  measured against the rest (cutoff sweeps, resonance, drive) and the findings reported before any change.
+
 ## The Engines
 
 - **Every engine and effect redesigned from the professor's research** (`.claude/notes/synthesis/`): each engine's settings
