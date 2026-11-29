@@ -1,8 +1,8 @@
 # Synth Ideas
 
-Wanted work on the built-in synths, drum engines and effects: what each idea is, never its status or order (those are in
-`.claude/planning/QUEUE.md`). An agreed design moves to `.claude/planning/DESIGNS.md`; an idea leaves this file once built.
-The professor's research is in `.claude/notes/synthesis/`.
+Wanted work on the built-in synths, drum engines and effects. The professor's research is in
+`.claude/notes/synthesis/`.
+The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The ideas files and the queue".
 
 ## The Instrument Page
 

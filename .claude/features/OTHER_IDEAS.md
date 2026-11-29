@@ -1,21 +1,9 @@
 # Other Ideas
 
-Wanted work that is not the synths, the generators, the song wizard, a demo or the UX: what each idea is, never its status or order (those
-are in `.claude/planning/QUEUE.md`). An agreed design moves to `.claude/planning/DESIGNS.md`; an idea leaves this file once
-built.
+Wanted work that is not the synths, the generators, the song wizard, a demo or the UX.
+The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The ideas files and the queue".
 
 ## The Rules
-
-- **The style rules reviewed by the Rust expert**: the Rust performance
-  and code maintainability expert reviews every rule about style for whether it is enforced, and how, and reports;
-  proposes the wording of a rule that Claude reads the style of the code it is working on, and its rules, before
-  changing it, rather than copying the code nearby; and proposes how the rules can be made more concise without
-  losing anything they hold.
-
-- **The rules reviewed by a Claude Code expert**: after the Rust expert's review, a consultant agent, written as a
-  PhD-level Claude Code expert from Anthropic, reads every rule in `CLAUDE.md` and `.claude/` and suggests how to make
-  them more concise, less redundant, better organized and less likely to be broken, told that Claude has a very hard
-  time following its rules; the suggestions come to the user to decide on, none built first.
 
 - **The support folder consolidated**: after the expert reviews, the tools in `internal_tools/` are reviewed: those that
   overlap merged, those not used or not used for a long time removed, and nothing kept only for rebuilding the retired
