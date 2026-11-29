@@ -28,6 +28,7 @@ use crate::screens::dialogs::{
     box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN,
     FLYOUT_SHIFT,
 };
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// How many semitones make an octave, which Up and Down move the key picked by.
@@ -132,9 +133,9 @@ impl KeyswitchMapDialog {
             cursor_mark(here && self.cell == NOTE_CELL),
         );
         let room = width.saturating_sub(
-            start.chars().count()
-                + name_mark.chars().count()
-                + note_mark.chars().count()
+            cell_width(&start)
+                + cell_width(name_mark)
+                + cell_width(note_mark)
                 + KEYSWITCH_NOTE_WIDTH,
         );
         let shown_name = keyswitch
@@ -150,7 +151,7 @@ impl KeyswitchMapDialog {
         );
         let note = fit(
             &note_cell,
-            KEYSWITCH_NOTE_WIDTH - marks::MSG_PICKER_MARK.chars().count(),
+            KEYSWITCH_NOTE_WIDTH - cell_width(marks::MSG_PICKER_MARK),
         );
         let mut line = Text::default();
         line.append(&format!("{start}{name_mark}"), Style::PLAIN);
@@ -178,18 +179,16 @@ impl KeyswitchMapDialog {
     /// The headings over the slots' two cells, each over the place its cell starts.
     fn heading_line(width: usize) -> Text {
         let mark = cursor_mark(false);
-        let gap = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, 0.into())])
-            .chars()
-            .count()
-            + mark.chars().count();
-        let room = width.saturating_sub(gap + mark.chars().count() + KEYSWITCH_NOTE_WIDTH);
+        let row = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, 0.into())]);
+        let gap = cell_width(&row) + cell_width(mark);
+        let room = width.saturating_sub(gap + cell_width(mark) + KEYSWITCH_NOTE_WIDTH);
         let mut line = Text::default();
         line.append(&" ".repeat(gap), Style::PLAIN);
         line.append(
             &format!(
                 "{}{}{}",
                 fit(labels::Column::NAME, room),
-                " ".repeat(mark.chars().count()),
+                " ".repeat(cell_width(mark)),
                 labels::Column::NOTE
             ),
             Style::DIM,

@@ -18,6 +18,7 @@ use crate::drawing::{cursor_mark, padded, wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -75,7 +76,7 @@ fn is_protected(app: &App) -> bool {
 }
 
 fn chars(line: &str) -> usize {
-    line.chars().count()
+    cell_width(line)
 }
 
 fn slice(line: &str, start: usize, end: usize) -> String {
