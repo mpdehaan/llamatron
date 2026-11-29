@@ -11,10 +11,8 @@ llamatron is for.
 - **What people see is current.** Every visible change carries its docs; screenshots and the website are updated before a push,
   and the website never leads the code.
 - **Demos are music first**: starting points people enjoy and learn from. A demo with one song keeps its patterns at the set
-  level, so another song can reuse them. One is rewritten only as COMMUNICATION.md says, with the user's say-so; new demo ideas wait at the bottom of the
-  queue.
+  level, so another song can reuse them. New demo ideas wait at the bottom of the queue.
 - **Bugs are understood**: reproduced, fixed at the cause, explained and held by a test.
-- **Progress with every reply**: agreed work built before the next questions, which offer lettered choices and a recommendation.
 - **Defaults steer toward good music, and nothing is walled off.** A composing screen arrives filled with choices that sound good
   untouched and still lets a person choose anything; an option never makes the plain case harder.
 - **What is rearranged stays musically right.** A setting lives where moving, copying or reconfiguring the notes carries it along:

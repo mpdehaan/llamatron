@@ -1,8 +1,8 @@
 # Song Wizard Ideas
 
-Wanted work on the song wizard, its players and its style templates: what each idea is, never its status or order (those are
-in `.claude/planning/QUEUE.md`). Agreed designs are in `.claude/planning/WIZARD_DESIGNS.md` (S-numbers); how the wizard is
-built is in `SONG_WIZARD.md`. An idea leaves this file once built.
+Wanted work on the song wizard, its players and its style templates. Agreed designs are in
+`.claude/planning/WIZARD_DESIGNS.md` (S-numbers); the wizard's rules are in `SONG_WIZARD.md`.
+The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The ideas files and the queue".
 
 ## The Port and the Page
 

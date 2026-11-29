@@ -1,8 +1,7 @@
 # Demo Ideas
 
-Wanted demos and examples: what each is, never its status or order (those are in `.claude/planning/QUEUE.md`). An idea
-leaves this file once built. `.claude/format/EXAMPLES.md` says how examples are made; rewriting an existing example is as
-COMMUNICATION.md says.
+Wanted demos and examples. `.claude/format/EXAMPLES.md` says how examples are made.
+The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The ideas files and the queue".
 
 ## Synth Demos
 

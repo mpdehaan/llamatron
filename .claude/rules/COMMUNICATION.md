@@ -123,7 +123,7 @@
   are added only when the user asks, and nothing in them is started unprompted. Claude keeps them organized, merges
   duplicates, moves an idea that suits another file, and deletes an idea, or trims its finished part, as soon as it is built.
 - `.claude/planning/QUEUE.md` is only the order of work, tracked in git, very short, naming each idea by its file and bold
-  name and saying nothing of what it is, nor any status; its order is its lines' order. It is not a master file: the
+  name and saying nothing of what it is, nor any status; its order is its lines' order, and instructions about order stay in it. It is not a master file: the
   ideas files decide what is wanted, and a computer without a queue makes one from them.
 - A request arriving mid-work goes into its ideas file and its place in the queue where the user says, the bottom by
   default, and the reply says where. Agreed but unbuilt designs go in `.claude/planning/DESIGNS.md` (or

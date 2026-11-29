@@ -9,6 +9,9 @@
       "Bash(git add .:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)"
+    ],
+    "allow": [
+      "Bash(internal_tools/commit.sh:*)"
     ]
   }
 }
