@@ -124,7 +124,8 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
     }
 }
 
-/// Every effect the file names is registered, and every registered effect is one the file names.
+/// Every effect the file names is registered and described, and every registered or described effect is one the file
+/// names.
 #[test]
 fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
     let offered: BTreeSet<&str> = EFFECTS
@@ -134,6 +135,14 @@ fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
         .collect();
     let registered: BTreeSet<&str> = effects::REGISTRY.iter().map(|entry| entry.name).collect();
     assert_eq!(offered, registered);
+    let described: BTreeSet<&str> = llamatron_tracker::synth_parts::effects::EFFECTS
+        .iter()
+        .map(|part| part.name)
+        .collect();
+    assert_eq!(
+        offered, described,
+        "the tracker describes every effect the file names, and no other"
+    );
     for name in &offered {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[

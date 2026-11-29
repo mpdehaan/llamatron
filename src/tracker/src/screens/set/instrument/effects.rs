@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Effects tab: each effect block, with the fields of MultiTap, the analog echo, the tone control, Bitcrush and
-//! saturation.
+//! The Effects tab: each effect block, its effect's fields drawn from the effect's description, MultiTap's and its
+//! analog echo's by their own layout.
 
 use super::*;
+use crate::synth_parts::{effects, Control, Layout, Part, Setting};
 
 impl InstrumentEditor {
-    /// One of Bax's shelves: a gauge of decibels from a cut of 15 to a lift of 15, halfway at 0 dB, which Bksp brings back,
+    /// A shelf: a gauge of decibels from a cut of its most to a lift of its most, halfway at 0 dB, which Bksp brings back,
     /// as wide as the FX blocks' other gauges so that two blocks fit side by side.
-    pub(super) fn shelf_field(id: usize, label: &str, decibels: i64) -> Field {
+    pub(super) fn shelf_field(id: usize, label: &str, decibels: i64, most: i64) -> Field {
         let shown = |decibels: i64| {
             let template = if decibels > 0 {
                 synths::MSG_LIFT_DB_SHOWN
@@ -18,8 +19,7 @@ impl InstrumentEditor {
             };
             named(template, &[(fill::NUMBER, decibels.into())])
         };
-        let share =
-            (decibels + MOST_BAX_DECIBELS) as f64 / (MOST_BAX_DECIBELS + MOST_BAX_DECIBELS) as f64;
+        let share = (decibels + most) as f64 / (most + most) as f64;
         let bar = gauge_bar(share, BLOCK_CELLS);
         let value = named(
             synths::MSG_SOUND_GAUGE,
@@ -32,8 +32,8 @@ impl InstrumentEditor {
             id,
             label,
             Some(decibels),
-            Some(-MOST_BAX_DECIBELS),
-            Some(MOST_BAX_DECIBELS),
+            Some(-most),
+            Some(most),
             0,
             Some(value),
         )
@@ -240,107 +240,71 @@ impl InstrumentEditor {
         .with_shown_label(&row_label)
     }
 
-    /// The bitcrusher's fields: its bits, its dither and its rate, chosen among its rates.
-    /// Bax's fields: its Bass and Treble shelves.
-    pub(super) fn bax_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
-        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let mut fields = Vec::new();
-        for (name, label) in [
-            (spec::BASS, synths::MSG_EFFECT_BASS_LABEL),
-            (spec::TREBLE, synths::MSG_EFFECT_TREBLE_LABEL),
-        ] {
-            fields.push(
-                Self::shelf_field(
-                    ids.at(Write::Item(spec::EFFECTS, number, name)),
-                    &numbered(label),
-                    whole(&effect(number, name)),
-                )
-                .with_shown_label(&shown_label(label)),
-            );
-        }
-        fields
+    /// An effect's fields as its description lays them out, in order, each by its kind: a number, a gauge of a share,
+    /// a shelf, a toggle, a choice of names or of sample rates.
+    pub(super) fn described_fields(
+        part: &Part,
+        sound: &Sound,
+        number: usize,
+        ids: &mut Ids,
+    ) -> Vec<Field> {
+        part.settings
+            .iter()
+            .filter_map(|setting| Self::described_field(setting, sound, number, ids))
+            .collect()
     }
 
-    pub(super) fn bitcrush_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
-        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let mut fields = Vec::new();
-        let bits = whole(&effect(number, spec::BITS));
-        fields.push(
-            Field::number(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::BITS)),
-                &numbered(synths::MSG_EFFECT_BITS_LABEL),
-                Some(bits),
-                Some(MIN_BITS),
-                Some(MAX_BITS),
-                MIN_BITS,
+    /// One setting of an effect as its kind shows it, labeled with its block's number; none for a setting its part's
+    /// own layout draws.
+    fn described_field(
+        setting: &Setting,
+        sound: &Sound,
+        number: usize,
+        ids: &mut Ids,
+    ) -> Option<Field> {
+        let value = sound.effect_setting(number, setting.key);
+        let id = ids.at(Write::Item(spec::EFFECTS, number, setting.key));
+        let label = named(setting.label, &[(fill::NUMBER, number.into())]);
+        let shown_label = named_in(labels::MSG_EFFECT_SHOWN_LABELS, setting.label);
+        let field = match setting.control {
+            Control::Number { lowest, highest } => Field::number(
+                id,
+                &label,
+                Some(whole(&value)),
+                Some(lowest),
+                Some(highest),
+                lowest,
                 None,
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_BITS_LABEL)),
-        );
-        fields.push(
-            Field::toggle(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::DITHER)),
-                &numbered(synths::MSG_EFFECT_DITHER_LABEL),
-                flag(&effect(number, spec::DITHER)),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_DITHER_LABEL)),
-        );
-        let rate = whole(&effect(number, spec::RATE));
-        let rates: Vec<String> = CRUSH_RATES.iter().map(|rate| rate.to_string()).collect();
-        let rate_names: Vec<String> = CRUSH_RATES.iter().map(|rate| rate_shown(*rate)).collect();
-        let rate_choices: Vec<&str> = rates.iter().map(String::as_str).collect();
-        fields.push(
-            chosen(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::RATE)),
-                &numbered(synths::MSG_EFFECT_RATE_LABEL),
-                &rate_choices,
-                &rate_names,
-                &rate.to_string(),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_RATE_LABEL)),
-        );
-        fields
-    }
-
-    /// A saturator's fields: its curve, the first where the one written is not one of them, and its amount.
-    pub(super) fn saturation_fields(sound: &Sound, number: usize, ids: &mut Ids) -> Vec<Field> {
-        let effect = |number: usize, name: &str| sound.effect_setting(number, name);
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let mut fields = Vec::new();
-        let curve = text(&effect(number, spec::CURVE));
-        let curve = if CURVES.contains(&curve.as_str()) {
-            curve
-        } else {
-            CURVES[0].to_string()
-        };
-        fields.push(
-            chosen(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::CURVE)),
-                &numbered(synths::MSG_EFFECT_CURVE_LABEL),
-                CURVES,
-                &names_in(labels::MSG_CURVE_NAMES, CURVES),
-                &curve,
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_CURVE_LABEL)),
-        );
-        fields.push(
-            gauge(
-                ids.at(Write::Item(spec::EFFECTS, number, spec::AMOUNT)),
-                &numbered(synths::MSG_EFFECT_AMOUNT_LABEL),
-                whole(&effect(number, spec::AMOUNT)),
+            ),
+            Control::Percent => gauge(
+                id,
+                &label,
+                whole(&value),
                 (0, MAX_PERCENT),
                 BLOCK_CELLS,
                 synths::MSG_SOUND_PERCENT_SHOWN,
                 (false, 1),
-            )
-            .with_shown_label(&shown_label(synths::MSG_EFFECT_AMOUNT_LABEL)),
-        );
-        fields
+            ),
+            Control::Shelf { most } => Self::shelf_field(id, &label, whole(&value), most),
+            Control::Toggle => Field::toggle(id, &label, flag(&value)),
+            Control::Named { choices, shown } => {
+                let current = text(&value);
+                let current = if choices.contains(&current.as_str()) {
+                    current
+                } else {
+                    choices[0].to_string()
+                };
+                chosen(id, &label, choices, &names_in(shown, choices), &current)
+            }
+            Control::SampleRate { rates } => {
+                let written: Vec<String> = rates.iter().map(|rate| rate.to_string()).collect();
+                let names: Vec<String> = rates.iter().map(|rate| rate_shown(*rate)).collect();
+                let choices: Vec<&str> = written.iter().map(String::as_str).collect();
+                chosen(id, &label, &choices, &names, &whole(&value).to_string())
+            }
+            Control::ByLayout => return None,
+        };
+        Some(field.with_shown_label(&shown_label))
     }
 
     pub(super) fn effects_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
@@ -357,16 +321,12 @@ impl InstrumentEditor {
                 &names_in(labels::MSG_EFFECT_NAMES, EFFECTS),
                 &chosen_effect,
             )];
-            if chosen_effect != NONE_EFFECT {
-                if chosen_effect == MULTITAP {
-                    fields.extend(Self::multitap_fields(sound, number, ids));
-                } else if chosen_effect == BAX {
-                    fields.extend(Self::bax_fields(sound, number, ids));
-                } else if chosen_effect == BITCRUSH {
-                    fields.extend(Self::bitcrush_fields(sound, number, ids));
-                } else {
-                    fields.extend(Self::saturation_fields(sound, number, ids));
-                }
+            if let Some(part) = effects::effect(&chosen_effect) {
+                let own = match part.layout {
+                    Layout::MultiTap => Self::multitap_fields(sound, number, ids),
+                    Layout::InOrder => Self::described_fields(part, sound, number, ids),
+                };
+                fields.extend(own);
                 fields.push(
                     gauge(
                         ids.at(Write::Item(spec::EFFECTS, number, spec::MIX)),

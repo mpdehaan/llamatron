@@ -8,10 +8,8 @@ use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::tables::sounds::{
-    Preset, EFFECT_DEFAULTS, EFFECT_OWN_DEFAULTS, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS,
-    TYPE_DEFAULTS,
-};
+use crate::synth_parts::effects;
+use crate::tables::sounds::{Preset, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS, TYPE_DEFAULTS};
 /// A sound's list of LFOs.
 const LFOS: &str = spec::LFOS;
 
@@ -198,12 +196,15 @@ impl Sound {
         if let Some(stored) = stored {
             return stored;
         }
-        let effect = self.item(spec::EFFECTS, number, spec::EFFECT, EFFECT_DEFAULTS);
-        let own = EFFECT_OWN_DEFAULTS
-            .iter()
-            .find(|(kind, setting, _)| effect.as_str() == Some(kind) && *setting == name)
-            .map(|(_, _, preset)| preset.to_data());
-        own.unwrap_or_else(|| self.item(spec::EFFECTS, number, name, EFFECT_DEFAULTS))
+        let effect = self
+            .value(spec::EFFECTS)
+            .as_list()
+            .and_then(|items| items.get(number - 1))
+            .and_then(|item| item.get(spec::EFFECT))
+            .and_then(Data::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| spec::NONE.to_string());
+        effects::default_of(&effect, name).map_or(Data::Null, |preset| preset.to_data())
     }
 
     /// One setting of an LFO, by its number from 1, or its default.

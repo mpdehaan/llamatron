@@ -17,7 +17,8 @@ use llamatron_strings::named;
 use llamatron_strings::synths;
 
 use crate::instrument_sound::Sound;
-use crate::tables::sounds::{Preset, EFFECT_DEFAULTS, SLOT_DEFAULTS};
+use crate::synth_parts::{effects, Read};
+use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
@@ -625,14 +626,11 @@ fn effects(sound: &Sound) -> Data {
         .map_or(0, <[Data]>::len);
     let mut effects = Vec::new();
     for number in 1..=count {
-        let names: Vec<&str> = match EFFECT_DEFAULTS {
-            Preset::Map(pairs) => pairs.iter().map(|(name, _)| *name).collect(),
-            _ => Vec::new(),
-        };
+        let settings = effects::every_setting();
         let mut effect = mapping(
-            names
+            settings
                 .iter()
-                .map(|name| (*name, sound.effect_setting(number, name)))
+                .map(|setting| (setting.key, sound.effect_setting(number, setting.key)))
                 .collect(),
         );
         if effect.get(spec::EFFECT).and_then(Data::as_str) == Some(spec::NONE) {
@@ -649,15 +647,11 @@ fn effects(sound: &Sound) -> Data {
                 .unwrap_or(LAST_TAP);
             set(&mut effect, spec::FEEDBACK_FROM, Data::Whole(tap));
         }
-        for name in [
-            spec::AMOUNT,
-            spec::MIX,
-            spec::DARKNESS,
-            spec::NOISE,
-            spec::DRIVE,
-            spec::WOW,
-            spec::FLUTTER,
-        ] {
+        let fractions = settings
+            .iter()
+            .filter(|setting| setting.read == Read::Fraction)
+            .map(|setting| setting.key);
+        for name in fractions {
             let scaled = effect
                 .get(name)
                 .map(|value| share(value, PERCENT))
