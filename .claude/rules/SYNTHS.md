@@ -1,3 +1,9 @@
+---
+paths:
+  - "src/backend/**"
+  - ".claude/notes/synthesis/**"
+---
+
 # How the built-in synths sound
 
 The rules for the sound of every built-in engine, effect, filter and modulator (the user's). `.claude/rules/RUST.md`

@@ -2,7 +2,7 @@
 
 Guidance for Claude Code in this repository.
 
-MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. Every rule in this file and its imports is the user's. Claude MUST NOT
+MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. Every rule in this file, its imports and `.claude/rules/` is the user's. Claude MUST NOT
 change, weaken or add an exception to a MUST without the user's yes, and asks before changing any other rule.
 
 ## Mandates
@@ -33,6 +33,28 @@ These come before every other rule, whatever the task, mode or tool permits.
   files and the queue").
 - Claude MUST NOT make a new file in `.claude/` without the user's agreement; it MAY suggest one.
 
+## Every turn
+
+The rules broken most, each held in full where it points.
+
+1. A question from the user, or a request for a discussion or an explanation, stops the work this turn
+   (`.claude/rules/COMMUNICATION.md`, "What a reply does, in order").
+2. Names people see are the user's: a plain description stands in until the user gives one (COMMUNICATION.md,
+   "Building and committing").
+3. A question about something the user has not seen explained comes after its explanation (COMMUNICATION.md,
+   "Explained before asked").
+4. A reply that asks starts with its header, read from `date`, numbers every question, and ends with the list of what
+   is open (COMMUNICATION.md, "Every reply that asks something").
+5. Commit only after `internal_tools/check_before_commit.sh` exits 0, in a step of its own, naming each file
+   (`.claude/rules/TESTING.md`, "Running").
+6. `sh build.sh` after every change that reaches the program, and nothing read from an older build (COMMUNICATION.md,
+   "Building and committing").
+7. Push only when asked, only through `internal_tools/push_all.sh` (`.claude/rules/DOCS.md`).
+8. No status or plan of work in a tracked file (the mandates above).
+9. Every shown text is a template constant and every value with a meaning is named (`.claude/rules/STYLE.md`).
+10. An example set is rewritten only with the user's yes, and a demo that does not open, play or export is fixed first
+    (COMMUNICATION.md, "Discussing a feature"; TESTING.md).
+
 ## Project
 
 llamatron is a text UI for composing electronic music in MIDI, for Ableton Live and later other DAWs, inspired by Ableton's
@@ -45,10 +67,8 @@ read-only beside its frozen answers (`py_legacy/frozen_test_data/`) until the tr
 
 ## Where everything is
 
-Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and names),
-`.claude/rules/COMMUNICATION.md` (working with the user), `.claude/rules/STYLE.md` (code rules),
-`.claude/rules/TESTING.md` (tests), `.claude/rules/PRINCIPLES.md` (what decides a close call), `.claude/rules/UX.md` (how the text UI behaves),
-`.claude/rules/RUST.md` (the Rust code), `.claude/rules/SYNTHS.md` (how the built-in synths sound).
+Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and names). The rules of `.claude/rules/`
+load as "The rules", below, says.
 
 `.claude/` holds `rules/` (the rules, imported above, and `DOCS.md`), `reference/` (what tools generate or index),
 `planning/` (the queue and the git-ignored designs), `notes/` (Claude's research), `features/` (standalone features) and `format/` (how
@@ -107,33 +127,13 @@ every shipped set and test set is moved to the new layout in the same change, an
 keeps its mechanism with its first migration only, for the day a release needs one. Examples keep the `version` they
 were saved with.
 
-## Working with the user
-
-@.claude/rules/COMMUNICATION.md
-
 ## The rules
 
-@.claude/rules/STYLE.md
-
-## Testing
-
-@.claude/rules/TESTING.md
-
-## What decides a close call
-
-@.claude/rules/PRINCIPLES.md
-
-## How the tracker behaves
-
-@.claude/rules/UX.md
-
-## The Rust code
-
-@.claude/rules/RUST.md
-
-## How the built-in synths sound
-
-@.claude/rules/SYNTHS.md
+Every file of `.claude/rules/` is loaded by Claude Code itself, each always or, where its header names `paths:`, while
+Claude works on those paths: `COMMUNICATION.md` (working with the user), `STYLE.md` (code rules), `TESTING.md` (tests),
+`PRINCIPLES.md` (what decides a close call), `UX.md` (how the text UI behaves) and `RUST.md` (the Rust code) always;
+`UX_DRAWING.md` (the exact layouts and colors) for the tracker, `SYNTHS.md` (how the built-in synths sound) for the
+backend and the synthesis notes, and `DOCS.md` (the documents and the website) for the documents.
 
 ## The references, read when needed
 
@@ -141,7 +141,7 @@ A note about a component goes in its file; a standalone feature gets its own fil
 
 | The work | Read |
 | --- | --- |
-| An example, a demo or a homage | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
+| An example or a demo | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
 | Any page's keys | `.claude/reference/KEYMAP.md` |
 | A script or tool | `.claude/reference/COMMANDS.md` |
 | The documents, the website, screenshots | `.claude/rules/DOCS.md` |

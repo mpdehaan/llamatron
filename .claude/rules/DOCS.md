@@ -1,3 +1,13 @@
+---
+paths:
+  - "docs/**"
+  - "README.md"
+  - "developer_docs/**"
+  - "internal_tools/screenshots.sh"
+  - "internal_tools/rebuild_docs.sh"
+  - "internal_tools/build_docs.sh"
+---
+
 # The documents and the website
 
 How `README.md`, `docs/GUIDE.md`, `docs/INSTALLING.md` and every page in `docs/` are written, edited and generated. Read before changing any of
