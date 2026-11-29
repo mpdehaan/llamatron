@@ -116,7 +116,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         // A looping clip that a step of its pattern can stop is never cut to its scene nor made to fill it.
         let looping = self.realizer.fills_its_scene(self.scene, self.track_name);
         let fill = if looping {
-            Some(self.realizer.get_scene_length(self.scene)?)
+            Some(self.realizer.scene_length(self.scene)?)
         } else {
             None
         };
@@ -137,10 +137,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let keyswitches = self.switch_notes(&switched, end)?;
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = player
-            .pattern(&self.clip_slot.get_pattern_name())?
+            .pattern(&self.clip_slot.first_pattern_name())?
             .get_time_signature();
         Ok(Clip {
-            name: Some(self.clip_slot.get_display_name()),
+            name: Some(self.clip_slot.display_name()),
             sounds,
             scale,
             length: None,
@@ -391,7 +391,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
         }
         let clip_length = clip.total_length()?;
-        let scene_length = self.realizer.get_scene_length(self.scene)?;
+        let scene_length = self.realizer.scene_length(self.scene)?;
         let mut placed: HashMap<&str, PlacedShape> = HashMap::new();
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
@@ -530,11 +530,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     pub fn pattern_step(&self) -> Rendered<Rational> {
         let setlist = self.realizer.setlist();
         let pattern = setlist
-            .get_pattern(&self.clip_slot.get_pattern_name())
+            .get_pattern(&self.clip_slot.first_pattern_name())
             .ok_or_else(|| {
                 crate::error::RenderError::Refused("a clip's pattern is missing".to_string())
             })?;
-        Ok(setlist.get_pattern_step_size(pattern))
+        Ok(setlist.pattern_step_size(pattern))
     }
 
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.
@@ -559,12 +559,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             })
         })?;
         let pattern = setlist
-            .get_pattern(&self.clip_slot.get_pattern_name())
+            .get_pattern(&self.clip_slot.first_pattern_name())
             .ok_or_else(|| {
                 crate::error::RenderError::Refused("a clip's pattern is missing".to_string())
             })?;
         let octave = pattern
-            .get_first_octave()
+            .first_octave()
             .unwrap_or(setlist.get_default_octave());
         named
             .scale_at(octave)

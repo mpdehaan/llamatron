@@ -191,7 +191,7 @@ pub fn built_in_tracks(document: &Document) -> Vec<String> {
 /// The current song's unmuted tracks whose instrument passes a test.
 fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool) -> Vec<String> {
     let song = document.song();
-    song.get_track_names()
+    song.track_names()
         .into_iter()
         .filter(|track| {
             song.get_track(track).is_some_and(|held| {

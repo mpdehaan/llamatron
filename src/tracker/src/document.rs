@@ -230,7 +230,7 @@ impl Document {
     }
 
     /// The file's name without its folders, for the header's crumb, or None before the set is saved.
-    pub fn get_file_name(&self) -> Option<String> {
+    pub fn file_name(&self) -> Option<String> {
         self.path
             .as_ref()
             .and_then(|path| path.file_name())
@@ -376,7 +376,7 @@ const UNTITLED: &str = words::UNTITLED;
 
 impl Document {
     /// The set's name, its file's name without the ending, or untitled until it is saved.
-    pub fn get_name(&self) -> String {
+    pub fn title(&self) -> String {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
@@ -398,7 +398,7 @@ impl Document {
 
     /// What the current song's exports are named after: <set>_<song>.
     pub fn export_name(&self) -> String {
-        format!("{}_{}", self.get_name(), self.current)
+        format!("{}_{}", self.title(), self.current)
     }
 
     /// The current song played into its clips, from its own seed, as an export plays it.

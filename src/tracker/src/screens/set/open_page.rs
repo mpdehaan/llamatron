@@ -196,7 +196,7 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
         corrections,
         note,
     } = opened;
-    let file = document.get_file_name().unwrap_or_default();
+    let file = document.file_name().unwrap_or_default();
     let shown = corrections.len().min(MOST_CORRECTIONS_SHOWN);
     let mut lines = vec![named(
         messages::MSG_CORRECTIONS_INTRO,

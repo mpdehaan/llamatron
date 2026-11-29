@@ -135,12 +135,12 @@ fn marked_tracks(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
     let Some(scene) = song.scenes().get(index) else {
         return Vec::new();
     };
-    song.get_track_names()
+    song.track_names()
         .into_iter()
         .filter(|name| {
             scene.get_clip_slot(name).is_some_and(|clip| {
                 setlist
-                    .get_pattern(&clip.get_pattern_name())
+                    .get_pattern(&clip.first_pattern_name())
                     .is_some_and(|pattern| {
                         STATEMENT_OF_ROW.iter().any(|(row, _)| {
                             pattern
@@ -192,11 +192,7 @@ pub fn scene_notes(
         now = now + longest;
     }
     let places = realizer.rows_of_scene(index);
-    let names: Vec<String> = song
-        .get_track_names()
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
     let marked = marked_tracks(setlist, song, index);
     let origin = places
         .first()
@@ -316,7 +312,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
         ),
     };
     let mut clip_scales = Vec::new();
-    for name in song.get_track_names() {
+    for name in song.track_names() {
         if let Some(clip_scale) = scene
             .get_clip_slot(name)
             .and_then(|clip| clip.get_written(SongSetting::SCALE))

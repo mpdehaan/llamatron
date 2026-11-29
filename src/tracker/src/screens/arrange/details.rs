@@ -425,7 +425,7 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
             &[(fill::REPEAT, clip.get_repeat().into())],
         ));
     }
-    let name = crate::screens::arrange::arrange_page::shown_name(&clip.get_display_name());
+    let name = crate::screens::arrange::arrange_page::shown_name(&clip.display_name());
     if shown.is_empty() {
         return name;
     }

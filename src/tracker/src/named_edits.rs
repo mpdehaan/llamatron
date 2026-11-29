@@ -42,7 +42,7 @@ impl Document {
         if section == TRACKS {
             return self
                 .song()
-                .get_track_names()
+                .track_names()
                 .into_iter()
                 .map(str::to_string)
                 .collect();
