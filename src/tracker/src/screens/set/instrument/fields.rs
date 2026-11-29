@@ -4,6 +4,7 @@
 //! The fields every tab is built from: a part's type, its settings by their kinds, and the voices.
 
 use super::*;
+use crate::tables::sounds::Control;
 
 impl InstrumentEditor {
     pub(super) fn type_field(sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
@@ -73,81 +74,9 @@ impl InstrumentEditor {
                     .find(|(found, _)| *found == name)
                     .map(|(_, how)| *how)
             })
-            .unwrap_or(SettingKind::Toggle);
-        let strides = match how {
-            SettingKind::Gauge {
-                what: spec::MILLISECONDS,
-                ..
-            } => Some(TIME_STRIDES),
-            SettingKind::Gauge {
-                what: spec::HERTZ, ..
-            } => Some(HERTZ_STRIDES),
-            _ => None,
-        };
-        let id = ids.at_gauge(Write::Part(part, name), strides.unwrap_or(STEPS_OF_ONE));
-        let field = match how {
-            SettingKind::Choice { choices, names } => {
-                let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
-                chosen(id, &label, choices, &names, &text(&value))
-            }
-            SettingKind::Toggle => Field::toggle(id, &label, flag(&value)),
-            SettingKind::Number {
-                lowest,
-                highest,
-                unit,
-                zero,
-            } => {
-                // A number with ends is a horizontal gauge, stepped and typed (UX.md, "Settings pages").
-                let number = whole(&value);
-                let value_shown = match zero {
-                    Some(zero) if number == 0 => zero.to_string(),
-                    _ => named(unit, &[(fill::NUMBER, number.into())]),
-                };
-                bounded_gauge(id, &label, number, (lowest, highest), &value_shown)
-            }
-            SettingKind::SidTime { times, .. } => {
-                let rate = whole(&value);
-                let milliseconds = SID_ATTACK_MS.get(rate as usize).copied().unwrap_or(0) * times;
-                let shown = named(
-                    synths::MSG_SID_RATE_SHOWN,
-                    &[
-                        (fill::NUMBER, rate.into()),
-                        (fill::MILLISECONDS, milliseconds.into()),
-                    ],
-                );
-                Field::number(
-                    id,
-                    &label,
-                    Some(rate),
-                    Some(0),
-                    Some(MAX_SID_RATE),
-                    0,
-                    Some(shown),
-                )
-            }
-            SettingKind::Gauge {
-                lowest,
-                highest,
-                what,
-            } => {
-                let (shown, scale) = match what {
-                    spec::MILLISECONDS => (synths::MSG_MILLISECONDS_SHOWN, (true, 1)),
-                    spec::TENTHS => (synths::MSG_TENTH_MILLISECONDS_SHOWN, (true, TENTHS)),
-                    spec::TENTH_CENTS => (synths::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
-                    spec::HERTZ => (synths::MSG_HERTZ_SHOWN, (true, 1)),
-                    _ => (synths::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
-                };
-                gauge(
-                    id,
-                    &label,
-                    whole(&value),
-                    (lowest, highest),
-                    GAUGE_CELLS,
-                    shown,
-                    scale,
-                )
-            }
-        };
+            .unwrap_or(Control::Toggle);
+        let write = Write::Part(part, name);
+        let field = Self::control_field(how, &label, &value, write, ids, GAUGE_CELLS);
         field.with_shown_label(&shown_label)
     }
 
