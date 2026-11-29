@@ -25,7 +25,8 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
 - **night_shift.yml** on FM with SynTom: a 1980s action-film synth score.
 - The chip engines DustCart, BitArcade and Bytecrunch, and Pocket Drum, joining cartridge_quest and side_pocket.
 - A demo for each new kind of modulator as it is built: the LFO (a vibrato fading into held notes, a tremolo synced
-  to the tempo, a Smooth random drift) and Snail (SYNTH_IDEAS.md, "Demos of the new modulators").
+  to the tempo, a Smooth random drift) and Snail, each made to show what the modulator does to music, kept to the
+  synth demos' rules.
 - A set whose tracks play through FluidSynth and the built-in instruments together, its WAV export tested.
 - **The electronic demos on the built-in synths**: once more synth and drum engines are built, edm_density.yml (Density)
   plays through the built-in synths and drum engines in place of its General MIDI sounds, its arrangement, patterns and
