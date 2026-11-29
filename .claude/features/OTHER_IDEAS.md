@@ -6,7 +6,7 @@ built.
 
 ## The Rules
 
-- **The style rules reviewed by the Rust expert**: once every value in the program is named, the Rust performance
+- **The style rules reviewed by the Rust expert**: the Rust performance
   and code maintainability expert reviews every rule about style for whether it is enforced, and how, and reports;
   proposes the wording of a rule that Claude reads the style of the code it is working on, and its rules, before
   changing it, rather than copying the code nearby; and proposes how the rules can be made more concise without
@@ -44,7 +44,7 @@ built.
 
 ## The Model
 
-- **CC ramps** on a scene (954, 955 open).
+- **CC ramps** on a scene.
 - **A clip's list of patterns** (DESIGNS.md); a Repeat Behavior idea may change what Repeat counts; a clip's other pattern by a
   table, thought over on top of it.
 - **Shifts** on an instrument, a track and a scene: octave, then scale step, then semitone; then **velocity adjust**
@@ -53,7 +53,6 @@ built.
   on the main screen: each a discussion.
 - **Drum-kit sequencing**, each its own discussion: a kit-wide accent lane, hit-restarted modulation across tracks, a
   kit grid, rolls with rate and swell, a control track, clip start and length, layering and choke on any instrument.
-- **Draws as decks** (questions 54 to 58).
 
 ## Export, Import and Playback
 
@@ -123,9 +122,7 @@ built.
   the status line, a dialog's title and choices, the tabs, Arrange's headings and boxed cell), with verbs that act as a
   person does (go to a label by the arrows, open a tab, choose a listed choice, press a key through the tracker); every
   page test converted onto it, none calling a page's `press` or setting its fields; the screen tour's whole-screen
-  comparison and its baselines removed, its crash sweep and the key map's walk kept, the song wizard alone still held to
-  the Python's frozen screens; the renders' and exports' answers committed in git and changed with
-  `--record-approved-export-change`, every example changed since the freeze given llamatron's own (`.claude/rules/TESTING.md`).
+  comparison and its baselines removed, its crash sweep and the key map's walk kept.
   The screen reader reads the layout map and checks that each thing is drawn where the map says. Layout checks run at
   every place the key tour reaches, at 80x24 and 160x50, with no baselines: no line overflows (none cut silently), every
   box joint meets its neighbors' arms, one cursor in a focused layer, a column's values start in line, a table's widths
@@ -147,7 +144,7 @@ built.
   every tool not for users, building its own program, never the shipped `llamatron`: the comparisons, the screenshots,
   the key map's walk, with the screen tour (`tour.rs`) and the screenshots' drawing (`svg.rs`) moved out of the tracker
   into it as its modules. The scripts in `internal_tools/` build and run it under its new name. With it, the port's
-  leftovers go from the shipped program: `W` refuses with a status message until the wizard is back, no page shows a
+  leftovers go from the shipped program: no page shows a
   Python class's name, and the stray Python folders in `src/` are deleted.
 - **The tracker's tables named for what they are**: `src/tracker/src/generated/` becomes `src/tracker/src/tables/`, the
   program's own tables of keys, generator pages, synth defaults and the new set, edited by hand, its documentation
@@ -159,7 +156,7 @@ built.
 
 - **The documents divided by feature** rather than by screen; a documentation expert perhaps.
 - **An overhaul of all the documentation** to match the new architecture.
-- **At the video tutorial**: Changes to the documents for people proposed first as an exact before and after (1206), and
+- **At the video tutorial**: Changes to the documents for people proposed first as an exact before and after, and
   DOCS.md's "Who edits them" updated.
 - **Skills**: Whether the reply format or the macros should become skills or slash commands.
 
@@ -172,15 +169,13 @@ built.
 - **Checked writes and a lock-free sender**: `set_written` checks a value against its object's settings, at least in
   the tests; a misnamed `{placeholder}` fails a test; the sender thread takes no lock the daemon holds while drum hits
   render.
-- **Dead code and comments**: unused text and schema constants removed, the wizard's kept until its port; modules
-  `pub(crate)` and the file-wide `allow(dead_code)` dropped, and every function given its comment, crate by crate with
+- **Dead code and comments**: unused text and schema constants removed, the wizard's kept until its port; every
+  function given its comment, crate by crate with
   the lints turned on as each is clean (`.claude/rules/RUST.md`).
 - **Settings pages by field**: each settings page's fields an enumeration rather than numbered ids, and the instrument
   editor split into a module a tab; functions over a hundred lines divided where a reader would name the parts.
 
 ## More Ideas
-
-In the order of their priority, the highest first.
 
 - **General MIDI previews in git**: `sh user_scripts/demos_to_midi.sh`'s files, with `output/previews/DEMOS.md` describing
   every demo, checked into git, so that people without a synth can hear the demos.
@@ -194,31 +189,31 @@ In the order of their priority, the highest first.
   calls, and writes the result into the set; every musical decision, judging and making alike (writing a melody, a hook, a
   riff, a bass line, a drum part, choosing a voicing or a progression), is the package's. A maker in the package takes the
   random source it is handed, so the wizard's seeds still decide a take, and takes no wizard object, so that the MIDI
-  import, generators and later features call the same makers. No explanations or book in the code for now (46): reasons,
+  import, generators and later features call the same makers. No explanations or book in the code for now: reasons,
   certainty and worked examples stay in Claude's notes (.claude/notes/music_theory/, MUSICIANSHIP_MAP.md), and Claude reads
-  the package's chapter on a subject before answering from its own knowledge (53). Two tiers in one package (51 A):
+  the package's chapter on a subject before answering from its own knowledge. Two tiers in one package:
   music_theory/fundamentals, just above math and below the model (pitch classes, intervals, scale shapes and keys, chord
   shapes and Roman numerals, meter and beat strength: pure values that model/values and the render use); the rest above the
   model and below engine, understanding patterns, clips, scenes and songs, a rendered song reaching it as a neutral score so
   that analysis never imports the render; generators may call it, wizards and pages sit above it, and the layer test treats
-  the tiers as two layers. The chapters, in reading order (44): harmony, voice_leading, transformations (today's munges as
+  the tiers as two layers. The chapters, in reading order: harmony, voice_leading, transformations (today's munges as
   named operations, with motif development), melody, hooks, rhythm_and_drums, comping, accompaniment, counterpoint (later
   canon and fugue from a pattern), form (including how patterns evolve between scenes), arrangement, styles, analysis,
   critique. A chapter is made only when real code moves into it or a feature needs it; no utils module; no shape exceptions;
   new class names avoid those taken (ScaleShape, ChordShape, MusicalKey, TheoryScore and the like). What a musician does to
   a pattern moves off Pattern, which keeps storage and editing (52, STYLE.md). Preferences are costs, never refusals, and a
   style can turn any to nothing. The move, each step a commit with every export byte for byte identical, deleting its old
-  copy in the same commit (48 A): (1) fundamentals: the octave constant (now in about ten places), scale shapes, chord
+  copy in the same commit: (1) fundamentals: the octave constant (now in about ten places), scale shapes, chord
   shapes, Roman numerals, with the layer rule; (2) voice leading, timed on the render path; (3) the munges into
   transformations; (4) the wizard's theory, one module per commit (hooks, chord-tone fitting, phrasing, feels, joins), then,
   in a separate commit the user approves, chord_notes fixed to use the real chord quality instead of treating any chord with
-  a sharp or flat as major (50 A); (5) the neutral score and the wizard's note dictionaries, one melody engine per commit,
+  a sharp or flat as major; (5) the neutral score and the wizard's note dictionaries, one melody engine per commit,
   the riskiest step, since any change in the order of random draws changes every song; (6) the measuring tools' key finding
   and chord matching into analysis; (7) the style templates into music_theory/styles with a schema the package owns,
   separated into what is universal, what is style data and what is the wizard's own choices, the wizard keeping its choices
-  and reading the YAML (47 A). It comes before the MIDI import's refinement (the user's order): the import is to divide a
+  and reading the YAML. It comes before the MIDI import's refinement (the user's order): the import is to divide a
   song into scenes smartly, sort its accompaniment into tracks, and offer to remove drums, add drums or add accompaniment,
-  all of which ask this package. To discuss later, each likely its own idea (49 A): a critique report finding problems with
+  all of which ask this package. To discuss later, each likely its own idea: a critique report finding problems with
   a suggested repair for each; an accompaniment wizard (a lead in, a bass, pad or drums out); a counterpoint and fugue
   generator from a pattern; comping and vamping generators; an analyze-and-recompose round trip; the tension curve driving a
   controller ramp.
@@ -484,27 +479,17 @@ In the order of their priority, the highest first.
   changing the arrangement, where the user's meta decks and the tarot and I Ching spirit need to go, but what a card may do
   and over what span needs careful design, so that an export stays repeatable.
   Readings are the most original and closest to the I Ching spirit. Suits partly overlap the simpler private draw per track.
-  Open questions: 54, record these as one entry or a group (decks with action cards, Deal and meta cards; Walk; oracle
-  draws; readings; dealing to the band; fate and wear; decks that read; games with decks), Claude recommending a group; 55,
-  a statement choosing "draws" or "looks" in place of the Conditions redraw flag (needs a migration), recommended; 56, a
-  remark on the Draws page that tracks draw left to right plus a setting "Shared by the song" or "Each track its own",
-  recommended, or the remark only, or nothing; 57, silenced steps' Use Draws cells drawn dim, recommended; 58, docs/DRAWS.md
-  opening with a rhythm or melody example and the twelve-tone row lower, the demo left alone, recommended.
 - **Code a person can work on without Claude**: A large task, to be considered before any of it is done: make the code as
   readable as it can be for a person with less understanding of it than Claude has, while keeping it fast and easy to
-  change, for a future in which no Claude maintains it. The user's three worries: the text UI may be bound too closely to
-  Textual; there may be too many constants to keep in one's head; and adding a feature means touching too many places. As a
-  measure of the third, adding the Follow Chords generator touched about thirty files: the file format's names, the settings
-  class, the two tables of kinds, the set's reader and writer, the renderer, the strings in five modules, the key bindings,
-  the page, the list of pages, the tests' sample set and seven test modules, three tools and four documents. To discuss: one
-  declaration of a generator from which the tables, the page, the strings' places and the tests' tours are derived; a thin
-  layer of llamatron's own between the pages and Textual, so that a page names no Textual class; a written walk-through for
+  change, for a future in which no Claude maintains it. The user's worries: there may be too many constants to keep in one's
+  head, and adding a feature means touching too many places. To discuss: one declaration of a generator from which the
+  tables, the page, the strings' places and the tests' tours are derived; a written walk-through for
   each common change, such as adding a generator, a setting, a page or a key, kept true by a test; which constants earn
   their names and which are noise; and a way to measure how many files a common change touches, so that progress shows.
   Nothing of it is started.
 - **A knob on a MIDI CC that changes what plays**: A MIDI CC from a controller, turned while a song plays, changes something
   in llamatron as a knob does in Live. Two lanes, by what the knob changes (agreed in the real-time redesign): what changes
-  no notes, an outgoing CC, a velocity scale, a transpose, a track's mute, is applied by the Realtime Sender Process to each
+  no notes, an outgoing CC, a velocity scale, a transpose, a track's mute, is applied by the sender to each
   event as it goes out, heard within about a millisecond with nothing rendered, through the knob message the sender's
   protocol keeps room for; what changes the notes, a register's value, a generator's setting, a pattern's step, goes to the
   render process, which keeps the latest value and renders the touched scene at most every few milliseconds. Undecided: how
@@ -545,10 +530,7 @@ In the order of their priority, the highest first.
   rule (`.claude/rules/UX.md`, "Names the tracker makes"). The mockups and what the import means for the rest, such as the
   scales, grooves and generators a pattern leans on, are to be discussed with the user when this is reached. It depends on
   global patterns.
-- **Time signatures, what's left**: Time signatures were built: on the song and optionally on a pattern,
-  purely graphical in llamatron (bold step numbers on beats, the signature in the editor's header) and metadata in the
-  exports (a meta event in every MIDI file, the Live set's control and each Live clip's own signature). Still to think
-  through: - **Scenes.** A meter change mid-song would be an optional `time_signature` on a scene, meaning the song's when
+- **Time signatures, what's left**: - **Scenes.** A meter change mid-song would be an optional `time_signature` on a scene, meaning the song's when
   left out, written as a second meta event where the scene starts and into Live's scene settings. It's rare in this music,
   and it needs no migration, so it waits for a song that needs it. - **Bar lines and bar counts, low priority.** Beats have
   bold numbers and a bold double line down their left edge. The first step of each bar could get one more
@@ -559,12 +541,12 @@ In the order of their priority, the highest first.
   left, the right or the middle. Other kinds of morph worth exploring would slowly move between the two patterns' other
   settings too, such as averaging velocities, probabilities or CC values across the repeats, rather than only swapping
   notes. ### Morphers as objects Morph strategies could become their own object type, MORPHERS, defined by name with their
-  settings like arps and AutoRatchets are, and then picked on a clip in place of today's `morph_style`. The details haven't
+  settings as generators are, and then picked on a clip in place of today's `morph_style`. The details haven't
   been discussed yet.
 - **Songs with very many patterns**: `examples/by_genre/ragtime/entertainer.yml` is a whole piece written eight bars at a
   time, and it has 81 patterns on six tracks over 20 scenes, and had 107 over 38 when its phrases were four bars. That's a
   realistic size for a full composition, and it shows where a plain list of patterns starts to strain: - **Going straight
-  from a clip to its morph target or its chain.** `P` (Pattern) opens a clip's pattern from Arrange and the clip page; the
+  from a clip to its morph target or its chain.** `J` (jump to pattern) opens a clip's pattern from Arrange and the clip page; the
   same could work for its `morph_to` pattern and for its chain. - **Making many patterns at once.** Typing in a long piece
   means making one pattern per phrase per track. Copying a scene's patterns to new names in one step, or naming new patterns
   from their scene and track, would cut that down. - **Size on disk.** The file is about 50 KB and still reads well in a
@@ -623,11 +605,7 @@ In the order of their priority, the highest first.
   typical instrument's range; - how busy each scene is, in notes per bar for each track; - notes outside the scale, and
   tracks that clash, such as a half step apart on a strong beat; - velocities that never change, or clips much shorter than
   their scene; - how much repeats exactly, which hints at where an Optimizer Wizard could help.
-- **Real-time MIDI, what's left**: Real-time playback is built: the Instruments section and the main screen's Real Time
-  switch, the Realtime Sender Process, Space on Arrange with every start by hand at the next bar, `L` (Listen) on the clip
-  page and in the pattern editor, the lights, the clock and Ctrl+T (`.claude/features/REALTIME_PLAYBACK.md`, "Real-time
-  playback"; `.claude/features/REALTIME_PLAYBACK.md`, "Real-time playback"). The exports stay exactly as they were. What the
-  user's design still has in it, to do one item at a time: - **More follow actions, like
+- **Real-time MIDI, what's left**: - **More follow actions, like
   Live's.** with the Advance field's "With Scene", "Next" and "Off": Live's "Previous", "First"
   and "Last" could follow, each a value of `FollowAction` that `Player._send_starts` turns into a scene other than the one
   below, with the same Launch together rule when the start arrives. "Any" and "Other", Live's random ones, would take the
@@ -635,14 +613,7 @@ In the order of their priority, the highest first.
   user: a small program the tests spin up, which makes itself visible as a MIDI device (a virtual port through
   CoreMIDI's virtual sources on a Mac, or the IAC driver) and records every event with its time, so that
   what the tracker sends over a real port is compared with the MIDI export, every example and demo through it, the timing
-  errors reported to the user with Claude's opinion of whether they would sound tight. Today the suite holds the player to
-  the export inside the process (`tests/realtime/test_realtime.py`) and the report measures the Realtime Sender Process on
-  recording outputs, which open no port. - **MIDI clock**, so that other gear follows, from the same sender. - **The
-  timestamped and compiled senders**, kept in reserve from Claude's proposals in case Python ever drifts:
-  timestamped output through CoreMIDI or the ALSA sequencer (PortMidi exposes it portably, python-rtmidi doesn't; Windows
-  has no such queue), a compiled scheduler in process (a CPython extension, or Rust through PyO3), or a helper program in
-  Rust or C fed over a pipe. The Realtime Sender Process measured within 0.11 ms on every event
-  (`py_legacy/internal_tools/midi_timing_spike.py`, `py_legacy/internal_tools/midi_spike.sh`), so none is needed yet.
+  errors reported to the user with Claude's opinion of whether they would sound tight. - **MIDI clock**, so that other gear follows, from the same sender.
 - **Exporting to other DAWs**: Today llamatron exports an Ableton Live set, one MIDI file of the whole song, MIDI stems or a
   folder of MIDI clips. Which other DAWs get a project format of their own is to be decided: for now the stems
   and the single MIDI file are the way into any other DAW, and real-time MIDI will be the other. When one is chosen, a new
@@ -664,9 +635,7 @@ In the order of their priority, the highest first.
   first full bar, as the music has it. Simple Gifts starts with a two-note pickup, which had to be moved to the front of the
   pattern so that it loops cleanly. Only worth doing if it reads naturally in the pattern editor, such as marking where bar
   one starts within a pattern. A clip setting that starts it partway through is the other way. ### Grooves, what's left
-  Timing grooves were built, as decided with the user: a `grooves` section of rows of cells, the factory
-  grooves, the song's, scene's and track's choices with `false` switching grooving off, applied in the exporters' timing so
-  that all four exports groove the same. What's still open: - **Velocity in grooves**: See "Accents on beats: velocity in
+  - **Velocity in grooves**: See "Accents on beats: velocity in
   grooves". - **Random timing jitter** in a groove, which would use the song's seed like probability does. -
   **Polyrhythms**: Parts in different meters against each other, such as a track in 7 against 4, and what that means for
   scene lengths. - **Notes off the grid.** A note between two cells, such as a 32nd in a 16th groove, takes the amount of
@@ -688,20 +657,19 @@ In the order of their priority, the highest first.
   set is the slowest part of rendering a big song. A faster version goes in only where it is measurably needed, as clear as
   what it replaces.
 - **Chords From a Named Scale, and Typed Chords**: Of the chords that leave the scale, now that a step and a progression's
-  chord have a Scale, a Quality and Tensions and one Chord dialog. Not built: borrowing from a named scale with a root of
+  chord have a Scale, a Quality and Tensions and one Chord dialog: borrowing from a named scale with a root of
   its own (only a scale type on the clip's root is borrowed); typing a chord as a numeral or a name in the Chord dialog;
   shortcuts for the dominant of the next chord and the tritone substitute; the piano roll's thin lines for a chord's
   tensions.
 - **TiMidity as a Second Synthesizer**: The user's idea, to consider. TiMidity supported beside FluidSynth as what makes
   sound with no DAW. When both are installed the tracker asks which to use as it starts; an environment variable sets the
-  default and skips the question; when only one is installed there is no question. It means: TiMidity found, started, waited
-  for and ended as FluidSynth is; an instrument's device able to name either; the question at startup and the variable that
+  default and skips the question; when only one is installed there is no question. It means: TiMidity loaded and played as FluidSynth
+  is; an instrument's device able to name either; the question at startup and the variable that
   answers it; the WAV export and the scripts that make and record the demos choosing the same way; an install script that
   offers it; and the pages on FluidSynth saying so.
 
 - **The website, what's left**: The site builds from `docs/GUIDE.md` and `docs/` with VitePress and is built into
-  `output/web_docs/`, which git ignores, and published by `internal_tools/publish_docs.sh`, as the `gh-pages` branch. Still
-  to do: - A landing page with a hero section and feature cards, in place of the guide's opening as the front page, which
+  `output/web_docs/`, which git ignores, and published by `internal_tools/publish_docs.sh`, as the `gh-pages` branch: - A landing page with a hero section and feature cards, in place of the guide's opening as the front page, which
   would need new text the user writes or confirms. - "Edit this page on GitHub" links, VitePress's `editLink`, pointing at
   each Markdown source. - A logo and a favicon. - Nicer addresses: the pages are named by their files, like
   `/llamatron/PATTERNS`; lower case would need the staging to rename the pages and rewrite the links. - Links from the
@@ -746,7 +714,7 @@ In the order of their priority, the highest first.
   holds, such as the key, beams and ties at bar lines, so a tool that quantizes and spells notes well matters. - Where it
   would go: an image under each demo's summary on its genre page, made by the docs build, never by hand.
 - **Keyswitches: what the first build left out**: An instrument's Keyswitch Map, a pattern's Keyswitch row and their playing
-  are built (.claude/format/FILE_RULES.md, "Instruments"). Left for later, none of it designed: a slot that switches by a
+  are as .claude/format/FILE_RULES.md, "Instruments", says. Wanted, none of it designed: a slot that switches by a
   controller's value, a program change or a MIDI channel rather than a note, to be read from a plugin's own documentation
   and not from memory; a generator naming a slot, as the guitar generators' muted strokes would; whether a ready-made map
   ships for any plugin, which depends on what may be said about a product's layout; and a demo, which waits for the user's
@@ -755,4 +723,4 @@ In the order of their priority, the highest first.
   the Import Wizard: a suite or a multi-movement work comes in as one song per movement or dance in one set, since each
   movement has its own tempo, key and form. Waits for a way for a song to go on to the next song of the set when it ends (a
   song advance), which llamatron doesn't have and which would be tiresome to set up by hand; until then the import makes one
-  song (23 B).
+  song.

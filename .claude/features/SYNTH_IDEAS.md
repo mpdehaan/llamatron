@@ -39,8 +39,6 @@ The professor's research is in `.claude/notes/synthesis/`.
   Rate covers, with a Fine for small changes of the Rate, from very, very slow up to audio rates; several lanes, each
   with a Multiplier of the rate from 1/4 to 4x and a phase of its own, each lane offering sine, cosine, square and saw
   as Mod Matrix sources; it restarts at each note or at each scene.
-- **Snail's lane speeds**: each of Snail's lanes, Slow, Slower and Slowest, has a switch of three speeds, each a time
-  in seconds, so that a Snail's drift is easier to hear.
 - **Every synthesis research ends with suggestions**: each piece of the professor's research, above and below, ends with
   suggested instruments, oscillator blocks for the Oscillators tab or whole engines, and suggested effects, each
   described by what it does and how it sounds.
@@ -165,7 +163,7 @@ The professor's research is in `.claude/notes/synthesis/`.
 
 ## Mixing
 
-- **The Bus page**: The place on the main screen where the Real Time switch stood, which the Instruments cell spans
+- **The Bus page**: A cell of the main screen, which the Instruments cell spans
   for now, opens a Bus page
   showing the Master Bus and the FX buses, so that several instruments can send to shared effects, such as one reverb.
   Built on a mixer: each instrument's own buffer, already kept, given a level, a pan and its sends, cheap since it costs a
@@ -180,7 +178,7 @@ The professor's research is in `.claude/notes/synthesis/`.
   FluidSynth instrument is panned by the mixer too, never by General MIDI's pan, wherever FluidSynth's output allows, so
   that the effects move its place smoothly as they move a built-in synth's. How the instrument's own Pan, which the
   General MIDI export uses today, meets the track's is settled with the design.
-  A Mixer page opens from the main screen with `M` (Mixer), in the cell where the Real Time switch stood; to start it
+  A Mixer page opens from the main screen with `M` (Mixer), in a cell of the main screen; to start it
   offers only modes and drive, and no effects bus.
   Each track and bus has a character stage: Drive (compensated, so it changes color rather than loudness), Amount (a blend
   with the stage's clean path) and Character: Tube (a push-pull cell at rest), Warm Tube (a single-ended stage leaning more
@@ -245,8 +243,6 @@ The professor's research is in `.claude/notes/synthesis/`.
 
 ## More Synth Ideas
 
-In the order of their priority, the highest first.
-
 - **An organ engine and a rotary speaker effect**: A built-in organ engine that plays the classic organ sounds: the
   tonewheel organ, with nine drawbars at the footages 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3' and 1', a percussion
   on the second or third harmonic, fast or slow, soft or normal, key click and a little leakage between wheels; and the two
@@ -275,14 +271,13 @@ In the order of their priority, the highest first.
   preset of the user's own: a block's type and values as a block preset, the whole instrument as an engine preset (its list
   of block and preset pairs), and the four FX blocks together as an effects preset, each under a name the user gives, listed
   after the factory presets in their pickers under a heading of their own. Kept in a personal library,
-  ~/.llamatron/presets.yml, which every set shares (21 B), never in the set file; a set using a preset of the user's own
+  ~/.llamatron/presets.yml, which every set shares, never in the set file; a set using a preset of the user's own
   still holds every value itself, so it plays the same on another computer. Undecided: the key that saves (S is taken on
   some pages), and what happens when a preset of the user's own is renamed or deleted while sets name it.
 - **Synth Master Bus and Drum Master Bus**: The user's idea for shared effects without a full bus system: two fixed buses,
   shown on the Song page for now, "Synth Master Bus" and "Drum Master Bus", through which every built-in instrument plays
   (not FluidSynth's), the drums through the Drum bus and every other engine through the Synth bus. Not a send bus:
-  everything is routed through it, each bus holding a few effect blocks of its own (the user's note read "w plugins",
-  perhaps two; to ask) applied to the summed mix of its instruments, such as one reverb for the whole kit. Only worth doing
+  everything is routed through it, each bus holding a few effect blocks of its own (perhaps two plugins) applied to the summed mix of its instruments, such as one reverb for the whole kit. Only worth doing
   if the summed mix can be kept from clipping: the output guard already soft-clips the whole mix, and a bus would need
   headroom before its effects. Subject to a performance discussion: a bus costs one effect chain on a chunk for all its
   instruments, cheaper than one an instrument. Undecided: which page holds the buses later, whether a song or the set owns
