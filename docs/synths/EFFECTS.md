@@ -1,7 +1,8 @@
 # Effects
 
-The FX tab holds two effects, each empty until chosen, applied in order to the
-whole instrument's sound after its voices are added together. Each has a Mix,
+The FX tab holds four effects side by side, each empty until chosen, applied
+in order to the whole instrument's sound after its voices are added together;
+where they don't all fit, Left and Right scroll along them. Each has a Mix,
 how much of the effect is heard against the sound that went into it.
 
 ![The FX tab](../screenshots/synth_effects.svg)

@@ -113,7 +113,7 @@ pub fn effect(name: &str) -> Option<&'static Part> {
 }
 
 /// How many effect blocks an instrument has, side by side on its Effects tab.
-pub const EFFECT_BLOCKS: i64 = 2;
+pub const EFFECT_BLOCKS: i64 = 4;
 
 /// The setting every block has first, its effect.
 pub static EFFECT: Setting = Setting {
