@@ -30,9 +30,11 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   building into `src/target/`; a crate uses only the crates its manifest names, so the compiler keeps the layering.
 - The code is in folders by kind, as Rust arranges a crate (a folder a module, its `mod.rs` naming its parts and
   holding only what the kind shares): `protocol/`, `daemon/`, `audio/`, `engine/`, `instrument/`, `oscillators/`,
-  `filters/`, `envelopes/`, `modulation/`, `effects/`, `drums/`, `fluid/`, `sender/`, `dsp/`. Each component, such as one
+  `filters/`, `envelopes/`, `modulation/`, `drums/`, `fluid/`, `sender/`, `dsp/`, `parts/`. Each component, such as one
   oscillator type, one filter, one envelope type or one effect, is a file of its own in its kind's folder; code that
-  several kinds use lives in `dsp/`. A folder holds one kind, and a file holds one component; where either grows a
+  several kinds use lives in `dsp/`. A synth or effect part that has moved into `parts/`, grouped as `synth/` and
+  `effects/`, is a folder of its own holding everything of it, its description, keys, limits and texts beside its
+  sound, so that working on it changes that folder alone; the kinds move there one at a time. A folder holds one kind, and a file holds one component; where either grows a
   second, it is split in the same change. The tracker's module tree follows the same rule (the user's): a folder per
   area of pages, a file per page, and the widgets in their own folder.
 

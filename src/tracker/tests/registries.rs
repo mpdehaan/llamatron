@@ -11,7 +11,8 @@ use std::collections::BTreeSet;
 
 use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
-use llamatron_backend::{effects, envelopes, filters, oscillators};
+use llamatron_backend::parts::effects;
+use llamatron_backend::{envelopes, filters, oscillators};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, EFFECTS, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
@@ -124,8 +125,8 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
     }
 }
 
-/// Every effect the file names is registered and described, and every registered or described effect is one the file
-/// names.
+/// Every effect the file names is registered, its description beside its sound, and every registered effect is one the
+/// file names.
 #[test]
 fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
     let offered: BTreeSet<&str> = EFFECTS
@@ -133,16 +134,11 @@ fn every_effect_offered_is_registered_and_every_registered_effect_is_offered() {
         .copied()
         .filter(|name| *name != NOTHING)
         .collect();
-    let registered: BTreeSet<&str> = effects::REGISTRY.iter().map(|entry| entry.name).collect();
-    assert_eq!(offered, registered);
-    let described: BTreeSet<&str> = llamatron_tracker::synth_parts::effects::EFFECTS
+    let registered: BTreeSet<&str> = effects::REGISTRY
         .iter()
-        .map(|part| part.name)
+        .map(|entry| entry.part.name)
         .collect();
-    assert_eq!(
-        offered, described,
-        "the tracker describes every effect the file names, and no other"
-    );
+    assert_eq!(offered, registered);
     for name in &offered {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[

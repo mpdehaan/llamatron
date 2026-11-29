@@ -4,8 +4,9 @@
 //! The Effects tab: each effect block, its effect's fields drawn from the effect's description, MultiTap's and its
 //! analog echo's by their own layout.
 
+use llamatron_backend::parts::{effects, Control, Layout, Part, Setting};
+
 use super::*;
-use crate::synth_parts::{effects, Control, Layout, Part, Setting};
 
 impl InstrumentEditor {
     /// A shelf: a gauge of decibels from a cut of its most to a lift of its most, halfway at 0 dB, which Bksp brings back,

@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
 
+use llamatron_backend::parts::effects;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::synth_parts::effects;
 use crate::tables::sounds::{Preset, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS, TYPE_DEFAULTS};
 /// A sound's list of LFOs.
 const LFOS: &str = spec::LFOS;
@@ -18,8 +18,13 @@ pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
 const TYPE: &str = spec::TYPE;
 const ENGINE: &str = spec::ENGINE;
 
-impl Preset {
-    pub fn to_data(self) -> Data {
+/// A part's default as the set's data: what a setting holds before anything is written to it.
+pub trait PresetData {
+    fn to_data(self) -> Data;
+}
+
+impl PresetData for Preset {
+    fn to_data(self) -> Data {
         match self {
             Preset::Null => Data::Null,
             Preset::Flag(flag) => Data::Bool(flag),
@@ -32,16 +37,6 @@ impl Preset {
                     .map(|(name, item)| (Data::text(name), item.to_data()))
                     .collect(),
             ),
-        }
-    }
-
-    fn get(self, name: &str) -> Option<Preset> {
-        match self {
-            Preset::Map(pairs) => pairs
-                .iter()
-                .find(|(found, _)| *found == name)
-                .map(|(_, item)| *item),
-            _ => None,
         }
     }
 }
