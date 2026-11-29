@@ -24,12 +24,8 @@ pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
 pub const MSG_PART_TYPE_LABEL: &str = "Type";
-/// The Source picker's last entry, which asks for a MIDI CC's number, and a CC source as its field shows it.
+/// The Source picker's last entry, which asks for a MIDI CC's number.
 pub const MSG_MIDI_CC_CHOICE: &str = "MIDI CC";
-pub const MSG_SLOT_SOURCE_CC_LABEL: &str = "Slot {number} source CC";
-pub const MSG_SLOT_VIA_CC_LABEL: &str = "Slot {number} via CC";
-/// The label of the column of CC numbers beside a slot's Source and Via.
-pub const MSG_SLOT_CC_SHOWN_LABEL: &str = "CC";
 pub const MSG_VOICES_LABEL: &str = "Voices";
 pub const MSG_VOLUME_LABEL: &str = "Volume";
 pub const MSG_OSCILLATOR_LABEL: &str = "OSC {number}";

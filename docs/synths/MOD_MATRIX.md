@@ -1,7 +1,12 @@
 # Mod Matrix
 
 The Mod Matrix says what moves what, as a modular synthesizer's patch cables
-do, laid out as a table. Its six slots are on the Mod Matrix tab.
+do, laid out as a table. Its six slots are the rows of the table on the Mod
+Matrix tab, each headed by its number, with a cell for each of its Source,
+Via, Moves, Polarity and Amount. Up and Down move from slot to slot, Left and
+Right from cell to cell, ENTER opens a cell's picker or types its Amount, and
+`[` and `]` step it. The bottom edge of the table's box says what the
+cursor's slot does, such as `Mod 1 to Osc / Pitch: -30% to +30%`.
 
 ![The Mod Matrix tab](../screenshots/synth_matrix.svg)
 
@@ -30,11 +35,12 @@ Cutoff` makes harder notes brighter; Per Note S&H to `Osc / Detune` makes each
 note a little different.
 
 Polarity says how the route reads a source that swings both ways, as an LFO
-does. Bipolar, the default, moves what it moves from minus the Amount to plus
-it. Unipolar moves it from nothing to the Amount, so an LFO on the Cutoff only
-ever opens the filter from where it is set. The Amount shows the range it
-gives, such as `-30% to +30%` or `0% to +30%`; a source that only rises, such
-as an envelope or Velocity, always moves from nothing to the Amount.
+does. Bipolar, the default, shown `±`, moves what it moves from minus the
+Amount to plus it. Unipolar, shown `+`, moves it from nothing to the Amount,
+so an LFO on the Cutoff only ever opens the filter from where it is set. The
+bottom edge shows the range a slot gives, such as `-30% to +30%` or `+0% to
++30%`; a source that only rises, such as an envelope or Velocity, always
+moves from nothing to the Amount.
 
 ## LFO Rates
 
@@ -55,11 +61,10 @@ keeps its ratio to the note and is not moved.
 ## MIDI CC Sources
 
 A knob on a controller, or a CC row of a pattern, can move the sound through
-the matrix. The last entry of the Source and Via pickers is `MIDI CC`. Beside
-each Source and Via stands a CC field: a dash where the slot reads anything
-else, and the CC's number, from 0 to 127, where it reads a MIDI CC, 74 at
-first. Right moves the cursor onto the number, where `[` and `]` step it and
-ENTER types it. The CC's value, from 0 to 127, moves its destination from
+the matrix. The last entry of the Source and Via pickers is `MIDI CC`, and
+choosing it asks for the CC's number, from 0 to 127, 74 at first; the cell
+then shows the CC, such as `CC 74`, and choosing that entry again asks for
+its number again. The CC's value, from 0 to 127, moves its destination from
 nothing to the slot's full Amount. A track's CC rows reach its built-in
 instrument as they reach any MIDI device, so a pattern whose CC row the track
 sends as CC 74, with a slot reading CC 74 into Cutoff, opens and closes the

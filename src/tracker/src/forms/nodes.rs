@@ -179,6 +179,8 @@ pub struct Field {
     pub writes: Option<String>,
     /// What the prompt for a number typed into the field asks, where that is more than its label.
     pub title: Option<String>,
+    /// What a row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
+    pub remark: Option<String>,
 }
 
 /// The next value in a list, starting from the middle where the current one isn't there, stopping at both ends.
@@ -216,6 +218,7 @@ impl Field {
             stepped_cells: false,
             writes: None,
             title: None,
+            remark: None,
         }
     }
 
@@ -412,6 +415,20 @@ impl Field {
             },
         };
         self
+    }
+
+    /// The row with what it says it does, shown under its table while the cursor is on it.
+    pub fn with_remark(mut self, remark: &str) -> Field {
+        self.remark = Some(remark.to_string());
+        self
+    }
+
+    /// Whether the field is a row of a table of settings.
+    pub fn is_table_row(&self) -> bool {
+        matches!(
+            self.drawn,
+            Drawn::TableRow { .. } | Drawn::CaptionedTableRow { .. }
+        )
     }
 
     pub fn with_clear(mut self, what: &str) -> Field {

@@ -88,34 +88,54 @@ fn a_filter_cutoff_shows_in_hertz() {
     assert!(field.value().ends_with(&hertz), "{}", field.value());
 }
 
-/// A slot reading a MIDI CC shows MIDI CC, with its number in the CC field beside; any other source has a dash there.
+/// A lane's Source reading a MIDI CC shows the CC by its number, "CC 74"; picking MIDI CC reads CC 74 and asks for the
+/// number, the number typed in answer is the CC read, and picking the CC read again asks again, starting from it.
 #[test]
-fn a_midi_cc_source_shows_its_number_beside() {
-    let control = 74;
-    let source = format!("{CONTROL_PREFIX}{control}");
-    let field = InstrumentEditor::source_field(
-        1,
-        llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
-        &source,
-        false,
-        &matrix_offers(spec::BASIC, &[]),
+fn picking_a_midi_cc_asks_for_its_number() {
+    let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), false);
+    let mut editor = InstrumentEditor {
+        name: spec::FISH.to_string(),
+    };
+    let lane = 1;
+    let source = Write::Item(spec::MATRIX, lane, spec::SOURCE);
+    let source_read = |app: &App| {
+        let editor = InstrumentEditor {
+            name: spec::FISH.to_string(),
+        };
+        let sound = Sound::of(editor.instrument(app).expect(spec::FISH));
+        text(&sound.matrix_setting(lane, spec::SOURCE))
+    };
+    let asked_from = |app: &mut App| match app.asking.take() {
+        Some(Edit::AskNumber { value, .. }) => Some(value),
+        _ => None,
+    };
+    let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
+    let source_cell = id_of(&app, source);
+    editor.apply(
+        &mut app,
+        source_cell,
+        Edit::Choice(MIDI_CC_CHOICE.to_string()),
     );
-    assert_eq!(field.value(), synths::MSG_MIDI_CC_CHOICE);
-    let (place, id) = (0, 2);
-    let beside =
-        InstrumentEditor::control_beside(place, id, synths::MSG_SLOT_SOURCE_CC_LABEL, &source);
+    assert_eq!(source_read(&app), first);
     assert_eq!(
-        beside.field.map(|field| field.value().to_string()),
-        Some(control.to_string())
+        asked_from(&mut app),
+        Some(DEFAULT_CC),
+        "the number is asked for"
     );
-    let (source_place, cc_field) = (0, 2);
-    let other = InstrumentEditor::control_beside(
-        source_place,
-        cc_field,
-        synths::MSG_SLOT_SOURCE_CC_LABEL,
-        spec::LFO1,
+    let typed = 20;
+    editor.apply(&mut app, source_cell, Edit::Number(typed));
+    let read = format!("{CONTROL_PREFIX}{typed}");
+    assert_eq!(source_read(&app), read);
+    let (nodes, _) = editor.built(&app);
+    let cell = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
+    assert_eq!(cell.value(), InstrumentEditor::cc_shown(typed));
+    editor.apply(&mut app, source_cell, Edit::Choice(read.clone()));
+    assert_eq!(
+        asked_from(&mut app),
+        Some(typed),
+        "asked again, from the CC read"
     );
-    assert!(other.field.is_none(), "no CC field beside an LFO");
+    assert_eq!(source_read(&app), read);
 }
 
 /// The Filter field, a note's own or one shared, shows only on an instrument of more than one voice.
@@ -946,40 +966,110 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
     assert!(one.contains(&per_note) && !names_of(false, true).contains(&per_note));
 }
 
-/// Each Mod Matrix slot is headed by its number, Slot 1 to the last.
+/// The Mod Matrix tab draws its lanes as a table, as a person reads it at 80x24: a line of headings, then a row for each
+/// lane headed by its number, each cell its value; and the bottom edge of the box says what the cursor's lane does.
 #[test]
-fn each_matrix_slot_is_headed_by_its_number() {
-    let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])), true);
+fn the_mod_matrix_draws_its_lanes_as_a_table() {
+    use llamatron_backend::parts::synth::matrix::{slot, texts};
+    let amount = 30;
+    let lane = map(&[
+        (spec::SOURCE, Data::text(spec::LFO1)),
+        (spec::DESTINATION, Data::text(spec::CUTOFF)),
+        (spec::AMOUNT, Data::Whole(amount.into())),
+    ]);
+    let none = map(&[]);
+    let lanes = Data::List(vec![none, lane]);
+    let app = engine_app(
+        built_in_fish(sound_of(spec::BASIC, &[(spec::MATRIX, lanes)])),
+        false,
+    );
+    let mut tracker = crate::app::Tracker::new(app.document);
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
-    let (nodes, _) = editor.built(&app);
-    let tab_box = nodes
+    let page = crate::screens::field_page::FieldPage::new(editor);
+    let page_name = crate::page::Page::name(&page).to_string();
+    tracker
+        .app
+        .session
+        .chosen_tabs
+        .insert(page_name, synths::MSG_MATRIX_TAB.to_string());
+    tracker.app.show_page(Box::new(page));
+    tracker.settle();
+    let (width, height) = (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
+    let lines = |tracker: &crate::app::Tracker| -> Vec<String> {
+        tracker
+            .screen(width, height)
+            .iter()
+            .map(crate::text::Text::text)
+            .collect()
+    };
+    let source = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
+    let destination = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
+    let routed_lane = 2;
+    let lane_two = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
+    let on_lane_two = |line: &String| {
+        line.contains(crate::drawing::cursor_mark(true))
+            && line.contains(&source)
+            && line.contains(&destination)
+    };
+    let most_presses = MATRIX_SLOTS as usize + 1;
+    for _ in 0..most_presses {
+        if lines(&tracker).iter().any(on_lane_two) {
+            break;
+        }
+        tracker.press(llamatron_names::keys::DOWN);
+    }
+    let shown = lines(&tracker);
+    let headings = [
+        slot::SOURCE.shown.unwrap_or(slot::SOURCE.label),
+        slot::VIA.shown.unwrap_or(slot::VIA.label),
+        slot::DESTINATION.shown.unwrap_or(slot::DESTINATION.label),
+        texts::MSG_POLARITY_HEADING,
+        slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label),
+    ];
+    assert!(
+        shown
+            .iter()
+            .any(|line| headings.iter().all(|heading| line.contains(heading))),
+        "{shown:#?}"
+    );
+    let row = shown
         .iter()
-        .find_map(|node| match node {
-            Node::TabBox(tab_box) => Some(tab_box),
-            Node::Field(_) => None,
-        })
-        .expect("a tab box");
-    let matrix = tab_box
-        .tabs
+        .find(|line| on_lane_two(line))
+        .expect("the cursor on lane 2");
+    assert!(row.contains(&lane_two), "{row}");
+    let signed = named(
+        synths::MSG_SIGNED_PERCENT_SHOWN,
+        &[(fill::NUMBER, amount.into())],
+    );
+    assert!(row.contains(&signed), "{row}");
+    for number in 1..=MATRIX_SLOTS as usize {
+        let label = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
+        let none_shown = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+        assert!(
+            shown.iter().any(|line| line.contains(&format!("{label} "))
+                && (line.contains(&none_shown) || line.contains(&source))),
+            "lane {number}: {shown:#?}"
+        );
+    }
+    let range = InstrumentEditor::amount_range(amount, spec::LFO1, spec::BIPOLAR);
+    let said = named(
+        texts::MSG_ROUTE_REMARK,
+        &[
+            (fill::SOURCE, source.as_str().into()),
+            (fill::DESTINATION, destination.as_str().into()),
+            (fill::RANGE, range.as_str().into()),
+        ],
+    );
+    let edge = shown
         .iter()
-        .find(|tab| tab.label == synths::MSG_MATRIX_TAB)
-        .expect("the Mod Matrix tab");
-    let headings: Vec<Option<String>> = matrix
-        .columns
-        .iter()
-        .map(|column| column.heading.clone())
-        .collect();
-    let wanted: Vec<Option<String>> = (1..=MATRIX_SLOTS as usize)
-        .map(|number| {
-            Some(named(
-                synths::MSG_SLOT_HEADING,
-                &[(fill::NUMBER, number.into())],
-            ))
-        })
-        .collect();
-    assert_eq!(headings, wanted);
+        .find(|line| line.contains(&said))
+        .expect("the lane's route said");
+    assert!(
+        edge.starts_with(crate::drawing::BoxCharacters::BOTTOM_LEFT),
+        "{edge}"
+    );
 }
 
 /// Whether the Envelopes tab shows one of the voice's connections on: the toggle that writes it, as drawn.

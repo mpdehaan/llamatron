@@ -177,3 +177,7 @@ pub const WIDTH: &str = "width";
 pub const WINDOW: &str = "window";
 pub const X: &str = "x";
 pub const Y: &str = "y";
+/// What a Mod Matrix lane reads, what it moves, and the range it moves it over, in the line saying what it does.
+pub const SOURCE: &str = "source";
+pub const DESTINATION: &str = "destination";
+pub const RANGE: &str = "range";

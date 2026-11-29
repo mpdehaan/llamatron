@@ -16,6 +16,9 @@ use crate::forms::tab_box::{Spot, Tab, TabBox, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
 
 const CELL_GAP: &str = "  ";
+/// The space between a table's cells, and after its rows' labels: its cells carry no padding of their own, so that a
+/// table of five pickers, such as the Mod Matrix's lanes, fits a box at 80 columns.
+const TABLE_CELL_GAP: &str = SPACE;
 const COLUMN_GAP: &str = INDENT;
 const MOST_REMARKS: usize = 3;
 const SIDES: usize = 2;
@@ -23,9 +26,7 @@ const INSET: &str = SPACE;
 const TAB_ROW_LINES: usize = 3;
 const NAME_LINE: usize = 1;
 const SPACE_UNDER: usize = 1;
-/// The space either side a table's value is padded with; the strip's two edges; and the bottom line of a button's
-/// three.
-const PADDING: usize = 2;
+/// The strip's two edges, and the bottom line of a button's three.
 const STRIP_EDGES: usize = 2;
 const BOTTOM_LINE: usize = 2;
 const STRIP_PAD: &str = "    ";
@@ -77,13 +78,11 @@ pub fn field_lines(
         } => {
             let mut line = Text::default();
             line.append(cursor_mark(false), Style::PLAIN);
-            line.append(&ljust(caption, label_width), Style::BOLD);
+            line.append(&crate::text::padded(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
-                line.append(
-                    &ljust(&padded(heading), widths[place] + PADDING),
-                    Style::BOLD,
-                );
-                line.append(CELL_GAP, Style::PLAIN);
+                let room = widths.get(place).copied().unwrap_or(0);
+                line.append(&crate::text::padded(heading, room), Style::BOLD);
+                line.append(TABLE_CELL_GAP, Style::PLAIN);
             }
             vec![
                 line,
@@ -215,23 +214,65 @@ fn table_row_line(
 ) -> Text {
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
+    let label_style = if here { Style::BOLD } else { Style::PLAIN };
     line.append(
-        &ljust(&row.drawn_label(false), label_width),
-        if here { Style::BOLD } else { Style::PLAIN },
+        &crate::text::padded(&row.drawn_label(false), label_width),
+        label_style,
     );
+    let cell_here = looks.cell.min(row.cells.len().saturating_sub(1));
     for (place, cell) in row.cells.iter().enumerate() {
-        let on_cell = here && place == looks.cell.min(row.cells.len() - 1);
-        line.append(
-            &ljust(&padded(cell.value()), widths[place] + PADDING),
-            if on_cell {
-                Style::REVERSE
-            } else {
-                Style::PLAIN
-            },
-        );
-        line.append(CELL_GAP, Style::PLAIN);
+        let style = if here && place == cell_here {
+            Style::REVERSE
+        } else {
+            Style::PLAIN
+        };
+        line.append(cell.value(), style);
+        let mut used = cell_width(cell.value());
+        if cell.enter_what == legends::What::CHOOSE {
+            let mark = picker_suffix();
+            line.append(&mark, Style::DIM);
+            used += cell_width(&mark);
+        }
+        let room = widths.get(place).copied().unwrap_or(used);
+        line.append(&SPACE.repeat(room.saturating_sub(used)), Style::PLAIN);
+        line.append(TABLE_CELL_GAP, Style::PLAIN);
     }
     line
+}
+
+/// What follows a picker's value in a table's cell: a space and the picker's mark.
+fn picker_suffix() -> String {
+    format!("{SPACE}{}", marks::MSG_PICKER_MARK)
+}
+
+/// One column of a table of settings, as its widths are worked out: its heading, every value its cells can show, and
+/// whether its cells are pickers.
+pub struct TableColumn<'a> {
+    pub heading: &'a str,
+    pub values: Vec<String>,
+    pub picker: bool,
+}
+
+/// Each column's width in a table of settings: its heading's, or its widest value's with a picker's mark, every value
+/// it can show counted, so that the columns never move as values change.
+pub fn table_widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
+    columns
+        .iter()
+        .map(|column| {
+            let mark = if column.picker {
+                cell_width(&picker_suffix())
+            } else {
+                0
+            };
+            let widest = column
+                .values
+                .iter()
+                .map(|value| cell_width(value) + mark)
+                .max()
+                .unwrap_or(0);
+            widest.max(cell_width(column.heading))
+        })
+        .collect()
 }
 
 fn slot_text(value: &str) -> String {
@@ -412,6 +453,7 @@ pub fn box_lines(
         mut lines,
         selected,
         hidden,
+        said,
     } = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
     if tab_box.tabs[chosen].not_ready {
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
@@ -431,10 +473,11 @@ pub fn box_lines(
         cursor == Some(ON_TAB_ROW),
         &shown,
     );
-    // The columns hidden at either side are counted in the bottom edge, so that the count takes no row of its own.
-    if hidden.any() {
+    // The columns hidden at either side are counted in the bottom edge, and what the cursor's row does is said there, so
+    // that neither takes a row of its own.
+    if hidden.any() || said.is_some() {
         result.pop();
-        result.push(bottom_edge_counting(hidden, width));
+        result.push(bottom_edge_saying(said.as_deref(), hidden, width));
     }
     if cursor == Some(ON_TAB_ROW) {
         return (result, Some(NAME_LINE), first);
@@ -541,11 +584,13 @@ pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
     spots
 }
 
-/// A tab's lines inside its box, the line the cursor is on among them, and how many columns are hidden at either side.
+/// A tab's lines inside its box, the line the cursor is on among them, how many columns are hidden at either side, and
+/// what the row under the cursor says it does, where it says.
 struct Contents {
     lines: Vec<Text>,
     selected: Option<usize>,
     hidden: Hidden,
+    said: Option<String>,
 }
 
 /// How many columns of a row too wide for its box are hidden at its left and at its right.
@@ -590,6 +635,10 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
         selected = Some(lines.len() + line);
     }
     lines.extend(bands);
+    // A row that says what it does says it in the box's bottom edge while the cursor is on it, taking no row.
+    let said = cursor
+        .and_then(|place| tab.every_field().get(place as usize).copied())
+        .and_then(|field| field.remark.clone());
     if !tab.remarks.is_empty() {
         lines.push(Text::default());
         for remark in tab.remarks.iter().take(MOST_REMARKS) {
@@ -600,6 +649,7 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
         lines,
         selected,
         hidden,
+        said,
     }
 }
 
@@ -771,9 +821,9 @@ fn shown_window(widths: &[usize], inner: usize, cursor: Option<usize>) -> (usize
     (start, end)
 }
 
-/// A tab box's bottom edge of a width, counting the columns hidden at its left and right in dim text along the rule:
-/// `└─ ◀ 1 more ───── 3 more ▶ ─┘`.
-fn bottom_edge_counting(hidden: Hidden, width: usize) -> Text {
+/// A tab box's bottom edge of a width, saying in dim text along the rule what the cursor's row does, or else how many
+/// columns are hidden at the left, and how many at the right: `└─ ◀ 1 more ───── 3 more ▶ ─┘`.
+fn bottom_edge_saying(said: Option<&str>, hidden: Hidden, width: usize) -> Text {
     let counted = |count: usize, template: &str| {
         if count > 0 {
             format!(
@@ -784,7 +834,10 @@ fn bottom_edge_counting(hidden: Hidden, width: usize) -> Text {
             String::new()
         }
     };
-    let left = counted(hidden.left, marks::MSG_HIDDEN_LEFT);
+    let left = match said {
+        Some(said) => format!("{SPACE}{said}{SPACE}"),
+        None => counted(hidden.left, marks::MSG_HIDDEN_LEFT),
+    };
     let right = counted(hidden.right, marks::MSG_HIDDEN_RIGHT);
     let rule_lead = Box::RULE;
     let rule_tail = Box::RULE;
@@ -825,13 +878,19 @@ fn column_lines(
     inner: usize,
     cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>) {
+    // A table's rows keep only the table's own gap after their labels, as their cells carry no padding.
+    let gap = if column.fields.iter().all(Field::is_table_row) {
+        TABLE_CELL_GAP
+    } else {
+        COLUMN_GAP
+    };
     let label_width = column
         .fields
         .iter()
-        .map(|field| field.drawn_label((looks.open)(field)).chars().count())
+        .map(|field| cell_width(&field.drawn_label((looks.open)(field))))
         .max()
         .unwrap_or(0)
-        + COLUMN_GAP.len();
+        + cell_width(gap);
     let mut lines = Vec::new();
     if let Some(heading) = &column.heading {
         lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));
@@ -1178,5 +1237,60 @@ mod tests {
                 .any(|segment| segment.text.contains(Box::BAR) && dimmed(segment)),
             "the box's bar is"
         );
+    }
+
+    /// A table's column is as wide as its heading or its widest value, a picker's with room for its mark, every value
+    /// counted whichever one a cell shows now.
+    #[test]
+    fn a_table_column_is_as_wide_as_its_widest_value_or_heading() {
+        let (wide, narrow) = ("a long value", "x");
+        let heading = "Heading of a column";
+        let widths = table_widths(&[
+            TableColumn {
+                heading: narrow,
+                values: vec![wide.to_string(), narrow.to_string()],
+                picker: true,
+            },
+            TableColumn {
+                heading,
+                values: vec![narrow.to_string()],
+                picker: false,
+            },
+        ]);
+        assert_eq!(
+            widths,
+            [
+                cell_width(wide) + cell_width(&picker_suffix()),
+                cell_width(heading)
+            ]
+        );
+    }
+
+    /// The bottom edge saying what a row does keeps the box's width and corners, with the words along its rule, and
+    /// with nothing to say or count it is the plain edge's width too.
+    #[test]
+    fn a_bottom_edge_saying_what_a_row_does_keeps_its_width_and_corners() {
+        let width = 40;
+        let said = "Mod 1 to Osc / Pitch";
+        let hidden_at_right = 3;
+        let hidden = Hidden {
+            left: 0,
+            right: hidden_at_right,
+        };
+        for (words, hidden) in [
+            (Some(said), Hidden::default()),
+            (None, hidden),
+            (Some(said), hidden),
+        ] {
+            let edge = bottom_edge_saying(words, hidden, width).text();
+            assert_eq!(cell_width(&edge), width, "{edge}");
+            assert!(
+                edge.starts_with(Box::BOTTOM_LEFT) && edge.ends_with(Box::BOTTOM_RIGHT),
+                "{edge}"
+            );
+            if let Some(words) = words {
+                assert!(edge.contains(words), "{edge}");
+            }
+        }
     }
 }
