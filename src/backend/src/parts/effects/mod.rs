@@ -257,13 +257,14 @@ mod tests {
     fn multitap_adds_its_echoes_under_the_whole_sound() {
         let mix = 0.35;
         let level = 0.7;
-        let tap = Value::Map(vec![
-            (spec::QUARTERS.into(), ECHO_QUARTERS.into()),
-            (spec::LEVEL.into(), level.into()),
-        ]);
+        let eighth = "1/8";
         let mut delay = effect(&[
             (spec::EFFECT, spec::MULTITAP.into()),
-            (spec::TAPS, Value::Array(vec![tap])),
+            (spec::TAP1_DIVISION, eighth.into()),
+            (spec::TAP1_LEVEL, level.into()),
+            (spec::TAP2_ON, false.into()),
+            (spec::TAP3_ON, false.into()),
+            (spec::TAP4_ON, false.into()),
             (spec::MIX, mix.into()),
         ]);
         let mut buffer = vec![0.0f32; RATE as usize];
