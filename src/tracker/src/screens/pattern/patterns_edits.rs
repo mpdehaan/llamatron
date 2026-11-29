@@ -263,9 +263,7 @@ impl PatternsPage {
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
             app.document.change_set(|setlist| {
-                if let Some(llamatron_model::objects::setlist::Item::Pattern(held)) =
-                    setlist.get_item_mut(Section::PATTERNS, &pattern)
-                {
+                if let Some(held) = setlist.get_pattern_mut(&pattern) {
                     held.set_group(Some(&group));
                 }
             });

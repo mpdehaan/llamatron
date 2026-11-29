@@ -23,7 +23,7 @@ use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::synth::speeds as lfo_speed;
 use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::{Instrument, Item};
+use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
@@ -132,6 +132,15 @@ fn flag_or_on(value: &Data) -> bool {
 /// Whether the instrument slides into glided steps: on unless set off.
 fn glides_on(sound: &Sound) -> bool {
     !matches!(sound.value(spec::GLIDES), Data::Bool(false))
+}
+
+/// Change the instrument of a name as one step to undo; nothing where the set holds no instrument of the name.
+fn change_instrument(app: &mut App, name: &str, change: impl FnOnce(&mut Instrument)) {
+    app.document.change_set(|setlist| {
+        if let Some(instrument) = setlist.get_instrument_mut(name) {
+            change(instrument);
+        }
+    });
 }
 
 fn text(value: &Data) -> String {
@@ -271,13 +280,8 @@ impl InstrumentEditor {
 
     /// Write one of the instrument's settings, or take it out of the file with None.
     fn write_setting(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) =
-                setlist.get_item_mut(Section::INSTRUMENTS, &name)
-            {
-                instrument.set_written(setting, value);
-            }
+        change_instrument(app, &self.name, |instrument| {
+            instrument.set_written(setting, value);
         });
     }
 
@@ -343,13 +347,8 @@ impl InstrumentEditor {
                 .map(Data::Whole),
             _ => return,
         };
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) =
-                setlist.get_item_mut(Section::INSTRUMENTS, &name)
-            {
-                instrument.set_written(InstrumentSetting::GM_SOUND, sound);
-            }
+        change_instrument(app, &self.name, |instrument| {
+            instrument.set_written(InstrumentSetting::GM_SOUND, sound);
         });
     }
 
@@ -403,13 +402,8 @@ impl InstrumentEditor {
         };
         let value = Data::List(steps.into_iter().map(Data::whole).collect());
         let changed = sound.with_part_value(part, ARPEGGIO, value);
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) =
-                setlist.get_item_mut(Section::INSTRUMENTS, &name)
-            {
-                instrument.set_written(InstrumentSetting::SOUND, Some(changed));
-            }
+        change_instrument(app, &self.name, |instrument| {
+            instrument.set_written(InstrumentSetting::SOUND, Some(changed));
         });
     }
 
@@ -426,14 +420,9 @@ impl InstrumentEditor {
             MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device.map(|device| Data::text(&device)),
         };
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) =
-                setlist.get_item_mut(Section::INSTRUMENTS, &name)
-            {
-                instrument.set_written(InstrumentSetting::KIND, kind);
-                instrument.set_written(InstrumentSetting::DEVICE, device);
-            }
+        change_instrument(app, &self.name, |instrument| {
+            instrument.set_written(InstrumentSetting::KIND, kind);
+            instrument.set_written(InstrumentSetting::DEVICE, device);
         });
     }
 
@@ -474,13 +463,9 @@ impl InstrumentEditor {
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
         let dialog = crate::screens::dialogs::ConfirmDialog::new(&title, lines, true, true).then(
             Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
-                app.document.change_set(|setlist| {
-                    if let Some(Item::Instrument(instrument)) =
-                        setlist.get_item_mut(Section::INSTRUMENTS, &name)
-                    {
-                        instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));
-                        instrument.set_written(InstrumentSetting::SOUND, Some(replaced.clone()));
-                    }
+                change_instrument(app, &name, |instrument| {
+                    instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));
+                    instrument.set_written(InstrumentSetting::SOUND, Some(replaced.clone()));
                 });
             }),
         );
@@ -523,13 +508,8 @@ impl InstrumentEditor {
             Edit::Clear => None,
             _ => return,
         };
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(Item::Instrument(instrument)) =
-                setlist.get_item_mut(Section::INSTRUMENTS, &name)
-            {
-                instrument.set_written(InstrumentSetting::DEVICE, value);
-            }
+        change_instrument(app, &self.name, |instrument| {
+            instrument.set_written(InstrumentSetting::DEVICE, value);
         });
     }
 
@@ -566,12 +546,8 @@ impl InstrumentEditor {
                     .iter()
                     .any(|slot| !slot.is_null())
                     .then_some(Data::List(written));
-                app.document.change_set(|setlist| {
-                    if let Some(Item::Instrument(held)) =
-                        setlist.get_item_mut(Section::INSTRUMENTS, &name)
-                    {
-                        held.set_written(spec::KEYSWITCHES, value);
-                    }
+                change_instrument(app, &name, |held| {
+                    held.set_written(spec::KEYSWITCHES, value);
                 });
             },
         );
@@ -715,13 +691,8 @@ impl InstrumentEditor {
         if instrument.get_preview().is_none() {
             let sound = Sound::of(instrument);
             let drum = self.role(app, instrument, &sound) == spec::PERCUSSION;
-            let name = self.name.clone();
-            app.document.change_set(|setlist| {
-                if let Some(Item::Instrument(instrument)) =
-                    setlist.get_item_mut(Section::INSTRUMENTS, &name)
-                {
-                    instrument.make_preview(drum);
-                }
+            change_instrument(app, &self.name, |instrument| {
+                instrument.make_preview(drum);
             });
         }
         let key = llamatron_model::objects::instrument_previews::preview_key(&self.name);
@@ -730,12 +701,8 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        match app
-            .document
-            .get_setlist()
-            .get_item(Section::INSTRUMENTS, &self.name)
-        {
-            Some(Item::Instrument(instrument)) => Some(instrument),
+        match app.document.get_setlist().get_instrument(&self.name) {
+            Some(instrument) => Some(instrument),
             _ => None,
         }
     }

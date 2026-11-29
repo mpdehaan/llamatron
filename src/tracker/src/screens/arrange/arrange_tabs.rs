@@ -432,9 +432,7 @@ pub fn built_in_kinds() -> Vec<&'static str> {
 pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
     let name = app.document.get_current_song_name().to_string();
     app.document.change_set(|setlist| {
-        if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-            setlist.get_item_mut(file_format::Section::SONGS, &name)
-        {
+        if let Some(song) = setlist.get_song_mut(&name) {
             change(song);
         }
     });

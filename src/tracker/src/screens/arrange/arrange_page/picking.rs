@@ -120,9 +120,7 @@ impl ArrangePage {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
         app.document.change_set(|setlist| {
-            if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-                setlist.get_item_mut(file_format::Section::SONGS, &song_name)
-            {
+            if let Some(song) = setlist.get_song_mut(&song_name) {
                 match &cell {
                     CellPlace::Track(name) => song.set_track_written(name, setting, value),
                     CellPlace::Scene(index) => song.set_scene_written(*index, setting, value),

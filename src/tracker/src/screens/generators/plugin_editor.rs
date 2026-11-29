@@ -6,7 +6,6 @@
 
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::{
     GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
 };
@@ -1213,13 +1212,10 @@ impl PluginEditor {
 
     /// The generator's mode, as its mode view chooses it, where its kind has one.
     fn mode(&self, app: &App) -> Option<String> {
-        let Some(Item::Generator(settings)) = app
+        let settings = app
             .document
             .get_setlist()
-            .get_item(self.section(), &self.name)
-        else {
-            return None;
-        };
+            .get_generator(self.section(), &self.name)?;
         Made::of(app, self.kind, settings.written_data(), false)?.mode()
     }
 
@@ -1227,7 +1223,7 @@ impl PluginEditor {
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         let (section, name) = (self.section(), self.name.clone());
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
+            if let Some(settings) = setlist.get_generator_mut(section, &name) {
                 settings.set_written(setting, value);
             }
         });
@@ -1238,9 +1234,9 @@ impl PluginEditor {
         match app
             .document
             .get_setlist()
-            .get_item(self.section(), &self.name)
+            .get_generator(self.section(), &self.name)
         {
-            Some(Item::Generator(settings)) => settings
+            Some(settings) => settings
                 .get_written(setting)
                 .and_then(Data::as_i64)
                 .unwrap_or(default),
@@ -1444,15 +1440,15 @@ impl PluginEditor {
     fn give_offsets(&self, app: &mut App, setting: &'static str) {
         let (section, name) = (self.section(), self.name.clone());
         let has_offsets = matches!(
-            app.document.get_setlist().get_item(section, &name),
-            Some(Item::Generator(settings))
+            app.document.get_setlist().get_generator(section, &name),
+            Some(settings)
                 if settings.get_written(setting).is_some_and(|value| !value.is_null())
         );
         if has_offsets {
             return;
         }
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
+            if let Some(settings) = setlist.get_generator_mut(section, &name) {
                 settings.set_written(
                     setting,
                     Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])),
@@ -1517,9 +1513,9 @@ impl PluginEditor {
         let written = match app
             .document
             .get_setlist()
-            .get_item(self.section(), &self.name)
+            .get_generator(self.section(), &self.name)
         {
-            Some(Item::Generator(settings)) => settings.get_written(setting).cloned(),
+            Some(settings) => settings.get_written(setting).cloned(),
             _ => None,
         };
         let name = written.as_ref().and_then(Data::as_str).map(str::to_string);
@@ -1603,10 +1599,10 @@ impl PluginEditor {
     }
     /// The page's fields, each with the view it shows by its id.
     fn made(&self, app: &App) -> (Vec<Field>, Vec<(usize, &'static SettingView)>) {
-        let Some(Item::Generator(settings)) = app
+        let Some(settings) = app
             .document
             .get_setlist()
-            .get_item(self.section(), &self.name)
+            .get_generator(self.section(), &self.name)
         else {
             return (Vec::new(), Vec::new());
         };

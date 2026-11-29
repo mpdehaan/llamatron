@@ -5,7 +5,6 @@
 //! rushes.
 
 use llamatron_model::file::data::Data;
-use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
@@ -37,9 +36,9 @@ impl StepRowEditor {
         let written = match app
             .document
             .get_setlist()
-            .get_item(self.section, &self.name)
+            .get_generator(self.section, &self.name)
         {
-            Some(Item::Generator(settings)) => settings
+            Some(settings) => settings
                 .get_written(self.setting)
                 .and_then(Data::as_list)
                 .map(<[Data]>::to_vec),
@@ -54,7 +53,7 @@ impl StepRowEditor {
     fn store(&self, app: &mut App, steps: Vec<bool>) {
         let (section, name, setting) = (self.section, self.name.clone(), self.setting);
         app.document.change_set(|setlist| {
-            if let Some(Item::Generator(settings)) = setlist.get_item_mut(section, &name) {
+            if let Some(settings) = setlist.get_generator_mut(section, &name) {
                 settings.set_written(
                     setting,
                     Some(Data::List(steps.into_iter().map(Data::Bool).collect())),

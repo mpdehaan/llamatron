@@ -208,9 +208,7 @@ pub(super) fn live_edit_lines(
         .map(str::to_string)
         .collect();
     document.change_set(|setlist| {
-        if let Some(llamatron_model::objects::setlist::Item::Song(song)) =
-            setlist.get_item_mut(Section::SONGS, name)
-        {
+        if let Some(song) = setlist.get_song_mut(name) {
             song.set_written(SongSetting::TEMPO, Some(Data::Whole(LIVE_EDIT_TEMPO)));
         }
     });
