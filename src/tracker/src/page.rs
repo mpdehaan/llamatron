@@ -13,7 +13,7 @@ use crate::drawing::{self, fit, legend, BoxCharacters, Style};
 use crate::keybindings::KeyClass;
 use crate::keys::{arrows_joined, in_order, KeyItem};
 use crate::style::Style as RichStyle;
-use crate::text::Text;
+use crate::text::{cell_width, Text};
 use crate::themes::{self, Color};
 
 /// The spaces either side of a page's caption on its stripe.
@@ -298,16 +298,8 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
         named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]),
         named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]),
     ];
-    let marks_width = marks
-        .iter()
-        .map(|mark| mark.chars().count())
-        .max()
-        .unwrap_or(0);
-    let names_width = names
-        .iter()
-        .map(|name| name.chars().count())
-        .max()
-        .unwrap_or(0);
+    let marks_width = marks.iter().map(|mark| cell_width(mark)).max().unwrap_or(0);
+    let names_width = names.iter().map(|name| cell_width(name)).max().unwrap_or(0);
     let names_start =
         (width as i64 - 1 - marks_width as i64 - HEADER_GAP.len() as i64 - names_width as i64)
             .max(1) as usize;
@@ -374,13 +366,13 @@ fn header_line(
             }
         }
     };
-    let mark_length = mark.chars().count();
+    let mark_length = cell_width(mark);
     let mark_start = width.saturating_sub(mark_length + 1);
     let mut left_end = names_start as i64 - HEADER_GAP.len() as i64;
     let center_text = center.unwrap_or("");
-    let center_length = center_text.chars().count();
+    let center_length = cell_width(center_text);
     let center_start = width.saturating_sub(center_length) / HALVES;
-    let left_length = left.chars().count();
+    let left_length = cell_width(left);
     if center.is_some_and(|text| !text.is_empty())
         && left_length + HEADER_GAP.len() <= center_start
         && center_start + center_length + HEADER_GAP.len() <= names_start

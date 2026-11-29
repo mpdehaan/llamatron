@@ -12,6 +12,8 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, fill, svg, words};
 use llamatron_strings::named;
 
+use crate::text::cell_width;
+
 const AMPERSAND: char = '&';
 /// The characters an SVG text escapes: the less-than and greater-than signs and the ampersand.
 const LESS_THAN: char = '<';
@@ -207,7 +209,7 @@ fn drawn_lines(
                     classes.len()
                 }
             };
-            let cells = text.chars().count();
+            let cells = cell_width(text);
             if let Some(fill) = style.background_fill() {
                 backgrounds.push_str(&named(
                     svg::SVG_BACKGROUND_RECT,

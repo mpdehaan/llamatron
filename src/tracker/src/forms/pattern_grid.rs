@@ -9,7 +9,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style, SPACE};
-use crate::text::Text;
+use crate::text::{cell_width, Text};
 
 /// A note's bar drawn solid, shaded and hollow: the full and heavy shade blocks, and their hollow forms.
 const FULL_BLOCK: char = '█';
@@ -387,11 +387,7 @@ fn solid_note_cell(cell: &RollCell) -> Text {
                 marks::MSG_NOTE_CELL_WITH_MARK
             };
             let mut bar = Text::plain(&named(template, &[(fill::MARK, mark.as_str().into())]));
-            bar.stylize(
-                Style::REVERSE,
-                MARK_COLUMN,
-                MARK_COLUMN + mark.chars().count(),
-            );
+            bar.stylize(Style::REVERSE, MARK_COLUMN, MARK_COLUMN + cell_width(mark));
             bar
         }
         (mark, false) => {
@@ -407,7 +403,7 @@ fn solid_note_cell(cell: &RollCell) -> Text {
             }
             let mut bar = Text::plain(&fit(&characters.concat(), CELL_WIDTH));
             if let Some(mark) = mark {
-                bar.stylize(Style::REVERSE, column, column + mark.chars().count());
+                bar.stylize(Style::REVERSE, column, column + cell_width(mark));
             }
             bar
         }

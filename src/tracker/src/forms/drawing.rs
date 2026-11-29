@@ -111,7 +111,7 @@ pub fn field_lines(
 
 /// Each column's width in a table of statements: its widest value, padded, with room for the picker's mark.
 fn statement_cell_widths() -> Vec<usize> {
-    let room = padded("").chars().count() + padded(marks::MSG_PICKER_MARK).chars().count() - 1;
+    let room = cell_width(&padded("")) + cell_width(&padded(marks::MSG_PICKER_MARK)) - 1;
     crate::forms::statements::part_widths()
         .iter()
         .map(|width| room + width)
@@ -324,7 +324,7 @@ fn strip_lines(
     let mark = cursor_mark(here);
     let mut values = Text::plain(&format!(
         "{mark}{}",
-        &STRIP_PAD[mark.chars().count().min(STRIP_PAD.len())..]
+        &STRIP_PAD[cell_width(mark).min(STRIP_PAD.len())..]
     ));
     values.append(
         &format!(
@@ -382,8 +382,8 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
         } else {
             padded(key_name)
         };
-        let key_length = key.chars().count();
-        let inner = 1 + key_length + usize::from(!key.is_empty()) + label.chars().count() + 1;
+        let key_length = cell_width(&key);
+        let inner = 1 + key_length + usize::from(!key.is_empty()) + cell_width(label) + 1;
         if place > 0 {
             for line in &mut lines {
                 line.append(SPACE, Style::PLAIN);
@@ -613,7 +613,7 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
     let top_width = tab
         .top
         .iter()
-        .map(|field| field.drawn_label((looks.open)(field)).chars().count())
+        .map(|field| cell_width(&field.drawn_label((looks.open)(field))))
         .max()
         .unwrap_or(0)
         + COLUMN_GAP.len();
@@ -920,15 +920,15 @@ fn widest_value(field: &Field) -> usize {
     let shown = match &field.kind {
         crate::forms::nodes::Kind::Choice {
             names: Some(names), ..
-        } => names.iter().map(|name| name.chars().count()).max(),
+        } => names.iter().map(|name| cell_width(name)).max(),
         _ => None,
     };
     let mark = if field.enter_what == legends::What::CHOOSE {
-        marks::MSG_PICKER_MARK.chars().count()
+        cell_width(marks::MSG_PICKER_MARK)
     } else {
         0
     };
-    padded("").chars().count() + shown.unwrap_or(0).max(field.value().chars().count()) + mark
+    cell_width(&padded("")) + shown.unwrap_or(0).max(cell_width(field.value())) + mark
 }
 
 /// The fields beside a column's own drawn onto the lines of the fields they stand beside, in a column of their own past
@@ -951,14 +951,14 @@ fn beside_lines(
                 .get(of)
                 .and_then(|start| lines.get(*start))
                 .map_or(0, Text::cell_len);
-            drawn.max(cursor_mark(false).chars().count() + label_width + widest_value(field))
+            drawn.max(cell_width(cursor_mark(false)) + label_width + widest_value(field))
         })
         .max()
         .unwrap_or(0);
     let beside_label = column
         .beside
         .iter()
-        .map(|beside| beside.label.chars().count())
+        .map(|beside| cell_width(&beside.label))
         .max()
         .unwrap_or(0)
         + COLUMN_GAP.len();
@@ -969,7 +969,7 @@ fn beside_lines(
         .map(widest_value)
         .max()
         .unwrap_or(0)
-        .max(padded(marks::MSG_NOTHING_BESIDE).chars().count());
+        .max(cell_width(&padded(marks::MSG_NOTHING_BESIDE)));
     let mut selected = None;
     let mut stopping = 0;
     for beside in &column.beside {
@@ -1013,7 +1013,7 @@ fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
     let (names, shown_chosen) = tabs_shown(tabs, chosen, width);
     let widths: Vec<usize> = names
         .iter()
-        .map(|(name, _)| padded(name).chars().count())
+        .map(|(name, _)| cell_width(&padded(name)))
         .collect();
     let tops = format!(
         "{}{}{}",
@@ -1097,13 +1097,13 @@ fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>
     let row_width = |first: usize, last: usize| {
         let mut total = 1 + names[first..=last]
             .iter()
-            .map(|(name, _)| padded(name).chars().count() + 1)
+            .map(|(name, _)| cell_width(&padded(name)) + 1)
             .sum::<usize>();
         if first > 0 {
-            total += padded(marks::MSG_TABS_HIDDEN_BEFORE).chars().count() + 1;
+            total += cell_width(&padded(marks::MSG_TABS_HIDDEN_BEFORE)) + 1;
         }
         if last + 1 < names.len() {
-            total += padded(marks::MSG_TABS_HIDDEN_AFTER).chars().count() + 1;
+            total += cell_width(&padded(marks::MSG_TABS_HIDDEN_AFTER)) + 1;
         }
         total
     };
