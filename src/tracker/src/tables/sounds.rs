@@ -310,7 +310,10 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
             (
                 spec::EFFECTS,
                 Preset::List(&[Preset::Map(&[
-                    (spec::EFFECT, Preset::Text(spec::DRIVE)),
+                    (
+                        spec::EFFECT,
+                        Preset::Text(llamatron_backend::parts::effects::drive::names::NAME),
+                    ),
                     (spec::CURVE, Preset::Text(spec::SOFT)),
                     (spec::AMOUNT, Preset::Whole(8)),
                 ])]),

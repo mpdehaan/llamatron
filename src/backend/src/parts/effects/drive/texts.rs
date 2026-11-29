@@ -18,3 +18,5 @@ pub static MSG_CURVE_NAMES: &[(&str, &str)] = &[
     (file_format::Curve::FOLD, "Fold"),
     (file_format::Curve::WRAP, "Wrap"),
 ];
+/// The effect's name as the effect picker shows it.
+pub const MSG_NAME_SHOWN: &str = "Drive";

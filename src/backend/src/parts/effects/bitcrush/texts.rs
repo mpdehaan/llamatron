@@ -11,3 +11,5 @@ pub const MSG_EFFECT_RATE_LABEL: &str = "FX {number} rate";
 pub const MSG_EFFECT_BITS_SHOWN: &str = "Bits";
 pub const MSG_EFFECT_DITHER_SHOWN: &str = "Dither";
 pub const MSG_EFFECT_RATE_SHOWN: &str = "Rate";
+/// The effect's name as the effect picker shows it.
+pub const MSG_NAME_SHOWN: &str = "Bitcrush";

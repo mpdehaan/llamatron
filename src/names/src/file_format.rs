@@ -772,16 +772,6 @@ impl Noise {
     pub const SHORT: &'static str = "short";
 }
 
-pub struct Effect;
-
-impl Effect {
-    pub const NONE: &'static str = "none";
-    pub const BAX: &'static str = "bax";
-    pub const BITCRUSH: &'static str = "bitcrush";
-    pub const DRIVE: &'static str = "drive";
-    pub const MULTITAP: &'static str = "multitap";
-}
-
 pub struct LfoSetting;
 
 impl LfoSetting {
@@ -877,7 +867,6 @@ pub static LFO_SHAPES: &[&str] = &[
 /// When a modulator's cycle starts again.
 pub static LFO_TYPES: &[&str] = &["lfo", "snail"];
 pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
-pub static EFFECTS: &[&str] = &["none", "bax", "bitcrush", "drive", "multitap"];
 pub static FILTER_TYPES: &[&str] = &[
     "none",
     "ladder",

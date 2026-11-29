@@ -131,7 +131,10 @@ fn the_filter_sharing_shows_only_with_more_than_one_voice() {
 #[test]
 fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
     let fields_of = |more: &[(&str, Data)]| {
-        let mut effect = vec![(spec::EFFECT, Data::text(spec::MULTITAP))];
+        let mut effect = vec![(
+            spec::EFFECT,
+            Data::text(llamatron_backend::parts::effects::multitap::names::NAME),
+        )];
         effect.extend(more.iter().cloned());
         let instrument = instrument_of(&built_in_fish(sound_of(
             spec::BASIC,
@@ -514,7 +517,10 @@ fn choosing_an_engine_sets_kind_and_device() {
 /// from the third, shows the device's five gauges and hides Time change, which the device's one clock settles.
 #[test]
 fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
-    let multitap = map(&[(spec::EFFECT, Data::text(spec::MULTITAP))]);
+    let multitap = map(&[(
+        spec::EFFECT,
+        Data::text(llamatron_backend::parts::effects::multitap::names::NAME),
+    )]);
     let mut app = engine_app(
         built_in_fish(sound_of(
             spec::ASHEVILLE,

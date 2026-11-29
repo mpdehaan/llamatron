@@ -3,5 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of the bax's own settings, as the set file and the spec write them.
 
+/// The effect's name, as an effect block names it.
+pub const NAME: &str = "bax";
+
 pub const BASS: &str = "bass";
 pub const TREBLE: &str = "treble";

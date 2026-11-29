@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drive: a saturating curve, its amount set by how hard the sound is pushed into it.
 
+pub mod names;
 mod sound;
 pub mod texts;
 
@@ -13,7 +14,8 @@ pub use self::sound::*;
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
 
 pub static DRIVE: Part = Part {
-    name: spec::DRIVE,
+    name: names::NAME,
+    shown_name: texts::MSG_NAME_SHOWN,
     settings: &[
         &Setting {
             key: spec::CURVE,

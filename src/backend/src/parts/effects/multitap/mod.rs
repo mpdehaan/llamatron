@@ -371,7 +371,8 @@ pub static FLUTTER: Setting = Setting {
 };
 
 pub static MULTITAP: Part = Part {
-    name: spec::MULTITAP,
+    name: names::NAME,
+    shown_name: texts::MSG_NAME_SHOWN,
     settings: &[
         &SYNC,
         &TAP1_DIVISION,

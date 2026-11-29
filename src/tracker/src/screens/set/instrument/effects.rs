@@ -158,9 +158,10 @@ impl InstrumentEditor {
                 };
                 Field::toggle(ids.at(write), label, on)
             }
-            Control::Named { .. } | Control::Division { .. } | Control::SampleRate { .. } => {
-                Self::choice_field(setting.control, label, &value, write, ids)
-            }
+            Control::Named { .. }
+            | Control::Division { .. }
+            | Control::SampleRate { .. }
+            | Control::Part => Self::choice_field(setting.control, label, &value, write, ids),
         }
     }
 
@@ -322,11 +323,17 @@ impl InstrumentEditor {
         for number in 1..=EFFECT_BLOCKS as usize {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
             let chosen_effect = text(&effect(number, spec::EFFECT));
+            let offered = effects::offered();
+            let choices: Vec<&str> = offered.iter().map(|(name, _)| *name).collect();
+            let names: Vec<String> = offered
+                .iter()
+                .map(|(_, shown)| (*shown).to_string())
+                .collect();
             let mut fields = vec![chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::EFFECT)),
                 &numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL),
-                EFFECTS,
-                &names_in(effects::texts::MSG_EFFECT_NAMES, EFFECTS),
+                &choices,
+                &names,
                 &chosen_effect,
             )];
             if let Some(part) = effects::effect(&chosen_effect) {

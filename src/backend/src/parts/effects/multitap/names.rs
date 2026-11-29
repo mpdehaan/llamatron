@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of the multitap's own settings, as the set file and the spec write them.
 
+/// The effect's name, as an effect block names it.
+pub const NAME: &str = "multitap";
+
 pub const TIME_CHANGE: &str = "time_change";
 pub const FEEDBACK_FROM: &str = "feedback_from";
 pub const LOW_CUT: &str = "low_cut";

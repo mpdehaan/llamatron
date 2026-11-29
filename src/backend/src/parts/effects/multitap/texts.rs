@@ -65,3 +65,5 @@ pub static MSG_DELAY_DIVISION_NAMES: &[(&str, &str)] = &[
     ("1/2d", "1/2d"),
     ("1/1", "1/1"),
 ];
+/// The effect's name as the effect picker shows it.
+pub const MSG_NAME_SHOWN: &str = "MultiTap";

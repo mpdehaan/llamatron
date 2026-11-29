@@ -713,7 +713,7 @@ fn every_effect_at_full_mix_sounds() {
         ])))
     };
     let dry = played(&instrument(sound(std::slice::from_ref(&asheville))));
-    let delayed = through(spec::MULTITAP);
+    let delayed = through(llamatron_backend::parts::effects::multitap::names::NAME);
     assert!(
         energy_after(&delayed, after_the_note) > energy_after(&dry, after_the_note),
         "MultiTap's echoes ring on after the note"

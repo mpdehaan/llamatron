@@ -13,7 +13,7 @@ pub mod drive;
 pub mod multitap;
 pub mod texts;
 
-use llamatron_names::{file_format, spec};
+use llamatron_names::spec;
 use rmpv::Value;
 
 use self::bax::Bax;
@@ -94,6 +94,19 @@ pub fn entry(name: &str) -> Option<&'static Entry> {
     REGISTRY.iter().find(|entry| entry.part.name == name)
 }
 
+/// The effects a block may hold, as the effect picker offers them: by its name in the set file and its name shown, the
+/// empty block first, then every registered effect by name.
+pub fn offered() -> Vec<(&'static str, &'static str)> {
+    let mut effects: Vec<(&'static str, &'static str)> = REGISTRY
+        .iter()
+        .map(|entry| (entry.part.name, entry.part.shown_name))
+        .collect();
+    effects.sort_unstable();
+    let mut offered = vec![(EMPTY, texts::MSG_NO_EFFECT_SHOWN)];
+    offered.extend(effects);
+    offered
+}
+
 /// The description of the effect of a name, where one is registered.
 pub fn effect(name: &str) -> Option<&'static Part> {
     entry(name).map(|entry| entry.part)
@@ -107,10 +120,7 @@ pub static EFFECT: Setting = Setting {
     key: spec::EFFECT,
     label: texts::MSG_EFFECT_BLOCK_LABEL,
     shown: None,
-    control: Control::Named {
-        choices: file_format::EFFECTS,
-        shown: texts::MSG_EFFECT_NAMES,
-    },
+    control: Control::Part,
     default: Preset::Text(spec::NONE),
     read: Read::AsWritten,
 };
@@ -261,7 +271,7 @@ mod tests {
         let level = 0.7;
         let eighth = "1/8";
         let mut delay = effect(&[
-            (spec::EFFECT, spec::MULTITAP.into()),
+            (spec::EFFECT, multitap::names::NAME.into()),
             (multitap::names::TAP1_DIVISION, eighth.into()),
             (multitap::names::TAP1_LEVEL, level.into()),
             (multitap::names::TAP2_ON, false.into()),
@@ -287,7 +297,7 @@ mod tests {
         let one_bit_and_three = [(1.0, 2), (3.0, 8)];
         for (bits, codes) in one_bit_and_three {
             let mut crush = effect(&[
-                (spec::EFFECT, spec::BITCRUSH.into()),
+                (spec::EFFECT, bitcrush::names::NAME.into()),
                 (bitcrush::names::BITS, bits.into()),
             ]);
             let mut buffer = sine(1.0);
@@ -310,7 +320,7 @@ mod tests {
         let quiet = DECIBEL_BASE.powf(quiet_decibels / DECIBELS_A_DECADE);
         let heard = |dither: bool| {
             let mut crush = effect(&[
-                (spec::EFFECT, spec::BITCRUSH.into()),
+                (spec::EFFECT, bitcrush::names::NAME.into()),
                 (bitcrush::names::BITS, bits.into()),
                 (bitcrush::names::DITHER, dither.into()),
             ]);
@@ -341,7 +351,7 @@ mod tests {
         let hold_rate = 7_000.0;
         let uncrushed_bits = 16.0;
         let mut crush = effect(&[
-            (spec::EFFECT, spec::BITCRUSH.into()),
+            (spec::EFFECT, bitcrush::names::NAME.into()),
             (bitcrush::names::BITS, uncrushed_bits.into()),
             (spec::RATE, hold_rate.into()),
         ]);
