@@ -653,15 +653,14 @@ impl InstrumentEditor {
             self.engine_tab(app, instrument, &sound, &mut ids),
         ];
         if Self::engine_of(instrument) == LLAMASYNTH {
-            let ready = false;
             tabs.extend([
-                Self::oscillators_tab(&sound, ready, &mut ids),
-                Self::envelopes_tab(&sound, ready, &mut ids),
-                Self::lfos_tab(&sound, ready, &mut ids),
-                Self::filter_tab(&sound, ready, &mut ids),
-                Self::amp_tab(&sound, ready, &mut ids),
-                Self::effects_tab(&sound, ready, &mut ids),
-                Self::matrix_tab(&sound, ready, &mut ids),
+                Self::oscillators_tab(&sound, &mut ids),
+                Self::envelopes_tab(&sound, &mut ids),
+                Self::lfos_tab(&sound, &mut ids),
+                Self::filter_tab(&sound, &mut ids),
+                Self::amp_tab(&sound, &mut ids),
+                Self::effects_tab(&sound, &mut ids),
+                Self::matrix_tab(&sound, &mut ids),
             ]);
         }
         nodes.push(Node::TabBox(TabBox {

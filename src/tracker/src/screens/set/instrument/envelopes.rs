@@ -6,7 +6,7 @@
 use super::*;
 
 impl InstrumentEditor {
-    pub(super) fn envelopes_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn envelopes_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let columns = ENVELOPE_PARTS
             .iter()
             .map(|part| {
@@ -35,9 +35,7 @@ impl InstrumentEditor {
                 TabColumn::new(Some(&named_in(labels::MSG_PART_HEADINGS, part)), fields)
             })
             .collect();
-        let mut tab = Tab::new(synths::MSG_ENVELOPES_TAB, columns);
-        tab.not_ready = not_ready;
-        tab
+        Tab::new(synths::MSG_ENVELOPES_TAB, columns)
     }
 
     /// Whether the Filter tab's part takes Env 2's place itself, as a low-pass gate does, leaving To Filter nothing to

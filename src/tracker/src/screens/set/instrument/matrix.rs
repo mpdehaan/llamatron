@@ -160,7 +160,7 @@ impl InstrumentEditor {
 
     /// The Mod Matrix tab: a table of its lanes, one a row, each cell a setting of its slot, and under the table what the
     /// cursor's lane does.
-    pub(super) fn matrix_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn matrix_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let offers = MatrixOffers::of(sound);
         let widths = Self::matrix_widths();
         let mut rows = Vec::new();
@@ -180,9 +180,7 @@ impl InstrumentEditor {
                 rows.push(cc_row.with_remark(&remark));
             }
         }
-        let mut tab = Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)]);
-        tab.not_ready = not_ready;
-        tab
+        Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
     }
 
     /// The table's headings: Source, Via, Moves, the polarity's mark and Amount.

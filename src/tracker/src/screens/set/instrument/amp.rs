@@ -20,13 +20,12 @@ impl InstrumentEditor {
     }
 
     /// The Amp tab: its type, then the instrument's Volume, then the Amp's own settings.
-    pub(super) fn amp_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn amp_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let top = vec![Self::type_field(sound, spec::AMP, ids)];
         let mut fields = vec![Self::volume_field(sound, ids)];
         fields.extend(Self::setting_fields(sound, spec::AMP, ids));
         let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
-        tab.not_ready = not_ready;
         tab
     }
 }
