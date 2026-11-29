@@ -35,9 +35,9 @@ language, is held to exactly the same standard as the program itself: no rule he
   effect, LFO, Mod Matrix source and destination) and every page is an entry in its kind's registry, the one place the
   program builds it from and draws its lists from: no list of components or pages is written anywhere else, and a
   name no registry holds builds nothing rather than falling through to another.
-- **Self-contained from the start.** Any new work, a page, a song-wizard panel, a generator or a part, is laid out
-  as self-contained components before its first line is written, never gathered up afterwards: everything one
-  component is, its settings, defaults, names, texts, layout and behavior, lives in its own folder or file, so that
+- **Self-contained from the start.** All work, of any kind and in any part of the program, is laid out as
+  self-contained components before its first line is written, never gathered up afterwards: everything one
+  component is, its data, defaults, names, texts, layout and behavior, lives in its own folder or file, so that
   changing it changes that place alone and never sprawls across tables, registries and pages elsewhere; only what
   several components truly share lives outside them, and the one line registering a component is the only edit
   elsewhere. Where existing code is spread thin, new work does not copy that shape.
