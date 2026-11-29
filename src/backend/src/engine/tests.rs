@@ -162,24 +162,16 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         (spec::ATTACK.into(), QUICK_ATTACK.into()),
         (spec::RELEASE.into(), quickest_release.into()),
     ]);
-    let half_second_tap = Value::Map(vec![
-        (spec::SECONDS.into(), echo_seconds.into()),
-        (spec::LEVEL.into(), 1.0.into()),
-        (spec::ON.into(), true.into()),
-    ]);
-    let silent_tap = Value::Map(vec![(spec::ON.into(), false.into())]);
+    let milliseconds = 1000.0;
     let delay = Value::Map(vec![
         (spec::EFFECT.into(), spec::MULTITAP.into()),
         (spec::SYNC.into(), false.into()),
-        (
-            spec::TAPS.into(),
-            Value::Array(vec![
-                half_second_tap,
-                silent_tap.clone(),
-                silent_tap.clone(),
-                silent_tap,
-            ]),
-        ),
+        (spec::TAP1_MS.into(), (echo_seconds * milliseconds).into()),
+        (spec::TAP1_LEVEL.into(), 1.0.into()),
+        (spec::TAP1_ON.into(), true.into()),
+        (spec::TAP2_ON.into(), false.into()),
+        (spec::TAP3_ON.into(), false.into()),
+        (spec::TAP4_ON.into(), false.into()),
         (spec::FEEDBACK.into(), feedback.into()),
         (spec::MIX.into(), 1.0.into()),
     ]);

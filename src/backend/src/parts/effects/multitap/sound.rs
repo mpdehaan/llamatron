@@ -12,13 +12,15 @@
 
 use std::f64::consts::PI;
 
-use llamatron_names::spec;
+use llamatron_names::{fill, name_templates, spec};
+use llamatron_strings::named;
 use rmpv::Value;
 
 use super::bucket_brigade::{BucketBrigade, Design};
+use super::DELAY_DIVISIONS;
 use crate::dsp::{flushed, HIGHEST_SHARE};
 use crate::engine::{FIRST_TEMPO, SECONDS_A_MINUTE};
-use crate::protocol::values::{as_number, field, list, number, truth, word};
+use crate::protocol::values::{number, truth, word};
 
 /// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's
 /// darkness, noise, drive, wow and flutter, each a share.
@@ -134,6 +136,18 @@ pub struct MultiTap {
     looped: f64,
 }
 
+/// Milliseconds in a second, for a tap's own time.
+const MILLISECONDS: f64 = 1000.0;
+
+/// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
+/// last.
+fn feedback_tap(spec: &Value) -> usize {
+    let named_tap = word(spec, spec::FEEDBACK_FROM, "").parse::<usize>().ok();
+    let tap =
+        named_tap.unwrap_or_else(|| number(spec, spec::FEEDBACK_FROM, TAP_COUNT as f64) as usize);
+    tap.clamp(1, TAP_COUNT) - 1
+}
+
 impl MultiTap {
     /// MultiTap from its spec: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
@@ -149,13 +163,29 @@ impl MultiTap {
             fade_step: 0.0,
             waiting: None,
         }; TAP_COUNT];
-        for (tap, given) in taps.iter_mut().zip(list(spec, spec::TAPS)) {
-            tap.time = match field(given, spec::QUARTERS).and_then(as_number) {
-                Some(quarters) => TapTime::Quarters(quarters),
-                None => TapTime::Seconds(number(given, spec::SECONDS, 0.0)),
+        let synced = truth(spec, spec::SYNC, true);
+        for (place, tap) in taps.iter_mut().enumerate() {
+            let key = |name: &str| {
+                named(
+                    name_templates::TAP_SETTING,
+                    &[
+                        (fill::NUMBER, (place + 1).into()),
+                        (fill::NAME, name.into()),
+                    ],
+                )
             };
-            tap.level = number(given, spec::LEVEL, 0.0);
-            tap.on = truth(given, spec::ON, true);
+            tap.time = if synced {
+                let division = word(spec, &key(spec::DIVISION), "").to_string();
+                let quarters = DELAY_DIVISIONS
+                    .iter()
+                    .find(|(name, _)| *name == division)
+                    .map_or(1.0, |(_, quarters)| *quarters);
+                TapTime::Quarters(quarters)
+            } else {
+                TapTime::Seconds(number(spec, &key(spec::MS), 0.0) / MILLISECONDS)
+            };
+            tap.level = number(spec, &key(spec::LEVEL), 0.0);
+            tap.on = truth(spec, &key(spec::ON), true);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
         let change = if word(spec, spec::TIME_CHANGE, spec::FADE) == spec::GLIDE {
@@ -168,9 +198,7 @@ impl MultiTap {
             mask: length - 1,
             write: 0,
             taps,
-            feedback_from: (number(spec, spec::FEEDBACK_FROM, TAP_COUNT as f64) as usize)
-                .clamp(1, TAP_COUNT)
-                - 1,
+            feedback_from: feedback_tap(spec),
             feedback: number(spec, spec::FEEDBACK, 0.0).clamp(0.0, MOST_FEEDBACK),
             tone: OnePole::new(number(spec, spec::TONE, DEFAULT_TONE_HERTZ), rate),
             low_cut: OnePole::new(number(spec, spec::LOW_CUT, DEFAULT_LOW_CUT_HERTZ), rate),
@@ -383,6 +411,8 @@ mod tests {
     /// half; the loop's tone and low cut held open; how loud a sample is to count as an echo; and how long the tests
     /// listen for echoes.
     const TAP_LEVELS: [f64; TAP_COUNT] = [0.7, 0.5, 0.35, 0.25];
+    /// The taps' times, an eighth, a quarter, a dotted quarter and a half: 0.5, 1, 1.5 and 2 quarter notes.
+    const TAP_DIVISIONS: [&str; TAP_COUNT] = ["1/8", "1/4", "1/4d", "1/2"];
     const TAP_QUARTERS: [f64; TAP_COUNT] = [0.5, 1.0, 1.5, 2.0];
     const OPEN_TONE_HERTZ: f64 = 18_000.0;
     const LOWEST_CUT_HERTZ: f64 = 20.0;
@@ -398,25 +428,26 @@ mod tests {
         on: [bool; TAP_COUNT],
         feedback_from: i64,
     ) -> MultiTap {
-        let (levels, quarters) = (TAP_LEVELS, TAP_QUARTERS);
-        let taps = (0..TAP_COUNT)
-            .map(|place| {
-                Value::Map(vec![
-                    (spec::QUARTERS.into(), quarters[place].into()),
-                    (spec::LEVEL.into(), levels[place].into()),
-                    (spec::ON.into(), on[place].into()),
-                ])
-            })
-            .collect();
-        let spec = Value::Map(vec![
-            (spec::TAPS.into(), Value::Array(taps)),
+        let keys = [
+            (spec::TAP1_DIVISION, spec::TAP1_LEVEL, spec::TAP1_ON),
+            (spec::TAP2_DIVISION, spec::TAP2_LEVEL, spec::TAP2_ON),
+            (spec::TAP3_DIVISION, spec::TAP3_LEVEL, spec::TAP3_ON),
+            (spec::TAP4_DIVISION, spec::TAP4_LEVEL, spec::TAP4_ON),
+        ];
+        let mut pairs: Vec<(Value, Value)> = Vec::new();
+        for (place, (division, level, switch)) in keys.into_iter().enumerate() {
+            pairs.push((division.into(), TAP_DIVISIONS[place].into()));
+            pairs.push((level.into(), TAP_LEVELS[place].into()));
+            pairs.push((switch.into(), on[place].into()));
+        }
+        pairs.extend(vec![
             (spec::FEEDBACK.into(), feedback.into()),
             (spec::FEEDBACK_FROM.into(), feedback_from.into()),
             (spec::TONE.into(), OPEN_TONE_HERTZ.into()),
             (spec::LOW_CUT.into(), LOWEST_CUT_HERTZ.into()),
             (spec::TIME_CHANGE.into(), change.into()),
         ]);
-        MultiTap::compiled(&spec, RATE)
+        MultiTap::compiled(&Value::Map(pairs), RATE)
     }
 
     /// The echoes of a click, each loud sample after the click's own and where it falls.
