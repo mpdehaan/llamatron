@@ -52,10 +52,9 @@ sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served 
 sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, through python/record.py (docs/RECORDING.md):
                                                  #   --sound daw|own|fluidsynth, --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
                                                  #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
-                                                 #   --max-seconds N, --window-id N; --announce, --batch and --scroll-text are not back yet
+                                                 #   --max-seconds N, --window-id N
 ```
 
-The batch videos' record_all.sh and the preview's preview_visualizer.sh are not back yet.
 
 ## Development Tools
 

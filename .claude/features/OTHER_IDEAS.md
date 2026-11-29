@@ -389,8 +389,9 @@ In the order of their priority, the highest first.
   says the loop blocks export. For the code it would be read only by real-time playback and never by `SongRealizer` or the
   exporters. How it sits with a looping clip needs settling first, since a scene whose every clip loops already plays until
   the human starts something else, which stops an export today.
-- **Recording in Rust**: Porting the recording tools to Rust. For now llamatron2 records through the shell wrapper script,
-  whatever gets it working first, which the user accepts for the time being.
+- **Recording in Rust**: the recording tools ported to Rust from `user_scripts/record.sh` and `python/record.py`, with
+  the recorder's announcing of each song, its batch of takes and its scrolling title, the batch videos of every demo, and
+  the visualizer's preview.
 - **Porting the helper scripts to Rust**: Porting the other helper scripts in user_scripts/ and internal_tools/ to Rust,
   which needs a discussion with the user first about which and why.
 - **A Delay row: a step's note played early or late**: A row in the pattern editor's Timing section that moves one step's

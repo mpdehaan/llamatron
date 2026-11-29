@@ -6,18 +6,18 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
-0. OTHER_IDEAS: The style rules reviewed by the Rust expert (once every value is named).
+0. OTHER_IDEAS: The style rules reviewed by the Rust expert.
 0. OTHER_IDEAS: The rules reviewed by a Claude Code expert (after the Rust expert's review).
 0. SYNTH_IDEAS: Additive synthesis researched (after the expert reviews).
 0. SYNTH_IDEAS: Tape-style saturation researched (after the expert reviews).
 0. OTHER_IDEAS: The support folder consolidated (after the expert reviews).
 0. OTHER_IDEAS: The code's churn studied (after the expert reviews are discussed).
-0. DESIGNS: The call naming its values, the parameter structs (STYLE.md, "A call names its values").
-0. DESIGNS: The widget model, its steps 1 to 3 (after every value is named).
+0. DESIGNS: The call naming its values.
+0. DESIGNS: The widget model, its steps 1 to 3.
 0. OTHER_IDEAS: Constants of one meaning defined once (after the expert reviews are discussed).
 0. OTHER_IDEAS: The code reviewed for duplication and clarity by the Rust expert (after every other consultation).
 1. SYNTH_IDEAS: The rest of the instruments on several cores.
-2. SYNTH_IDEAS: Steps, a per-frame table for every engine; SID closer to its chip; Glissando and LFO extras.
+2. SYNTH_IDEAS: Steps, a per-frame table for every engine; Glissando and LFO extras.
 3. OTHER_IDEAS: Page tests that read the page.
 4. SYNTH_IDEAS: The mixer on each track; The Bus page; FluidSynth through the effects; Stereo.
 5. OTHER_IDEAS: The coverage report.
@@ -39,7 +39,7 @@ is gone, it was likely done on another computer: check `git log` and drop the li
 20. SYNTH_IDEAS: Spectral; Variance; The professor's effect plans.
 21. SYNTH_IDEAS: Every engine and effect redesigned; The other engines and effects, each with its demo from DEMO_IDEAS
    (log_garden first, with ComplexOsc).
-22. SYNTH_IDEAS: Asheville's polyphonic mode; The Engine tab's rest; The Mod Matrix's destinations; the rest of the Instrument Page.
+22. SYNTH_IDEAS: Asheville's polyphonic mode; The Engine tab's rest; The Mod Matrix's destinations.
 23. OTHER_IDEAS: Drum-kit sequencing, at the end of all synth work.
 
 When a question waits on the user, do synth work that needs no mockup, or the song wizard.
