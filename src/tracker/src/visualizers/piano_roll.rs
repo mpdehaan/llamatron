@@ -317,6 +317,7 @@ impl PianoRoll {
                     filled: false,
                 };
             }
+            // The visualizer's grid holds a character a cell, so the legend moves on by characters.
             column += text.len() + visualizers::MSG_PIANO_ROLL_LEGEND_GAP.chars().count();
         }
     }

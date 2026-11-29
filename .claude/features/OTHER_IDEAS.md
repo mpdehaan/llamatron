@@ -748,8 +748,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   then, designed first, the five caches always used together become one type with methods.
 - **A note's onset worked out once**: the start moved by groove and nudge, written twice in `timed_events`, becomes
   `clip.onset_at(start)`, and the function is split into its three passes.
-- **Widths measured only in terminal cells**: the 33 character counts in the tracker, 15 in the widgets' file, use the
-  cell-width function, and `check-page-drawing` covers the widgets' folder.
 - **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length
   version own the parse and the refusals for the 20 prompts that write their own; `use` lines in place of the 144
   in-line `crate::screens::` paths.
