@@ -7,7 +7,7 @@
 use super::*;
 
 impl InstrumentEditor {
-    pub(super) fn oscillators_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn oscillators_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, ids)];
         top.extend(Self::voices_field(sound, ids));
         // A type laid out as a list, such as Basic's oscillators, stands each item in a column of its own.
@@ -18,7 +18,6 @@ impl InstrumentEditor {
             columns.extend(laid_out);
             let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
             tab.top = top;
-            tab.not_ready = not_ready;
             return tab;
         }
         let own = Self::setting_fields(sound, spec::OSCILLATORS, ids);
@@ -31,7 +30,6 @@ impl InstrumentEditor {
         }
         let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
         tab.top = top;
-        tab.not_ready = not_ready;
         tab
     }
 }

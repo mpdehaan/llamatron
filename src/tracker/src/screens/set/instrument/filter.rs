@@ -6,7 +6,7 @@
 use super::*;
 
 impl InstrumentEditor {
-    pub(super) fn filter_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
+    pub(super) fn filter_tab(sound: &Sound, ids: &mut Ids) -> Tab {
         let top = vec![Self::type_field(sound, spec::FILTER, ids)];
         let mut tab = Tab::new(
             synths::MSG_FILTER_TAB,
@@ -16,7 +16,6 @@ impl InstrumentEditor {
             )],
         );
         tab.top = top;
-        tab.not_ready = not_ready;
         tab
     }
 }

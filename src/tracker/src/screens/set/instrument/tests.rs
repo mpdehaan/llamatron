@@ -193,7 +193,7 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
             last: 0,
             writes: Vec::new(),
         };
-        InstrumentEditor::effects_tab(&Sound::of(&instrument), false, &mut ids).columns[0]
+        InstrumentEditor::effects_tab(&Sound::of(&instrument), &mut ids).columns[0]
             .fields
             .clone()
     };
@@ -608,7 +608,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         last: 0,
         writes: Vec::new(),
     };
-    let fields = InstrumentEditor::effects_tab(&sound, false, &mut ids).columns[0]
+    let fields = InstrumentEditor::effects_tab(&sound, &mut ids).columns[0]
         .fields
         .clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
@@ -698,7 +698,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
             last: 0,
             writes: Vec::new(),
         };
-        let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), false, &mut ids);
+        let tab = InstrumentEditor::lfos_tab(&Sound::of(&instrument), &mut ids);
         tab.columns[0].fields.clone()
     };
     let labeled = |fields: &[Field], label: &str| {
