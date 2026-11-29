@@ -31,6 +31,14 @@ impl Preset {
         }
     }
 
+    /// The whole number it holds, where it is one.
+    pub fn whole(self) -> Option<i64> {
+        match self {
+            Preset::Whole(whole) => Some(whole),
+            _ => None,
+        }
+    }
+
     /// The value a mapping holds under a name, where it is a mapping that holds one.
     pub fn get(self, name: &str) -> Option<Preset> {
         match self {

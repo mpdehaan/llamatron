@@ -46,7 +46,7 @@ use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_sh
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{Edit, Field, Strides, STEPS_OF_ONE};
-use crate::forms::tab_box::{Beside, Tab, TabBox, TabColumn};
+use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::instrument_sound::PartList;
 use crate::instrument_sound::PresetData;
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
@@ -922,10 +922,20 @@ impl Form for InstrumentEditor {
             self.edit_arpeggio(app, &sound, part, edit);
             return;
         }
-        if let Some((number, name, control)) = controlled_by_cc(write, &edit) {
-            let value = Data::text(&format!("{CONTROL_PREFIX}{}", control.clamp(0, HIGHEST_CC)));
-            let changed = sound.with_item(spec::MATRIX, number, name, value);
+        if let Some(read) = controlled_by_cc(write, &edit) {
+            let control = read.control.clamp(0, HIGHEST_CC);
+            let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
+            let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
             self.write_setting(app, InstrumentSetting::SOUND, Some(changed));
+            // A CC picked asks for its number at once, the answer coming back to the same cell.
+            if read.asks {
+                app.asking = Some(Edit::AskNumber {
+                    title: messages::MSG_MIDI_CC_TITLE.to_string(),
+                    value: control,
+                    lowest: Some(0),
+                    highest: Some(HIGHEST_CC),
+                });
+            }
             return;
         }
         let gm_sound = instrument
@@ -1007,28 +1017,33 @@ fn field_at(nodes: &[Node], id: usize) -> Option<Field> {
     })
 }
 
-/// The Mod Matrix slot, its Source or Via, and the CC an edit makes it read, where it makes it read one: MIDI CC chosen
-/// reads the CC its field beside names, 74 at first, and that field typed or cleared changes it.
-fn controlled_by_cc(write: Write, edit: &Edit) -> Option<(usize, &'static str, i64)> {
-    match (write, edit) {
-        (
-            Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
-            Edit::Choice(chosen),
-        ) if chosen == MIDI_CC_CHOICE => Some((number, name, DEFAULT_CC)),
-        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {
-            Some((number, spec::SOURCE, *control))
-        }
-        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Number(control)) => {
-            Some((number, spec::VIA, *control))
-        }
-        (Write::Item(spec::MATRIX, number, spec::SOURCE_CC), Edit::Clear) => {
-            Some((number, spec::SOURCE, DEFAULT_CC))
-        }
-        (Write::Item(spec::MATRIX, number, spec::VIA_CC), Edit::Clear) => {
-            Some((number, spec::VIA, DEFAULT_CC))
-        }
-        _ => None,
-    }
+/// The CC a Mod Matrix slot's Source or Via is made to read by an edit: the slot, which of the two, the CC, and whether
+/// its number is then asked for.
+struct ReadsCc {
+    number: usize,
+    name: &'static str,
+    control: i64,
+    asks: bool,
+}
+
+/// What an edit of a Source or Via makes it read, where it makes it read a CC: MIDI CC picked reads CC 74 and asks for
+/// the number, a CC read already picked again keeps its number and asks, and the number typed in answer reads that CC.
+fn controlled_by_cc(write: Write, edit: &Edit) -> Option<ReadsCc> {
+    let Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)) = write else {
+        return None;
+    };
+    let (control, asks) = match edit {
+        Edit::Choice(chosen) if chosen == MIDI_CC_CHOICE => (DEFAULT_CC, true),
+        Edit::Choice(chosen) => (control_number(chosen)?, true),
+        Edit::Number(control) => (*control, false),
+        _ => return None,
+    };
+    Some(ReadsCc {
+        number,
+        name,
+        control,
+        asks,
+    })
 }
 
 /// The value an edit writes, None taking the setting out of the file, or None where the edit writes nothing; `[` and
