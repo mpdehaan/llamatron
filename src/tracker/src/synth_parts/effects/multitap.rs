@@ -21,6 +21,26 @@ pub(crate) const MAX_TAP_TONE: i64 = 18000;
 pub(crate) const MIN_TAP_LOW_CUT: i64 = 20;
 pub(crate) const MAX_TAP_LOW_CUT: i64 = 2000;
 
+/// A third, for the triplet divisions; each division of the beat a synced tap may take, with the quarter notes it
+/// lasts; and how many taps there are, the last of which feeds back unless another is chosen.
+const THIRD: f64 = 1.0 / 3.0;
+pub(crate) const DELAY_DIVISIONS: [(&str, f64); 13] = [
+    ("1/32", 0.125),
+    ("1/16t", 0.25 * 2.0 * THIRD),
+    ("1/16", 0.25),
+    ("1/16d", 0.375),
+    ("1/8t", THIRD),
+    ("1/8", 0.5),
+    ("1/8d", 0.75),
+    ("1/4t", 2.0 * THIRD),
+    ("1/4", 1.0),
+    ("1/4d", 1.5),
+    ("1/2", 2.0),
+    ("1/2d", 3.0),
+    ("1/1", 4.0),
+];
+pub(crate) const TAPS: i128 = 4;
+
 pub(crate) static MULTITAP: Part = Part {
     name: spec::MULTITAP,
     settings: &[
