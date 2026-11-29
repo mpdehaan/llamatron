@@ -9,53 +9,49 @@ language, is held to exactly the same standard as the program itself: no rule he
 
 ## Readability
 
-- **The rules come before the code nearby.** Claude reads the rules of the code it changes before changing it; code
-  nearby that breaks a rule is evidence of how the program works, never a precedent.
+- **The rules come before the code nearby.** Before changing code, Claude reads every rule for it: this file,
+  `.claude/rules/RUST.md` for Rust, `.claude/rules/TESTING.md` for a test, `.claude/rules/UX.md` for a page,
+  `.claude/rules/SYNTHS.md` for a sound. A line modeled on nearby code is checked against them before it is written.
+  Nearby code that breaks a rule shows how the program works, never how to write: the new line follows the rule, and
+  the old one is fixed where its function is touched or named in the recap.
 - **A function touched is brought up to standard.** When a change is done, every function it touched meets these
   rules, the work kept to those functions; where that would change an export or cost time on a timing path, it is
   named in the recap first.
-- **Code reads like a book.** A reader follows what a function does from its names, its order and its shape, without
-  its comments.
 - **Bounds for stepping**: moving through a list goes through the one stepping helper, which handles an empty list. A
   direction is a value, such as up or left, never a key's name compared as text.
-- **Readable over clever.** Explicit, simple, flat; errors never pass silently. Code a reader must stop to work out is allowed
-  only for measured speed, with a comment saying why.
+- **Readable over clever.** Explicit, simple, flat; errors never pass silently.
 - **Timing comes first where it matters.** The synthesis and every timing-sensitive path (the audio callback, the sender, the
   player's tick, the render's per-note loop) MAY break any rule here where the rule would cost time (the user's standing
   allowance), with a comment saying why; their names stay plain.
 - **Every value with a meaning is named, in the entire program, tests included.** A number other than 0 and 1 in
   their plain sense, and every name used as a value (a file key or value, a setting, a kind, a mode, a note name,
   a chord symbol, a key name, an exporter tag, a sound's setting, a Mod Matrix source or destination, a key the
-  tracker sends the backend), is a named constant or a named `let`, defined once and imported: `let shown_rows =
-  7;`, `const PREVIEW_CHANNEL: i64 = 15;`, `asheville(OSC2_PITCH, amount)`. A list or table of names is built from
-  the constants and keyed by them, never retyped. Code nearby that breaks this is no precedent: the line written
-  follows the rule. `check-named-values` (`src/checks`), reading each file's syntax tree, run by the commit check with its Python
-  counterpart for the tools, fails any line that breaks it;
-  an exemption needs the user's yes. The empty text needs no name.
+  tracker sends the backend), is a named constant or a named `let`, such as `let shown_rows = 7;`,
+  `const PREVIEW_CHANNEL: i64 = 15;`, `asheville(OSC2_PITCH, amount)`. A list or table of names is built from the
+  constants, never retyped. The empty text needs no name. Held by `check-named-values` and
+  `internal_tools/check_named_values.py`; an exemption needs the user's yes.
 - **A rule about shape is met by naming the thing a person would name**, never by cutting code into pieces or a clever line.
 - **Everything the program offers is registered.** Every component (engine, oscillator, filter, envelope, Amp,
   effect, LFO, Mod Matrix source and destination) and every page is an entry in its kind's registry, the one place the
   program builds it from and draws its lists from: no list of components or pages is written anywhere else, and a
   name no registry holds builds nothing rather than falling through to another.
-- **Organized at every scale.** A file holds one subject in a sensible order; a type is a nameable thing with a visible
+- **Organized at every scale.** A file holds one subject in a sensible order, split only into things a reader would
+  name; a type is a nameable thing with a visible
   contract; each line says plainly what it does. Three or four near-repeats get a helper whose name says what the shape means.
   Keep making code simpler and more elegant, not only correct.
-- **A function reads like a book**:
+- **A function reads like a book**: a reader follows it from its names, order and shape, without its comments:
   1. One thing a line: a chain is named first, `let band = choices.band();`, then used.
   2. One level per function, top to bottom.
   3. Values traveling together are a missing type, proposed to the user.
   4. Statements over expressions where a statement reads more plainly.
   5. Names read as English, without repeating the type's name.
   6. A helper MUST mean something: its name says a thing a reader would name and its body reads plainly.
-- **Short and shallow.** Functions short enough to read at a glance, nesting shallow, few parameters; a long function only where
-  a hot loop is faster so, with a comment saying why. A file holds one subject and is split only into things a reader would
-  name.
+- **Short and shallow.** Functions short enough to read at a glance, nesting shallow, few parameters.
 - **A call names its values.** A function takes at most four arguments, `self` among them as clippy counts it; past
   that its values are one plain struct named for what they describe, written at the call with each field named, a
   value left at its default through `..Default::default()`. No new builder is written (`Field`'s stays). A yes or no
   is never passed bare: it is a named field, or a two-value enum named for its meaning (`Blank::Allowed`). A tuple
-  holds only an obvious pair, such as `(lowest, highest)`. The synthesis and the timing paths MAY keep their
-  arguments where a struct is measured to cost time, with a comment saying so. Until every function meets it,
+  holds only an obvious pair, such as `(lowest, highest)`. Until every function meets it,
   clippy's `too-many-arguments-threshold` in `src/clippy.toml` is lowered a step at a time, crate by crate.
 - **Steps that must go together are one function.** Where two or more steps always run together and leaving one out would be a
   bug, such as storing a scene's new name and following it in the crumbs, they live in one function named for the whole act,
@@ -91,13 +87,11 @@ language, is held to exactly the same standard as the program itself: no rule he
   included, reads it there. Unused constants are removed. No list of sections or settings is kept by hand where the
   schema holds it. Different meanings are different constants even where their values agree: a dozen minimums of 0
   are a dozen constants, each named for what it bounds.
-- **No code or data format in a string**, anywhere in the source, tests included, in any language (Rust, YAML, JSON,
-  a set file): data is built as data structures and serialized where it is written, and code a test reads is a
-  file beside the tests, read by name. A tool that writes code writes it from a template.
-- **A file is written by a serializer**: a format llamatron writes, YAML, JSON, MIDI or any other, is built as data and
-  written by the library or the module that serializes it, never by formatting its text by hand. The screenshots' SVG
-  is the one exception, waived by the user: `src/tracker/src/svg.rs` writes it from the templates of the names crate's
-  `svg`, filled by name, and otherwise meets every rule here.
+- **Data is built as data and serialized**: no code or data format is typed in a string anywhere, in any language,
+  tests included; every format llamatron writes (YAML, JSON, MIDI or any other) is written by its library or the
+  module that serializes it, never by formatting its text by hand; code a test reads is a file beside the tests,
+  read by name; a tool that writes code uses a template. The screenshots' SVG is the one exception, waived by the
+  user: `src/tracker/src/svg.rs` fills the names crate's `svg` templates by name, and otherwise meets every rule here.
 - **Look before saying it is missing**: before writing code that reads or writes a format, or that does what a library
   might, the workspace's own modules and the crates its manifests already name are checked first, and a claim that
   nothing fits says what was checked.
@@ -135,6 +129,4 @@ language, is held to exactly the same standard as the program itself: no rule he
   one there is (the user's rule). Caches and other working files go in git-ignored dot folders, such as `.cache/`.
 - Scripts are plain `sh`, `#!/bin/sh`, named with underscores. Setup instructions MUST NOT need `make`. A script that installs
   something offers to install what it needs first and installs nothing without a yes.
-- Every change carries its documentation: a changed feature, setting, default or key updates its page in `docs/` in the same
-  change, in the UI's names; a changed rule updates this file; a moved module moves every path naming it. How documents are
-  written and generated: `.claude/rules/DOCS.md`.
+- Every change carries its documentation and moves every path naming what it moved (`.claude/rules/DOCS.md`).

@@ -5,9 +5,9 @@ standard a person who does not know Rust can trust: it builds itself, explains i
 
 ## The user's rules
 
-- Building it and its toolchain is documented in a setup guide of its own, `docs/BUILDING_THE_BACKEND.md`, and automated as far
-  as it can be: one script checks the toolchain, offers to install what is missing (nothing installed without a yes, as every
-  script's rule), and builds. A person who does not know Rust can build it by following the guide.
+- Building is documented for a person who does not know Rust in `docs/BUILDING_THE_BACKEND.md`, and automated by
+  `setup.sh` and `build.sh`, which check the toolchain, offer to install what is missing (nothing without a yes) and
+  build; a prebuilt program comes later (OTHER_IDEAS.md, GitHub Actions).
 - How it works, its architecture and how to change it, is in a separate development guide, `docs/BACKEND.md`.
 - Error handling is robust: no `unwrap` anywhere but tests; no `expect` but in tests, in start-up checks, and where a
   type's own methods keep the thing looked up always there (a set's current song, an open editor's pattern), each
@@ -20,12 +20,8 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   out.
 - The visualizers are ported from the retired Python's constants and intent, not screen for screen: the comparisons do not hold
   them, and their algorithms may be made better, remembering a person is watching (the user's direction).
-- `setup.sh` and `build.sh` build llamatron on the user's computer, offering to install Rust first; a prebuilt
-  program comes later (OTHER_IDEAS.md, GitHub Actions).
 
 ## The code
-
-- Licenses, credits and the code taken from open projects: `.claude/COMPLIANCE.md`.
 
 - Every crate the UI uses (the tracker and its drawing) is approved by the user before it is added: Claude
   proposes it with what it does, who maintains it, how widely it is used and its license, and waits for the yes.
@@ -40,13 +36,10 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   second, it is split in the same change. The tracker's module tree follows the same rule (the user's): a folder per
   area of pages, a file per page, and the widgets in their own folder.
 
-- The lints are the `[workspace.lints]` table of `src/Cargo.toml`, each with the rule it holds, their thresholds in
-  `src/clippy.toml`; rustfmt at 100 columns; `use` lines in three blocks (std's, other crates', this crate's), held by
-  `check-import-groups`. The commit check denies every warning.
-- A lint that pushes toward chained combinators or changes a render's arithmetic MUST NOT be turned on, such as
-  `map_unwrap_or`, `option_if_let_else` and the floating-point lints; `needless_range_loop` and `let_and_return` stay
-  off, since an index loop over several buffers and a named value returned read more plainly.
-- Every `allow` or `expect` of a lint carries its `reason`.
+- Lints: `[workspace.lints]` in `src/Cargo.toml`, each with its reason, and `src/clippy.toml`; rustfmt at 100 columns;
+  `use` lines in three blocks (`check-import-groups`); every warning denied. A lint that pushes toward chained
+  combinators or changes a render's arithmetic MUST NOT be turned on, such as `map_unwrap_or`, `option_if_let_else`
+  and the floating-point lints.
 - Modules are `pub(crate)` unless another crate uses them, and no file holds a file-wide `allow(dead_code)`.
 - No new name, comment or page refers to the retired Python or to "not ported"; existing ones are removed when their code
   is touched, and nothing not ported is reachable from a key.
@@ -59,9 +52,6 @@ standard a person who does not know Rust can trust: it builds itself, explains i
   player's tick take no lock another thread holds across expensive work: they use `try_lock` or a lock-free hand-off.
 - Every item, public or private, has a documentation comment saying what it is or does. The documentation lints are
   turned on crate by crate as each crate meets them; until then the rule is held by reading.
-- Readability, names and shape follow `.claude/rules/STYLE.md`; nothing here relaxes them.
-- Tests follow `.claude/rules/TESTING.md`. Nothing the compiler guarantees is tested: types, exhaustive matches, named
-  fields, a crate's declared dependencies.
 - An improvement to how a built-in filter sounds MAY be built without asking (the user's standing yes), reported in
   the recap with what changed and the timing before and after.
 - Behavior is held, not samples: better synthesis is welcome wherever it suits the instrument (the user's direction),
