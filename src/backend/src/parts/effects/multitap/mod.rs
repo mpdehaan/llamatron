@@ -14,7 +14,8 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use crate::parts::{
-    Cell, Change, Condition, Control, Layout, LayoutItem, Part, Preset, Read, Row, Setting, Unit,
+    Cell, Change, Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Row, Setting,
+    Unit,
 };
 
 /// How much of the echoes a new MultiTap mixes in.
@@ -529,4 +530,5 @@ pub static MULTITAP: Part = Part {
             (names::LOW_CUT, Preset::Whole(ANALOG_LOW_CUT_HERTZ)),
         ],
     }],
+    offers: Offers::NOTHING,
 };

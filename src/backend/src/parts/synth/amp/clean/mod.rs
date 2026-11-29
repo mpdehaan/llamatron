@@ -8,7 +8,7 @@ use llamatron_names::spec;
 
 use super::texts;
 use super::RESPONSE;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static AMP_CHARACTER: Setting = Setting {
     key: spec::AMP_CHARACTER,
@@ -30,4 +30,5 @@ pub static CLEAN: Part = Part {
     layout: Layout::Items(&[]),
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

@@ -10,7 +10,9 @@ use llamatron_names::{spec, words};
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit};
+use crate::parts::{
+    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
+};
 
 pub static CIRCUIT: Setting = Setting {
     key: words::CIRCUIT,
@@ -121,4 +123,5 @@ pub static ACID_GATE: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

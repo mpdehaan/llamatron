@@ -10,7 +10,7 @@ use llamatron_names::spec;
 pub use self::sound::*;
 use super::texts;
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static SLOPE: Setting = Setting {
     key: spec::SLOPE,
@@ -53,4 +53,5 @@ pub static LADDER: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

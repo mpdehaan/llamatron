@@ -10,7 +10,7 @@ use llamatron_names::spec;
 pub use self::sound::*;
 use super::texts;
 use super::ATTACK_CURVE;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static ATTACK: Setting = Setting {
     key: spec::ATTACK,
@@ -100,4 +100,5 @@ pub static ADSR: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

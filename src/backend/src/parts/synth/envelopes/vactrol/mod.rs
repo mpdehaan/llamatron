@@ -10,7 +10,9 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use super::texts;
-use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit};
+use crate::parts::{
+    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
+};
 
 pub static TRIGGER: Setting = Setting {
     key: spec::TRIGGER,
@@ -106,4 +108,5 @@ pub static VACTROL: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

@@ -77,4 +77,5 @@ pub static DRUM: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    offers: super::ONE_OSCILLATOR,
 };
