@@ -40,6 +40,23 @@ pub enum Drawn {
 }
 
 /// What a field's value is, which says what its keys do.
+/// How far [ and ] step a number field, by the number it holds below each bound, and past the last.
+pub type Strides = (&'static [(i64, i64)], i64);
+/// A step of one, whatever the number.
+pub const STEPS_OF_ONE: Strides = (&[], 1);
+
+/// How far a field of strides steps from a number.
+fn stride(strides: Strides, number: i64) -> i64 {
+    let (bounds, longest) = strides;
+    if bounds.is_empty() {
+        return longest;
+    }
+    bounds
+        .iter()
+        .find(|(below, _)| number < *below)
+        .map_or(longest, |(_, stride)| *stride)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     /// What the page says of each key, its own actions by the field's id.
@@ -53,6 +70,8 @@ pub enum Kind {
         lowest: Option<i64>,
         highest: Option<i64>,
         start: i64,
+        /// How far [ and ] step it from the number it holds, growing as it grows on a gauge of times or hertz.
+        strides: Strides,
     },
     Choice {
         choices: Vec<String>,
@@ -248,11 +267,20 @@ impl Field {
                 lowest,
                 highest,
                 start,
+                strides: STEPS_OF_ONE,
             },
         );
         field.adjusts = true;
         field.enters = true;
         field
+    }
+
+    /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
+    pub fn with_strides(mut self, steps: Strides) -> Field {
+        if let Kind::Number { strides, .. } = &mut self.kind {
+            *strides = steps;
+        }
+        self
     }
 
     /// One of a fixed list of choices, shown as its text where given.
@@ -543,7 +571,7 @@ impl Field {
         }
     }
 
-    /// What [ or ] makes of the field.
+    /// What [ or ] makes of the field: a number steps by its stride from the number it holds, a choice to the next.
     pub fn adjusted(&self, offset: i64) -> Edit {
         match &self.kind {
             Kind::Number {
@@ -551,7 +579,12 @@ impl Field {
                 lowest,
                 highest,
                 start,
-            } => Edit::Number(within(number.unwrap_or(*start) + offset, *lowest, *highest)),
+                strides,
+            } => {
+                let step = number.map_or(1, |held| stride(*strides, held));
+                let from = number.unwrap_or(*start);
+                Edit::Number(within(from + offset * step, *lowest, *highest))
+            }
             Kind::Choice {
                 choices, current, ..
             } => Edit::Choice(stepped(choices, current, offset)),
@@ -568,6 +601,7 @@ impl Field {
                 lowest,
                 highest,
                 start,
+                ..
             } => Edit::AskNumber {
                 title: self.title.clone().unwrap_or_else(|| self.label.clone()),
                 value: number.unwrap_or(*start),
