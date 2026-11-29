@@ -22,8 +22,9 @@ use rmpv::Value;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{flushed, HIGHEST_SHARE, SEMITONES_AN_OCTAVE};
 use crate::parts::synth::envelopes::{
-    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
+    EnvelopeMemory, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
 };
+use crate::parts::synth::photocell::{self, Cell, CellSettings, Lit};
 use crate::protocol::values::{number, word};
 
 /// What a gate takes where its spec names none: how far it opens in hertz, a ping's and a trigger's length in seconds,
@@ -101,7 +102,7 @@ pub struct GatePart {
     ping_samples: f64,
     rate: f64,
     /// The gate's own vactrol, answering a flash or a held lamp.
-    cell: EnvelopePart,
+    cell: Cell,
     /// How far a sample moves the light toward a brighter or a dimmer envelope: the cell's rise and its fall.
     rise_share: f64,
     fall_share: f64,
@@ -129,9 +130,25 @@ impl GatePart {
         };
         let signal = word(spec, spec::SIGNAL, spec::OSCILLATOR);
         let resonance = number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0);
-        let response = number(spec, spec::RESPONSE, envelopes::SLOW_RESPONSE);
+        let response = number(spec, spec::RESPONSE, photocell::SLOW_RESPONSE);
         let age = number(spec, spec::AGE, 0.0);
-        let (rise, fall) = envelopes::vactrol::cell_times(response, age);
+        let (rise, fall) = photocell::cell_times(response, age);
+        let (rested_rise, rested_fall) = photocell::rested_times(response);
+        // The gate's own cell is struck by a flash as long as its Trigger time, or held while the key is on Gate.
+        let lit = if trigger_word == spec::GATE {
+            Lit::WhileHeld
+        } else {
+            Lit::ByFlash
+        };
+        let cell = Cell::of(&CellSettings {
+            rise: rested_rise,
+            fall: rested_fall,
+            age,
+            stability: number(spec, spec::STABILITY, 1.0),
+            memory: number(spec, spec::MEMORY, DEFAULT_MEMORY),
+            lit,
+            flash: number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS),
+        });
         Some(GatePart {
             mode,
             trigger,
@@ -142,7 +159,7 @@ impl GatePart {
             feeds_ping: signal != spec::OSCILLATOR,
             ping_samples: number(spec, spec::PING_TIME, DEFAULT_PING_SECONDS) * rate,
             rate,
-            cell: envelopes::compiled(&cell_spec(spec, trigger_word == spec::GATE), 0.0),
+            cell,
             rise_share: 1.0 - (-1.0 / (rise * rate)).exp(),
             fall_share: 1.0 - (-LN_10 / (fall * rate)).exp(),
         })
@@ -162,8 +179,7 @@ impl GatePart {
         seconds: f64,
     ) {
         if self.trigger == GateTrigger::Cell {
-            let (cell, ..) = self.cell.start(memory, velocity, seconds);
-            state.cell = cell;
+            state.cell = self.cell.start(memory, velocity, seconds);
         }
         state.light = 0.0;
     }
@@ -178,7 +194,11 @@ impl GatePart {
         envelopes: &[f64; ENVELOPE_COUNT],
     ) -> f64 {
         match self.trigger {
-            GateTrigger::Cell => self.cell.level(&mut state.cell, note, None),
+            GateTrigger::Cell => {
+                let level = self.cell.level(&mut state.cell, note);
+                state.cell.last = level;
+                level
+            }
             GateTrigger::Envelope(place) => {
                 let target = envelopes[place];
                 let share = if target > state.light {
@@ -242,32 +262,6 @@ impl GatePart {
         }
         out
     }
-}
-
-/// The gate's own cell as the Envelopes tab's vactrol would be: struck by a flash as long as its Trigger time, or held.
-fn cell_spec(spec: &Value, held: bool) -> Value {
-    let trigger = if held { spec::GATE } else { spec::TRIGGER };
-    Value::Map(vec![
-        (spec::TYPE.into(), spec::VACTROL.into()),
-        (spec::TRIGGER.into(), trigger.into()),
-        (
-            spec::TRIGGER_TIME.into(),
-            number(spec, spec::TRIGGER_TIME, DEFAULT_TRIGGER_SECONDS).into(),
-        ),
-        (
-            spec::RESPONSE.into(),
-            number(spec, spec::RESPONSE, envelopes::SLOW_RESPONSE).into(),
-        ),
-        (
-            spec::MEMORY.into(),
-            number(spec, spec::MEMORY, DEFAULT_MEMORY).into(),
-        ),
-        (spec::AGE.into(), number(spec, spec::AGE, 0.0).into()),
-        (
-            spec::STABILITY.into(),
-            number(spec, spec::STABILITY, 1.0).into(),
-        ),
-    ])
 }
 
 /// The loudness a conductance gives through the divider, 1 at full light.

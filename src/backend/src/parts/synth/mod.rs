@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The parts a voice is made of, by kind, each kind's types in a folder of its own, and what several kinds share: the
-//! speeds an LFO's rate sweeps, which Asheville's oscillators run at too (`speeds`).
+//! speeds an LFO's rate sweeps, which Asheville's oscillators run at too (`speeds`), and the photoresistor cell, the
+//! vactrol envelope's and the low-pass gate's (`photocell`).
 
 pub mod amp;
 pub mod envelopes;
@@ -10,6 +11,7 @@ pub mod filters;
 pub mod low_pass_gate;
 pub mod modulators;
 pub mod oscillators;
+pub mod photocell;
 pub mod speeds;
 
 /// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's
