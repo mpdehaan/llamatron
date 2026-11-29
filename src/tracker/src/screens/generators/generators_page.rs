@@ -369,7 +369,7 @@ impl Page for GeneratorsPage {
                 names::MSG_GENERATOR_KIND_ROW,
                 &[(fill::KIND, (kind).into())],
             ),
-            Listed::New => llamatron_names::keys::PLUS.to_string(),
+            Listed::New => words::NEW_ROW_PLACE.to_string(),
         }
     }
 

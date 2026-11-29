@@ -327,6 +327,8 @@ pub const MYSTIFY: &str = "mystify";
 pub const NAME1: &str = "name1";
 pub const NAMES: &str = "names";
 pub const NAMES_A_TUNE: &str = "names_a_tune";
+/// The key tour's name for a list's `+ (New)` row, as a place apart from its named rows.
+pub const NEW_ROW_PLACE: &str = "plus";
 pub const NAN: &str = "nan";
 pub const NO: &str = "no";
 pub const NONE: &str = "none";

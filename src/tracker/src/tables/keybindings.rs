@@ -1,12 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Constants kept by hand, in the layout a generator first wrote them in.
+//! Every key binding, a module for each page, dialog and component, each binding made from the names crate's keys
+//! and the legend's names and words.
 
 #![expect(
     non_snake_case,
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
+
+use llamatron_names::keys;
+use llamatron_strings::legends::{self, KeyName, What};
 
 /// The keys a binding answers to: one, several, or a key or keys each way for one that steps.
 #[derive(Debug, PartialEq)]
@@ -35,136 +39,43 @@ pub struct KeyClass {
     pub in_legend: &'static [&'static Binding],
 }
 
-/// The keys by their names.
-pub mod Key {
-    pub const ENTER: &str = "enter";
-    pub const TAB: &str = "tab";
-    pub const SHIFT_TAB: &str = "shift+tab";
-    pub const BACKSPACE: &str = "backspace";
-    pub const DELETE: &str = "delete";
-    pub const ESCAPE: &str = "escape";
-    pub const SPACE: &str = "space";
-    pub const UP: &str = "up";
-    pub const DOWN: &str = "down";
-    pub const LEFT: &str = "left";
-    pub const RIGHT: &str = "right";
-    pub const SHIFT_UP: &str = "shift+up";
-    pub const SHIFT_DOWN: &str = "shift+down";
-    pub const SHIFT_LEFT: &str = "shift+left";
-    pub const SHIFT_RIGHT: &str = "shift+right";
-    pub const HOME: &str = "home";
-    pub const END: &str = "end";
-    pub const PAGE_UP: &str = "pageup";
-    pub const PAGE_DOWN: &str = "pagedown";
-    pub const F1: &str = "f1";
-    pub const F2: &str = "f2";
-    pub const F3: &str = "f3";
-    pub const F4: &str = "f4";
-    pub const CTRL_O: &str = "ctrl+o";
-    pub const CTRL_S: &str = "ctrl+s";
-    pub const CTRL_X: &str = "ctrl+x";
-    pub const CTRL_T: &str = "ctrl+t";
-    pub const CTRL_C: &str = "ctrl+c";
-    pub const CTRL_Y: &str = "ctrl+y";
-    pub const CTRL_Z: &str = "ctrl+z";
-    pub const A: &str = "a";
-    pub const B: &str = "b";
-    pub const C: &str = "c";
-    pub const D: &str = "d";
-    pub const E: &str = "e";
-    pub const F: &str = "f";
-    pub const G: &str = "g";
-    pub const H: &str = "h";
-    pub const I: &str = "i";
-    pub const J: &str = "j";
-    pub const K: &str = "k";
-    pub const L: &str = "l";
-    pub const M: &str = "m";
-    pub const N: &str = "n";
-    pub const O: &str = "o";
-    pub const P: &str = "p";
-    pub const Q: &str = "q";
-    pub const R: &str = "r";
-    pub const S: &str = "s";
-    pub const T: &str = "t";
-    pub const U: &str = "u";
-    pub const V: &str = "v";
-    pub const W: &str = "w";
-    pub const X: &str = "x";
-    pub const Y: &str = "y";
-    pub const Z: &str = "z";
-    pub const DIGIT_0: &str = "0";
-    pub const DIGIT_1: &str = "1";
-    pub const DIGIT_2: &str = "2";
-    pub const DIGIT_3: &str = "3";
-    pub const DIGIT_4: &str = "4";
-    pub const DIGIT_5: &str = "5";
-    pub const DIGIT_6: &str = "6";
-    pub const DIGIT_7: &str = "7";
-    pub const DIGIT_8: &str = "8";
-    pub const DIGIT_9: &str = "9";
-    pub const PLUS: &str = "+";
-    pub const EQUALS: &str = "=";
-    pub const MINUS: &str = "-";
-    pub const SLASH: &str = "/";
-    pub const PERIOD: &str = ".";
-    pub const LEFT_BRACKET: &str = "[";
-    pub const RIGHT_BRACKET: &str = "]";
+impl Binding {
+    /// A binding of one key.
+    pub const fn one(key: &'static str, name: &'static str, what: &'static str) -> Binding {
+        Binding {
+            keys: Keys::One(key),
+            name,
+            what,
+        }
+    }
+
+    /// A binding of several keys that do one thing.
+    pub const fn many(
+        keys: &'static [&'static str],
+        name: &'static str,
+        what: &'static str,
+    ) -> Binding {
+        Binding {
+            keys: Keys::Many(keys),
+            name,
+            what,
+        }
+    }
 }
 
 /// What every page has: the keys that work everywhere, which the F1 dialog lists first, and Esc, which goes back.
 pub mod Page {
-    use super::{Binding, KeyClass, Keys};
-    pub static ABOUT: Binding = Binding {
-        keys: Keys::One("f3"),
-        name: "F3",
-        what: "ABOUT",
-    };
-    pub static BACK: Binding = Binding {
-        keys: Keys::One("escape"),
-        name: "ESC",
-        what: "back",
-    };
-    pub static EXPORT: Binding = Binding {
-        keys: Keys::One("ctrl+x"),
-        name: "Ctrl+X",
-        what: "EXPORT",
-    };
-    pub static HELP: Binding = Binding {
-        keys: Keys::One("f1"),
-        name: "F1",
-        what: "HELP",
-    };
-    pub static OPEN_SET: Binding = Binding {
-        keys: Keys::One("ctrl+o"),
-        name: "Ctrl+O",
-        what: "OPEN",
-    };
-    pub static QUIT_NOW: Binding = Binding {
-        keys: Keys::One("ctrl+c"),
-        name: "Ctrl+C",
-        what: "QUIT NOW",
-    };
-    pub static REDO: Binding = Binding {
-        keys: Keys::One("ctrl+y"),
-        name: "Ctrl+Y",
-        what: "REDO",
-    };
-    pub static SAVE: Binding = Binding {
-        keys: Keys::One("ctrl+s"),
-        name: "Ctrl+S",
-        what: "SAVE",
-    };
-    pub static SILENCE: Binding = Binding {
-        keys: Keys::One("ctrl+t"),
-        name: "Ctrl+T",
-        what: "SILENCE",
-    };
-    pub static UNDO: Binding = Binding {
-        keys: Keys::One("ctrl+z"),
-        name: "Ctrl+Z",
-        what: "UNDO",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static ABOUT: Binding = Binding::one(keys::F3, KeyName::F3, What::ABOUT);
+    pub static BACK: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::BACK);
+    pub static EXPORT: Binding = Binding::one(keys::CTRL_X, KeyName::CTRL_X, What::EXPORT);
+    pub static HELP: Binding = Binding::one(keys::F1, KeyName::F1, What::HELP);
+    pub static OPEN_SET: Binding = Binding::one(keys::CTRL_O, KeyName::CTRL_O, What::OPEN_SET);
+    pub static QUIT_NOW: Binding = Binding::one(keys::CTRL_C, KeyName::CTRL_C, What::QUIT_NOW);
+    pub static REDO: Binding = Binding::one(keys::CTRL_Y, KeyName::CTRL_Y, What::REDO);
+    pub static SAVE: Binding = Binding::one(keys::CTRL_S, KeyName::CTRL_S, What::SAVE);
+    pub static SILENCE: Binding = Binding::one(keys::CTRL_T, KeyName::CTRL_T, What::SILENCE);
+    pub static UNDO: Binding = Binding::one(keys::CTRL_Z, KeyName::CTRL_Z, What::UNDO);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -180,104 +91,38 @@ pub mod Page {
 /// The main screen: a letter opens each page, the arrows and Enter do the same, and Q quits, here alone.
 pub mod MainPage {
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ARRANGE: Binding = Binding {
-        keys: Keys::One("a"),
-        name: "A",
-        what: "Arrange",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static ARRANGE: Binding = Binding::one(keys::A, KeyName::A, What::ARRANGE);
     pub use super::Page::BACK;
-    pub static DRAWS: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "Draws",
-    };
+    pub static DRAWS: Binding = Binding::one(keys::D, KeyName::D, What::DRAWS);
     pub use super::Page::EXPORT;
-    pub static EXPORT_HERE: Binding = Binding {
-        keys: Keys::One("x"),
-        name: "X",
-        what: "EXPORT",
-    };
-    pub static FILE: Binding = Binding {
-        keys: Keys::One("f"),
-        name: "F",
-        what: "File/Global",
-    };
-    pub static FOOTER_ABOUT: Binding = Binding {
-        keys: Keys::One("f3"),
-        name: "F3",
-        what: "about",
-    };
-    pub static FOOTER_HELP: Binding = Binding {
-        keys: Keys::One("f1"),
-        name: "F1",
-        what: "help",
-    };
-    pub static GENERATORS: Binding = Binding {
-        keys: Keys::One("g"),
-        name: "G",
-        what: "Generators",
-    };
-    pub static GROOVES: Binding = Binding {
-        keys: Keys::One("v"),
-        name: "V",
-        what: "Grooves",
-    };
+    pub static EXPORT_HERE: Binding = Binding::one(keys::X, KeyName::X, What::EXPORT);
+    pub static FILE: Binding = Binding::one(keys::F, KeyName::F, What::FILE_GLOBAL);
+    pub static FOOTER_ABOUT: Binding =
+        Binding::one(keys::F3, KeyName::F3, legends::MSG_ABOUT_FOOTER_WHAT);
+    pub static FOOTER_HELP: Binding =
+        Binding::one(keys::F1, KeyName::F1, legends::MSG_HELP_FOOTER_WHAT);
+    pub static GENERATORS: Binding = Binding::one(keys::G, KeyName::G, What::GENERATORS);
+    pub static GROOVES: Binding = Binding::one(keys::V, KeyName::V, What::GROOVES);
     pub use super::Page::HELP;
-    pub static IMPORT_HERE: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "LOAD MIDI",
-    };
-    pub static INSTRUMENTS: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "Instruments",
-    };
-    pub static OPEN: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "open",
-    };
+    pub static IMPORT_HERE: Binding = Binding::one(keys::L, KeyName::L, What::IMPORT_MIDI);
+    pub static INSTRUMENTS: Binding = Binding::one(keys::I, KeyName::I, What::INSTRUMENTS);
+    pub static OPEN: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);
     pub use super::Page::OPEN_SET;
-    pub static OPEN_SET_HERE: Binding = Binding {
-        keys: Keys::One("o"),
-        name: "O",
-        what: "OPEN",
-    };
-    pub static PATTERNS: Binding = Binding {
-        keys: Keys::One("p"),
-        name: "P",
-        what: "Patterns",
-    };
-    pub static QUIT: Binding = Binding {
-        keys: Keys::One("q"),
-        name: "Q",
-        what: "QUIT",
-    };
+    pub static OPEN_SET_HERE: Binding = Binding::one(keys::O, KeyName::O, What::OPEN_SET);
+    pub static PATTERNS: Binding = Binding::one(keys::P, KeyName::P, What::PATTERNS);
+    pub static QUIT: Binding = Binding::one(keys::Q, KeyName::Q, What::QUIT);
     pub use super::Page::{QUIT_NOW, REDO, SAVE};
-    pub static SCALES: Binding = Binding {
-        keys: Keys::One("z"),
-        name: "Z",
-        what: "Scales",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
+    pub static SCALES: Binding = Binding::one(keys::Z, KeyName::Z, What::SCALES);
+    pub static SELECT: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
     pub use super::Page::SILENCE;
-    pub static SONGS: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "Songs",
-    };
+    pub static SONGS: Binding = Binding::one(keys::S, KeyName::S, What::SONGS);
     pub use super::Page::UNDO;
-    pub static WIZARD: Binding = Binding {
-        keys: Keys::One("w"),
-        name: "W",
-        what: "Wizard",
-    };
+    pub static WIZARD: Binding = Binding::one(keys::W, KeyName::W, What::WIZARD);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -322,106 +167,43 @@ pub mod MainPage {
 /// A page of rows with a + row at the bottom: the keys every list of named things shares, and the keys of a search.
 pub mod ListPage {
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ADD: Binding = Binding {
-        keys: Keys::One("a"),
-        name: "A",
-        what: "add",
-    };
-    pub static ADD_HERE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "add",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, Keys, What};
+    pub static ADD: Binding = Binding::one(keys::A, KeyName::A, What::ADD);
+    pub static ADD_HERE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ADD);
     pub use super::Page::BACK;
     pub static CARRY: Binding = Binding {
         keys: Keys::Steps {
-            back: &["up"],
-            forward: &["down"],
+            back: &[keys::UP],
+            forward: &[keys::DOWN],
         },
-        name: "↑↓",
-        what: "carry",
+        name: KeyName::UP_DOWN,
+        what: What::CARRY,
     };
-    pub static COPY: Binding = Binding {
-        keys: Keys::One("c"),
-        name: "C",
-        what: "copy",
-    };
-    pub static DELETE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "delete",
-    };
-    pub static DROP: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape", "m"]),
-        name: "ENTER/ESC/M",
-        what: "drop",
-    };
-    pub static EDIT: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "edit",
-    };
+    pub static COPY: Binding = Binding::one(keys::C, KeyName::C, What::COPY);
+    pub static DELETE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DELETE);
+    pub static DROP: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::M],
+        KeyName::ENTER_ESC_M,
+        What::DROP,
+    );
+    pub static EDIT: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
     pub use super::Page::{EXPORT, HELP};
-    pub static MOVE: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "move",
-    };
+    pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub static RENAME: Binding = Binding {
-        keys: Keys::Many(&["n", "f2"]),
-        name: "N/F2",
-        what: "rename",
-    };
+    pub static RENAME: Binding = Binding::many(&[keys::N, keys::F2], KeyName::N_F2, What::RENAME);
     pub use super::Page::SAVE;
-    pub static SEARCH: Binding = Binding {
-        keys: Keys::One("/"),
-        name: "/",
-        what: "search",
-    };
-    pub static SEARCH_CANCEL: Binding = Binding {
-        keys: Keys::One("escape"),
-        name: "ESC",
-        what: "CANCEL",
-    };
-    pub static SEARCH_COMPLETE: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "complete",
-    };
-    pub static SEARCH_ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
-    pub static SEARCH_KEEP: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "keep",
-    };
-    pub static SEARCH_TYPE: Binding = Binding {
-        keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
-            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
-            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
-            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
-            "space",
-        ]),
-        name: "A-Z 0-9",
-        what: "search",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
+    pub static SEARCH: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
+    pub static SEARCH_CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
+    pub static SEARCH_COMPLETE: Binding = Binding::one(keys::TAB, KeyName::TAB, What::COMPLETE);
+    pub static SEARCH_ERASE: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
+    pub static SEARCH_KEEP: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::KEEP);
+    pub static SEARCH_TYPE: Binding =
+        Binding::many(keys::SEARCH_TYPES, KeyName::SEARCH_CHARACTERS, What::SEARCH);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub use super::Page::SILENCE;
-    pub static SORT: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "sort",
-    };
+    pub static SORT: Binding = Binding::one(keys::S, KeyName::S, What::SORT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -549,22 +331,15 @@ pub mod NamedListPage {
 pub mod SongsPage {
     pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY};
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CURRENT: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "make current",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CURRENT: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_MAKE_CURRENT_WHAT);
     pub use super::ListPage::{
         DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE,
         SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };
     pub use super::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE};
-    pub static SETTINGS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "settings",
-    };
+    pub static SETTINGS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::SETTINGS);
     pub use super::ListPage::SORT;
     pub use super::Page::{SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
@@ -629,73 +404,49 @@ pub mod SongsPage {
 pub mod PatternsPage {
     pub use super::ListPage::{ADD, ADD_HERE};
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ALONG_TABS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["left", "[", "-"],
-            forward: &["right", "]", "+", "="],
+            back: &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
+            forward: &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
         },
-        name: "←→",
-        what: "move",
+        name: KeyName::LEFT_RIGHT,
+        what: What::MOVE,
     };
     pub use super::ListPage::{CARRY, COPY, DELETE, DROP, EDIT};
     pub use super::Page::{BACK, EXPORT};
-    pub static GROUP: Binding = Binding {
-        keys: Keys::One("g"),
-        name: "G",
-        what: "group",
-    };
+    pub static GROUP: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GROUP_WHAT);
     pub use super::Page::HELP;
-    pub static INTO_TAB: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "into tab",
-    };
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
+    pub static INTO_TAB: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_TAB_WHAT);
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
     pub use super::ListPage::MOVE;
-    pub static NEW_GROUP: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "new group",
-    };
-    pub static NEW_PATTERN: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "new pattern",
-    };
+    pub static NEW_GROUP: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_GROUP_WHAT);
+    pub static NEW_PATTERN: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_PATTERN_WHAT);
     pub use super::ListPage::{
         RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
         SELECT, SORT,
     };
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub static TAB_PAGES: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "next tab",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static TO_TABS: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "to tabs",
-    };
+    pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub use super::Page::UNDO;
-    pub static UNGROUP: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "ungroup",
-    };
+    pub static UNGROUP: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_UNGROUP_WHAT,
+    );
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -890,12 +641,8 @@ pub mod GeneratorsPage {
 pub mod OpenPage {
     pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE};
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static OPEN: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "open",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static OPEN: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);
     pub use super::ListPage::{
         RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
         SELECT, SORT,
@@ -1014,12 +761,8 @@ pub mod GroovesPage {
     pub use super::Page::{
         ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE, UNDO,
     };
-    use super::{Binding, KeyClass, Keys};
-    pub static VIEW: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "view",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName};
+    pub static VIEW: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_VIEW_WHAT);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -1082,24 +825,16 @@ pub mod GroovesPage {
 pub mod ChainEditor {
     pub use super::ListPage::{ADD, ADD_HERE, CARRY};
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CHANGE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "change",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHANGE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHANGE);
     pub use super::ListPage::{COPY, DELETE, DROP, EDIT, MOVE};
     pub use super::Page::{EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO};
-    pub static REMOVE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "remove",
-    };
-    pub static RENAME: Binding = Binding {
-        keys: Keys::Many(&["n", "f2"]),
-        name: "N/F2",
-        what: "rename chain",
-    };
+    pub static REMOVE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::REMOVE);
+    pub static RENAME: Binding = Binding::many(
+        &[keys::N, keys::F2],
+        KeyName::N_F2,
+        legends::MSG_RENAME_CHAIN_WHAT,
+    );
     pub use super::ListPage::{
         SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
         SORT,
@@ -1163,12 +898,8 @@ pub mod ChainEditor {
 pub mod GeneratorListPage {
     pub use super::ListPage::{ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE};
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO};
-    use super::{Binding, KeyClass, Keys};
-    pub static REMOVE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "remove",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static REMOVE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::REMOVE);
     pub use super::ListPage::{
         RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE,
         SELECT, SORT,
@@ -1225,99 +956,71 @@ pub mod GeneratorListPage {
 /// A page of settings: Up and Down pick a field, [ and ] change its value, Left and Right only ever move, and what Enter and
 pub mod FieldPage {
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ACROSS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["left"],
-            forward: &["right"],
+            back: &[keys::LEFT],
+            forward: &[keys::RIGHT],
         },
-        name: "←→",
-        what: "move",
+        name: KeyName::LEFT_RIGHT,
+        what: What::MOVE,
     };
-    pub static ALONG_BUTTONS: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
-    pub static ALONG_CELLS: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    pub static ALONG_BUTTONS: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static ALONG_CELLS: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub static ALONG_TABS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["left", "[", "-"],
-            forward: &["right", "]", "+", "="],
+            back: &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
+            forward: &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
         },
-        name: "←→",
-        what: "move",
+        name: KeyName::LEFT_RIGHT,
+        what: What::MOVE,
     };
     pub use super::Page::BACK;
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
-    pub static ENTER: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "edit",
-    };
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
+    pub static ENTER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
     pub use super::Page::{EXPORT, HELP};
-    pub static INTO_TAB: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "into tab",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
+    pub static INTO_TAB: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_TAB_WHAT);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub static RENAME: Binding = Binding {
-        keys: Keys::One("f2"),
-        name: "F2",
-        what: "rename",
-    };
+    pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
     pub use super::Page::SAVE;
     pub static SECTION: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "next section",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_SECTION_WHAT,
     };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
+    pub static SELECT: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub use super::Page::SILENCE;
     pub static TAB_PAGES: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "next tab",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
-    pub static TO_TABS: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "to tabs",
-    };
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
+    pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1368,123 +1071,63 @@ pub mod FieldPage {
 pub mod WizardPage {
     pub use super::FieldPage::ACROSS;
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ADD: Binding = Binding {
-        keys: Keys::One("a"),
-        name: "A",
-        what: "add",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static ADD: Binding = Binding::one(keys::A, KeyName::A, What::ADD);
     pub use super::FieldPage::{ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
-    pub static BACK: Binding = Binding {
-        keys: Keys::One("pageup"),
-        name: "PgUp",
-        what: "back",
-    };
+    pub static BACK: Binding = Binding::one(keys::PAGEUP, KeyName::PAGE_UP, What::BACK);
     pub static CARRY: Binding = Binding {
         keys: Keys::Steps {
-            back: &["up"],
-            forward: &["down"],
+            back: &[keys::UP],
+            forward: &[keys::DOWN],
         },
-        name: "↑↓",
-        what: "carry",
+        name: KeyName::UP_DOWN,
+        what: What::CARRY,
     };
     pub use super::FieldPage::CLEAR;
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::One("escape"),
-        name: "ESC",
-        what: "close",
-    };
-    pub static COPY: Binding = Binding {
-        keys: Keys::One("c"),
-        name: "C",
-        what: "copy",
-    };
-    pub static DELETE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "delete",
-    };
-    pub static DROP: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape", "m"]),
-        name: "ENTER/ESC/M",
-        what: "drop",
-    };
+    pub static CLOSE: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CLOSE);
+    pub static COPY: Binding = Binding::one(keys::C, KeyName::C, What::COPY);
+    pub static DELETE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DELETE);
+    pub static DROP: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::M],
+        KeyName::ENTER_ESC_M,
+        What::DROP,
+    );
     pub use super::FieldPage::ENTER;
     pub use super::Page::{EXPORT, HELP};
-    pub static INSERT: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert",
-    };
-    pub static INTO_BOX: Binding = Binding {
-        keys: Keys::Many(&["tab", "enter", "down"]),
-        name: "Tab",
-        what: "into tab",
-    };
-    pub static INTO_FIELDS: Binding = Binding {
-        keys: Keys::Many(&["enter", "right"]),
-        name: "ENTER",
-        what: "edit",
-    };
+    pub static INSERT: Binding = Binding::one(keys::I, KeyName::I, What::INSERT);
+    pub static INTO_BOX: Binding = Binding::many(
+        &[keys::TAB, keys::ENTER, keys::DOWN],
+        KeyName::TAB,
+        legends::MSG_INTO_TAB_WHAT,
+    );
+    pub static INTO_FIELDS: Binding =
+        Binding::many(&[keys::ENTER, keys::RIGHT], KeyName::ENTER, What::EDIT);
     pub use super::FieldPage::{INTO_TAB, LESS};
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
     pub use super::FieldPage::MORE;
-    pub static MOVE: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "move",
-    };
-    pub static NEXT: Binding = Binding {
-        keys: Keys::One("pagedown"),
-        name: "PgDn",
-        what: "next",
-    };
+    pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
+    pub static NEXT: Binding = Binding::one(keys::PAGEDOWN, KeyName::PAGE_DOWN, What::NEXT);
     pub use super::Page::OPEN_SET;
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "press",
-    };
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PRESS_WHAT);
     pub use super::Page::{QUIT_NOW, REDO};
-    pub static REGENERATE: Binding = Binding {
-        keys: Keys::One("r"),
-        name: "R",
-        what: "regenerate",
-    };
+    pub static REGENERATE: Binding =
+        Binding::one(keys::R, KeyName::R, legends::MSG_REGENERATE_WHAT);
     pub use super::FieldPage::RENAME;
-    pub static RENAME_RIFF: Binding = Binding {
-        keys: Keys::One("n"),
-        name: "N",
-        what: "rename",
-    };
+    pub static RENAME_RIFF: Binding = Binding::one(keys::N, KeyName::N, What::RENAME);
     pub use super::FieldPage::{SECTION, SELECT};
     pub use super::Page::{SAVE, SILENCE};
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub static TO_TREE: Binding = Binding {
-        keys: Keys::Many(&["escape", "left"]),
-        name: "ESC",
-        what: "to list",
-    };
-    pub static TREE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
+    pub static TO_TREE: Binding = Binding::many(
+        &[keys::ESCAPE, keys::LEFT],
+        KeyName::ESCAPE,
+        legends::MSG_WIZARD_TO_TREE_WHAT,
+    );
+    pub static TREE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub use super::Page::UNDO;
-    pub static UP_FROM_BUTTONS: Binding = Binding {
-        keys: Keys::One("up"),
-        name: "↑",
-        what: "to list",
-    };
+    pub static UP_FROM_BUTTONS: Binding =
+        Binding::one(keys::UP, KeyName::UP, legends::MSG_WIZARD_TO_TREE_WHAT);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -1740,23 +1383,34 @@ pub mod DrawsPage {
         SECTION, SELECT,
     };
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    use super::{Binding, KeyClass, Keys};
-    pub static SLOT_LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static SLOT_MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static SLOT_LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static SLOT_MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
     pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
-    pub static TYPE_SLOT: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "type",
-    };
+    pub static TYPE_SLOT: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        What::TYPE,
+    );
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -1855,53 +1509,37 @@ pub mod ScenePage {
 pub mod ClipPage {
     pub use super::FieldPage::ACROSS;
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ADD_PATTERN: Binding = Binding {
-        keys: Keys::One("a"),
-        name: "A",
-        what: "add pattern",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static ADD_PATTERN: Binding =
+        Binding::one(keys::A, KeyName::A, legends::MSG_ADD_PATTERN_WHAT);
     pub use super::FieldPage::{ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS};
     pub use super::Page::BACK;
     pub static CARRY: Binding = Binding {
         keys: Keys::Steps {
-            back: &["up"],
-            forward: &["down"],
+            back: &[keys::UP],
+            forward: &[keys::DOWN],
         },
-        name: "↑↓",
-        what: "carry",
+        name: KeyName::UP_DOWN,
+        what: What::CARRY,
     };
     pub use super::FieldPage::CLEAR;
-    pub static DROP: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape", "m"]),
-        name: "ENTER/ESC/M",
-        what: "drop",
-    };
+    pub static DROP: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::M],
+        KeyName::ENTER_ESC_M,
+        What::DROP,
+    );
     pub use super::FieldPage::{ENTER, INTO_TAB, LESS};
     pub use super::Page::{EXPORT, HELP};
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
     pub use super::FieldPage::MORE;
-    pub static MOVE_PATTERN: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "move pattern",
-    };
-    pub static OPEN_PATTERN: Binding = Binding {
-        keys: Keys::One("j"),
-        name: "J",
-        what: "jump to pattern",
-    };
+    pub static MOVE_PATTERN: Binding =
+        Binding::one(keys::M, KeyName::M, legends::MSG_MOVE_PATTERN_WHAT);
+    pub static OPEN_PATTERN: Binding =
+        Binding::one(keys::J, KeyName::J, legends::MSG_OPEN_PATTERN_WHAT);
     pub use super::FieldPage::{RENAME, SECTION, SELECT};
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
@@ -2024,25 +1662,15 @@ pub mod InstrumentEditor {
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB,
     };
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static KEYSWITCH_MAP: Binding = Binding {
-        keys: Keys::One("k"),
-        name: "K",
-        what: "keyswitch map",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName};
+    pub static KEYSWITCH_MAP: Binding =
+        Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
     pub use super::FieldPage::LESS;
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
     pub use super::FieldPage::{MORE, RENAME, SECTION, SELECT};
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
     pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
@@ -2105,17 +1733,17 @@ pub mod PluginEditor {
         SECTION, SELECT,
     };
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP, OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    use super::{Binding, KeyClass, Keys};
-    pub static SLOT_LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static SLOT_MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static SLOT_LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static SLOT_MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
     pub use super::FieldPage::{TAB_PAGES, TOGGLE, TO_TABS};
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
@@ -2160,69 +1788,36 @@ pub mod PluginEditor {
 /// The Description page: reading, it scrolls and E edits; editing, Tab moves between the text and the Save and Cancel buttons.
 pub mod NotesPage {
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CANCEL: Binding = Binding {
-        keys: Keys::One("escape"),
-        name: "ESC",
-        what: "CANCEL",
-    };
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
-    pub static EDIT: Binding = Binding {
-        keys: Keys::One("e"),
-        name: "E",
-        what: "edit",
-    };
-    pub static ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
+    pub static EDIT: Binding = Binding::one(keys::E, KeyName::E, What::EDIT);
+    pub static ERASE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
     pub use super::Page::{EXPORT, HELP};
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static NEW_LINE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "new line",
-    };
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static NEW_LINE: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_LINE_WHAT);
     pub use super::Page::OPEN_SET;
-    pub static PRESS_BUTTON: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
+    pub static PRESS_BUTTON: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
     pub use super::Page::{QUIT_NOW, REDO, SAVE};
     pub static SCROLL: Binding = Binding {
         keys: Keys::Steps {
-            back: &["up"],
-            forward: &["down"],
+            back: &[keys::UP],
+            forward: &[keys::DOWN],
         },
-        name: "↑↓",
-        what: "scroll",
+        name: KeyName::UP_DOWN,
+        what: What::SCROLL,
     };
-    pub static SELECT_BUTTON: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    pub static SELECT_BUTTON: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub use super::Page::SILENCE;
-    pub static TO_BUTTONS: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "Save or CANCEL",
-    };
-    pub static TO_TEXT: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "back to the text",
-    };
+    pub static TO_BUTTONS: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_BUTTONS_WHAT);
+    pub static TO_TEXT: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TEXT_WHAT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2283,28 +1878,36 @@ pub mod StepEditor {
 /// An editor of one row of numbers: Left and Right move along the row, and Up and Down change the number, since no row lies below the cursor.
 pub mod OneRowEditor {
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["down", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["up", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static LESS: Binding = Binding::many(
+        &[keys::DOWN, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::UP, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static MOVE: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
-    pub static TYPE: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "type",
-    };
+    pub static TYPE: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        What::TYPE,
+    );
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2321,31 +1924,23 @@ pub mod OneRowEditor {
 /// The offsets editor, one row of an arp's offsets.
 pub mod OffsetsEditor {
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static INSERT_STEP: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert step",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static INSERT_STEP: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_STEP);
     pub use super::OneRowEditor::{LESS, MORE, MOVE};
     pub use super::Page::OPEN_SET;
-    pub static PLAY: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "play",
-    };
+    pub static PLAY: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_PLAY_WHAT,
+    );
     pub use super::Page::{QUIT_NOW, REDO};
-    pub static REMOVE_STEP: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove step",
-    };
+    pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
     pub use super::Page::{SAVE, SILENCE};
-    pub static SILENT: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "silent",
-    };
+    pub static SILENT: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_SILENT_WHAT,
+    );
     pub use super::OneRowEditor::TYPE;
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
@@ -2383,66 +1978,54 @@ pub mod OffsetsEditor {
 /// The chord editor, a progression's chords: the arrows move along the chords and between the Chord, #/b and Inv. rows.
 pub mod ChordsEditor {
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub use super::Page::{EXPORT, HELP};
-    pub static INSERT_STEP: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert step",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static NEXT: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "next",
-    };
-    pub static NEXT_CHOICE: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "next",
-    };
+    pub static INSERT_STEP: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_STEP);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static NEXT: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::NEXT,
+    );
+    pub static NEXT_CHOICE: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::NEXT);
     pub use super::Page::OPEN_SET;
-    pub static PICK: Binding = Binding {
-        keys: Keys::One("h"),
-        name: "H",
-        what: "pick progression",
-    };
+    pub static PICK: Binding =
+        Binding::one(keys::H, KeyName::H, legends::MSG_PICK_PROGRESSION_WHAT);
     pub use super::Page::{QUIT_NOW, REDO};
-    pub static REMOVE_STEP: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove step",
-    };
+    pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
     pub use super::Page::{SAVE, SILENCE};
-    pub static TYPE: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "type",
-    };
+    pub static TYPE: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        What::TYPE,
+    );
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2485,29 +2068,18 @@ pub mod ChordsEditor {
 /// A row of on-or-off steps: Left and Right move, Space or Enter turns a step on or off, I and D insert and remove.
 pub mod StepRowEditor {
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static INSERT_STEP: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert step",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static INSERT_STEP: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_STEP);
+    pub static MOVE: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub static REMOVE_STEP: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove step",
-    };
+    pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
     pub use super::Page::{SAVE, SILENCE};
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter", "up", "down"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER, keys::UP, keys::DOWN],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2524,51 +2096,34 @@ pub mod StepRowEditor {
 /// A Guitarify's bar of strokes: Left and Right move, [ and ] change the stroke, Space or ENTER accents, I and D insert and remove, S the cell length, R a ready-made bar.
 pub mod GuitarBarEditor {
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ACCENT: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "accent",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static ACCENT: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_ACCENT_WHAT,
+    );
     pub use super::Page::BACK;
-    pub static CELL_LENGTH: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "cell length",
-    };
+    pub static CELL_LENGTH: Binding =
+        Binding::one(keys::S, KeyName::S, legends::MSG_CELL_LENGTH_WHAT);
     pub use super::Page::{EXPORT, HELP};
-    pub static INSERT_CELL: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert cell",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["down", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["up", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    pub static INSERT_CELL: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_CELL);
+    pub static LESS: Binding = Binding::many(
+        &[keys::DOWN, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::UP, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static MOVE: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub use super::Page::{OPEN_SET, QUIT_NOW};
-    pub static READY_BARS: Binding = Binding {
-        keys: Keys::One("r"),
-        name: "R",
-        what: "ready-made",
-    };
+    pub static READY_BARS: Binding =
+        Binding::one(keys::R, KeyName::R, legends::MSG_READY_BARS_WHAT);
     pub use super::Page::REDO;
-    pub static REMOVE_CELL: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove cell",
-    };
+    pub static REMOVE_CELL: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_CELL);
     pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -2605,30 +2160,15 @@ pub mod GuitarBarEditor {
 /// The groove editor, one row of a groove's cells, with S for the cell length and N to rename.
 pub mod GrooveEditor {
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CELL_LENGTH: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "cell length",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CELL_LENGTH: Binding =
+        Binding::one(keys::S, KeyName::S, legends::MSG_CELL_LENGTH_WHAT);
     pub use super::Page::{EXPORT, HELP};
-    pub static INSERT_CELL: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert cell",
-    };
+    pub static INSERT_CELL: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_CELL);
     pub use super::OneRowEditor::{LESS, MORE, MOVE};
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
-    pub static REMOVE_CELL: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove cell",
-    };
-    pub static RENAME: Binding = Binding {
-        keys: Keys::Many(&["n", "f2"]),
-        name: "N/F2",
-        what: "rename",
-    };
+    pub static REMOVE_CELL: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_CELL);
+    pub static RENAME: Binding = Binding::many(&[keys::N, keys::F2], KeyName::N_F2, What::RENAME);
     pub use super::OneRowEditor::TYPE;
     pub use super::Page::{SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
@@ -2666,277 +2206,153 @@ pub mod GrooveEditor {
 /// Arrange: the keys change with what the cursor is on, a track's name, a scene's name, a clip or a +, so each meaning has a binding of its own.
 pub mod ArrangePage {
     pub use super::Page::ABOUT;
-    use super::{Binding, KeyClass, Keys};
-    pub static ADD_CHAIN: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "add chain",
-    };
-    pub static ADD_CLIP: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "add clip",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static ADD_CHAIN: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
+    pub static ADD_CLIP: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CLIP_WHAT);
     pub use super::Page::BACK;
-    pub static BLANK_PATTERN: Binding = Binding {
-        keys: Keys::One("b"),
-        name: "B",
-        what: "blank pattern",
-    };
-    pub static CLOSE_DETAILS: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "close details",
-    };
-    pub static COPY_CLIP: Binding = Binding {
-        keys: Keys::One("c"),
-        name: "C",
-        what: "copy clip",
-    };
-    pub static COPY_SCENE: Binding = Binding {
-        keys: Keys::One("c"),
-        name: "C",
-        what: "copy scene",
-    };
-    pub static COPY_TRACK: Binding = Binding {
-        keys: Keys::One("c"),
-        name: "C",
-        what: "copy track",
-    };
-    pub static DELETE_CLIP: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "delete clip",
-    };
-    pub static DELETE_SCENE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "delete scene",
-    };
-    pub static DELETE_TRACK: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "delete track",
-    };
-    pub static EDIT_CLIP: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "edit clip",
-    };
-    pub static ESCAPE_CELL: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "leave cell",
-    };
-    pub static ESCAPE_INSET: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "close",
-    };
+    pub static BLANK_PATTERN: Binding =
+        Binding::one(keys::B, KeyName::B, legends::MSG_BLANK_PATTERN_WHAT);
+    pub static CLOSE_DETAILS: Binding =
+        Binding::one(keys::D, KeyName::D, legends::MSG_CLOSE_DETAILS_WHAT);
+    pub static COPY_CLIP: Binding = Binding::one(keys::C, KeyName::C, legends::MSG_COPY_CLIP_WHAT);
+    pub static COPY_SCENE: Binding =
+        Binding::one(keys::C, KeyName::C, legends::MSG_COPY_SCENE_WHAT);
+    pub static COPY_TRACK: Binding =
+        Binding::one(keys::C, KeyName::C, legends::MSG_COPY_TRACK_WHAT);
+    pub static DELETE_CLIP: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_DELETE_CLIP_WHAT,
+    );
+    pub static DELETE_SCENE: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_DELETE_SCENE_WHAT,
+    );
+    pub static DELETE_TRACK: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_DELETE_TRACK_WHAT,
+    );
+    pub static EDIT_CLIP: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EDIT_CLIP_WHAT);
+    pub static ESCAPE_CELL: Binding = Binding::many(
+        &[keys::ESCAPE],
+        KeyName::ESCAPE,
+        legends::MSG_OUT_OF_DETAILS_WHAT,
+    );
+    pub static ESCAPE_INSET: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CLOSE);
     pub use super::Page::EXPORT;
-    pub static FRACTURE: Binding = Binding {
-        keys: Keys::One("f"),
-        name: "F",
-        what: "fracture",
-    };
+    pub static FRACTURE: Binding = Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
     pub use super::Page::HELP;
-    pub static HIDE_DETAILS: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "hide details",
-    };
-    pub static INSERT_SCENE: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert scene",
-    };
-    pub static INSERT_TRACK: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert track",
-    };
+    pub static HIDE_DETAILS: Binding =
+        Binding::one(keys::D, KeyName::D, legends::MSG_HIDE_DETAILS_WHAT);
+    pub static INSERT_SCENE: Binding =
+        Binding::one(keys::I, KeyName::I, legends::MSG_INSERT_SCENE_WHAT);
+    pub static INSERT_TRACK: Binding =
+        Binding::one(keys::I, KeyName::I, legends::MSG_INSERT_TRACK_WHAT);
     pub static INSET_BARS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "bar",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_JUMP_BAR_WHAT,
     };
-    pub static INSET_MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
+    pub static INSET_MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
     pub static INSET_SCROLL: Binding = Binding {
         keys: Keys::Steps {
-            back: &["["],
-            forward: &["]"],
+            back: &[keys::LEFT_BRACKET],
+            forward: &[keys::RIGHT_BRACKET],
         },
-        name: "[/]",
-        what: "scroll tracks",
+        name: KeyName::BRACKETS,
+        what: legends::MSG_SCROLL_SIDEBAR_WHAT,
     };
     pub static INSET_ZOOM: Binding = Binding {
         keys: Keys::Steps {
-            back: &["-"],
-            forward: &["="],
+            back: &[keys::MINUS],
+            forward: &[keys::EQUALS],
         },
-        name: "-/=",
-        what: "zoom",
+        name: KeyName::MINUS_EQUALS,
+        what: legends::MSG_ZOOM_WHAT,
     };
-    pub static INTO_DETAILS: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "cell details",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static CUT_CLIP: Binding = Binding {
-        keys: Keys::One("t"),
-        name: "T",
-        what: "cut clip",
-    };
-    pub static CUT_SCENE: Binding = Binding {
-        keys: Keys::One("t"),
-        name: "T",
-        what: "cut scene",
-    };
-    pub static CUT_TRACK: Binding = Binding {
-        keys: Keys::One("t"),
-        name: "T",
-        what: "cut track",
-    };
-    pub static OPEN_DETAIL: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "open",
-    };
-    pub static OPEN_PATTERN: Binding = Binding {
-        keys: Keys::One("j"),
-        name: "J",
-        what: "jump to pattern",
-    };
+    pub static INTO_DETAILS: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_DETAILS_WHAT);
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static CUT_CLIP: Binding = Binding::one(keys::T, KeyName::T, What::CUT_CLIP);
+    pub static CUT_SCENE: Binding = Binding::one(keys::T, KeyName::T, What::CUT_SCENE);
+    pub static CUT_TRACK: Binding = Binding::one(keys::T, KeyName::T, What::CUT_TRACK);
+    pub static OPEN_DETAIL: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);
+    pub static OPEN_PATTERN: Binding =
+        Binding::one(keys::J, KeyName::J, legends::MSG_OPEN_PATTERN_WHAT);
     pub use super::Page::OPEN_SET;
-    pub static OUT_OF_DETAILS: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "leave cell",
-    };
-    pub static MUTE_TRACK: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "mute",
-    };
-    pub static UNMUTE_TRACK: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "unmute",
-    };
-    pub static SOLO_TRACK: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "solo",
-    };
-    pub static UNSOLO_TRACK: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "unsolo",
-    };
-    pub static PASTE: Binding = Binding {
-        keys: Keys::One("p"),
-        name: "P",
-        what: "paste",
-    };
-    pub static PICK_DETAIL: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static PLAY_CLIP: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "play clip",
-    };
-    pub static PLAY_SCENE: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "play scene",
-    };
-    pub static PLAY_SONG: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "play song",
-    };
+    pub static OUT_OF_DETAILS: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
+    pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::MUTE);
+    pub static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::UNMUTE);
+    pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::SOLO);
+    pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::UNSOLO);
+    pub static PASTE: Binding = Binding::one(keys::P, KeyName::P, What::PASTE);
+    pub static PICK_DETAIL: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static PLAY_CLIP: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_CLIP_WHAT);
+    pub static PLAY_SCENE: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SCENE_WHAT);
+    pub static PLAY_SONG: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SONG_WHAT);
     pub use super::Page::{QUIT_NOW, REDO};
-    pub static REMOVE_CHAIN: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "remove chain",
-    };
+    pub static REMOVE_CHAIN: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_REMOVE_CHAIN_WHAT,
+    );
     pub use super::Page::SAVE;
-    pub static SCENE_SETTINGS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "scene settings",
-    };
-    pub static SCENE_VIEW: Binding = Binding {
-        keys: Keys::One("v"),
-        name: "V",
-        what: "scene view",
-    };
-    pub static SHOW_DETAILS: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "details",
-    };
+    pub static SCENE_SETTINGS: Binding = Binding::one(
+        keys::ENTER,
+        KeyName::ENTER,
+        legends::MSG_SCENE_SETTINGS_WHAT,
+    );
+    pub static SCENE_VIEW: Binding =
+        Binding::one(keys::V, KeyName::V, legends::MSG_SCENE_VIEW_WHAT);
+    pub static SHOW_DETAILS: Binding =
+        Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
     pub use super::Page::SILENCE;
     pub static STEP_VISUALIZER: Binding = Binding {
         keys: Keys::Steps {
-            back: &["["],
-            forward: &["]"],
+            back: &[keys::LEFT_BRACKET],
+            forward: &[keys::RIGHT_BRACKET],
         },
-        name: "[/]",
-        what: "mode",
+        name: KeyName::BRACKETS,
+        what: legends::MSG_STEP_VISUALIZER_WHAT,
     };
-    pub static STOP_CLIP: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "stop clip",
-    };
-    pub static STOP_PLAYING: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "stop",
-    };
-    pub static TO_CLIPS: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "to clips",
-    };
-    pub static TO_PLAYED: Binding = Binding {
-        keys: Keys::One("v"),
-        name: "V",
-        what: "played",
-    };
-    pub static TO_WRITTEN: Binding = Binding {
-        keys: Keys::One("v"),
-        name: "V",
-        what: "written",
-    };
-    pub static TRACK_SETTINGS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "track settings",
-    };
+    pub static STOP_CLIP: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_CLIP_WHAT);
+    pub static STOP_PLAYING: Binding =
+        Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_WHAT);
+    pub static TO_CLIPS: Binding =
+        Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_TO_CLIPS_WHAT);
+    pub static TO_PLAYED: Binding = Binding::one(keys::V, KeyName::V, legends::MSG_TO_PLAYED_WHAT);
+    pub static TO_WRITTEN: Binding =
+        Binding::one(keys::V, KeyName::V, legends::MSG_TO_WRITTEN_WHAT);
+    pub static TRACK_SETTINGS: Binding = Binding::one(
+        keys::ENTER,
+        KeyName::ENTER,
+        legends::MSG_TRACK_SETTINGS_WHAT,
+    );
     pub use super::Page::UNDO;
-    pub static VISUALIZER: Binding = Binding {
-        keys: Keys::One("z"),
-        name: "Z",
-        what: "visualizer",
-    };
+    pub static VISUALIZER: Binding =
+        Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
@@ -3056,50 +2472,21 @@ pub mod ArrangePage {
 /// The pattern editor's own keys, whichever view shows: Tab switches the view, S sizes the pattern and R opens Reconfigure.
 pub mod PatternEditor {
     pub use super::Page::{ABOUT, BACK, EXPORT, HELP};
-    use super::{Binding, KeyClass, Keys};
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
-    pub static MUNGE: Binding = Binding {
-        keys: Keys::One("m"),
-        name: "M",
-        what: "munge",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
+    pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, What::MUNGE);
     pub use super::Page::{OPEN_SET, QUIT_NOW};
-    pub static RECONFIGURE: Binding = Binding {
-        keys: Keys::One("r"),
-        name: "R",
-        what: "reconfigure",
-    };
+    pub static RECONFIGURE: Binding =
+        Binding::one(keys::R, KeyName::R, legends::MSG_RECONFIGURE_WHAT);
     pub use super::Page::REDO;
-    pub static RENAME: Binding = Binding {
-        keys: Keys::One("f2"),
-        name: "F2",
-        what: "rename",
-    };
-    pub static RESIZE: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "size",
-    };
+    pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
+    pub static RESIZE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SIZE_WHAT);
     pub use super::Page::{SAVE, SILENCE};
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
-    pub static TO_EDITOR: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "to editor",
-    };
-    pub static TO_ROLL: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "to piano roll",
-    };
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
+    pub static TO_EDITOR: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_EDITOR_WHAT);
+    pub static TO_ROLL: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_ROLL_WHAT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -3134,37 +2521,29 @@ pub mod PatternEditor {
 
 /// The rows view of the pattern editor: the cursor's keys, and the keys that insert and remove a step, which its legend shows.
 pub mod PatternRows {
-    use super::{Binding, KeyClass, Keys};
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ENDS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["home"],
-            forward: &["end"],
+            back: &[keys::HOME],
+            forward: &[keys::END],
         },
-        name: "Home/End",
-        what: "ends",
+        name: KeyName::HOME_END,
+        what: What::ENDS,
     };
-    pub static INSERT_STEP: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert step",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static REMOVE_STEP: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove step",
-    };
+    pub static INSERT_STEP: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_STEP);
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
     pub static SECTION: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "next section",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_SECTION_WHAT,
     };
     pub static IN_HELP: &[&Binding] = &[&MOVE, &ENDS, &SECTION, &INSERT_STEP, &REMOVE_STEP];
     pub static IN_LEGEND: &[&Binding] = &[&MOVE, &SECTION, &INSERT_STEP, &REMOVE_STEP];
@@ -3177,70 +2556,44 @@ pub mod PatternRows {
 
 /// The piano roll: one pencil, where every key does one thing, and Space or Enter on a note takes the note out as Bksp does. Its legend keeps to drawing, so X and G are listed by F1 alone. It neither inserts nor removes a step, as Live's piano roll never did.
 pub mod PianoRoll {
-    use super::{Binding, KeyClass, Keys};
-    pub static ACCIDENTAL: Binding = Binding {
-        keys: Keys::One("."),
-        name: ".",
-        what: "#/b",
-    };
-    pub static CHORD: Binding = Binding {
-        keys: Keys::One("h"),
-        name: "H",
-        what: "chord",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static ACCIDENTAL: Binding =
+        Binding::one(keys::PERIOD, KeyName::PERIOD, legends::MSG_ACCIDENTAL_WHAT);
+    pub static CHORD: Binding = Binding::one(keys::H, KeyName::H, legends::MSG_CHORD_WHAT);
     pub static ENDS: Binding = Binding {
         keys: Keys::Steps {
-            back: &["home"],
-            forward: &["end"],
+            back: &[keys::HOME],
+            forward: &[keys::END],
         },
-        name: "Home/End",
-        what: "ends",
+        name: KeyName::HOME_END,
+        what: What::ENDS,
     };
-    pub static ENTRY_SIZE: Binding = Binding {
-        keys: Keys::One("e"),
-        name: "E",
-        what: "entry size",
-    };
-    pub static ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
-    pub static GRAB: Binding = Binding {
-        keys: Keys::One("g"),
-        name: "G",
-        what: "grab",
-    };
-    pub static KEYSWITCH: Binding = Binding {
-        keys: Keys::One("k"),
-        name: "K",
-        what: "keyswitch",
-    };
-    pub static KNIFE: Binding = Binding {
-        keys: Keys::One("x"),
-        name: "X",
-        what: "split",
-    };
-    pub static LONGER: Binding = Binding {
-        keys: Keys::One("]"),
-        name: "]",
-        what: "stretch",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static PLACE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "note",
-    };
-    pub static SHORTER: Binding = Binding {
-        keys: Keys::One("["),
-        name: "[",
-        what: "shrink",
-    };
+    pub static ENTRY_SIZE: Binding =
+        Binding::one(keys::E, KeyName::E, legends::MSG_ENTRY_SIZE_WHAT);
+    pub static ERASE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
+    pub static GRAB: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GRAB_WHAT);
+    pub static KEYSWITCH: Binding = Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_WHAT);
+    pub static KNIFE: Binding = Binding::one(keys::X, KeyName::X, legends::MSG_SPLIT_WHAT);
+    pub static LONGER: Binding = Binding::one(
+        keys::RIGHT_BRACKET,
+        KeyName::RIGHT_BRACKET,
+        legends::MSG_STRETCH_WHAT,
+    );
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static PLACE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_PLACE_NOTE_WHAT,
+    );
+    pub static SHORTER: Binding = Binding::one(
+        keys::LEFT_BRACKET,
+        KeyName::LEFT_BRACKET,
+        legends::MSG_SHRINK_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &MOVE,
         &ENDS,
@@ -3275,17 +2628,17 @@ pub mod PianoRoll {
 
 /// What the rows share: [ and ] step the value under the cursor, with -, + and = working too, as two legend entries, less and more.
 pub mod PatternRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
     pub static IN_HELP: &[&Binding] = &[&LESS, &MORE];
     pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE];
     pub static CLASS: KeyClass = KeyClass {
@@ -3297,28 +2650,39 @@ pub mod PatternRow {
 
 /// The Degree row: digits type a degree, or on a drum pattern, where the row is called Note, letters type a note.
 pub mod DegreeRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
-    pub static DEGREE: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "degree",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
+    pub static DEGREE: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        legends::MSG_DEGREE_WHAT,
+    );
     pub use super::PatternRow::{LESS, MORE};
-    pub static NOTE: Binding = Binding {
-        keys: Keys::Many(&["a", "b", "c", "d", "e", "f", "g"]),
-        name: "A-G",
-        what: "note",
-    };
-    pub static TOGGLE_NOTE: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "toggle",
-    };
+    pub static NOTE: Binding = Binding::many(
+        &[
+            keys::A,
+            keys::B,
+            keys::C,
+            keys::D,
+            keys::E,
+            keys::F,
+            keys::G,
+        ],
+        KeyName::NOTE_LETTERS,
+        legends::MSG_PLACE_NOTE_WHAT,
+    );
+    pub static TOGGLE_NOTE: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
     pub static IN_HELP: &[&Binding] = &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NOTE, &DEGREE, &LESS, &MORE, &TOGGLE_NOTE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
@@ -3330,18 +2694,25 @@ pub mod DegreeRow {
 
 /// The Octave row: digits type an octave, and Bksp goes back to the default.
 pub mod OctaveRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static DEFAULT: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "default",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static DEFAULT: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DEFAULT);
     pub use super::PatternRow::{LESS, MORE};
-    pub static TYPE: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "type octave",
-    };
+    pub static TYPE: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        legends::MSG_TYPE_OCTAVE_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &DEFAULT];
     pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &DEFAULT];
     pub static CLASS: KeyClass = KeyClass {
@@ -3354,17 +2725,13 @@ pub mod OctaveRow {
 /// The Gate row: Enter types a length, and Bksp goes back to one step.
 pub mod GateRow {
     pub use super::PatternRow::{LESS, MORE};
-    use super::{Binding, KeyClass, Keys};
-    pub static ONE_STEP: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "one step",
-    };
-    pub static TYPE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "type",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static ONE_STEP: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_ONE_STEP_WHAT,
+    );
+    pub static TYPE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::TYPE);
     pub static IN_HELP: &[&Binding] = &[&LESS, &MORE, &TYPE, &ONE_STEP];
     pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE, &TYPE, &ONE_STEP];
     pub static CLASS: KeyClass = KeyClass {
@@ -3376,23 +2743,26 @@ pub mod GateRow {
 
 /// A row of numbers, like Velocity: digits type into the cell, and Enter asks for the number.
 pub mod NumberRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static ASK: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "type",
-    };
-    pub static DEFAULT: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "default",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static ASK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::TYPE);
+    pub static DEFAULT: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DEFAULT);
     pub use super::PatternRow::{LESS, MORE};
-    pub static TYPE: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "type",
-    };
+    pub static TYPE: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        What::TYPE,
+    );
     pub static IN_HELP: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static IN_LEGEND: &[&Binding] = &[&TYPE, &LESS, &MORE, &ASK, &DEFAULT];
     pub static CLASS: KeyClass = KeyClass {
@@ -3432,18 +2802,14 @@ pub mod CcRow {
 
 /// A row with a cycle of choices, like Dot: Space or Enter goes to the next, and [ and ] step back and forward as on every row, the one adjust system.
 pub mod CycleRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub use super::PatternRow::{LESS, MORE};
-    pub static NEXT: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "next",
-    };
+    pub static NEXT: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::NEXT,
+    );
     pub static IN_HELP: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
@@ -3497,23 +2863,11 @@ pub mod InversionRow {
 
 /// The Chord row: Enter opens the chord picker, so Space alone goes to the next chord, and [ and ] step through them.
 pub mod ChordRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub use super::PatternRow::{LESS, MORE};
-    pub static NEXT: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "next",
-    };
+    pub static NEXT: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::NEXT);
     pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
@@ -3553,18 +2907,14 @@ pub mod ChordScaleRow {
 
 /// A row that's on or off on each step: Space or Enter toggles.
 pub mod ToggleRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub use super::PatternRow::{LESS, MORE};
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
     pub static IN_HELP: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&TOGGLE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
@@ -3688,23 +3038,11 @@ pub mod RegisterRow {
 
 /// A row of a step's statement about the registers: Enter opens the picker of the part, Space goes to the next choice or number, and [ and ] step.
 pub mod StatementRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
     pub use super::PatternRow::{LESS, MORE};
-    pub static NEXT: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "next",
-    };
+    pub static NEXT: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::NEXT);
     pub static IN_HELP: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static IN_LEGEND: &[&Binding] = &[&CHOOSE, &NEXT, &LESS, &MORE, &CLEAR];
     pub static CLASS: KeyClass = KeyClass {
@@ -3716,18 +3054,18 @@ pub mod StatementRow {
 
 /// A section's heading: Space or Enter opens a closed section and closes an open one.
 pub mod SectionRow {
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "close section",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName};
+    pub static CLOSE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_CLOSE_SECTION_WHAT,
+    );
     pub use super::PatternRow::{LESS, MORE};
-    pub static OPEN: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "open section",
-    };
+    pub static OPEN: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        legends::MSG_OPEN_SECTION_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[&OPEN, &CLOSE];
     pub static IN_LEGEND: &[&Binding] = &[&OPEN, &CLOSE];
     pub static CLASS: KeyClass = KeyClass {
@@ -3739,12 +3077,8 @@ pub mod SectionRow {
 
 /// What every dialog has: Esc cancels.
 pub mod Dialog {
-    use super::{Binding, KeyClass, Keys};
-    pub static CANCEL: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "CANCEL",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CANCEL: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CANCEL);
     pub static IN_HELP: &[&Binding] = &[&CANCEL];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL];
     pub static CLASS: KeyClass = KeyClass {
@@ -3756,12 +3090,8 @@ pub mod Dialog {
 
 /// The start screen: Enter starts.
 pub mod StartScreen {
-    use super::{Binding, KeyClass, Keys};
-    pub static START: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "start",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static START: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::START);
     pub static IN_HELP: &[&Binding] = &[&START];
     pub static IN_LEGEND: &[&Binding] = &[&START];
     pub static CLASS: KeyClass = KeyClass {
@@ -3774,12 +3104,9 @@ pub mod StartScreen {
 /// A message: Enter or Esc closes it.
 pub mod MessageDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape"]),
-        name: "ENTER",
-        what: "close",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLOSE: Binding =
+        Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER, What::CLOSE);
     pub static IN_HELP: &[&Binding] = &[&CLOSE];
     pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
@@ -3791,24 +3118,13 @@ pub mod MessageDialog {
 
 /// A Yes or No question: Left and Right move between the buttons, Enter presses the selected one, and Esc answers No. A
 pub mod ConfirmDialog {
-    use super::{Binding, KeyClass, Keys};
-    pub static ANSWER: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "answer",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static ANSWER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
     pub use super::Dialog::CANCEL;
     pub use super::MessageDialog::CLOSE;
-    pub static NO: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "NO",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::NO);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub static IN_HELP: &[&Binding] = &[&NO, &SELECT, &ANSWER];
     pub static IN_LEGEND: &[&Binding] = &[&NO, &SELECT, &ANSWER];
     pub static CLASS: KeyClass = KeyClass {
@@ -3822,27 +3138,13 @@ pub mod ConfirmDialog {
 pub mod QuitDialog {
     pub use super::Dialog::CANCEL;
     pub use super::MessageDialog::CLOSE;
-    use super::{Binding, KeyClass, Keys};
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "answer",
-    };
-    pub static QUIT: Binding = Binding {
-        keys: Keys::One("q"),
-        name: "Q",
-        what: "quit without saving",
-    };
-    pub static SAVE: Binding = Binding {
-        keys: Keys::One("s"),
-        name: "S",
-        what: "save, then quit",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
+    pub static QUIT: Binding =
+        Binding::one(keys::Q, KeyName::Q, legends::MSG_QUIT_WITHOUT_SAVING_WHAT);
+    pub static SAVE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SAVE_THEN_QUIT_WHAT);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &SELECT, &PRESS, &QUIT, &SAVE];
     pub static IN_LEGEND: &[&Binding] = &[&SELECT, &PRESS];
     pub static CLASS: KeyClass = KeyClass {
@@ -3884,42 +3186,28 @@ pub mod ImportedDialog {
 /// The MIDI import's dialog of fields: Up and Down pick a field, [ and ] step one, Space or Enter flips a toggle, Enter renames the song, and on the buttons Left and Right choose and Enter presses.
 pub mod ImportDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE_BUTTON: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["left", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["right", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "press",
-    };
-    pub static RENAME: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "rename",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE_BUTTON: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PRESS_WHAT);
+    pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::RENAME);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &SELECT,
@@ -3950,42 +3238,28 @@ pub mod ImportDialog {
 /// The New Pattern dialog: Up and Down pick a row, [ and ] step the scale length, where Enter is OK, Space or Enter flips the drum toggle, and on the buttons Left and Right choose and Enter presses.
 pub mod NewPatternDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE_BUTTON: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["left", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["right", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static OK: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "OK",
-    };
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "press",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE_BUTTON: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PRESS_WHAT);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &SELECT,
@@ -4016,42 +3290,29 @@ pub mod NewPatternDialog {
 /// The New Riff dialog: Up and Down pick a row, [ and ] step a choice, where Enter writes the riff, Space or Enter flips the toggle, and on the buttons Left and Right choose and Enter presses.
 pub mod NewRiffDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE_BUTTON: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["left", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["right", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "press",
-    };
-    pub static SELECT: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static TOGGLE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "toggle",
-    };
-    pub static WRITE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "write riff",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE_BUTTON: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PRESS_WHAT);
+    pub static SELECT: Binding =
+        Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
+    pub static WRITE: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_WRITE_RIFF_WHAT);
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &SELECT,
@@ -4082,22 +3343,11 @@ pub mod NewRiffDialog {
 /// A prompt for text: Left and Right move the cursor in it.
 pub mod PromptDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static DONE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "done",
-    };
-    pub static ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
+    pub static ERASE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
+    pub static MOVE: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &DONE, &ERASE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &DONE, &ERASE];
     pub static CLASS: KeyClass = KeyClass {
@@ -4110,38 +3360,13 @@ pub mod PromptDialog {
 /// A picker, which searches as you type: Tab completes and Bksp erases once something is typed.
 pub mod ChoiceDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static COMPLETE: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "complete",
-    };
-    pub static ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static SEARCH: Binding = Binding {
-        keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
-            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
-            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
-            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
-            "space",
-        ]),
-        name: "A-Z 0-9",
-        what: "search",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static COMPLETE: Binding = Binding::one(keys::TAB, KeyName::TAB, What::COMPLETE);
+    pub static ERASE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
+    pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static SEARCH: Binding =
+        Binding::many(keys::SEARCH_TYPES, KeyName::SEARCH_CHARACTERS, What::SEARCH);
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static CLASS: KeyClass = KeyClass {
@@ -4154,39 +3379,32 @@ pub mod ChoiceDialog {
 /// The PDF export page: the arrows move, Space or ENTER ticks a page or a track or presses a button, [ and ] step the
 pub mod PdfExportPage {
     pub use super::Page::{ABOUT, BACK};
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "choose",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::CHOOSE,
+    );
     pub use super::Page::{EXPORT, HELP};
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static NEXT_PART: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "next part",
-    };
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static NEXT_PART: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_PART_WHAT);
     pub use super::Page::OPEN_SET;
-    pub static PICK: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
+    pub static PICK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
     pub use super::Page::{QUIT_NOW, REDO, SAVE, SILENCE, UNDO};
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
@@ -4204,18 +3422,11 @@ pub mod PdfExportPage {
 pub mod ExportDialog {
     pub use super::ChoiceDialog::CHOOSE;
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE_FLYOUT: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "back",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CLOSE_FLYOUT: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::BACK);
     pub use super::ChoiceDialog::{COMPLETE, ERASE};
-    pub static EXPORT: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "export",
-    };
+    pub static EXPORT: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EXPORT_WHAT);
     pub use super::ChoiceDialog::{MOVE, SEARCH};
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
@@ -4248,38 +3459,33 @@ pub mod ExportDialog {
 pub mod GroupedChoiceDialog {
     pub use super::ChoiceDialog::CHOOSE;
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "close",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    pub static CLOSE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::CLOSE,
+    );
     pub use super::ChoiceDialog::{COMPLETE, ERASE};
     pub static HEADING: Binding = Binding {
         keys: Keys::Steps {
-            back: &["pageup"],
-            forward: &["pagedown"],
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
         },
-        name: "PgUp/PgDn",
-        what: "next section",
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_SECTION_WHAT,
     };
     pub use super::ChoiceDialog::MOVE;
-    pub static OPEN: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "open",
-    };
+    pub static OPEN: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::OPEN,
+    );
     pub use super::ChoiceDialog::SEARCH;
-    pub static START_SEARCH: Binding = Binding {
-        keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
-            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
-            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
-            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
-        ]),
-        name: "A-Z 0-9",
-        what: "search",
-    };
+    pub static START_SEARCH: Binding = Binding::many(
+        keys::SEARCH_STARTS,
+        KeyName::SEARCH_CHARACTERS,
+        What::SEARCH,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &MOVE,
@@ -4314,96 +3520,64 @@ pub mod GroupedChoiceDialog {
 /// The Sound dialog: Up and Down move, Space or Enter opens a group's flyout, where Enter takes a sound and Esc or Left closes it; / searches every
 pub mod SoundDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "close",
-    };
-    pub static COMPLETE: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "complete",
-    };
-    pub static ERASE: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "erase",
-    };
-    pub static FIND: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "open",
-    };
-    pub static LISTEN: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "listen",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static MOVE_IN_FLYOUT: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static NOTE_LESS: Binding = Binding {
-        keys: Keys::Many(&["[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static NOTE_MORE: Binding = Binding {
-        keys: Keys::Many(&["]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static OPEN: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "open",
-    };
-    pub static SEARCH: Binding = Binding {
-        keys: Keys::One("/"),
-        name: "/",
-        what: "search",
-    };
-    pub static STOP_LISTENING: Binding = Binding {
-        keys: Keys::One("l"),
-        name: "L",
-        what: "stop  ",
-    };
-    pub static TAKE_NOTE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static TYPE: Binding = Binding {
-        keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
-            "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7",
-            "8", "9", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
-            ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~",
-            "space",
-        ]),
-        name: "A-Z 0-9",
-        what: "search",
-    };
-    pub static TYPE_NOTE: Binding = Binding {
-        keys: Keys::Many(&[
-            "a", "b", "c", "d", "e", "f", "g", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-            "#",
-        ]),
-        name: "A-G",
-        what: "type a note",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static CLOSE: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CLOSE);
+    pub static COMPLETE: Binding = Binding::one(keys::TAB, KeyName::TAB, What::COMPLETE);
+    pub static ERASE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::ERASE);
+    pub static FIND: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);
+    pub static LISTEN: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LISTEN_WHAT);
+    pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static MOVE_IN_FLYOUT: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static NOTE_LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static NOTE_MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static OPEN: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::OPEN,
+    );
+    pub static SEARCH: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
+    pub static STOP_LISTENING: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
+    pub static TAKE_NOTE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static TYPE: Binding =
+        Binding::many(keys::SEARCH_TYPES, KeyName::SEARCH_CHARACTERS, What::SEARCH);
+    pub static TYPE_NOTE: Binding = Binding::many(
+        &[
+            keys::A,
+            keys::B,
+            keys::C,
+            keys::D,
+            keys::E,
+            keys::F,
+            keys::G,
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+            keys::HASH,
+        ],
+        KeyName::NOTE_LETTERS,
+        legends::MSG_TYPE_NOTE_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &CLOSE,
@@ -4452,22 +3626,10 @@ pub mod SoundDialog {
 /// A list where several choices can be picked: Up and Down move, Space turns one on or off, Enter finishes and Esc cancels.
 pub mod PickManyDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static DONE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "done",
-    };
-    pub static FLIP: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "toggle",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
+    pub static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
+    pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
     pub static CLASS: KeyClass = KeyClass {
@@ -4479,68 +3641,38 @@ pub mod PickManyDialog {
 
 /// An instrument's Keyswitch Map: Up and Down move through the ten slots and down to the buttons, Left and Right move between the slot's name and its note, N names the slot, Enter opens its note picker, Bksp empties it, and Esc is CANCEL; OK is Enter on its button.
 pub mod KeyswitchMapDialog {
-    use super::{Binding, KeyClass, Keys};
-    pub static ALONG_BUTTONS: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static ALONG_BUTTONS: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub use super::Dialog::CANCEL;
-    pub static CLEAR: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "clear",
-    };
-    pub static CLOSE_PICKER: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "close",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "move",
-    };
-    pub static NOTE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "note",
-    };
-    pub static PICK_NOTE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "note",
-    };
-    pub static PICK_OCTAVE: Binding = Binding {
-        keys: Keys::Many(&["up", "down"]),
-        name: "↑↓",
-        what: "octave",
-    };
-    pub static PRESS: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "answer",
-    };
-    pub static RENAME: Binding = Binding {
-        keys: Keys::Many(&["n", "f2"]),
-        name: "N/F2",
-        what: "rename",
-    };
-    pub static TAKE_NOTE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static TO_NAME: Binding = Binding {
-        keys: Keys::One("left"),
-        name: "←",
-        what: "name",
-    };
-    pub static TO_NOTE: Binding = Binding {
-        keys: Keys::One("right"),
-        name: "→",
-        what: "note",
-    };
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
+    pub static CLOSE_PICKER: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CLOSE);
+    pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static NOTE: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PLACE_NOTE_WHAT);
+    pub static PICK_NOTE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT],
+        KeyName::LEFT_RIGHT,
+        legends::MSG_PLACE_NOTE_WHAT,
+    );
+    pub static PICK_OCTAVE: Binding = Binding::many(
+        &[keys::UP, keys::DOWN],
+        KeyName::UP_DOWN,
+        legends::MSG_KEYSWITCH_OCTAVE_WHAT,
+    );
+    pub static PRESS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
+    pub static RENAME: Binding = Binding::many(&[keys::N, keys::F2], KeyName::N_F2, What::RENAME);
+    pub static TAKE_NOTE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static TO_NAME: Binding = Binding::one(
+        keys::LEFT,
+        KeyName::TO_THE_LEFT,
+        legends::MSG_KEYSWITCH_NAME_WHAT,
+    );
+    pub static TO_NOTE: Binding = Binding::one(
+        keys::RIGHT,
+        KeyName::TO_THE_RIGHT,
+        legends::MSG_PLACE_NOTE_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &MOVE,
@@ -4581,42 +3713,27 @@ pub mod KeyswitchMapDialog {
 /// The Row dialog, one row of numbers: Left and Right move, [ and ] change the number, I inserts a cell and D removes one, Bksp puts back the usual row, Enter is OK and Esc is CANCEL.
 pub mod RowDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static DONE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "done",
-    };
-    pub static INSERT_CELL: Binding = Binding {
-        keys: Keys::One("i"),
-        name: "I",
-        what: "insert cell",
-    };
-    pub static LESS: Binding = Binding {
-        keys: Keys::Many(&["down", "[", "-"]),
-        name: "[",
-        what: "dec",
-    };
-    pub static MORE: Binding = Binding {
-        keys: Keys::Many(&["up", "]", "+", "="]),
-        name: "]",
-        what: "inc",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right"]),
-        name: "←→",
-        what: "move",
-    };
-    pub static REMOVE_CELL: Binding = Binding {
-        keys: Keys::One("d"),
-        name: "D",
-        what: "remove cell",
-    };
-    pub static USUAL: Binding = Binding {
-        keys: Keys::One("backspace"),
-        name: "Bksp",
-        what: "usual row",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
+    pub static INSERT_CELL: Binding = Binding::one(keys::I, KeyName::I, What::INSERT_CELL);
+    pub static LESS: Binding = Binding::many(
+        &[keys::DOWN, keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::UP, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static MOVE: Binding =
+        Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static REMOVE_CELL: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_CELL);
+    pub static USUAL: Binding = Binding::one(
+        keys::BACKSPACE,
+        KeyName::BACKSPACE,
+        legends::MSG_USUAL_ROW_WHAT,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &MOVE,
@@ -4648,12 +3765,23 @@ pub mod RowDialog {
 pub mod KeyswitchDialog {
     pub use super::Dialog::CANCEL;
     pub use super::PickManyDialog::{DONE, FLIP, MOVE};
-    use super::{Binding, KeyClass, Keys};
-    pub static TOGGLE_SLOT: Binding = Binding {
-        keys: Keys::Many(&["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-        name: "0-9",
-        what: "toggle",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static TOGGLE_SLOT: Binding = Binding::many(
+        &[
+            keys::DIGIT_0,
+            keys::DIGIT_1,
+            keys::DIGIT_2,
+            keys::DIGIT_3,
+            keys::DIGIT_4,
+            keys::DIGIT_5,
+            keys::DIGIT_6,
+            keys::DIGIT_7,
+            keys::DIGIT_8,
+            keys::DIGIT_9,
+        ],
+        KeyName::DIGITS,
+        What::TOGGLE,
+    );
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE];
     pub static CLASS: KeyClass = KeyClass {
@@ -4666,37 +3794,22 @@ pub mod KeyswitchDialog {
 /// The Chord dialog, three lists side by side: the arrows move, Tab goes to the next list, Space turns a tension on or off, Space or Enter on a category of scales opens its flyout, where Enter picks, and Enter elsewhere takes the chord.
 pub mod ChordDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CHOOSE: Binding = Binding {
-        keys: Keys::One("enter"),
-        name: "ENTER",
-        what: "choose",
-    };
-    pub static CLOSE_FLYOUT: Binding = Binding {
-        keys: Keys::Many(&["escape"]),
-        name: "ESC",
-        what: "close",
-    };
-    pub static FLIP: Binding = Binding {
-        keys: Keys::One("space"),
-        name: "Space",
-        what: "toggle",
-    };
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
-    pub static NEXT_LIST: Binding = Binding {
-        keys: Keys::One("tab"),
-        name: "Tab",
-        what: "next list",
-    };
-    pub static OPEN: Binding = Binding {
-        keys: Keys::Many(&["space", "enter"]),
-        name: "Space/ENTER",
-        what: "open",
-    };
+    use super::{keys, legends, Binding, KeyClass, KeyName, What};
+    pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
+    pub static CLOSE_FLYOUT: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::CLOSE);
+    pub static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
+    pub static NEXT_LIST: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_LIST_WHAT);
+    pub static OPEN: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::OPEN,
+    );
     pub static IN_HELP: &[&Binding] = &[
         &CANCEL,
         &CLOSE_FLYOUT,
@@ -4726,19 +3839,19 @@ pub mod ChordDialog {
 pub mod GridChoiceDialog {
     pub use super::ChoiceDialog::{CHOOSE, COMPLETE, ERASE};
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static MOVE: Binding = Binding {
-        keys: Keys::Many(&["left", "right", "up", "down"]),
-        name: "←↑↓→",
-        what: "move",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, Keys, What};
+    pub static MOVE: Binding = Binding::many(
+        &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
+        KeyName::ARROWS,
+        What::MOVE,
+    );
     pub static OTHER_PAGE: Binding = Binding {
         keys: Keys::Steps {
-            back: &["shift+tab"],
-            forward: &["tab"],
+            back: &[keys::SHIFT_TAB],
+            forward: &[keys::TAB],
         },
-        name: "Tab/Shift+Tab",
-        what: "other page",
+        name: KeyName::TAB_SHIFT_TAB,
+        what: What::OTHER_PAGE,
     };
     pub use super::ChoiceDialog::SEARCH;
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE];
@@ -4753,12 +3866,12 @@ pub mod GridChoiceDialog {
 /// The F1 dialog: Tab, Left and Right turn between its two panels, and F1 closes it like Enter and Esc, off the legend.
 pub mod HelpDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape", "f1"]),
-        name: "ENTER/ESC",
-        what: "close",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLOSE: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::F1],
+        KeyName::ENTER_ESCAPE,
+        What::CLOSE,
+    );
     pub static IN_HELP: &[&Binding] = &[&CLOSE];
     pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
@@ -4771,12 +3884,12 @@ pub mod HelpDialog {
 /// The About dialog: Enter or Esc closes it.
 pub mod AboutDialog {
     pub use super::Dialog::CANCEL;
-    use super::{Binding, KeyClass, Keys};
-    pub static CLOSE: Binding = Binding {
-        keys: Keys::Many(&["enter", "escape"]),
-        name: "ENTER/ESC",
-        what: "close",
-    };
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLOSE: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE],
+        KeyName::ENTER_ESCAPE,
+        What::CLOSE,
+    );
     pub static IN_HELP: &[&Binding] = &[&CLOSE];
     pub static IN_LEGEND: &[&Binding] = &[&CLOSE];
     pub static CLASS: KeyClass = KeyClass {
