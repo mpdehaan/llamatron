@@ -10,6 +10,7 @@ pub const MSG_KEYSWITCH_MAP_LABEL: &str = "Keyswitch Map";
 pub const MSG_PREVIEW_PATTERN_LABEL: &str = "Preview pattern";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
+pub const MSG_SETTINGS_TAB: &str = "Settings";
 pub const MSG_ENGINE_TAB: &str = "Engine";
 pub const MSG_PERCUSSION_LABEL: &str = "Percussion";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";

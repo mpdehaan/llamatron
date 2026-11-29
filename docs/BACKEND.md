@@ -124,7 +124,7 @@ those the Instrument page shows.
 | Mod 1 to Mod 4 | `parts/synth/modulators/`, a folder each | The LFOs and the Snail, movement for the Mod Matrix. |
 | Filter | `parts/synth/filters/`, a folder each | The ladder, diode, OTA, multimode and Sallen-Key filters, or the low-pass gate. |
 | Matrix | `parts/synth/matrix/`, a slot's description in `slot.rs` | Six routes from a source, such as an LFO or the velocity, to a destination, such as the cutoff. |
-| FX1, FX2 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |
+| FX1 to FX4 | `parts/effects/` | Bitcrush, Drive, Bax and MultiTap, a folder each. |
 
 `instrument/patch.rs` puts the parts together into an instrument and plays its
 notes one sample at a time. The filters are zero-delay-feedback models: each
