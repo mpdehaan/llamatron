@@ -5,6 +5,7 @@
 
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part};
 pub use llamatron_backend::parts::{Control, Preset, Unit};
+use llamatron_names::{file_format, spec, words};
 
 /// Each engine's preset sound, by the engine's name.
 pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
@@ -387,121 +388,32 @@ pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
     (spec::PERCUSSION, &[spec::DRUM]),
 ];
 
-/// The types each part may be, with their names on screen.
-use llamatron_names::spec;
-use llamatron_names::{file_format, words};
-pub static PART_TYPES: &[(&str, &[&str], &[&str])] = &[
-    (
-        spec::OSCILLATORS,
-        &[
-            spec::BASIC,
-            spec::ASHEVILLE,
-            spec::SID,
-            spec::POCKET,
-            spec::ACID,
-            spec::DRUM,
-        ],
-        &["Basic", "Asheville", "SID", "Pocket", "Oh3", "MechaDrum"],
-    ),
-    (
-        spec::AMP,
-        &[
-            spec::CLEAN,
-            spec::TRANSISTOR,
-            spec::OTA_VCA,
-            words::LOW_PASS_GATE_AMP,
-        ],
-        &["Clean", "Transistor", "OTA", "Low-pass gate"],
-    ),
-    (
-        spec::FILTER,
-        &[
-            spec::NONE,
-            spec::LADDER,
-            spec::MULTIMODE,
-            spec::SALLEN_KEY,
-            spec::DIODE,
-            spec::OTA,
-            spec::LOW_PASS_GATE,
-        ],
-        &[
-            "(none)",
-            "Ladder",
-            "Multimode",
-            "Sallen-Key",
-            "Diode",
-            "OTA",
-            "Low-pass gate",
-        ],
-    ),
-    (
-        spec::ENV1,
-        &[
-            spec::ADSR,
-            spec::AR,
-            spec::ASR,
-            spec::SID_ADSR,
-            spec::VACTROL,
-            spec::ACID_GATE,
-            spec::CHIP_STEPS,
-        ],
-        &[
-            "ADSR",
-            "AR",
-            "ASR",
-            "SID ADSR",
-            "Vactrol",
-            "Acid gate",
-            "Chip steps",
-        ],
-    ),
-    (
-        spec::ENV2,
-        &[
-            spec::NONE,
-            spec::ADSR,
-            spec::AR,
-            spec::ASR,
-            spec::SID_ADSR,
-            spec::VACTROL,
-            spec::ACID_GATE,
-            spec::CHIP_STEPS,
-        ],
-        &[
-            "Off",
-            "ADSR",
-            "AR",
-            "ASR",
-            "SID ADSR",
-            "Vactrol",
-            "Acid gate",
-            "Chip steps",
-        ],
-    ),
-    (
-        spec::ENV3,
-        &[
-            spec::NONE,
-            spec::ADSR,
-            spec::AR,
-            spec::ASR,
-            spec::SID_ADSR,
-            spec::VACTROL,
-            spec::ACID_GATE,
-            spec::CHIP_STEPS,
-        ],
-        &[
-            "Off",
-            "ADSR",
-            "AR",
-            "ASR",
-            "SID ADSR",
-            "Vactrol",
-            "Acid gate",
-            "Chip steps",
-        ],
-    ),
+/// The parts of a voice whose types a person chooses, in the Instrument page's order.
+pub const VOICE_PARTS: [&str; 6] = [
+    spec::OSCILLATORS,
+    spec::AMP,
+    spec::FILTER,
+    spec::ENV1,
+    spec::ENV2,
+    spec::ENV3,
 ];
+
+/// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
+/// which opens the Amp, is never off.
+pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
+    use llamatron_backend::parts::synth::{amp, envelopes, filters, oscillators};
+    match part {
+        spec::OSCILLATORS => oscillators::offered(),
+        spec::AMP => amp::offered(),
+        spec::FILTER => filters::offered(),
+        spec::ENV1 => envelopes::offered()
+            .into_iter()
+            .filter(|(name, _)| *name != envelopes::OFF)
+            .collect(),
+        spec::ENV2 | spec::ENV3 => envelopes::offered(),
+        _ => Vec::new(),
+    }
+}
 pub static SID_ATTACK_MS: &[i64] = &[
     2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000,
 ];

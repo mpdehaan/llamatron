@@ -26,7 +26,7 @@ pub static MODE: Setting = Setting {
 
 pub static SALLEN_KEY: Part = Part {
     name: spec::SALLEN_KEY,
-    shown_name: "",
+    shown_name: texts::MSG_SALLEN_KEY_NAME,
     settings: &[&CUTOFF, &RESONANCE, &MODE, &ENV_AMOUNT, &KEY_TRACK, &DRIVE],
     layout: Layout::InOrder,
     starts_on: &[],
