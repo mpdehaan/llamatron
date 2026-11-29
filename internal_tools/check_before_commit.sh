@@ -50,6 +50,9 @@ if [ -n "$changed" ]; then
     "$built/check-named-values" --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
     "$built/check-import-groups"
+    # No page outside the bespoke layouts counts characters, aligns text with a format or writes a box character: the
+    # widgets draw (.claude/rules/UX.md, "Drawing").
+    "$built/check-page-drawing"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then

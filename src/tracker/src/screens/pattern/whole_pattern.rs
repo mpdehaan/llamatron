@@ -25,7 +25,7 @@ use crate::app::App;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog};
 use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
 use crate::settings::sorted_names;
-use crate::text::cell_width;
+use crate::text::{cell_width, padded};
 
 /// What the cursor request says to send the rows view to its top.
 pub const TOP: &str = words::TOP;
@@ -598,7 +598,7 @@ fn direction_choices() -> Vec<String> {
         .unwrap_or(0);
     rows.iter()
         .map(|(name, said)| {
-            let padded = format!("{name:<widest$}");
+            let padded = padded(name, widest);
             named(
                 marks::MSG_COLUMN_LINE,
                 &[

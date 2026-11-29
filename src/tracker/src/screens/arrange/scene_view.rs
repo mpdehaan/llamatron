@@ -8,6 +8,8 @@
 //! purple for written and blue for played; then what the scene plays with and where each value comes from; a legend of
 //! the tracks in their colors; the chord heard on each beat and its numeral; the roll, a row for every key and the drums
 //! in lanes at its foot; a sidebar of each track's details; and a line naming the notes under the cursor.
+//!
+//! A bespoke layout, drawn by hand on the canvas, since no widget draws a roll of every track's notes in their colors.
 
 use std::cell::{Cell, RefCell};
 
