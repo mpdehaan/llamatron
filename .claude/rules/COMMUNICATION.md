@@ -124,7 +124,7 @@
 - Rules carry no dates, and no file quotes the user: Claude records its own plain statement of what is wanted.
 - A lasting instruction is discussed, then written into the `.claude/` file of its topic (`CLAUDE.md` only for the project as a
   whole), never only into memory. `CLAUDE.md` stays short; each file stays on its topic.
-- Questions about undo and redo come to the user before anything is built (`.claude/tracker/SHARED.md`).
+- Questions about undo and redo come to the user before anything is built.
 
 ## Discussing a feature
 
@@ -136,7 +136,7 @@
   beyond the code; what Claude knows that the code lacks becomes a proposal to add it.
 - The expert agents, every one listed in `.claude/features/EXPERTS.md`, are consulted only when the user asks; read
   that file first.
-- A recommendation weighs the least surprising musical result heavily (`.claude/format/GENERATORS.md`, "Musical answers first").
+- A recommendation weighs the least surprising musical result heavily (`.claude/rules/PRINCIPLES.md`, "Musical answers first").
 - Rewriting an example set MUST be confirmed by the user first. For every new feature, ask whether a demo fits.
 - A described use of a feature is a scenario to check the design against, not a request; ask when unclear.
 - When the user says they will look at something later, or sets it aside, drop it: not listed, asked about or blocking.

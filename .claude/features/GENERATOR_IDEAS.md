@@ -2,8 +2,7 @@
 
 Wanted work on the generators (the chains a clip, a track or a scene runs, and the built-in generators): what each idea is,
 never its status or order (those are in `.claude/planning/QUEUE.md`). An agreed design moves to
-`.claude/planning/DESIGNS.md`; an idea leaves this file once built. How the generators are built is in
-`.claude/format/GENERATORS.md`.
+`.claude/planning/DESIGNS.md`; an idea leaves this file once built.
 
 ## How Generators Work
 

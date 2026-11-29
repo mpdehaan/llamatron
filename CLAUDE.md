@@ -49,13 +49,12 @@ Imported, loaded every session: `.claude/COMPLIANCE.md` (licenses, credits and n
 `.claude/rules/RUST.md` (the Rust code), `.claude/rules/SYNTHS.md` (how the built-in synths sound).
 
 `.claude/` holds `rules/` (the rules, imported above, and `DOCS.md`), `reference/` (what tools generate or index),
-`planning/` (the queue and the git-ignored designs), `notes/` (Claude's research), and `features/`, `format/` and
-`tracker/` (how the program is built). Read when the work needs them:
+`planning/` (the queue and the git-ignored designs), `notes/` (Claude's research), `features/` (standalone features) and `format/` (how
+the examples are made). Read when the work needs them:
 
 - `.claude/features/SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md` and
   `OTHER_IDEAS.md`: every wanted idea, by topic, tracked in git. `.claude/planning/QUEUE.md`: the order of them, tracked, never the authority on what is wanted.
   `.claude/planning/DESIGNS.md` and `.claude/planning/WIZARD_DESIGNS.md`: agreed designs not yet built, git-ignored.
-- `.claude/format/` and `.claude/tracker/`: the model, file format and pages, a file per part (table at the end).
 - `.claude/reference/COMMANDS.md`: every script and tool.
 - `.claude/reference/KEYMAP.md`: every key on every page, written by `internal_tools/key_map.sh` from a walk of llamatron. Look
   a key up here before reading a page's code; rerun the script after changing a key.
@@ -140,13 +139,7 @@ A note about a component goes in its file; a standalone feature gets its own fil
 
 | The work | Read |
 | --- | --- |
-| A setting of the file, or what a file refuses | `.claude/format/FILE_RULES.md` |
-| A generator | `.claude/format/GENERATORS.md` |
 | An example, a demo or a homage | `.claude/format/EXAMPLES.md`, and `.claude/features/MASHUPS.md` for a mashup |
-| Keys, help, main screen, dialogs, settings pages, files, the document, undo, status line, header, colors | `.claude/tracker/SHARED.md` |
-| File, Songs, Scales, Generators, Chains, Grooves, Instruments, Draws pages | `.claude/tracker/PAGES.md` |
-| Arrange, details view, Scene View, track editor, clip page | `.claude/tracker/ARRANGE.md` |
-| Pattern editor, piano roll, keyswitches, offsets and groove editors | `.claude/tracker/PATTERN_EDITOR.md` |
 | Any page's keys | `.claude/reference/KEYMAP.md` |
 | A script or tool | `.claude/reference/COMMANDS.md` |
 | The documents, the website, screenshots | `.claude/rules/DOCS.md` |

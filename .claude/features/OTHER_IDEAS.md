@@ -131,7 +131,7 @@ built.
   each where the geometry puts it, the counts beside them, and the file bar's actions.
   The scene page's remarks, its length and Problem lines, fit 80x24, as the layout checks will hold.
   4. Action tables for Arrange, the pattern editor and the main screen, so that the keys a page shows and the keys it
-     answers come from one list; and `.claude/tracker/` rewritten to describe the Rust's widgets and paths.
+     answers come from one list.
   With it, the tests the review found thin: the engine's, the exporters' and the importers' behavior tested at their own
   layer, the command line's tests through constants and a working folder of their own, and `synth_controls` made faster.
 - **The coverage report**: a tool in `internal_tools/`, run by the commit check as a warning, listing every setting of
@@ -704,7 +704,7 @@ built.
   holds, such as the key, beams and ties at bar lines, so a tool that quantizes and spells notes well matters. - Where it
   would go: an image under each demo's summary on its genre page, made by the docs build, never by hand.
 - **Keyswitches: what the first build left out**: An instrument's Keyswitch Map, a pattern's Keyswitch row and their playing
-  are as .claude/format/FILE_RULES.md, "Instruments", says. Wanted, none of it designed: a slot that switches by a
+  are built. Wanted, none of it designed: a slot that switches by a
   controller's value, a program change or a MIDI channel rather than a note, to be read from a plugin's own documentation
   and not from memory; a generator naming a slot, as the guitar generators' muted strokes would; whether a ready-made map
   ships for any plugin, which depends on what may be said about a product's layout; and a demo, which waits for the user's
