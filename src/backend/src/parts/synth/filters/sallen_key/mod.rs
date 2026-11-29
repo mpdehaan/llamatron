@@ -10,7 +10,7 @@ use llamatron_names::spec;
 pub use self::sound::*;
 use super::texts;
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 pub static MODE: Setting = Setting {
     key: spec::MODE,
@@ -31,4 +31,5 @@ pub static SALLEN_KEY: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

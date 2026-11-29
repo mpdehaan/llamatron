@@ -12,7 +12,9 @@ pub mod texts;
 use llamatron_names::{spec, words};
 
 pub use self::sound::*;
-use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting, Unit};
+use crate::parts::{
+    Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting, Unit,
+};
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
 pub static TRIGGER: Setting = Setting {
@@ -200,6 +202,7 @@ pub static IN_FILTER: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
@@ -263,4 +266,5 @@ pub static IN_AMP: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

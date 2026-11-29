@@ -8,7 +8,7 @@ use llamatron_names::spec;
 
 use super::texts;
 use super::{DRIVE, RESPONSE};
-use crate::parts::{Layout, Part, Preset};
+use crate::parts::{Layout, Offers, Part, Preset};
 
 pub static OTA: Part = Part {
     name: spec::OTA_VCA,
@@ -20,4 +20,5 @@ pub static OTA: Part = Part {
         (spec::DRIVE, Preset::Whole(10)),
     ],
     changes: &[],
+    offers: Offers::NOTHING,
 };

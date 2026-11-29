@@ -8,7 +8,7 @@ mod sound;
 use llamatron_names::spec;
 
 use super::{texts, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
-use crate::parts::{Layout, Part};
+use crate::parts::{Layout, Offers, Part};
 
 pub static OTA: Part = Part {
     name: spec::OTA,
@@ -17,4 +17,5 @@ pub static OTA: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

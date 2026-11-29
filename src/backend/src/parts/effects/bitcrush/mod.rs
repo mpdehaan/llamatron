@@ -10,7 +10,7 @@ pub mod texts;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// The fewest and the most bits Bitcrush keeps.
 const MIN_BITS: i64 = 1;
@@ -57,4 +57,5 @@ pub static BITCRUSH: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

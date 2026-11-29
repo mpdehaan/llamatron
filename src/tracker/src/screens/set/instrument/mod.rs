@@ -34,7 +34,6 @@ use llamatron_model::schema::tables::limits::{
     MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_VELOCITY_PERCENT,
 };
 use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
-use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
@@ -57,33 +56,6 @@ const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;
 /// A Mod Matrix route's Polarity that moves its destination from nothing to its amount.
 const UNIPOLAR: &str = spec::UNIPOLAR;
-/// Which Modulators slots hold a Snail, by place, and none holding one.
-type Snails = [bool; LFO_COUNT as usize];
-#[cfg(test)]
-const NO_SNAILS: Snails = [false; LFO_COUNT as usize];
-/// How a Mod Matrix source or destination names a Modulators slot, followed by its number.
-const SLOT_PREFIX: &str = spec::LFO;
-
-/// Whether the Mod Matrix offers a source or destination for what its Modulators slot holds: an LFO's value and rate
-/// where the slot holds an LFO, a Snail's outputs and weightings where it holds a Snail; any other always.
-fn offered_by_slots(name: &str, snails: &Snails) -> bool {
-    let Some(rest) = name.strip_prefix(SLOT_PREFIX) else {
-        return true;
-    };
-    let (number, after) = rest.split_at(rest.find(characters::WORD_JOINER).unwrap_or(rest.len()));
-    let Some(holds_snail) = number
-        .parse::<usize>()
-        .ok()
-        .and_then(|number| snails.get(number.wrapping_sub(1)))
-    else {
-        return true;
-    };
-    let lfo_own = after.is_empty() || after == RATE_SUFFIX;
-    lfo_own != *holds_snail
-}
-
-/// A Modulators slot's Type that holds a Snail, and how far either way its weightings reach, in percent.
-const SNAIL_TYPE: &str = spec::SNAIL;
 const MAX_PERCENT: i64 = 100;
 const DEFAULT_VELOCITY: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
@@ -119,34 +91,6 @@ fn control_number(source: &str) -> Option<i64> {
 const BASIC_OSCILLATORS: usize = 1;
 /// Fine tuning's reach either way, in tenths of a cent: ten cents.
 const MOST_FINE_TENTHS: i64 = 100;
-const ASHEVILLE: &str = spec::ASHEVILLE;
-/// The ending of a Mod Matrix name for a Modulators slot's LFO's rate.
-const RATE_SUFFIX: &str = "_rate";
-const ASHEVILLE_SOURCES: [&str; 3] = [spec::OSC1, spec::OSC2, spec::OSC3];
-/// The destinations that move an engine's one oscillator, which Asheville offers for each of its oscillators instead,
-/// and how each of Asheville's is named: `osc`, its number and `_`.
-const ONE_OSCILLATOR_DESTINATIONS: [&str; 4] =
-    [spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE];
-const OWN_OSCILLATOR_PREFIX: &str = spec::OSC;
-
-/// Whether the Mod Matrix offers a destination for the engine's oscillators: each of Asheville's alone, an engine of
-/// one oscillator its oscillator; any other always.
-fn offered_by_oscillators(name: &str, asheville: bool) -> bool {
-    let own = name
-        .strip_prefix(OWN_OSCILLATOR_PREFIX)
-        .is_some_and(|rest| {
-            rest.split(characters::WORD_JOINER)
-                .next()
-                .is_some_and(|number| number.parse::<usize>().is_ok())
-        });
-    if own {
-        return asheville;
-    }
-    !(asheville && ONE_OSCILLATOR_DESTINATIONS.contains(&name))
-}
-
-/// An engine of one oscillator's output as a source, which Asheville names by each oscillator instead.
-const ONE_OSCILLATOR_SOURCE: &str = spec::OSC;
 /// The sources a route may read but never scale another by.
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 

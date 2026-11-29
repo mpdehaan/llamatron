@@ -8,10 +8,10 @@
 use llamatron_names::file_format::{LFO_RESTARTS, LFO_SHAPES};
 use llamatron_names::{spec, words};
 
-use super::texts;
 use super::ON;
+use super::{names, texts};
 use crate::parts::synth::speeds as speed;
-use crate::parts::{Condition, Control, Layout, LayoutItem, Part, Preset, Read, Setting};
+use crate::parts::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
 
 pub static SHAPE: Setting = Setting {
     key: spec::SHAPE,
@@ -143,4 +143,9 @@ pub static LFO: Part = Part {
     ]),
     starts_on: &[],
     changes: &[],
+    // The LFO's value to read, and its rate to move.
+    offers: Offers {
+        sources: &[names::SLOT_ITSELF],
+        destinations: &[names::RATE],
+    },
 };

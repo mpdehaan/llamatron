@@ -89,4 +89,5 @@ pub static SID: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: super::ONE_OSCILLATOR,
 };

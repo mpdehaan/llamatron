@@ -8,7 +8,7 @@ use llamatron_names::spec;
 
 use super::texts;
 use super::{DRIVE, RESPONSE};
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting, Unit};
 
 pub static BLEED: Setting = Setting {
     key: spec::BLEED,
@@ -30,4 +30,5 @@ pub static TRANSISTOR: Part = Part {
     layout: Layout::Items(&[]),
     starts_on: &[(spec::RESPONSE, Preset::Whole(30))],
     changes: &[],
+    offers: Offers::NOTHING,
 };

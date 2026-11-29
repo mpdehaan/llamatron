@@ -9,6 +9,7 @@
 //! chunk as the LFOs' are, its weightings moved by the bank's own sources.
 
 pub mod lfo;
+pub mod names;
 pub mod snail;
 pub mod texts;
 
@@ -149,6 +150,15 @@ pub static REGISTRY: &[&Part] = &[&lfo::LFO, &snail::SNAIL];
 /// The description of the slot type of a name, where one is registered.
 pub fn modulator(name: &str) -> Option<&'static Part> {
     REGISTRY.iter().copied().find(|part| part.name == name)
+}
+
+/// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
+/// and `lfo1_rate` for an LFO in Mod 1.
+pub fn in_slot(names: &[&str], number: usize) -> Vec<String> {
+    names
+        .iter()
+        .map(|name| format!("{}{number}{name}", spec::LFO))
+        .collect()
 }
 
 /// The hertz an LFO's settings run it at, free: its Rate across its Speed's span.

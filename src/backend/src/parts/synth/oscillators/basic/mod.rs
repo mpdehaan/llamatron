@@ -37,4 +37,5 @@ pub static BASIC: Part = Part {
     layout: Layout::Items(&[]),
     starts_on: &[],
     changes: &[],
+    offers: super::ONE_OSCILLATOR,
 };

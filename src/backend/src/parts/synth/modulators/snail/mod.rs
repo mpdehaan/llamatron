@@ -9,9 +9,9 @@ mod sound;
 use llamatron_names::spec;
 
 pub use self::sound::*;
-use super::texts;
 use super::ON;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use super::{names, texts};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far either way a weighting reaches, in percent.
 const WEIGHTING_REACH: i64 = 100;
@@ -115,4 +115,19 @@ pub static SNAIL: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    // Each lane's three outputs to read, and the two weightings to move.
+    offers: Offers {
+        sources: &[
+            names::SLOW_X,
+            names::SLOW_Y,
+            names::SLOW_Z,
+            names::SLOWER_X,
+            names::SLOWER_Y,
+            names::SLOWER_Z,
+            names::SLOWEST_X,
+            names::SLOWEST_Y,
+            names::SLOWEST_Z,
+        ],
+        destinations: &[names::SLOW, names::SLOWER],
+    },
 };

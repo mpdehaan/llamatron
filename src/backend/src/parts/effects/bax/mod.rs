@@ -8,7 +8,7 @@ mod sound;
 pub mod texts;
 
 pub use self::sound::*;
-use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
+use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
 
 /// How far either shelf lifts or cuts, in decibels.
 const MOST_DECIBELS: i64 = 15;
@@ -41,4 +41,5 @@ pub static BAX: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: Offers::NOTHING,
 };

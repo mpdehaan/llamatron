@@ -34,7 +34,7 @@ use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
-use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
+use crate::parts::{Control, Offers, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{list, number, numbers, truth, word};
 
 const MIDDLE_A: f64 = 69.0;
@@ -225,6 +225,13 @@ pub static FINE: Setting = Setting {
     },
     default: Preset::Whole(0),
     read: Read::AsWritten,
+};
+
+/// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
+/// detune and fine to move.
+pub static ONE_OSCILLATOR: Offers = Offers {
+    sources: &[spec::OSC],
+    destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
 };
 
 /// One oscillator type as the program knows it: its name, its description beside its sound, and how it is built.

@@ -259,6 +259,24 @@ pub struct Part {
     pub layout: Layout,
     pub starts_on: &'static [(&'static str, Preset)],
     pub changes: &'static [Change],
+    /// What the part gives the Mod Matrix to read and to move.
+    pub offers: Offers,
+}
+
+/// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's
+/// names whole, such as `osc1`, a Modulators slot type's each after its slot's name, such as `_rate` after `lfo1`.
+#[derive(Clone, Copy, Debug)]
+pub struct Offers {
+    pub sources: &'static [&'static str],
+    pub destinations: &'static [&'static str],
+}
+
+impl Offers {
+    /// Nothing beyond what every instrument has.
+    pub const NOTHING: Offers = Offers {
+        sources: &[],
+        destinations: &[],
+    };
 }
 
 impl Part {

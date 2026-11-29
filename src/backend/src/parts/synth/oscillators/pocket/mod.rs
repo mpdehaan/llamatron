@@ -125,4 +125,5 @@ pub static POCKET: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     changes: &[],
+    offers: super::ONE_OSCILLATOR,
 };
