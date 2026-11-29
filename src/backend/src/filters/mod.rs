@@ -466,7 +466,8 @@ impl FilterPart {
 mod tests {
     use super::*;
     use crate::dsp::testing::{
-        decibels, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND, TWO_SECONDS,
+        decibels, difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
+        TWO_SECONDS,
     };
 
     /// The cutoff the tests' filters stand at where a test names none, in hertz, and the level of the quiet sine a
@@ -742,5 +743,77 @@ mod tests {
             .collect();
         let peak = harmonic_decibels(&out, WHOLE_RATE, hertz, near_cutoff);
         assert!(peak > stands_out, "{peak:.1} dB over the note");
+    }
+
+    /// The settings a speed-up is measured over: cutoffs from the bass to the treble, Resonance from none to full,
+    /// Drive from none to full, and a quiet and a loud input.
+    const MEASURED_CUTOFFS: [f64; 4] = [80.0, 300.0, 1000.0, 9000.0];
+    const MEASURED_RESONANCES: [f64; 4] = [0.0, 0.5, 0.9, 1.0];
+    const MEASURED_DRIVES: [f64; 3] = [0.0, 0.5, 1.0];
+    const MEASURED_LEVELS: [f64; 2] = [0.1, 0.9];
+    /// The measured saw's note, and the cutoff's sweep: slowly by an octave and a half, as an envelope or an LFO moves
+    /// it, and at audio rate by most of an octave, as Filter FM does.
+    const MEASURED_NOTE: f64 = 110.0;
+    const SLOW_SWEEP: (f64, f64) = (3.0, 1.5);
+    const AUDIO_SWEEP: (f64, f64) = (220.0, 0.7);
+
+    /// A saw at a level through a filter for a quarter of a second, its cutoff swept slowly and at audio rate.
+    fn swept_saw(filter: &FilterPart, level: f64) -> Vec<f64> {
+        let mut state = FilterState::default();
+        let (slow_hertz, slow_octaves) = SLOW_SWEEP;
+        let (audio_hertz, audio_octaves) = AUDIO_SWEEP;
+        (0..QUARTER_SECOND)
+            .map(|place| {
+                let octaves = slow_octaves * sine(slow_hertz, 1.0, place)
+                    + audio_octaves * sine(audio_hertz, 1.0, place);
+                filter.process(&mut state, saw(MEASURED_NOTE, level, place), octaves, 0.0)
+            })
+            .collect()
+    }
+
+    /// A filter of a kind at every measured setting, its coefficients worked out every sample and every few.
+    fn measured_filters(kind: &str) -> Vec<FilterPart> {
+        let mut filters = Vec::new();
+        for cutoff in MEASURED_CUTOFFS {
+            for resonance in MEASURED_RESONANCES {
+                for drive in MEASURED_DRIVES {
+                    let filter = part_at(kind, resonance, drive, cutoff);
+                    let every_sample = FilterPart {
+                        every_sample: true,
+                        ..filter
+                    };
+                    filters.extend([filter, every_sample]);
+                }
+            }
+        }
+        filters
+    }
+
+    /// The largest a change to a filter of a kind moves its sound over the measured settings and levels, in decibels
+    /// under the sound's level.
+    fn largest_difference(kind: &str, changed: impl Fn(&mut FilterPart)) -> f64 {
+        let mut largest = f64::NEG_INFINITY;
+        for filter in measured_filters(kind) {
+            let mut other = filter;
+            changed(&mut other);
+            for level in MEASURED_LEVELS {
+                let moved =
+                    difference_decibels(&swept_saw(&filter, level), &swept_saw(&other, level));
+                largest = largest.max(moved);
+            }
+        }
+        largest
+    }
+
+    /// The Ladder's Newton's method stops at CLOSE_ENOUGH rather than solving each step to a sample's precision, and
+    /// sounds the same: at every measured setting its sound strays from the closely solved one's by under -120 dB of
+    /// its level.
+    #[test]
+    fn a_ladder_solved_closely_sounds_the_same() {
+        let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
+        let largest = largest_difference(spec::LADDER, |filter| {
+            filter.ladder = filter.ladder.solved_closely(closest, most_passes);
+        });
+        assert!(largest < unheard, "{largest:.1} dB");
     }
 }

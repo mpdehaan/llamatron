@@ -64,8 +64,18 @@ Writing r = −G, Newton's step Δ solves a_0 Δ_0 + c Δ_3 = r_0 and a_i Δ_i �
     Δ_i = α_i + β_i Δ_0
 
 One pass costs eight tanh, four divisions for the α and β, and one for Δ_0, with no matrix. Started from the straight
-line through the last two steps' voltages, 2v(n−1) − v(n−2), the method meets to a ten-millionth (about 140 dB under
-full scale) in one or two passes; four are the most it is given, which bounds the worst case for real time.
+line through the last two steps' voltages, 2v(n−1) − v(n−2), the method meets in one or two passes; four are the most
+it is given, which bounds the worst case for real time.
+
+### When to Stop
+
+Newton's method meets quadratically: once close, each pass squares the error. A pass that moves no stage by more than
+ε therefore leaves an error near ε², so the stopping test is far stricter than it looks. Stopping at ε = 10⁻⁴ of a unit
+of 2V_t rather than 10⁻⁷ leaves the output, against a solution run to 10⁻¹³, at most 123 dB under its own RMS level,
+and typically 150 to 165 dB under, measured over cutoffs from 80 Hz to 9 kHz, Resonance from none to full, Drive from
+none to full, quiet and loud saws, the cutoff swept slowly and at audio rate. The worst case is full Resonance on a
+quiet input, where the ringing peak carries the error longest. The looser test saves one pass on most steps: a step
+costs about a third less, 340 to 225 ns a sample undriven and 705 to 500 ns driven, per voice at 48 kHz.
 
 ## Tanh in Rational Form
 
@@ -142,5 +152,6 @@ excites it.
 
 ## Cost
 
-Per voice, per sample, at 48 kHz, on a recent laptop core: about 350 ns undriven at 4x and about 700 ns driven at
-8x, against about 100 ns for a linearised one-pass ladder; each step is the Newton passes, the halfbands a small part.
+Per voice, per sample, at 48 kHz, on a recent laptop core: about 225 ns undriven at 4x and about 500 ns driven at
+8x, Newton stopping at 10⁻⁴, against about 100 ns for a linearised one-pass ladder; each step is the Newton passes,
+the halfbands a small part.
