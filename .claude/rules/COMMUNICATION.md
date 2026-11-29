@@ -134,8 +134,8 @@
 - Before designing anything musical, read the subject's file in `.claude/notes/music_theory/` and raise musicality. Once the
   `music_theory` package holds a subject, read its chapter too and answer from it, saying where Claude's own knowledge goes
   beyond the code; what Claude knows that the code lacks becomes a proposal to add it.
-- The professor of music, the code maintainability expert and the Rust performance expert are agents consulted only
-  when the user asks; read `.claude/features/EXPERTS.md` first.
+- The expert agents, every one listed in `.claude/features/EXPERTS.md`, are consulted only when the user asks; read
+  that file first.
 - A recommendation weighs the least surprising musical result heavily (`.claude/format/GENERATORS.md`, "Musical answers first").
 - Rewriting an example set MUST be confirmed by the user first. For every new feature, ask whether a demo fits.
 - A described use of a feature is a scenario to check the design against, not a request; ask when unclear.
