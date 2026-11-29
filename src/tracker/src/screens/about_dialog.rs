@@ -16,6 +16,7 @@ use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// The most lines a quote takes that leaves room for a blank line over it.
@@ -33,7 +34,7 @@ const PROGRAM_NAME: &str = file_format::OctaveLabels::LLAMATRON;
 
 /// The cow with text in its speech bubble.
 fn cow_saying(text: &str) -> Vec<String> {
-    let rule_width = text.chars().count() + BUBBLE_MARGIN;
+    let rule_width = cell_width(text) + BUBBLE_MARGIN;
     let mut lines = vec![
         named(
             about::MSG_COW_BUBBLE_TOP,

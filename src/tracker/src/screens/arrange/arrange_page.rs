@@ -31,6 +31,7 @@ use crate::screens::arrange::details::{
 };
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_view::SceneView;
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
 use crate::visualizers::showing::Showing;
@@ -139,7 +140,7 @@ impl Default for ArrangePage {
 /// A name as a page shows it: whole, or cut to the most characters a name is shown with and ended with an ellipsis.
 pub fn shown_name(name: &str) -> String {
     let most = llamatron_model::schema::generated::limits::MAX_NAME_LENGTH as usize;
-    if name.chars().count() <= most {
+    if cell_width(name) <= most {
         return name.to_string();
     }
     let cut: String = name.chars().take(most - 1).collect();
@@ -179,8 +180,7 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     if shown.is_empty() {
         return name;
     }
-    let room =
-        (CELL_WIDTH as i64 - shown.chars().count() as i64 - FRAME_SIDES as i64).max(1) as usize;
+    let room = (CELL_WIDTH as i64 - cell_width(&shown) as i64 - FRAME_SIDES as i64).max(1) as usize;
     named(
         marks::MSG_CLIP_WITH_MARKS,
         &[
@@ -1468,7 +1468,7 @@ impl ArrangePage {
         );
         format!(
             "{}{length}",
-            fit(&row, SCENE_LABEL_WIDTH - length.chars().count() - 1)
+            fit(&row, SCENE_LABEL_WIDTH - cell_width(&length) - 1)
         )
     }
 
@@ -1505,7 +1505,7 @@ impl ArrangePage {
             let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
             let width = self.track_width(app, layout, place);
             if let Some(Place::Track(name)) = places.get(place) {
-                let shown = if layout.is_some() && name.chars().count() > DETAIL_WIDTH {
+                let shown = if layout.is_some() && cell_width(name) > DETAIL_WIDTH {
                     fit(name, DETAIL_WIDTH).trim_end().to_string()
                 } else {
                     name.clone()

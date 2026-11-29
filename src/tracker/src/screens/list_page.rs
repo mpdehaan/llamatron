@@ -16,6 +16,7 @@ use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
 
@@ -481,7 +482,7 @@ fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], styl
             line.append(&format!("{shown} "), Style::PLAIN);
             continue;
         }
-        let end = shown.trim_end().chars().count();
+        let end = cell_width(shown.trim_end());
         let characters: Vec<char> = shown.chars().collect();
         let carried = if end < *size {
             let before: String = characters[..end].iter().collect();

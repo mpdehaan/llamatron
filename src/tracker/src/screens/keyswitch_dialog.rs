@@ -18,6 +18,7 @@ use crate::keys::KeyItem;
 use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page::Page;
 use crate::screens::dialogs::dialog_box;
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
@@ -86,7 +87,7 @@ impl KeyswitchDialog {
                 &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())]
             )
         );
-        let room = width.saturating_sub(start.chars().count() + KEYSWITCH_NOTE_WIDTH);
+        let room = width.saturating_sub(cell_width(&start) + KEYSWITCH_NOTE_WIDTH);
         let name = fit(&self.names[slot], room);
         let mut line = Text::default();
         line.append(&start, if picked { Style::BOLD } else { Style::PLAIN });

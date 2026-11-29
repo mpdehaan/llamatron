@@ -15,6 +15,7 @@ use llamatron_names::words;
 use llamatron_strings::texts::about;
 
 use crate::style::Style;
+use crate::text::cell_width;
 use crate::text::{centered_start, Text};
 use crate::visualizers::picture::CHANNELS;
 
@@ -107,10 +108,10 @@ fn words_width(word: &str, scale: usize) -> usize {
         .map(|letter| {
             scaled_letter(letter, scale)
                 .first()
-                .map_or(0, |row| row.chars().count())
+                .map_or(0, |row| cell_width(row))
         })
         .sum();
-    letters + LETTER_GAP * scale * word.chars().count().saturating_sub(1)
+    letters + LETTER_GAP * scale * cell_width(word).saturating_sub(1)
 }
 
 /// How many rows a letter is above or below its place in the word at a moment, riding its wave as it comes in.
@@ -196,7 +197,7 @@ fn drawn_line(cells: &[Cell]) -> Text {
 fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     let mut cells: Vec<Cell> = vec![None; width];
     if level > 0.0 {
-        let left = centered_start(width, text.chars().count());
+        let left = centered_start(width, cell_width(text));
         let style = shaded(color, level);
         for (offset, character) in text.chars().enumerate().take(width.saturating_sub(left)) {
             cells[left + offset] = Some((character, style.clone()));
@@ -239,7 +240,7 @@ fn drawn_title(
     let letters_level = eased(elapsed / FADE_IN_SECONDS) * fade;
     let letter_style = shaded(TITLE_BLUE, letters_level);
     let mut cells: Vec<Vec<Cell>> = vec![vec![None; width]; height];
-    let count = word.chars().count();
+    let count = cell_width(word);
     let mut column = left;
     for (place, letter) in word.chars().enumerate() {
         let rows = scaled_letter(letter, scale);
@@ -255,7 +256,7 @@ fn drawn_title(
                 }
             }
         }
-        column += rows.first().map_or(0, |row| row.chars().count()) + LETTER_GAP * scale;
+        column += rows.first().map_or(0, |row| cell_width(row)) + LETTER_GAP * scale;
     }
     let scanner_line = top + SCANNER_ROW;
     let block = about::MSG_BLOCK.chars().next().unwrap_or(SPACE);

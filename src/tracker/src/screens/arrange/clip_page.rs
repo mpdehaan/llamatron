@@ -36,6 +36,7 @@ use crate::screens::arrange::arrange_tabs::{
 };
 use crate::screens::field_page::{Form, Node};
 use crate::settings::named_in;
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -525,7 +526,7 @@ impl ClipPage {
             .filter(|name| !name.is_empty())
             .map(str::to_string)
         {
-            Some(name) if name.chars().count() <= MAX_NAME_LENGTH as usize => name,
+            Some(name) if cell_width(&name) <= MAX_NAME_LENGTH as usize => name,
             Some(name) => {
                 let cut: String = name.chars().take(MAX_NAME_LENGTH as usize - 1).collect();
                 format!("{cut}{}", marks::MSG_NAME_CUT)
@@ -988,7 +989,7 @@ impl ClipPage {
 fn lined_up(rows: &[(String, String)]) -> Vec<String> {
     let widest = rows
         .iter()
-        .map(|(name, _)| name.chars().count())
+        .map(|(name, _)| cell_width(name))
         .max()
         .unwrap_or(0);
     rows.iter()

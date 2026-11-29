@@ -44,6 +44,7 @@ use crate::patterns::{
 };
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -387,15 +388,14 @@ impl<'a> Roll<'a> {
         notes
             .iter()
             .map(|note| {
-                named(
+                let label = named(
                     labels::MSG_ROLL_ROW_LABEL,
                     &[
                         (fill::NOTE, note.as_str().into()),
                         (fill::DEGREE, self.size.to_string().as_str().into()),
                     ],
-                )
-                .chars()
-                .count()
+                );
+                cell_width(&label)
             })
             .max()
             .unwrap_or(0)
@@ -759,7 +759,7 @@ impl PatternEditor {
         if !shown.is_empty() {
             second = format!(
                 "{} {shown}",
-                fit(&second, width.saturating_sub(shown.chars().count() + 1))
+                fit(&second, width.saturating_sub(cell_width(&shown) + 1))
             );
         }
         vec![Text::plain(&lines[0]), Text::plain(&second)]
@@ -1398,7 +1398,7 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
     for cells in lines {
         for (column, cell) in cells[..cells.len() - 1].iter().enumerate() {
             let width = widths.entry(column).or_insert(0);
-            *width = (*width).max(cell.chars().count());
+            *width = (*width).max(cell_width(cell));
         }
     }
     lines

@@ -20,6 +20,7 @@ use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
 
@@ -598,7 +599,7 @@ impl<F: Form> FieldPage<F> {
         shown
             .every_field()
             .filter(|field| !field.is_button())
-            .map(|field| field.drawn_label(Self::is_open(app, field)).chars().count())
+            .map(|field| cell_width(&field.drawn_label(Self::is_open(app, field))))
             .max()
             .unwrap_or(0)
             + LABEL_GAP

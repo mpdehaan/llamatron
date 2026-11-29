@@ -121,7 +121,10 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
             let mut line = Text::styled(
                 &format!(
                     "{} ",
-                    fit(&text, width.saturating_sub(steps_shown.chars().count() + 1))
+                    fit(
+                        &text,
+                        width.saturating_sub(crate::text::cell_width(&steps_shown) + 1)
+                    )
                 ),
                 style,
             );

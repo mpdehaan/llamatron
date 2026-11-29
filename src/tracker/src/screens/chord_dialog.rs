@@ -22,6 +22,7 @@ use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{box_lines, heading_lines, stacked, DIALOG_MARGIN, FLYOUT_SHIFT};
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
@@ -270,7 +271,7 @@ impl ChordDialog {
                 ],
             );
             let room = LIST_WIDTHS[SCALE_LIST]
-                .saturating_sub(cursor_mark(false).chars().count() + bare.chars().count());
+                .saturating_sub(cell_width(cursor_mark(false)) + cell_width(&bare));
             if room < SHORTEST_CATEGORY_NAME {
                 return named(
                     marks::MSG_FLYOUT_CHOSEN_ALONE,
@@ -356,10 +357,7 @@ impl ChordDialog {
                 _ => labels::Column::BORROW_SCALE,
             };
             let text = fit(
-                &format!(
-                    "{}{heading}",
-                    " ".repeat(cursor_mark(false).chars().count())
-                ),
+                &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(false)))),
                 LIST_WIDTHS[*part],
             );
             line.append(

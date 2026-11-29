@@ -27,6 +27,7 @@ use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyCl
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, PromptDialog};
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
@@ -262,7 +263,7 @@ impl ImportDialog {
         lines.push(Text::default());
         let label_width = LABELS
             .iter()
-            .map(|label| label.chars().count())
+            .map(|label| cell_width(label))
             .max()
             .unwrap_or(0)
             + LABEL_GAP;

@@ -26,6 +26,7 @@ use crate::drawing::fit;
 use crate::screens::arrange::arrange_tabs::chain_names;
 use crate::screens::arrange::grid::Kind;
 use crate::settings::named_in;
+use crate::text::cell_width;
 use crate::themes::{self, Color};
 
 /// How wide a line of details may be.
@@ -93,7 +94,7 @@ pub struct DetailsLayout {
 }
 
 fn detail(text: String, kind: Kind, target: Option<Target>) -> DetailLine {
-    let text = if text.chars().count() > DETAIL_WIDTH {
+    let text = if cell_width(&text) > DETAIL_WIDTH {
         fit(&text, DETAIL_WIDTH).trim_end().to_string()
     } else {
         text
@@ -476,7 +477,7 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
     let longest = |lines: &[DetailLine]| {
         lines
             .iter()
-            .map(|line| line.text.chars().count() + rooms.detail_room)
+            .map(|line| cell_width(&line.text) + rooms.detail_room)
             .max()
             .unwrap_or(0)
     };
@@ -484,7 +485,7 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
     for (name, lines) in names.iter().zip(&in_tracks) {
         let width = rooms
             .least_width
-            .max(name.chars().count().min(DETAIL_WIDTH) + rooms.track_name_room)
+            .max(cell_width(name).min(DETAIL_WIDTH) + rooms.track_name_room)
             .max(longest(lines));
         cells.insert(CellPlace::Track(name.clone()), width);
     }
@@ -506,7 +507,7 @@ pub fn details_layout(app: &App, rooms: &Rooms) -> DetailsLayout {
             tallest = tallest.max(lines.len());
             let width = rooms
                 .least_width
-                .max(shown.chars().count() + rooms.name_room)
+                .max(cell_width(&shown) + rooms.name_room)
                 .max(longest(&lines));
             cells.insert(CellPlace::Clip(index, name.clone()), width);
             widths[place] = widths[place].max(width);

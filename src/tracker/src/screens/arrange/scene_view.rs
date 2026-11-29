@@ -26,6 +26,7 @@ use crate::scene_notes::{
 };
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::style::Style;
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// What a cell shows where more tracks share it than one digit counts.
@@ -639,13 +640,7 @@ impl SceneView {
             if same || x < 0 || x >= cells as i64 || x < free {
                 continue;
             }
-            free = x
-                + chord
-                    .name
-                    .chars()
-                    .count()
-                    .max(chord.numeral.chars().count()) as i64
-                + 1;
+            free = x + cell_width(&chord.name).max(cell_width(&chord.numeral)) as i64 + 1;
             for (place, character) in chord.name.chars().enumerate() {
                 if let Some(cell) = names.get_mut(x as usize + place) {
                     *cell = character;
@@ -1052,7 +1047,7 @@ impl SceneView {
             piece.append(BoxCharacters::BAR, OUTLINE);
             *line = laid_over(line, INSET - 1, &piece);
         }
-        let closing_start = INSET + band_width - LABEL_GAP - closing.chars().count();
+        let closing_start = INSET + band_width - LABEL_GAP - cell_width(closing);
         lines[bottom] = laid_over(
             &lines[bottom],
             closing_start,

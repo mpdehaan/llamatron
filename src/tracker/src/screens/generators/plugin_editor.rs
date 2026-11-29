@@ -22,6 +22,7 @@ use crate::generated::generator_views::{GeneratorView, SettingView, VIEWS};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
 use crate::settings::{named_in, shown_octave};
+use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 
@@ -535,17 +536,17 @@ impl<'a> Made<'a> {
             .copied()
             .collect();
         let plays_width = [
-            plays.1.chars().count(),
-            marks::MSG_TOGGLE_ON.chars().count(),
-            marks::MSG_FIELD_TOGGLE_OFF.chars().count(),
+            cell_width(plays.1),
+            cell_width(marks::MSG_TOGGLE_ON),
+            cell_width(marks::MSG_FIELD_TOGGLE_OFF),
         ]
         .into_iter()
         .max()
         .unwrap_or(0);
         let played_width = choices
             .iter()
-            .map(|choice| plain_text(choice).chars().count())
-            .chain([played.1.chars().count()])
+            .map(|choice| cell_width(&plain_text(choice)))
+            .chain([cell_width(played.1)])
             .max()
             .unwrap_or(0);
         let widths = vec![plays_width, played_width];

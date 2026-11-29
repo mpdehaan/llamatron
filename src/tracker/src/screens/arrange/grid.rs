@@ -9,6 +9,7 @@ use llamatron_names::characters;
 use llamatron_strings::marks;
 
 use crate::drawing::{BoxCharacters as Box, Canvas, Style};
+use crate::text::cell_width;
 use crate::text::Text;
 
 /// How a piece of text is drawn.
@@ -174,7 +175,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             room,
         } => {
             let text = match room {
-                Some(room) if text.chars().count() > *room => {
+                Some(room) if cell_width(text) > *room => {
                     crate::drawing::fit(text, *room).trim_end().to_string()
                 }
                 _ => text.clone(),
@@ -183,7 +184,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             if *picked {
                 canvas.write(*column as i64 - 1, marks::MSG_PICKED_OPEN, Style::BOLD);
                 canvas.write(
-                    (*column + text.chars().count()) as i64,
+                    (*column + cell_width(&text)) as i64,
                     marks::MSG_PICKED_CLOSE,
                     Style::BOLD,
                 );
@@ -267,10 +268,10 @@ impl LengthBar {
         let mut bar = self.filled(amount, total);
         if let Some(played) = played {
             let head = self.filled(played.max(0.0).min(amount), total);
-            let shaded = bar.chars().count() - head.chars().count();
+            let shaded = cell_width(&bar) - cell_width(&head);
             bar = format!("{head}{}", TO_PLAY.to_string().repeat(shaded));
         }
-        let filled = bar.chars().count();
+        let filled = cell_width(&bar);
         let rest = if self.hatched {
             HATCHING
         } else {
