@@ -52,7 +52,11 @@ pub struct Bitcrush {
 impl Bitcrush {
     /// Bitcrush from its spec: its Bits, Dither and Rate in hertz, at a sample rate.
     pub fn compiled(spec: &Value, rate: f64) -> Bitcrush {
-        let bits = number(spec, spec::BITS, DEFAULT_BITS);
+        let bits = number(
+            spec,
+            crate::parts::effects::bitcrush::names::BITS,
+            DEFAULT_BITS,
+        );
         let hold_rate = number(spec, spec::RATE, 0.0);
         Bitcrush {
             levels: if bits < MOST_CRUSHED_BITS {
@@ -60,7 +64,7 @@ impl Bitcrush {
             } else {
                 0.0
             },
-            dither: truth(spec, spec::DITHER, false),
+            dither: truth(spec, crate::parts::effects::bitcrush::names::DITHER, false),
             noise: DITHER_SEED,
             step: if hold_rate > 0.0 && hold_rate < rate {
                 hold_rate / rate

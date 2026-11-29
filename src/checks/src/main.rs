@@ -430,11 +430,19 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
     Ok(by_line)
 }
 
+/// The subtree of the synth and effect parts, and the files of a part's folder that define its own names and texts,
+/// as the names and the strings crates do for the rest (.claude/rules/STYLE.md).
+const PARTS_FOLDER: &str = "src/backend/src/parts/";
+const PART_DEFINING_FILES: [&str; 2] = ["/names.rs", "/texts.rs"];
+
 /// Whether a file is one the check reads: Rust, not built output, and no place where names are defined.
 fn is_read(path: &str) -> bool {
+    let defines_a_part = path.starts_with(PARTS_FOLDER)
+        && PART_DEFINING_FILES.iter().any(|file| path.ends_with(file));
     path.ends_with(RUST_SUFFIX)
         && !path.contains(BUILT)
         && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
+        && !defines_a_part
 }
 
 /// What a git command prints.

@@ -84,8 +84,11 @@ impl InstrumentEditor {
     /// A setting as its kind shows it, labeled with its block's number and its shown label.
     fn labeled_field(setting: &Setting, sound: &Sound, number: usize, ids: &mut Ids) -> Field {
         let label = named(setting.label, &[(fill::NUMBER, number.into())]);
-        let shown_label = named_in(labels::MSG_EFFECT_SHOWN_LABELS, setting.label);
-        Self::described_field(setting, &label, sound, number, ids).with_shown_label(&shown_label)
+        let field = Self::described_field(setting, &label, sound, number, ids);
+        match setting.shown {
+            Some(shown) => field.with_shown_label(shown),
+            None => field,
+        }
     }
 
     /// A row of cells under one label, each cell's label filled with the block's number and the row's place.
@@ -315,16 +318,15 @@ impl InstrumentEditor {
 
     pub(super) fn effects_tab(sound: &Sound, not_ready: bool, ids: &mut Ids) -> Tab {
         let effect = |number: usize, name: &str| sound.effect_setting(number, name);
-        let shown_label = |label: &str| named_in(labels::MSG_EFFECT_SHOWN_LABELS, label);
         let mut columns = Vec::new();
         for number in 1..=EFFECT_BLOCKS as usize {
             let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
             let chosen_effect = text(&effect(number, spec::EFFECT));
             let mut fields = vec![chosen(
                 ids.at(Write::Item(spec::EFFECTS, number, spec::EFFECT)),
-                &numbered(synths::MSG_EFFECT_BLOCK_LABEL),
+                &numbered(effects::texts::MSG_EFFECT_BLOCK_LABEL),
                 EFFECTS,
-                &names_in(labels::MSG_EFFECT_NAMES, EFFECTS),
+                &names_in(effects::texts::MSG_EFFECT_NAMES, EFFECTS),
                 &chosen_effect,
             )];
             if let Some(part) = effects::effect(&chosen_effect) {
@@ -333,18 +335,7 @@ impl InstrumentEditor {
                     Layout::InOrder => Self::described_fields(part, sound, number, ids),
                 };
                 fields.extend(own);
-                fields.push(
-                    gauge(
-                        ids.at(Write::Item(spec::EFFECTS, number, spec::MIX)),
-                        &numbered(synths::MSG_EFFECT_MIX_LABEL),
-                        whole(&effect(number, spec::MIX)),
-                        (0, MAX_PERCENT),
-                        BLOCK_CELLS,
-                        synths::MSG_SOUND_PERCENT_SHOWN,
-                        (false, 1),
-                    )
-                    .with_shown_label(&shown_label(synths::MSG_EFFECT_MIX_LABEL)),
-                );
+                fields.push(Self::labeled_field(&effects::MIX, sound, number, ids));
             }
             let mut column = TabColumn::new(None, fields);
             column.boxed = true;

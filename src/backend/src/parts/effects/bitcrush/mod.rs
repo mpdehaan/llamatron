@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Bitcrush: fewer bits and a lower sample rate, with dither to soften the steps.
 
+pub mod names;
 mod sound;
+pub mod texts;
 
 use llamatron_names::spec;
-use llamatron_strings::synths;
 
 pub use self::sound::*;
 use crate::parts::{Control, Layout, Part, Preset, Read, Setting};
@@ -23,8 +24,9 @@ pub static BITCRUSH: Part = Part {
     name: spec::BITCRUSH,
     settings: &[
         &Setting {
-            key: spec::BITS,
-            label: synths::MSG_EFFECT_BITS_LABEL,
+            key: names::BITS,
+            label: texts::MSG_EFFECT_BITS_LABEL,
+            shown: Some(texts::MSG_EFFECT_BITS_SHOWN),
             control: Control::Number {
                 lowest: MIN_BITS,
                 highest: MAX_BITS,
@@ -33,15 +35,17 @@ pub static BITCRUSH: Part = Part {
             read: Read::AsWritten,
         },
         &Setting {
-            key: spec::DITHER,
-            label: synths::MSG_EFFECT_DITHER_LABEL,
+            key: names::DITHER,
+            label: texts::MSG_EFFECT_DITHER_LABEL,
+            shown: Some(texts::MSG_EFFECT_DITHER_SHOWN),
             control: Control::Toggle,
             default: Preset::Flag(false),
             read: Read::AsWritten,
         },
         &Setting {
             key: spec::RATE,
-            label: synths::MSG_EFFECT_RATE_LABEL,
+            label: texts::MSG_EFFECT_RATE_LABEL,
+            shown: Some(texts::MSG_EFFECT_RATE_SHOWN),
             control: Control::SampleRate {
                 rates: &CRUSH_RATES,
             },
