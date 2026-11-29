@@ -75,6 +75,11 @@
 - History is rewritten only on the user's word, with a full mirror saved to `~/Devel/backup_llamatron/` first. A
   request to edit git history, for any reason, is never recorded in the queue, the ideas files or the designs, nor is
   its reason.
+- After every change that reaches the program, Claude runs `sh build.sh`, so that the release the user runs is never
+  older than the code, even where the user said a rebuild was not needed; not only before a push.
+- Nothing is read, measured or shown from a program built before the latest change: the screenshot tool, the comparer
+  and the headroom tool are rebuilt first (their own script, or `cargo build` of their package), and an older build's
+  output is never taken as evidence.
 - Commit only the files Claude changed, by name, never `git add -A`; check `git status` first and mention changes Claude did not
   make.
 - Agreed work is built before the next questions, and answers are acted on without asking for confirmation.
