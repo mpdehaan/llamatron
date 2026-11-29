@@ -1,6 +1,6 @@
 # Timing
 
-A Timing generator holds four rows of steps, each on (`●`) or off, as
+A Timing generator holds four rows of steps, each on (`▣`) or off, as
 [Generators](../GENERATORS.md#rows-of-steps) describes, and each changes the
 notes starting on its lit steps in its own way:
 

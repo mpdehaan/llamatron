@@ -113,7 +113,7 @@ track a copy of its own, so that tracks line up when their patterns do.
 ## Rows of Steps
 
 A [Timing](generators/TIMING.md) generator's Rush, Drag, Shorten and Glide are
-each a row of 1 to 16 steps, each on (`●`) or off, running from each clip's
+each a row of 1 to 16 steps, each on (`▣`) or off, running from each clip's
 start at its own Step, the clip's pattern's step size unless set; a note
 starting on a step that is on is changed. The settings page shows each row as
 `[configure]`. A row shorter than the pattern, 5 or 7 steps over 16, lands
