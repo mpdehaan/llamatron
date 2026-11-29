@@ -9,7 +9,7 @@ use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
-use crate::tables::sounds::{Preset, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS, TYPE_DEFAULTS};
+use crate::tables::sounds::{Preset, ENGINE_PRESETS, LFO_DEFAULTS, SOUND_DEFAULTS};
 /// A sound's list of LFOs.
 const LFOS: &str = spec::LFOS;
 
@@ -161,9 +161,7 @@ impl Sound {
                 return value.clone();
             }
         }
-        found(TYPE_DEFAULTS, &kind)
-            .and_then(|defaults| defaults.get(name))
-            .map_or(Data::Null, Preset::to_data)
+        crate::tables::sounds::type_default(&kind, name).map_or(Data::Null, Preset::to_data)
     }
 
     /// One setting of an item of one of the sound's lists, the LFOs, the effects or the matrix, by its number from 1.
