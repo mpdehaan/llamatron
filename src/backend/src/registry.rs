@@ -47,14 +47,6 @@ pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str
             crate::drums::HELPERS,
         ),
         (
-            spec::ENVELOPES,
-            crate::envelopes::REGISTRY
-                .iter()
-                .map(|entry| entry.file)
-                .collect(),
-            crate::envelopes::HELPERS,
-        ),
-        (
             spec::OSCILLATORS,
             crate::oscillators::REGISTRY
                 .iter()

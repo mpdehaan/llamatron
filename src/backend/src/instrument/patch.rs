@@ -20,16 +20,16 @@ use rmpv::Value;
 use crate::drums::Hit;
 use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
 use crate::engine::MOST_FRAMES;
-use crate::envelopes::{
-    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
-    ENV3_PLACE, ENVELOPE_COUNT,
-};
-use crate::instrument::amp::{self, AmpPart};
 use crate::modulation::lfos::{self, LfoBank, LFO_COUNT};
 use crate::modulation::matrix::{self, Destination, ModMatrix, Moved, Source, Sources};
 use crate::modulation::snail::WEIGHTED_COUNT;
 use crate::oscillators::{self, Moves, OscillatorPart, OscillatorState, OWN_OSCILLATORS};
 use crate::parts::effects::{self, Effect};
+use crate::parts::synth::amp::{self, AmpPart};
+use crate::parts::synth::envelopes::{
+    self, EnvelopeMemory, EnvelopePart, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE,
+    ENV3_PLACE, ENVELOPE_COUNT,
+};
 use crate::parts::synth::filters::low_pass_gate::{GateNote, GatePart, GateState};
 use crate::parts::synth::filters::{FilterPart, FilterState, ENVELOPE_OCTAVES};
 use crate::protocol::values::{field, list, number, truth, word};

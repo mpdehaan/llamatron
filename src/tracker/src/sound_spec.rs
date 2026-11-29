@@ -17,12 +17,10 @@ use llamatron_names::{file_format, spec, words};
 use llamatron_strings::named;
 use llamatron_strings::synths;
 
-use crate::instrument_sound::PresetData;
 use crate::instrument_sound::Sound;
 use crate::tables::sounds::{Preset, SLOT_DEFAULTS};
 
 const MILLISECONDS: f64 = 1000.0;
-const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
 const PERCENT: f64 = 100.0;
 /// The pulse shares of the chip's duty cycles, and the rise and fall in seconds of each vactrol cell.
 const DUTY_SHARES: [(&str, f64); 4] = [
@@ -34,9 +32,6 @@ const DUTY_SHARES: [(&str, f64); 4] = [
 use crate::instrument_sound::ENVELOPE_PARTS;
 const OSCILLATORS: &str = spec::OSCILLATORS;
 const AMP: &str = spec::AMP;
-/// The low-pass gate's type in the backend's spec, and its type on the Amp tab.
-const LOW_PASS_GATE: &str = spec::LOW_PASS_GATE;
-const AMP_GATE: &str = words::LOW_PASS_GATE_AMP;
 const FILTER: &str = spec::FILTER;
 const UP: &str = file_format::ChipDirection::UP;
 
@@ -67,12 +62,12 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
             Data::List(
                 ENVELOPE_PARTS
                     .iter()
-                    .map(|part| envelope(sound, part))
+                    .map(|slot| part(sound, slot))
                     .collect(),
             ),
         ),
-        (spec::FILTER, filter(sound)),
-        (spec::AMP, amp(sound)),
+        (spec::FILTER, part(sound, FILTER)),
+        (spec::AMP, part(sound, AMP)),
         (spec::LFOS, lfos(sound)),
         (spec::EFFECTS, effects(sound)),
         (spec::MATRIX, matrix(sound)),
@@ -276,187 +271,18 @@ fn basic_oscillators(sound: &Sound) -> Data {
     Data::List(sounding)
 }
 
-/// A part's Circuit, and its modded choice, which shows the classic modifications' settings.
-const CIRCUIT: &str = words::CIRCUIT;
-const MODDED: &str = words::MODDED;
-
-/// A setting's default for a type of part, as a new part of that type holds it.
-fn default_of(kind: &str, name: &str) -> Data {
-    crate::tables::sounds::type_default(kind, name).map_or(Data::Null, |preset| preset.to_data())
-}
-
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.
 fn glide(sound: &Sound) -> Data {
     share(&sound.value(spec::GLIDE), MILLISECONDS)
 }
 
-/// The envelope type that is no envelope, as the backend names it.
-const NO_ENVELOPE: &str = spec::NONE;
-
-/// An envelope part, as the backend's envelopes read it.
-fn envelope(sound: &Sound, part: &str) -> Data {
+/// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else
+/// each of its settings as its description says the backend reads it.
+fn part(sound: &Sound, part: &str) -> Data {
     let kind = sound.part_type(part);
-    let setting = |name: &str| sound.part_value(part, name);
-    let typed = (spec::TYPE, Data::text(&kind));
-    match kind.as_str() {
-        // Off, which only Env2 and Env3 may be, has no settings: the backend holds it at nothing.
-        NO_ENVELOPE => mapping(vec![typed]),
-        spec::SID_ADSR => mapping(vec![
-            typed,
-            (spec::ATTACK, setting(spec::ATTACK)),
-            (spec::DECAY, setting(spec::DECAY)),
-            (spec::SUSTAIN, setting(spec::SUSTAIN)),
-            (spec::RELEASE, setting(spec::RELEASE)),
-        ]),
-        spec::VACTROL => {
-            // The backend's vactrol is struck by a flash, or lit while the key is held.
-            let drive = if setting(spec::TRIGGER).as_str() == Some(spec::GATE) {
-                spec::GATE
-            } else {
-                spec::STRIKE
-            };
-            mapping(vec![
-                typed,
-                (spec::RESPONSE, share(&setting(spec::RESPONSE), PERCENT)),
-                (spec::DRIVE, Data::text(drive)),
-                (
-                    spec::STRIKE_WIDTH,
-                    share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS),
-                ),
-                (spec::MEMORY, share(&setting(spec::MEMORY), PERCENT)),
-                (spec::AGE, share(&setting(spec::AGE), PERCENT)),
-                (spec::STABILITY, share(&setting(spec::STABILITY), PERCENT)),
-            ])
-        }
-        spec::ACID_GATE => {
-            // On Stock the modded settings play the circuit's own values, the type's defaults, whatever is written.
-            let modded = setting(CIRCUIT).as_str() == Some(MODDED);
-            let chosen = |name: &str| {
-                if modded {
-                    setting(name)
-                } else {
-                    default_of(spec::ACID_GATE, name)
-                }
-            };
-            mapping(vec![
-                typed,
-                (spec::ACCENT, share(&setting(spec::ACCENT), PERCENT)),
-                (spec::ACCENT_THRESHOLD, setting(spec::ACCENT_THRESHOLD)),
-                (
-                    spec::ACCENT_SWEEP,
-                    share(&chosen(spec::ACCENT_SWEEP), PERCENT),
-                ),
-                (
-                    spec::ACCENT_DECAY,
-                    share(&chosen(spec::ACCENT_DECAY), MILLISECONDS),
-                ),
-                (
-                    spec::AMP_DECAY,
-                    share(&chosen(spec::AMP_DECAY), MILLISECONDS),
-                ),
-                (
-                    spec::SOFT_ATTACK,
-                    share(&chosen(spec::SOFT_ATTACK), TENTHS_OF_MILLISECONDS),
-                ),
-            ])
-        }
-        spec::CHIP_STEPS => mapping(vec![
-            typed,
-            (spec::START_LEVEL, setting(spec::START_LEVEL)),
-            (spec::LEVEL_PACE, setting(spec::LEVEL_PACE)),
-            (
-                spec::LEVEL_UP,
-                Data::Bool(setting(spec::LEVEL_DIRECTION).as_str() == Some(UP)),
-            ),
-        ]),
-        _ => {
-            // The snappy ADSR, AR or ASR: an AR or ASR has neither hold nor decay, and falls at its release.
-            let release = share(&setting(spec::RELEASE), MILLISECONDS);
-            let full = kind == spec::ADSR;
-            let or_none = |name: &str, scale: f64, otherwise: Data| {
-                if full {
-                    share(&setting(name), scale)
-                } else {
-                    otherwise
-                }
-            };
-            mapping(vec![
-                typed,
-                (spec::ATTACK, share(&setting(spec::ATTACK), MILLISECONDS)),
-                (spec::ATTACK_CURVE, setting(spec::ATTACK_CURVE)),
-                (spec::RELEASE, release.clone()),
-                (
-                    spec::HOLD,
-                    or_none(spec::HOLD, MILLISECONDS, Data::Float(0.0)),
-                ),
-                (spec::DECAY, or_none(spec::DECAY, MILLISECONDS, release)),
-                (spec::SNAP, or_none(spec::SNAP, PERCENT, Data::Float(0.0))),
-                (
-                    spec::SUSTAIN,
-                    or_none(spec::SUSTAIN, PERCENT, Data::Float(0.0)),
-                ),
-            ])
-        }
-    }
-}
-
-/// The filter part, as the backend's filters and gates read it, or none.
-/// The Amp as the backend reads it: its type, and its Response, Drive, Bleed and Character as fractions; or a low-pass
-/// gate standing in its place.
-fn amp(sound: &Sound) -> Data {
-    if sound.part_type(AMP) == AMP_GATE {
-        return gate(sound, AMP);
-    }
-    let setting = |name: &str| sound.part_value(AMP, name);
-    mapping(vec![
-        (spec::TYPE, Data::text(&sound.part_type(AMP))),
-        (spec::RESPONSE, share(&setting(spec::RESPONSE), PERCENT)),
-        (spec::DRIVE, share(&setting(spec::DRIVE), PERCENT)),
-        (spec::BLEED, share(&setting(spec::BLEED), PERCENT)),
-        (
-            spec::CHARACTER,
-            share(&setting(spec::AMP_CHARACTER), PERCENT),
-        ),
-    ])
-}
-
-/// A low-pass gate in either place as the backend reads it: what lights it and for how long a flash, its mode, the
-/// signal it is fed and its ping, its filter, and its cell, the times in seconds and the rest as fractions.
-fn gate(sound: &Sound, part: &str) -> Data {
-    let setting = |name: &str| sound.part_value(part, name);
-    mapping(vec![
-        (spec::TYPE, Data::text(LOW_PASS_GATE)),
-        (spec::TRIGGER, setting(spec::TRIGGER)),
-        (
-            spec::TRIGGER_TIME,
-            share(&setting(spec::TRIGGER_TIME), TENTHS_OF_MILLISECONDS),
-        ),
-        (spec::MODE, setting(spec::GATE_MODE)),
-        (spec::SIGNAL, setting(spec::SIGNAL)),
-        (
-            spec::PING_TIME,
-            share(&setting(spec::PING_TIME), TENTHS_OF_MILLISECONDS),
-        ),
-        (spec::RESONANCE, share(&setting(spec::RESONANCE), PERCENT)),
-        (spec::OPEN, setting(spec::OPEN)),
-        (spec::KEY_TRACK, share(&setting(spec::KEY_TRACK), PERCENT)),
-        (spec::RESPONSE, share(&setting(spec::RESPONSE), PERCENT)),
-        (spec::MEMORY, share(&setting(spec::MEMORY), PERCENT)),
-        (spec::AGE, share(&setting(spec::AGE), PERCENT)),
-        (spec::STABILITY, share(&setting(spec::STABILITY), PERCENT)),
-    ])
-}
-
-fn filter(sound: &Sound) -> Data {
-    let kind = sound.part_type(FILTER);
-    let typed = (spec::TYPE, Data::text(&kind));
-    match kind.as_str() {
-        spec::NONE => mapping(vec![typed]),
-        spec::LOW_PASS_GATE => gate(sound, FILTER),
-        _ => match crate::tables::sounds::described(&kind) {
-            Some(described) => described_part(described, sound, FILTER),
-            None => mapping(vec![typed]),
-        },
+    match crate::tables::sounds::described(&kind) {
+        Some(described) => described_part(described, sound, part),
+        None => mapping(vec![(spec::TYPE, Data::text(&kind))]),
     }
 }
 
@@ -710,9 +536,9 @@ fn described_part(described: &Part, sound: &Sound, part: &str) -> Data {
     let mut pairs = vec![(spec::TYPE, Data::text(described.name))];
     for setting in described.settings {
         let value = sound.part_value(part, setting.key);
-        let read = match setting.read {
-            Read::AsWritten => value,
-            Read::Fraction => share(&value, PERCENT),
+        let read = match setting.read.divisor() {
+            Some(divisor) => share(&value, divisor),
+            None => value,
         };
         pairs.push((setting.key, read));
     }

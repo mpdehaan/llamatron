@@ -9,11 +9,10 @@
 
 use std::collections::BTreeSet;
 
-use llamatron_backend::instrument::amp;
 use llamatron_backend::modulation::{lfos, matrix};
+use llamatron_backend::oscillators;
 use llamatron_backend::parts::effects;
-use llamatron_backend::parts::synth::filters;
-use llamatron_backend::{envelopes, oscillators};
+use llamatron_backend::parts::synth::{amp, envelopes, filters};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
@@ -63,7 +62,7 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
             .map(|entry| entry.name)
             .collect(),
         spec::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
-        spec::AMP => amp::TYPES.iter().map(|choice| choice.name).collect(),
+        spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
         envelope if envelope.starts_with(scenario::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
         }

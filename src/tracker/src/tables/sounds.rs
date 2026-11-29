@@ -363,28 +363,6 @@ pub static ENGINE_PRESETS: &[(&str, Preset)] = &[
 /// What each type of part holds where its settings leave it out, by the type's name.
 pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
     (
-        spec::CLEAN,
-        Preset::Map(&[
-            (spec::RESPONSE, Preset::Whole(0)),
-            (spec::AMP_CHARACTER, Preset::Whole(0)),
-        ]),
-    ),
-    (
-        spec::TRANSISTOR,
-        Preset::Map(&[
-            (spec::RESPONSE, Preset::Whole(30)),
-            (spec::DRIVE, Preset::Whole(25)),
-            (spec::BLEED, Preset::Whole(5)),
-        ]),
-    ),
-    (
-        spec::OTA_VCA,
-        Preset::Map(&[
-            (spec::RESPONSE, Preset::Whole(60)),
-            (spec::DRIVE, Preset::Whole(10)),
-        ]),
-    ),
-    (
         spec::ASHEVILLE,
         Preset::Map(&[
             (spec::MODEL, Preset::Text(spec::CLASSIC)),
@@ -491,95 +469,7 @@ pub static TYPE_DEFAULTS: &[(&str, Preset)] = &[
             (spec::OVERLAP, Preset::Flag(false)),
         ]),
     ),
-    (
-        spec::ADSR,
-        Preset::Map(&[
-            (spec::ATTACK, Preset::Whole(5)),
-            (spec::ATTACK_CURVE, Preset::Whole(50)),
-            (spec::RELEASE, Preset::Whole(200)),
-            (spec::HOLD, Preset::Whole(0)),
-            (spec::DECAY, Preset::Whole(300)),
-            (spec::SNAP, Preset::Whole(0)),
-            (spec::SUSTAIN, Preset::Whole(60)),
-        ]),
-    ),
-    (
-        spec::AR,
-        Preset::Map(&[
-            (spec::ATTACK, Preset::Whole(5)),
-            (spec::ATTACK_CURVE, Preset::Whole(50)),
-            (spec::RELEASE, Preset::Whole(200)),
-        ]),
-    ),
-    (
-        spec::ASR,
-        Preset::Map(&[
-            (spec::ATTACK, Preset::Whole(5)),
-            (spec::ATTACK_CURVE, Preset::Whole(50)),
-            (spec::RELEASE, Preset::Whole(200)),
-        ]),
-    ),
-    (
-        spec::SID_ADSR,
-        Preset::Map(&[
-            (spec::ATTACK, Preset::Whole(0)),
-            (spec::DECAY, Preset::Whole(9)),
-            (spec::SUSTAIN, Preset::Whole(10)),
-            (spec::RELEASE, Preset::Whole(9)),
-        ]),
-    ),
-    (
-        spec::VACTROL,
-        Preset::Map(&[
-            (spec::TRIGGER, Preset::Text(spec::TRIGGER)),
-            (spec::TRIGGER_TIME, Preset::Whole(20)),
-            (spec::RESPONSE, Preset::Whole(67)),
-            (spec::MEMORY, Preset::Whole(30)),
-            (spec::AGE, Preset::Whole(0)),
-            (spec::STABILITY, Preset::Whole(100)),
-        ]),
-    ),
-    (
-        spec::ACID_GATE,
-        Preset::Map(&[
-            (words::CIRCUIT, Preset::Text(spec::STOCK)),
-            (spec::ACCENT, Preset::Whole(60)),
-            (spec::ACCENT_THRESHOLD, Preset::Whole(110)),
-            (spec::ACCENT_SWEEP, Preset::Whole(50)),
-            (spec::ACCENT_DECAY, Preset::Whole(200)),
-            (spec::AMP_DECAY, Preset::Whole(1500)),
-            (spec::SOFT_ATTACK, Preset::Whole(30)),
-        ]),
-    ),
-    (
-        spec::CHIP_STEPS,
-        Preset::Map(&[
-            (spec::START_LEVEL, Preset::Whole(15)),
-            (spec::LEVEL_PACE, Preset::Whole(0)),
-            (
-                spec::LEVEL_DIRECTION,
-                Preset::Text(file_format::ChipDirection::DOWN),
-            ),
-        ]),
-    ),
     (spec::NONE, Preset::Map(&[])),
-    (
-        words::LOW_PASS_GATE_AMP,
-        Preset::Map(&[
-            (spec::TRIGGER, Preset::Text(spec::TRIGGER)),
-            (spec::TRIGGER_TIME, Preset::Whole(20)),
-            (spec::GATE_MODE, Preset::Text(spec::BOTH)),
-            (spec::SIGNAL, Preset::Text(spec::OSCILLATOR)),
-            (spec::PING_TIME, Preset::Whole(10)),
-            (spec::RESONANCE, Preset::Whole(0)),
-            (spec::OPEN, Preset::Whole(7000)),
-            (spec::KEY_TRACK, Preset::Whole(0)),
-            (spec::RESPONSE, Preset::Whole(67)),
-            (spec::MEMORY, Preset::Whole(30)),
-            (spec::AGE, Preset::Whole(0)),
-            (spec::STABILITY, Preset::Whole(100)),
-        ]),
-    ),
 ];
 pub static OSCILLATOR_DEFAULTS: Preset = Preset::Map(&[
     (spec::WAVEFORM, Preset::Text(spec::OFF)),
@@ -709,80 +599,7 @@ pub static TYPE_SETTINGS: &[(&str, &[&str])] = &[
         ],
     ),
     (spec::DRUM, &[spec::MACHINE, spec::CHOKE, spec::OVERLAP]),
-    (
-        spec::ADSR,
-        &[
-            spec::ATTACK,
-            spec::ATTACK_CURVE,
-            spec::HOLD,
-            spec::DECAY,
-            spec::SNAP,
-            spec::SUSTAIN,
-            spec::RELEASE,
-        ],
-    ),
-    (spec::AR, &[spec::ATTACK, spec::ATTACK_CURVE, spec::RELEASE]),
-    (
-        spec::ASR,
-        &[spec::ATTACK, spec::ATTACK_CURVE, spec::RELEASE],
-    ),
-    (
-        spec::SID_ADSR,
-        &[spec::ATTACK, spec::DECAY, spec::SUSTAIN, spec::RELEASE],
-    ),
-    (
-        spec::VACTROL,
-        &[
-            spec::TRIGGER,
-            spec::TRIGGER_TIME,
-            spec::RESPONSE,
-            spec::MEMORY,
-            spec::AGE,
-            spec::STABILITY,
-        ],
-    ),
-    (
-        spec::ACID_GATE,
-        &[
-            words::CIRCUIT,
-            spec::ACCENT,
-            spec::ACCENT_THRESHOLD,
-            spec::ACCENT_SWEEP,
-            spec::ACCENT_DECAY,
-            spec::AMP_DECAY,
-            spec::SOFT_ATTACK,
-        ],
-    ),
-    (
-        spec::CHIP_STEPS,
-        &[spec::START_LEVEL, spec::LEVEL_PACE, spec::LEVEL_DIRECTION],
-    ),
     (spec::NONE, &[]),
-    (
-        words::LOW_PASS_GATE_AMP,
-        &[
-            spec::TRIGGER,
-            spec::TRIGGER_TIME,
-            spec::GATE_MODE,
-            spec::SIGNAL,
-            spec::PING_TIME,
-            spec::RESONANCE,
-            spec::OPEN,
-            spec::KEY_TRACK,
-            spec::RESPONSE,
-            spec::MEMORY,
-            spec::AGE,
-            spec::STABILITY,
-        ],
-    ),
-];
-/// The settings a part shows only with its Circuit set to Modded, the classic modifications of the acid bass: on Stock
-/// the circuit's own values play.
-pub static MODDED_SETTINGS: &[(&str, &str)] = &[
-    (spec::ACID_GATE, spec::ACCENT_SWEEP),
-    (spec::ACID_GATE, spec::ACCENT_DECAY),
-    (spec::ACID_GATE, spec::AMP_DECAY),
-    (spec::ACID_GATE, spec::SOFT_ATTACK),
 ];
 
 /// How each setting is shown, and where a type of part shows one its own way, how it shows it there.
@@ -1565,50 +1382,7 @@ pub static SETTING_KINDS: &[(&str, Control)] = &[
         },
     ),
 ];
-pub static TYPE_SETTING_KINDS: &[(&str, &str, Control)] = &[
-    (
-        words::LOW_PASS_GATE_AMP,
-        spec::TRIGGER,
-        Control::Choice {
-            choices: &[spec::TRIGGER, spec::GATE, spec::ENV1],
-            names: &["Trigger", "Gate", "Env 1"],
-        },
-    ),
-    (
-        spec::SID_ADSR,
-        spec::ATTACK,
-        Control::SidTime {
-            highest: 15,
-            times: 1,
-        },
-    ),
-    (
-        spec::SID_ADSR,
-        spec::DECAY,
-        Control::SidTime {
-            highest: 15,
-            times: 3,
-        },
-    ),
-    (
-        spec::SID_ADSR,
-        spec::RELEASE,
-        Control::SidTime {
-            highest: 15,
-            times: 3,
-        },
-    ),
-    (
-        spec::SID_ADSR,
-        spec::SUSTAIN,
-        Control::Bounded {
-            lowest: 0,
-            highest: 15,
-            unit: "{number}/15",
-            zero: None,
-        },
-    ),
-];
+pub static TYPE_SETTING_KINDS: &[(&str, &str, Control)] = &[];
 /// The types each part may be, with their names on screen.
 use llamatron_names::spec;
 use llamatron_names::{file_format, words};
@@ -1730,7 +1504,10 @@ pub static SID_ATTACK_MS: &[i64] = &[
 
 /// The description of a type of a voice's part, where its kind has moved into the parts' subtree.
 pub fn described(kind: &str) -> Option<&'static Part> {
-    llamatron_backend::parts::synth::filters::filter(kind)
+    use llamatron_backend::parts::synth::{amp, envelopes, filters};
+    filters::filter(kind)
+        .or_else(|| amp::amp_type(kind))
+        .or_else(|| envelopes::envelope(kind))
 }
 
 /// A type's settings, in order: its description's, else the table's.
@@ -1788,5 +1565,5 @@ pub fn modded_only(kind: &str, name: &str) -> bool {
                 if *key == words::CIRCUIT && *value == words::MODDED && setting.key == name)
         });
     }
-    MODDED_SETTINGS.contains(&(kind, name))
+    false
 }
