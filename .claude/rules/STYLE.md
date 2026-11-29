@@ -78,7 +78,7 @@ language, is held to exactly the same standard as the program itself: no rule he
   pair, such as `(lowest, highest)`: it is never a parameter standing for two or more arguments, and a function returns
   a tuple only of an obvious pair, three values or more as a named struct. A parameter every caller gives the same
   value is removed. Until every function meets it,
-  clippy's `too-many-arguments-threshold` in `src/clippy.toml` is lowered a step at a time, crate by crate.
+  clippy's `too-many-arguments-threshold` in each crate's `clippy.toml` is lowered a step at a time, crate by crate.
 - **Steps that must go together are one function.** Where two or more steps always run together and leaving one out would be a
   bug, such as storing a scene's new name and following it in the crumbs, they live in one function named for the whole act,
   and every caller uses it.
