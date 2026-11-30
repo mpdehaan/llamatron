@@ -20,18 +20,13 @@ use crate::units::HALF_STEPS_PER_OCTAVE;
 
 /// The chords Auto chord builds, as the file names them.
 pub const FROM_SCALE: &str = words::FROM_SCALE;
-const MAJOR: &str = file_format::Quality::MAJOR;
-const MINOR: &str = file_format::Quality::MINOR;
-const AUGMENTED: &str = file_format::Quality::AUGMENTED;
-const DIMINISHED: &str = file_format::Quality::DIMINISHED;
-const POWER: &str = words::POWER;
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
-    (MAJOR, [4, 7]),
-    (MINOR, [3, 7]),
-    (AUGMENTED, [4, 8]),
-    (DIMINISHED, [3, 6]),
-    (POWER, [7, 12]),
+    (file_format::Quality::MAJOR, [4, 7]),
+    (file_format::Quality::MINOR, [3, 7]),
+    (file_format::Quality::AUGMENTED, [4, 8]),
+    (file_format::Quality::DIMINISHED, [3, 6]),
+    (words::POWER, [7, 12]),
 ];
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
@@ -149,8 +144,10 @@ mod tests {
     /// chord on the note, the others an octave down; a note outside the scale stays a single note.
     #[test]
     fn auto_chord_builds_the_chord_asked_for() {
-        let root = llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, false)
-            .expect("C");
+        let no_glide = false;
+        let root =
+            llamatron_model::values::note::Note::new("C", MIDDLE_OCTAVE, None, None, no_glide)
+                .expect("C");
         let c_major = Scale::new(
             root,
             ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR),
@@ -165,7 +162,7 @@ mod tests {
             [c.midi, c.midi + MAJOR_THIRD, c.midi + FIFTH]
         );
         let on_top = AutoChord {
-            chord: MAJOR.to_string(),
+            chord: file_format::Quality::MAJOR.to_string(),
             on_top: true,
         };
         assert_eq!(
