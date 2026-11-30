@@ -4,7 +4,7 @@
 //! The Mod Matrix tab: each slot's source, destination, amount and polarity.
 
 use llamatron_backend::parts::synth::matrix::{self, slot};
-use llamatron_backend::parts::synth::{modulators, oscillators};
+use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::words;
 
@@ -15,6 +15,7 @@ use super::{
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
 use crate::forms::drawing::{table_widths, TableColumn};
+use crate::instrument_sound::ENVELOPE_PARTS;
 
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
 /// instrument holds give.
@@ -34,10 +35,13 @@ impl Given {
 }
 
 /// What the Mod Matrix offers by what the instrument's parts hold: the oscillators' and the Modulators slots' names,
-/// each kind apart.
+/// each kind apart; and the shown name of the type each Modulators slot holds, by its number from 1, and each
+/// envelope, by its part, none for an envelope that is off.
 pub(super) struct MatrixOffers {
     pub(super) oscillators: Given,
     pub(super) slots: Given,
+    slot_types: Vec<String>,
+    envelope_types: Vec<(&'static str, Option<&'static str>)>,
 }
 
 impl MatrixOffers {
@@ -47,6 +51,8 @@ impl MatrixOffers {
         let mut given = MatrixOffers {
             oscillators: Given::default(),
             slots: Given::default(),
+            slot_types: slot_types(sound),
+            envelope_types: envelope_types(sound),
         };
         let held_oscillators = sound.part_type(spec::OSCILLATORS);
         for entry in oscillators::REGISTRY {
@@ -68,6 +74,69 @@ impl MatrixOffers {
         }
         given
     }
+
+    /// The shown name of the type the part a Mod Matrix name reads holds, a Modulators slot or an envelope: "Snail" for
+    /// `lfo1` where slot 1 holds a Snail; None for a name of no such part or an envelope that is off.
+    fn type_read(&self, name: &str) -> Option<&str> {
+        if let Some(number) = modulators::slot_read(name) {
+            let held = self.slot_types.get(number.checked_sub(1)?)?;
+            return Some(held.as_str());
+        }
+        let (_, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
+        *held
+    }
+
+    /// A picker's names for some Mod Matrix choices: each as the cell shows it, and after one from a Modulators slot or
+    /// an envelope the type it holds, "Mod 1 (Snail)", so that the list tells the slots apart.
+    fn picker_names(&self, choices: &[&str], shown: &[String]) -> Vec<String> {
+        choices
+            .iter()
+            .zip(shown)
+            .map(|(choice, name)| self.picker_name(choice, name))
+            .collect()
+    }
+
+    /// One choice's name in a picker: as the cell shows it, with the type its part holds where it reads one.
+    fn picker_name(&self, choice: &str, shown: &str) -> String {
+        let Some(kind) = self.type_read(choice) else {
+            return shown.to_string();
+        };
+        named(
+            synths::MSG_MATRIX_CHOICE_WITH_TYPE,
+            &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
+        )
+    }
+}
+
+/// The shown name of the type each Modulators slot holds, slot 1 first.
+fn slot_types(sound: &Sound) -> Vec<String> {
+    (1..=LFO_COUNT as usize)
+        .map(|number| slot_type(sound, number))
+        .collect()
+}
+
+/// The shown name of the type a Modulators slot holds, by its number from 1.
+fn slot_type(sound: &Sound, number: usize) -> String {
+    let held = text(&sound.lfo_setting(number, spec::TYPE));
+    let part = modulators::REGISTRY.iter().find(|part| part.name == held);
+    part.map_or(held.clone(), |part| part.shown_name.to_string())
+}
+
+/// The shown name of the type each envelope holds, by its part; None for one that is off, which holds no part.
+fn envelope_types(sound: &Sound) -> Vec<(&'static str, Option<&'static str>)> {
+    ENVELOPE_PARTS
+        .iter()
+        .map(|part| (*part, envelope_type(sound, part)))
+        .collect()
+}
+
+/// The shown name of the type an envelope holds, by its part; None where it is off.
+fn envelope_type(sound: &Sound, part: &str) -> Option<&'static str> {
+    let held = sound.part_type(part);
+    let entry = envelopes::REGISTRY
+        .iter()
+        .find(|entry| entry.name == held)?;
+    entry.part.map(|part| part.shown_name)
 }
 
 /// Every name a type's offers hold, its sources' and its destinations'.
@@ -125,7 +194,8 @@ impl InstrumentEditor {
         };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-        chosen(id, label, &choices, &names, current)
+        let listed = offers.picker_names(&choices, &names);
+        chosen(id, label, &choices, &names, current).with_names(listed)
     }
 
     /// A Mod Matrix slot's Destination: every destination, those the oscillators and each Modulators slot give as their
@@ -142,13 +212,9 @@ impl InstrumentEditor {
             .filter(|destination| *destination == current || offers.slots.offers(destination))
             .filter(|destination| *destination == current || offers.oscillators.offers(destination))
             .collect();
-        chosen(
-            id,
-            label,
-            &destinations,
-            &names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations),
-            current,
-        )
+        let names = names_in(labels::MSG_MATRIX_DESTINATION_NAMES, &destinations);
+        let listed = offers.picker_names(&destinations, &names);
+        chosen(id, label, &destinations, &names, current).with_names(listed)
     }
 
     /// A CC as a Source or Via cell shows it: "CC 74".
