@@ -21,10 +21,10 @@ const EXPONENT_MASK: u64 = 0x7FF;
 const EXPONENT_BIAS: i32 = 1023;
 const SUBNORMAL_POWER: i32 = -1074;
 /// The largest shift a 128-bit denominator holds; two, by which a power of two is reduced and a half rounds to even; and
-/// the base of a decimal's places.
+/// the base of a decimal's places, in the exact numbers a fraction holds.
 const LARGEST_SHIFT: i32 = 127;
 const TWO: i128 = 2;
-const DECIMAL: i128 = 10;
+const DECIMAL: i128 = characters::DECIMAL_RADIX as i128;
 
 /// Why a text is not a number.
 #[derive(Debug, Clone, PartialEq, Eq)]

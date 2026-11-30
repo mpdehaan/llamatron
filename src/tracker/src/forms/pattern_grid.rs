@@ -8,15 +8,14 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::{fit, fit_aligned, Align, Style, SPACE};
+use crate::drawing::{fit, fit_aligned, Align, Style, FULL_BLOCK, SPACE};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::junction;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Frame;
 
-/// A note's bar drawn solid, shaded and hollow: the full and heavy shade blocks, and their hollow forms.
-const FULL_BLOCK: char = '█';
+/// A note's bar drawn shaded and hollow: the hollow forms of the full block and the heavy shade, and the heavy shade.
 const LIGHT_SHADE: char = '░';
 const DARK_SHADE: char = '▓';
 const MEDIUM_SHADE: char = '▒';

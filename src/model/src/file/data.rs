@@ -10,6 +10,7 @@
 
 use llamatron_math::number::shortest_float_text;
 use llamatron_names::characters;
+use llamatron_names::characters::{DECIMAL_RADIX, FIRST_PRINTABLE, HEX_RADIX};
 use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::errors;
@@ -36,17 +37,15 @@ const BACKSPACE: char = '\u{8}';
 /// A form feed, written escaped in a quoted text.
 const FORM_FEED: char = '\u{c}';
 
-/// The bases of PyYAML's whole numbers, and base sixty's, whose parts after the first are at most two digits.
+/// The bases of PyYAML's whole numbers besides decimal and hexadecimal, which the names crate holds, and base sixty's,
+/// whose parts after the first are at most two digits.
 const BINARY: u32 = 2;
 const OCTAL: u32 = 8;
-const DECIMAL: u32 = 10;
-const HEXADECIMAL: u32 = 16;
 const SIXTY: i128 = 60;
 const SIXTY_DIGITS: usize = 2;
-/// A JSON text's two quotes; the printable ASCII characters, from the space to the tilde, which it writes as themselves;
-/// and the most UTF-16 units a character takes, a surrogate pair.
+/// A JSON text's two quotes; the last printable ASCII character, the tilde, which with those from the space on it
+/// writes as themselves; and the most UTF-16 units a character takes, a surrogate pair.
 const QUOTES: usize = 2;
-const FIRST_PRINTABLE: u32 = 0x20;
 const LAST_PRINTABLE: u32 = 0x7E;
 const MOST_UTF16_UNITS: usize = 2;
 
@@ -442,7 +441,7 @@ fn whole_of(text: &str) -> Option<i128> {
         return all(hexadecimal, |digit| {
             digit.is_ascii_hexdigit() || digit == characters::DIGIT_GROUPING
         })
-        .then(|| digits(hexadecimal, HEXADECIMAL))
+        .then(|| digits(hexadecimal, HEX_RADIX))
         .flatten()
         .map(|value| sign * value);
     }
@@ -468,7 +467,7 @@ fn whole_of(text: &str) -> Option<i128> {
         && all(body, |digit| {
             digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING
         }))
-    .then(|| digits(body, DECIMAL))
+    .then(|| digits(body, DECIMAL_RADIX))
     .flatten()
     .map(|value| sign * value)
 }

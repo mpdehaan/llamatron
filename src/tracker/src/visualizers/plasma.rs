@@ -17,7 +17,7 @@ use llamatron_names::words;
 
 use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
-use super::{squared, Hearing, HALVES, MAX_VELOCITY};
+use super::{squared, Hearing, HALF, HALVES, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each
@@ -72,7 +72,6 @@ const CEILING: i32 = 235;
 const MEAN_RISE_PER_SECOND: f64 = 40.0;
 const MEAN_FALL_PER_SECOND: f64 = 40.0;
 const MOST_GAIN: f64 = 1.2;
-const HALF: f64 = 0.5;
 /// The sextants of the hue wheel.
 const SEXTANTS: f64 = 6.0;
 

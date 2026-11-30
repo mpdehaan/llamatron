@@ -15,6 +15,7 @@ use llamatron_names::words;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
+use crate::drawing::SPACE;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
 
@@ -49,7 +50,6 @@ const GRADIENT: [Color; 3] = [[40, 190, 80], [230, 205, 50], [225, 70, 45]];
 /// A bar's top, by how many eighths of its top row it fills.
 const EIGHTHS: [&str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 const FULL_ROW: i64 = 8;
-const SPACE: &str = " ";
 
 /// How many bars fit across a width of columns, each with its gap, at least one.
 fn bands_across(width: usize) -> usize {

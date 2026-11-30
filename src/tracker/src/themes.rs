@@ -5,6 +5,7 @@
 //! under the header in place of its rule.
 
 use crate::style::Style;
+use crate::visualizers::HALVES;
 
 pub type Color = (u8, u8, u8);
 
@@ -31,8 +32,6 @@ const SRGB_LINEAR_SLOPE: f64 = 12.92;
 const SRGB_OFFSET: f64 = 0.055;
 const SRGB_SCALE: f64 = 1.055;
 const SRGB_GAMMA: f64 = 2.4;
-/// Halves, by which the balance search splits its span.
-const HALVES: f64 = 2.0;
 const WHITE: Color = (255, 255, 255);
 const BLACK: Color = (0, 0, 0);
 const CHANNEL_WEIGHTS: [f64; 3] = [0.2126, 0.7152, 0.0722];

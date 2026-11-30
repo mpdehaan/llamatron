@@ -7,6 +7,7 @@
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::fill;
+use llamatron_names::units;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
@@ -20,11 +21,12 @@ const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
 const WHITE_ROW_INDENT: usize = 4;
 const BLACK_KEY_SHIFT: usize = 2;
-/// The pieces a white key's row is drawn in, its key and the gap after it; the row the keys' names stand on; and the
-/// halves either side of a centered name.
+/// The pieces a white key's row is drawn in, its key and the gap after it; and the row the keys' names stand on.
 const PIECES_A_KEY: usize = 2;
 const NAMES_ROW: usize = 2;
-const HALVES: i64 = 2;
+/// The halves either side of a centered name, in the whole numbers that may fall below zero where a name is wider than
+/// its key.
+const HALVES: i64 = units::HALVES as i64;
 
 pub struct Keyboard {
     pub root: String,
