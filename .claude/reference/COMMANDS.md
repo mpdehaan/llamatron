@@ -73,6 +73,7 @@ src/target/release/check-lint-limits [OLDER NEWER]             # each crate's cl
 src/target/release/check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
 src/target/release/check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
 .venv/bin/python internal_tools/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
+.venv/bin/python internal_tools/check_shell_command.py   # B4 before every shell command Claude runs, from .claude/settings.json's hook: refuses a build, check, format, fix or commit chained with another command, a write into the repository from the shell, and an inline script that writes files
                                                  #   the change can affect, the crash sweep, the architecture diagram and the Python tests;
                                                  #   read its real exit code
 .venv/bin/python internal_tools/compare_llamatron.py STEP [--only TEXT] [--differences N] [--baseline] [--record-approved-export-change]  # LLAMATRON_COMPARER names the comparer to run, the release's unless set, as the commit check sets its own build's
