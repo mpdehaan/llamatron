@@ -29,9 +29,7 @@ use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
-
-/// The halves a gauge's line is drawn in, a half bar and a whole one.
-const HALF_BARS: i64 = 2;
+use crate::widgets::vertical_gauge::{gauge_cell, Resolution};
 
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;
@@ -445,16 +443,6 @@ impl ChordsEditor {
         format!("{}{numeral}{mark}", accidental_mark(accidental))
     }
 
-    fn gauge_cell(degree: i64, line: i64) -> String {
-        if degree >= HALF_BARS * line + HALF_BARS {
-            marks::MSG_GAUGE_BAR.to_string()
-        } else if degree > HALF_BARS * line {
-            marks::MSG_GAUGE_HALF_BAR.to_string()
-        } else {
-            String::new()
-        }
-    }
-
     fn nudge(&self, app: &mut App, step: usize, offset: i64) {
         let mut rows = self.rows(app);
         match self.edited_row {
@@ -766,7 +754,9 @@ impl OneRow for ChordsEditor {
             },
         ];
         for line in (0..GAUGE_LINES).rev() {
-            let gauge = cells(&|place| Self::gauge_cell(rows.chords[place], line));
+            let gauge = cells(&|place| {
+                gauge_cell(rows.chords[place], line, Resolution::Halves).to_string()
+            });
             lines.push(row("", gauge, None));
         }
         let numerals = cells(&|place| Self::numeral(app, &rows, place));
