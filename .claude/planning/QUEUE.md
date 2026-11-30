@@ -83,3 +83,10 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - SYN-9 Waveguide, scanned, formant and granular synthesis discussed.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
 - OTH-6 The documents' third concise pass, last of all.
+- SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-82 The Diode decimated
+  cleanly; SYN-83 The Diode's nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback; SYN-86 The OTA and
+  Sallen-Key solved; SYN-88 The amps anti-aliased; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982 chip's
+  Ring and synced triangle; SYN-91 Coefficients every sample; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
+  driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
+  character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
+  short delays.

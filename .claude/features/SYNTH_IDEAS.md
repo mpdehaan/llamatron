@@ -57,8 +57,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - SYN-18 **The oscillators' Mix from 0 to 100**: an oscillator's Mix on Asheville runs from 0 to 100 rather than 0 to 10;
   which other knobs of the kind follow (Noise, Ring, Feedback) is asked first, and every set written before is moved
   by ten so that it keeps its sound.
-- SYN-19 **The Sallen-Key and OTA filters measured**: the Sallen-Key and OTA filters, which sound weaker than the others, are
-  measured against the rest (cutoff sweeps, resonance, drive) and the findings reported before any change.
 
 ## The Engines
 
@@ -353,3 +351,40 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   are taken as not there, so that four filled slots make an arpeggio of four steps.
 - SYN-80 **The modulator modules** (DESIGNS.md, "SYN-80"): Chaos, Tide, Turing, Bounce and Swarm as types of a Modulators
   slot, beside LFO, LFO+ and Snail.
+
+### The built synths brought up to the notes
+
+From the review of the built synths against the synthesis notes, each made as its chapter says, measured before and
+after (SY6), every change of sound heard and approved.
+
+- SYN-81 **The drums at a high rate**: each hit rendered at 4x or more and decimated, the hats' squares band-limited, the
+  drums' clip anti-aliased, and the waveguide drum's loop a fractional delay, in tune.
+- SYN-82 **The Diode decimated cleanly**: its resampling through the half-band filters every other filter uses.
+- SYN-83 **The Diode's nonlinear circuit**: the diode clipping inside a zero-delay loop solved by Newton's method,
+  keeping its measured maps; its design agreed first, since it changes a sound fitted to measurements.
+- SYN-84 **Asheville's mixer, Ring and Feedback**: at 4x, the mixer's overload through its antiderivative form, Ring at
+  twice the rate, Feedback taken from after the filter and amp through a coupling high-pass.
+- SYN-86 **The OTA and Sallen-Key solved**: Newton in the loop, the OTA's stages saturating by their difference, 4x
+  always, seeded spread and drift.
+- SYN-88 **The amps anti-aliased**: the saturating amps' curves through their antiderivative forms or at 2x, the OTA
+  amp shaping its input before the gain.
+- SYN-89 **Bitcrush rounding at the tick**: the held value rounded at the tick, then its step band-limited; with no
+  Rate, the rounding through its antiderivative form.
+- SYN-90 **The 1982 chip's Ring and synced triangle**: Ring acting on the triangle alone, as a corrected step and
+  corner; the synced triangle's slope corners corrected.
+- SYN-91 **Coefficients every sample**: the filters' and the low-pass gate's coefficients worked out every sample, or
+  interpolated.
+- SYN-92 **Smooth controls**: a MIDI CC source smoothed, a Sample & Hold step slewed, and a smoother on each Mod Matrix
+  destination after its sum.
+- SYN-93 **The Ladder at 16x when driven**: past half Drive, measured first.
+- SYN-94 **Oversampling from what can be reached**: each filter's rate chosen from the Resonance and Drive its routes
+  can reach, the Multimode at 2x whenever its peak can clip, its saturation solved inside the loop.
+- SYN-95 **A cleaner band-limited step**: the elliptic step in place of the cubic polyBLEP, measured first.
+- SYN-96 **The oscillators' character**: drift as filtered noise with a share common to an instrument's oscillators,
+  jitter drawn once a cycle, reset width, curvature and coupling tilt; drift for Basic and Oh3 where Basic is not to
+  stay exact.
+- SYN-97 **The low-pass gate's own filter**: the circuit's two-state filter, at the voice's high rate.
+- SYN-98 **The tone control's circuit**: Bax from its active circuit's nodal analysis.
+- SYN-99 **The bucket brigade's short delays**: its tick cap raised, so that a very short delay keeps its brightness.
+- SYN-100 **The 1982 chip's envelope allocating nothing**: its fall read from one fixed table rather than a list built
+  on every sample of a release, with the counter's delay; a real-time fault, fixed with every export the same.
