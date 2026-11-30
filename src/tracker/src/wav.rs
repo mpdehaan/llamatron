@@ -46,7 +46,7 @@ const SAMPLE_RATE: u32 = 44100;
 const RENDER_OPTIONS: [&str; 6] = ["-n", "-i", "-q", "-r", "44100", "-F"];
 /// How long the built-in tracks ring on after the song's end.
 const TAIL_SECONDS: f64 = 3.0;
-const BUILT_IN: &str = TrackSetting::BUILT_IN;
+
 /// A 16-bit sample's most, and the level a normalized file peaks at, 1 dB below full scale.
 const HIGHEST_SAMPLE: f64 = 32767.0;
 const LOWEST_SAMPLE: f64 = -32768.0;
@@ -112,7 +112,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         if instrument
             .get_written(InstrumentSetting::KIND)
             .and_then(Data::as_str)
-            != Some(BUILT_IN)
+            != Some(TrackSetting::BUILT_IN)
         {
             continue;
         }
@@ -130,11 +130,16 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
     let scratch = Scratch::new()?;
     let mut parts = Vec::new();
     if through_fluidsynth {
+        let general_midi = true;
         let kept =
             |column: &llamatron_engine::realizer::GridColumn| on_fluidsynth.contains(&column.name);
-        let (_, midi) =
-            llamatron_exporters::midi::song_file_of(grid, &document.export_name(), true, &kept)
-                .map_err(refusal)?;
+        let (_, midi) = llamatron_exporters::midi::song_file_of(
+            grid,
+            &document.export_name(),
+            general_midi,
+            &kept,
+        )
+        .map_err(refusal)?;
         parts.push(read_wave(&render_fluidsynth(&scratch.folder, &midi)?)?);
     }
     if !built_in.is_empty() {
@@ -205,7 +210,7 @@ fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
     instrument_of(document, track)
         .and_then(|held| held.get_written(InstrumentSetting::KIND))
         .and_then(Data::as_str)
-        == Some(BUILT_IN)
+        == Some(TrackSetting::BUILT_IN)
 }
 
 /// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the

@@ -136,10 +136,6 @@ pub trait Form {
     }
 }
 
-/// The keys a field that types with Space as well as ENTER answers to.
-const SPACE: &str = words::SPACE;
-const ENTER: &str = words::ENTER;
-
 /// What a settings page keeps of its cursor and of how it was last drawn.
 #[derive(Default)]
 pub struct FormState {
@@ -966,7 +962,7 @@ impl<F: Form> Page for FieldPage<F> {
                 let space_too = self
                     .bind(&Keys::ENTER)
                     .saying(&field.enter_what)
-                    .with_keys(vec![SPACE, ENTER]);
+                    .with_keys(vec![words::SPACE, words::ENTER]);
                 result.push(space_too.named(legends::KeyName::SPACE_ENTER));
             } else if field.enters {
                 result.push(self.bind(&Keys::ENTER).saying(&field.enter_what));

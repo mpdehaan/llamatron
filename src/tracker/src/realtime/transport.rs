@@ -35,9 +35,6 @@ use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
-/// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
-/// FluidSynth's tracks take: the drums' and the melodic ones in turn.
-const BUILT_IN_KIND: &str = TrackSetting::BUILT_IN;
 /// The range a play's seed is drawn from.
 const SEED_RANGE: i128 = 1 << 31;
 
@@ -742,7 +739,7 @@ pub fn is_built_in(instrument: &Instrument) -> bool {
     instrument
         .get_written(InstrumentSetting::KIND)
         .and_then(Data::as_str)
-        == Some(BUILT_IN_KIND)
+        == Some(TrackSetting::BUILT_IN)
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.

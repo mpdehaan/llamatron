@@ -256,10 +256,8 @@ mod tests {
                 .map(|(key, value)| (Value::from(*key), value.clone()))
                 .collect(),
         );
-        compiled(&[spec], RATE).remove(0)
+        compiled(&[spec], testing::RATE).remove(0)
     }
-
-    const RATE: f64 = testing::RATE;
 
     /// A tenth of a second of the tests' tone at an amplitude.
     fn sine(amplitude: f64) -> Vec<f32> {
@@ -284,10 +282,11 @@ mod tests {
             (multitap::names::TAP4_ON, false.into()),
             (spec::MIX, mix.into()),
         ]);
-        let mut buffer = vec![0.0f32; RATE as usize];
+        let mut buffer = vec![0.0f32; testing::RATE as usize];
         buffer[0] = 1.0;
         delay.apply(&mut buffer);
-        let echo = (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * RATE).round() as usize;
+        let echo =
+            (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * testing::RATE).round() as usize;
         assert_eq!(buffer[0], 1.0);
         assert!(
             (buffer[echo] as f64 - level * mix).abs() < EXACT,

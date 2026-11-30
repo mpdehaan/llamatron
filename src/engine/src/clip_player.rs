@@ -33,8 +33,8 @@ use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer};
 use crate::realizer::{ChainStep, GeneratorKey, SongRealizer, WrittenScene};
 use crate::registers::{draw_place, Registers};
 use crate::shapes::{
-    shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, ARTICULATE,
-    DENSITY, PLACED_SHAPES, SHAPES, SWELL,
+    shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, Velocity, PLACED_SHAPES,
+    SHAPES,
 };
 use crate::sound::Sound;
 use crate::units::DEFAULT_TEMPO;
@@ -398,7 +398,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    SWELL => settings
+                    file_format::Shape::SWELL => settings
                         .get(words::SWELL_ACCENT)
                         .and_then(Data::as_whole)
                         .unwrap_or(0) as i64,
@@ -437,9 +437,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(clip);
         }
         let reshaping = Reshaping {
-            density: placed.remove(DENSITY),
-            swell: placed.remove(SWELL),
-            articulate: placed.remove(ARTICULATE),
+            density: placed.remove(file_format::Shape::DENSITY),
+            swell: placed.remove(file_format::Shape::SWELL),
+            articulate: placed.remove(file_format::Shape::ARTICULATE),
             velocity,
             span: clip_length,
             bar,

@@ -16,8 +16,6 @@ use crate::clip::{Clip, Control};
 use crate::error::{RenderError, Rendered};
 use crate::sound::Sound;
 
-pub const LEFT: &str = words::LEFT;
-pub const RIGHT: &str = words::RIGHT;
 const AMOUNT_PRECISION: i128 = 1_000_000;
 const ALL_OF_THE_TARGET: i128 = 100;
 /// The halves a middle morph splits the clip into.
@@ -37,8 +35,8 @@ impl Blend<'_> {
             / Rational::whole(ALL_OF_THE_TARGET);
         let half = Rational::whole(HALVES);
         let (start, end) = match self.mode.as_str() {
-            LEFT => (Rational::ZERO, share),
-            RIGHT => (total - share, total),
+            words::LEFT => (Rational::ZERO, share),
+            words::RIGHT => (total - share, total),
             _ => ((total - share) / half, (total + share) / half),
         };
         let mut edges = vec![Rational::ZERO, total];

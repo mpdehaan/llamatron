@@ -39,29 +39,19 @@ use crate::settings::{named_in, shown_octave};
 use crate::text::cell_width;
 use crate::text::Text;
 
-pub const BASICS: &str = words::BASICS;
-pub const CHORD: &str = words::CHORD_SECTION;
-pub const TIMING: &str = words::TIMING;
-pub const KEYSWITCH: &str = words::KEYSWITCH_SECTION;
-pub const ADVANCED: &str = words::ADVANCED;
-pub const CC: &str = TrackSetting::CC;
-pub const DRAW_APPLY: &str = words::DRAW_APPLY;
-pub const STOP_WHEN: &str = words::STOP_WHEN;
-pub const RESTART_WHEN: &str = words::RESTART_WHEN;
-pub const MUTE_WHEN: &str = words::MUTE_WHEN;
 /// The sections open when the tracker starts.
-pub const OPEN_AT_START: [&str; 2] = [BASICS, TIMING];
+pub const OPEN_AT_START: [&str; 2] = [words::BASICS, words::TIMING];
 const SECTIONS: [&str; 10] = [
-    BASICS,
-    CHORD,
-    TIMING,
-    KEYSWITCH,
-    ADVANCED,
-    CC,
-    DRAW_APPLY,
-    STOP_WHEN,
-    RESTART_WHEN,
-    MUTE_WHEN,
+    words::BASICS,
+    words::CHORD_SECTION,
+    words::TIMING,
+    words::KEYSWITCH_SECTION,
+    words::ADVANCED,
+    TrackSetting::CC,
+    words::DRAW_APPLY,
+    words::STOP_WHEN,
+    words::RESTART_WHEN,
+    words::MUTE_WHEN,
 ];
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;
@@ -162,8 +152,8 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             .map_or(Vec::new(), |(_, rows)| rows.to_vec())
     };
     match section {
-        BASICS => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
-        CHORD => vec![
+        words::BASICS => vec![Row::ACCIDENTAL, Row::VELOCITY, Row::ACCENT],
+        words::CHORD_SECTION => vec![
             Row::CHORD,
             Row::TENSION,
             Row::CHORD_SCALE,
@@ -173,22 +163,22 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             Row::BASS,
             Row::BASS_OCTAVE,
         ],
-        TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
-        KEYSWITCH => vec![Row::KEYSWITCH],
-        ADVANCED => vec![
+        words::TIMING => vec![Row::TIE, Row::GATE, Row::DOT, Row::GLIDE],
+        words::KEYSWITCH_SECTION => vec![Row::KEYSWITCH],
+        words::ADVANCED => vec![
             Row::PROBABILITY,
             Row::RATCHET,
             Row::RATCHET_OFFSET,
             Row::GRAB,
         ],
-        CC => {
+        TrackSetting::CC => {
             let mut rows = CC_ROWS.to_vec();
             rows.push(Row::SLIDE);
             rows
         }
-        DRAW_APPLY => draw_rows(),
-        STOP_WHEN => statements(file_format::StepStatement::STOP),
-        RESTART_WHEN => statements(file_format::LfoSetting::RESTART),
+        words::DRAW_APPLY => draw_rows(),
+        words::STOP_WHEN => statements(file_format::StepStatement::STOP),
+        words::RESTART_WHEN => statements(file_format::LfoSetting::RESTART),
         _ => statements(TrackSetting::MUTE),
     }
 }
@@ -206,7 +196,7 @@ impl<'a> Rows<'a> {
 
     /// A section's rows, leaving out those a drum pattern has no use for.
     pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
-        if section == KEYSWITCH {
+        if section == words::KEYSWITCH_SECTION {
             if self.is_drum() && !described(Row::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
             }
@@ -217,7 +207,7 @@ impl<'a> Rows<'a> {
                 .collect();
         }
         let mut names = section_rows_of(section);
-        if section == DRAW_APPLY {
+        if section == words::DRAW_APPLY {
             let filled: Vec<&str> = DRAW_NAMES
                 .iter()
                 .filter(|draw| {
