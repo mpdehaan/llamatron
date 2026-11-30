@@ -19,7 +19,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::components::keyboard::{keyboard_lines, one_octave_rows, KeyKind};
-use crate::drawing::{cursor_mark, fit, legend, Style};
+use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
@@ -32,6 +32,7 @@ use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
+use crate::widgets::legend::Legend;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
@@ -300,7 +301,12 @@ impl KeyswitchMapDialog {
             &[(fill::OCTAVE, octave.into())],
         )));
         lines.push(Text::default());
-        lines.extend(legend(&self.keys(app), width));
+        lines.extend(
+            Legend {
+                keys: &self.keys(app),
+            }
+            .lines(width),
+        );
         Some(lines)
     }
 

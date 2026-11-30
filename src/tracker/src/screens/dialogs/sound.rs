@@ -10,7 +10,7 @@ use llamatron_strings::{marks, named};
 
 use super::{completed_from, Answer};
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, legend, Style, SPACE};
+use crate::drawing::{cursor_mark, fit, Style, SPACE};
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -19,6 +19,7 @@ use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
+use crate::widgets::legend::Legend;
 use crate::widgets::viewport::Window;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an
@@ -259,7 +260,7 @@ impl SoundDialog {
         lines.push(Text::default());
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let shown_keys: Vec<KeyItem> = keys.into_iter().filter(|item| item.shown).collect();
-        lines.extend(legend(&shown_keys, width));
+        lines.extend(Legend { keys: &shown_keys }.lines(width));
         Some(lines)
     }
 

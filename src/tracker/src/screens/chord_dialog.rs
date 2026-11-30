@@ -16,7 +16,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, legend, Style};
+use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -29,6 +29,7 @@ use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::Heading;
 use crate::widgets::dialog::DIALOG_MARGIN;
 use crate::widgets::dialog::FLYOUT_SHIFT;
+use crate::widgets::legend::Legend;
 use crate::widgets::viewport::Window;
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
@@ -484,10 +485,22 @@ impl ChordDialog {
         let most = self
             .parts
             .iter()
-            .map(|part| legend(&self.list_keys(*part), width).len())
+            .map(|part| {
+                Legend {
+                    keys: &self.list_keys(*part),
+                }
+                .lines(width)
+                .len()
+            })
             .max()
             .unwrap_or(0);
-        filled(legend(&self.list_keys(self.part), width), most)
+        filled(
+            Legend {
+                keys: &self.list_keys(self.part),
+            }
+            .lines(width),
+            most,
+        )
     }
 
     /// The width at which every list's keys fit on one line, so that the dialog is one size on every list.
@@ -495,9 +508,12 @@ impl ChordDialog {
         self.parts
             .iter()
             .map(|part| {
-                legend(&self.list_keys(*part), WIDEST)
-                    .first()
-                    .map_or(0, Text::cell_len)
+                Legend {
+                    keys: &self.list_keys(*part),
+                }
+                .lines(WIDEST)
+                .first()
+                .map_or(0, Text::cell_len)
             })
             .max()
             .unwrap_or(0)
@@ -587,7 +603,12 @@ impl ChordDialog {
         let mut lines = filled(lines, SHOWN + LINES_AROUND_LISTS);
         lines.extend(self.sentence_lines(app, width));
         lines.push(Text::default());
-        lines.extend(legend(&self.keys(app), width));
+        lines.extend(
+            Legend {
+                keys: &self.keys(app),
+            }
+            .lines(width),
+        );
         Some(lines)
     }
 

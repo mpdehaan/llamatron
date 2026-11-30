@@ -5,11 +5,12 @@
 //! and the keys it shows; as wide as it wants unless what it holds needs more, within the screen. A flyout is a second
 //! box of the same width drawn over the dialog, two cells down and to the right.
 
-use crate::drawing::{legend, Style, SPACE};
+use crate::drawing::{Style, SPACE};
 use crate::keys::KeyItem;
 use crate::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::{Edge, Frame};
+use crate::widgets::legend::Legend;
 
 /// How wide a dialog's box is unless what it holds needs more.
 pub const DIALOG_WIDTH: usize = 70;
@@ -136,7 +137,7 @@ impl<'a> Dialog<'a> {
             .collect();
         if !shown.is_empty() {
             result.push(Text::default());
-            result.extend(legend(&shown, inner));
+            result.extend(Legend { keys: &shown }.lines(inner));
         }
         result
     }
