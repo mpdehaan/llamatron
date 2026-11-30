@@ -31,6 +31,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, legends, marks, named, reprs};
 
+use crate::forms::pattern_grid::StepSpan;
 use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
 use crate::keybindings::{self as bindings};
 use crate::keys::KeyItem;
@@ -941,15 +942,13 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_lines(
-        &self,
-        row: &RowName,
-        on_row: bool,
-        step: usize,
-        window: (usize, usize, &[usize]),
-        label_width: usize,
-    ) -> Vec<Text> {
-        let (first, last, beats) = window;
+    fn row_lines(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> Vec<Text> {
+        let GridView {
+            span: StepSpan { first, last, beats },
+            step,
+            label_width,
+            ..
+        } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
         let kinds: Vec<LabelKind> = (0..labels.len())
@@ -995,14 +994,8 @@ impl<'a> Rows<'a> {
         grid::row_lines(&node, label_width)
     }
 
-    fn rule(
-        &self,
-        kind: RuleKind,
-        window: (usize, usize, &[usize]),
-        joints: bool,
-        label_width: usize,
-    ) -> Text {
-        let (first, last, beats) = window;
+    fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> Text {
+        let StepSpan { first, last, beats } = view.span;
         grid::rule_line(
             &Rule {
                 kind,
@@ -1010,71 +1003,73 @@ impl<'a> Rows<'a> {
                 last,
                 beats: beats.to_vec(),
                 boxed: None,
-                joints,
+                joints: joints == Joints::Drawn,
             },
-            label_width,
+            view.label_width,
         )
     }
 
-    fn rule_between(
-        &self,
-        above: Option<&RowName>,
-        below: &RowName,
-        window: (usize, usize, &[usize]),
-        label_width: usize,
-    ) -> Text {
+    /// The rule between two rows: plain and without joints between two headings, closing the steps over a heading,
+    /// opening them under one, and an inner rule between two rows of steps.
+    fn rule_between(&self, above: Option<&RowName>, below: &RowName, view: &GridView<'_>) -> Text {
         let heading_above = above.is_some_and(|row| self.marks_label(row));
         let heading_below = self.marks_label(below);
-        match (heading_above, heading_below) {
-            (true, true) => self.rule(RuleKind::Plain, window, false, label_width),
-            (false, true) => self.rule(RuleKind::Closing, window, true, label_width),
-            (true, false) => self.rule(RuleKind::Opening, window, true, label_width),
-            _ => self.rule(RuleKind::Inner, window, true, label_width),
+        if heading_above && heading_below {
+            self.rule(RuleKind::Plain, Joints::LeftOut, view)
+        } else if heading_below {
+            self.rule(RuleKind::Closing, Joints::Drawn, view)
+        } else if heading_above {
+            self.rule(RuleKind::Opening, Joints::Drawn, view)
+        } else {
+            self.rule(RuleKind::Inner, Joints::Drawn, view)
         }
     }
 
     /// The grid: the rules, the Step row with the sounding step's number lit, the pinned rows and the scrolled rows given, a
     /// rule where a row asks for one.
-    pub fn grid_lines(
-        &self,
-        rows: &[RowName],
-        cursor: &RowName,
-        step: usize,
-        window: (usize, usize, &[usize]),
-        label_width: usize,
-        sounding: Option<usize>,
-    ) -> Vec<Text> {
-        let (first, last, beats) = window;
+    pub fn grid_lines(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<Text> {
         let mut lines = vec![
-            self.rule(RuleKind::Top, window, true, label_width),
-            grid::step_numbers_line(first, last, beats, sounding, label_width),
+            self.rule(RuleKind::Top, Joints::Drawn, view),
+            grid::step_numbers_line(view.span, view.sounding, view.label_width),
         ];
         let mut all = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
         all.extend(rows.iter().cloned());
         let blocks = self.row_blocks(&all);
         for (number, (row, rule_before)) in blocks.iter().enumerate() {
             if *rule_before {
-                lines.push(self.rule_between(
-                    number.checked_sub(1).map(|before| &blocks[before].0),
-                    row,
-                    window,
-                    label_width,
-                ));
+                let above = number.checked_sub(1).map(|before| &blocks[before].0);
+                lines.push(self.rule_between(above, row, view));
             }
-            lines.extend(self.row_lines(row, row == cursor, step, window, label_width));
+            lines.extend(self.row_lines(row, row == cursor, view));
             if self.rule_after(row) && number + 1 < blocks.len() {
-                lines.push(self.rule_between(
-                    Some(row),
-                    &blocks[number + 1].0,
-                    window,
-                    label_width,
-                ));
+                lines.push(self.rule_between(Some(row), &blocks[number + 1].0, view));
             }
         }
-        let joints = !blocks.last().is_some_and(|(row, _)| self.marks_label(row));
-        lines.push(self.rule(RuleKind::Bottom, window, joints, label_width));
+        let joints = if blocks.last().is_some_and(|(row, _)| self.marks_label(row)) {
+            Joints::LeftOut
+        } else {
+            Joints::Drawn
+        };
+        lines.push(self.rule(RuleKind::Bottom, joints, view));
         lines
     }
+}
+
+/// How the rows view's grid is drawn: the steps on screen, the cursor's step, the label column's width, and the step
+/// that sounds.
+#[derive(Clone, Copy)]
+pub struct GridView<'a> {
+    pub span: StepSpan<'a>,
+    pub step: usize,
+    pub label_width: usize,
+    pub sounding: Option<usize>,
+}
+
+/// Whether a rule has joints where the steps' edges meet it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Joints {
+    Drawn,
+    LeftOut,
 }
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
