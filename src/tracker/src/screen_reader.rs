@@ -126,7 +126,21 @@ impl Screen {
 
     /// The line the cursor's `▶` is on.
     pub(crate) fn cursor_row(&self) -> Option<&str> {
-        self.row_with(SELECTED_MARK.trim())
+        let mark = SELECTED_MARK.trim();
+        // A dialog's cursor is the one keys move, the page's under it standing still.
+        self.in_dialog_with(mark).or_else(|| self.row_with(mark))
+    }
+
+    /// The first line of the dialog drawn over the page that shows a text between the dialog's sides.
+    fn in_dialog_with(&self, text: &str) -> Option<&str> {
+        let (top, left) = self.place_of(Boxes::HEAVY_TOP_LEFT)?;
+        let right = column_of(&self.lines[top], Boxes::HEAVY_TOP_RIGHT)?;
+        let inside =
+            |line: &String| -> String { line.chars().skip(left).take(right - left).collect() };
+        self.lines[top..]
+            .iter()
+            .find(|line| inside(line).contains(text))
+            .map(String::as_str)
     }
 
     /// The face of the button drawn selected, in its double-lined box.
@@ -237,6 +251,11 @@ fn press_many(tracker: &mut Tracker, key: &str) {
     for _ in 0..MOST_PRESSES {
         tracker.press(key);
     }
+}
+
+/// Press a key until a text is drawn, as a person turns to the tab that holds a field; whether it came into sight.
+pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
+    press_until(tracker, key, &|tracker| Screen::of(tracker).shows(text))
 }
 
 /// Press a key until something holds of the screen, at most MOST_PRESSES times; whether it came to hold.
