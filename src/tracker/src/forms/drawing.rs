@@ -14,6 +14,9 @@ use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, S
 use crate::forms::nodes::{Drawn, Field};
 use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Edge;
+use crate::widgets::frame::Frame;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 
@@ -109,7 +112,11 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
             },
         ),
         Drawn::StatementRow { first, last } => {
-            statement_row_lines(field, looks, here, *first, *last)
+            let place = TablePlace {
+                first: *first,
+                last: *last,
+            };
+            statement_row_lines(field, looks, here, place)
         }
         Drawn::SettingLine | Drawn::TabRow => {
             let mut line = Text::default();
@@ -136,25 +143,26 @@ fn statement_cell_widths() -> Vec<usize> {
         .collect()
 }
 
-fn statement_rule(left: &str, joint: &str, right: &str) -> Text {
-    let widths = statement_cell_widths();
-    let parts: Vec<String> = widths
-        .iter()
-        .map(|width| Box::RULE.repeat(*width))
-        .collect();
-    Text::plain(&format!("{INDENT}{left}{}{right}", parts.join(joint)))
+/// A rule of the statement table at an edge, across its cells.
+fn statement_rule(edge: Edge) -> Text {
+    let rule = Frame::of(Weight::Light).rule(edge, &statement_cell_widths());
+    Text::plain(&format!("{INDENT}{rule}"))
 }
 
-fn statement_row_lines(
-    row: &Field,
-    looks: &Looks<'_>,
-    here: bool,
+/// Where a row stands in the statement table, which says the rules drawn over and under it.
+#[derive(Clone, Copy)]
+struct TablePlace {
     first: bool,
     last: bool,
-) -> Vec<Text> {
+}
+
+/// A row of the statement table, a rule under it and, on the first row, one over it.
+fn statement_row_lines(row: &Field, looks: &Looks<'_>, here: bool, place: TablePlace) -> Vec<Text> {
+    let TablePlace { first, last } = place;
+    let bar = Frame::of(Weight::Light).bar();
     let mut line = Text::default();
     line.append(cursor_mark(here), Style::PLAIN);
-    line.append(Box::BAR, Style::PLAIN);
+    line.append(bar, Style::PLAIN);
     for (place, cell_width) in statement_cell_widths().into_iter().enumerate() {
         let mut cell = Text::default();
         if let Some(field) = row.cells.get(place) {
@@ -173,20 +181,19 @@ fn statement_row_lines(
         }
         let filled = cell.cell_len();
         line.append_text(&cell);
-        line.append(&" ".repeat(cell_width.saturating_sub(filled)), Style::PLAIN);
-        line.append(Box::BAR, Style::PLAIN);
+        line.append(
+            &SPACE.repeat(cell_width.saturating_sub(filled)),
+            Style::PLAIN,
+        );
+        line.append(bar, Style::PLAIN);
     }
     let under = if last {
-        statement_rule(Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT)
+        statement_rule(Edge::Bottom)
     } else {
-        statement_rule(Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE)
+        statement_rule(Edge::Between)
     };
     if first {
-        vec![
-            statement_rule(Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT),
-            line,
-            under,
-        ]
+        vec![statement_rule(Edge::Top), line, under]
     } else {
         vec![line, under]
     }
@@ -377,25 +384,11 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
     let mut lines = vec![Text::default(), Text::default(), Text::default()];
     for (place, (key_name, label)) in buttons.iter().enumerate() {
         let double = Some(place) == selected;
-        let (top_left, top_right, bottom_left, bottom_right, rule, bar) = if double {
-            (
-                Box::DOUBLE_TOP_LEFT,
-                Box::DOUBLE_TOP_RIGHT,
-                Box::DOUBLE_BOTTOM_LEFT,
-                Box::DOUBLE_BOTTOM_RIGHT,
-                Box::DOUBLE_RULE,
-                Box::DOUBLE_BAR,
-            )
+        let frame = Frame::of(if double {
+            Weight::Double
         } else {
-            (
-                Box::TOP_LEFT,
-                Box::TOP_RIGHT,
-                Box::BOTTOM_LEFT,
-                Box::BOTTOM_RIGHT,
-                Box::RULE,
-                Box::BAR,
-            )
-        };
+            Weight::Light
+        });
         let key = if key_name.is_empty() {
             String::new()
         } else {
@@ -408,21 +401,15 @@ pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<
                 line.append(SPACE, Style::PLAIN);
             }
         }
-        lines[0].append(
-            &format!("{top_left}{}{top_right}", rule.repeat(inner)),
-            Style::PLAIN,
-        );
-        lines[1].append(&format!("{bar} "), Style::PLAIN);
+        lines[0].append(&frame.edge(Edge::Top, inner), Style::PLAIN);
+        lines[1].append(&format!("{} ", frame.bar()), Style::PLAIN);
         if !key.is_empty() {
             lines[1].append(&key, Style::REVERSE);
             lines[1].append(SPACE, Style::PLAIN);
         }
         lines[1].append(label, if double { Style::BOLD } else { Style::PLAIN });
-        lines[1].append(&format!(" {bar}"), Style::PLAIN);
-        lines[BOTTOM_LINE].append(
-            &format!("{bottom_left}{}{bottom_right}", rule.repeat(inner)),
-            Style::PLAIN,
-        );
+        lines[1].append(&format!(" {}", frame.bar()), Style::PLAIN);
+        lines[BOTTOM_LINE].append(&frame.edge(Edge::Bottom, inner), Style::PLAIN);
     }
     lines
 }
@@ -840,15 +827,13 @@ fn in_a_box(
     width: usize,
     height: usize,
 ) -> (Vec<Text>, Option<usize>) {
-    let edge = Box::RULE.repeat(width + INSET.len() * SIDES);
-    let mut boxed = vec![Text::styled(
-        &format!("{}{edge}{}", Box::TOP_LEFT, Box::TOP_RIGHT),
-        Style::DIM,
-    )];
+    let frame = Frame::of(Weight::Light);
+    let inside = width + INSET.len() * SIDES;
+    let mut boxed = vec![Text::styled(&frame.edge(Edge::Top, inside), Style::DIM)];
     for row in 0..height {
         // The bar alone is dim: a line made styled would dim everything appended to it, the fields in the box too.
         let mut line = Text::default();
-        line.append(&format!("{}{INSET}", Box::BAR), Style::DIM);
+        line.append(&format!("{}{INSET}", frame.bar()), Style::DIM);
         let part = lines.get(row).cloned().unwrap_or_default();
         let used = part.cell_len();
         line.append_text(&part);
@@ -856,13 +841,10 @@ fn in_a_box(
             &format!("{}{INSET}", SPACE.repeat(width - used)),
             Style::PLAIN,
         );
-        line.append(Box::BAR, Style::DIM);
+        line.append(frame.bar(), Style::DIM);
         boxed.push(line);
     }
-    boxed.push(Text::styled(
-        &format!("{}{edge}{}", Box::BOTTOM_LEFT, Box::BOTTOM_RIGHT),
-        Style::DIM,
-    ));
+    boxed.push(Text::styled(&frame.edge(Edge::Bottom, inside), Style::DIM));
     (boxed, selected.map(|line| line + 1))
 }
 
