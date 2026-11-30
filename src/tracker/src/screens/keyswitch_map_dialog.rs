@@ -59,6 +59,28 @@ pub struct KeyswitchMapDialog {
     then: Box<SlotsMapped>,
 }
 
+/// A note moved along the keys by an arrow, within the octave shown, since the octave is picked apart from the key.
+fn note_along(note: i64, key: &str) -> i64 {
+    let within = note.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let keys_shown = SEMITONES_AN_OCTAVE as usize;
+    let moved = stepped_place(within as usize, keys_shown, arrow_step(key)) as i64;
+    (note - within + moved).min(MAX_MIDI_NUMBER)
+}
+
+/// A note an octave higher for Up and lower for Down, staying put where that leaves the MIDI range.
+fn octave_moved(note: i64, key: &str) -> i64 {
+    let octave = match arrow_direction(key) {
+        Direction::Up => SEMITONES_AN_OCTAVE,
+        _ => -SEMITONES_AN_OCTAVE,
+    };
+    let moved = note + octave;
+    if (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&moved) {
+        moved
+    } else {
+        note
+    }
+}
+
 /// The note the picker opens on for a slot with none: a half step above the map's highest note, or the lowest C for an
 /// empty map.
 fn first_note_offered(keyswitches: &[Keyswitch]) -> i64 {
@@ -95,6 +117,35 @@ impl KeyswitchMapDialog {
 
     fn current(&self) -> Keyswitch {
         self.keyswitches.borrow()[self.cursor].clone()
+    }
+
+    /// A key while the note picker is open, on a note: ESC closes it, the arrows move the note, ENTER takes it.
+    fn press_picker(&mut self, item: &KeyItem, key: &str, picking: i64) {
+        if item.is(&Keys::CLOSE_PICKER) {
+            self.picking = None;
+        } else if item.is(&Keys::PICK_NOTE) {
+            self.picking = Some(note_along(picking, key));
+        } else if item.is(&Keys::PICK_OCTAVE) {
+            self.picking = Some(octave_moved(picking, key));
+        } else if item.is(&Keys::TAKE_NOTE) {
+            self.keyswitches.borrow_mut()[self.cursor].note = Some(picking);
+            self.picking = None;
+        }
+    }
+
+    /// Open the note picker on the slot's note, or on the first note offered where it has none.
+    fn open_picker(&mut self) {
+        let note = self.current().note;
+        self.picking = Some(note.unwrap_or_else(|| first_note_offered(&self.keyswitches.borrow())));
+    }
+
+    /// Press the button under the cursor: the map closes, and OK hands back its keyswitches.
+    fn press_button(&self, app: &mut App) {
+        app.go_back();
+        if self.button == OK {
+            let keyswitches = self.keyswitches.borrow().clone();
+            (self.then)(app, keyswitches);
+        }
     }
 
     /// Ask for the slot's name over the map, an empty answer leaving the slot without one.
@@ -314,28 +365,7 @@ impl Page for KeyswitchMapDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if let Some(picking) = self.picking {
-            if item.is(&Keys::CLOSE_PICKER) {
-                self.picking = None;
-            } else if item.is(&Keys::PICK_NOTE) {
-                // A key moves along within the octave shown, since the octave is picked apart from the key.
-                let within = picking.rem_euclid(HALF_STEPS_PER_OCTAVE);
-                let keys_shown = SEMITONES_AN_OCTAVE as usize;
-                let moved = stepped_place(within as usize, keys_shown, arrow_step(key)) as i64;
-                self.picking = Some((picking - within + moved).min(MAX_MIDI_NUMBER));
-            } else if item.is(&Keys::PICK_OCTAVE) {
-                // Up raises the note an octave, and Down lowers it.
-                let octave = match arrow_direction(key) {
-                    Direction::Up => SEMITONES_AN_OCTAVE,
-                    _ => -SEMITONES_AN_OCTAVE,
-                };
-                let moved = picking + octave;
-                if (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&moved) {
-                    self.picking = Some(moved);
-                }
-            } else if item.is(&Keys::TAKE_NOTE) {
-                self.keyswitches.borrow_mut()[self.cursor].note = Some(picking);
-                self.picking = None;
-            }
+            self.press_picker(item, key, picking);
             return;
         }
         if item.is(&Keys::CANCEL) {
@@ -348,11 +378,7 @@ impl Page for KeyswitchMapDialog {
             let buttons = labels::MSG_OK_CANCEL_BUTTONS.len();
             self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::PRESS) {
-            app.go_back();
-            if self.button == OK {
-                let keyswitches = self.keyswitches.borrow().clone();
-                (self.then)(app, keyswitches);
-            }
+            self.press_button(app);
         } else if item.is(&Keys::TO_NOTE) {
             self.cell = NOTE_CELL;
         } else if item.is(&Keys::TO_NAME) {
@@ -360,9 +386,7 @@ impl Page for KeyswitchMapDialog {
         } else if item.is(&Keys::RENAME) {
             self.rename(app);
         } else if item.is(&Keys::NOTE) {
-            let note = self.current().note;
-            self.picking =
-                Some(note.unwrap_or_else(|| first_note_offered(&self.keyswitches.borrow())));
+            self.open_picker();
         } else if item.is(&Keys::CLEAR) {
             self.keyswitches.borrow_mut()[self.cursor] = Keyswitch::default();
         }
