@@ -10,7 +10,7 @@ use llamatron_names::fill;
 use crate::document::Document;
 use crate::keybindings::Page as PageKeys;
 use crate::keys::KeyItem;
-use crate::page::{page_lines, Page};
+use crate::page::{page_drawn, Drawn, Page};
 use crate::page_stack::PageStack;
 use crate::screens::about_dialog::AboutDialog;
 use crate::screens::dialogs::Answer;
@@ -27,6 +27,7 @@ use crate::widgets::dialog::fitted_to_height;
 use crate::widgets::dialog::laid_over;
 use crate::widgets::dialog::Asks;
 use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
 use crate::widgets::tree_view::OpenHeadings;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
@@ -530,14 +531,21 @@ impl Tracker {
 
     /// The screen as shown at a size.
     pub fn screen(&self, width: usize, height: usize) -> Vec<Text> {
+        self.screen_drawn(width, height).lines
+    }
+
+    /// The screen as shown at a size, with the map of what the page's widgets drew where; under a dialog the map is
+    /// empty, since the dialog holds the cursor the keys move.
+    pub fn screen_drawn(&self, width: usize, height: usize) -> Drawn {
         self.app.screen_height.set(height);
         let (under, page) = self.pages.under_dialogs();
-        let mut lines = page_lines(page, &self.app, width, height);
+        let Drawn { mut lines, mut map } = page_drawn(page, &self.app, width, height);
         while lines.len() < height {
             lines.push(Text::default());
         }
         lines = page.over_screen(&self.app, lines, Size { width, height });
         if under + 1 < self.pages.count() {
+            map = Map::default();
             // Under a dialog the page's lines reach across the screen in the plain style, as a modal screen lays them.
             for line in lines.iter_mut() {
                 let short = width.saturating_sub(line.cell_len());
@@ -551,7 +559,7 @@ impl Tracker {
             let boxed = fitted_to_height(dialog.dialog_lines(&self.app, width), height);
             laid_over(&mut lines, &boxed, width, dialog.dialog_shift());
         }
-        lines
+        Drawn { lines, map }
     }
 
     pub fn everywhere(&self) -> Vec<KeyItem> {

@@ -14,9 +14,6 @@ use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// The id the cursor's cell is reported by in the map.
-pub const CURSOR_CELL: usize = 0;
-
 /// One part of the roll, top to bottom: a rule across it, the line of step numbers, or a pitch's row.
 pub enum RollPart {
     Rule(Rule),
@@ -118,7 +115,7 @@ impl Widget for RollGrid {
             let mut line = self.part_line(part);
             if let RollPart::Pitch(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
-                    map.add(CURSOR_CELL, area);
+                    map.mark_cursor(area);
                 }
                 if !lit {
                     line = self.lit(&line);
@@ -200,9 +197,7 @@ mod tests {
             lit_column.and_then(|column| lines[pitch_line].char_at(column)),
             light
         );
-        let cell = map
-            .area_of(CURSOR_CELL)
-            .expect("the cursor's cell is reported");
+        let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.top, pitch_line);
         assert_eq!(Some(cell.left), grid.cell_column(1));
     }
