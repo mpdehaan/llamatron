@@ -16,6 +16,7 @@ use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::choice_field::Choice;
+use crate::widgets::field_column::FieldColumn;
 use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
@@ -250,26 +251,15 @@ impl Hidden {
 
 fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>) -> Contents {
     let mut lines = vec![Text::default()];
-    let mut selected = None;
-    let top_width = tab
-        .top
-        .iter()
-        .map(|field| cell_width(&field.drawn_label((looks.open)(field))))
-        .max()
-        .unwrap_or(0)
-        + COLUMN_GAP.len();
-    for (place, field) in tab.top.iter().enumerate() {
-        let here = cursor == Some(place as i64);
-        if here {
-            selected = Some(lines.len() + field.selected_line());
-        }
-        let place = FieldPlace {
-            here,
-            label_width: top_width,
-            width: inner,
-        };
-        lines.extend(field_lines(field, looks, place));
+    let top = FieldColumn {
+        fields: &tab.top,
+        gap: COLUMN_GAP,
+        cursor: cursor.and_then(|place| usize::try_from(place).ok()),
+        width: inner,
     }
+    .drawn(looks);
+    let mut selected = top.selected.map(|line| lines.len() + line);
+    lines.extend(top.lines);
     if !tab.top.is_empty() && !tab.columns.is_empty() {
         lines.push(Text::default());
     }
@@ -529,32 +519,22 @@ fn column_lines(
     } else {
         COLUMN_GAP
     };
-    let label_width = column
-        .fields
-        .iter()
-        .map(|field| cell_width(&field.drawn_label((looks.open)(field))))
-        .max()
-        .unwrap_or(0)
-        + cell_width(gap);
+    let fields = FieldColumn {
+        fields: &column.fields,
+        gap,
+        cursor,
+        width: inner,
+    };
+    let label_width = fields.label_width(looks);
     let mut lines = Vec::new();
     if let Some(heading) = &column.heading {
         lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));
     }
-    let mut selected = None;
-    let mut starts = Vec::new();
-    for (place, field) in column.fields.iter().enumerate() {
-        let here = cursor == Some(place);
-        if here {
-            selected = Some(lines.len() + field.selected_line());
-        }
-        starts.push(lines.len());
-        let place = FieldPlace {
-            here,
-            label_width,
-            width: inner,
-        };
-        lines.extend(field_lines(field, looks, place));
-    }
+    let above = lines.len();
+    let drawn = fields.drawn(looks);
+    let mut selected = drawn.selected.map(|line| above + line);
+    let starts: Vec<usize> = drawn.starts.iter().map(|start| above + start).collect();
+    lines.extend(drawn.lines);
     if !column.beside.is_empty() {
         let beside_cursor = cursor.and_then(|place| place.checked_sub(column.fields.len()));
         let drawn = DrawnColumn {
