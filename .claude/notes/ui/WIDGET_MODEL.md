@@ -5,10 +5,8 @@ pages, dialogs and widgets in `src/tracker/src/` draw today, looks at how
 open-source terminal libraries solve the same problems, and proposes one
 model in which every box, column and scrolled list is measured, framed,
 aligned and scrolled by the same code. It ends with a migration in small
-steps, each leaving every screen identical, and the open questions.
-
-Nothing here has been built. The note reads the tree as it stood with the
-uncommitted tab box fix in `forms/drawing.rs` and `screens/field_page.rs`.
+steps, the user's decisions, and the standard widgets every page is built
+from (section 7).
 
 ## 1. The Problem in One Picture
 
@@ -712,44 +710,175 @@ changes what a person sees; where a step would, it stops and asks.
 Steps 1 to 3 need no design decision and match the ideas file's step 1.
 Steps 4 to 8 are its step 2's layout pass. Step 11 is its step 3.
 
-## 6. Open Questions
+## 6. Decisions
 
-1. The Envelopes headings: in the committed screenshot the box's right bar
-   is in line; what stops short is the heading text, which nothing ties to
-   its column. Is that what was seen, or was the bar out of line at another
-   width? Recommendation: show the screen where it was seen, and in the
-   meantime treat it as a heading not tied to its column, which step 6
-   fixes.
-2. Should a column's heading inside a tab box carry anything that shows
-   its column's extent, such as a dim rule under it to the column's width,
-   or stay bold text alone? Recommendation: bold text alone, as now, so
-   that no screen changes; a rule can be proposed later with a drawing.
-3. Should the model be built as proposed, a tree of seven node kinds laid
-   out by one measure-and-arrange pass returning lines and a map, rebuilt
-   each frame, or should it stop at the shared helpers of steps 1 to 3?
-   Recommendation: the whole model, since only the pass makes "every box
-   fits its space by the same means" true by construction; steps 1 to 3
-   are worth doing first either way.
-4. The dialogs of fields (New pattern, Import, the keyswitch dialogs) draw a
-   value without the space each side that a settings page draws. Should
-   they take the settings page's look when they move onto its grid?
-   Recommendation: yes, one look for a setting wherever it stands.
-5. A dialog taller than the screen loses its bottom edge today. Should it
-   keep its edges and scroll its list inside, as the tab box now does?
-   Recommendation: yes, with the same fewest-rows rule as the tab box.
-6. Where a frame cannot show even its fewest rows, should the page scroll
-   as a whole (today's settings page behavior) or should the frame shrink
-   below its fewest rows? Recommendation: the page scrolls, as today.
-7. Where two frames meet a mix of weights the box characters lack (a heavy
-   edge crossing a double one), should the check refuse the screen, or
-   should the junction take the nearest character? Recommendation: refuse,
-   since no screen draws one today and a new one is a design choice.
-8. Should the theme table of roles (the ideas file's step 2, which settles
-   which edges are dim) be designed before or after the layout pass?
-   Recommendation: after; nodes carry today's styles until the table is
-   agreed, so the layout work need not wait.
-9. A new module and new widget kinds need the user's yes (`UX_DRAWING.md`,
-   `DR5`). Should Claude bring
-   each node kind with a drawing and its nearest existing widget before
-   building it? Recommendation: yes, the seven kinds as one proposal with
-   drawings, each built with its unit tests before a page uses it.
+The user's answers to the questions this note first ended with:
+
+1. The whole model is built: the low layer of section 4, and the standard
+   widgets of section 7 on it.
+2. A dialog taller than the screen keeps its edges and scrolls its list
+   inside, never fewer than three rows.
+3. Everything is consistent: the dialogs of fields draw a value as a
+   settings page does, with a space each side.
+4. Where a frame cannot show its fewest rows, the whole page scrolls.
+5. A column's heading in a tab box stays bold text alone; no screen changes.
+6. Where two frames meet with a mix of lines the box characters lack, the
+   junction takes the nearest character, drawing as today.
+7. Styles are named roles in one theme table, built with the widgets
+   (`UX_DRAWING.md`, `DR12`), the table giving today's looks.
+8. The goal is a library of standard widgets, every page built only from
+   them (`DR11`), the low layer their machinery.
+9. Every existing page is moved onto the widgets, and a new page, the song
+   wizard's included, is built on them from its first line.
+10. The pages move widget by widget: each widget built, then every page with
+    a copy of it moved onto it at once.
+11. Where pages do one thing differently, the way of `UX.md` and
+    `UX_DRAWING.md` wins, else the Instrument page's, the model for how
+    things work, else the most pages' way; each screen that changes is
+    listed with its before and after.
+12. The piano roll, Arrange and the pattern editor are made of widgets but
+    do not change in how they look or behave.
+
+## 7. The Widgets
+
+Every page and dialog is built only from these. Each widget is one type in
+its own file of `src/tracker/src/widgets/`, implementing one trait:
+
+```rust
+/// What every widget of the tracker does.
+pub trait Widget {
+    /// The size the widget takes in the room offered.
+    fn measure(&self, room: Room) -> Measured;
+
+    /// Draw the widget into its area, each piece by its role, and add to the
+    /// map what it drew where.
+    fn draw(&self, area: Area, canvas: &mut Canvas, map: &mut Map);
+
+    /// The keys the widget offers where the cursor is, for the legend and F1.
+    fn keys(&self) -> Vec<KeyItem>;
+
+    /// Do what a key does to the widget, saying what it changed.
+    fn press(&mut self, key: &KeyItem) -> Pressed;
+}
+```
+
+`Pressed` says what a key did: nothing (the key passes to the widget's
+holder), the cursor moved, the value changed (with the new value), or a
+picker, a prompt or an editor is to open. A widget holds its value and its
+cursor; a page reads the value back and writes it to the set. A bigger
+widget holds smaller ones and forwards to them, which is how Rust does what
+subclassing does elsewhere: a picker is a list in a dialog; a tab box is a
+tab bar over a frame; a settings page is a stack of fields in a tab box.
+Where a widget needs to behave differently on one page, it takes a setting
+for it (how a list follows its cursor, whether a gauge shows its number),
+never a copy.
+
+The keys are those of `UX.md` and `UX_DRAWING.md`, and each widget has the
+one binding class of `tables/keybindings.rs` for its keys (`S19`).
+
+### 7.1 Values
+
+| Widget | What it is | Keys | Settings | Today |
+| --- | --- | --- | --- | --- |
+| Label | a line of text by its role: label, value, heading, remark, refusal | none | its role | every field's label, the remarks under a settings page |
+| Heading | a section's name, `+ Name` closed or `- Name` open where it opens | Space, ENTER toggle | opens or not | the rows view's sections, a tab column's heading |
+| Name field | a thing's name | ENTER renames | none | every page's Name |
+| Text field | a typed text | ENTER types, Bksp clears | its empty text | a set's Title, a scene's text fields |
+| Number field | a whole number stepped or typed | `[` `]` step, ENTER types, Bksp gives back | lowest, highest, step, unit | Channel, Steps, Transpose |
+| Length field | a length stepped or typed | as a number | longest | step sizes, gates |
+| Choice field | a value from a list, `▾` after it, its value from above shown as such | `[` `]` step through the choices, ENTER opens the picker, Bksp gives back | the choices, their names, the value from above | every picker field |
+| Toggle | `▣` on, `□` off | Space/ENTER | none | every on and off setting |
+| Horizontal gauge | a continuous value as a bar, its number beside it | `[` `]` step, ENTER types | lowest, highest, step, unit, how the number is shown | the built-in synths' gauges |
+| Vertical gauge | a value as a column of blocks | as the horizontal | as the horizontal, its height | the Degree gauge |
+| Value from above | any field whose value may come from a scene, song or set, showing `(from scene)` and giving it back with Bksp | as the field it wraps | where it comes from | `(from scene)`, `(from song)` everywhere |
+
+### 7.2 Actions
+
+| Widget | What it is | Keys | Settings | Today |
+| --- | --- | --- | --- | --- |
+| Button | a key and a name; reverse video key, double-lined when chosen in a dialog | ENTER presses | its key, its name, its other name and the widest of them (Listen and Stop) | OK, CANCEL, Listen, Save, a page's buttons |
+| Button row | buttons side by side, stacked where they do not fit | Left, Right move, ENTER presses | the gap | every dialog's answers, a settings page's buttons |
+
+### 7.3 Grouping
+
+| Widget | What it is | Keys | Settings | Today |
+| --- | --- | --- | --- | --- |
+| Field column | fields one under another, their labels as wide as the longest the column can show | Up, Down move | gaps after named fields | every settings page's fields |
+| Tab bar | the tabs, the chosen one open into what is under it, `‹` `›` where they do not all fit | Left, Right on the bar, PgUp, PgDn anywhere | the tabs' names, which is chosen | the settings pages' tabs |
+| Tab box | a tab bar over a frame holding each tab's columns, as tall as its tallest tab, scrolling inside where it does not fit, `◀ 1 more` and `3 more ▶` in its edge | as `UX_DRAWING.md`'s `SP3` | the tabs | the Instrument page, the clip, track and scene pages |
+| Tree view | headings that open and close over their rows, remembered by name for the session | Space/ENTER on a heading, PgUp, PgDn between headings | which are open | the rows view of the pattern editor, the Advanced section |
+| Frame | a box around a widget: light, heavy or double, with a title | none | its weight, its title | every box |
+| Inset window | a read-only window over a page | its own key or ESC closes | its title | the read-only windows over a page |
+
+### 7.4 Lists and pickers
+
+| Widget | What it is | Keys | Settings | Today |
+| --- | --- | --- | --- | --- |
+| List | named rows with `▶` on the chosen, `+ (New)` last, Move mode, search with `/` | `UX.md`'s `K3`, `LS1` to `LS4` | which keys it offers, how it follows the cursor | the Patterns, Instruments, Scales, Songs, Grooves and Generators pages, the Open page |
+| Table | a list of rows with columns, each column as wide as its widest possible value, a heading row | as the list, and Left, Right between cells | the columns | the Mod Matrix, the statement table, the keyswitch map |
+| Picker | a list in a dialog, opening on the current choice, typing searches | Up, Down, ENTER picks, ESC cancels | its title, the choices, two columns where many | every choice dialog, the sound dialog |
+| Grid picker | choices laid out as a grid, with pages | the arrows, Tab and Shift+Tab between pages | the grid | the root keyboard, the chord dialog's grids |
+| Pick many | a list of toggles in a dialog | Space toggles, ENTER keeps | the choices | the hidden visualizers |
+| Flyout | a second level of a picker drawn over it | as `PK6` | its choices | the chord dialog's Common |
+
+### 7.5 Dialogs
+
+| Widget | What it is | Keys | Settings | Today |
+| --- | --- | --- | --- | --- |
+| Dialog | a heavy frame over its page, its title the question, its lines, its buttons, scrolling inside where it is taller than the screen | as its parts' | its title, its lines, its buttons | every dialog |
+| Confirm | a dialog of YES and NO | Left, Right, ENTER, ESC | opens on YES or NO, asks to confirm or to delete | every question |
+| Prompt | a dialog with one text field | typing, ENTER, ESC | the kind of value typed | every rename and typed number |
+| Message | a dialog with OK | ENTER, ESC | none | every notice |
+| Field dialog | a dialog of fields drawn as a settings page draws them | as the fields' | its fields | New pattern, Import, Keyswitch, the keyswitch map |
+| Help | the F1 list of keys in two columns | ENTER, ESC, F1 close | the page's keys | F1 everywhere |
+
+### 7.6 The frame of every page
+
+| Widget | What it is | Today |
+| --- | --- | --- |
+| Header | the page's title, the crumbs, the set's file and its unsaved mark, the theme stripe | every page's top lines |
+| Status line | one dim line above the legend, amber for a refusal | every page |
+| Legend | the keys where the cursor is, under a rule | every page |
+
+### 7.7 The bespoke bodies, as widgets
+
+Each is a widget of its own, built from the widgets above where it holds
+them and drawing the rest through the shared canvas, frame and viewport,
+and none changes in how it looks or behaves:
+
+| Widget | Today |
+| --- | --- |
+| Step grid | the pattern grid, the one-row editors, the Draws strip |
+| Piano roll | the pattern editor's roll |
+| Arrange grid | the Arrange page's grid of tracks and scenes, with its cell frame and the details view |
+| Scene view | Arrange's Scene View |
+| Main screen | the main page's cells |
+| Visualizer | each visualizer, drawing into its area |
+| Title card | the start screen's title |
+| Keyboard | the on-screen keyboard |
+
+### 7.8 The low layer
+
+Under the widgets, the machinery of section 4: one measure of cells
+(`width_of`, `fitted`), the geometry (`Size`, `Area`, `Room`), the canvas
+with its arms and the junction function, the viewport and its `first_shown`
+with its two ways of following the cursor, the layout pass of measure and
+draw, the map of what was drawn where, and the theme table of roles.
+
+### 7.9 The order of building
+
+1. The low layer: the cell measure's last users, the viewport, the arms and
+   the junction, the frame, the geometry, the trait, the map, the theme
+   table, each with its unit tests.
+2. The widgets one by one, each moving every page that has a copy of it:
+   the frame and the dialog first (a tall dialog keeps its edges), then the
+   button and button row, the value widgets, the field column and tab box
+   (the field dialogs moving with them), the tab bar, the tree view, the
+   list, the table, the pickers, the inset window, and the page's header,
+   status line and legend.
+3. The bespoke bodies made widgets, each unchanged.
+4. The layout checks over every page, and the screen reader on the map.
+
+Every step is one commit, every screen of the key tour compared as text at
+80x24 and 160x50 before and after; a screen that changes is a change the
+decisions above make, listed with its before and after.
