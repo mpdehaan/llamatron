@@ -23,6 +23,7 @@ pub const DEFAULT_INSTRUMENT_ACCENT: i64 = 0;
 pub const DEFAULT_PROBABILITY: i64 = 100;
 pub const DEFAULT_RATCHET: i64 = 1;
 pub const DEFAULT_REPEAT: i64 = 1;
+pub const NEW_PATTERN_STEPS: i64 = 16;
 pub const DEFAULT_TRANSPOSE: i64 = 0;
 pub const DEFAULT_GROOVE_CELL_LENGTH: &str = "1/16";
 pub const DEFAULT_GROOVE: &str = file_format::GrooveSetting::NO_GROOVE;

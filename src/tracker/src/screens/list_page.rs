@@ -140,7 +140,7 @@ pub struct NamedWords {
 }
 
 /// How many of the things that still use an item the refusal to delete it lists.
-const MOST_USES_SHOWN: usize = 5;
+pub const MOST_USES_SHOWN: usize = 5;
 
 /// The keys a list of a section's named things has for its selected row: ENTER opens it, then rename, copy, delete, move and
 /// sort.

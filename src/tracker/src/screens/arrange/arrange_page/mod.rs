@@ -19,6 +19,7 @@ use std::cell::Cell;
 pub use edits::new_pattern_steps;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::{ClipSlot, Scene};
+use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
@@ -84,7 +85,6 @@ const LINES_UNDER_THE_NAMES: usize = 3;
 const HALVES: usize = 2;
 const FRAME_ROOM: usize = 2;
 const COLUMN_EXTRA: usize = 2 * FRAME_ROOM + 1;
-const DEFAULT_REPEAT: i64 = 1;
 /// In the details view, the room a column keeps beside its text: a space before a clip's name and one after; the indent of a
 /// detail under its bar and one after; and a space before a track's name, the sounding light and one after. And where each kind
 /// of line is written.

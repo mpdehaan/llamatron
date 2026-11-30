@@ -20,7 +20,7 @@ use crate::screens::dialogs::{
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";
 /// The ending a set's file is given where its name has none, and the endings a set's file may have.
 const SET_SUFFIX: &str = ".yml";
-const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
+pub const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 
 /// What runs once the set is saved, such as quitting.
 pub type AfterSaving = Box<dyn FnOnce(&mut App)>;
