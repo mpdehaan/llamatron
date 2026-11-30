@@ -9,6 +9,7 @@
 use std::fmt::Write;
 
 use llamatron_names::characters;
+use llamatron_names::characters::FIRST_PRINTABLE;
 use llamatron_names::units::HALVES;
 use llamatron_names::words;
 
@@ -35,10 +36,9 @@ const PRECISION_MARK: char = '.';
 /// The format type of a number with a fixed count of decimal places.
 const FIXED_POINT: char = 'f';
 
-/// A repr's two quotes; the first printable character, a space, and the delete character, which a repr writes as
-/// escapes; and the room a filled template is given beyond its own length.
+/// A repr's two quotes; the delete character, which a repr writes as an escape, as it does those before the first
+/// printable one; and the room a filled template is given beyond its own length.
 const QUOTES: usize = 2;
-const FIRST_PRINTABLE: u32 = 0x20;
 const DELETE: u32 = 0x7F;
 const ROOM_FOR_VALUES: usize = 16;
 /// A format spec's fill character and alignment, two characters.

@@ -12,6 +12,7 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, fill, svg, words};
 use llamatron_strings::named;
 
+use crate::style::{hex_channel, HEX_PLACES};
 use crate::text::cell_width;
 
 const AMPERSAND: char = '&';
@@ -28,11 +29,6 @@ const TITLE_DROP: i64 = 6;
 const BLUE_PLACE: usize = 2;
 const SIGNIFICANT_DIGITS: i32 = 6;
 const SMALLEST_PLAIN_EXPONENT: i32 = -4;
-
-/// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
-const HEX_DIGITS: usize = 2;
-const HEX_RADIX: u32 = 16;
-const HEX_PLACES: [usize; 3] = [0, 2, 4];
 
 /// A color as red, green and blue.
 type Rgb = (u8, u8, u8);
@@ -340,9 +336,7 @@ fn color_named(word: &str) -> Color {
         return Color::Default;
     }
     if let Some(hex) = word.strip_prefix(characters::HEX_COLOR_MARK) {
-        let part = |at: usize| {
-            u8::from_str_radix(hex.get(at..at + HEX_DIGITS).unwrap_or("00"), HEX_RADIX).unwrap_or(0)
-        };
+        let part = |at: usize| hex_channel(hex, at).unwrap_or(0);
         let [red, green, blue] = HEX_PLACES;
         return Color::Exact((part(red), part(green), part(blue)));
     }

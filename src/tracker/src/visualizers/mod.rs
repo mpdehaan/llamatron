@@ -24,6 +24,7 @@ use llamatron_names::file_format;
 use llamatron_names::midi;
 #[cfg(test)]
 use llamatron_names::spec;
+use llamatron_names::units;
 
 use crate::text::Text;
 use crate::widgets::geometry::Size;
@@ -33,8 +34,10 @@ pub fn squared(value: f64) -> f64 {
     value * value
 }
 
-/// Halves, by which the modes find the middle of a span.
-pub const HALVES: f64 = 2.0;
+/// Halves, by which the modes, the piano roll and the theme's balance find the middle of a span, in the decimal numbers
+/// the drawing reckons in; and a half, the middle of a span from 0 to 1.
+pub const HALVES: f64 = units::HALVES as f64;
+pub const HALF: f64 = 1.0 / HALVES;
 
 /// A song plays at 120 quarter notes a minute when nothing says otherwise, which is what motion is scaled against.
 pub const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;

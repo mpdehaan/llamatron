@@ -10,7 +10,7 @@
 use llamatron_names::characters;
 use llamatron_strings::marks;
 
-use crate::drawing::{BoxCharacters as Box, Canvas, Style};
+use crate::drawing::{BoxCharacters as Box, Canvas, Style, FULL_BLOCK};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::boxes::junction;
@@ -244,7 +244,6 @@ fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
     canvases[bottom].write(left, &double.edge(Edge::Bottom, inner), frame.style);
 }
 
-const FULL_BLOCK: char = '█';
 const HATCHING: char = '░';
 /// What of a playing bar is still to play.
 const TO_PLAY: char = '▒';

@@ -31,7 +31,6 @@ const ATTRIBUTE_EQUALS: char = '=';
 /// element's end.
 const HEX_REFERENCE: &str = "#x";
 const DECIMAL_REFERENCE: &str = "#";
-const HEX_RADIX: u32 = 16;
 const INSTRUCTION_START: &str = "<?";
 const INSTRUCTION_END: &str = "?>";
 const COMMENT_START: &str = "<!--";
@@ -193,7 +192,7 @@ fn unescaped(text: &str) -> String {
             words::QUOT => Some(characters::QUOTE),
             words::APOS => Some(characters::APOSTROPHE),
             number if number.starts_with(HEX_REFERENCE) => {
-                u32::from_str_radix(&number[HEX_REFERENCE.len()..], HEX_RADIX)
+                u32::from_str_radix(&number[HEX_REFERENCE.len()..], characters::HEX_RADIX)
                     .ok()
                     .and_then(char::from_u32)
             }

@@ -11,13 +11,15 @@
 //! their own at the bottom, where each hit is a short mark. The background is black.
 
 use llamatron_model::schema::tables::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_names::characters::SPACE;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
-use super::{FrameClock, Hearing, Mode, REFERENCE_SECONDS_PER_BEAT};
+use super::{FrameClock, Hearing, Mode, HALVES, REFERENCE_SECONDS_PER_BEAT};
+use crate::drawing::LINE_CHARACTER;
 use crate::style::Style;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
@@ -34,8 +36,6 @@ const LEGEND_ROWS: usize = 1;
 const CENTER_EASE_PER_SECOND: f64 = 0.2;
 const START_CENTER: f64 = 60.0;
 const LOWEST_PITCH: i64 = 0;
-/// Halves, by which the rows shown stand either side of the center.
-const HALVES: f64 = 2.0;
 /// The colors: black behind everything, each track's bold color on it in turn, the attack of a note this much nearer
 /// white, the octave lines and labels dim.
 const BLACK: Color = [0, 0, 0];
@@ -54,8 +54,6 @@ const TRACK_COLORS: [Color; 10] = [
 const ATTACK_WHITENING: f64 = 0.4;
 const LINE_COLOR: Color = [70, 70, 90];
 const LABEL_COLOR: Color = [140, 140, 160];
-const LINE_CHARACTER: char = '─';
-const SPACE: char = ' ';
 /// Which drum lane each General MIDI drum note goes in, by its place in MSG_PIANO_ROLL_DRUM_LANES; any other goes in the
 /// last.
 const KICK_LANE: usize = 0;

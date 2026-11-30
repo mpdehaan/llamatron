@@ -76,8 +76,6 @@ const HEIGHT_PLACE: usize = 4;
 /// How long a play lasts where none is given, in seconds, and how often it ticks, in milliseconds.
 const PLAYED_SECONDS: f64 = 3.0;
 const TICK_MILLISECONDS: u64 = 30;
-/// The first character JSON writes as itself, a space.
-const FIRST_PRINTABLE: u32 = 0x20;
 /// The import's choices tried besides its first: the shortest and the longest a longest pattern may be, and step sizes
 /// of a sixteenth and a quarter.
 const SHORTEST_LONGEST_PATTERN: i64 = 8;

@@ -11,6 +11,7 @@
 use llamatron_names::words;
 
 use super::{FrameClock, Hearing, Mode};
+use crate::drawing::SPACE;
 use crate::style::Style;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
@@ -18,7 +19,6 @@ use crate::widgets::geometry::Size;
 /// How many terminal columns and rows one big pixel takes: a terminal's cell is about twice as tall as it is wide.
 pub const PIXEL_COLUMNS: usize = 2;
 pub const PIXEL_ROWS: usize = 1;
-const SPACE: &str = " ";
 /// A color's channels, red, green and blue, and the brightest a channel shows.
 pub const CHANNELS: usize = 3;
 pub const CHANNEL_TOP: i32 = 255;

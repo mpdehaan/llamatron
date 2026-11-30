@@ -6,9 +6,12 @@
 
 use llamatron_names::{characters, words};
 
-/// The attributes a style may set, in the order Rich writes them.
 /// The gap between a style's words.
 const STYLE_WORD_GAP: &str = " ";
+/// A hex color's two digits a channel, and where red, green and blue start in it.
+const HEX_DIGITS: usize = 2;
+pub const HEX_PLACES: [usize; 3] = [0, 2, 4];
+/// The attributes a style may set, in the order Rich writes them.
 const ATTRIBUTES: [&str; 13] = [
     words::BOLD,
     words::DIM,
@@ -24,6 +27,13 @@ const ATTRIBUTES: [&str; 13] = [
     words::ENCIRCLE,
     words::OVERLINE,
 ];
+
+/// One channel of a hex color such as `1e78e6`, from where it starts; None where its two digits are missing or not
+/// hex.
+pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
+    let digits = hex.get(start..start + HEX_DIGITS)?;
+    u8::from_str_radix(digits, characters::HEX_RADIX).ok()
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Style {

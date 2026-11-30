@@ -28,11 +28,7 @@ use crate::screens::title_card::start_lines;
 use crate::screens::title_card::title_lines;
 use crate::startup::{start, ARRANGE_PAGE};
 use crate::style::Style;
-
-/// A hex color's two digits a channel, its radix, and where red, green and blue start in it.
-const HEX_DIGITS: usize = 2;
-const HEX_RADIX: u32 = 16;
-const HEX_PLACES: [usize; 3] = [0, 2, 4];
+use crate::style::{hex_channel, HEX_PLACES};
 
 /// How long the loop waits for a key before planning real-time playback ahead and drawing again.
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);
@@ -249,7 +245,7 @@ fn write_styled(out: &mut impl Write, style: &Style) -> io::Result<()> {
 /// A color as the pages name one: a name, #rrggbb or rgb(r,g,b), and default for the terminal's own.
 fn color_of(name: &str) -> Option<Color> {
     if let Some(hex) = name.strip_prefix(characters::HEX_COLOR_MARK) {
-        let part = |at: usize| u8::from_str_radix(hex.get(at..at + HEX_DIGITS)?, HEX_RADIX).ok();
+        let part = |at: usize| hex_channel(hex, at);
         let [red, green, blue] = HEX_PLACES;
         return Some(Color::Rgb {
             r: part(red)?,

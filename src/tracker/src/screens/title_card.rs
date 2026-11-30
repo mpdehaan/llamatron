@@ -14,6 +14,7 @@
 
 use std::f64::consts::{PI, TAU};
 
+use llamatron_names::characters::SPACE;
 use llamatron_names::words;
 use llamatron_strings::texts::about;
 
@@ -70,7 +71,6 @@ const PROMPT_BRIGHT: Rgb = [110.0, 160.0, 255.0];
 const FADE_OUT_SECONDS: f64 = 0.8;
 /// Levels are kept to this many steps, so that runs of one shade are long.
 const LEVEL_STEPS: f64 = 64.0;
-const SPACE: char = ' ';
 
 /// A share from 0 to 1 eased by a cosine, so that a fade or a settling starts and ends gently.
 fn eased(share: f64) -> f64 {

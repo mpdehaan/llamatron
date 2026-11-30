@@ -27,7 +27,7 @@ use super::color::{note_color, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
-use super::{Hearing, MAX_VELOCITY};
+use super::{Hearing, HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::LAVA_LAMP;
@@ -97,7 +97,6 @@ const CEILING: i32 = 225;
 const MEAN_RISE_PER_SECOND: f64 = 50.0;
 const MEAN_FALL_PER_SECOND: f64 = 40.0;
 const MOST_GAIN: f64 = 1.5;
-const HALF: f64 = 0.5;
 
 /// One track's blob: its energy, rising as its notes play and fading after, what that energy moves toward, and the color
 /// its last note painted.
