@@ -421,6 +421,8 @@ pub const ROLL_THROUGH: &str = "roll_through";
 pub const ROOTS: &str = "roots";
 pub const ROOT_IN_BASS: &str = "root_in_bass";
 pub const ROW: &str = "row";
+/// A list's row of the item that is current, such as the current song, as a walk of the program tells it apart.
+pub const CURRENT_ROW: &str = "current row";
 pub const RULE: &str = "rule";
 pub const RUSH: &str = "rush";
 pub const RUSH_AMOUNT: &str = "rush_amount";
