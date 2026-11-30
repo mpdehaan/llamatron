@@ -7,7 +7,6 @@
 pub const MSG_CIRCLE_ARROW: &str = " → ";
 pub const MSG_NONE_SHOWN: &str = "(none)";
 pub const MSG_ANY_SCALE_LENGTH: &str = "(any)";
-pub const MSG_CONFIRM_BUTTON_GAP: &str = "    ";
 pub const MSG_SCENE_ANNOUNCED: &str = "SCENE: {name}";
 pub const MSG_SCENE_ROW: &str = "{number:>2} {name}";
 pub const MSG_DIRECTION_MARK: &str = "d";
