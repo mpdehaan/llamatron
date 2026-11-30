@@ -19,7 +19,7 @@ use llamatron_names::characters::{DECIMAL_RADIX, SPACE};
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::midi::MIDDLE_C;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::units::{HALVES, PAIR};
+use llamatron_names::units::PAIR;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
@@ -38,6 +38,9 @@ use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::inset_window::{cut, InsetWindow};
+use crate::widgets::map::Map;
+use crate::widgets::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
+use crate::widgets::Widget;
 
 /// What a cell shows where more tracks share it than one digit counts.
 const MANY_TRACKS_MARK: char = '+';
@@ -61,9 +64,8 @@ const SIDEBAR_SCROLL: i64 = 6;
 const MARGIN_KEYS: i64 = 2;
 const FEWEST_KEYS: i64 = 24;
 const LOWEST_PITCH: i64 = 0;
-/// The views a scene is shown in, as written and as played; and the cells a note's two ends take.
+/// The views a scene is shown in, as written and as played.
 const VIEWS: usize = 2;
-const NOTE_ENDS: usize = 2;
 /// What the cells are drawn with.
 const NOTE_CHARACTER: char = '█';
 const OVERLAP_CHARACTER: char = 'X';
@@ -230,20 +232,6 @@ struct RollPlace {
     column: i64,
     bar_columns: i64,
     on_cursor_row: bool,
-}
-
-/// What one column of a row of the roll shows, before it is drawn a cell for each step of zoom.
-struct DrawnColumn {
-    /// The note's character, or the beat's.
-    character: char,
-    /// The column's style, where it has one of its own.
-    style: Option<Style>,
-    /// Whether a note ends in the column, so that its last cell is left blank to part it from the next.
-    ends: bool,
-    /// Whether notes of more than one track sound there, shown by one mark in the middle.
-    shared: bool,
-    /// Whether no note sounds there.
-    empty: bool,
 }
 
 /// One scene's notes in a read-only roll inside an Inset Window, as written or as played, with a cursor the arrows move,
@@ -702,7 +690,7 @@ impl SceneView {
         let cursor_row = rows.get(self.row.get()).copied();
         let mut lines = Vec::new();
         for key in &shown {
-            let mut line = self.row_label(app, *key, &played);
+            let mut columns = Vec::new();
             for column in first..first + room.columns {
                 let place = RollPlace {
                     key: *key,
@@ -710,12 +698,19 @@ impl SceneView {
                     bar_columns,
                     on_cursor_row: Some(*key) == cursor_row,
                 };
-                let drawn = self.drawn_column(app, notes, place);
-                self.draw_column(&mut line, &drawn);
+                columns.push(self.drawn_column(app, notes, place));
             }
-            lines.push(line);
+            let label = self.row_label(app, *key, &played);
+            lines.push(RollLine { label, columns });
         }
-        lines
+        let cursor_line = shown.iter().position(|key| Some(*key) == cursor_row);
+        let cursor_column = usize::try_from(self.column - first).ok();
+        let roll = SceneRoll {
+            lines,
+            zoom: self.zoom,
+            cursor: cursor_line.zip(cursor_column),
+        };
+        roll.draw(room.columns as usize * self.zoom, &mut Map::default())
     }
 
     /// What one column of a row shows: the notes sounding there or the row's ruled lines, the cursor's cell reversed.
@@ -749,12 +744,18 @@ impl SceneView {
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
+        // A bar's line, where no note sounds, stands in the column's first cell alone.
+        let fill = if found.is_empty() && character == BAR_CHARACTER {
+            Fill::First
+        } else {
+            Fill::Every
+        };
         DrawnColumn {
             character,
             style,
             ends,
             shared: tracks.len() > 1,
-            empty: found.is_empty(),
+            fill,
         }
     }
 
@@ -810,28 +811,6 @@ impl SceneView {
     /// more the count in black; a line along a C, a mark at a bar, or a blank.
     /// Draw a row's column a cell for each step of zoom: a note's end left blank, a beat's mark once, and notes of more
     /// than one track marked in the middle alone.
-    fn draw_column(&self, line: &mut Text, drawn: &DrawnColumn) {
-        let parted = drawn.ends && self.zoom > 1;
-        let middle = (self.zoom - if parted { NOTE_ENDS } else { 1 }) / HALVES;
-        for cell in 0..self.zoom {
-            if parted && cell == self.zoom - 1 {
-                line.append(&SPACE.to_string(), Styles::PLAIN);
-                continue;
-            }
-            let beat_mark_repeats = drawn.empty && drawn.character == BAR_CHARACTER && cell > 0;
-            let off_middle = drawn.shared && cell != middle;
-            let shown = if beat_mark_repeats || off_middle {
-                SPACE
-            } else {
-                drawn.character
-            };
-            match &drawn.style {
-                Some(style) => line.append_style(&shown.to_string(), style.clone()),
-                None => line.append(&shown.to_string(), Styles::PLAIN),
-            };
-        }
-    }
-
     /// A cell where notes sound: one track's note in its color, shaded where it is being read; two tracks' overlap; or
     /// a count of three tracks or more. None where no note sounds.
     fn notes_cell(&self, app: &App, found: &[(&SceneNote, bool)]) -> Option<(char, Option<Style>)> {
