@@ -7,6 +7,7 @@
 //! with a sharp or a flat, flats where the key's signature has them.
 
 use llamatron_math::Rational;
+use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::schema::tables::limits::MAX_OCTAVE;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
@@ -37,7 +38,6 @@ const MINOR_ROOTS: [&str; 12] = [
     "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B",
 ];
 const FLAT_KEYS: [&str; 5] = ["F", "Dm", "Gm", "Cm", "Fm"];
-const MAJOR_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const MINOR_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -61,7 +61,7 @@ impl MusicalKey {
         if self.kind == file_format::NamedProgression::MINOR {
             &MINOR_STEPS
         } else {
-            &MAJOR_STEPS
+            MAJOR
         }
     }
 
