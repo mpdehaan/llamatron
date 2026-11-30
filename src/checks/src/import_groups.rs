@@ -14,14 +14,17 @@
 use std::process::ExitCode;
 
 use llamatron_checks::every_file;
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
+use llamatron_checks::RUST_SUFFIX;
+use llamatron_checks::SAMPLES;
+use llamatron_checks::UNPARSED;
+use llamatron_checks::UNREADABLE;
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::{Item, UseTree};
 
-/// The folder read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const SAMPLES: &str = "src/checks/tests/data/";
-const RUST_SUFFIX: &str = ".rs";
 /// The crates of the standard library, and the names of this crate's own paths.
 const STANDARD_CRATES: [&str; 3] = [words::STD, words::CORE, words::ALLOC];
 const OWN_PATHS: [&str; 3] = [words::CRATE, words::SELF, words::SUPER];
@@ -30,12 +33,8 @@ const OUT_OF_ORDER: &str =
     "use stands after a later block: std's first, then other crates', then this crate's";
 const BLOCK_APART: &str = "a block is split by a blank line: its use lines run together, a blank line between blocks only";
 const NOT_APART: &str = "a block starts with no blank line after the block before it";
-const UNREADABLE: &str = "cannot be read";
-const UNPARSED: &str = "cannot be parsed";
-const REPORTED: u8 = 1;
 /// Two neighboring use lines, which the blocks are read between.
 const PAIR: usize = 2;
-const FAILED: u8 = 2;
 
 /// The three blocks of `use` lines, in their order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
