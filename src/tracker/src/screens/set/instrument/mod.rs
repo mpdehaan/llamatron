@@ -55,7 +55,7 @@ use crate::keys::KeyItem;
 use crate::screens::arrange::arrange_tabs::ask_name_or_above;
 use crate::screens::arrange::arrange_tabs::chosen_name;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::screens::field_page::{Form, Node};
 use crate::screens::keyswitch_map_dialog::KeyswitchMapDialog;
 use crate::screens::listening::listen_to_instrument;
@@ -471,7 +471,7 @@ impl InstrumentEditor {
             &[(fill::NAME, self.name.as_str().into())],
         );
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
-        let dialog = ConfirmDialog::new(&title, lines, true, true).then(Box::new(
+        let dialog = ConfirmDialog::new(&title, lines, OpensOn::No, Asks::ToDelete).then(Box::new(
             move |app: &mut App, _: &Answer| {
                 change_instrument(app, &name, |instrument| {
                     instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));

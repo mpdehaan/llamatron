@@ -16,7 +16,7 @@ use crate::app::App;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog};
+use crate::screens::dialogs::{Answer, Asks, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
 use crate::screens::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 
@@ -493,7 +493,7 @@ fn confirm_delete(
     lines: Vec<String>,
     then: Box<dyn Fn(&mut App) -> bool>,
 ) {
-    let dialog = ConfirmDialog::new(question, lines, false, true).then(Box::new(
+    let dialog = ConfirmDialog::new(question, lines, OpensOn::Yes, Asks::ToDelete).then(Box::new(
         move |app: &mut App, _: &Answer| {
             then(app);
         },
@@ -517,16 +517,22 @@ pub fn new_pattern_steps(app: &App) -> i64 {
 
 /// Ask before fracturing the song, giving each clip that shares a pattern a copy of its own, and say how many were made.
 fn ask_fracture(app: &mut App) {
-    let dialog = ConfirmDialog::new(messages::MSG_FRACTURE_TITLE, Vec::new(), false, false).then(
-        Box::new(|app: &mut App, _: &Answer| match app.document.fracture() {
+    let dialog = ConfirmDialog::new(
+        messages::MSG_FRACTURE_TITLE,
+        Vec::new(),
+        OpensOn::Yes,
+        Asks::ToConfirm,
+    )
+    .then(Box::new(|app: &mut App, _: &Answer| {
+        match app.document.fracture() {
             Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
             Ok(copies) => app.say(&named(
                 messages::MSG_FRACTURED,
                 &[(fill::COUNT, copies.len().into())],
             )),
             Err(problem) => app.refuse(&problem),
-        }),
-    );
+        }
+    }));
     app.show_page(Box::new(dialog));
 }
 
