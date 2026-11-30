@@ -6,13 +6,14 @@
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use super::dialog_box;
 use crate::app::App;
 use crate::drawing::{Style, SPACE};
 use crate::keybindings::{HelpDialog as HelpKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// How many columns the help's keys panel lays its keys out in.
 const HELP_COLUMNS: usize = 2;
@@ -82,7 +83,7 @@ impl Page for HelpDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let title = self.title();
-        dialog_box(&title, false, &|inner| self.lines(inner), &keys, width)
+        Dialog::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

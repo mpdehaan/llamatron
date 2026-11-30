@@ -8,13 +8,12 @@
 use std::cell::Cell;
 
 use llamatron_names::{fill, words};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::{labels, legends, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, Style, INDENT};
+use crate::drawing::INDENT;
 use crate::forms::drawing::{
-    box_rows, button_row, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, FieldPlace,
-    Looks,
+    box_rows, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, FieldPlace, Looks,
 };
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
@@ -28,6 +27,9 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::button::Button;
+use crate::widgets::button::ButtonRow;
+use crate::widgets::map::Map;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 
@@ -769,39 +771,26 @@ impl<F: Form> FieldPage<F> {
         self.form.ends_a_list(field)
     }
 
+    /// The page's buttons as one row, indented as its fields are, or stacked one a line where the row does not fit.
     fn row_of_buttons(&self, buttons: &[Field], selected: i64, width: usize) -> Vec<Text> {
-        let keys_and_names: Vec<(String, String)> = buttons
-            .iter()
-            .map(|button| (button.key_name.clone(), button.label.clone()))
-            .collect();
-        let selected_place = usize::try_from(selected).ok();
-        let row: Vec<Text> = button_row(&keys_and_names, selected_place)
+        let row = ButtonRow::new(
+            buttons
+                .iter()
+                .map(|button| Button::new(&button.key_name, &button.label))
+                .collect(),
+            usize::try_from(selected).ok(),
+        );
+        let stacked = row.stacks_in(width.saturating_sub(cell_width(INDENT)));
+        self.state.stacked_buttons.set(stacked);
+        if stacked {
+            return row.stacked(&mut Map::default());
+        }
+        row.boxed_lines()
             .into_iter()
             .map(|line| {
                 let mut indented = Text::plain(INDENT);
                 indented.append_text(&line);
                 indented
-            })
-            .collect();
-        let stacked = row.iter().map(Text::cell_len).max().unwrap_or(0) > width;
-        self.state.stacked_buttons.set(stacked);
-        if !stacked {
-            return row;
-        }
-        buttons
-            .iter()
-            .enumerate()
-            .map(|(place, button)| {
-                let here = selected_place == Some(place);
-                let mut line = Text::plain(cursor_mark(here));
-                line.append(
-                    &named(
-                        marks::MSG_STACKED_BUTTON,
-                        &[(fill::NAME, button.label.as_str().into())],
-                    ),
-                    if here { Style::BOLD } else { Style::PLAIN },
-                );
-                line
             })
             .collect()
     }

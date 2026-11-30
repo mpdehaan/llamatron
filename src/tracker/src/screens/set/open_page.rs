@@ -21,11 +21,12 @@ use crate::keys::KeyItem;
 use crate::page::Duration;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::MessageDialog;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::import_dialog::ImportDialog;
 use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::dialog::Asks;
 
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";

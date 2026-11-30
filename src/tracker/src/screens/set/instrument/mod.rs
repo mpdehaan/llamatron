@@ -58,7 +58,7 @@ use crate::keys::KeyItem;
 use crate::screens::arrange::arrange_tabs::ask_name_or_above;
 use crate::screens::arrange::arrange_tabs::chosen_name;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::field_page::{Form, Node};
 use crate::screens::keyswitch_map_dialog::KeyswitchMapDialog;
 use crate::screens::listening::listen_to_instrument;
@@ -69,6 +69,7 @@ use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::themes::{self, Color};
+use crate::widgets::dialog::Asks;
 
 const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;

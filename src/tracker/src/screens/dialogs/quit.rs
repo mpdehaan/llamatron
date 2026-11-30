@@ -5,13 +5,17 @@
 
 use llamatron_strings::{labels, messages};
 
-use super::{dialog_box, Answer, Then};
+use super::{Answer, Then};
 use crate::app::App;
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::button::Button;
+use crate::widgets::button::ButtonRow;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The quit dialog's answers, by their buttons' places: quit without saving, save and then quit, or cancel.
 pub const QUIT_WITHOUT_SAVING: usize = 0;
@@ -88,32 +92,30 @@ impl Page for QuitDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys: Vec<KeyItem> = crate::keys::in_order(self.class(), self.keys(app));
-        let buttons: Vec<(String, String)> = [
+        let buttons: Vec<Button> = [
             QuitKeys::QUIT.name,
             QuitKeys::SAVE.name,
             QuitKeys::CANCEL.name,
         ]
         .iter()
         .zip(labels::MSG_QUIT_BUTTONS)
-        .map(|(key, label)| (key.to_string(), label.to_string()))
+        .map(|(key, label)| Button::new(key, label))
         .collect();
         let lines = |inner: usize| {
             let mut lines: Vec<Text> =
                 crate::drawing::wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
             lines.push(Text::default());
-            lines.extend(crate::forms::drawing::button_row(
-                &buttons,
-                Some(self.choice),
-            ));
+            let row = ButtonRow::new(buttons.clone(), Some(self.choice));
+            lines.extend(row.boxed_lines());
             lines
         };
-        dialog_box(
+        Dialog::titled(
             messages::MSG_QUIT_WITHOUT_SAVING_TITLE,
-            false,
+            Asks::ToConfirm,
             &lines,
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

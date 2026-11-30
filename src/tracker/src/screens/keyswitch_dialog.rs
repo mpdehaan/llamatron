@@ -17,10 +17,12 @@ use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page::Page;
-use crate::screens::dialogs::dialog_box;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::button::ButtonRow;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
 const OK: usize = 0;
@@ -111,11 +113,7 @@ impl KeyswitchDialog {
         ];
         lines.extend((0..self.names.len()).map(|slot| self.slot_line(slot, width)));
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS
-            .iter()
-            .map(|label| (String::new(), label.to_string()))
-            .collect();
-        lines.extend(crate::forms::drawing::button_row(&buttons, Some(OK)));
+        lines.extend(ButtonRow::named(labels::MSG_OK_CANCEL_BUTTONS, Some(OK)).boxed_lines());
         lines
     }
 
@@ -170,7 +168,13 @@ impl Page for KeyswitchDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         // The keys are listed as the dialog binds them, the slot's digits last.
         let keys = self.keys(app);
-        dialog_box(&self.title, false, &|inner| self.lines(inner), &keys, width)
+        Dialog::titled(
+            &self.title,
+            Asks::ToConfirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

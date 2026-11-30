@@ -17,9 +17,10 @@ use crate::app::App;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::{Answer, Asks, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
+use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
 use crate::screens::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
+use crate::widgets::dialog::Asks;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.
 const CURSOR_ROW_SEPARATOR: char = ':';

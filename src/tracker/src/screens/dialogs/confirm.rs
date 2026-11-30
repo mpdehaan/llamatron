@@ -5,13 +5,15 @@
 
 use llamatron_strings::labels;
 
-use super::{dialog_box, message_lines, Answer, Then};
+use super::{message_lines, Answer, Then};
 use crate::app::App;
 use crate::keybindings::{ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The YES button's place among a question's buttons, and NO's.
 const YES: usize = 0;
@@ -23,7 +25,7 @@ pub struct ConfirmDialog {
     title: String,
     messages: Vec<String>,
     /// A question whose YES gives something up, its title red so that it isn't answered by habit.
-    deletes: bool,
+    asks: Asks,
     choice: usize,
     then: Option<Then>,
 }
@@ -33,13 +35,6 @@ pub struct ConfirmDialog {
 pub enum OpensOn {
     Yes,
     No,
-}
-
-/// What a question asks: to confirm, or to delete, which it says as a deletion's question does.
-#[derive(Clone, Copy, PartialEq)]
-pub enum Asks {
-    ToConfirm,
-    ToDelete,
 }
 
 impl ConfirmDialog {
@@ -52,7 +47,7 @@ impl ConfirmDialog {
         ConfirmDialog {
             title: title.to_string(),
             messages,
-            deletes: asks == Asks::ToDelete,
+            asks,
             choice,
             then: None,
         }
@@ -119,7 +114,7 @@ impl Page for ConfirmDialog {
                 inner,
             )
         };
-        dialog_box(&self.title, self.deletes, &lines, &keys, width)
+        Dialog::titled(&self.title, self.asks, &lines, &keys).drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

@@ -8,10 +8,7 @@ use llamatron_names::fill;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
-use super::{
-    box_lines, completed_from, heading_lines, sized_contents, stacked, Answer, DIALOG_MARGIN,
-    FLYOUT_SHIFT,
-};
+use super::{completed_from, Answer};
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, Style, SPACE};
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
@@ -19,6 +16,9 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
+use crate::widgets::dialog::FLYOUT_SHIFT;
 use crate::widgets::viewport::Window;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an
@@ -466,19 +466,10 @@ impl Page for SoundDialog {
         } else {
             keys
         };
-        let (held, width_of_box) = sized_contents(
-            &|inner| heading_lines(&self.title, false, inner),
-            &|inner| self.lines(inner),
-            &shown,
-            width,
-        );
-        let boxed = box_lines(&held, width_of_box);
-        let Some(mut over) = self.flyout_lines(app, width_of_box - DIALOG_MARGIN) else {
-            return boxed;
-        };
         // The flyout's box is as tall as the dialog's, whatever it holds.
-        over.resize(held.len(), Text::default());
-        stacked(&boxed, &box_lines(&over, width_of_box))
+        let lines = |inner: usize| self.lines(inner);
+        let dialog = Dialog::titled(&self.title, Asks::ToConfirm, &lines, &shown);
+        dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
     fn dialog_shift(&self) -> usize {

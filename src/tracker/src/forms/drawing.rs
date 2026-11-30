@@ -17,6 +17,8 @@ use crate::text::{cell_width, Text};
 use crate::widgets::boxes::ArmLine;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
+use crate::widgets::button::Button;
+use crate::widgets::button::ButtonRow;
 use crate::widgets::frame::Edge;
 use crate::widgets::frame::Frame;
 use crate::widgets::viewport::Follow;
@@ -35,7 +37,6 @@ const NAME_LINE: usize = 1;
 const SPACE_UNDER: usize = 1;
 /// The strip's two edges, and the bottom line of a button's three.
 const STRIP_EDGES: usize = 2;
-const BOTTOM_LINE: usize = 2;
 const STRIP_PAD: &str = "    ";
 const STRIP_LABEL_WIDTH: usize = 7;
 const STRIP_CELL_WIDTH: usize = 5;
@@ -68,11 +69,9 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
     let (caption_here, label_open) = (false, false);
     match &field.drawn {
         Drawn::Button => {
-            let row = button_row(
-                &[(field.key_name.clone(), field.label.clone())],
-                if here { Some(0) } else { None },
-            );
-            row.into_iter().map(|line| indented(&line)).collect()
+            let button = Button::new(&field.key_name, &field.label);
+            let row = ButtonRow::new(vec![button], here.then_some(0));
+            row.boxed_lines().iter().map(indented).collect()
         }
         Drawn::Heading => {
             let mut line = Text::default();
@@ -376,41 +375,6 @@ fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text>
     numbers.append(bar, Style::DIM);
     values.append(bar, Style::DIM);
     vec![Text::default(), top, numbers, rule, values, bottom]
-}
-
-/// The three lines of a row of boxed buttons, each its key's name and its name, the one at selected double-lined.
-pub fn button_row(buttons: &[(String, String)], selected: Option<usize>) -> Vec<Text> {
-    let mut lines = vec![Text::default(), Text::default(), Text::default()];
-    for (place, (key_name, label)) in buttons.iter().enumerate() {
-        let double = Some(place) == selected;
-        let frame = Frame::of(if double {
-            Weight::Double
-        } else {
-            Weight::Light
-        });
-        let key = if key_name.is_empty() {
-            String::new()
-        } else {
-            padded(key_name)
-        };
-        let key_length = cell_width(&key);
-        let inner = 1 + key_length + usize::from(!key.is_empty()) + cell_width(label) + 1;
-        if place > 0 {
-            for line in &mut lines {
-                line.append(SPACE, Style::PLAIN);
-            }
-        }
-        lines[0].append(&frame.edge(Edge::Top, inner), Style::PLAIN);
-        lines[1].append(&format!("{} ", frame.bar()), Style::PLAIN);
-        if !key.is_empty() {
-            lines[1].append(&key, Style::REVERSE);
-            lines[1].append(SPACE, Style::PLAIN);
-        }
-        lines[1].append(label, if double { Style::BOLD } else { Style::PLAIN });
-        lines[1].append(&format!(" {}", frame.bar()), Style::PLAIN);
-        lines[BOTTOM_LINE].append(&frame.edge(Edge::Bottom, inner), Style::PLAIN);
-    }
-    lines
 }
 
 pub fn inner_width(width: usize) -> usize {

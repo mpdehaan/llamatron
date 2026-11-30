@@ -15,9 +15,10 @@ use crate::drawing::wrapped;
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::dialog_box;
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;
@@ -156,13 +157,13 @@ impl Page for AboutDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        dialog_box(
+        Dialog::titled(
             about::MSG_ABOUT_TITLE,
-            false,
+            Asks::ToConfirm,
             &|inner| self.lines(inner),
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

@@ -6,10 +6,7 @@
 use llamatron_names::words;
 use llamatron_strings::labels;
 
-use super::{
-    box_lines, heading_lines, sized_contents, stacked, Answer, ChoiceDialog, Then, DIALOG_MARGIN,
-    FLYOUT_SHIFT,
-};
+use super::{Answer, ChoiceDialog, Then};
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
@@ -17,6 +14,9 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
+use crate::widgets::dialog::FLYOUT_SHIFT;
 
 /// What the export dialog answers, by its place among these: each kind of export.
 pub const EXPORT_CHOICES: [&str; 6] = [
@@ -155,18 +155,9 @@ impl Page for ExportDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let title = self.list.title.clone();
-        let (held, width_of_box) = sized_contents(
-            &|inner| heading_lines(&title, false, inner),
-            &|inner| self.list.lines(inner),
-            &keys,
-            width,
-        );
-        let boxed = box_lines(&held, width_of_box);
-        let Some(mut over) = self.flyout_lines(width_of_box - DIALOG_MARGIN) else {
-            return boxed;
-        };
-        over.resize(held.len(), Text::default());
-        stacked(&boxed, &box_lines(&over, width_of_box))
+        let lines = |inner: usize| self.list.lines(inner);
+        let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);
+        dialog.with_flyout(width, &|inner| self.flyout_lines(inner))
     }
 
     fn dialog_shift(&self) -> usize {
