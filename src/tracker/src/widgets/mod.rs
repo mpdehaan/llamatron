@@ -18,6 +18,7 @@ pub mod horizontal_gauge;
 pub mod inset_window;
 pub mod label;
 pub mod legend;
+pub mod list;
 pub mod map;
 pub mod number_field;
 pub mod section_heading;

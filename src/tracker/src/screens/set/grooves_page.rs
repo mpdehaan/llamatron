@@ -15,11 +15,12 @@ use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::keys::KeyItem;
-use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
+use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::one_row_editor::OneRowEditor;
 use crate::screens::set::groove_editor::{groove_of, GrooveEditor};
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::list::ListColumn;
 
 /// How many cells a new groove has: one bar of straight 16ths.
 const GROOVE_CELLS: usize = 16;
