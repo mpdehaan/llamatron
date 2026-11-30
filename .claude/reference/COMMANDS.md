@@ -79,7 +79,10 @@ src/target/release/check-touched-functions [FILE ...]          # each function t
                                                  #   edits, pattern_edits, render, timeline, player, midi, live, import, screens; a set changed
                                                  #   or made since the freeze held to llamatron's own answers in src/compare/answers/, which the
                                                  #   flag records, only in the commit making a change the user asked for; wav, llamatron's
-                                                 #   own step, holds the digest of the WAV of each song played on the built-in synths alone
+                                                 #   own step, holds the digest of the WAV of each song played on the built-in synths alone;
+                                                 #   screens fails only on a stop outside those agreed to differ, kept in
+                                                 #   src/compare/answers/screens/ and committed, which --baseline retakes after a change the
+                                                 #   user agreed and each run shrinks as stops come to match
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
 make shots                                       # internal_tools/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
