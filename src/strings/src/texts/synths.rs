@@ -40,7 +40,8 @@ pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";
-/// A Mod Matrix picker's choice from a Modulators slot or an envelope, with the type the slot holds: "Mod 1 (Snail)".
+/// A Modulators slot or an envelope as a Mod Matrix picker names it, with the type it holds: "Mod 1 (Snail)", before
+/// the rest of the choice's name, " / Slow X".
 pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
 pub const MSG_LFO_ON_LABEL: &str = "LFO {number} on";
