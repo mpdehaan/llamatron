@@ -261,24 +261,9 @@ impl Listing for ChainEditor {
     ) -> Option<String> {
         let place: Option<usize> = row.and_then(|row| row.parse().ok());
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            let chain = self.name.clone();
-            let added = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
-                change_chain(app, &chain, |held| held.add_step(kind, name));
-                let steps = app
-                    .document
-                    .get_setlist()
-                    .get_chain(&chain)
-                    .map_or(0, |held| held.get_steps().len());
-                app.cursor_to(&steps.saturating_sub(1).to_string());
-            });
-            self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);
+            self.add_step(app);
         } else if item.is(&Keys::CHANGE) {
-            let place = place?;
-            let chain = self.name.clone();
-            let changed = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
-                change_chain(app, &chain, |held| held.set_step(place, kind, name));
-            });
-            self.pick_generator(app, messages::MSG_CHANGE_STEP_TITLE, changed);
+            self.change_step(app, place?);
         } else if item.is(&Keys::COPY) {
             let place = place?;
             self.change_chain(app, |chain| chain.copy_step(place));
@@ -287,13 +272,35 @@ impl Listing for ChainEditor {
             let place = place?;
             self.change_chain(app, |chain| chain.remove_step(place));
         } else if item.is(&Keys::RENAME) {
-            crate::screens::rename::ask_rename(
-                app,
-                Section::CHAINS,
-                &self.name,
-                messages::MSG_RENAME_CHAIN_PROMPT,
-            );
+            let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
+            crate::screens::rename::ask_rename(app, Section::CHAINS, &self.name, prompt);
         }
         None
+    }
+}
+
+impl ChainEditor {
+    /// `A`: a generator picked and added as the chain's last step, the cursor on it.
+    fn add_step(&mut self, app: &mut App) {
+        let chain = self.name.clone();
+        let added = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
+            change_chain(app, &chain, |held| held.add_step(kind, name));
+            let steps = app
+                .document
+                .get_setlist()
+                .get_chain(&chain)
+                .map_or(0, |held| held.get_steps().len());
+            app.cursor_to(&steps.saturating_sub(1).to_string());
+        });
+        self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);
+    }
+
+    /// ENTER on a step: another generator picked in its place.
+    fn change_step(&mut self, app: &mut App, place: usize) {
+        let chain = self.name.clone();
+        let changed = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
+            change_chain(app, &chain, |held| held.set_step(place, kind, name));
+        });
+        self.pick_generator(app, messages::MSG_CHANGE_STEP_TITLE, changed);
     }
 }
