@@ -37,7 +37,7 @@ use crate::tables::generator_views::{
 use crate::ui::app::App;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::horizontal_gauge::{Breadth, WordedGauge};
+use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
 
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
 /// and a scale's third and fifth, two and four steps above a degree.

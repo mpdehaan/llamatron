@@ -16,12 +16,12 @@ use crate::ui::keys::{arrows_joined, in_order, KeyItem};
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Frame;
 use crate::widgets::geometry::Size;
-use crate::widgets::header::{Header, Stripe};
-use crate::widgets::legend::Legend;
 use crate::widgets::map::Map;
-use crate::widgets::status_line::StatusLine;
+use crate::widgets::panels::frame::Frame;
+use crate::widgets::panels::header::{Header, Stripe};
+use crate::widgets::panels::legend::Legend;
+use crate::widgets::panels::status_line::StatusLine;
 
 /// What the header's right shows of time: nothing, or a clock of seconds, None where they aren't known.
 pub enum Duration {

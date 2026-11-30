@@ -12,11 +12,11 @@ use llamatron_strings::{labels, legends, marks};
 use crate::keybindings::ValueField as ValueKeys;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::{cell_width, centered_start};
-use crate::widgets::choice_field::Choice;
-use crate::widgets::number_field::{Number, Strides, STEPS_OF_ONE};
-use crate::widgets::section_heading::{InsideSet, SectionHeading, StartsOpen};
-use crate::widgets::text_field::TypedText;
-use crate::widgets::toggle::Toggle;
+use crate::widgets::controls::choice_field::Choice;
+use crate::widgets::controls::number_field::{Number, Strides, STEPS_OF_ONE};
+use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
+use crate::widgets::controls::text_field::TypedText;
+use crate::widgets::controls::toggle::Toggle;
 
 /// The line of a strip's six its values stand on, under its top edge, numbers and rule.
 const STRIP_VALUES_LINE: usize = 4;

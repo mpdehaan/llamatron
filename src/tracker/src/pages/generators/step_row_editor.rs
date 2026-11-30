@@ -16,8 +16,8 @@ use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
-use crate::widgets::frame::Edge;
-use crate::widgets::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::panels::frame::Edge;
 
 /// The row a generator holds where its file leaves it out.
 const UNLIT_STEPS: usize = 4;

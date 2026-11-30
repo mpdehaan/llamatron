@@ -27,7 +27,7 @@ use crate::pages::set::grooves_page::groove_names;
 use crate::settings::named_in;
 use crate::tables::generator_views::SettingView;
 use crate::ui::app::App;
-use crate::widgets::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, FromAbove};
 
 /// The place of a ramp's length, Over, among its start, end and length.
 const OVER_PLACE: usize = 2;

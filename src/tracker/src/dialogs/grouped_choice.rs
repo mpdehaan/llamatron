@@ -15,10 +15,10 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::picker::{Picker, PickerRow};
-use crate::widgets::tree_view::OpenHeadings;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::picker::{Picker, PickerRow};
+use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// How many rows the list shows around the cursor, as every picker does.
 const SHOWN_ROWS: usize = 12;

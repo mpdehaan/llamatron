@@ -15,7 +15,7 @@ use crate::dialogs::{
     Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
 };
 use crate::ui::app::App;
-use crate::widgets::dialog::Asks;
+use crate::widgets::panels::dialog::Asks;
 
 /// Where Save as offers to save a set that has no file yet.
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";

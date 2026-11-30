@@ -22,7 +22,7 @@ use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
-use crate::widgets::list::ListColumn;
+use crate::widgets::panels::list::ListColumn;
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,

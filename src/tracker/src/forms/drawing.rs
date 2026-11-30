@@ -12,12 +12,12 @@ use crate::forms::nodes::{Drawn, Field, Kind};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::button::Button;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::frame::Edge;
-use crate::widgets::frame::Frame;
-use crate::widgets::setting::Settable;
-use crate::widgets::setting::SettingLine;
+use crate::widgets::controls::button::Button;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::controls::setting::Settable;
+use crate::widgets::controls::setting::SettingLine;
+use crate::widgets::panels::frame::Edge;
+use crate::widgets::panels::frame::Frame;
 use crate::widgets::viewport::Window;
 
 const CELL_GAP: &str = "  ";

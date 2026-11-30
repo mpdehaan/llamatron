@@ -6,8 +6,8 @@
 
 use crate::forms::nodes::{stepped, Edit};
 use crate::ui::text::Text;
+use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
-use crate::widgets::label::Label;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 

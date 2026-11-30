@@ -32,7 +32,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::fit;
 use crate::ui::text::cell_width;
 use crate::ui::themes::{self, Color};
-use crate::widgets::arrange_grid::Kind;
+use crate::widgets::grids::arrange_grid::Kind;
 
 /// How wide a line of details may be.
 pub const DETAIL_WIDTH: usize = 24;

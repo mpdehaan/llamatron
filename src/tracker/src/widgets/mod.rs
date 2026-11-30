@@ -6,48 +6,14 @@
 //! the frame, the one viewport every scrolled thing follows its cursor by, the map of what was drawn where, and the
 //! theme table of roles.
 
-pub mod arrange_grid;
 pub mod boxes;
-pub mod button;
-pub mod choice_field;
-pub mod dialog;
-pub mod field_column;
-pub mod frame;
-pub mod from_above;
+pub mod controls;
 pub mod geometry;
-pub mod grid_picker;
-pub mod header;
-pub mod horizontal_gauge;
-pub mod inset_window;
-pub mod key_columns;
-pub mod key_grid;
-pub mod keyboard;
-pub mod label;
-pub mod legend;
-pub mod list;
-pub mod list_cursor;
+pub mod grids;
 pub mod map;
-pub mod number_field;
-pub mod pick_many;
-pub mod picker;
-pub mod roll_grid;
-pub mod row_grid;
-pub mod scene_roll;
-pub mod section_heading;
-pub mod setting;
-pub mod status_line;
-pub mod step_grid;
-pub mod tab_bar;
-pub mod tab_box;
-pub mod table;
-pub mod text_field;
+pub mod panels;
 pub mod theme;
-pub mod title_card;
-pub mod toggle;
-pub mod tree_view;
-pub mod vertical_gauge;
 pub mod viewport;
-pub mod visualizer_area;
 
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;

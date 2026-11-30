@@ -13,8 +13,8 @@ use crate::ui::app::App;
 use crate::ui::text::Text;
 use crate::visualizers::showing::Showing;
 use crate::widgets::geometry::Size;
-use crate::widgets::inset_window::laid_over;
 use crate::widgets::map::Map;
+use crate::widgets::panels::inset_window::laid_over;
 use crate::widgets::Widget;
 
 /// How many rows above the area's last the mode's name shows.
@@ -63,7 +63,8 @@ mod tests {
     use crate::visualizers::{made, ported_modes};
 
     /// A set that plays in real time, its one track playing a built-in synth, of one song and one scene.
-    const REAL_TIME_SET: &str = include_str!("../../tests/data/real_time_set.yml");
+    const REAL_TIME_SET: &str =
+        include_str!("../../../../../src/tracker/tests/data/real_time_set.yml");
 
     /// With no visualizer the area draws nothing; with each mode it fills the area it measures, the name of what the
     /// mode shows near its foot.

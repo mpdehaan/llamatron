@@ -10,8 +10,8 @@ use crate::forms::tab_box::Tab;
 use crate::ui::drawing::{padded, Style, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
-use crate::widgets::frame::{Edge, Frame, BOX_SIDES};
-use crate::widgets::tab_box::{inner_width, INSET};
+use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::tab_box::{inner_width, INSET};
 
 /// The line of the tabs' names in the tab row.
 pub(crate) const NAME_LINE: usize = 1;

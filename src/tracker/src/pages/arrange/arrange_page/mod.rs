@@ -48,8 +48,8 @@ use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
-use crate::widgets::arrange_grid::{ArrangeGrid, CellFrame, Kind, LengthBar, Piece};
 use crate::widgets::geometry::Size;
+use crate::widgets::grids::arrange_grid::{ArrangeGrid, CellFrame, Kind, LengthBar, Piece};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 

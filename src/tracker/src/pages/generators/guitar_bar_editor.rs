@@ -23,8 +23,8 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::frame::Edge;
-use crate::widgets::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 3;
 const MOST_CELLS: usize = 32;

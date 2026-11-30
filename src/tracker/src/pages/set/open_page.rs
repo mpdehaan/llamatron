@@ -26,8 +26,8 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Duration;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::dialog::Asks;
-use crate::widgets::list::ListColumn;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::list::ListColumn;
 
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";

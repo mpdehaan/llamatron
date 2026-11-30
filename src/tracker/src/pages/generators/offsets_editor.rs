@@ -15,9 +15,9 @@ use crate::pages::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
-use crate::widgets::frame::Edge;
-use crate::widgets::row_grid::{GridLine, HeadingLook};
-use crate::widgets::vertical_gauge::{self, Resolution};
+use crate::widgets::controls::vertical_gauge::{self, Resolution};
+use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::panels::frame::Edge;
 
 const CELL_WIDTH: usize = 6;
 const MOST: i64 = 24;
