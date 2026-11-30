@@ -75,7 +75,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   the status line, a dialog's title and choices, the tabs, Arrange's headings and boxed cell), with verbs that act as a
   person does (go to a label by the arrows, open a tab, choose a listed choice, press a key through the tracker); every
   page test converted onto it, none calling a page's `press` or setting its fields; the screen tour's whole-screen
-  comparison and its baselines removed, its crash sweep and the key map's walk kept.
+  comparison and its baselines removed last of OTH-29, once every page's tests cover its keys, its crash sweep and the
+  key map's walk kept.
   The screen reader reads the layout map and checks that each thing is drawn where the map says. Layout checks run at
   every place the key tour reaches, at 80x24 and 160x50, with no baselines: no line overflows (none cut silently), every
   box joint meets its neighbors' arms, one cursor in a focused layer, a column's values start in line, a table's widths
