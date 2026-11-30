@@ -70,24 +70,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   move a note's start, which no generator does yet. Undecided: the ranges and their defaults, whether timing is in ticks,
   milliseconds or a share of a step, whether it stays inside a groove's cell so that notes keep their order, and whether a
   drum track wants different defaults from a melody. `mainstreet_hoedown.yml` is the first song it would suit.
-- GEN-13 **Isorhythm: a rhythm and a series of pitches that repeat at different lengths**: A repeating rhythm and a repeating
-  series of pitches, each of its own length, played together so that the two drift out of phase and meet again only after
-  many bars, as in medieval isorhythm. To look at first: how much already works, since a pattern's rows can each have a step
-  of their own and a list generator steps through its values note by note, so a row of pitches of one length under a rhythm
-  of another may need only a demo; and what is missing, such as a pattern's pitch row and rhythm row having lengths of their
-  own, or a generator that deals a series of degrees to whatever notes arrive.
-- GEN-14 **Canon and imitation: a track replaying another's pattern after a delay**: A generator that replays a pattern on another
-  track after a delay, moved up or down within the scale: rounds, stretto where the entries crowd closer, and phasing where
-  the delay keeps growing a little each time round. What exists already: the Harmonizer's Delay repeats a clip some steps
-  later, moved along the scale and quieter, on the same track. What would be new: taking the notes from another track, as
-  the Hocket does, and a delay that changes over time. To settle: whether this is a new source for the Harmonizer or a
-  generator of its own, and how Restart treats the growing delay.
-- GEN-15 **Serial transforms as playback generators: inversion, retrograde, augmentation**: Generators that turn a clip's line
-  upside down around a note of the scale, play the line backwards, or stretch or squeeze the line's lengths, at playback,
-  leaving the pattern as written, so that they chain with Voice leading and Progression. What exists already: Munge reverses
-  and pivots a pattern for good in the pattern editor, and the serial melody style of the song wizard makes the forms of a
-  row. To settle: where in a chain each belongs, what retrograde means for a clip that loops or is cut short by its scene,
-  and whether inversion is by scale step or by half step.
 - GEN-16 **Velocity and CC offsets on the Arpeggiator's steps**: The Arpeggiator's grid of steps gets two more rows beside its
   offsets: a velocity row adding to or taking from each step's velocity, so an arpeggio fades or swells across its steps,
   and a CC row adding to or taking from one CC, chosen on the Arpeggiator's page (only one CC, the user's limit), so a
@@ -104,39 +86,5 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   as written and the transform can be turned off. Others could be pattern mutators, which rewrite a pattern's steps once, so
   they can be edited afterwards. Either way, nothing is generated unless the user asks, and what comes out is ordinary
   patterns and settings.
-- GEN-19 **A Munge generator, which takes Serialism's place in the wizard**: A generator that works on a pattern before it plays, a
-  preprocessor of the pattern rather than running with the timing as the other generators do. The first idea, RandomizePitch
-  (broader than serialism, maybe with no settings at first), rearranges the pitches of a pattern's steps that hold notes, at
-  random by default, every note keeping its place in time, as the pattern editor's randomize pitches munge does. The later
-  idea: look at which of the pattern editor's Munges work as a generator, and make one generator, Munge, that runs one of
-  them on a range of steps. It would take Serialism's place in the song wizard's Experimental genre, whose serial subgenres
-  are to be removed. Wanted: opinions on settings that carry Serialist ideas further. A talk of its own before anything is
-  built.
-- GEN-20 **Chordify**: While settling how generators keep their state: a generator, or a setting of
-  the arpeggiator, that turns single notes into chords on chosen steps of the bar, the opposite of what the arpeggiator
-  does. Painted on a whole scene, every track's copy works on the same steps, so that tracks whose patterns are the same
-  length line up. Undecided: whether it is a kind of its own or part of the arpeggiator, how the steps and the chord are
-  chosen (a chord symbol, as the Chord row's, or the scale's triad), and whether a note already a chord is left alone. An
-  earlier ask of the same kind,: as a setting of the arpeggiator, a row like the offsets row but holding
-  chord symbols, which puts a chord type on a step of the arp's cycle, so that an arp over a line can play, say, the third
-  note of each cycle as a triad and the rest as single notes.
-- GEN-21 **Melodic figures for melody generators**: Short melodic figures, a few notes each, counted across many works: which turns
-  of phrase a style favors, how a figure is elaborated and ornamented. An experiment to recognize styles by them was
-  started and deleted, since figures may only be collected from sources clearly in the public domain
-  (classical scores, folk tunes, ragtime), where styles are already recognized best. The idea kept is the other use: a
-  melody generator that builds a line from a style's favored figures and its ways of varying one. What it touches in the
-  code: a table of figures per style measured from the public-domain corpus alone, a measuring tool to cut a
-  lead into figures, and a generator in
-  `src/engine/src/generators/` that reads the table. No melody of a copyrighted work is ever read
-  (`.claude/features/GENRES.md`, "Only What Can Be Acted On").
-- GEN-22 **A controller ramp over time, the sibling of Swell, Density and Articulate**: From the music expert's review of the
-  electronic template. A generator, or a shape on a clip, a scene and a generator as Swell is, that writes one MIDI
-  controller from a first value to a last over a span of time: a filter opening over 16 bars (controller 74, with 71 for
-  resonance), a pad swelling on held notes (11), a reverb wash over the last bar (91). It is the dependency of the song
-  wizard's "filter opens", "pad swell" and "wash" rises in the electronic genres; the other rises (hats filling in, a snare
-  roll, a kick or bass dropping out, a gap) need only what exists. Open: whether it is a fourth shape beside Swell, Density
-  and Articulate, sharing their time settings, or a generator of its own; how it meets a pattern's own CC lane of the same
-  controller; and what the wizard says when the preview synth does not answer to the controller, since General MIDI sounds
-  often ignore 74.
 - GEN-23 **Guitarify presets**: on the Guitarify page, presets for most of its settings, taken from the Guitarify demo, beside
   the ready-made bars `R` reaches.

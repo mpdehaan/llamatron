@@ -45,8 +45,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## Export, Import and Playback
 
-- OTH-12 **An offline export of a whole song** through FluidSynth and the built-in synths, mixed together, where no outside MIDI
-  device is used; asked whether in stems, a WAV a track, or one mix.
 - OTH-13 **An offline video export** through the visualizer, extra-tight timing without the recorder, a visualizer chosen, an accurate
   progress bar.
 - OTH-14 **The corpus browser** (a tree by source, genre, composer and work, importing a piece into a song) and a Download / Reinstall

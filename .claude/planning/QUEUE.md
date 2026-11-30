@@ -46,7 +46,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
 - SYN-30 Durham (mockup).
-- SYN-21 The drum instruments (mockup); SYN-22 The vactrol's age.
+- SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
 - SYN-20 Every engine and effect redesigned; SYN-38 The other engines and effects, each with its demo from DEMO_IDEAS
    (log_garden first, with ComplexOsc).

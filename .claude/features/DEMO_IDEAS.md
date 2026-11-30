@@ -36,7 +36,6 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
 
 - Learning examples of making a band with the Band Generators, numbered as the learning examples are, made by hand: a basic
   one, a power trio of guitar, bass and drums in a blues-rock style, and an advanced one with a larger band; no band named.
-- A couple of demo songs whose making is explained in the documents, `no_stairway` one of them (`WIZARD_DESIGNS.md`).
 - The concept examples reworked onto the built-in generators, every export byte for byte the same, with the same scenes, tracks
   and clips.
 - The homages rewritten, all 49: true to the style of each work, its chords and its sections' order kept, no melody of it
@@ -57,13 +56,6 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   brushes), bigband, llama_supreme and weather (ten minutes); Easy listening, the_mall; Metal, black_midi. Afterwards: look
   at a generative sequencer and a leading tracker online for ideas, and suggest clearer names for demos whose names do not
   say their style.
-- DEM-13 **The demos as a course**: the featured songs first
-  (edm_density, minimal_techno, mainstreet_hoedown and new ones), then a learning path from hello_world and the Entertainer,
-  which uses no features, through each feature simplest first, the order kept in one data file that docs/DEMOS.md's tables
-  and the descriptions come from; each demo's entry in docs/DEMOS.md and its set's Notes get generated "Read about it" links
-  to the chapter and heading of every feature it uses (from a list of the features each demo uses and a map of features to
-  chapters), a test failing when a link is missing or points nowhere. The examples are in examples/learning, examples/other
-  and examples/by_genre, where the new demos go by purpose.
 - DEM-14 **Features the demos underuse**: a report of which
   features each set in `examples/` uses, and which none or only one does, so a feature without a demo is a candidate for a
   new demo or for a scene in an existing one. Run once, no set used: conditions, a pattern's own time signature, a
@@ -79,15 +71,6 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   plenty of the other features too, chosen because the music wants them, like the other demos do. Nothing in `examples/`
   plays in 3/4 or 6/8 yet, so at least one song should. It gets an entry in `docs/DEMOS.md`, a description that says what to
   keep when changing it, and a place in `HAND_WRITTEN` in `src/tracker/tests/every_set_plays.rs`. The genre and the tunes are to be decided with the user first.
-- DEM-15 **Code Examples**: A top-level folder,
-  `code_examples/`, of scripts the user calls "code example" tasks, which Claude may generate when asked. Together they show
-  the "API" for llamatron, marked unstable, since the classes underneath are internal and change freely. Every code example
-  builds its set from llamatron's own objects, never from YAML, unless the user says otherwise for one. The first three: - a
-  script that imports a MIDI file named on its command line and saves it as a YAML set; - a basic song exactly like the
-  hello world demo; - a more complex song with several clips, generators and chains and a few other settings changed,
-  sounding more or less like one of the demos. It means: a folder and a README saying the API is unstable; tests that run
-  each example and hold the second to the hello world demo's music; the GPL header and the code rules on each script; a
-  decision on whether the website gets a page for them.
 - DEM-16 **Demo videos, recorded by Claude in batches**: The user's idea: Claude says which videos would help the documents, and
   better, asks the user and then records them itself in a batch, for the user to upload to YouTube; then the user asks
   Claude to scan the channel, and Claude asks where each video should go before linking it. The batch includes every demo
