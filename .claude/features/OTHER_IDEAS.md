@@ -14,9 +14,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - OTH-3 **The readers on their objects, and the Realizer by subject**: the accessors of `model/src/objects/reading.rs`
   move into each object's own file, and the Realizer is split into modules by subject (its tempo ramps, strums, chains
   and the draws' timelines), one commit a step, every export byte for byte the same and the render's time measured.
-- OTH-4 **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
-  the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
-  never joining constants whose values only happen to agree: the texts above all, the numbers too. The local
+- OTH-4 **Constants of one meaning defined once**: the review's list (`.claude/notes/code/CONSTANTS_REVIEW.md`) fixed,
+  its three decisions asked first (where the numbers the backend shares live, how one number serves several number
+  types, and whether `HALVES`, `PAIR` and `TWICE` are one meaning each), never joining constants whose values only
+  happen to agree: the texts above all, the numbers too. The local
   constants left that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go:
   the public ones, those inside an `impl` or a function, those a format string names, the instrument page's that its
   folder's files share, and those of the six files whose functions are brought up first (the daemon's sending, the
