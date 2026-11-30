@@ -43,6 +43,7 @@ use crate::settings::{named_in, shown_octave};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::tree_view::OpenHeadings;
 use crate::widgets::vertical_gauge::VerticalGauge;
 
 /// The sections open when the tracker starts.
@@ -86,7 +87,7 @@ pub struct Rows<'a> {
     pub pattern: &'a Pattern,
     pub name: String,
     pub scale: Option<String>,
-    pub open: &'a std::collections::HashSet<String>,
+    pub open: &'a OpenHeadings,
     pub gauge_rows: usize,
     pub default_octave: i64,
     /// The slots the Keyswitch section has a row for, each slot's name, and the hint over them.
@@ -251,7 +252,7 @@ impl<'a> Rows<'a> {
     }
 
     fn is_open(&self, section: &str) -> bool {
-        self.open.contains(section)
+        self.open.is_open(section)
     }
 
     /// The rows the cursor can reach: the pinned ones, then each section's heading with its rows when it's open.
@@ -1762,7 +1763,7 @@ mod draw_use_tests {
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
         let song = setlist.get_song(spec::SONG).expect("the song");
         let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
-        let open = std::collections::HashSet::new();
+        let open = OpenHeadings::default();
         let middle_octave = 4;
         let rows = Rows {
             setlist: &setlist,
