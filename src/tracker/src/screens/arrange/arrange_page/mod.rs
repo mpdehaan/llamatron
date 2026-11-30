@@ -36,7 +36,6 @@ use crate::screens::arrange::details::{
     detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
     ADD_CHAIN, DETAIL_WIDTH,
 };
-use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_page::ScenePage;
 use crate::screens::arrange::scene_view::InsetDrawn;
 use crate::screens::arrange::scene_view::SceneView;
@@ -50,7 +49,10 @@ use crate::text::Text;
 use crate::themes::Color;
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
+use crate::widgets::arrange_grid::{ArrangeGrid, CellFrame, Kind, LengthBar, Piece};
 use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
+use crate::widgets::Widget;
 
 const HEADER_ROW: i64 = -1;
 const SCENE_COLUMN: usize = 0;
@@ -1430,7 +1432,11 @@ impl Page for ArrangePage {
                 .into_iter()
                 .collect()
         };
-        let drawn = arrange_lines(&lines, width, &frames);
+        let grid = ArrangeGrid {
+            lines: &lines,
+            frames: &frames,
+        };
+        let drawn = grid.draw(width, &mut Map::default());
         let page = visualizer::PageRoom {
             header,
             width,

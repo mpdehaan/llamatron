@@ -37,6 +37,15 @@ pub enum Role {
     ChordKey,
     ScaleKey,
     OutsideKey,
+    /// What plays now, a scene's or a clip's play mark, and what sounds, a track heard or soloed.
+    Playing,
+    Sounding,
+    /// The word stock, for an Arrange cell whose details hold nothing of their own.
+    Stock,
+    /// Arrange's grid: its framing lines, the scene column's double bar and the rule under the headings, and the
+    /// lines between its tracks and scenes.
+    GridFrame,
+    GridLine,
 }
 
 /// The style a role is drawn in.
@@ -46,6 +55,11 @@ pub fn style_of(role: Role) -> &'static str {
         Role::Chosen | Role::Heading => Style::BOLD,
         Role::Remark | Role::DimEdge | Role::OutsideKey => Style::DIM,
         Role::ChordKey => Style::CHORD_KEY,
+        Role::Playing => Style::PLAYING,
+        Role::Sounding => Style::SOUNDING,
+        Role::Stock => Style::DETAILS_STOCK,
+        Role::GridFrame => Style::GRID_FRAME,
+        Role::GridLine => Style::DETAILS_DIVIDER,
         Role::ScaleKey => Style::SCALE_KEY,
         Role::Key => Style::REVERSE,
         Role::ChosenEdge => Style::SELECTED_EDGE,
