@@ -161,9 +161,12 @@ impl ArrangePage {
             app.fluidsynth_installed,
             drum,
         );
-        let added = app
-            .document
-            .add_track_with_instrument(&name, place, drum, instrument);
+        let track = llamatron_model::objects::edits::NewTrack {
+            name: &name,
+            place,
+            drum,
+        };
+        let added = app.document.add_track_with_instrument(&track, instrument);
         if let Err(problem) = added {
             app.refuse(&problem);
             return;
