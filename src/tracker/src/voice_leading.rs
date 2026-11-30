@@ -7,13 +7,13 @@
 //! leading chooses, for each chord after the first, the inversion, and where asked the octave, whose notes move least
 //! from the chord before. Pitches here are half steps.
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::checking::InvalidValue;
 use llamatron_model::schema::tables::file_format::Row;
 use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_names::file_format;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::chord_text::ChordScale;
 use crate::chord_tones::{chord_tones, Tone};

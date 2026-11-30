@@ -8,6 +8,7 @@
 
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, spec, words};
 
 use crate::chord_source::ChordSource;
@@ -18,7 +19,6 @@ use crate::generators::parts::{parts_of, Part};
 use crate::generators::GeneratorPlace;
 use crate::sound::{scale_sound, Sound};
 use crate::tune_source::TuneSource;
-use crate::units::HALF_STEPS_PER_OCTAVE;
 
 /// The bassist's range, in MIDI numbers; how much softer a softer form plays, in velocity; every second beat being a
 /// backbeat; and an octave's semitones, by which a part moves lower or higher.

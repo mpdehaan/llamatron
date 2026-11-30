@@ -4,7 +4,6 @@
 //! A generator's page: its name,
 //! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
@@ -12,6 +11,8 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::settings::{Described, Plain};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, song_wizard};
 
@@ -34,7 +35,6 @@ use crate::themes::{self, Color};
 /// and a scale's third and fifth, two and four steps above a degree.
 const LEAST_SHAPE_PERCENT: i64 = 10;
 const MOST_SHAPE_PERCENT: i64 = 200;
-const UNCHANGED_PERCENT: i64 = 100;
 const THIRD_STEPS: i64 = 2;
 const FIFTH_STEPS: i64 = 4;
 

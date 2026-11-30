@@ -17,9 +17,10 @@ use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
 
 use crate::sound::{NoteSound, Sound};
+use crate::units::QUARTERS_A_WHOLE_NOTE;
+use crate::units::UNCHANGED_PERCENT;
 
 const FULL: i128 = 100;
-const UNCHANGED: i128 = 100;
 const BAR_START: i64 = 0;
 const BAR_MIDDLE: i64 = 1;
 const ON_A_BEAT: i64 = 2;
@@ -31,7 +32,6 @@ const ACCENTED: i64 = ON_A_BEAT;
 /// from which the beats' eighths play, each stronger place playing from a fraction of it.
 const THERE_AND_BACK: i128 = 2;
 const HALVES: i128 = 2;
-const QUARTERS: i128 = 4;
 const DENSITY_STEP: i128 = 25;
 pub const DENSITY: &str = file_format::Shape::DENSITY;
 pub const SWELL: &str = file_format::Shape::SWELL;
@@ -82,8 +82,8 @@ pub fn shape_values(
             TimeLength::Length(length) => Some(length),
         });
     Some(ShapeValues {
-        start: percent(start.as_ref()).unwrap_or(Rational::whole(UNCHANGED)),
-        end: percent(end.as_ref()).unwrap_or(Rational::whole(UNCHANGED)),
+        start: percent(start.as_ref()).unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
+        end: percent(end.as_ref()).unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
         then: part(file_format::ShapePart::THEN)
             .map(|then| then.as_written())
@@ -161,10 +161,10 @@ impl Velocity {
         clip: &dyn Fn(&str) -> Option<Data>,
         outer: &[Option<Rational>],
     ) -> Velocity {
-        let mut level = Rational::whole(UNCHANGED);
+        let mut level = Rational::whole(UNCHANGED_PERCENT);
         let scaled = |level: Rational, percent: Option<Rational>| match percent {
             None => level,
-            Some(percent) => level * percent / Rational::whole(UNCHANGED),
+            Some(percent) => level * percent / Rational::whole(UNCHANGED_PERCENT),
         };
         for share in outer.iter().copied().chain([
             percent(scene(file_format::TrackSetting::VELOCITY).as_ref()),
@@ -202,7 +202,7 @@ impl Velocity {
     }
 
     pub fn changes_nothing(&self) -> bool {
-        self.level == Rational::whole(UNCHANGED)
+        self.level == Rational::whole(UNCHANGED_PERCENT)
             && self.ramp_in.is_none()
             && self.ramp_out.is_none()
     }
@@ -238,7 +238,10 @@ fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
     for (level, unit) in [
         (ON_A_BEAT, beat),
         (ON_AN_EIGHTH, beat / Rational::whole(HALVES)),
-        (ON_A_SIXTEENTH, beat / Rational::whole(QUARTERS)),
+        (
+            ON_A_SIXTEENTH,
+            beat / Rational::whole(QUARTERS_A_WHOLE_NOTE),
+        ),
     ] {
         if (within / unit).is_whole() {
             return level;
@@ -251,7 +254,7 @@ fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
 fn plays_at(density: Rational, level: i64) -> bool {
     let above = match level {
         BAR_START => Rational::ZERO,
-        BAR_MIDDLE => Rational::new(DENSITY_STEP, QUARTERS),
+        BAR_MIDDLE => Rational::new(DENSITY_STEP, QUARTERS_A_WHOLE_NOTE),
         ON_A_BEAT => Rational::new(DENSITY_STEP, HALVES),
         ON_AN_EIGHTH => Rational::whole(DENSITY_STEP),
         ON_A_SIXTEENTH => Rational::whole(DENSITY_STEP * HALVES),

@@ -4,6 +4,7 @@
 //! The sound picker: General MIDI sounds by group, each heard as it is chosen.
 
 use llamatron_names::fill;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
 use super::{
@@ -29,7 +30,6 @@ pub type Sound = (String, usize);
 const RUN_STEP: &str = "1/8";
 const MAJOR_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const USUAL_OCTAVE: i64 = 4;
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 
 /// A sound chosen from groups, each a row drawn as a button that opens a flyout of its sounds. Its
 /// first rows are choices of their own, such as no sound. / searches every group's sounds at once, and L tries the sound

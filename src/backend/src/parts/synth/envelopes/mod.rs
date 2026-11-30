@@ -406,10 +406,8 @@ mod tests {
     use rmpv::Value;
 
     use super::*;
+    use crate::dsp::MILLISECONDS_A_SECOND;
 
-    /// A millisecond's share of a second, the step the tests read an envelope at; half, a sustain the tests hold at and
-    /// the moment they release; the chip's top level; and the millisecond after a note's start.
-    const MILLISECONDS_A_SECOND: f64 = 1000.0;
     const HALF: f64 = 0.5;
     const CHIP_TOP_LEVEL: f64 = 15.0;
 

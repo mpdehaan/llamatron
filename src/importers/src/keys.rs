@@ -12,6 +12,7 @@ use llamatron_model::values::tables::note::{
 };
 use llamatron_names::characters;
 use llamatron_names::file_format;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::compensated_sum;
 use crate::reading::PartNote;
@@ -20,8 +21,7 @@ use crate::reading::PartNote;
 const MINOR_MARK: char = 'm';
 
 /// The notes of an octave, as a count and as the pitch classes a pitch falls into.
-const NOTES_AN_OCTAVE: usize = 12;
-const PITCH_CLASSES: i64 = 12;
+const NOTES_AN_OCTAVE: usize = HALF_STEPS_PER_OCTAVE as usize;
 /// The power of a square root, as the correlation takes its spread's, in the reference's own way.
 const SQUARE_ROOT: f64 = 0.5;
 const MAJOR_PROFILE: [f64; NOTES_AN_OCTAVE] = [
@@ -52,7 +52,7 @@ pub fn pitch_class_of(name: &str) -> i64 {
         .iter()
         .chain(FLAT_NAMES)
         .position(|found| *found == name)
-        .map(|place| place as i64 % PITCH_CLASSES)
+        .map(|place| place as i64 % HALF_STEPS_PER_OCTAVE)
         .unwrap_or(0)
 }
 
@@ -74,7 +74,7 @@ impl MusicalKey {
         let mut places: Vec<i64> = self
             .half_steps()
             .iter()
-            .map(|steps| (self.root_place() + steps).rem_euclid(PITCH_CLASSES))
+            .map(|steps| (self.root_place() + steps).rem_euclid(HALF_STEPS_PER_OCTAVE))
             .collect();
         places.sort();
         places
@@ -91,7 +91,8 @@ pub fn key_of_signature(text: &str) -> MusicalKey {
     };
     let flats = root.ends_with(characters::FLAT_MARK) || FLAT_KEYS.contains(&text);
     if !ROOT_NAMES.contains(&root.as_str()) {
-        root = SHARP_NAMES[(pitch_class_of(&root[..1]) - 1).rem_euclid(PITCH_CLASSES) as usize]
+        root = SHARP_NAMES
+            [(pitch_class_of(&root[..1]) - 1).rem_euclid(HALF_STEPS_PER_OCTAVE) as usize]
             .to_string();
     }
     MusicalKey {
@@ -148,7 +149,7 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
 pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
     let mut weights = [0.0f64; NOTES_AN_OCTAVE];
     for note in notes {
-        weights[note.pitch().rem_euclid(PITCH_CLASSES) as usize] +=
+        weights[note.pitch().rem_euclid(HALF_STEPS_PER_OCTAVE) as usize] +=
             (note.end() - note.start()).to_float();
     }
     let mut best = (0usize, false, -1.0f64);
@@ -186,8 +187,8 @@ pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static s
     let steps = key.half_steps();
     let moved = pitch - key.root_place();
     let (octave, above) = (
-        moved.div_euclid(PITCH_CLASSES),
-        moved.rem_euclid(PITCH_CLASSES),
+        moved.div_euclid(HALF_STEPS_PER_OCTAVE),
+        moved.rem_euclid(HALF_STEPS_PER_OCTAVE),
     );
     let place = |half_steps: i64| {
         steps
@@ -201,7 +202,7 @@ pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static s
         (degree, Some(file_format::Accidental::FLAT), octave)
     } else if let Some(degree) = place(above - 1) {
         (degree, Some(file_format::Accidental::SHARP), octave)
-    } else if above + 1 == PITCH_CLASSES {
+    } else if above + 1 == HALF_STEPS_PER_OCTAVE {
         (1, Some(file_format::Accidental::FLAT), octave + 1)
     } else {
         (
@@ -217,11 +218,11 @@ pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static s
 
 /// A drum's note: its letter, a sharp where it has one, and its octave.
 pub fn drum_note_of(pitch: i64) -> (String, Option<&'static str>, i64) {
-    let name = SHARP_NAMES[pitch.rem_euclid(PITCH_CLASSES) as usize];
+    let name = SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
     let letter = &name[..1];
     (
         letter.to_string(),
         (name != letter).then_some(file_format::Accidental::SHARP),
-        pitch.div_euclid(PITCH_CLASSES),
+        pitch.div_euclid(HALF_STEPS_PER_OCTAVE),
     )
 }

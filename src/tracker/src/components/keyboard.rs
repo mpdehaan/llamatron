@@ -4,10 +4,10 @@
 //! A two-octave keyboard drawn in text, showing which keys a scale uses: the black keys
 //! on a row above the white keys, the scale's keys filled and the rest hatched, and the names beneath bracketing the root.
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::fill;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
 use crate::text::cell_width;

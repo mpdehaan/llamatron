@@ -17,8 +17,8 @@ use llamatron_strings::errors;
 use llamatron_strings::named;
 
 use crate::error::{RenderError, Rendered};
+use crate::units::PERCENT;
 
-const PERCENT: i128 = 100;
 const DEFAULT_CELL_LENGTH: &str = "1/16";
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.

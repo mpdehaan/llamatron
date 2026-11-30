@@ -20,6 +20,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::values::scale::Scale;
 use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 
@@ -27,8 +28,8 @@ use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::{
-    milliseconds_as_whole_notes, HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD,
-    PERCENT, PERFECT_FIFTH, PERFECT_FOURTH,
+    milliseconds_as_whole_notes, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT, PERFECT_FIFTH,
+    PERFECT_FOURTH,
 };
 
 const REACH: i64 = 4;

@@ -10,6 +10,7 @@ use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::fill;
 use llamatron_names::midi::MAX_VELOCITY;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 use llamatron_strings::named;
@@ -17,13 +18,11 @@ use llamatron_strings::named;
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, NoteSound, Sound};
-use crate::units::{HALF_STEPS_PER_OCTAVE, PERCENT};
+use crate::units::PERCENT;
+use crate::units::SECONDS_A_MINUTE;
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;
-/// A minute's seconds, a second's microseconds and the quarter note's unit, by which a tempo in quarter notes a minute
-/// becomes a MIDI file's microseconds a quarter note.
-const SECONDS_A_MINUTE: f64 = 60.0;
 const QUARTER_UNIT: f64 = 4.0;
 /// How far a gliding note runs on into the next, a part of a whole note.
 const GLIDE_OVERLAP_PARTS: i128 = 128;

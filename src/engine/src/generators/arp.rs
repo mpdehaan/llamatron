@@ -11,6 +11,7 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
 
 use crate::clip::Clip;
@@ -18,7 +19,6 @@ use crate::error::{RenderError, Rendered};
 use crate::generators::{GeneratorPlace, GeneratorState};
 use crate::positions::fit_to_length;
 use crate::sound::{along_scale, NoteSound, Sound};
-use crate::units::HALF_STEPS_PER_OCTAVE;
 
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;

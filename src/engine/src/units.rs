@@ -4,10 +4,15 @@
 //! The units the engine reckons in, each named once: the half steps of an octave, a hundred percent, the tempo a song
 //! plays at until it says, and the seconds of a whole note at one quarter note a minute, which a tempo divides.
 
-pub use llamatron_model::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::units;
 
-/// A hundred percent, by which a percentage becomes a share.
-pub const PERCENT: i128 = 100;
+/// A hundred percent, by which a percentage becomes a share, the percentage that leaves a value as it is, and the
+/// quarter notes of a whole note, in the exact numbers the engine reckons in; and the seconds of a minute, in its
+/// seconds.
+pub const PERCENT: i128 = units::PERCENT as i128;
+pub const UNCHANGED_PERCENT: i128 = units::UNCHANGED_PERCENT as i128;
+pub const QUARTERS_A_WHOLE_NOTE: i128 = units::QUARTERS_A_WHOLE_NOTE as i128;
+pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// A percentage of a value, such as a scene's tempo of its song's.
 pub fn percent_of(
     value: llamatron_math::Rational,
@@ -19,7 +24,7 @@ pub fn percent_of(
 /// The tempo a song plays at where it names none, in quarter notes a minute.
 pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::tables::defaults::DEFAULT_TEMPO as i128;
 /// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
-pub const WHOLE_NOTE_SECONDS_AT_ONE: i128 = 240;
+pub const WHOLE_NOTE_SECONDS_AT_ONE: i128 = QUARTERS_A_WHOLE_NOTE * units::SECONDS_A_MINUTE as i128;
 
 /// The seconds a length in whole notes lasts at a tempo in quarter notes a minute.
 pub fn seconds_at(

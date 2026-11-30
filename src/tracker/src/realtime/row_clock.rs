@@ -5,15 +5,13 @@
 //! row's tempo and every change of tempo inside it. A row with one tempo is one multiplication; a row whose scene ramps
 //! its tempo holds a tempo for each beat of the ramp, and a moment is found among them.
 
+use llamatron_backend::dsp::QUARTERS_A_WHOLE_NOTE;
+use llamatron_backend::dsp::SECONDS_A_MINUTE;
 use llamatron_math::Rational;
-
-/// What a tempo counts, quarter notes a minute, and the seconds in a minute.
-const QUARTERS_PER_WHOLE: f64 = 4.0;
-const SECONDS_PER_MINUTE: f64 = 60.0;
 
 /// How long a whole note lasts in seconds at a tempo in quarter notes a minute.
 pub fn seconds_per_whole(tempo: f64) -> f64 {
-    QUARTERS_PER_WHOLE * SECONDS_PER_MINUTE / tempo
+    QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo
 }
 
 /// The tempos of one row in order, each from a time in whole notes counted from the row's start.
