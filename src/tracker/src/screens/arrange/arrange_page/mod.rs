@@ -22,7 +22,6 @@ use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_names::characters;
-use llamatron_names::units::HALVES;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
@@ -140,8 +139,6 @@ pub struct ArrangePage {
 
 /// Where the clip area starts, right of the scene names and their bar, which a visualizer's frame covers.
 const CLIP_AREA_LEFT: usize = SCENE_WIDTH + 1;
-/// How many lines above the bottom a visualizer mode's name shows.
-const NAME_ROWS_UP: usize = 2;
 
 impl Default for ArrangePage {
     fn default() -> Self {
@@ -1434,7 +1431,12 @@ impl Page for ArrangePage {
                 .collect()
         };
         let drawn = arrange_lines(&lines, width, &frames);
-        self.visualized(app, drawn, header, width, height)
+        let page = visualizer::PageRoom {
+            header,
+            width,
+            height,
+        };
+        self.visualized(app, drawn, page)
     }
 
     fn launch_visualizer(&self, app: &App, mode: &str) {
