@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
 
-use llamatron_names::{file_format, words};
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::words;
 
 use super::{
     chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
@@ -36,7 +37,7 @@ impl InstrumentEditor {
         ];
         let sending = self.sending_fields(instrument, percussion, ids);
         let kept: &[&str] = match engine {
-            file_format::InstrumentKind::MIDI => &[
+            InstrumentKind::MIDI => &[
                 synths::MSG_DEVICE_LABEL,
                 synths::MSG_CHANNEL_LABEL,
                 synths::MSG_KEYSWITCH_LEAD_LABEL,

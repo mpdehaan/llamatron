@@ -13,6 +13,8 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use llamatron_model::file::data::Data;
+use llamatron_names::file_format::PartSetting;
+use llamatron_names::file_format::RampPart;
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::wire::{self, RECORDS_VERSION};
 use llamatron_names::{file_format, words};
@@ -180,7 +182,7 @@ impl BackendSender {
             })
             .map_err(|problem| problem.to_string())?;
         let _ = to_sender.send(Value::Array(vec![
-            file_format::PartSetting::OPEN.into(),
+            PartSetting::OPEN.into(),
             Self::opening(ports),
         ]));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
@@ -218,10 +220,7 @@ impl BackendSender {
             }
         });
         sender.started = Instant::now();
-        sender.send(Value::Array(vec![
-            file_format::RampPart::START.into(),
-            Value::Nil,
-        ]));
+        sender.send(Value::Array(vec![RampPart::START.into(), Value::Nil]));
         Ok(sender)
     }
 

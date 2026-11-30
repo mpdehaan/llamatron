@@ -7,8 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::file_format::Row;
 use llamatron_names::name_templates;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{fill, words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::app::App;
@@ -164,7 +166,7 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 /// The kinds of export, by the names the command line takes.
 pub const EXPORT_KINDS: [&str; 6] = [
     words::ABLETON,
-    file_format::InstrumentKind::MIDI,
+    InstrumentKind::MIDI,
     words::STEMS,
     words::CLIPTREE,
     words::GM,
@@ -217,7 +219,7 @@ pub fn export_song(
             )]
         }
         words::STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,
-        file_format::InstrumentKind::MIDI => {
+        InstrumentKind::MIDI => {
             vec![llamatron_exporters::midi::song_file(&grid, &name, false).map_err(refused)?]
         }
         words::CLIPTREE => llamatron_exporters::midi::clip_tree(&grid, &name).map_err(refused)?,
@@ -355,7 +357,7 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
     let can_stop = |pattern: &str| {
         setlist
             .get_pattern(pattern)
-            .and_then(|pattern| pattern.row(file_format::Row::STOP_C1))
+            .and_then(|pattern| pattern.row(Row::STOP_C1))
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
     let mut scenes = Vec::new();
