@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
 use crate::forms::nodes::{Field, NumberField};
-use crate::widgets::horizontal_gauge::{gauge_bar, HorizontalGauge, GAUGE_CELLS};
+use crate::widgets::horizontal_gauge::{Breadth, HorizontalGauge, WordedGauge, GAUGE_CELLS};
 
 /// Hertz as a rate is read: tenths below ten, whole hertz below a thousand, then kilohertz.
 pub(crate) fn hertz_shown(hertz: f64) -> String {
@@ -31,24 +31,29 @@ pub(crate) fn hertz_shown(hertz: f64) -> String {
     }
 }
 
-/// A gauge field of a whole number with ends, its bar filled from the lowest and its value shown as given.
-pub(crate) fn bounded_gauge(
-    id: usize,
-    label: &str,
-    number: i64,
-    range: (i64, i64),
-    value_shown: &str,
-) -> Field {
-    let (lowest, highest) = range;
-    let share = (number - lowest) as f64 / (highest - lowest).max(1) as f64;
-    let bar = gauge_bar(share, GAUGE_CELLS);
-    let shown = named(
-        synths::MSG_SOUND_GAUGE,
-        &[
-            (fill::GAUGE, bar.as_str().into()),
-            (fill::VALUE, value_shown.into()),
-        ],
-    );
+/// A whole number between its ends whose value a gauge shows as given: the number, its ends, and its value's text.
+pub(crate) struct Bounded<'a> {
+    pub number: i64,
+    pub lowest: i64,
+    pub highest: i64,
+    pub value: &'a str,
+}
+
+/// A gauge field of an id and a label for a whole number with ends, its bar filled from the lowest and its value shown
+/// as given.
+pub(crate) fn bounded_gauge(id: usize, label: &str, bounded: &Bounded<'_>) -> Field {
+    let Bounded {
+        number,
+        lowest,
+        highest,
+        value,
+    } = *bounded;
+    let worded = WordedGauge {
+        share: (number - lowest) as f64 / (highest - lowest).max(1) as f64,
+        cells: GAUGE_CELLS,
+        value,
+        breadth: Breadth::Field,
+    };
     Field::number(NumberField {
         id,
         label,
@@ -56,7 +61,7 @@ pub(crate) fn bounded_gauge(
         lowest: Some(lowest),
         highest: Some(highest),
         start: lowest,
-        shown: Some(shown),
+        shown: Some(worded.shown()),
     })
 }
 

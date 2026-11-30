@@ -48,7 +48,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, synths};
 use self::fields::condition_holds;
 use self::slots::Slot;
 use crate::app::App;
-use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown};
+use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
@@ -73,7 +73,9 @@ use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::themes::{self, Color};
 use crate::widgets::dialog::Asks;
-use crate::widgets::horizontal_gauge::{gauge_bar, Growth, HorizontalGauge, GAUGE_CELLS};
+use crate::widgets::horizontal_gauge::{
+    Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
+};
 use crate::widgets::number_field::{Strides, STEPS_OF_ONE};
 
 const NAME: usize = 0;

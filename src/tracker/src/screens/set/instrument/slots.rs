@@ -8,6 +8,7 @@
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 
 use super::controls::ControlPlace;
+use super::fields::RateShown;
 use super::{
     condition_holds, fill, named, text, Data, Field, Ids, InstrumentEditor, Sound, Write,
     BLOCK_CELLS,
@@ -161,7 +162,13 @@ impl InstrumentEditor {
         let write = Write::Item(slot.list, slot.number, setting.key);
         if let Control::Rate { speed } = setting.control {
             let speed = text(&slot.value(sound, speed));
-            return Self::rate_field(label, &value, &speed, ids.at(write), BLOCK_CELLS);
+            let rate = RateShown {
+                label,
+                value: &value,
+                speed: &speed,
+                cells: BLOCK_CELLS,
+            };
+            return Self::rate_field(&rate, ids.at(write));
         }
         let place = ControlPlace {
             setting,

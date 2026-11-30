@@ -8,12 +8,22 @@ use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 
 use super::controls::ControlPlace;
 use super::{
-    arpeggio_field, chosen, fill, flag_or_on, gauge, gauge_bar, glides_on, hertz_shown, labels,
-    lfo_speed, listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text,
+    arpeggio_field, chosen, fill, flag_or_on, gauge, glides_on, hertz_shown, labels, lfo_speed,
+    listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text, Breadth,
     Data, Field, Growth, HorizontalGauge, Ids, InstrumentEditor, NumberField, Sound, TabColumn,
-    Write, FILTER_SHARINGS, GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
+    WordedGauge, Write, FILTER_SHARINGS, GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
 };
 use crate::tables::sounds::Control;
+
+/// A Rate as it is shown: the label it is shown under, its value, the Speed it runs at, and how many cells its gauge
+/// takes.
+#[derive(Clone, Copy)]
+pub(super) struct RateShown<'a> {
+    pub label: &'a str,
+    pub value: &'a Data,
+    pub speed: &'a str,
+    pub cells: usize,
+}
 
 impl InstrumentEditor {
     pub(super) fn type_field(sound: &Sound, part: &'static str, ids: &mut Ids) -> Field {
@@ -198,7 +208,13 @@ impl InstrumentEditor {
         let field = match setting.control {
             Control::Rate { speed } => {
                 let speed = text(&sound.part_value(part, speed));
-                Self::rate_field(&label, &value, &speed, ids.at(write), GAUGE_CELLS)
+                let rate = RateShown {
+                    label: &label,
+                    value: &value,
+                    speed: &speed,
+                    cells: GAUGE_CELLS,
+                };
+                Self::rate_field(&rate, ids.at(write))
             }
             Control::Arpeggio => return arpeggio_field(ids.at(write), &value),
             _ => {
@@ -215,17 +231,18 @@ impl InstrumentEditor {
         field.with_shown_label(setting.shown.unwrap_or(setting.label))
     }
 
-    /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there.
-    pub(super) fn rate_field(
-        label: &str,
-        value: &Data,
-        speed: &str,
-        id: usize,
-        cells: usize,
-    ) -> Field {
+    /// A Rate at a Speed: a gauge of its percent as wide as the tab's cells, shown with the hertz it gives there, under
+    /// an id.
+    pub(super) fn rate_field(rate: &RateShown<'_>, id: usize) -> Field {
+        let RateShown {
+            label,
+            value,
+            speed,
+            cells,
+        } = *rate;
         let percent = value.as_i64().unwrap_or(0);
         let hertz = hertz_shown(lfo_speed::hertz(speed, percent as f64));
-        let value = named(
+        let rate_shown = named(
             synths::MSG_LFO_RATE_SHOWN,
             &[
                 (fill::PERCENT, percent.into()),
@@ -233,14 +250,13 @@ impl InstrumentEditor {
             ],
         );
         let most = lfo_speed::MOST_PERCENT as i64;
-        let bar = gauge_bar(percent as f64 / most as f64, cells);
-        let shown = named(
-            synths::MSG_SOUND_GAUGE,
-            &[
-                (fill::GAUGE, bar.as_str().into()),
-                (fill::VALUE, value.as_str().into()),
-            ],
-        );
+        let worded = WordedGauge {
+            share: percent as f64 / most as f64,
+            cells,
+            value: &rate_shown,
+            breadth: Breadth::Field,
+        };
+        let shown = worded.shown();
         Field::number(NumberField {
             id,
             label,
