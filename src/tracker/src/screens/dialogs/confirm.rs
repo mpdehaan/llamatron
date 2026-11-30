@@ -10,10 +10,11 @@ use crate::app::App;
 use crate::keybindings::{ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::{Pressed, Widget};
 
 /// The YES button's place among a question's buttons, and NO's.
 const YES: usize = 0;
@@ -26,7 +27,8 @@ pub struct ConfirmDialog {
     messages: Vec<String>,
     /// A question whose YES gives something up, its title red so that it isn't answered by habit.
     asks: Asks,
-    choice: usize,
+    /// YES and NO, the widget that moves between them and presses the selected one.
+    buttons: ButtonRow,
     then: Option<Then>,
 }
 
@@ -48,7 +50,7 @@ impl ConfirmDialog {
             title: title.to_string(),
             messages,
             asks,
-            choice,
+            buttons: ButtonRow::named(labels::MSG_CONFIRM_BUTTONS, Some(choice)),
             then: None,
         }
     }
@@ -78,42 +80,33 @@ impl Page for ConfirmDialog {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            Self::bind(&ConfirmKeys::NO),
-            Self::bind(&ConfirmKeys::SELECT).wanting_key(),
-            Self::bind(&ConfirmKeys::ANSWER),
-        ]
+        let mut keys = vec![Self::bind(&ConfirmKeys::NO)];
+        keys.extend(self.buttons.keys());
+        keys
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&ConfirmKeys::NO) {
             app.go_back();
-        } else if item.is(&ConfirmKeys::SELECT) {
-            let buttons = NO + 1;
-            self.choice = stepped_place(self.choice, buttons, arrow_step(key));
-        } else if item.is(&ConfirmKeys::ANSWER) {
-            app.go_back();
-            if self.choice != YES {
-                return;
-            }
-            let answer = Answer::Chosen(YES);
-            match self.then.as_mut() {
-                Some(then) => then(app, &answer),
-                None => app.answer(answer),
-            }
+            return;
+        }
+        let Pressed::Chose(chosen) = self.buttons.press(item, key) else {
+            return;
+        };
+        app.go_back();
+        if chosen != YES {
+            return;
+        }
+        let answer = Answer::Chosen(YES);
+        match self.then.as_mut() {
+            Some(then) => then(app, &answer),
+            None => app.answer(answer),
         }
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        let lines = |inner: usize| {
-            message_lines(
-                &self.messages,
-                labels::MSG_CONFIRM_BUTTONS,
-                self.choice,
-                inner,
-            )
-        };
+        let lines = |inner: usize| message_lines(&self.messages, &self.buttons, inner);
         Dialog::titled(&self.title, self.asks, &lines, &keys).drawn(width)
     }
 

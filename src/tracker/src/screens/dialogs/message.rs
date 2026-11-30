@@ -11,6 +11,7 @@ use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::text::Text;
+use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 
@@ -55,10 +56,12 @@ impl Page for MessageDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let only = 0;
+        let ok_button = ButtonRow::named(&[labels::MSG_OK_BUTTON], Some(only));
         Dialog::titled(
             &self.title,
             Asks::ToConfirm,
-            &|inner| message_lines(&self.messages, &[labels::MSG_OK_BUTTON], 0, inner),
+            &|inner| message_lines(&self.messages, &ok_button, inner),
             &keys,
         )
         .drawn(width)
