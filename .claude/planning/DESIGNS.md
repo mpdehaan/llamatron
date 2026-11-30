@@ -32,12 +32,6 @@ Built: llamatron's own screen baseline, the key tour from its own bindings, and 
 Held to the standard of a widget library such as a desktop toolkit's: a page is a tree of widgets, each control
 declared once with what happens on each of its events. Built in this order.
 
-- OTH-29.3 The tracker's folders: `ui/` (the tracker, the page stack, keys, drawing, the theme), `widgets/controls/`
-  (one thing a person acts on: a button, a toggle, a number, a choice, a text, a gauge, a list row), `widgets/panels/`
-  (what holds and arranges other widgets: the tab box, a list, a table, a button row, a section, a frame, the legend,
-  the status line), `widgets/grids/` (the step, roll, row, key and scene grids and Arrange's grid), `dialogs/`,
-  `pages/` by area, `music/`, `playback/` and `testing/` (the screen reader, the key walk, the layout checks); the key
-  table split into a file per area of pages.
 - OTH-29.4 A widget owns its model, its movement and its drawing together, the tab box first: it answers its own
   arrows, PgUp and PgDn; one table column type, one spot type.
 - OTH-29.5 The list page holds an optional row of tabs, and the Patterns and Generators pages are rebuilt on it; the
