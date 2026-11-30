@@ -28,7 +28,7 @@ use llamatron_names::{file_format, fill, words};
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::auto_chord::{AutoChord, FROM_SCALE};
+use crate::generators::auto_chord::AutoChord;
 use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::tables::fixed_chord;
 use crate::units::{
@@ -36,8 +36,6 @@ use crate::units::{
     PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
 };
 
-pub const MODE: &str = file_format::PartSetting::MODE;
-pub const CHORDS_FROM: &str = words::CHORDS_FROM;
 /// A chord's places above its root, in a scale of seven notes: the 9th, 3rd, 11th, 5th, 13th and 7th.
 const ROOT_PLACE: i64 = 0;
 const NINTH_PLACE: i64 = 1;
@@ -81,7 +79,7 @@ impl<'a> ChordsSettings<'a> {
     }
 
     pub fn get_mode(&self) -> String {
-        self.written(MODE)
+        self.written(file_format::PartSetting::MODE)
             .map(Data::as_written)
             .unwrap_or(words::VOICING.to_string())
     }
@@ -93,7 +91,7 @@ impl<'a> ChordsSettings<'a> {
     }
 
     pub fn get_chords_from(&self) -> Option<String> {
-        self.written(CHORDS_FROM).map(Data::as_written)
+        self.written(words::CHORDS_FROM).map(Data::as_written)
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
@@ -220,7 +218,7 @@ impl<'a> ChordsSettings<'a> {
             .data
             .get(file_format::Row::CHORD)
             .filter(|value| !value.is_null())
-            .map_or(FROM_SCALE.to_string(), Data::as_written);
+            .map_or(words::FROM_SCALE.to_string(), Data::as_written);
         let on_top = self.data.get(words::NOTE_ON_TOP).is_some_and(Data::is_true);
         AutoChord { chord, on_top }
     }

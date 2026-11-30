@@ -660,7 +660,6 @@ pub static MUSICIAN_SECTION_DEFAULTS: &[(&str, Plain)] = &[
     (words::PLAYS, Plain::Flag(true)),
     (words::PLAYED, Plain::Text(words::WHOLE)),
 ];
-pub const PLAYS_PITCHES: &str = words::PLAYS_PITCHES;
 
 /// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
 pub static SCALE_TYPES_IN_ORDER: &[&str] = &[

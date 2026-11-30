@@ -37,7 +37,7 @@ const PATH_JOIN: &str = "::";
 /// joins its words.
 const TYPE_MARK: char = ':';
 const FIELD_END: char = ',';
-const WORD_JOINER: char = characters::WORD_JOINER;
+
 /// How a description names its type, and how a constant is written in the names crate.
 const PART_NAME: &str = "name: ";
 const CONSTANT: &str = "pub const ";
@@ -139,7 +139,8 @@ fn named_paths<'a>(text: &str, paths: &'a BTreeMap<String, String>) -> Vec<&'a S
             text.match_indices(path.as_str()).any(|(at, _)| {
                 let after = text[at + path.len()..].chars().next();
                 let before = text[..at].chars().next_back();
-                let in_a_name = |next: char| next.is_alphanumeric() || next == WORD_JOINER;
+                let in_a_name =
+                    |next: char| next.is_alphanumeric() || next == characters::WORD_JOINER;
                 let ends = after.is_none_or(|next| !in_a_name(next));
                 let starts = before.is_none_or(|last| !in_a_name(last));
                 ends && starts

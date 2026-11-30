@@ -13,7 +13,7 @@ use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
 use crate::themes::{self, Color};
 
 const CELL_WIDTH: usize = 5;
@@ -150,12 +150,14 @@ impl OneRow for StepRowEditor {
         vec![KeyItem::of(&Keys::CLASS, &Keys::TOGGLE)]
     }
 
-    fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, step: usize) {
+    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let RowPress { item, step, .. } = *press;
         let mut steps = self.steps(app);
         if item.is(&Keys::TOGGLE) {
             steps[step] = !steps[step];
         } else if item.is(&Keys::INSERT_STEP) {
-            steps.insert(step, false);
+            let off = false;
+            steps.insert(step, off);
         } else if item.is(&Keys::REMOVE_STEP) {
             steps.remove(step);
         } else {

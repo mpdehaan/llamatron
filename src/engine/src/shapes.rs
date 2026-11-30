@@ -33,12 +33,13 @@ const ACCENTED: i64 = ON_A_BEAT;
 const THERE_AND_BACK: i128 = 2;
 const HALVES: i128 = 2;
 const DENSITY_STEP: i128 = 25;
-pub const DENSITY: &str = file_format::Shape::DENSITY;
-pub const SWELL: &str = file_format::Shape::SWELL;
-pub const ARTICULATE: &str = file_format::Shape::ARTICULATE;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
-pub const SHAPES: &[&str] = &[DENSITY, SWELL, ARTICULATE];
-pub const PLACED_SHAPES: &[&str] = &[DENSITY, ARTICULATE];
+pub const SHAPES: &[&str] = &[
+    file_format::Shape::DENSITY,
+    file_format::Shape::SWELL,
+    file_format::Shape::ARTICULATE,
+];
+pub const PLACED_SHAPES: &[&str] = &[file_format::Shape::DENSITY, file_format::Shape::ARTICULATE];
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.

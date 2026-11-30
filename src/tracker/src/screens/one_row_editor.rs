@@ -134,6 +134,13 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
     }
 }
 
+/// A key pressed on a one-row editor's row: its binding, the key as typed, and the step the cursor is on.
+pub struct RowPress<'a> {
+    pub item: &'a KeyItem,
+    pub key: &'a str,
+    pub step: usize,
+}
+
 /// What a one-row editor says of itself.
 pub trait OneRow {
     /// Keep showing the same thing after a step renamed it, and say whether the thing is still in the set (the page's own).
@@ -181,7 +188,7 @@ pub trait OneRow {
         self.more_keys(app)
     }
     /// Do what one of the row's own keys does at the cursor's step, Up and Down among them where its move binding has them.
-    fn press_more(&mut self, _app: &mut App, _item: &KeyItem, _key: &str, _step: usize) {}
+    fn press_more(&mut self, _app: &mut App, _press: &RowPress<'_>) {}
     /// Store a value on a step, insert a step before one, and remove one, for a row whose values the editor steps and
     /// types (steps_values); a row with keys of its own for these leaves them as they are.
     fn set_value(&mut self, _app: &mut App, _step: usize, _value: Option<i64>) {}
@@ -394,7 +401,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             && Direction::of_key(key).is_some_and(Direction::is_vertical)
         {
             let step = self.keep_step(app);
-            self.row.press_more(app, item, key, step);
+            self.row.press_more(app, &RowPress { item, key, step });
         } else if self.row.steps_values() && self.press_values(app, item, key) {
         } else if item.is(self.row.move_binding()) {
             self.typed.clear();
@@ -403,7 +410,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             self.step.set(moved);
         } else {
             let step = self.keep_step(app);
-            self.row.press_more(app, item, key, step);
+            self.row.press_more(app, &RowPress { item, key, step });
         }
     }
 

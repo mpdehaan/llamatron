@@ -8,8 +8,6 @@
 use crate::file::data::Data;
 use crate::schema::tables::file_format::{Row, Section, SetlistSetting};
 
-const VERSION: &str = SetlistSetting::VERSION;
-
 /// What reading a file moved: whether any migration ran.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Conversion {
@@ -39,7 +37,7 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 use llamatron_names::characters;
 
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
-    data.get(VERSION)
+    data.get(SetlistSetting::VERSION)
         .and_then(Data::as_str)
         .and_then(version_numbers)
 }

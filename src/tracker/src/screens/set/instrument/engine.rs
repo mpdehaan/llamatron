@@ -3,26 +3,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab: the engine, the device and channel a MIDI instrument plays through, and how it is sent.
 
+use llamatron_names::{file_format, words};
+
 use super::{
     chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
     synths, App, Data, Field, Ids, Instrument, InstrumentEditor, InstrumentSetting, NumberField,
-    Sound, Tab, TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH, FLUIDSYNTH_DEVICE, GAUGE_CELLS,
-    LLAMASYNTH, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIDI,
-    MIN_CHANNEL, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, PERCUSSION,
+    Shown, Tab, TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH_DEVICE, GAUGE_CELLS,
+    MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_CHANNEL,
+    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
 };
 
 impl InstrumentEditor {
     /// The Engine tab: the Engine and Percussion, then what the engine chosen plays by: a device's port and channel, a
     /// General MIDI sound and pan, or the built-in synths' Voice settings.
-    pub(super) fn engine_tab(
-        &self,
-        app: &App,
-        instrument: &Instrument,
-        sound: &Sound,
-        ids: &mut Ids,
-    ) -> Tab {
+    pub(super) fn engine_tab(&self, app: &App, shown: &Shown<'_>, ids: &mut Ids) -> Tab {
+        let Shown { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
-        let percussion = self.role(app, instrument, sound) == PERCUSSION;
+        let percussion = self.role(app, instrument, sound) == spec::PERCUSSION;
         let top = vec![
             chosen(
                 ids.at(Write::EngineOf),
@@ -39,14 +36,14 @@ impl InstrumentEditor {
         ];
         let sending = self.sending_fields(instrument, percussion, ids);
         let kept: &[&str] = match engine {
-            MIDI => &[
+            file_format::InstrumentKind::MIDI => &[
                 synths::MSG_DEVICE_LABEL,
                 synths::MSG_CHANNEL_LABEL,
                 synths::MSG_KEYSWITCH_LEAD_LABEL,
                 synths::MSG_LATENCY_LABEL,
             ],
-            FLUIDSYNTH if percussion => &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL],
-            FLUIDSYNTH => &[
+            words::FLUIDSYNTH if percussion => &[synths::MSG_PAN_LABEL, synths::MSG_CHANNEL_LABEL],
+            words::FLUIDSYNTH => &[
                 synths::MSG_GM_SOUND_LABEL,
                 synths::MSG_PAN_LABEL,
                 synths::MSG_CHANNEL_LABEL,
@@ -62,7 +59,7 @@ impl InstrumentEditor {
                     .cloned(),
             );
         }
-        if engine == LLAMASYNTH {
+        if engine == words::LLAMASYNTH {
             fields = Self::voice_fields(sound, ids);
         }
         let mut tab = Tab::new(synths::MSG_ENGINE_TAB, vec![TabColumn::new(None, fields)]);

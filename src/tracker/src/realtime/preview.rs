@@ -38,7 +38,6 @@ const PIANO_PROGRAM: i64 = 0;
 /// The pan CC's value in the middle of the stereo field.
 const MIDDLE_PAN: i64 = 64;
 const ONE_PASS: i64 = 1;
-const CLIP_RESTART: &str = file_format::LiveResponsiveness::CLIP_RESTART;
 
 /// A sound is tried once through.
 const TRIAL_PASSES: i64 = 1;
@@ -47,7 +46,6 @@ const TRIAL_VELOCITY: i128 = 100;
 const SHARP_NAMES: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ];
-const MIDI_KIND: &str = file_format::InstrumentKind::MIDI;
 
 /// What the preview plays: a pattern of the set, a clip of the song through General MIDI, an instrument's preview
 /// pattern through the instrument, or a sound being tried, by what its picker tells it by.
@@ -203,8 +201,9 @@ impl PatternPreview {
         let kind = held
             .get_written(InstrumentSetting::KIND)
             .and_then(Data::as_str)
-            .unwrap_or(MIDI_KIND);
-        let Some(device) = device_of(held).filter(|_| kind == MIDI_KIND) else {
+            .unwrap_or(file_format::InstrumentKind::MIDI);
+        let Some(device) = device_of(held).filter(|_| kind == file_format::InstrumentKind::MIDI)
+        else {
             return Some(named(
                 errors::ERR_INSTRUMENT_PLAYS_NOTHING,
                 &[(fill::NAME, name.into())],
@@ -456,7 +455,15 @@ fn pattern_copy(
     };
     for (name, song) in &mut songs {
         if name.as_str() == Some(song_name.as_str()) {
-            one_clip_song(song, &track, None, drum, pattern, passes, scale.as_deref());
+            let clip = PreviewClip {
+                track: &track,
+                instrument: None,
+                drum,
+                pattern,
+                passes,
+                scale: scale.as_deref(),
+            };
+            one_clip_song(song, &clip);
         }
     }
     data.set(Section::SONGS, Data::Map(songs));
@@ -539,15 +546,15 @@ fn one_clip_copy(
     };
     for (name, song) in &mut songs {
         if name.as_str() == Some(song_name.as_str()) {
-            one_clip_song(
-                song,
-                &track,
+            let clip = PreviewClip {
+                track: &track,
                 instrument,
                 drum,
-                &pattern_name,
+                pattern: &pattern_name,
                 passes,
-                scale.as_deref(),
-            );
+                scale: scale.as_deref(),
+            };
+            one_clip_song(song, &clip);
         }
     }
     data.set(Section::SONGS, Data::Map(songs));
@@ -557,17 +564,27 @@ fn one_clip_copy(
     Ok((copy, track, scale))
 }
 
-/// Make a song's data hold one scene, a pattern's clip on a new track, through an instrument where one is named, for so
-/// many passes in a scale, an edit heard at the clip's restart.
-fn one_clip_song(
-    song: &mut Data,
-    track: &str,
-    instrument: Option<&str>,
+/// The one clip a preview's song plays: its new track, through an instrument where one is named, whether the track is
+/// a drum track, the pattern, its passes and its scale.
+struct PreviewClip<'a> {
+    track: &'a str,
+    instrument: Option<&'a str>,
     drum: bool,
-    pattern: &str,
+    pattern: &'a str,
     passes: i64,
-    scale: Option<&str>,
-) {
+    scale: Option<&'a str>,
+}
+
+/// Make a song's data hold one scene of a preview's clip, an edit heard at the clip's restart.
+fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
+    let PreviewClip {
+        track,
+        instrument,
+        drum,
+        pattern,
+        passes,
+        scale,
+    } = *preview;
     let mut track_data = Data::Map(Vec::new());
     if let Some(instrument) = instrument {
         track_data.set(
@@ -600,7 +617,10 @@ fn one_clip_song(
         Section::SCENES,
         Data::List(vec![Data::Map(vec![(Data::text(Section::TRACKS), clips)])]),
     );
-    song.set(SongSetting::LIVE_RESPONSIVENESS, Data::text(CLIP_RESTART));
+    song.set(
+        SongSetting::LIVE_RESPONSIVENESS,
+        Data::text(file_format::LiveResponsiveness::CLIP_RESTART),
+    );
 }
 
 /// The data of a pattern that plays some MIDI notes one after another, a step each, written as a drum pattern's notes

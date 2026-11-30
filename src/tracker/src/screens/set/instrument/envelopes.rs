@@ -5,7 +5,7 @@
 
 use super::{
     labels, named_in, spec, synths, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write,
-    AMP_ENVELOPE, DISCONNECT_AMP, DISCONNECT_FILTER, ENVELOPE_PARTS, FILTER_ENVELOPE, NO_ENVELOPE,
+    ENVELOPE_PARTS,
 };
 
 impl InstrumentEditor {
@@ -19,12 +19,12 @@ impl InstrumentEditor {
                 // others': Env 1's To Amp, and Env 2's To Filter while Env 2 is on and the Filter tab holds a part with
                 // an Env amount for it to reach.
                 let connection = match *part {
-                    AMP_ENVELOPE => Some((DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
-                    FILTER_ENVELOPE
-                        if sound.part_type(part) != NO_ENVELOPE
+                    spec::ENV1 => Some((spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL)),
+                    spec::ENV2
+                        if sound.part_type(part) != spec::NONE
                             && !Self::filter_unhooks_env2(sound) =>
                     {
-                        Some((DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
+                        Some((spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL))
                     }
                     _ => None,
                 };
@@ -46,6 +46,6 @@ impl InstrumentEditor {
     fn filter_unhooks_env2(sound: &Sound) -> bool {
         let filter_type = sound.part_type(spec::FILTER);
         crate::tables::sounds::described(&filter_type)
-            .is_some_and(|described| described.unhooks.contains(&DISCONNECT_FILTER))
+            .is_some_and(|described| described.unhooks.contains(&spec::DISCONNECT_FILTER))
     }
 }

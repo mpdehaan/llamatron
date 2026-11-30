@@ -31,8 +31,6 @@ use crate::screens::rename::ask_rename;
 use crate::settings::sorted_names;
 use crate::text::{cell_width, padded};
 
-/// What the cursor request says to send the rows view to its top.
-pub const TOP: &str = words::TOP;
 /// The fewest steps a pattern is rolled or split into.
 const FIRST_ROLL: usize = 1;
 /// How many steps each new pattern of a split has unless told otherwise, and how many of their names a split lists.
@@ -431,7 +429,7 @@ fn load_over(app: &mut App, place: &Place) {
                 if let Err(problem) = app.document.load_over(&name, &other) {
                     app.refuse(&problem);
                 }
-                app.cursor_to(TOP);
+                app.cursor_to(words::TOP);
             }
         };
         if has_notes(app, &name) {
@@ -560,7 +558,7 @@ fn toggle_drum(app: &mut App, place: &Place) {
             pattern.set_drum(drum);
             Ok(())
         });
-        app.cursor_to(TOP);
+        app.cursor_to(words::TOP);
     });
 }
 

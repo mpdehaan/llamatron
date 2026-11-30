@@ -445,7 +445,7 @@ impl<'a> Made<'a> {
 
     /// Whether a condition a field shows only when holds: the musician plays pitches, or names a tune.
     fn holds(&self, condition: &str) -> bool {
-        if condition == crate::tables::choices::PLAYS_PITCHES {
+        if condition == words::PLAYS_PITCHES {
             return self.musician_kind().1;
         }
         self.written(words::TUNE_FROM).is_some()

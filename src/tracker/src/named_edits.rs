@@ -21,7 +21,6 @@ use crate::document::Document;
 /// The cells of a new groove: one bar of sixteenths.
 const NEW_GROOVE_CELLS: usize = 16;
 
-pub const TRACKS: &str = Section::TRACKS;
 const SONGS: &str = Section::SONGS;
 const GROOVES: &str = Section::GROOVES;
 const INSTRUMENTS: &str = Section::INSTRUMENTS;
@@ -37,7 +36,7 @@ impl Document {
     /// The names in a section, in order: the current song's for its tracks, the set's otherwise, the factory grooves before
     /// the set's own.
     pub fn names_of(&self, section: &str) -> Vec<String> {
-        if section == TRACKS {
+        if section == Section::TRACKS {
             return self
                 .song()
                 .track_names()
@@ -468,7 +467,7 @@ impl Document {
     /// track renames the pattern group of its name, where there is one and no group has the new name.
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
         let song = self.get_current_song_name().to_string();
-        if section == TRACKS {
+        if section == Section::TRACKS {
             self.edit_data(|data| edits::renamed_track(data, &song, old, new))?;
             let groups = pattern_groups(&self.get_setlist().to_data());
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
@@ -488,7 +487,7 @@ impl Document {
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
         let new = copy_name(name, &self.names_taken(section));
         let song = self.get_current_song_name().to_string();
-        if section == TRACKS {
+        if section == Section::TRACKS {
             self.edit_data(|data| edits::copied_track(data, &song, name, &new))?;
         } else if let (GROOVES, Some((_, cells, length))) = (
             section,
@@ -517,7 +516,7 @@ impl Document {
     /// instrument turns real-time playback off.
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
         let song = self.get_current_song_name().to_string();
-        if section == TRACKS {
+        if section == Section::TRACKS {
             return self.edit_data(|data| edits::removed_track(data, &song, name));
         }
         let before = self.names_of(section);
@@ -611,7 +610,7 @@ impl Document {
         );
         song.push((Data::text(Section::DRAWS), Data::Map(Vec::new())));
         song.push((
-            Data::text(TRACKS),
+            Data::text(Section::TRACKS),
             Data::Map(vec![
                 (Data::text(&main), track(&main_instrument_name, false)),
                 (Data::text(&drum), track(&drum_instrument_name, true)),
@@ -701,10 +700,10 @@ fn with_item(data: &Data, section: &str, name: &str, item: Data) -> Data {
 
 /// A section's items: the set's, or the current song's tracks.
 fn section_of(data: &Data, section: &str, song: &str) -> Data {
-    let held = if section == TRACKS {
+    let held = if section == Section::TRACKS {
         data.get(SONGS)
             .and_then(|songs| songs.get(song))
-            .and_then(|song| song.get(TRACKS))
+            .and_then(|song| song.get(Section::TRACKS))
     } else {
         data.get(section)
     };
@@ -722,7 +721,7 @@ fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
     let Data::Map(pairs) = &mut data else {
         return data;
     };
-    if section != TRACKS {
+    if section != Section::TRACKS {
         replace(pairs, section, items);
         return data;
     }
@@ -733,7 +732,7 @@ fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
         if let Some((_, Data::Map(settings))) =
             songs.iter_mut().find(|(key, _)| key.as_str() == Some(song))
         {
-            replace(settings, TRACKS, items);
+            replace(settings, Section::TRACKS, items);
         }
     }
     data
