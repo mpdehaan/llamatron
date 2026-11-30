@@ -15,7 +15,7 @@ use crate::drawing::INDENT;
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
-use crate::keybindings::{FieldPage as Keys, KeyClass};
+use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
 use crate::screens::dialogs::typed_integer;
@@ -170,9 +170,10 @@ enum Asking {
     Text,
 }
 
-/// A key as pressed: its binding and the key's own name.
+/// A key as pressed on a field: the field, the key's binding and the key's own name.
 #[derive(Clone, Copy)]
 struct PressedKey<'a> {
+    field: &'a Field,
     item: &'a KeyItem,
     key: &'a str,
 }
@@ -248,14 +249,13 @@ impl<F: Form> FieldPage<F> {
 
     /// A key on a field: ENTER on a Name renames, a heading's key opens or closes its section, a field's own edit is asked
     /// or applied, and any other key is the page's.
-    fn press_on_field(
-        &mut self,
-        app: &mut App,
-        shown: &Shown,
-        field: &Field,
-        pressed: PressedKey<'_>,
-    ) {
-        let PressedKey { item, key } = pressed;
+    fn press_on_field(&mut self, app: &mut App, shown: &Shown, pressed: PressedKey<'_>) {
+        let PressedKey { field, item, key } = pressed;
+        let opens_or_closes = item.is(&TreeKeys::OPEN) || item.is(&TreeKeys::CLOSE);
+        if field.is_heading() && opens_or_closes {
+            toggle_section(app, &field.label);
+            return;
+        }
         match self.edit_of(field, item) {
             Some(Edit::Enter) if field.kind == Kind::Name => self.rename_or_apply(app, field.id),
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
@@ -931,7 +931,14 @@ impl<F: Form> Page for FieldPage<F> {
         }
         let field = self.cell_field(&shown);
         if let Some(field) = field {
-            if field.enters && field.is_toggle() {
+            if field.is_heading() {
+                let opens = if Self::is_open(app, field) {
+                    &TreeKeys::CLOSE
+                } else {
+                    &TreeKeys::OPEN
+                };
+                result.push(KeyItem::of(&TreeKeys::CLASS, opens));
+            } else if field.enters && field.is_toggle() {
                 result.push(self.bind(&Keys::TOGGLE));
             } else if field.enters && self.form.types_with_space(field) {
                 let space_too = self
@@ -1000,7 +1007,12 @@ impl<F: Form> Page for FieldPage<F> {
                 self.rename_or_apply(app, id);
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
-            self.press_on_field(app, &shown, &field, PressedKey { item, key });
+            let pressed = PressedKey {
+                field: &field,
+                item,
+                key,
+            };
+            self.press_on_field(app, &shown, pressed);
         } else {
             self.press_page_key(app, &shown, item, key);
         }

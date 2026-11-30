@@ -91,14 +91,14 @@ the place. The keys that work everywhere are listed once:
 
 ## DrawsPage
 
-- **AD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **BD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **CD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **DD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **ED**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **FD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **GD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
-- **HD**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section
+- **AD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **BD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **CD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **DD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **ED**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **FD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **GD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
+- **HD**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section
 
 
 ## ExportDialog
