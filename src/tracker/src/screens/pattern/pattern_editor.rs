@@ -20,6 +20,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Row, Section};
 use llamatron_model::schema::tables::limits::MAX_GATE;
+use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::Note;
 use llamatron_model::values::tables::note::ROOT_NAMES;
@@ -1837,8 +1838,12 @@ impl PatternEditor {
             self.pick_chord(app, step, opens_on);
             return;
         }
+        if let RowAsking::Statement(statement) = asking {
+            self.ask_statement(app, step, &statement);
+            return;
+        }
         let (title, shown, then): (String, String, Then) = match asking {
-            RowAsking::Chord { .. } => return,
+            RowAsking::Chord { .. } | RowAsking::Statement(_) => return,
             RowAsking::Number {
                 row,
                 title,
@@ -1893,6 +1898,80 @@ impl PatternEditor {
         };
         let prompt = PromptDialog::new(&title, &shown).then(then);
         app.show_page(Box::new(prompt));
+    }
+
+    /// Ask for a statement's part: a picker of its choices on the one held now, or a prompt for its number within the
+    /// statements' bounds; the answer is given to the step's statement as stepping the part would give it.
+    fn ask_statement(
+        &self,
+        app: &mut App,
+        step: usize,
+        asking: &crate::screens::pattern::rows_view::StatementAsking,
+    ) {
+        let name = self.name.clone();
+        let change = asking.change.clone();
+        let Some(choices) = asking.choices.clone() else {
+            let label = asking.title.clone();
+            let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
+                let Answer::Typed(text) = answer else {
+                    return;
+                };
+                let Some(number) = typed_integer(app, text) else {
+                    return;
+                };
+                if number.abs() > MAX_STATEMENT_NUMBER {
+                    let words = [
+                        (fill::ROW, label.as_str().into()),
+                        (fill::LOW, (-MAX_STATEMENT_NUMBER).into()),
+                        (fill::HIGH, MAX_STATEMENT_NUMBER.into()),
+                    ];
+                    app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
+                    return;
+                }
+                let edit = change.given(Some(Data::whole(number)));
+                write_statement(app, &name, step, edit);
+            });
+            let prompt = PromptDialog::new(&asking.title, &asking.current_text()).then(then);
+            app.show_page(Box::new(prompt));
+            return;
+        };
+        let mut picker = ChoiceDialog::new(
+            &asking.title,
+            asking.shown_choices(),
+            asking.current_place(),
+        );
+        picker.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
+            let Some(chosen) = choices.get(*place) else {
+                return;
+            };
+            write_statement(app, &name, step, change.given(chosen.clone()));
+        }));
+        app.show_page(Box::new(picker));
+    }
+}
+
+/// Give a step the statement an edit holds, as one change, or say why it was refused.
+fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
+    if let Some(refusal) = edit.refusal {
+        app.refuse(&refusal);
+        return;
+    }
+    let Some((kind, statement)) = edit.statement else {
+        return;
+    };
+    let mut refusal = None;
+    app.document.change_set(|setlist| {
+        if let Some(pattern) = setlist.get_pattern_mut(name) {
+            if let Err(problem) = pattern.set_statement(kind, step, statement.as_ref()) {
+                refusal = Some(problem.message);
+            }
+        }
+    });
+    if let Some(refusal) = refusal {
+        app.refuse(&refusal);
     }
 }
 
