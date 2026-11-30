@@ -14,7 +14,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 - SYN-2 **New-instrument choices**: Blank, Sampled (FluidSynth, where installed), Synth, Drum Synth or External MIDI, beside Normal
   and Percussion, each choosing a few settings that can still be changed. Mockup first.
-- SYN-3 **The Engine tab's rest** (DESIGNS.md, "The Instrument page's Engine tab and presets"): engine and block presets; and a
+- SYN-3 **The Engine tab's rest** (DESIGNS.md, "SYN-3"): engine and block presets; and a
   Glide switch on the MIDI engine, on unless set off, a glided step's note overlapping the next as today, off striking
   each note afresh, sending no CC.
 - SYN-4 **The Mod Matrix's destinations**: Which to drop (Drive and the like need not be destinations), a discussion; later, some
@@ -152,7 +152,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - SYN-40 **More of FluidSynth** exposed as an engine of the backend.
 - SYN-41 **The agreed engines' designs**: ComplexOsc (one engine for the classic West Coast and the modern complex oscillator), Hurt
   (after the harmonic oscillator, now to become Spectral, built from `.claude/notes/synthesis/ADDITIVE.md`), the Choir, and the modular study's engines (Formant Blip,
-  Bytecrunch, Flock and the rest), as agreed in `.claude/planning/DESIGNS.md`, "Built-in engines agreed and not yet built".
+  Bytecrunch, Flock and the rest), as agreed in `.claude/planning/DESIGNS.md`, "SYN-41"; the Choir's in "SYN-36".
 
 ## Mixing
 
@@ -351,3 +351,5 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - SYN-79 **The SID's arpeggio as a block of steps**: the SID's Arpeggio edited in a block of slots like the Draws page's, one
   slot a step, as many as the arpeggio takes (eight), rather than typed as numbers; empty slots at the end of the list
   are taken as not there, so that four filled slots make an arpeggio of four steps.
+- SYN-80 **The modulator modules** (DESIGNS.md, "SYN-80"): Chaos, Tide, Turing, Bounce and Swarm as types of a Modulators
+  slot, beside LFO, LFO+ and Snail.

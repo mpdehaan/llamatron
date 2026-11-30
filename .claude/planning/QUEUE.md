@@ -62,12 +62,12 @@ When a question waits on the user, do synth work that needs no mockup, or the so
   patterns.
 - UX-6 The wording of everything shown, then the small ones in the file's order.
 - OTHER_IDEAS' sections Export, Import and Playback, then The Code.
-- OTH-9 Shifts; OTH-10 Enabled; GEN-8 ChordToNote; GEN-7 Math.
+- OTH-9 Shifts; GEN-8 ChordToNote; GEN-7 Math.
 
 ## Bottom
 
 - SYN-36 A Choir engine; SYN-37 The talking-toy voice; SYN-34 A brass synth; SYN-35 Brass and wind; SYN-31 Drone.
-- DEMO_IDEAS' section Other Demos, the homages and mashups last; DEM-11 The electronic demos on the built-in synths.
+- DEM-18 The concept examples on the built-in generators; DEM-19 The homages rewritten.
 - OTHER_IDEAS' section The Documents and the Tools.
 - UX-14 Listening to a drum-track pattern.
 - UX-16 Drawing only what changed; UX-17 Smoother gauges; UX-18 Cheaper visualizers.

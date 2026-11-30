@@ -10,52 +10,19 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
 - DEM-1 **Engines and effects under each synth demo**: on the synth demos' page, under each demo, a checkbox list of every
   engine the demo uses and, apart from it, of every effect it uses, if any; kept current as synth demos are added or
   changed.
-- DEM-2 **log_garden.yml** on ComplexOsc, with the low-pass gates: audio-rate FM and the complex oscillator put through its paces,
-  long tones (half notes and longer) in the intro, not only plucks; its oscillator mapped to several CCs that the demo tweaks.
-- DEM-3 **switched_on_beep.yml** on Asheville: a Bach mashup played on the sounds of early analog synthesizers, no drums
-  (`MASHUPS.md` first).
-- DEM-4 **llama_special.yml** on Monorail with Syrup pads: a hazy tune after 1980s public television documentaries, Oh8 drums.
-- DEM-5 **403_forbidden.yml** on MozaicHypersaw: trance, a MozaicClassic arpeggio, Oh9 drums.
-- DEM-6 **basement_combo.yml** on Classic Keys: an organ combo jazz jam, Tonewheel with the Rotary, Combo Organ, Piano, Stringy,
-  SynTom and Struck.
-- DEM-7 **packet_loss.yml** on Noise and Glitch: braindance, weird, abstract and mechanical, no lullaby; Glitch Drum and Chirpy.
-- DEM-8 **blue_people.yml** on Pluck, Strings, Pipe and Struck: a percussive tube-and-pipe band piece in the Legend reverb.
-- DEM-9 **glass_tide.yml** on Wavetable: digital ambient.
-- DEM-10 **night_shift.yml** on FM with SynTom: a 1980s action-film synth score.
-- The chip engines DustCart, BitArcade and Bytecrunch, and Pocket Drum, joining cartridge_quest and side_pocket.
-- A demo for each new kind of modulator as it is built: the LFO (a vibrato fading into held notes, a tremolo synced
-  to the tempo, a Smooth random drift) and Snail, each made to show what the modulator does to music, kept to the
-  synth demos' rules.
-- A set whose tracks play through FluidSynth and the built-in instruments together, its WAV export tested.
-- DEM-11 **The electronic demos on the built-in synths**: once more synth and drum engines are built, edm_density.yml (Density)
-  plays through the built-in synths and drum engines in place of its General MIDI sounds, its arrangement, patterns and
-  clips kept and only its instruments changed; then the other electronic demos in `examples/by_genre/electronic/` are
-  looked at again the same way, each change of a demo confirmed with the user first.
 
 ## Other Demos
 
-- Learning examples of making a band with the Band Generators, numbered as the learning examples are, made by hand: a basic
-  one, a power trio of guitar, bass and drums in a blues-rock style, and an advanced one with a larger band; no band named.
-- The concept examples reworked onto the built-in generators, every export byte for byte the same, with the same scenes, tracks
-  and clips.
-- The homages rewritten, all 49: true to the style of each work, its chords and its sections' order kept, no melody of it
+- DEM-18 **The concept examples on the built-in generators**: reworked onto the built-in generators, every export byte for
+  byte the same, with the same scenes, tracks and clips.
+- DEM-19 **The homages rewritten**, all 49: true to the style of each work, its chords and its sections' order kept, no melody of it
   referenced; Phrasing on the leads; a lift in last choruses; the verse ceiling; Voice leading on keyboard and pad chords; new
   hooks where weak; a pilot first, Phrasing's mechanics settled first. With it, a discussion of whether the new phrasing and
   melody engines would make them better, whether they use the original songs' progressions correctly, and which are worth
   making again.
-- New homages, then new mashups.
 
 ## More Demo Ideas
 
-- DEM-12 **Demos by genre**: original music in each style asked, never a copy of a song, about three minutes unless noted:
-  Electronic, filter_sweep, idm_chaos1 to idm_chaos3 and drift_berlin; Classical, drift_canon, drift_pastoral (a pastoral
-  for strings, winds and horn in F major, Drift shaping dynamics and ornaments and borrowing Lydian), chamber_music,
-  brass_doorknob, adagio (with Drift) and harmonizer; Children's, row_your_boat (Row, Row, Row Your Boat as a round, showing
-  how a round is edited); New age, newish_age and gorge; Rock, van_llama and whipping_llama (Strum on their rhythm guitars);
-  Musical theatre, retro_musical; Jazz, piano_trio (a medium swing, ii–V–I changes from Progression, a walking bass,
-  brushes), bigband, llama_supreme and weather (ten minutes); Easy listening, the_mall; Metal, black_midi. Afterwards: look
-  at a generative sequencer and a leading tracker online for ideas, and suggest clearer names for demos whose names do not
-  say their style.
 - DEM-14 **Features the demos underuse**: a report of which
   features each set in `examples/` uses, and which none or only one does, so a feature without a demo is a candidate for a
   new demo or for a scene in an existing one. Run once, no set used: conditions, a pattern's own time signature, a
@@ -92,4 +59,3 @@ Each made with its engine; no artist named in a title or name, a homage's inspir
   - `https://www.youtube.com/watch?v=zcIWxtHWwtQ`: The Entertainer played in real time, with no live editing and no cursor
   moving. `docs/DEMOS.md`. The user will say when more demos are uploaded, and which demos they show.
 
-- DEM-17 **Chip synth demos**: a Flight of the Bumblebee and a speed metal piece, both played on the chip synths.
