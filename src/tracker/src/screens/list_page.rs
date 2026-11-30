@@ -5,8 +5,6 @@
 //! bottom where the page adds, and / searching the rows by their names; a page of a section's named things adds the keys
 //! that open, rename, copy, delete, move and sort the selected one.
 
-use std::cell::Cell;
-
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{fill, words};
 use llamatron_strings::{marks, messages, named};
@@ -20,13 +18,14 @@ use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::MessageDialog;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::rename::ask_rename;
-use crate::stepping::{arrow_step, stepped_place, Step};
+use crate::stepping::Step;
 use crate::text::Text;
 use crate::themes::Color;
 use crate::widgets::dialog::Asks;
 use crate::widgets::list::{ListColumn, ListTable};
-use crate::widgets::picker::completed_from;
+use crate::widgets::list_cursor::{ListCursor, ListRows};
 use crate::widgets::viewport::Window;
+use crate::widgets::Pressed;
 
 /// The lines over the list, its headings and the blank line under them.
 pub(crate) const HEADING_LINES: usize = 2;
@@ -152,10 +151,8 @@ pub fn named_item_keys(class: &'static KeyClass, enter: &'static Binding) -> Vec
 
 pub struct ListPage<L: Listing> {
     pub listing: L,
-    cursor: Cell<usize>,
-    searching: bool,
-    typed: String,
-    place_before_search: usize,
+    /// The cursor and the search, which the list cursor widget moves and answers.
+    list: ListCursor,
     /// Move mode: whether M has picked up the cursor's row, and whether it has been carried yet, so that one move is one
     /// undo step.
     moving: bool,
@@ -166,13 +163,21 @@ impl<L: Listing> ListPage<L> {
     pub fn new(listing: L) -> ListPage<L> {
         ListPage {
             listing,
-            cursor: Cell::new(0),
-            searching: false,
-            typed: String::new(),
-            place_before_search: 0,
+            list: ListCursor::default(),
             moving: false,
             carried: false,
         }
+    }
+
+    /// The rows' names, as the search reads them, with how many rows there are, the + row among them.
+    fn named_rows(&self, app: &App) -> (Vec<String>, usize) {
+        let names = self
+            .listing
+            .rows(app)
+            .into_iter()
+            .map(|(_, cells)| cells[0].clone())
+            .collect();
+        (names, self.rows_with_plus(app).len())
     }
 
     fn bind(&self, binding: &'static Binding) -> KeyItem {
@@ -189,10 +194,7 @@ impl<L: Listing> ListPage<L> {
     }
 
     fn place(&self, app: &App) -> usize {
-        let count = self.rows_with_plus(app).len();
-        let place = self.cursor.get().min(count.saturating_sub(1));
-        self.cursor.set(place);
-        place
+        self.list.kept_within(self.rows_with_plus(app).len())
     }
 
     /// The selected row's key, or None on the + row.
@@ -203,64 +205,11 @@ impl<L: Listing> ListPage<L> {
 
     /// The places of the rows a search keeps, or of every row and the + row when not searching.
     fn matches(&self, app: &App) -> Vec<usize> {
-        if !self.searching {
-            return (0..self.rows_with_plus(app).len()).collect();
-        }
-        let wanted = self.typed.to_lowercase();
-        self.listing
-            .rows(app)
-            .iter()
-            .enumerate()
-            .filter(|(_, (_, cells))| cells[0].to_lowercase().contains(&wanted))
-            .map(|(place, _)| place)
-            .collect()
-    }
-
-    fn move_cursor(&self, app: &mut App, key: &str) {
-        let places = self.matches(app);
-        if places.is_empty() {
-            return;
-        }
-        let place = self.cursor.get();
-        match places.iter().position(|each| *each == place) {
-            None => self.cursor.set(places[0]),
-            Some(at) => {
-                let moved = stepped_place(at, places.len(), arrow_step(key));
-                self.cursor.set(places[moved]);
-            }
-        }
-        if self.searching {
-            self.show_search(app);
-        }
-    }
-
-    /// `/`: start a search from the row the cursor is on.
-    fn start_search(&mut self, app: &mut App) {
-        self.searching = true;
-        self.typed.clear();
-        self.place_before_search = self.cursor.get();
-        self.show_search(app);
-    }
-
-    /// ESC in a search: the cursor back where the search started.
-    fn cancel_search(&mut self, app: &mut App) {
-        self.searching = false;
-        self.cursor.set(self.place_before_search);
-        self.place(app);
-    }
-
-    /// Tab in a search: what was typed grows as far as every row the search keeps agrees from its start, as a shell
-    /// completes.
-    fn complete_search(&mut self, app: &mut App) {
-        let rows = self.listing.rows(app);
-        let found: Vec<String> = self
-            .matches(app)
-            .iter()
-            .filter_map(|place| rows.get(*place))
-            .map(|(_, cells)| cells[0].clone())
-            .collect();
-        self.typed = completed_from(&found, &self.typed);
-        self.settle(app);
+        let (names, count) = self.named_rows(app);
+        self.list.matches(ListRows {
+            names: &names,
+            count,
+        })
     }
 
     /// A key of the listing's own, the cursor following the row it names afterwards.
@@ -271,30 +220,24 @@ impl<L: Listing> ListPage<L> {
         };
         let rows = self.listing.rows(app);
         if let Some(place) = rows.iter().position(|(found, _)| *found == row) {
-            self.cursor.set(place);
+            self.list.set_place(place);
         }
     }
 
+    /// The status line's `/ba` while searching, saying what is typed.
     fn show_search(&self, app: &mut App) {
+        if !self.list.is_searching() {
+            return;
+        }
         app.say(&named(
             messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, self.typed.as_str().into())],
+            &[(fill::TEXT, self.list.typed().into())],
         ));
     }
 
-    fn settle(&self, app: &mut App) {
-        let places = self.matches(app);
-        if !places.is_empty() && !places.contains(&self.cursor.get()) {
-            self.cursor.set(places[0]);
-        }
-        self.show_search(app);
-    }
-
     fn list_keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![
-            self.bind(&Keys::BACK),
-            self.bind(&Keys::SELECT).wanting_key(),
-        ];
+        let mut keys = vec![self.bind(&Keys::BACK)];
+        keys.extend(self.list.keys(self.listing.class()));
         if self.listing.can_add() {
             keys.push(self.bind(&Keys::ADD));
         }
@@ -307,17 +250,6 @@ impl<L: Listing> ListPage<L> {
         }
         keys.extend(self.listing.always_keys(app));
         keys
-    }
-
-    fn search_keys(&self) -> Vec<KeyItem> {
-        vec![
-            self.bind(&Keys::SEARCH_CANCEL),
-            self.bind(&Keys::SELECT).wanting_key(),
-            self.bind(&Keys::SEARCH_TYPE).wanting_key(),
-            self.bind(&Keys::SEARCH_ERASE),
-            self.bind(&Keys::SEARCH_COMPLETE),
-            self.bind(&Keys::SEARCH_KEEP),
-        ]
     }
 
     /// Do what the keys every list of named things has do, and say whether the key was one: Move mode's drop and carry, then
@@ -413,9 +345,9 @@ impl<L: Listing> ListPage<L> {
                 app.document.continue_edit();
             }
             self.carried = true;
-            let place = self.cursor.get();
+            let place = self.list.place();
             if self.listing.carry_row(app, place, step) {
-                self.cursor.set((place as i64 + offset).max(0) as usize);
+                self.list.set_place((place as i64 + offset).max(0) as usize);
             }
             self.say_moving(app);
             return;
@@ -437,8 +369,8 @@ impl<L: Listing> ListPage<L> {
         }
         self.carried = true;
         if app.document.move_named(words.section, own, offset) {
-            self.cursor
-                .set((self.cursor.get() as i64 + offset).max(0) as usize);
+            self.list
+                .set_place((self.list.place() as i64 + offset).max(0) as usize);
         }
         self.say_moving(app);
     }
@@ -447,7 +379,7 @@ impl<L: Listing> ListPage<L> {
     fn say_moving(&self, app: &mut App) {
         let rows = self.listing.rows(app);
         let shown = rows
-            .get(self.cursor.get())
+            .get(self.list.place())
             .map(|(_, cells)| cells[0].clone())
             .unwrap_or_default();
         let row = named(
@@ -468,7 +400,7 @@ impl<L: Listing> ListPage<L> {
             .iter()
             .position(|(key, _)| key == name)
         {
-            self.cursor.set(place);
+            self.list.set_place(place);
         }
     }
 
@@ -486,7 +418,7 @@ impl<L: Listing> Page for ListPage<L> {
     /// A row of the list, or the + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.searching {
+        if self.list.is_searching() {
             return words::SEARCHING.to_string();
         }
         if self.current(app).is_some() {
@@ -536,8 +468,8 @@ impl<L: Listing> Page for ListPage<L> {
         if self.moving {
             return in_order(class, vec![self.bind(&Keys::DROP), self.bind(&Keys::CARRY)]);
         }
-        if self.searching {
-            return in_order(class, self.search_keys());
+        if self.list.is_searching() {
+            return in_order(class, self.list.keys(class));
         }
         let mut table = in_order(class, self.list_keys(app));
         if self.listing.can_add() && self.current(app).is_none() {
@@ -548,13 +480,20 @@ impl<L: Listing> Page for ListPage<L> {
     }
 
     fn takes_text(&self) -> bool {
-        self.searching
+        self.list.is_searching()
     }
 
     /// A character typed into the search, which keeps the rows holding what was typed.
     fn type_text(&mut self, app: &mut App, character: char) {
-        self.typed.push(character);
-        self.settle(app);
+        let (names, count) = self.named_rows(app);
+        self.list.type_character(
+            character,
+            ListRows {
+                names: &names,
+                count,
+            },
+        );
+        self.show_search(app);
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -563,21 +502,17 @@ impl<L: Listing> Page for ListPage<L> {
         }
         if item.is(&Keys::BACK) {
             app.go_back();
-        } else if item.is(&Keys::SELECT) {
-            self.move_cursor(app, key);
-        } else if item.is(&Keys::SEARCH) {
-            self.start_search(app);
-        } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.cancel_search(app);
-        } else if item.is(&Keys::SEARCH_KEEP) {
-            self.searching = false;
-        } else if item.is(&Keys::SEARCH_ERASE) {
-            self.typed.pop();
-            self.settle(app);
-        } else if item.is(&Keys::SEARCH_COMPLETE) {
-            self.complete_search(app);
-        } else {
-            self.press_listing_key(app, item, key);
+            return;
+        }
+        // The cursor and the search answer their own keys; the rest are the listing's.
+        let (names, count) = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count,
+        };
+        match self.list.press(item, key, rows) {
+            Pressed::Passed => self.press_listing_key(app, item, key),
+            _ => self.show_search(app),
         }
     }
 
@@ -593,7 +528,7 @@ impl<L: Listing> Page for ListPage<L> {
             return lines;
         }
         let room = height.saturating_sub(HEADING_LINES).max(1);
-        let cursor = self.cursor.get();
+        let cursor = self.list.place();
         let at = matches
             .iter()
             .position(|place| *place == cursor)
