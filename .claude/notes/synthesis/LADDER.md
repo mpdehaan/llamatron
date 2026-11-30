@@ -133,6 +133,26 @@ the exponential knob above reaches.)
 At full Drive the input pair is a square wave; only a higher rate or a lower top gain cleans it further. A top gain
 of ten keeps the familiar range of a driven filter.
 
+What a higher rate would buy can be said before it is built. A square's
+harmonics fall as 1/n, so by the rule of `QUALITY_RESEARCH.md`, section
+4.1, each doubling of the rate lowers the stray energy by about 6 dB:
+sixteen times the rate should bring the table's right column to about
+−41, −46 and −55 dB, at twice the driven cost, about 900 ns a sample.
+The left columns, where the pair is not yet square and its harmonics
+fall faster, gain more from the same doubling. Two things follow. The
+higher rate is worth its cost only past about half Drive, so the rate
+may be chosen from the highest Drive the patch can reach (its setting
+and every route to it), once, when the instrument is compiled. And for
+an offline export, where time is free, thirty-two times is the same
+code with one more pair of half-bands, about 12 dB under eight times at
+full Drive. The measure is the one that made the table: a 5 kHz sine,
+the energy between its harmonics against the harmonics' own.
+
+No correction of the step-residual kind is available here, because the
+square is formed inside the loop: its edges' times are known only once
+the sample is solved, and a residual added to the loop's own signal a
+sample late is a different filter.
+
 The level after a driven filter is held by the square root of the input gain, as a player sets the level of a
 driven filter, never by dividing inside the loop, which would change how the loop saturates. A coupling capacitor at
 about 5 Hz follows the output, as the circuit's does.
@@ -187,7 +207,8 @@ ladder meant to be as near the circuit as can be built takes them all.
   drives it harder still. It is a memoryless curve ahead of the filter
   and takes antiderivative anti-aliasing (`QUALITY_RESEARCH.md`, section
   5); it belongs to the instrument's mixer, as a shown setting, since it
-  is not the filter's.
+  is not the filter's. Section 2.3 of that chapter works out the rate
+  the mixer needs and how the loop from the output must be closed.
 - **The output is taken across the top stage** by a differential
   amplifier of its own, through a coupling capacitor: a gain, a slight
   curve at high level and the 5 Hz high-pass already in place.

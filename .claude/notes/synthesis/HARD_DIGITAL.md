@@ -247,8 +247,14 @@ of that console's out-of-tune melodies: a model rounds each note to the nearest 
 - **Jump-ahead.** Stepping an LFSR `k` times is multiplication by the `k`-th power of its companion matrix over GF(2);
   precomputed powers let a register skip whole blocks, for a seek or a reset to a known place, without stepping.
 - **Precomputing.** A register of 15 to 17 bits has a period of at most 131071 steps; its whole output (or its words)
-  can be tabulated when the instrument is built and read by an index, which is what the project's SID noise already
-  does (`docs/synths/engines/SID.md`).
+  can be tabulated when the instrument is built and read by an index.
+- **A long register is run live.** The 1982 home computer chip's has 23
+  bits and 8 388 607 steps, a table of which is 8 MiB, and a short run
+  of it is a loop that can be heard (32 768 steps repeat after 4.7
+  seconds at 440 Hz). Since a step is four integer operations, such a
+  register is kept in the voice and stepped by the first two methods
+  above, and started for each note at a place chosen by the note's seed
+  (`CHIP_TABLES.md`, 3.4 and 4.4).
 
 ### 2.9 Controls, cost and hazards
 

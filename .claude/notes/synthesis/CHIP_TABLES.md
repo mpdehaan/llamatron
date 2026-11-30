@@ -132,6 +132,31 @@ Two points matter for chips in particular:
 A lowest level whose harmonic limit exceeds half the table length keeps all `N/2 - 1` harmonics and no Gibbs ripple,
 so it is the natural reference for the waveform's single gain.
 
+Three points on reading the levels, each small to build:
+
+- **Between levels**, two things are wanted, and they are not the same.
+  The step in brightness at each boundary is removed by a crossfade:
+  over the top third of a level's range the read fades into the next
+  level up, the duller one, which is always safe; both reads share one
+  phase, so nothing cancels, and it costs a second read only there. The
+  dullness at the bottom of each range is removed only by more levels:
+  at two an octave the top of the spectrum never falls under 17 kHz at
+  48 kHz, at three under 19 kHz.
+- **Reading between points.** A harmonic `h` of a table of `N` points,
+  read along straight lines, comes with an image `(a / (1 - a))^2` under
+  it, `a = h / N`, and droops by `sinc^2(a)`. For a level whose highest
+  harmonic is a tenth of the table (`a = 0.1`) that is an image 38 dB
+  under an already small harmonic, and 0.3 dB of droop; for the lowest
+  levels, which keep harmonics to a quarter of the table and beyond, the
+  image is only 19 dB under. A four-point cubic read squares the ratio,
+  near enough: 76 and 38 dB. The lowest two levels, notes under 32 Hz
+  here, want the four-point read or a table twice as long; the rest are
+  clean either way.
+- **A level is chosen by the frequency actually played**, after glide,
+  vibrato and every route, and changed only at a wrap of the phase or
+  through the crossfade, since two levels differ by a small step at
+  every point.
+
 Tables suit any periodic cycle that does not change with a continuous control. A pulse whose width sweeps
 continuously (the 1982 chip's 12-bit width) needs either a table per width, or a method that places the edges
 (3.3). The four fixed duties of the two consoles, and a wave memory that a program rewrites only at moments, are
@@ -209,6 +234,48 @@ Reading one tabulated value per output sample while skipping the states in betwe
 register at the host rate) is neither: it aliases the hold's whole spectrum and, at high clocks, plays a decimated
 sequence whose period and color are not the chip's.
 
+**The register run live.** A shift register is four integer operations a
+step, so nothing need be tabulated at all: the voice keeps the register
+itself, and the whole sequence, 8 388 607 shifts on the 1982 chip, is
+there with no memory and no loop. One sample, with `r` the clock's
+periods in a sample (`16 f / fs` on the 1982 chip, never over 1.3 at 48
+kHz; up to 11 on the handheld), `frac` the share of a period gone since
+the last shift and `level` the word now held, through the converter:
+
+```
+sum = 0;   left = 1                        the sample's time, not yet accounted for
+next = (1 - frac) / r                      samples until the next shift
+while next <= left:
+    sum  += level * next;    left -= next
+    shift the register;      level = converter[its word]
+    next = 1 / r
+sum += level * left
+frac = fractional part of (frac + r)
+out  = sum - mean                          the converter's mean over all words
+```
+
+That is the box average, exact at any clock. Below a quarter of the host
+rate, where shifts are sparse and each is a clean jump, the two-point
+step residual (`QUALITY_RESEARCH.md`, section 1.6) at each shift's own
+time replaces the average and is the better band-limit; the two are
+crossfaded over the octave between an eighth and a quarter of the rate.
+A cap on the shifts in one sample (16 covers every chip here) bounds the
+worst case.
+
+- **Where a note starts.** The chip's register runs on whether or not a
+  note sounds, so each note meets it somewhere else. A model seeds that
+  place from the note: a few hundred states of the register, taken at
+  equal distances along its sequence when the instrument is compiled (a
+  kilobyte), and the note's seed chooses one. Starting every note from
+  the reset value makes every noise hit the same burst.
+- **The pitch of noise is the clock.** Sixteen shifts a cycle of the
+  tone on the 1982 chip; a model clocked at any other multiple is
+  brighter or darker than the chip by that ratio, two octaves at 64 a
+  cycle, and its loop, if it has one, shorter by the same.
+- **Cost.** A phase add and a compare a sample; about ten operations a
+  shift with the converter's read; at the 1982 chip's highest note under
+  15 operations a sample.
+
 ### 3.5 Choosing per source
 
 | Source | Method that renders it exactly | Cheaper method and what it loses |
@@ -241,6 +308,31 @@ noise    = 8 bits of the shift register into output bits 11..4 (4.4)
 
 Hard sync resets the accumulator to zero when the sync source's top bit rises. reSIDfp keeps a special case verified
 by sampling: a source that is itself reset on the same cycle as its top bit rises does not reset its destination.
+
+**Ring and sync as sound.** Both are events at an instant of the source
+oscillator, between host samples, and both are corrected there
+(`QUALITY_RESEARCH.md`, section 1.6):
+
+- *Ring modulation acts on the triangle alone.* Replacing the fold bit
+  turns the triangle over about its middle each time the source's top
+  bit changes: measured from its midline, the output is the triangle
+  times a square at the source's frequency. At each of the source's
+  edges the output jumps from its value to that value's mirror, a step
+  of twice its height from the midline (nothing when the triangle is
+  crossing the middle, the whole range at a peak), and its slope turns
+  round, a corner of twice the slope. One step residual and one ramp
+  residual at the edge's time, their sizes taken from the converter's
+  values before and after. The saw, the pulse and the noise are not
+  touched by the ring bit; a model that inverts whichever wave is
+  selected is another effect.
+- *A synced triangle* returns to its bottom at the reset. Where it was
+  falling, the reset is a step and a corner (the slope turns from down
+  to up); where it was rising, a step alone. The step by itself leaves
+  a buzz at the source's pitch.
+- *Both at once*: the source's top bit rising resets the accumulator
+  and changes the fold in the same instant, one event whose step is
+  taken from the values before and after both; the source's top bit
+  falling, half its cycle later, changes the fold alone.
 
 ### 4.2 The waveform converter
 
@@ -363,9 +455,15 @@ reset value 0x7FFFFF
   and the documents drawn from them read bits 22, 20, 16, 13, 11, 7, 4 and 2, which is the same pattern two places
   higher; the die-derived reading above is reSID 1.0's, and reSIDfp's, which stores the register in reverse order
   (its `set_noise_output`: bit 20 of the chip in its bit 2, and so on).
-- **Period.** The taps give a maximal sequence of `2^23 - 1` = 8 388 607 shifts. A tabulated run of 32 768 shifts
-  repeats after 2048 tone cycles, under five seconds at 440 Hz; a run long enough not to be heard as a loop is a
-  few hundred thousand entries (one byte each suffices, the eight output bits).
+- **Period.** The taps give a maximal sequence of `2^23 - 1` = 8 388 607
+  shifts: at 16 shifts a cycle, 524 288 cycles of the tone, twenty
+  minutes at 440 Hz. A tabulated run is a loop of its own length and no
+  more: 32 768 shifts repeat after 2048 tone cycles, 4.7 seconds at 440
+  Hz, and a run read at 64 shifts a cycle in place of 16 repeats four
+  times as soon, 1.2 seconds, besides sounding two octaves brighter. A
+  run long enough not to be heard as a loop is a few hundred thousand
+  entries (one byte each suffices, the eight output bits); the register
+  run live (3.4) needs no run at all and is the chip's whole sequence.
 - **Test bit and write-back.** Holding the test bit resets the accumulator, and after a time (about 0x8000 cycles on
   the first revision, 0x950000 on the later, reSID `wave.cc`) the register's floating bits turn high, which is how a
   program restarts silenced noise. reSIDfp models the two-phase shift and the write-back through combined
@@ -400,6 +498,46 @@ The envelope is an 8-bit counter moved by a 15-bit rate counter and, while falli
   delay that makes note starts uneven unless a program works around it, and reSID and reSIDfp both model it.
 - The envelope's output goes through its own uneven converter (4.2).
 
+**The envelope as a function of time.** The counter need not be clocked
+a million times a second to be exact, nor any list built while a note
+sounds. Its fall is the same for every rate setting when measured in
+rate periods, so one fixed table serves every note. Stepping down from
+level `j` takes `e(j)` rate periods:
+
+| Level `j` | 255 to 94 | 93 to 55 | 54 to 27 | 26 to 15 | 14 to 7 | 6 to 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `e(j)` | 1 | 2 | 4 | 8 | 16 | 30 |
+| Steps | 162 | 39 | 28 | 12 | 8 | 6 |
+
+a whole fall of 756 rate periods, against the attack's 255, which is the
+"three times" of the data sheet. Let `C(v)` be the rate periods taken to
+fall from 255 to `v`, a table of 256 whole numbers built once for the
+program. A fall that began at level `u`, `p` rate periods ago, stands at
+the lowest `v` with `C(v) - C(u) <= p`, found by a search of the table
+or read from its inverse; a decay stops at the sustain level, a release
+at zero; a rise stands at `u + p`, up to 255, in the attack's periods.
+Every state of the envelope is then three numbers (the phase, the level
+it began from and when), a restrike or a release takes the level as it
+stands, and the level is the same whatever the host's block size.
+
+- **The delay, exactly.** The rate counter's value at any moment is the
+  clocks since the envelope last stepped. When the gate or the phase
+  changes the period to `P`, the first step comes after `P - c` clocks
+  if the counter `c` is under `P`, and after `32767 - c + P` if it is
+  over: the wrap. Both are known from the same three numbers, so the
+  delay is modeled without a clock, and a note's start is late by up to
+  33 ms exactly when the chip's would be. It is a shown choice (SY11): a
+  player may want the chip's uneven starts or may not.
+- **The steps are level changes.** Each step moves the output by one
+  part in 255 of the wave's height. At the quickest settings they blur
+  into a ramp; at slow ones each is a small click, the faint zipper of
+  the chip's long releases, and is band-limited as any level change is
+  (3.2, or a ramp across the sample in which it falls).
+- **Through the converter.** The 256 levels pass the 8-bit ladder of
+  4.2, a table of 256 values built with the others; on the first
+  revision the steps are uneven in the way the waveform's are, the step
+  from 127 to 128 the most, which a slow attack makes audible; the
+  table, worked out from the ladder, says by how much.
 ### 4.6 Filter
 
 A two-integrator-loop state-variable filter giving low-pass, band-pass and high-pass at 12 dB an octave, any of them
@@ -446,6 +584,10 @@ is chosen, in four threads; a synth engine builds them when the instrument is co
 emulators run the filter at the chip's 1 MHz clock; at audio rates a high resonance needs the filter oversampled or
 solved implicitly (`QUALITY_RESEARCH.md`, 3), and its nonlinearity belongs inside the loop, at the integrators'
 op-amps.
+
+The solver for a state-variable loop of low-gain inverters, each
+tabulated from a measured curve as these are, is section 3.13 of that
+chapter: the inverter's curve there is replaced by the points above.
 
 ## 5. The 1989 Handheld Console
 
@@ -775,6 +917,18 @@ Each of the following measures one property against a number in this chapter:
 - **Converter:** the 1982 chip's first-revision converter falls at `0x7FF` to `0x800` by 129 parts in 4095; the later
   revision's is linear to a part in a million.
 - **Clock of the 1982 chip's noise:** 16 register shifts per cycle of the voice's tone.
+- **The noise's color and length:** at a low note the spectrum's first
+  null stands at 16 times the tone; the sequence does not repeat within
+  a minute (its autocorrelation shows no peak); two notes with different
+  seeds start at different places, and one note rendered twice is the
+  same.
+- **Ring and sync:** a ring-modulated triangle at a high note holds only
+  the sums and differences of the triangle's and the square's harmonics,
+  nothing folded above the floor of the step residual in use; with the
+  triangle not selected, the ring bit changes nothing.
+- **The envelope's delay:** a gate opened when the rate counter is past
+  the new period starts late by the wrap, to the clock; the level at any
+  time is the same at every block size.
 - **Envelope:** the 1982 chip's attack at setting 0 reaching 255 in `255 * 9` clocks; decay times three times the
   attack's; the sustain levels `0x11 * s`.
 - **Mixer:** the formulas' values at the points in 6.7.
