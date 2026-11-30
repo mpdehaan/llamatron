@@ -23,6 +23,7 @@ use crate::screens::generators::generators_page::label_of;
 use crate::screens::generators::plugin_editor::{view_write, Made};
 use crate::screens::set::grooves_page::groove_names;
 use crate::settings::named_in;
+use crate::widgets::from_above::{Above, FromAbove};
 
 /// The place of a ramp's length, Over, among its start, end and length.
 const OVER_PLACE: usize = 2;
@@ -84,6 +85,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
     .writing(file_format::TrackSetting::VELOCITY);
     let mut fields = Vec::new();
     let mut id = VELOCITY_IDS;
+    let read = RampReading { own, above };
     for way in RAMP_WAYS {
         let names: Vec<&str> = [
             file_format::RampPart::START,
@@ -102,14 +104,21 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
             .zip(&names)
         {
             id += 1;
-            fields.push(ramp_end_field(id, (way, part), name, own, above));
+            fields.push(ramp_end_field(id, (way, part), name, &read));
         }
         id += 1;
-        fields.push(ramp_over_field(id, way, names[OVER_PLACE], own, above));
+        fields.push(ramp_over_field(id, way, names[OVER_PLACE], &read));
     }
     let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
     tab.top = vec![level_field];
     tab
+}
+
+/// How a ramp's settings are read: the page's own value of a setting, and the one it takes from above where it has
+/// none.
+struct RampReading<'a> {
+    own: &'a dyn Fn(&str) -> Option<i64>,
+    above: &'a dyn Fn(&str) -> Option<i64>,
 }
 
 /// A velocity ramp's start or end: a percent of its own, the scene's where a clip takes it from there, or as written.
@@ -117,16 +126,17 @@ fn ramp_end_field(
     id: usize,
     (way, part): (&str, &str),
     name: &str,
-    own: &dyn Fn(&str) -> Option<i64>,
-    above: &dyn Fn(&str) -> Option<i64>,
+    read: &RampReading<'_>,
 ) -> Field {
+    let RampReading { own, above } = *read;
     let taken = above(name);
     let shown = match (own(name), taken) {
         (Some(value), _) => percent_shown(value),
-        (None, Some(value)) => named(
-            marks::MSG_FROM_SCENE_SHOWN,
-            &[(fill::VALUE, percent_shown(value).as_str().into())],
-        ),
+        (None, Some(value)) => FromAbove {
+            value: &percent_shown(value),
+            above: Above::Scene,
+        }
+        .shown(),
         (None, None) => percent_shown(AS_WRITTEN),
     };
     let cleared = if taken.is_some() {
@@ -149,20 +159,16 @@ fn ramp_end_field(
 }
 
 /// How many bars a velocity ramp takes: its own, the scene's where a clip takes it from there, or none.
-fn ramp_over_field(
-    id: usize,
-    way: &str,
-    over: &str,
-    own: &dyn Fn(&str) -> Option<i64>,
-    above: &dyn Fn(&str) -> Option<i64>,
-) -> Field {
+fn ramp_over_field(id: usize, way: &str, over: &str, read: &RampReading<'_>) -> Field {
+    let RampReading { own, above } = *read;
     let taken = above(over);
     let shown = match (own(over), taken) {
         (Some(bars), _) => bars_shown(bars),
-        (None, Some(bars)) => named(
-            marks::MSG_FROM_SCENE_SHOWN,
-            &[(fill::VALUE, bars_shown(bars).as_str().into())],
-        ),
+        (None, Some(bars)) => FromAbove {
+            value: &bars_shown(bars),
+            above: Above::Scene,
+        }
+        .shown(),
         (None, None) => marks::MSG_NONE_SHOWN.to_string(),
     };
     let cleared = if taken.is_some() {

@@ -11,6 +11,7 @@ pub mod button;
 pub mod choice_field;
 pub mod dialog;
 pub mod frame;
+pub mod from_above;
 pub mod geometry;
 pub mod horizontal_gauge;
 pub mod label;
