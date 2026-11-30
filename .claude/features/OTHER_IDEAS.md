@@ -441,8 +441,10 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - OTH-95 **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
   does, in the list page's `press_named`, the Generators page's, the keyswitch map's, the grouped choice dialog's and
   the piano roll's `press_roll`.
-- OTH-98 **The realizer's caches as one type**: designed first, the five caches the realizer always uses together become
-  one type with methods.
+- OTH-98 **The realizer's caches as two types**: the five the draws use (the random source, the timelines, the counted
+  plays, the decided lengths and the guesses) one type, and the five kept of finished clips (the clips, the generators'
+  end states, what a Hocket deals, the chord counts and the scenes' lengths) another, each reached only through its
+  methods, a guess started and ended by one method each.
 - OTH-102 **The shared screen reader**: `Screen::of(tracker)` in the test support, with `row_with(label)`,
   `value_beside(label)`, `move_cursor_to(label)`, `legend()`, `status()` and `dialog_title()`, replacing the tests'
   own press loops and screen reads. TESTING.md gains: a test that would draw the screen, look for a line or press a key

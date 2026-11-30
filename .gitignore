@@ -21,9 +21,8 @@ dist/
 # which classes run which source files, made by internal_tools/test_map.sh, with the coverage data it is made from.
 tests/.cache/
 examples/**/*.wav
-# The agreed designs not yet built, kept on this computer only.
+# The agreed designs not yet built, kept on this computer only; the song wizard's are tracked.
 .claude/planning/DESIGNS.md
-.claude/planning/WIZARD_DESIGNS.md
 .compare_screens/
 .compare_screens_again/
 .sample_profiles/
