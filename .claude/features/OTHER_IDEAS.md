@@ -439,9 +439,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - OTH-95 **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
   does, in the list page's `press_named`, the Generators page's, the keyswitch map's, the grouped choice dialog's and
   the piano roll's `press_roll`.
-- OTH-103 **Test scenarios from named parts**: the sounds and sets tests build as nested data, such as in `tried_in` and
-  `set_with`, made from short named parts (`one_saw_oscillator()`, `a_held_envelope()`), using the stored value's new
-  builders.
 - OTH-104 **Named structs for three returned values**: the 26 functions returning three or more unnamed values return a named
   struct as each is touched, `box_lines` and the import's `lines_of`, eight deep, first.
 - OTH-105 **The tools' longest functions broken up**: the screenshot tool's `shots` as a table of shots walked by one loop,

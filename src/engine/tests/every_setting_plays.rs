@@ -12,6 +12,7 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_model::schema::tables::settings::{
     Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SCENE, SONG, TRACK,
 };
+use llamatron_model::values::tables::note::NoteName;
 use llamatron_names::{file_format, spec, words};
 
 /// What the small set names its things, and the seed it renders with.
@@ -42,7 +43,7 @@ const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 3] = [
 
 /// Where a setting is written in the small set: on the song, its track, its scene, its clip, its pattern, its instrument, or
 /// a generator its clip runs.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Place {
     Song,
     Track,
@@ -80,108 +81,149 @@ fn sample(setting: &Setting) -> Option<Data> {
     }
 }
 
-/// The small set as its file lays it out, with one setting written at a place.
-fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
-    let with = |mut pairs: Vec<(&str, Data)>, here: bool| {
-        if here {
-            pairs.push((name, value.clone()));
+/// One setting and the place it is written at, in the small set.
+struct Written<'v> {
+    place: Place,
+    name: &'static str,
+    value: &'v Data,
+}
+
+impl Written<'_> {
+    /// An object's settings as its file writes them, with the setting written among them where the object is its place.
+    fn in_part(&self, mut pairs: Vec<(&'static str, Data)>, part: Place) -> Data {
+        if self.place == part {
+            pairs.push((self.name, self.value.clone()));
         }
         Data::map_of(pairs)
-    };
-    let mut clip = vec![
+    }
+}
+
+/// The small set as its file lays it out, with one setting written at a place.
+fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
+    let written = Written { place, name, value };
+    let mut set = vec![
+        (
+            file_format::Section::SCALES,
+            Data::List(vec![a_major_scale()]),
+        ),
+        (
+            file_format::Section::PATTERNS,
+            Data::List(vec![the_pattern(&written)]),
+        ),
+        (
+            file_format::Section::INSTRUMENTS,
+            Data::List(vec![the_instrument(&written)]),
+        ),
+    ];
+    if let Place::Generator(kind) = place {
+        let generator = written.in_part(the_generator(kind), place);
+        set.push((
+            file_format::FileLayout::GENERATORS,
+            Data::List(vec![generator]),
+        ));
+    }
+    set.push((
+        file_format::Section::SONGS,
+        Data::List(vec![the_song(&written)]),
+    ));
+    Data::map_of(set)
+}
+
+/// The set's one scale, C major.
+fn a_major_scale() -> Data {
+    Data::map_of(vec![
+        (file_format::FileLayout::NAME, Data::text(SCALE)),
+        (file_format::ScaleSetting::ROOT, Data::text(NoteName::C)),
+        (
+            file_format::ScaleSetting::TYPE,
+            Data::text(file_format::Quality::MAJOR),
+        ),
+    ])
+}
+
+/// The set's one pattern, of degrees.
+fn the_pattern(written: &Written<'_>) -> Data {
+    let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
+    let pairs = vec![
+        (file_format::FileLayout::NAME, Data::text(PATTERN_NAME)),
+        (file_format::PatternSetting::STEPS, Data::Whole(STEPS)),
+        (file_format::Row::DEGREE, degrees),
+    ];
+    written.in_part(pairs, Place::Pattern)
+}
+
+/// The set's one instrument.
+fn the_instrument(written: &Written<'_>) -> Data {
+    let pairs = vec![(file_format::FileLayout::NAME, Data::text(INSTRUMENT_NAME))];
+    written.in_part(pairs, Place::Instrument)
+}
+
+/// A generator of a kind, by its name.
+fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
+    vec![
+        (file_format::FileLayout::NAME, Data::text(GENERATOR_NAME)),
+        (file_format::FileLayout::KIND, Data::text(kind)),
+    ]
+}
+
+/// The set's one song: its track, and its scene playing the track's clip.
+fn the_song(written: &Written<'_>) -> Data {
+    let pairs = vec![
+        (file_format::FileLayout::NAME, Data::text(SONG_NAME)),
+        (file_format::SongSetting::SCALE, Data::text(SCALE)),
+        (
+            file_format::Section::TRACKS,
+            Data::List(vec![the_track(written)]),
+        ),
+        (
+            file_format::Section::SCENES,
+            Data::List(vec![the_scene(written)]),
+        ),
+    ];
+    written.in_part(pairs, Place::Song)
+}
+
+/// The song's one track, playing the instrument.
+fn the_track(written: &Written<'_>) -> Data {
+    let pairs = vec![
+        (file_format::FileLayout::NAME, Data::text(TRACK_NAME)),
+        (
+            file_format::TrackSetting::INSTRUMENT,
+            Data::text(INSTRUMENT_NAME),
+        ),
+    ];
+    written.in_part(pairs, Place::Track)
+}
+
+/// The song's one scene, holding the track's clip.
+fn the_scene(written: &Written<'_>) -> Data {
+    let pairs = vec![
+        (file_format::FileLayout::NAME, Data::text(SCENE_NAME)),
+        (
+            file_format::FileLayout::CLIPS,
+            Data::List(vec![the_clip(written)]),
+        ),
+    ];
+    written.in_part(pairs, Place::Scene)
+}
+
+/// The scene's clip, playing the pattern on the track, and running the generator where the setting is a generator's.
+fn the_clip(written: &Written<'_>) -> Data {
+    let mut pairs = vec![
         (file_format::FileLayout::TRACK, Data::text(TRACK_NAME)),
         (
             file_format::ClipSlotSetting::PATTERN,
             Data::text(PATTERN_NAME),
         ),
     ];
-    let mut generators = Vec::new();
-    if let Place::Generator(kind) = place {
-        generators.push(with(
-            vec![
-                (file_format::FileLayout::NAME, Data::text(GENERATOR_NAME)),
-                (file_format::FileLayout::KIND, Data::text(kind)),
-            ],
-            true,
-        ));
-        clip.push((
-            file_format::FileLayout::GENERATORS,
-            Data::List(vec![Data::map_of(vec![(
-                file_format::FileLayout::NAME,
-                Data::text(GENERATOR_NAME),
-            )])]),
-        ));
+    if let Place::Generator(_) = written.place {
+        let named = Data::map_of(vec![(
+            file_format::FileLayout::NAME,
+            Data::text(GENERATOR_NAME),
+        )]);
+        pairs.push((file_format::FileLayout::GENERATORS, Data::List(vec![named])));
     }
-    let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
-    let mut set = vec![
-        (
-            file_format::Section::SCALES,
-            Data::List(vec![Data::map_of(vec![
-                (file_format::FileLayout::NAME, Data::text(SCALE)),
-                (file_format::ScaleSetting::ROOT, Data::text("C")),
-                (
-                    file_format::ScaleSetting::TYPE,
-                    Data::text(file_format::Quality::MAJOR),
-                ),
-            ])]),
-        ),
-        (
-            file_format::Section::PATTERNS,
-            Data::List(vec![with(
-                vec![
-                    (file_format::FileLayout::NAME, Data::text(PATTERN_NAME)),
-                    (file_format::PatternSetting::STEPS, Data::Whole(STEPS)),
-                    (file_format::Row::DEGREE, degrees),
-                ],
-                matches!(place, Place::Pattern),
-            )]),
-        ),
-        (
-            file_format::Section::INSTRUMENTS,
-            Data::List(vec![with(
-                vec![(file_format::FileLayout::NAME, Data::text(INSTRUMENT_NAME))],
-                matches!(place, Place::Instrument),
-            )]),
-        ),
-    ];
-    if !generators.is_empty() {
-        set.push((file_format::FileLayout::GENERATORS, Data::List(generators)));
-    }
-    let song = with(
-        vec![
-            (file_format::FileLayout::NAME, Data::text(SONG_NAME)),
-            (file_format::SongSetting::SCALE, Data::text(SCALE)),
-            (
-                file_format::Section::TRACKS,
-                Data::List(vec![with(
-                    vec![
-                        (file_format::FileLayout::NAME, Data::text(TRACK_NAME)),
-                        (
-                            file_format::TrackSetting::INSTRUMENT,
-                            Data::text(INSTRUMENT_NAME),
-                        ),
-                    ],
-                    matches!(place, Place::Track),
-                )]),
-            ),
-            (
-                file_format::Section::SCENES,
-                Data::List(vec![with(
-                    vec![
-                        (file_format::FileLayout::NAME, Data::text(SCENE_NAME)),
-                        (
-                            file_format::FileLayout::CLIPS,
-                            Data::List(vec![with(clip, matches!(place, Place::Clip))]),
-                        ),
-                    ],
-                    matches!(place, Place::Scene),
-                )]),
-            ),
-        ],
-        matches!(place, Place::Song),
-    );
-    set.push((file_format::Section::SONGS, Data::List(vec![song])));
-    Data::map_of(set)
+    written.in_part(pairs, Place::Clip)
 }
 
 /// The tables of every object and generator, by where their settings are written.
