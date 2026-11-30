@@ -11,6 +11,7 @@
 
 mod edits;
 mod explore;
+mod fresh;
 mod headroom;
 mod import;
 mod json;
@@ -27,6 +28,7 @@ use llamatron_model::file::data::{json_text, load, Data};
 use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_names::{file_format, fill, keys, spec, words};
+use llamatron_strings::{errors, named};
 
 use self::edits::{
     edits_of, pattern_edits_of, rational_text, HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS,
@@ -108,6 +110,15 @@ fn serve() -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    if let Some(file) = fresh::newer_code() {
+        let shown = file.display().to_string();
+        let said = named(
+            errors::ERR_TOOL_BUILT_BEFORE_CHANGE,
+            &[(fill::FILE, shown.as_str().into())],
+        );
+        eprintln!("{said}");
+        return ExitCode::from(1);
+    }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.first().map(String::as_str) == Some(words::KEYMAP) {
         return keymap(

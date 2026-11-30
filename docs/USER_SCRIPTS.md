@@ -28,8 +28,9 @@ Parameters: none.
 ### `build.sh`
 
 Builds llamatron, which `./llamatron.sh` opens, offering to install Rust
-first ([Building llamatron](BUILDING_THE_BACKEND.md)). Run it after cloning
-the repository and after updating it.
+first ([Building llamatron](BUILDING_THE_BACKEND.md)), and the tools the
+project's checks use. Run it after cloning the repository and after updating
+it.
 
 ```
 make build

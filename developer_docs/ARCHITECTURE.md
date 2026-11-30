@@ -97,6 +97,7 @@ flowchart TD
     compare --> math
     compare --> model
     compare --> names
+    compare --> strings
     compare --> tracker
     tracker --> backend
     tracker --> engine
@@ -133,7 +134,7 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `environment`, `file_format`, `fill`, `fluid_calls`, `keys`, `live_xml`, `midi`, `name_templates`, `scenario`, `spec`, `svg`, `units`, `wav`, `wire`, `words` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `environment`, `file_format`, `fill`, `fluid_calls`, `keys`, `live_xml`, `midi`, `name_templates`, `scenario`, `spec`, `svg`, `units`, `wav`, `wire`, `words`, `workspace` |
 | checks | `src/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. |  |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `mersenne_twister`, `number`, `rational` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `plugin_texts`, `spoken`, `texts` |
@@ -143,7 +144,7 @@ flowchart TD
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `app`, `chord_text`, `chord_tones`, `document`, `drawing`, `everywhere`, `exporting`, `forms`, `heard_chords`, `history`, `instrument_sound`, `keys`, `keyswitches`, `launch`, `layout_checks`, `lengths`, `msgpack`, `named_edits`, `new_set`, `page`, `page_stack`, `patterns`, `preferences`, `realtime`, `scene_notes`, `screens`, `settings`, `silent_instruments`, `sound_spec`, `startup`, `stepping`, `style`, `svg`, `tables`, `terminal`, `text`, `themes`, `tour`, `track_instrument`, `uses`, `version`, `visualizers`, `voice_leading`, `wav`, `widgets` |
-| compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `headroom`, `import`, `json`, `players`, `renders`, `shots`, `steps`, `tour` |
+| compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `json`, `players`, `renders`, `shots`, `steps`, `tour` |
 <!-- end of the generated diagram -->
 
 ### The Set
