@@ -30,6 +30,10 @@ const MOST_DEPTH: usize = 3;
 const RUST_SUFFIX: &str = ".rs";
 const BUILT: &str = "/target/";
 const SAMPLES: &str = "src/checks/tests/data/";
+/// The methods that store the value they are given rather than choose what they do by it, and the types that hold a
+/// value they are made with, by the start of their names.
+const STORING_METHODS: [&str; 4] = [words::STORE, words::SWAP, words::SET, words::PUSH];
+const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.
 const TOO_MANY_PARAMETERS: &str =
     "takes more than four parameters: one plain struct names them (S8)";
@@ -119,8 +123,12 @@ impl<'tree> Visit<'tree> for BodyReader {
         visit::visit_expr_call(self, call);
     }
 
+    /// A method's arguments, read as a function's are, but for a method that stores the value it is given.
     fn visit_expr_method_call(&mut self, call: &'tree syn::ExprMethodCall) {
-        self.read_arguments(call.args.iter());
+        let method = call.method.to_string();
+        if !STORING_METHODS.contains(&method.as_str()) {
+            self.read_arguments(call.args.iter());
+        }
         visit::visit_expr_method_call(self, call);
     }
 
@@ -128,17 +136,26 @@ impl<'tree> Visit<'tree> for BodyReader {
     fn visit_item(&mut self, _item: &'tree syn::Item) {}
 }
 
-/// Whether a call makes a value of a variant or a tuple struct, named with a capital, such as `Some(true)`.
+/// Whether a call makes a value: of a variant or a tuple struct, named with a capital, such as `Some(true)`, or a holder
+/// of a value made with it, such as `AtomicBool::new(false)`.
 fn is_constructor(function: &Expr) -> bool {
     let Expr::Path(path) = function else {
         return false;
     };
-    let last = path
+    let names: Vec<String> = path
         .path
         .segments
-        .last()
-        .map(|segment| segment.ident.to_string());
-    last.is_some_and(|name| name.starts_with(char::is_uppercase))
+        .iter()
+        .map(|segment| segment.ident.to_string())
+        .collect();
+    let Some(last) = names.last() else {
+        return false;
+    };
+    // The name before the last, which owns it, such as the AtomicBool of AtomicBool::new.
+    let owner = names.iter().rev().nth(1);
+    let holder =
+        owner.is_some_and(|owner| VALUE_HOLDERS.iter().any(|start| owner.starts_with(start)));
+    last.starts_with(char::is_uppercase) || (last == words::NEW && holder)
 }
 
 /// Whether a function's attributes expect a lint, exempting it from the rule the lint stands for.

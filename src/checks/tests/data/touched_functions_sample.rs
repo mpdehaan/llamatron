@@ -17,12 +17,18 @@ fn five_parameters_allowed(first: i64, second: i64, third: i64, fourth: i64, fif
     first + second + third + fourth + fifth
 }
 
-fn a_bare_yes(shown: &mut Vec<bool>) { // flagged
-    shown.push(true);
+fn a_bare_yes(page: &Page) { // flagged
+    page.draw(true);
 }
 
 fn a_variant_of_yes() -> Option<bool> {
     Some(true)
+}
+
+fn a_value_stored(flag: &AtomicBool, shown: &Cell<bool>) -> AtomicBool {
+    flag.store(true, Ordering::Relaxed);
+    shown.set(false);
+    AtomicBool::new(false)
 }
 
 fn three_deep(rows: &[Vec<i64>]) -> i64 {
