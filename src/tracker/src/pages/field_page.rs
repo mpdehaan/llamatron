@@ -14,7 +14,7 @@ use crate::dialogs::typed_integer;
 use crate::dialogs::{GridChoiceDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
-use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
+use crate::forms::tab_box::{self, TabBox, TabPosition, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::pages::not_ported::NOT_PORTED;
 use crate::ui::app::App;
@@ -435,7 +435,7 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn box_spots(&self, app: &App, shown: &Shown) -> Vec<Spot> {
+    fn box_spots(&self, app: &App, shown: &Shown) -> Vec<TabPosition> {
         let Some(tab_box) = shown.tab_box() else {
             return Vec::new();
         };

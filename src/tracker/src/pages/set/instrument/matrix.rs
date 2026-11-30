@@ -14,8 +14,8 @@ use super::{
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
-use crate::forms::drawing::{table_widths, TableColumn};
 use crate::playback::instrument_sound::ENVELOPE_PARTS;
+use crate::widgets::panels::table::{widths, TableColumn};
 
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
 /// instrument holds give.
@@ -449,13 +449,9 @@ impl MatrixColumn {
         let every = matrix_columns();
         let columns: Vec<TableColumn<'_>> = every
             .iter()
-            .map(|column| TableColumn {
-                heading: column.heading,
-                values: (column.values)(),
-                picker: column.picker,
-            })
+            .map(|column| TableColumn::fitting(column.heading, &(column.values)(), column.picker))
             .collect();
-        table_widths(&columns)
+        widths(&columns)
     }
 }
 
