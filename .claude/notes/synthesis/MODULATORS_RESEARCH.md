@@ -59,6 +59,183 @@ Notes:
 Cost: RK4 is four evaluations of three equations, about 60 to 100 operations a step; at one or two steps per 32-sample
 block, about 3 to 6 operations a sample.
 
+### 2.1 Each system measured, for a Speed and an Amount
+
+A modulator made from one of these needs four facts the equations do not
+show at a glance: how large each output gets (to scale it to ±1), how
+long a turn takes (to make Speed mean a rate), which parameter leads from
+a loop to chaos and where, and where the system escapes. The figures
+below were found for this chapter by fourth-order Runge-Kutta runs of
+1500 to 4000 time units after a warm-up, the largest Lyapunov exponent
+by the separation of two paths started 1e-8 apart and renormalized each
+step. A positive exponent is chaos; zero, a loop; negative, rest.
+
+**Lorenz**, sigma 10, beta 8/3, stepped at 0.005:
+
+| rho | Behavior | x | z | Exponent |
+| --- | --- | --- | --- | --- |
+| 20 | comes to rest on one side | 7.1 | 19 | -0.16 |
+| 28 | chaos, two lobes | ±19.3 (y ±26.5) | 2 to 47 | 0.91 |
+| 60 | chaos | ±29 | 17 to 97 | 1.41 |
+| 100 | a loop (a periodic window) | -34 to 26 | 53 to 145 | 0.00 |
+| 160 | a symmetric loop | ±40 | 104 to 217 | 0.00 |
+| 166.2 | loops broken by bursts | -53 to 50 | 59 to 268 | 0.67 |
+| 200 | chaos | ±51 | 108 to 291 | 1.49 |
+
+At rho of 28 a turn round a lobe takes 0.75 time units, the path changes
+lobe 0.58 times a time unit on average, and two paths part e-fold in 1.1
+units, hardly more than one turn. Lorenz has no gentle road from a loop
+to chaos near its classic setting: below about 24.7 it comes to rest and
+above it is at once fully chaotic. The gentle road is higher up. At 160
+the path is a steady loop; just past 166 the loop begins to be
+interrupted by bursts, rare at first and more frequent as rho rises (the
+intermittency of Manneville and Pomeau, "Intermittency and the Lorenz
+model", Physics Letters A, 1979, who place its onset near 166.07); by
+166.2, measured here, the exponent is already 0.67. An Amount on Lorenz
+is rho from 160 to about 167, most of its travel spent between 166 and
+167, the outputs divided by the ranges of the table, which change by a
+third across it, and `z` centered on its own middle.
+
+**Rössler**, a and b 0.2, stepped at 0.01. A turn takes 5.75 to 5.86
+time units at every setting up to 9, so Speed needs no correction as the
+Amount moves:
+
+| c | Behavior | x | y | z up to | Exponent |
+| --- | --- | --- | --- | --- | --- |
+| 2.5 | one loop | -3.7 to 4.7 | -4.4 to 3.1 | 3.2 | 0.00 |
+| 3.5 | a loop of two turns | -5.6 to 7.1 | -6.6 to 4.8 | 8.2 | 0.00 |
+| 4.2 | a loop of four or more turns | -6.7 to 8.5 | -8.0 to 5.8 | 12.3 | 0.00 |
+| 5.0 | chaos | -8.0 to 10.1 | -9.5 to 6.9 | 17.6 | 0.07 |
+| 5.7 | chaos | -9.1 to 11.4 | -10.8 to 7.8 | 22.9 | 0.07 |
+| 9 | chaos | -14.3 to 17.5 | -16.9 to 12.3 | 52.5 | 0.08 |
+| 18 | a loop of three turns (a window) | -23 to 29 | -28 to 20 | 91 | 0.00 |
+
+The ranges of `x` and `y` grow in proportion to `c`, about `-1.6 c` to
+`2 c`, so they are scaled by `c` as it moves. `z` lies near zero for most
+of each turn and leaps once a turn by an amount that differs every time:
+it is the source for "now and then leaps out", best offered as it is,
+scaled to its peak, not centered. Its exponent is small: paths part
+e-fold only in 14 time units, more than two turns, which is why Rössler
+sounds like a loop that will not quite repeat. Amount is `c` from 2.5 to
+9, with the window near 18 kept out of reach.
+
+**Chua**, beta 28, m0 -1.143, m1 -0.714, stepped at 0.005. A turn takes
+about 1.46 time units:
+
+| alpha | Behavior | x | z | Exponent |
+| --- | --- | --- | --- | --- |
+| up to 10 | at rest, off center at x = 1.5 or -1.5 | | | negative |
+| 10.5 to 13.6 | a loop round one of the two points, doubling as alpha rises | 0.8 to 2.1, widening to -0.1 to 2.2 | -3.6 to 1.2 | 0.00 |
+| 14 to 14.3 | chaos on one side only: a single scroll | -0.5 to 2.2 | -3.6 to 1.5 | 0.28 to 0.41 |
+| 14.6 to 18 | the double scroll | ±2.3 (y ±0.4) | ±3.7 | 0.14 to 0.73 |
+| 19 and above | escapes to infinity | | | |
+
+Chua's road is the most musical of the three: rest, a loop, a loop of
+two, one-sided chaos, then the path begins to cross to the other side.
+But it is the one that escapes, and inside the double scroll there are
+narrow settings where it nearly locks (15.3 to 16, the exponent falling
+to 0.14). Amount is alpha from 10.5 to 18, and the guard of section 1 is
+not a formality here: a route that pushes alpha past 18.5 loses the path
+within a few turns. Which side a one-sided loop sits on is decided by
+the seed, so `x` below 14.6 has a steady offset of either sign; `y`,
+which has none, is the output to offer first.
+
+**Thomas**, stepped at 0.05. Slow: a turn takes 13 to 30 time units.
+
+| b | Behavior | Each of x, y and z | Exponent |
+| --- | --- | --- | --- |
+| 0.33 | at rest, off center | 2.29 | negative |
+| 0.30 to 0.22 | one loop, off center | 1.5 to 2.9, widening to -0.8 to 3.7 | 0.00 |
+| 0.208 | weak chaos | -1.1 to 3.8 | 0.01 |
+| 0.20 to 0.11 | mostly loops, of many shapes, with narrow chaotic stretches (0.18) | ±3.5 to ±4.8 | 0.00, or 0.04 |
+| 0.09 to 0.06 | mostly chaos | ±6 to ±9 | 0.06 to 0.12 |
+| 0.03 | chaos, wandering widely | ±16 | 0.16 |
+| 0 | an unbounded wander | grows without limit | 0.10 |
+
+Thomas does not go from order to chaos along one road: loops and chaos
+alternate all the way down, and the range grows as `b` falls, roughly as
+`0.6 / b`. As an Amount it is less a dial from tame to wild than a row of
+different patterns, each steady while `b` holds still; that is its use.
+It is the one system here whose three outputs are alike in range and
+character, each the same motion a third of a turn apart. `b` is held
+between 0.3 and 0.04 and the outputs divided by `0.6 / b`.
+
+**The double pendulum**, two equal masses on two equal arms of length
+`l`, angles `t1` and `t2` from the vertical, `w1` and `w2` their rates,
+`D = t1 - t2`:
+
+```
+den    = l ( 3 - cos(2 D) )
+dw1/dt = ( -3 g sin(t1) - g sin(t1 - 2 t2) - 2 sin(D) l ( w2^2 + w1^2 cos(D) ) ) / den
+dw2/dt = (  2 sin(D) ( 2 l w1^2 + 2 g cos(t1) + l w2^2 cos(D) ) ) / den
+```
+
+It has no friction, so its energy is its Amount: released from rest with
+both arms at an angle `a` (g 9.81, l 1, stepped at 2 ms),
+
+| Release angle, radians | Behavior | Largest rates, rad/s | Exponent, per second |
+| --- | --- | --- | --- |
+| 0.5 | regular swinging | 1.3 and 2.1 | 0.01 |
+| 1.0 | regular swinging | 2.1 and 4.1 | 0.01 |
+| 1.5 | chaos; the lower arm goes over the top | 7.4 and 10.4 | 0.86 |
+| 2.0 to 3.0 | chaos | 9 to 11 and 13 to 15 | 1.1 to 1.3 |
+
+- The lower arm turns over and over, so the angles themselves grow
+  without limit; the outputs are the sines and cosines of the angles, or
+  the two rates divided by their largest values.
+- Runge-Kutta loses energy slowly (5e-5 of a joule for each kilogram
+  over 400 seconds here), harmless in itself, but a modulator runs for
+  an hour. The energy is worked out every few hundred steps and the two
+  rates scaled by one factor to restore it; a moved Amount changes the
+  target energy and the same scaling carries the pendulum there over a
+  second or two, without a jump.
+- Speed scales time: the pendulum at `l` of 1 swings in about two
+  seconds, and a Speed of `s` steps `s` seconds of it for each second.
+
+**Predator and prey with four species** (the paper cited above):
+`dx_i/dt = r_i x_i (1 - sum over j of a_ij x_j)` with
+
+```
+r = ( 1, 0.72, 1.53, 1.27 )
+a = ( 1     1.09  1.52  0    )
+    ( 0     1     0.44  1.36 )
+    ( 2.33  0     1     0.47 )
+    ( 1.21  0.51  0.35  1    )
+```
+
+is chaotic, gently: an exponent of 0.019 measured here (the paper gives
+0.0203), a turn every 33 time units, the four populations staying within
+0.17 to 0.59, 0.18 to 0.74, 0.00 to 0.36 and 0.16 to 0.55. Every output
+is positive and bounded by construction, which no other system here
+offers: it needs no guard beyond keeping each population above a tiny
+floor (a species at exactly zero stays there). The third species comes
+close to dying out and recovers, a slow near-silence that is the
+system's signature. Stepped at 0.05.
+
+**What the measurements say about a Speed and an Amount.**
+
+- Speed is time units a second, and for a turn to mean the same on every
+  system it is divided by the system's turn length: 0.75 for Lorenz, 5.8
+  for Rössler, 1.46 for Chua, about 20 for Thomas, 33 for the four
+  species. Then a Speed of one cycle a second is one turn a second
+  whichever is chosen.
+- The step stays fixed in time units and the count of steps follows the
+  Speed, as section 3.4 does for the slow circuits: a fixed grid, the
+  output a straight line between grid points, the same in real time and
+  in an export.
+- An Amount cannot be the same kind of thing on each. It is a road from
+  a loop into chaos on Rössler, Chua and the high Lorenz; a row of
+  patterns on Thomas; the energy of the pendulum; and absent on the four
+  species unless one growth rate is moved. Saying so on each one's page
+  is better than a dial that means something different, unannounced.
+- Every range above moves with the Amount, so scaling by a fixed number
+  either clips at one end or wastes the range at the other. The scale is
+  a function of the Amount, stored as a few points from these tables and
+  interpolated.
+- Parts of every road are windows where chaos gives way to a loop. They
+  are narrow, and a slowly modulated Amount crosses them; they are part
+  of the instrument, not a fault to be smoothed away.
+
 ## 3. Slow Jerk Circuits
 
 A jerk system is a single third-order equation `x''' = J(x, x', x'')`, the simplest form of chaos and the easiest to
@@ -202,6 +379,42 @@ combinations as gates. The open-hardware random looping sequencer of the 2010s m
 A related idea in `pichenettes/eurorack`, `marbles/random/random_sequence.h` (MIT): a loop of stored random values
 replayed with a "déjà vu" probability of replacing each with a fresh draw, and the loop length chosen separately; and
 `marbles/random/lag_processor.cc` for smoothing the steps. Cost: a few integer operations per clock.
+
+### 5.1 One loop read at several speeds
+
+A loop of random steps offered at its own speed and at twice, four times
+and half of it gives four related lines from one pattern: the same
+contour as a melody, its diminution and its augmentation. They stay in
+step only if all four are readings of one position:
+
+- **One counter.** The loop has a position counted in steps and fraction
+  from the song's start, `P = beats elapsed x steps a beat`. The reading
+  at a ratio `m` is step `floor(m P) mod N` of the loop. All four change
+  on a common grid (the fastest's), the slower ones on every second,
+  fourth and eighth of its ticks, and none can slip against another. At
+  a ratio of one half each step lasts two of the base's and a loop takes
+  twice as long, so its position needs the whole count of `P`, not `P`
+  wrapped to the loop's length.
+- **Change happens to the loop, not to a reading.** When a step is
+  redrawn (the Change probability, tested once each time the base
+  reading passes that step), every reading sees the new value when it
+  next arrives there. The faster readings meet a changed step sooner
+  and more often; the slowest is the last to hear of it.
+- **Deterministic from the position.** Whether step `i` is redrawn on
+  pass `n`, and to what, is a function of the seed, `i` and `n`, drawn by
+  hashing them and not by advancing a generator, so that starting the
+  song in the middle gives the loop it would have had. With a generator
+  the loop's state at bar 64 depends on having played bars 1 to 63.
+- **Change as a destination.** A route may move the probability each
+  pass; it is read at the moment each step is tested.
+- **Edges.** A step is a jump; where a reading moves a level or a
+  cutoff it passes the slew of `QUALITY_RESEARCH.md`, section 10, and
+  where it moves pitch it is left sharp.
+
+Cost: a hash for each step tested and four table reads at the control
+rate; nothing a sample. The one-oscillator form of the same idea, an LFO
+with lanes at whole ratios of one phase, is in `QUALITY_RESEARCH.md`,
+section 10.1.
 
 ## 6. The Bouncing Ball
 

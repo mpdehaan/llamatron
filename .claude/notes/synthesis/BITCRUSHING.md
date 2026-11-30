@@ -437,6 +437,43 @@ A folder with a plain gain control, the gain before a fixed threshold, is the mo
 signal within full scale passes untouched, so the control's lowest setting leaves the sound alone. Folding before a
 quantizer folds the continuous signal; folding the code after it folds the staircase, and the steps fold with it.
 
+**A folder as an effect of its own.** Three properties of the analog
+folding circuits are worth keeping when the folder stands alone in an
+effect chain, since they are what makes one sound musical where the bare
+triangle fold sounds harsh:
+
+- **Round corners.** A circuit's fold turns over a diode's or a
+  transistor's knee, a few tens of millivolts wide against a fold
+  several volts tall, so each reflection is a tight curve and not a
+  point. The harmonics of a rounded fold fall away above a frequency set
+  by the knee's width where a sharp fold's go on as `1/n^2` for ever: a
+  knee of 2 to 5% of the threshold removes the fizz and, by the rule of
+  `QUALITY_RESEARCH.md`, section 4.1, the need for the highest rates.
+  The piecewise forms above take a knee by replacing each break point
+  with a short parabola, which keeps the antiderivative in closed form.
+  The published circuit models give the same curve from the device law,
+  through the Lambert W function (Esqueda, Pöntynen, Parker and Bilbao,
+  their paper on virtual analog models of two classic wavefolder
+  circuits, Applied Sciences, 2017), evaluated as the Wright omega
+  function is in section 3.9 there.
+- **Cells in series, each with gain.** Circuits fold several times by
+  chaining cells, each amplifying a little before the next, so the folds
+  are not all the same height: the later, inner folds are smaller and
+  the wave's envelope keeps something of its shape. The decaying mirror
+  above (`r < 1`) is the same idea in one function.
+- **An offset before the fold.** A steady voltage added to the input
+  moves the wave across the fold points unevenly: one half folds before
+  the other, and even harmonics appear and sweep as the offset moves. It
+  is the folder's second control, as characteristic as the gain. The DC
+  it makes is removed after the fold, never before.
+
+What it takes to be clean: a fold of `k` turns multiplies the signal's
+slope, and so its bandwidth, by about `2k + 1`. As settings to start
+measuring from (SY6): first-order ADAA, a rounded knee and twice the
+rate for up to three turns; second-order ADAA and four times the rate
+for six to eight. About 25 operations a sample at the first setting, 90
+at the second, with the half-band filters.
+
 ### 6.2 Wrapping
 
 A wrap sends whatever passes full scale round to the other side: `y = mod(x + 1, 2) - 1`, the sound of two's-complement
