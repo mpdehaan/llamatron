@@ -898,11 +898,10 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
 fn the_matrix_offers_what_each_modulators_slot_holds() {
     let choices = |field: Field| -> Vec<String> {
         match field.kind {
-            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
+            FieldKind::Choice(choice) => choice.choices,
             _ => Vec::new(),
         }
     };
-    let name = |pairs: &[(&str, &str)], key: &str| named_in(pairs, key);
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     for (slots, holds_snail) in [(Vec::new(), false), (vec![snail], true)] {
         let offers = matrix_offers(spec::BASIC, &slots);
@@ -919,41 +918,65 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
             spec::NONE,
             &offers,
         ));
-        let has =
-            |list: &[String], key: &str, pairs: &[(&str, &str)]| list.contains(&name(pairs, key));
-        assert_eq!(
-            has(
-                &sources,
-                spec::LFO1_SLOWEST_Z,
-                labels::MSG_MATRIX_SOURCE_NAMES
-            ),
-            holds_snail
-        );
-        assert_eq!(
-            has(&sources, spec::LFO1, labels::MSG_MATRIX_SOURCE_NAMES),
-            !holds_snail
-        );
-        assert_eq!(
-            has(
-                &destinations,
-                spec::LFO1_SLOWER,
-                labels::MSG_MATRIX_DESTINATION_NAMES
-            ),
-            holds_snail
-        );
-        assert_eq!(
-            has(
-                &destinations,
-                spec::LFO1_RATE,
-                labels::MSG_MATRIX_DESTINATION_NAMES
-            ),
-            !holds_snail
-        );
-        assert!(
-            has(&sources, spec::LFO2, labels::MSG_MATRIX_SOURCE_NAMES),
-            "Mod 2 holds an LFO either way"
-        );
+        let has = |list: &[String], key: &str| list.iter().any(|choice| choice == key);
+        assert_eq!(has(&sources, spec::LFO1_SLOWEST_Z), holds_snail);
+        assert_eq!(has(&sources, spec::LFO1), !holds_snail);
+        assert_eq!(has(&destinations, spec::LFO1_SLOWER), holds_snail);
+        assert_eq!(has(&destinations, spec::LFO1_RATE), !holds_snail);
+        assert!(has(&sources, spec::LFO2), "Mod 2 holds an LFO either way");
     }
+}
+
+/// The Mod Matrix's pickers name the type each Modulators slot and envelope holds, "Mod 1 (Snail)" and "Env 1 (ADSR)",
+/// for its source and for its destinations, while the cell holding the choice shows its short name alone.
+#[test]
+fn the_matrix_pickers_name_each_slots_type() {
+    use llamatron_backend::parts::synth::envelopes::adsr::ADSR;
+    use llamatron_backend::parts::synth::modulators::snail::SNAIL;
+
+    let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
+    let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
+    let more = [(spec::LFOS, Data::List(vec![snail])), (spec::ENV1, adsr)];
+    let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(spec::BASIC, &more))));
+    let offers = MatrixOffers::of(&sound);
+    let with_type = |shown: &str, kind: &str| {
+        named(
+            synths::MSG_MATRIX_CHOICE_WITH_TYPE,
+            &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
+        )
+    };
+    let listed = |field: &Field| match &field.kind {
+        FieldKind::Choice(choice) => choice.names.clone().unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    let source_name = |key: &str| named_in(labels::MSG_MATRIX_SOURCE_NAMES, key);
+    let cell = SourceCell {
+        id: 1,
+        label: llamatron_backend::parts::synth::matrix::texts::MSG_SOURCE,
+        current: spec::LFO1_SLOW_X,
+        via: false,
+    };
+    let source = InstrumentEditor::source_field(&cell, &offers);
+    let sources = listed(&source);
+    let snail_output = source_name(spec::LFO1_SLOW_X);
+    assert!(
+        sources.contains(&with_type(&snail_output, SNAIL.shown_name)),
+        "{sources:?}"
+    );
+    let envelope = source_name(spec::ENV1);
+    assert!(
+        sources.contains(&with_type(&envelope, ADSR.shown_name)),
+        "{sources:?}"
+    );
+    assert_eq!(source.value(), snail_output);
+    let destination = InstrumentEditor::destination_field(
+        1,
+        llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
+        spec::NONE,
+        &offers,
+    );
+    let snail_input = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
+    assert!(listed(&destination).contains(&with_type(&snail_input, SNAIL.shown_name)));
 }
 
 /// The Mod Matrix offers each oscillator by its number: Osc 1 alone on an engine of one oscillator, Osc 1 to Osc 3 on
