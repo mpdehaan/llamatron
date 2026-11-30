@@ -8,16 +8,22 @@
 
 pub mod boxes;
 pub mod button;
+pub mod choice_field;
 pub mod dialog;
 pub mod frame;
 pub mod geometry;
+pub mod label;
 pub mod legend;
 pub mod map;
+pub mod number_field;
+pub mod section_heading;
 pub mod setting;
 pub mod status_line;
 pub mod tab_bar;
 pub mod tab_box;
+pub mod text_field;
 pub mod theme;
+pub mod toggle;
 pub mod viewport;
 
 use crate::keys::KeyItem;

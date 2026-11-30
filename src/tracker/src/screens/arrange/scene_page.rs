@@ -334,13 +334,8 @@ impl ScenePage {
                     .iter()
                     .any(|part| rational(scene.get_written(setting(part))).is_some());
             id += 1;
-            fields.push(Field::heading(
-                id,
-                &named_in(labels::MSG_RAMP_HEADINGS, way),
-                ramps,
-                None,
-                false,
-            ));
+            let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+            fields.push(Field::heading(id, &heading, ramps));
             for part in [file_format::RampPart::START, file_format::RampPart::END] {
                 id += 1;
                 let number = rational(scene.get_written(setting(part)));

@@ -51,7 +51,7 @@ use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, gauge_bar, gauge_text, hertz_shown, GAUGE_CELLS};
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField, Strides, STEPS_OF_ONE};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::instrument_sound::PartList;
 use crate::instrument_sound::PresetData;
@@ -73,6 +73,7 @@ use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::themes::{self, Color};
 use crate::widgets::dialog::Asks;
+use crate::widgets::number_field::{Strides, STEPS_OF_ONE};
 
 const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;
