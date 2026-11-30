@@ -587,37 +587,40 @@ mod tests {
         App::new(crate::document::Document::new_set(unconfigured, drums).expect("a new set"))
     }
 
-    /// Track Inst. Default offers FluidSynth only where it is installed, starts on FluidSynth where it is and on BuiltIn
-    /// where not, and takes the choice made.
+    /// Track Inst. Default offers FluidSynth only where it is installed, starts on BuiltIn where it is not, and takes
+    /// the choice made in its picker.
     #[test]
     fn track_inst_default_offers_fluidsynth_only_where_installed() {
-        let mut app = new_set();
-        let choices_of = |app: &App| match &FilePage.global_fields(app)[0].kind {
-            crate::forms::nodes::Kind::Choice(choice) => choice.choices.clone(),
-            _ => Vec::new(),
+        use crate::keybindings::{ChoiceDialog as PickerKeys, FieldPage as FieldKeys};
+        use crate::keys::first_key;
+        use crate::screen_reader::{move_cursor_to, press_until_shown, Screen};
+        use crate::screens::field_page::FieldPage;
+        use llamatron_names::keys;
+        let shown = |choice: TrackInstrumentDefault| {
+            named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, choice.word())
         };
+        let mut tracker = crate::app::Tracker::new(new_set().document);
+        tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
+        tracker.settle();
+        let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
+        tracker.press(first_key(&FieldKeys::INTO_TAB));
+        assert!(press_until_shown(&mut tracker, keys::PAGEDOWN, label));
+        let built_in = shown(TrackInstrumentDefault::BuiltIn);
+        assert!(move_cursor_to(&mut tracker, &[label, &built_in]));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        let fluidsynth = shown(TrackInstrumentDefault::FluidSynth);
+        let external = shown(TrackInstrumentDefault::ExternalMidi);
+        let picker = Screen::of(&tracker);
+        assert!(picker.shows(&external) && !picker.shows(&fluidsynth));
+        tracker.press(first_key(&PickerKeys::CANCEL));
+        tracker.app.fluidsynth_installed = true;
+        assert!(move_cursor_to(&mut tracker, &[label]));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        assert!(Screen::of(&tracker).shows(&fluidsynth));
+        assert!(move_cursor_to(&mut tracker, &[&external]));
+        tracker.press(first_key(&PickerKeys::CHOOSE));
         assert_eq!(
-            choices_of(&app),
-            [
-                TrackInstrumentDefault::BuiltIn.word(),
-                TrackInstrumentDefault::ExternalMidi.word()
-            ]
-        );
-        assert_eq!(
-            app.preferences
-                .track_instrument_default(app.fluidsynth_installed),
-            TrackInstrumentDefault::BuiltIn
-        );
-        app.fluidsynth_installed = true;
-        assert_eq!(choices_of(&app).len(), TrackInstrumentDefault::ALL.len());
-        let mut page = FilePage;
-        page.apply(
-            &mut app,
-            TRACK_INSTRUMENT_DEFAULT,
-            Edit::Choice(TrackInstrumentDefault::ExternalMidi.word().to_string()),
-        );
-        assert_eq!(
-            app.preferences.track_instrument_default(true),
+            tracker.app.preferences.track_instrument_default(true),
             TrackInstrumentDefault::ExternalMidi
         );
     }
