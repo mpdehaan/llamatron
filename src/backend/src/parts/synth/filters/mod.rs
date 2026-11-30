@@ -37,7 +37,7 @@ use self::sallen_key::SallenKeyState;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, HIGHEST_SHARE};
+use crate::dsp::{flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
@@ -46,14 +46,12 @@ use crate::protocol::values::{number, word};
 const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
-const LOWEST_CUTOFF: f64 = 20.0;
 const OTA_FEEDBACK: f64 = 3.8;
 const LOWEST_Q: f64 = 0.5;
 const MOST_Q: f64 = 20.0;
 const HIGH_SHARE: f64 = 0.3;
 const HIGH_Q: f64 = 10.0;
 const MOST_DRIVE: f64 = 10.0;
-const COEFFICIENT_STEP: usize = 4;
 /// How much faster an oversampled filter runs, and the set Resonance past which a saturating filter is oversampled.
 const OVERSAMPLED: f64 = 2.0;
 const OVERSAMPLED_FROM_RESONANCE: f64 = 0.5;

@@ -19,7 +19,7 @@ use llamatron_names::{characters, spec};
 use rmpv::Value;
 
 use self::snail::{Snail, OUTPUT_COUNT, WEIGHTED_COUNT};
-use crate::dsp::blep::{blep, naive_triangle, sine};
+use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::Random;
 use crate::dsp::SECONDS_A_MINUTE;
 use crate::engine::{FIRST_TEMPO, MOST_FRAMES};
@@ -29,12 +29,10 @@ use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, truth, word};
 use crate::registry::{self, Named};
 
-/// Smoothstep's coefficients, 3x² - 2x³; half a cycle, where the square falls; and a wave's span of two, from -1 to 1,
-/// which a raised cosine's glide halves.
+/// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
 const SMOOTHSTEP_THREE: f64 = 3.0;
 const SMOOTHSTEP_TWO: f64 = 2.0;
 const HALF_CYCLE: f64 = 0.5;
-const JUMP: f64 = 2.0;
 
 pub const LFO_COUNT: usize = 4;
 const HELD_VALUES: usize = 4096;
