@@ -9,6 +9,7 @@ use crate::drawing::{Style, SPACE};
 use crate::keys::KeyItem;
 use crate::text::{cell_width, centered_start, Text};
 use crate::widgets::boxes::Weight;
+use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::legend::Legend;
 
@@ -17,8 +18,6 @@ pub const DIALOG_WIDTH: usize = 70;
 /// The room a box keeps inside its edges for what it holds, and from the screen's sides: its sides and a space within
 /// each.
 pub const DIALOG_MARGIN: usize = 4;
-/// A box's two sides.
-const BOX_SIDES: usize = 2;
 /// How far down and to the right a flyout's box is drawn from its dialog's, so that the two read as a stack.
 pub const FLYOUT_SHIFT: usize = 2;
 

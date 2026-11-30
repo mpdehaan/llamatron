@@ -28,12 +28,10 @@ use crate::themes::Color;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::map::Map;
+use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
-
-/// The gap after the widest label, before the values.
-const LABEL_GAP: usize = 2;
 
 /// How wide a tab box is drawn before the page has been drawn at a width.
 const BOX_WIDTH: usize = 80;

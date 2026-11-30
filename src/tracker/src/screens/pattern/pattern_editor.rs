@@ -59,17 +59,18 @@ use crate::screens::listening::stop_listening_to_pattern;
 use crate::screens::listening::ListenKey;
 use crate::screens::pattern::rows_view::{GridView, RowEdit, RowKey};
 use crate::screens::pattern::rows_view::{RowName, Rows};
+use crate::screens::set::scale_page::SPELLING_OCTAVE;
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::stepping::{stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::viewport::{self, Follow};
 
-/// The notes of a scale where none is known; the gap after a label; the longest gate, in whole notes; halves, of a
+/// The notes of a scale where none is known; the longest gate, in whole notes; halves, of a
 /// window and of a column; and two neighboring pitches.
 const DIATONIC_NOTES: usize = 7;
-const LABEL_GAP: usize = 2;
 const HALVES: usize = 2;
 const PAIR: usize = 2;
 
@@ -79,8 +80,6 @@ const LINES_AFTER_GRID: usize = 2;
 /// The legend's usual height, which the Degree gauge is fitted to, so that it keeps one height as the cursor moves.
 const LEGEND_LINES: usize = 4;
 const TOP_PITCH_LINE: usize = 3;
-/// The octave a scale's notes are spelled in.
-const SPELLING_OCTAVE: i64 = 4;
 const REFERENCE_OCTAVE: i64 = 5;
 
 /// The part of the grid on screen: its first and last steps (the last excluded), the steps that start a beat, and how wide
