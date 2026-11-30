@@ -14,7 +14,6 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, legends, messages, named};
 
 use crate::app::App;
-use crate::components::keyboard::Keyboard;
 use crate::drawing::{Style, INDENT};
 use crate::forms::nodes::{Edit, Field, GridCell};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
@@ -25,6 +24,9 @@ use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
+use crate::widgets::keyboard::{Keyboard, KeyboardView};
+use crate::widgets::map::Map;
+use crate::widgets::Widget;
 
 const NAME: usize = 0;
 const ROOT: usize = 1;
@@ -179,7 +181,7 @@ impl Form for ScalePage {
             .collect()
     }
 
-    fn remarks(&self, app: &App, _width: usize) -> Vec<Text> {
+    fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
         let (root, kind) = self.root_and_kind(app);
         let notes = named(
             messages::MSG_SCALE_NOTES_DETAIL,
@@ -196,16 +198,15 @@ impl Form for ScalePage {
             Text::styled(&self.uses_line(app), Style::DIM),
             Text::default(),
         ];
-        lines.extend(
-            Keyboard {
-                root,
-                half_steps,
-                chord: Vec::new(),
-            }
-            .lines()
-            .iter()
-            .map(|line| Text::plain(line)),
-        );
+        let keyboard = Keyboard {
+            root,
+            half_steps,
+            chord: Vec::new(),
+        };
+        let view = KeyboardView {
+            rows: keyboard.plain_rows(),
+        };
+        lines.extend(view.draw(width, &mut Map::default()));
         lines
     }
 

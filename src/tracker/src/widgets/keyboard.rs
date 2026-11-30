@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A two-octave keyboard drawn in text, showing which keys a scale uses: the black keys
-//! on a row above the white keys, the scale's keys filled and the rest hatched, and the names beneath bracketing the root.
+//! The keyboard widget: a two-octave keyboard drawn in text, showing which keys a scale or a chord uses, the black keys
+//! on a row above the white keys and the names beneath bracketing the root. The Scale page draws it plain, the scale's
+//! keys filled and the rest hatched; the Chord dialog and the keyswitch note picker draw its keys by kind.
 
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -11,7 +12,11 @@ use llamatron_names::units;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
-use crate::text::cell_width;
+use crate::text::{cell_width, Text};
+use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
+use crate::widgets::theme::{style_of, Role};
+use crate::widgets::Widget;
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
@@ -259,8 +264,13 @@ impl Keyboard {
             .to_string()
     }
 
-    pub fn lines(&self) -> Vec<String> {
-        vec![self.black_row(), self.white_row(), self.names_row()]
+    /// The keyboard's three lines as the Scale page shows it, plain, a scale's keys filled and the rest empty, each line
+    /// one piece of no kind.
+    pub fn plain_rows(&self) -> Vec<KeyRow> {
+        [self.black_row(), self.white_row(), self.names_row()]
+            .into_iter()
+            .map(|line| vec![(line, None)])
+            .collect()
     }
 
     /// What a key is, by its number from the lowest C.
@@ -309,18 +319,106 @@ impl Keyboard {
     }
 }
 
-/// A keyboard's rows drawn, each piece in the style its kind of key is given, or plain.
-pub fn keyboard_lines(
-    rows: &[KeyRow],
-    style_of: &dyn Fn(Option<KeyKind>) -> &'static str,
-) -> Vec<crate::text::Text> {
-    rows.iter()
-        .map(|row| {
-            let mut line = crate::text::Text::default();
-            for (text, kind) in row {
-                line.append(text, style_of(*kind));
-            }
-            line
-        })
-        .collect()
+/// A keyboard drawn: its rows of pieces, each piece in its kind of key's role, the chord's keys bold and colored, the
+/// scale's colored and those outside it dim, and what is no key plain.
+pub struct KeyboardView {
+    pub rows: Vec<KeyRow>,
+}
+
+impl KeyboardView {
+    /// One row drawn, piece by piece.
+    fn line(row: &KeyRow) -> Text {
+        let mut line = Text::default();
+        for (text, kind) in row {
+            line.append(text, style_of(role_of(*kind)));
+        }
+        line
+    }
+}
+
+/// The role a piece of a keyboard is drawn in, by its kind of key.
+fn role_of(kind: Option<KeyKind>) -> Role {
+    match kind {
+        Some(KeyKind::Chord) => Role::ChordKey,
+        Some(KeyKind::Scale) => Role::ScaleKey,
+        Some(KeyKind::Outside) => Role::OutsideKey,
+        None => Role::Plain,
+    }
+}
+
+impl Widget for KeyboardView {
+    fn measure(&self, _width: usize) -> Size {
+        let widest = self.rows.iter().map(|row| Self::line(row).cell_len()).max();
+        Size {
+            width: widest.unwrap_or(0),
+            height: self.rows.len(),
+        }
+    }
+
+    fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
+        self.rows.iter().map(Self::line).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_engine::units::{MAJOR_THIRD, PERFECT_FIFTH};
+
+    use super::*;
+    use crate::style::Style;
+
+    /// A keyboard of C major, whose notes are the white keys, with a C major triad on it.
+    fn c_major_with_triad() -> Keyboard {
+        let major_steps = WHITE_KEYS.to_vec();
+        let triad = vec![0, MAJOR_THIRD, PERFECT_FIFTH];
+        Keyboard {
+            root: SHARP_NAMES[0].to_string(),
+            half_steps: major_steps,
+            chord: triad,
+        }
+    }
+
+    /// The widest line drawn.
+    fn widest(view: &KeyboardView) -> usize {
+        let any_width = 0;
+        let lines = view.draw(any_width, &mut Map::default());
+        lines.iter().map(Text::cell_len).max().unwrap_or(0)
+    }
+
+    /// Plain or by kind, the keyboard is its three lines, black keys, white keys and names, as wide as it measures.
+    #[test]
+    fn a_keyboard_is_three_lines_as_wide_as_it_measures() {
+        let keyboard = c_major_with_triad();
+        let any_width = 0;
+        let lines = 3;
+        for rows in [keyboard.plain_rows(), keyboard.rows()] {
+            let view = KeyboardView { rows };
+            let size = view.measure(any_width);
+            assert_eq!(size.height, lines);
+            assert_eq!(size.width, widest(&view));
+        }
+    }
+
+    /// Drawn by kind, the chord's keys take the chord's role and the scale's keys the scale's; drawn plain, nothing is
+    /// styled.
+    #[test]
+    fn keys_are_drawn_in_their_kinds_roles() {
+        let keyboard = c_major_with_triad();
+        let any_width = 0;
+        let styles = |rows: Vec<KeyRow>| -> Vec<Style> {
+            let view = KeyboardView { rows };
+            let lines = view.draw(any_width, &mut Map::default());
+            lines
+                .iter()
+                .flat_map(Text::segments)
+                .map(|segment| segment.style)
+                .collect()
+        };
+        let role = |role: Role| Style::parse(style_of(role));
+        let by_kind = styles(keyboard.rows());
+        assert!(by_kind.contains(&role(Role::ChordKey)));
+        assert!(by_kind.contains(&role(Role::ScaleKey)));
+        let plain = styles(keyboard.plain_rows());
+        assert!(plain.iter().all(|style| *style == role(Role::Plain)));
+    }
 }
