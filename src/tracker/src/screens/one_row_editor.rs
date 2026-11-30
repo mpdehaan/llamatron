@@ -14,7 +14,7 @@ use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
-use crate::stepping::{arrow_step, stepped_place, Direction};
+use crate::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::text::Text;
 use crate::themes::Color;
 
@@ -229,40 +229,12 @@ impl<R: OneRow> OneRowEditor<R> {
     /// undo step with the first; and the row's own keys insert and remove a step.
     fn press_values(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         let step = self.keep_step(app);
-        let most = self.row.most();
-        let here = self.row.values(app).get(step).copied().flatten();
-        if item.is(&Keys::LESS) || item.is(&Keys::MORE) {
-            let offset = if item.is(&Keys::LESS) { -1 } else { 1 };
-            let moved = (here.unwrap_or(NO_VALUE_COUNTS_AS) + offset).clamp(-most, most);
-            self.row.set_value(app, step, Some(moved));
+        if item.is(&Keys::LESS) {
+            self.step_value(app, step, Step::Back);
+        } else if item.is(&Keys::MORE) {
+            self.step_value(app, step, Step::Forward);
         } else if item.is(&Keys::TYPE) {
-            // The digit added to what was typed, or the digit alone where that is out of range.
-            let in_range = |text: &String| {
-                text.parse::<i64>()
-                    .ok()
-                    .filter(|typed| (LOWEST_TYPED..=most).contains(typed))
-            };
-            let typed = [format!("{}{key}", self.typed), key.to_string()]
-                .into_iter()
-                .find_map(|text| in_range(&text).map(|typed| (text, typed)));
-            let mut number = None;
-            if let Some((text, typed)) = typed {
-                if !self.typed.is_empty() && text != key {
-                    app.document.continue_edit();
-                }
-                self.typed = text;
-                number = Some(typed);
-            }
-            let Some(number) = number else {
-                self.typed.clear();
-                return true;
-            };
-            let signed = if here.is_some_and(|value| value < 0) {
-                -number
-            } else {
-                number
-            };
-            self.row.set_value(app, step, Some(signed));
+            self.type_digit(app, step, key);
         } else if item.is(self.row.insert()) {
             self.row.add_step(app, step);
         } else if item.is(self.row.remove()) {
@@ -272,6 +244,43 @@ impl<R: OneRow> OneRowEditor<R> {
             return false;
         }
         true
+    }
+
+    /// [ or ]: the number on a step one less or one more, stopping at the largest either side of zero.
+    fn step_value(&mut self, app: &mut App, step: usize, way: Step) {
+        let most = self.row.most();
+        let here = self.row.values(app).get(step).copied().flatten();
+        let moved = (here.unwrap_or(NO_VALUE_COUNTS_AS) + way.offset()).clamp(-most, most);
+        self.row.set_value(app, step, Some(moved));
+    }
+
+    /// A digit typed on a step: added to what was typed, or the digit alone where that is out of range, keeping the step's
+    /// sign, a second digit one undo step with the first.
+    fn type_digit(&mut self, app: &mut App, step: usize, key: &str) {
+        let most = self.row.most();
+        let here = self.row.values(app).get(step).copied().flatten();
+        let in_range = |text: &String| {
+            text.parse::<i64>()
+                .ok()
+                .filter(|typed| (LOWEST_TYPED..=most).contains(typed))
+        };
+        let typed = [format!("{}{key}", self.typed), key.to_string()]
+            .into_iter()
+            .find_map(|text| in_range(&text).map(|typed| (text, typed)));
+        let Some((text, number)) = typed else {
+            self.typed.clear();
+            return;
+        };
+        if !self.typed.is_empty() && text != key {
+            app.document.continue_edit();
+        }
+        self.typed = text;
+        let signed = if here.is_some_and(|value| value < 0) {
+            -number
+        } else {
+            number
+        };
+        self.row.set_value(app, step, Some(signed));
     }
 
     fn keep_step(&self, app: &App) -> usize {

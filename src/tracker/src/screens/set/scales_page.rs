@@ -124,23 +124,34 @@ impl Listing for ScalesPage {
         row: Option<&str>,
     ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            // A new scale is C major, named by its number as every new thing is, and opens on its page to be changed.
-            let name = app.document.new_name(
-                Section::SCALES,
-                llamatron_strings::names::MSG_NEW_SCALE_WORD,
-            );
-            if let Err(problem) = app.document.add_scale(&name) {
-                app.refuse(&problem);
-                return None;
-            }
-            app.show_page(Box::new(FieldPage::new(ScalePage { name: name.clone() })));
-            return Some(name);
+            return add_scale(app);
         }
-        if let (true, Some(name)) = (item.is(&Keys::EDIT), row) {
-            app.show_page(Box::new(FieldPage::new(ScalePage {
-                name: name.to_string(),
-            })));
+        if item.is(&Keys::EDIT) {
+            if let Some(name) = row {
+                open_scale(app, name);
+            }
         }
         None
     }
+}
+
+/// A new scale, C major, named by its number as every new thing is, opened on its page to be changed; its name, or None
+/// where the set refused it.
+fn add_scale(app: &mut App) -> Option<String> {
+    let word = llamatron_strings::names::MSG_NEW_SCALE_WORD;
+    let name = app.document.new_name(Section::SCALES, word);
+    if let Err(problem) = app.document.add_scale(&name) {
+        app.refuse(&problem);
+        return None;
+    }
+    open_scale(app, &name);
+    Some(name)
+}
+
+/// Open a scale's page.
+fn open_scale(app: &mut App, name: &str) {
+    let page = ScalePage {
+        name: name.to_string(),
+    };
+    app.show_page(Box::new(FieldPage::new(page)));
 }

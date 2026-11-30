@@ -294,6 +294,53 @@ impl PatternsPage {
         KeyItem::of(&Keys::CLASS, binding)
     }
 
+    /// Tab from the row of tabs into the chosen tab, onto its first pattern.
+    fn enter_tab(&mut self, app: &mut App) {
+        self.on_tabs = false;
+        self.cursor.set(self.first_pattern_place(app));
+    }
+
+    /// `/`: start a search from the row the cursor is on, found again among every group's rows, which a search lists.
+    fn start_search(&mut self, app: &mut App) {
+        let before = self.listed(app);
+        self.on_tabs = false;
+        self.place_before_search = self.cursor.get();
+        self.searching = true;
+        self.typed.clear();
+        if let Some(place) = self
+            .rows(app)
+            .iter()
+            .position(|(listed, _)| *listed == before)
+        {
+            self.cursor.set(place);
+        }
+        self.place(app);
+        app.say(&named(
+            messages::MSG_SEARCH_STATUS,
+            &[(fill::TEXT, "".into())],
+        ));
+    }
+
+    /// ESC in a search: the cursor back where the search started.
+    fn cancel_search(&mut self, app: &mut App) {
+        self.searching = false;
+        self.cursor.set(self.place_before_search);
+        self.place(app);
+    }
+
+    /// Tab in a search: what was typed completed as far as every row found agrees.
+    fn complete_search(&mut self, app: &mut App) {
+        let rows = self.rows(app);
+        let found: Vec<String> = self
+            .matches(app)
+            .iter()
+            .filter_map(|place| rows.get(*place))
+            .map(|(_, cells)| cells[0].clone())
+            .collect();
+        self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
+        self.settle_search(app);
+    }
+
     /// The group's tab before or after the chosen one, stopping at both ends, the cursor on its first pattern.
     fn step_tab(&self, app: &mut App, step: Step) {
         let tabs = self.tabs(app);
@@ -485,46 +532,18 @@ impl Page for PatternsPage {
         } else if item.is(&Keys::TO_TABS) {
             self.on_tabs = true;
         } else if item.is(&Keys::INTO_TAB) {
-            self.on_tabs = false;
-            self.cursor.set(self.first_pattern_place(app));
+            self.enter_tab(app);
         } else if item.is(&Keys::SEARCH) {
-            // The search starts from the row the cursor is on, found again among every group's rows, which it lists.
-            let before = self.listed(app);
-            self.on_tabs = false;
-            self.place_before_search = self.cursor.get();
-            self.searching = true;
-            self.typed.clear();
-            if let Some(place) = self
-                .rows(app)
-                .iter()
-                .position(|(listed, _)| *listed == before)
-            {
-                self.cursor.set(place);
-            }
-            self.place(app);
-            app.say(&named(
-                messages::MSG_SEARCH_STATUS,
-                &[(fill::TEXT, "".into())],
-            ));
+            self.start_search(app);
         } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.searching = false;
-            self.cursor.set(self.place_before_search);
-            self.place(app);
+            self.cancel_search(app);
         } else if item.is(&Keys::SEARCH_KEEP) {
             self.keep_found(app);
         } else if item.is(&Keys::SEARCH_ERASE) {
             self.typed.pop();
             self.settle_search(app);
         } else if item.is(&Keys::SEARCH_COMPLETE) {
-            let rows = self.rows(app);
-            let found: Vec<String> = self
-                .matches(app)
-                .iter()
-                .filter_map(|place| rows.get(*place))
-                .map(|(_, cells)| cells[0].clone())
-                .collect();
-            self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
-            self.settle_search(app);
+            self.complete_search(app);
         } else if self.press_edit(app, item) {
         } else if item.is(&Keys::EDIT) {
             if let Listed::Pattern(name) = self.listed(app) {

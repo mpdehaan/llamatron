@@ -89,6 +89,24 @@ impl GrooveEditor {
             }
         });
     }
+
+    /// `S`: the groove's cell length stepped to the next choice, the last going round to the first.
+    fn next_cell_length(&self, app: &mut App) {
+        let (_, current) = groove_of(app, &self.name);
+        let place = CELL_LENGTH_CHOICES
+            .iter()
+            .position(|choice| *choice == current);
+        let following = match place {
+            Some(place) if place + 1 < CELL_LENGTH_CHOICES.len() => CELL_LENGTH_CHOICES[place + 1],
+            _ => CELL_LENGTH_CHOICES[0],
+        };
+        let name = self.name.clone();
+        app.document.change_set(|setlist| {
+            if let Some(groove) = setlist.get_groove_mut(&name) {
+                groove.set_cell_length(following);
+            }
+        });
+    }
 }
 
 impl OneRow for GrooveEditor {
@@ -204,29 +222,10 @@ impl OneRow for GrooveEditor {
     /// S steps the cell length through the choices, going round at the end, and N renames the groove.
     fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, _step: usize) {
         if item.is(&Keys::RENAME) {
-            crate::screens::rename::ask_rename(
-                app,
-                Section::GROOVES,
-                &self.name,
-                messages::MSG_RENAME_GROOVE_PROMPT,
-            );
+            let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
+            crate::screens::rename::ask_rename(app, Section::GROOVES, &self.name, prompt);
         } else if item.is(&Keys::CELL_LENGTH) {
-            let (_, current) = groove_of(app, &self.name);
-            let following = match CELL_LENGTH_CHOICES
-                .iter()
-                .position(|choice| *choice == current)
-            {
-                Some(place) if place + 1 < CELL_LENGTH_CHOICES.len() => {
-                    CELL_LENGTH_CHOICES[place + 1]
-                }
-                _ => CELL_LENGTH_CHOICES[0],
-            };
-            let name = self.name.clone();
-            app.document.change_set(|setlist| {
-                if let Some(groove) = setlist.get_groove_mut(&name) {
-                    groove.set_cell_length(following);
-                }
-            });
+            self.next_cell_length(app);
         }
     }
 

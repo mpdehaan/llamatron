@@ -163,21 +163,32 @@ impl Listing for GroovesPage {
         row: Option<&str>,
     ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
-            let groove = Groove::straight(GROOVE_CELLS);
-            app.document.change_set(|setlist| {
-                setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
-            });
-            app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
-                name: name.clone(),
-            })));
-            return Some(name);
+            return Some(add_groove(app));
         }
-        if let (true, Some(name)) = (item.is(&Keys::EDIT) || item.is(&Keys::VIEW), row) {
-            app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
-                name: name.to_string(),
-            })));
+        if item.is(&Keys::EDIT) || item.is(&Keys::VIEW) {
+            if let Some(name) = row {
+                open_groove(app, name);
+            }
         }
         None
     }
+}
+
+/// A new straight groove, named as new grooves are, opened in its editor; its name.
+fn add_groove(app: &mut App) -> String {
+    let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
+    let groove = Groove::straight(GROOVE_CELLS);
+    app.document.change_set(|setlist| {
+        setlist.add_item(Section::GROOVES, &name, Item::Groove(groove));
+    });
+    open_groove(app, &name);
+    name
+}
+
+/// Open a groove's editor.
+fn open_groove(app: &mut App, name: &str) {
+    let editor = GrooveEditor {
+        name: name.to_string(),
+    };
+    app.show_page(Box::new(OneRowEditor::new(editor)));
 }

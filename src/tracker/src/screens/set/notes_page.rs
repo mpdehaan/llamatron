@@ -18,7 +18,7 @@ use crate::drawing::{cursor_mark, padded, wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -50,6 +50,23 @@ fn stored_text(app: &App) -> String {
         .and_then(Data::as_str)
         .unwrap_or("")
         .to_string()
+}
+
+/// Ask before clearing all of the notes, and clear them on YES.
+fn ask_clear(app: &mut App) {
+    let dialog = crate::screens::dialogs::ConfirmDialog::new(
+        messages::MSG_CLEAR_NOTES_TITLE,
+        Vec::new(),
+        true,
+        true,
+    )
+    .then(Box::new(
+        |app: &mut App, _: &crate::screens::dialogs::Answer| {
+            app.document
+                .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
+        },
+    ));
+    app.show_page(Box::new(dialog));
 }
 
 fn stored_lines(app: &App) -> Vec<String> {
@@ -132,6 +149,21 @@ impl NotesPage {
 
     fn lines(&self, app: &App) -> Vec<String> {
         self.draft.clone().unwrap_or_else(|| stored_lines(app))
+    }
+
+    /// ENTER on a button: Save stores the draft where it changed the notes, and either button stops editing.
+    fn press_button(&mut self, app: &mut App) {
+        let draft = self.draft.clone().unwrap_or_default();
+        self.stop_editing(app);
+        if self.button == SAVE && draft != stored_lines(app) {
+            self.store(app, draft);
+        }
+    }
+
+    /// PgUp or PgDn: the notes scrolled a line, never above the first.
+    fn scroll(&self, step: Step) {
+        let top = self.top.get() as i64 + step.offset();
+        self.top.set(top.max(0) as usize);
     }
 
     /// An arrow in the text: Up and Down a line, keeping the column where the line allows; Left and Right a character,
@@ -271,15 +303,7 @@ impl Page for NotesPage {
             let buttons = labels::MSG_NOTES_BUTTONS.len();
             self.button = stepped_place(self.button, buttons, arrow_step(key));
         } else if item.is(&Keys::PRESS_BUTTON) {
-            if self.button == SAVE {
-                let draft = self.draft.clone().unwrap_or_default();
-                self.stop_editing(app);
-                if draft != stored_lines(app) {
-                    self.store(app, draft);
-                }
-            } else {
-                self.stop_editing(app);
-            }
+            self.press_button(app);
         } else if item.is(&Keys::TO_TEXT) {
             self.on_buttons = false;
         } else if item.is(&Keys::TO_BUTTONS) {
@@ -291,26 +315,12 @@ impl Page for NotesPage {
         } else if item.is(&Keys::ERASE) {
             self.erase(app);
         } else if item.is(&Keys::SCROLL) {
-            let top = self.top.get() as i64 + item.step_of(key).offset();
-            self.top.set(top.max(0) as usize);
+            self.scroll(item.step_of(key));
         } else if item.is(&Keys::EDIT) {
             self.start_editing(app);
             app.say(messages::MSG_EDITING);
         } else if item.is(&Keys::CLEAR) && !stored_text(app).is_empty() {
-            // Clearing all of the notes asks first.
-            let dialog = crate::screens::dialogs::ConfirmDialog::new(
-                messages::MSG_CLEAR_NOTES_TITLE,
-                Vec::new(),
-                true,
-                true,
-            )
-            .then(Box::new(
-                |app: &mut App, _: &crate::screens::dialogs::Answer| {
-                    app.document
-                        .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
-                },
-            ));
-            app.show_page(Box::new(dialog));
+            ask_clear(app);
         }
     }
 
