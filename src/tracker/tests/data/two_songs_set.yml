@@ -1,0 +1,14 @@
+patterns:
+  - name: tune
+    steps: 4
+songs:
+  - name: first
+    tracks:
+      - name: lead
+    scenes:
+      - name: one
+  - name: second
+    tracks:
+      - name: lead
+    scenes:
+      - name: one
