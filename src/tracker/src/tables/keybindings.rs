@@ -142,18 +142,6 @@ pub mod MainPage {
         &OPEN,
     ];
     pub static IN_LEGEND: &[&Binding] = &[&SELECT, &OPEN, &FOOTER_HELP, &FOOTER_ABOUT];
-    pub static PAGES: &[&Binding] = &[
-        &FILE,
-        &SONGS,
-        &WIZARD,
-        &PATTERNS,
-        &GENERATORS,
-        &SCALES,
-        &GROOVES,
-        &INSTRUMENTS,
-        &DRAWS,
-        &ARRANGE,
-    ];
     pub static CLASS: KeyClass = KeyClass {
         name: "MainPage",
         in_help: IN_HELP,
