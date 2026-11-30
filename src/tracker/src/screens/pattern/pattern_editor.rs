@@ -67,9 +67,11 @@ use crate::stepping::{stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::map::Map;
 use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
+use crate::widgets::Widget;
 
 /// The notes of a scale where none is known.
 const DIATONIC_NOTES: usize = 7;
@@ -1289,7 +1291,8 @@ impl PatternEditor {
             label_width,
             sounding,
         };
-        lines.extend(rows.grid_lines(&shown, &cursor, &view));
+        let grid = rows.grid(&shown, &cursor, &view);
+        lines.extend(grid.draw(width, &mut Map::default()));
         self.with_description(app, &roll, lines, width, height)
     }
 

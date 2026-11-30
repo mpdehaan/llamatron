@@ -34,15 +34,15 @@ use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, legends, marks, named, reprs};
 
 use crate::forms::pattern_grid::StepSpan;
-use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
+use crate::forms::pattern_grid::{LabelKind, RowLines, Rule, RuleKind};
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::KeyItem;
 use crate::patterns::{self, value};
 use crate::screens::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::text::cell_width;
-use crate::text::Text;
 use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::step_grid::{GridPart, StepGrid};
 use crate::widgets::tree_view::OpenHeadings;
 use crate::widgets::vertical_gauge::VerticalGauge;
 
@@ -912,11 +912,12 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_lines(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> Vec<Text> {
+    /// A row as the grid draws it: a section's heading as a label alone, or the row's labels and each step's cells, the
+    /// cursor's line bold or reversed and its cell reversed.
+    fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> GridPart {
         let GridView {
             span: StepSpan { first, last, beats },
             step,
-            label_width,
             ..
         } = *view;
         let labels = self.labels(row);
@@ -961,27 +962,30 @@ impl<'a> Rows<'a> {
                     .collect(),
             }
         };
-        grid::row_lines(&node, label_width)
+        GridPart::Row(node)
     }
 
-    fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> Text {
+    /// A rule across the grid of a kind, with joints where the steps' edges meet it or without.
+    fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> GridPart {
         let StepSpan { first, last, beats } = view.span;
-        grid::rule_line(
-            &Rule {
-                kind,
-                first,
-                last,
-                beats: beats.to_vec(),
-                boxed: None,
-                joints: joints == Joints::Drawn,
-            },
-            view.label_width,
-        )
+        GridPart::Rule(Rule {
+            kind,
+            first,
+            last,
+            beats: beats.to_vec(),
+            boxed: None,
+            joints: joints == Joints::Drawn,
+        })
     }
 
     /// The rule between two rows: plain and without joints between two headings, closing the steps over a heading,
     /// opening them under one, and an inner rule between two rows of steps.
-    fn rule_between(&self, above: Option<&RowName>, below: &RowName, view: &GridView<'_>) -> Text {
+    fn rule_between(
+        &self,
+        above: Option<&RowName>,
+        below: &RowName,
+        view: &GridView<'_>,
+    ) -> GridPart {
         let heading_above = above.is_some_and(|row| self.marks_label(row));
         let heading_below = self.marks_label(below);
         if heading_above && heading_below {
@@ -995,12 +999,24 @@ impl<'a> Rows<'a> {
         }
     }
 
-    /// The grid: the rules, the Step row with the sounding step's number lit, the pinned rows and the scrolled rows given, a
-    /// rule where a row asks for one.
-    pub fn grid_lines(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<Text> {
-        let mut lines = vec![
+    /// The grid as the step grid draws it: the rules, the Step row with the sounding step's number lit, the pinned rows
+    /// and the scrolled rows given, a rule where a row asks for one.
+    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> StepGrid {
+        StepGrid {
+            parts: self.grid_parts(rows, cursor, view),
+            first: view.span.first,
+            last: view.span.last,
+            beats: view.span.beats.to_vec(),
+            sounding: view.sounding,
+            label_width: view.label_width,
+        }
+    }
+
+    /// The grid's parts, top to bottom.
+    fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
+        let mut parts = vec![
             self.rule(RuleKind::Top, Joints::Drawn, view),
-            grid::step_numbers_line(view.span, view.sounding, view.label_width),
+            GridPart::StepNumbers,
         ];
         let mut all = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
         all.extend(rows.iter().cloned());
@@ -1008,11 +1024,11 @@ impl<'a> Rows<'a> {
         for (number, (row, rule_before)) in blocks.iter().enumerate() {
             if *rule_before {
                 let above = number.checked_sub(1).map(|before| &blocks[before].0);
-                lines.push(self.rule_between(above, row, view));
+                parts.push(self.rule_between(above, row, view));
             }
-            lines.extend(self.row_lines(row, row == cursor, view));
+            parts.push(self.row_part(row, row == cursor, view));
             if self.rule_after(row) && number + 1 < blocks.len() {
-                lines.push(self.rule_between(Some(row), &blocks[number + 1].0, view));
+                parts.push(self.rule_between(Some(row), &blocks[number + 1].0, view));
             }
         }
         let joints = if blocks.last().is_some_and(|(row, _)| self.marks_label(row)) {
@@ -1020,8 +1036,8 @@ impl<'a> Rows<'a> {
         } else {
             Joints::Drawn
         };
-        lines.push(self.rule(RuleKind::Bottom, joints, view));
-        lines
+        parts.push(self.rule(RuleKind::Bottom, joints, view));
+        parts
     }
 }
 
