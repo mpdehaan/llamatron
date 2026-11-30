@@ -531,14 +531,6 @@ impl Field {
             .unwrap_or_else(|| self.label.clone())
     }
 
-    /// A heading's value: what it says, or the mark of a value set inside; nothing for any other field.
-    pub fn heading_value(&self) -> String {
-        match &self.kind {
-            Kind::Heading(heading) => heading.shown(),
-            _ => String::new(),
-        }
-    }
-
     /// What [ or ] makes of the field: its widget's step, or the page's own where it has none.
     pub fn adjusted(&self, offset: i64) -> Edit {
         match &self.kind {
