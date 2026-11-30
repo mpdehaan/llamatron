@@ -29,6 +29,7 @@ use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::grid_picker::GridChoices;
 use crate::widgets::vertical_gauge::{gauge_cell, Resolution};
 
 const CELL_WIDTH: usize = 7;
@@ -352,13 +353,10 @@ impl ChordsEditor {
             .map(|(_, written)| shown_numerals(written))
             .collect();
         let pages = vec![(None, grouped_grid(&columns))];
-        let mut dialog = GridChoiceDialog::new(
-            messages::MSG_PROGRESSION_PICKER_TITLE,
-            options,
-            pages,
-            0,
-            Some(details),
-        );
+        let first = 0;
+        let grid = GridChoices::new(options, pages, first);
+        let mut dialog =
+            GridChoiceDialog::new(messages::MSG_PROGRESSION_PICKER_TITLE, grid, Some(details));
         let editor = ChordsEditor {
             section: self.section,
             name: self.name.clone(),
