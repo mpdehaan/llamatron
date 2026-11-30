@@ -7,19 +7,24 @@
 
 #[path = "pattern_munges.rs"]
 mod munges;
+use llamatron_math::Rational;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::step_checks::check_step;
+use crate::schema::checking::time_signature;
+use crate::schema::checking::written_length;
 use crate::schema::checking::{plain_data, InvalidValue};
 use crate::schema::tables::file_format::{
     PatternSetting, Row, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS, STATEMENT_OF_ROW,
 };
+use crate::schema::tables::limits::MAX_STEP_SIZE;
 use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::rows::{RowKind, ROWS, ROW_DESCRIPTIONS};
 use crate::schema::tables::settings::{Plain, PATTERN};
+use crate::values::time_signature::TimeSignature;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {
@@ -833,5 +838,33 @@ impl Pattern {
             }
         }
         Ok(())
+    }
+}
+
+impl Pattern {
+    pub fn get_step_size(&self) -> Option<Rational> {
+        let written = self.get_written(PatternSetting::STEP_SIZE)?;
+        written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
+    }
+
+    pub fn get_time_signature(&self) -> Option<TimeSignature> {
+        time_signature(self.get_written(PatternSetting::TIME_SIGNATURE)?).ok()
+    }
+
+    pub fn get_direction(&self) -> Option<String> {
+        self.get_written(PatternSetting::DIRECTION)
+            .and_then(Data::as_text)
+    }
+
+    /// The octave of the pattern's first step with one, or None.
+    pub fn first_octave(&self) -> Option<i64> {
+        self.row(Row::OCTAVE)?
+            .iter()
+            .find_map(|octave| octave.as_whole())
+            .map(|octave| octave as i64)
+    }
+
+    pub fn has_enough_steps(&self) -> bool {
+        self.get_steps() >= MIN_STEPS as i128
     }
 }

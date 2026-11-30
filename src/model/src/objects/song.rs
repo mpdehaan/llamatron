@@ -10,14 +10,20 @@ use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::named::plugin_table;
+use crate::objects::setlist::Instrument;
+use crate::objects::setlist::Setlist;
+use crate::schema::checking::time_signature;
 use crate::schema::checking::{Context, InvalidValue};
+use crate::schema::tables::defaults;
 use crate::schema::tables::file_format::{
-    ClipSlotSetting, DrawSetting, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
+    ClipSlotSetting, DrawSetting, InstrumentKind, SceneSetting, Section, SongSetting, TrackSetting,
+    DRAW_NAMES, VISUALIZER_NAMES,
 };
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES, VARIANTS};
 use crate::schema::tables::limits;
 use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::{CLIP_SLOT, DRAW, SCENE, SONG, TRACK};
+use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub struct Names<'a> {
@@ -94,9 +100,7 @@ fn checked_morph(settings: &Holder) -> Result<(), InvalidValue> {
     let repeat = settings
         .get(ClipSlotSetting::REPEAT)
         .and_then(Data::as_whole)
-        .map_or(crate::schema::tables::defaults::DEFAULT_REPEAT, |repeat| {
-            repeat as i64
-        });
+        .map_or(defaults::DEFAULT_REPEAT, |repeat| repeat as i64);
     if morphs && repeat < MIN_MORPH_REPEAT {
         return Err(InvalidValue::new(named(
             errors::ERR_MORPH_TOO_FEW_REPEATS,
@@ -826,4 +830,207 @@ fn tracks_from_data(
         read.push((name.as_written(), Track::from_data(track, names)?));
     }
     Ok(read)
+}
+
+impl Song {
+    pub fn get_tempo(&self) -> Data {
+        self.get_written(SongSetting::TEMPO)
+            .cloned()
+            .unwrap_or(Data::whole(defaults::DEFAULT_TEMPO))
+    }
+
+    pub fn get_time_signature(&self) -> TimeSignature {
+        let written = self
+            .get_written(SongSetting::TIME_SIGNATURE)
+            .cloned()
+            .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
+        time_signature(&written).unwrap_or(TimeSignature::COMMON)
+    }
+
+    pub fn get_scale_name(&self) -> Option<String> {
+        self.get_written(SongSetting::SCALE).and_then(Data::as_text)
+    }
+
+    pub fn get_track(&self, name: &str) -> Option<&Track> {
+        self.tracks()
+            .iter()
+            .find(|(found, _)| found == name)
+            .map(|(_, track)| track)
+    }
+
+    pub fn track_names(&self) -> Vec<&str> {
+        self.tracks()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+}
+
+impl Scene {
+    pub fn get_repeat(&self) -> i64 {
+        self.get_written(SceneSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_REPEAT)
+    }
+
+    pub fn get_scale_name(&self) -> Option<String> {
+        self.get_written(SceneSetting::SCALE)
+            .and_then(Data::as_text)
+    }
+
+    pub fn get_name(&self) -> Option<String> {
+        self.get_written(SceneSetting::NAME).and_then(Data::as_text)
+    }
+
+    pub fn get_clip_slot(&self, track: &str) -> Option<&ClipSlot> {
+        self.clip_slots()
+            .iter()
+            .find(|(found, _)| found == track)
+            .map(|(_, clip)| clip)
+    }
+
+    pub fn track_names(&self) -> Vec<&str> {
+        self.clip_slots()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
+    pub fn every_clip_loops(&self) -> bool {
+        !self.clip_slots().is_empty() && self.clip_slots().iter().all(|(_, clip)| clip.loops())
+    }
+}
+
+impl ClipSlot {
+    pub fn get_pattern_names(&self) -> Vec<String> {
+        self.get_written(ClipSlotSetting::PATTERNS)
+            .and_then(Data::as_list)
+            .unwrap_or(&[])
+            .iter()
+            .map(Data::as_written)
+            .collect()
+    }
+
+    pub fn first_pattern_name(&self) -> String {
+        self.get_pattern_names()
+            .into_iter()
+            .next()
+            .unwrap_or_default()
+    }
+
+    /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
+    pub fn display_name(&self) -> String {
+        if let Some(name) = self
+            .get_written(ClipSlotSetting::NAME)
+            .and_then(Data::as_text)
+            .filter(|name| !name.is_empty())
+        {
+            return name;
+        }
+        let names = self.get_pattern_names();
+        if names.len() == 1 {
+            return names[0].clone();
+        }
+        named(
+            llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
+            &[
+                (file_format::FileLayout::NAME, names[0].as_str().into()),
+                (words::MORE, ((names.len() - 1) as i64).into()),
+            ],
+        )
+    }
+
+    pub fn loops(&self) -> bool {
+        self.get_written(ClipSlotSetting::LOOP)
+            .is_some_and(Data::is_truthy)
+    }
+
+    pub fn get_repeat(&self) -> i64 {
+        self.get_written(ClipSlotSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_REPEAT)
+    }
+
+    pub fn get_direction(&self) -> Option<String> {
+        self.get_written(ClipSlotSetting::DIRECTION)
+            .and_then(Data::as_text)
+    }
+
+    pub fn get_scale_name(&self) -> Option<String> {
+        self.get_written(ClipSlotSetting::SCALE)
+            .and_then(Data::as_text)
+    }
+
+    pub fn get_pattern_order(&self) -> Option<String> {
+        self.get_written(ClipSlotSetting::PATTERN_ORDER)
+            .and_then(Data::as_text)
+            .filter(|order| !order.is_empty())
+    }
+}
+
+impl Track {
+    pub fn get_transpose(&self) -> i64 {
+        if self.is_drum() {
+            return defaults::DEFAULT_TRANSPOSE;
+        }
+        self.get_written(TrackSetting::TRANSPOSE)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_TRANSPOSE)
+    }
+
+    pub fn get_default_velocity(&self) -> Option<i64> {
+        self.get_written(TrackSetting::DEFAULT_VELOCITY)
+            .and_then(Data::as_i64)
+    }
+
+    pub fn get_accent(&self) -> i64 {
+        self.get_written(TrackSetting::ACCENT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_TRACK_ACCENT)
+    }
+
+    pub fn get_instrument_name(&self) -> Option<String> {
+        self.get_written(TrackSetting::INSTRUMENT)
+            .and_then(Data::as_text)
+    }
+}
+
+impl Song {
+    /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
+    /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
+    pub fn plays_in_real_time(&self, setlist: &Setlist) -> bool {
+        self.track_names()
+            .iter()
+            .filter_map(|name| self.get_track(name))
+            .any(|track| {
+                self.instrument_of(track, setlist)
+                    .is_some_and(|instrument| {
+                        instrument.get_kind() == InstrumentKind::BUILT_IN
+                            || instrument.played_device().is_some()
+                    })
+            })
+    }
+
+    /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
+    pub fn default_velocity_of(&self, track: &Track, setlist: &Setlist) -> i64 {
+        if let Some(own) = track.get_default_velocity() {
+            return own;
+        }
+        self.instrument_of(track, setlist)
+            .and_then(Instrument::get_default_velocity)
+            .unwrap_or(defaults::DEFAULT_VELOCITY)
+    }
+
+    /// What an accented step adds on a track: the track's accent on top of its instrument's.
+    pub fn accent_of(&self, track: &Track, setlist: &Setlist) -> i64 {
+        let of_instrument = self
+            .instrument_of(track, setlist)
+            .map(Instrument::get_accent)
+            .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT);
+        track.get_accent() + of_instrument
+    }
+
+    pub fn instrument_of<'a>(&self, track: &Track, setlist: &'a Setlist) -> Option<&'a Instrument> {
+        setlist.get_instrument(&track.get_instrument_name()?)
+    }
 }
