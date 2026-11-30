@@ -3893,9 +3893,10 @@ pub mod ChordDialog {
 }
 
 /// A picker laid out as a grid, which all four arrows move over and which doesn't search: Tab and Shift+Tab turn its pages.
-pub mod GridChoiceDialog {
-    pub use super::ChoiceDialog::{CHOOSE, COMPLETE, ERASE};
-    pub use super::Dialog::CANCEL;
+/// The grid picker widget: the arrows move about the grid and off a page's edge to the next, ENTER chooses, and Tab and
+/// Shift+Tab turn the pages; every grid picker answers them alike.
+pub mod GridPicker {
+    pub use super::Picker::CHOOSE;
     use super::{keys, Binding, KeyClass, KeyName, Keys, What};
     pub static MOVE: Binding = Binding::many(
         &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
@@ -3910,7 +3911,21 @@ pub mod GridChoiceDialog {
         name: KeyName::TAB_SHIFT_TAB,
         what: What::OTHER_PAGE,
     };
+    pub static IN_HELP: &[&Binding] = &[&MOVE, &CHOOSE, &OTHER_PAGE];
+    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &CHOOSE, &OTHER_PAGE];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "GridPicker",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+pub mod GridChoiceDialog {
     pub use super::ChoiceDialog::SEARCH;
+    pub use super::ChoiceDialog::{COMPLETE, ERASE};
+    pub use super::Dialog::CANCEL;
+    pub use super::GridPicker::{CHOOSE, MOVE, OTHER_PAGE};
+    use super::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE];
     pub static CLASS: KeyClass = KeyClass {

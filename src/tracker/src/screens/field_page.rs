@@ -27,6 +27,7 @@ use crate::text::Text;
 use crate::themes::Color;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
+use crate::widgets::grid_picker::GridChoices;
 use crate::widgets::map::Map;
 use crate::widgets::section_heading::StartsOpen;
 use crate::widgets::setting::LABEL_GAP;
@@ -313,7 +314,8 @@ impl<F: Form> FieldPage<F> {
                 details,
             } => {
                 self.asking = Some((id, Asking::Choice(choices)));
-                let dialog = GridChoiceDialog::new(&title, options, pages, current, details);
+                let grid = GridChoices::new(options, pages, current);
+                let dialog = GridChoiceDialog::new(&title, grid, details);
                 app.show_page(Box::new(dialog));
             }
             Edit::AskSound {
