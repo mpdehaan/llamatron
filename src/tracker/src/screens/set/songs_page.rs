@@ -112,10 +112,14 @@ impl Listing for SongsPage {
         keys
     }
 
+    fn is_current(&self, app: &App, row: &str) -> bool {
+        app.document.get_current_song_name() == row
+    }
+
     /// The current song's row offers no Space, since it is current already (`UX.md`'s `G2`).
     fn row_keys(&self, app: &App, row: &str) -> Option<Vec<KeyItem>> {
-        let current = app.document.get_current_song_name() == row;
-        current.then(|| named_item_keys(&Keys::CLASS, &Keys::SETTINGS))
+        self.is_current(app, row)
+            .then(|| named_item_keys(&Keys::CLASS, &Keys::SETTINGS))
     }
 
     fn named(&self) -> Option<NamedWords> {

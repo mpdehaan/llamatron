@@ -62,6 +62,11 @@ pub trait Listing {
         Vec::new()
     }
 
+    /// Whether a row is the list's current item, such as the current song, a kind of place of its own.
+    fn is_current(&self, _app: &App, _row: &str) -> bool {
+        false
+    }
+
     /// The keys for a row that has keys of its own in place of item_keys, such as a factory groove's, or None.
     fn row_keys(&self, _app: &App, _row: &str) -> Option<Vec<KeyItem>> {
         None
@@ -421,10 +426,13 @@ impl<L: Listing> Page for ListPage<L> {
         if self.list.is_searching() {
             return words::SEARCHING.to_string();
         }
-        if self.current(app).is_some() {
-            words::ROW
+        let Some(row) = self.current(app) else {
+            return words::NEW_ROW_PLACE.to_string();
+        };
+        if self.listing.is_current(app, &row) {
+            words::CURRENT_ROW
         } else {
-            words::NEW_ROW_PLACE
+            words::ROW
         }
         .to_string()
     }

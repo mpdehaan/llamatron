@@ -36,6 +36,10 @@ pub const TOUR_WALKER_FOLDER: &str = "walker_{number}";
 /// that did nothing, on its page after its keys.
 pub const TOUR_BINDING: &str = "{key} {what}";
 pub const TOUR_INERT_BINDING: &str = "inert on {page} after {keys}: {name} does nothing";
+/// A settings page's kind of place, as a walk of the program tells places apart: what the page edits and the field,
+/// and the tab a field in a tab box stands on.
+pub const PLACE_KIND: &str = "{kind} {name}";
+pub const PLACE_IN_TAB: &str = "{kind} {tab}: {name}";
 pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
 
 /// The pieces of the names the render makes often, joined without a template so that making one costs no parsing.

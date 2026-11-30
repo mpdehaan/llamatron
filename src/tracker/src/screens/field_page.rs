@@ -7,7 +7,7 @@
 
 use std::cell::Cell;
 
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, name_templates, words};
 use llamatron_strings::{labels, legends, named};
 
 use crate::app::App;
@@ -40,6 +40,8 @@ use crate::widgets::viewport::Window;
 const BOX_WIDTH: usize = 80;
 /// The fewest rows a tab box cut to fit its page still shows.
 const FEWEST_BOX_ROWS: usize = 3;
+/// The place of a tab's first field among its spots.
+const FIRST_SPOT: usize = 0;
 
 /// A part of a settings page's form: a field, or a tab box of fields.
 pub enum Node {
@@ -461,8 +463,9 @@ impl<F: Form> FieldPage<F> {
         let Some(box_place) = shown.box_place() else {
             return Vec::new();
         };
+        // A tab with no field leaves the cursor on the row of tabs, from where the tabs still turn.
         if place == box_place {
-            return vec![self.bind(&Keys::INTO_TAB)];
+            return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
         }
         let mut keys = vec![self.bind(&Keys::TO_TABS)];
         if !self.in_box(shown) {
@@ -601,8 +604,12 @@ impl<F: Form> FieldPage<F> {
         let Some(row) = shown.box_place() else {
             return;
         };
+        // From the row of tabs there is no field to keep the cursor near: it comes in at the tab's first.
         let spots = self.box_spots(app, shown);
-        let spot = spots[self.place(shown) - row - 1];
+        let spot = self
+            .place(shown)
+            .checked_sub(row + 1)
+            .map(|here| spots[here]);
         self.step_tab(app, shown, step);
         let after = self.shown(app);
         if after.box_field_count() == 0 {
@@ -610,9 +617,8 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         let spots = self.box_spots(app, &after);
-        self.state
-            .cursor
-            .set(row + 1 + tab_box::spot_like(&spots, spot));
+        let here = spot.map_or(FIRST_SPOT, |spot| tab_box::spot_like(&spots, spot));
+        self.state.cursor.set(row + 1 + here);
     }
 
     /// PgUp or PgDn to the section heading before or after the cursor, staying put at either end.
@@ -837,7 +843,26 @@ impl<F: Form> Page for FieldPage<F> {
             .get(self.place(&shown))
             .map(|field| field.label.trim().to_string())
             .unwrap_or_default();
-        format!("{} {field}", self.form.edited_kind())
+        let kind = self.form.edited_kind();
+        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
+        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
+        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
+            return named(
+                name_templates::PLACE_KIND,
+                &[
+                    (fill::KIND, kind.into()),
+                    (fill::NAME, field.as_str().into()),
+                ],
+            );
+        };
+        named(
+            name_templates::PLACE_IN_TAB,
+            &[
+                (fill::KIND, kind.into()),
+                (fill::TAB, tab.label.as_str().into()),
+                (fill::NAME, field.as_str().into()),
+            ],
+        )
     }
 
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
@@ -965,7 +990,9 @@ impl<F: Form> Page for FieldPage<F> {
         if shown.tab_box().is_some() {
             result.extend(self.box_keys(app, &shown, row));
         }
-        if shown.every_field().any(Field::is_heading) && !self.in_box(&shown) {
+        // PgUp and PgDn turn the tabs on the row of tabs, as inside the box.
+        let on_tabs = shown.box_place() == Some(self.place(&shown));
+        if shown.every_field().any(Field::is_heading) && !self.in_box(&shown) && !on_tabs {
             result.push(self.bind(&Keys::SECTION));
         }
         result.extend(self.form.page_keys(app, row));

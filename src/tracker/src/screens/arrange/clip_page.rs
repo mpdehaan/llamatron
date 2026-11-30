@@ -1536,4 +1536,32 @@ mod tests {
         tracker.press(first_key(&PromptKeys::DONE));
         assert_eq!(value(&tracker).as_deref(), Some(typed));
     }
+
+    /// In a song with no draws, PgDn turns onto the empty Reset Draws tab, which leaves the cursor on the row of tabs,
+    /// and on past it to the Chords tab, the cursor back on a field in the box.
+    #[test]
+    fn pgdn_turns_past_an_empty_tab() {
+        let mut tracker = clip_of_two_patterns();
+        let page = ClipPage::new(0, words::LEAD.to_string());
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
+        tracker.settle();
+        let page_down = llamatron_names::keys::PAGEDOWN;
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_FOLLOW_ACTION_LABEL]
+        ));
+        let empty_tab = labels::MSG_RESET_DRAWS_TAB;
+        assert!(press_until_tab(&mut tracker, page_down, empty_tab));
+        assert!(Screen::of(&tracker).offers(&FieldKeys::TAB_PAGES));
+        let chords_tab = llamatron_strings::plugin_texts::chords::MSG_TAB_LABEL;
+        tracker.press(page_down);
+        let screen = Screen::of(&tracker);
+        assert!(screen
+            .chosen_tab()
+            .is_some_and(|tab| tab.starts_with(chords_tab)));
+        assert!(
+            screen.cursor_row().is_some(),
+            "the cursor is on a field of the Chords tab"
+        );
+    }
 }

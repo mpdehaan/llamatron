@@ -117,6 +117,7 @@ pub const STROKE: &str = "stroke";
 pub const SYMBOL: &str = "symbol";
 pub const SYMBOLS: &str = "symbols";
 pub const TAP: &str = "tap";
+pub const TAB: &str = "tab";
 pub const TARGET: &str = "target";
 pub const TEMPO: &str = "tempo";
 pub const TEMPO_SOURCE: &str = "tempo_source";

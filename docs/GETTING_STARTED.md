@@ -104,8 +104,10 @@ left, by name, while the tracker runs; a closed heading says `(set)` when
 anything inside holds a value. Most settings pages, such as the clip page,
 keep their settings in a box of tabs instead: `Tab` goes to the row of tabs
 and back into the box, Left and Right (or `[` and `]`) choose a tab, and Down
-goes into it. From anywhere in the box, `PgUp` and `PgDn` choose the tab
-before or after. Inside a tab, Up and Down keep to a column, leaving the box
+goes into it. From anywhere in the box, the row of tabs included, `PgUp` and
+`PgDn` choose the tab before or after; a tab with no settings leaves the
+cursor on the row of tabs, from where they go on. Inside a tab, Up and Down
+keep to a column, leaving the box
 at its foot, and Left and Right go to the setting beside in the next column;
 Left and Right never change a value on a settings page.
 
