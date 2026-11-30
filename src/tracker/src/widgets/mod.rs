@@ -12,6 +12,7 @@ pub mod dialog;
 pub mod frame;
 pub mod geometry;
 pub mod map;
+pub mod setting;
 pub mod theme;
 pub mod viewport;
 

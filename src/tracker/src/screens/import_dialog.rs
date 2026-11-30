@@ -21,17 +21,19 @@ use llamatron_strings::texts::importing;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, wrapped, Style};
+use crate::drawing::{wrapped, Style};
 use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{Answer, PromptDialog};
 use crate::stepping::{arrow_step, stepped_place, Step};
+use crate::text::cell_width;
 use crate::text::Text;
-use crate::text::{cell_width, padded};
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::setting::Settable;
+use crate::widgets::setting::SettingLine;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -270,14 +272,15 @@ impl ImportDialog {
             .unwrap_or(0)
             + LABEL_GAP;
         for (row, (label, value)) in LABELS.iter().zip(self.values(app)).enumerate() {
-            let under = row == self.row;
-            let mut line = Text::plain(&format!(
-                "{}{}",
-                cursor_mark(under),
-                padded(label, label_width)
-            ));
-            line.append(&value, if under { Style::BOLD } else { Style::PLAIN });
-            lines.push(line);
+            let setting = SettingLine {
+                label: label.to_string(),
+                label_width,
+                value,
+                here: row == self.row,
+                chooses: false,
+                settable: Settable::Yes,
+            };
+            lines.push(setting.line());
         }
         let made = self.made(app);
         lines.push(Text::default());
