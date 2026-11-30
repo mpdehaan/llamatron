@@ -17,6 +17,9 @@ use llamatron_math::Rational;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_names::characters;
 use llamatron_names::fill;
+use llamatron_names::midi::DRUM_CHANNEL;
+use llamatron_names::midi::MELODIC_CHANNELS;
+use llamatron_names::midi::PAN_CONTROL;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, midi, words};
 use llamatron_strings::named;
@@ -35,9 +38,6 @@ const KEYSWITCH_ON: u8 = 4;
 const NOTE_ON: u8 = 5;
 /// The velocity mido gives a note off that names none.
 const NOTE_OFF_VELOCITY: u8 = 64;
-const DRUM_CHANNEL: u8 = 9;
-/// The channels the melodic tracks take in turn, every channel but the drums'.
-const MELODIC_CHANNELS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
 /// Latin-1's end, past which a character is written as a question mark.
 const LATIN1_END: u32 = 256;
 const MIDI_CLOCKS_PER_WHOLE_NOTE: i128 = 96;
@@ -237,9 +237,6 @@ struct Opening {
     program: Option<u8>,
     pan: Option<u8>,
 }
-
-/// The CC that places a channel in the stereo field.
-const PAN_CONTROL: u8 = 10;
 
 /// A MIDI file of a type, its tracks' bytes each a chunk.
 fn midi_file(format: u16, tracks: Vec<Vec<u8>>) -> Vec<u8> {

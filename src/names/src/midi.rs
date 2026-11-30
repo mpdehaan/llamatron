@@ -18,6 +18,24 @@ pub const STATUS_BIT: u8 = 0x80;
 pub const KIND_MASK: u8 = 0xF0;
 pub const CHANNEL_MASK: u8 = 0x0F;
 pub const DATA_TOP: u8 = 0x7F;
+/// The lowest and highest note number, velocity, controller number and controller value a message may carry, the
+/// lowest and highest channel as people count them, from 1, and middle C's note number.
+pub const MIN_MIDI_NUMBER: i64 = 0;
+pub const MAX_MIDI_NUMBER: i64 = 127;
+pub const MIN_VELOCITY: i64 = 1;
+pub const MAX_VELOCITY: i64 = 127;
+pub const MIN_CC_NUMBER: i64 = 0;
+pub const MAX_CC_NUMBER: i64 = 127;
+pub const MAX_CC_VALUE: i64 = 127;
+pub const MIN_CHANNEL: i64 = 1;
+pub const MAX_CHANNEL: i64 = 16;
+pub const MIDDLE_C: i64 = 60;
+/// General MIDI's drums' channel, counted from 0, the melodic channels a General MIDI export gives its tracks in turn,
+/// counted from 0, and the controller that pans a channel.
+pub const DRUM_CHANNEL: u8 = 9;
+pub const MELODIC_CHANNELS: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
+pub const PAN_CONTROL: u8 = 10;
+
 /// The system exclusive message and its escape, which a file holds with a length.
 pub const SYSTEM_EXCLUSIVE: u8 = 0xF0;
 pub const ESCAPE: u8 = 0xF7;

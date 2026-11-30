@@ -16,7 +16,7 @@ use llamatron_model::schema::tables::file_format::{Section, DIRECTIONS};
 use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
 };
-use llamatron_model::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};

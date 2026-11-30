@@ -14,6 +14,7 @@ use llamatron_names::words;
 
 use super::{made, Hearing, Mode};
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 pub const OPTION: &str = words::CYCLE;
 
@@ -78,7 +79,8 @@ impl Mode for Cycle {
         )
     }
 
-    fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+        let Size { width, height } = size;
         let since = *self.since.get_or_insert(now);
         if now - since >= CYCLE_SECONDS && !self.order.is_empty() {
             self.place = (self.place + 1) % self.order.len();
@@ -86,7 +88,7 @@ impl Mode for Cycle {
             self.since = Some(now);
         }
         match &mut self.showing {
-            Some(mode) => mode.frame(width, height, now, heard),
+            Some(mode) => mode.frame(Size { width, height }, now, heard),
             None => Vec::new(),
         }
     }

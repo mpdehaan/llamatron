@@ -17,6 +17,16 @@ pub mod testing;
 
 use std::f64::consts::TAU;
 
+use llamatron_names::midi;
+
+/// The highest velocity and controller value, and middle C's note number, as the synthesis reckons them.
+pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
+pub const MAX_CC_VALUE: f64 = midi::MAX_CC_VALUE as f64;
+pub const MIDDLE_C: f64 = midi::MIDDLE_C as f64;
+/// The highest note number and controller number, as the bytes of a message.
+pub const HIGHEST_NOTE: u8 = midi::MAX_MIDI_NUMBER as u8;
+pub const HIGHEST_CONTROL: u8 = midi::MAX_CC_NUMBER as u8;
+
 /// The ratio an octave multiplies a frequency by, and the semitones of an octave.
 pub const OCTAVE: f64 = 2.0;
 pub const SEMITONES_AN_OCTAVE: f64 = 12.0;

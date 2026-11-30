@@ -13,8 +13,9 @@
 use llamatron_names::words;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
-use super::{FrameClock, Hearing, Mode, FULL_VELOCITY};
+use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 pub const OPTION: &str = words::SPECTRUM;
 
@@ -112,7 +113,7 @@ impl Spectrum {
     /// while it sounds.
     fn hear(&mut self, heard: &Hearing) {
         for note in &heard.notes {
-            let loudness = note.velocity as f64 / FULL_VELOCITY;
+            let loudness = note.velocity as f64 / MAX_VELOCITY;
             let lift = if note.started {
                 LIFT_AT_FULL_VELOCITY
             } else {
@@ -203,7 +204,8 @@ impl Mode for Spectrum {
         OPTION
     }
 
-    fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+        let Size { width, height } = size;
         if width == 0 || height == 0 {
             return Vec::new();
         }

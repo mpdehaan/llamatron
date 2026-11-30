@@ -26,14 +26,13 @@ pub const ENV3_PLACE: usize = 2;
 use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::dsp::MAX_VELOCITY;
 use crate::parts::synth::photocell::Cell;
 use crate::parts::{Control, Part, Preset, Read, Setting};
 use crate::protocol::values::{number, word};
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
-/// A velocity's top, by which a velocity's share becomes the number an accent's threshold is set in.
-const VELOCITY_TOP: f64 = 127.0;
 const T60: f64 = 6.908;
 /// The shortest rise that does not click, half a millisecond, about 24 samples: as snappy as the quickest analog
 /// envelopes, with no step at a note's start sharp enough to be heard as a tick.
@@ -311,7 +310,7 @@ impl EnvelopePart {
                 resonance,
                 ..
             } => {
-                let accented = (velocity * VELOCITY_TOP).round() >= *threshold;
+                let accented = (velocity * MAX_VELOCITY).round() >= *threshold;
                 memory.charge *= (-(seconds - memory.charged_at) / CHARGE_SECONDS).exp();
                 memory.charged_at = seconds;
                 state.accented = accented;
@@ -730,7 +729,7 @@ mod tests {
         );
         let peak_of = |velocity: f64| {
             let mut memory = EnvelopeMemory::default();
-            let (mut state, _, _) = part.start(&mut memory, velocity / VELOCITY_TOP, 0.0);
+            let (mut state, _, _) = part.start(&mut memory, velocity / MAX_VELOCITY, 0.0);
             let fifth_of_a_second = 200;
             (0..fifth_of_a_second)
                 .map(|ms| {
