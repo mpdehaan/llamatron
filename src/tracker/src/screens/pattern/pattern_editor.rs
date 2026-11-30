@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use llamatron_engine::units::{seconds_at, DEFAULT_TEMPO};
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
@@ -1290,6 +1291,33 @@ impl PatternEditor {
         }
     }
 
+    /// The keys that act on the whole pattern, size, rename, reconfigure and munge, and whether the key was one; an
+    /// instrument's preview pattern goes by its instrument's name, so it keeps it.
+    fn press_whole_pattern(&self, app: &mut App, item: &KeyItem) -> bool {
+        let whole = [
+            &Keys::RESIZE,
+            &Keys::RENAME,
+            &Keys::RECONFIGURE,
+            &Keys::MUNGE,
+        ];
+        if !whole.into_iter().any(|binding| item.is(binding)) {
+            return false;
+        }
+        let place = self.whole_pattern_place(app);
+        if item.is(&Keys::RESIZE) {
+            super::whole_pattern::ask_steps(app, &place);
+        } else if item.is(&Keys::RENAME) && instrument_previews::is_preview(&self.name) {
+            app.refuse(llamatron_strings::errors::ERR_PREVIEW_KEEPS_ITS_NAME);
+        } else if item.is(&Keys::RENAME) {
+            super::whole_pattern::rename(app, &self.name);
+        } else if item.is(&Keys::RECONFIGURE) {
+            super::whole_pattern::reconfigure(app, &place);
+        } else {
+            super::whole_pattern::munge(app, &place);
+        }
+        true
+    }
+
     /// Home or End: the cursor to the pattern's first step, or its last.
     fn jump_to_end(&self, app: &App, step: Step) {
         let last = self.step_count(app).saturating_sub(1);
@@ -1472,7 +1500,7 @@ impl Page for PatternEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        if llamatron_model::objects::instrument_previews::is_preview(&self.name) {
+        if instrument_previews::is_preview(&self.name) {
             return app.document.get_setlist().get_pattern(&self.name).is_some();
         }
         crate::page::named_exists(app, Section::PATTERNS, &self.name)
@@ -1610,26 +1638,7 @@ impl Page for PatternEditor {
             crate::screens::listening::stop_listening_to_pattern(app);
             return;
         }
-        if item.is(&Keys::RESIZE)
-            || item.is(&Keys::RENAME)
-            || item.is(&Keys::RECONFIGURE)
-            || item.is(&Keys::MUNGE)
-        {
-            let place = self.whole_pattern_place(app);
-            if item.is(&Keys::RESIZE) {
-                super::whole_pattern::ask_steps(app, &place);
-            } else if item.is(&Keys::RENAME)
-                && llamatron_model::objects::instrument_previews::is_preview(&self.name)
-            {
-                // An instrument's preview pattern goes by its instrument's name.
-                app.refuse(llamatron_strings::errors::ERR_PREVIEW_KEEPS_ITS_NAME);
-            } else if item.is(&Keys::RENAME) {
-                super::whole_pattern::rename(app, &self.name);
-            } else if item.is(&Keys::RECONFIGURE) {
-                super::whole_pattern::reconfigure(app, &place);
-            } else {
-                super::whole_pattern::munge(app, &place);
-            }
+        if self.press_whole_pattern(app, item) {
             return;
         }
         if item.is(&Keys::BACK) {
@@ -1695,7 +1704,7 @@ impl Page for PatternEditor {
             ];
         };
         let mut crumbs = opener.clone();
-        if llamatron_model::objects::instrument_previews::is_preview(&self.name) {
+        if instrument_previews::is_preview(&self.name) {
             crumbs.push(labels::MSG_PREVIEW_PATTERN_CRUMB.to_string());
             return crumbs;
         }
