@@ -296,58 +296,14 @@ const FIFTH_UP: i128 = 7;
 /// sustain or a filter at a cutoff Env2 moves.
 fn tried_in(part: &str, part_type: &str) -> Data {
     let oscillators = if part == spec::OSCILLATORS {
-        match part_type {
-            spec::BASIC => sound(&[
-                (spec::TYPE, text(spec::BASIC)),
-                (
-                    spec::OSCILLATORS,
-                    list(vec![sound(&[
-                        (spec::WAVEFORM, text(spec::PULSE)),
-                        (spec::DETUNE, whole(TRIED_DETUNE_CENTS)),
-                    ])]),
-                ),
-            ]),
-            spec::SID => sound(&[
-                (spec::TYPE, text(spec::SID)),
-                (spec::WAVE, text(spec::PULSE)),
-            ]),
-            other => typed(other),
-        }
+        oscillators_of(part_type)
     } else {
-        sound(&[
-            (spec::TYPE, text(spec::BASIC)),
-            (
-                spec::OSCILLATORS,
-                list(vec![sound(&[(spec::WAVEFORM, text(spec::SAW))])]),
-            ),
-        ])
-    };
-    let envelope = |place: &str| {
-        if part == place {
-            typed(part_type)
-        } else {
-            sound(&[
-                (spec::TYPE, text(spec::ADSR)),
-                (spec::ATTACK, whole(TRIED_ATTACK_MS)),
-                (spec::DECAY, whole(TRIED_DECAY_MS)),
-                (spec::SUSTAIN, whole(TRIED_SUSTAIN_PERCENT)),
-                (spec::RELEASE, whole(TRIED_RELEASE_MS)),
-            ])
-        }
+        one_saw_oscillator()
     };
     let filter = if part == spec::FILTER {
-        sound(&[
-            (spec::TYPE, text(part_type)),
-            (spec::ENV_AMOUNT, whole(TRIED_ENV_AMOUNT_PERCENT)),
-            (spec::KEY_TRACK, whole(0)),
-        ])
+        a_filter_env2_moves(part_type)
     } else {
-        sound(&[
-            (spec::TYPE, text(spec::LADDER)),
-            (spec::CUTOFF, whole(TRIED_CUTOFF_HERTZ)),
-            (spec::RESONANCE, whole(TRIED_RESONANCE_PERCENT)),
-            (spec::ENV_AMOUNT, whole(TRIED_ENV_AMOUNT_PERCENT)),
-        ])
+        a_resonant_ladder()
     };
     let amp = if part == spec::AMP {
         typed(part_type)
@@ -359,27 +315,87 @@ fn tried_in(part: &str, part_type: &str) -> Data {
     } else {
         spec::BASIC
     };
+    let envelopes =
+        [spec::ENV1, spec::ENV2, spec::ENV3].map(|place| envelope_at(place, part, part_type));
+    let pitch_route = route(spec::ENV3, spec::PITCH, TRIED_PITCH_AMOUNT_PERCENT);
     sound(&[
         (spec::ENGINE, text(engine)),
         (spec::OSCILLATORS, oscillators),
-        (
-            spec::ENVELOPES,
-            list(vec![
-                envelope(spec::ENV1),
-                envelope(spec::ENV2),
-                envelope(spec::ENV3),
-            ]),
-        ),
+        (spec::ENVELOPES, list(envelopes.to_vec())),
         (spec::FILTER, filter),
         (spec::AMP, amp),
-        (
-            spec::MATRIX,
-            list(vec![route(
-                spec::ENV3,
-                spec::PITCH,
-                TRIED_PITCH_AMOUNT_PERCENT,
-            )]),
-        ),
+        (spec::MATRIX, list(vec![pitch_route])),
+    ])
+}
+
+/// The oscillators part of a type, as it is tried: Basic's one detuned pulse, the 1982 chip's pulse, or the type alone.
+fn oscillators_of(part_type: &str) -> Data {
+    match part_type {
+        spec::BASIC => sound(&[
+            (spec::TYPE, text(spec::BASIC)),
+            (spec::OSCILLATORS, list(vec![a_detuned_pulse()])),
+        ]),
+        spec::SID => sound(&[
+            (spec::TYPE, text(spec::SID)),
+            (spec::WAVE, text(spec::PULSE)),
+        ]),
+        other => typed(other),
+    }
+}
+
+/// One of Basic's oscillators: a pulse, a little detuned.
+fn a_detuned_pulse() -> Data {
+    sound(&[
+        (spec::WAVEFORM, text(spec::PULSE)),
+        (spec::DETUNE, whole(TRIED_DETUNE_CENTS)),
+    ])
+}
+
+/// Basic's oscillators: one saw.
+fn one_saw_oscillator() -> Data {
+    let saw = sound(&[(spec::WAVEFORM, text(spec::SAW))]);
+    sound(&[
+        (spec::TYPE, text(spec::BASIC)),
+        (spec::OSCILLATORS, list(vec![saw])),
+    ])
+}
+
+/// The envelope in a place: the part tried, where the part is that envelope, and a held envelope otherwise.
+fn envelope_at(place: &str, part: &str, part_type: &str) -> Data {
+    if part == place {
+        typed(part_type)
+    } else {
+        a_held_envelope()
+    }
+}
+
+/// An ADSR envelope whose sustain holds a note into its release.
+fn a_held_envelope() -> Data {
+    sound(&[
+        (spec::TYPE, text(spec::ADSR)),
+        (spec::ATTACK, whole(TRIED_ATTACK_MS)),
+        (spec::DECAY, whole(TRIED_DECAY_MS)),
+        (spec::SUSTAIN, whole(TRIED_SUSTAIN_PERCENT)),
+        (spec::RELEASE, whole(TRIED_RELEASE_MS)),
+    ])
+}
+
+/// A filter of a type whose cutoff Env2 moves, not following the key.
+fn a_filter_env2_moves(part_type: &str) -> Data {
+    sound(&[
+        (spec::TYPE, text(part_type)),
+        (spec::ENV_AMOUNT, whole(TRIED_ENV_AMOUNT_PERCENT)),
+        (spec::KEY_TRACK, whole(0)),
+    ])
+}
+
+/// The ladder filter at a middle cutoff, with some resonance, Env2 moving it.
+fn a_resonant_ladder() -> Data {
+    sound(&[
+        (spec::TYPE, text(spec::LADDER)),
+        (spec::CUTOFF, whole(TRIED_CUTOFF_HERTZ)),
+        (spec::RESONANCE, whole(TRIED_RESONANCE_PERCENT)),
+        (spec::ENV_AMOUNT, whole(TRIED_ENV_AMOUNT_PERCENT)),
     ])
 }
 
