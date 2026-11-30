@@ -142,6 +142,14 @@ const JUNCTIONS: &[(Arms, &str)] = &[
     (arms(L, L, D, D), Box::DOUBLE_RULE_CROSS),
 ];
 
+/// The arms of a box character the tracker draws, or none for any other character.
+pub fn arms_of(character: &str) -> Option<Arms> {
+    JUNCTIONS
+        .iter()
+        .find(|(_, drawn)| *drawn == character)
+        .map(|(arms, _)| *arms)
+}
+
 /// The box character with exactly these arms; where the tracker draws none with them, the nearest it does: heavy arms
 /// drawn light, then double arms drawn light, and the end of a run, an arm from one side only, drawn through its cell.
 /// A cell with no arms is a space.

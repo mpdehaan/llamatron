@@ -147,18 +147,40 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
 pub fn wrapped(text: &str, width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     let mut line = String::new();
-    for word in text.split_whitespace() {
-        if !line.is_empty() && cell_width(&line) + 1 + cell_width(word) > width {
+    let words = text
+        .split_whitespace()
+        .flat_map(|word| pieces_of(word, width));
+    for word in words {
+        if !line.is_empty() && cell_width(&line) + 1 + cell_width(&word) > width {
             lines.push(Text::plain(&line));
-            line = word.to_string();
+            line = word;
         } else if line.is_empty() {
-            line = word.to_string();
+            line = word;
         } else {
             line = format!("{line} {word}");
         }
     }
     lines.push(Text::plain(&line));
     lines
+}
+
+/// A word as pieces no wider than a width, so that a word wider than the room, such as a long path, is broken across
+/// lines rather than running past them; a word that fits is one piece.
+fn pieces_of(word: &str, width: usize) -> Vec<String> {
+    if width == 0 || cell_width(word) <= width {
+        return vec![word.to_string()];
+    }
+    let mut pieces = Vec::new();
+    let mut piece = String::new();
+    for character in word.chars() {
+        let shown = character.to_string();
+        if !piece.is_empty() && cell_width(&piece) + cell_width(&shown) > width {
+            pieces.push(std::mem::take(&mut piece));
+        }
+        piece.push(character);
+    }
+    pieces.push(piece);
+    pieces
 }
 
 /// One line of a screen, drawn in pieces that can overlap, for pages that lay a frame over a grid: later writes cover

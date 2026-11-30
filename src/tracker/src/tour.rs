@@ -16,6 +16,7 @@ use llamatron_strings::named;
 use crate::app::Tracker;
 use crate::keys::pressed_key;
 use crate::style::Style;
+use crate::widgets::geometry::Size;
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
 pub struct Stop {
@@ -162,6 +163,8 @@ pub struct Explored {
     /// its kind; none for the places after.
     pub offered: Vec<(String, String)>,
     pub screen: Vec<Vec<(String, String)>>,
+    /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
+    pub layer: Vec<String>,
     pub panic: Option<String>,
 }
 
@@ -197,105 +200,158 @@ pub fn explore(
         std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
     crate::realtime::backend::SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
-    let mut seen: std::collections::HashSet<Vec<String>> = std::collections::HashSet::new();
+    let walker = Walker {
+        text: &text,
+        folder,
+        name: &name,
+        size: Size { width, height },
+    };
+    let mut walked = Walked::default();
     let mut level: Vec<Vec<String>> = vec![Vec::new()];
-    let mut explored = Vec::new();
-    while !level.is_empty() && explored.len() < MOST_PLACES {
+    while !level.is_empty() && walked.explored.len() < MOST_PLACES {
+        let mut next = Vec::new();
+        for (path, place) in walker.reach_level(&level) {
+            next.extend(walked.record(path, place)?);
+        }
+        level = next;
+    }
+    Ok(walked.explored)
+}
+
+/// What a walk works from: the set's text, the folder its copies go in, the set's file name, and the screen's size.
+struct Walker<'a> {
+    text: &'a str,
+    folder: &'a std::path::Path,
+    name: &'a std::ffi::OsStr,
+    size: Size,
+}
+
+impl Walker<'_> {
+    /// Every place a step of the walk reaches, side by side, a thread for each core, each with a copy of the set of its
+    /// own.
+    fn reach_level(&self, level: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+        let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
         let chunk = level.len().div_ceil(threads);
-        let reached: Vec<(Vec<String>, Reached)> = std::thread::scope(|scope| {
+        std::thread::scope(|scope| {
             let workers: Vec<_> = level
                 .chunks(chunk)
                 .enumerate()
-                .map(|(place, paths)| {
-                    let copy = folder
-                        .join(named(
-                            name_templates::TOUR_WALKER_FOLDER,
-                            &[(fill::NUMBER, (place).to_string().into())],
-                        ))
-                        .join(&name);
-                    let text = &text;
-                    scope.spawn(move || {
-                        let _ = std::fs::create_dir_all(
-                            copy.parent().unwrap_or(std::path::Path::new(".")),
-                        );
-                        paths
-                            .iter()
-                            .map(|path| (path.clone(), reach(text, &copy, path, width, height)))
-                            .collect::<Vec<_>>()
-                    })
-                })
+                .map(|(place, paths)| scope.spawn(move || self.reach_all(place, paths)))
                 .collect();
             workers
                 .into_iter()
                 .flat_map(|worker| worker.join().unwrap_or_default())
                 .collect()
-        });
-        let mut next = Vec::new();
-        for (path, place) in reached {
-            match place {
-                Reached::Place {
-                    page,
-                    screen,
-                    kind,
-                    offered,
-                    shown,
-                } => {
-                    let shown = if seen.contains(&kind) {
-                        Vec::new()
-                    } else {
-                        shown
-                    };
-                    explored.push(Explored {
-                        keys: path.clone(),
-                        page,
-                        kind: kind[1].clone(),
-                        offered: shown,
-                        screen,
-                        panic: None,
-                    });
-                    if seen.insert(kind) {
-                        next.extend(deeper_paths(&path, offered));
-                    }
-                }
-                Reached::Refused(problem) => return Err(problem),
-                Reached::Panicked(said) => explored.push(Explored {
+        })
+    }
+
+    /// The places one worker reaches, by the keys of each, in a copy of the set of its own.
+    fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+        let folder = named(
+            name_templates::TOUR_WALKER_FOLDER,
+            &[(fill::NUMBER, worker.to_string().into())],
+        );
+        let copy = self.folder.join(folder).join(self.name);
+        let _ = std::fs::create_dir_all(copy.parent().unwrap_or(std::path::Path::new(".")));
+        paths
+            .iter()
+            .map(|path| (path.clone(), reach(self.text, &copy, path, self.size)))
+            .collect()
+    }
+}
+
+/// What a walk has found: every place, the kinds of place seen, each of which has its keys tried once.
+#[derive(Default)]
+struct Walked {
+    explored: Vec<Explored>,
+    seen: std::collections::HashSet<Vec<String>>,
+}
+
+impl Walked {
+    /// Record what a place's keys came to, and give the places a step deeper to walk from it, if its kind is new; a set
+    /// refused ends the walk.
+    fn record(&mut self, path: Vec<String>, place: Reached) -> Result<Vec<Vec<String>>, String> {
+        let place = match place {
+            Reached::Refused(problem) => return Err(problem),
+            Reached::Panicked(said) => {
+                self.explored.push(Explored {
                     keys: path,
                     page: String::new(),
                     kind: String::new(),
                     offered: Vec::new(),
                     screen: Vec::new(),
+                    layer: Vec::new(),
                     panic: Some(said),
-                }),
+                });
+                return Ok(Vec::new());
             }
+            Reached::Place(place) => place,
+        };
+        let is_new = !self.seen.contains(&place.kind);
+        self.explored.push(Explored {
+            keys: path.clone(),
+            page: place.page,
+            kind: place.kind[1].clone(),
+            offered: if is_new { place.shown } else { Vec::new() },
+            screen: place.screen,
+            layer: place.layer,
+            panic: None,
+        });
+        if !self.seen.insert(place.kind) {
+            return Ok(Vec::new());
         }
-        level = next;
+        Ok(deeper_paths(&path, place.offered))
     }
-    Ok(explored)
+}
+
+/// The top layer's own lines: a dialog's box as it draws it, apart from the page under it, so that the edges of one do
+/// not read as cutting the lines of the other; or the screen's text where the top is a page.
+fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) -> Vec<String> {
+    let top = tracker.top();
+    if top.is_dialog() {
+        // A flyout open over its dialog is a layer of its own, its box from as far down and across as it is shifted.
+        let shift = top.dialog_shift();
+        let lines = top.dialog_lines(&tracker.app, width);
+        return lines
+            .iter()
+            .skip(shift)
+            .map(|line| line.slice(shift, line.cell_len()).text())
+            .collect();
+    }
+    // A page's layer is its body alone, in its own area, so that a box its scrolling cuts at the area's edge meets that
+    // edge rather than the status line.
+    let first = crate::page::header_lines(top, screen.len());
+    let room = crate::page::body_room(top, &tracker.app, width, screen.len());
+    screen
+        .iter()
+        .skip(first)
+        .take(room)
+        .map(|segments| segments.iter().map(|(text, _)| text.as_str()).collect())
+        .collect()
 }
 
 /// What pressing a place's keys from the main screen came to: the place, with its page, screen, kind and the keys it offers;
 /// the set refused; or a panic, with what it said.
 enum Reached {
-    Place {
-        page: String,
-        screen: Vec<Vec<(String, String)>>,
-        kind: Vec<String>,
-        offered: Vec<String>,
-        shown: Vec<(String, String)>,
-    },
+    Place(PlaceSeen),
     Refused(String),
     Panicked(String),
 }
 
-/// Rebuild a place: the set written afresh to its copy, opened, and the keys pressed from the main screen.
-fn reach(
-    text: &str,
-    copy: &std::path::Path,
-    path: &[String],
-    width: usize,
-    height: usize,
-) -> Reached {
+/// A place reached: its page, its screen and top layer, its kind, the keys to press there, and the keys it shows.
+struct PlaceSeen {
+    page: String,
+    screen: Vec<Vec<(String, String)>>,
+    layer: Vec<String>,
+    kind: Vec<String>,
+    offered: Vec<String>,
+    shown: Vec<(String, String)>,
+}
+
+/// Rebuild a place at a screen's size: the set written afresh to its copy, opened, and the keys pressed from the main
+/// screen.
+fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Reached {
+    let Size { width, height } = size;
     let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
         || -> Result<Reached, String> {
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
@@ -326,13 +382,15 @@ fn reach(
                     shown.push(key);
                 }
             }
-            Ok(Reached::Place {
+            let layer = top_layer(&tracker, &screen, width);
+            Ok(Reached::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
+                layer,
                 kind,
                 offered,
                 shown,
-            })
+            }))
         },
     ));
     match reached {
