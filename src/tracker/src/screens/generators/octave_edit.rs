@@ -9,12 +9,12 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::file_format::TrackSetting;
 
-use crate::app::App;
 use crate::forms::nodes::Edit;
 use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::generators::plugin_editor::octave_limits;
 use crate::settings::shown_octave;
 use crate::tables::generator_views::SettingView;
+use crate::ui::app::App;
 
 /// An end of a range of octaves on a generator's page: the generator's kind and the views of its page, which hold the
 /// other end, and the end's setting, label and default.

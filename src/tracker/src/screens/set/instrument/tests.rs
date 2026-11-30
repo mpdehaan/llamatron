@@ -11,9 +11,9 @@ use llamatron_names::file_format::{
 
 use super::matrix::{MatrixOffers, SourceCell};
 use super::*;
-use crate::screen_reader::{move_cursor_to, Screen};
 use crate::screens::field_page::FieldPage;
 use crate::screens::set::instruments_page::plays_through;
+use crate::testing::screen_reader::{move_cursor_to, Screen};
 
 /// A map of settings, built as data.
 fn map(pairs: &[(&str, Data)]) -> Data {
@@ -660,7 +660,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
 #[test]
 fn percussion_changes_only_while_unused_after_asking() {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::keys::first_key;
+    use crate::ui::keys::first_key;
     let on = true;
     let synth = built_in_fish(sound_of(spec::ASHEVILLE, &[]));
     let mut played = engine_app(synth.clone(), Played::ByATrack);
@@ -682,7 +682,7 @@ fn percussion_changes_only_while_unused_after_asking() {
     );
     assert_eq!(played.status.text(), refused);
     let unused = engine_app(synth, Played::ByNoTrack);
-    let mut tracker = crate::app::Tracker::new(unused.document);
+    let mut tracker = crate::ui::app::Tracker::new(unused.document);
     let mut editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
@@ -1042,12 +1042,12 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         built_in_fish(sound_of(spec::BASIC, &[(spec::MATRIX, lanes)])),
         Played::ByNoTrack,
     );
-    let mut tracker = crate::app::Tracker::new(app.document);
+    let mut tracker = crate::ui::app::Tracker::new(app.document);
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
     let page = FieldPage::new(editor);
-    let page_name = crate::page::Page::name(&page).to_string();
+    let page_name = crate::ui::page::Page::name(&page).to_string();
     tracker
         .app
         .session
@@ -1105,7 +1105,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         .find(|line| line.contains(&said))
         .expect("the lane's route said");
     assert!(
-        edge.starts_with(crate::drawing::BoxCharacters::BOTTOM_LEFT),
+        edge.starts_with(crate::ui::drawing::BoxCharacters::BOTTOM_LEFT),
         "{edge}"
     );
 }

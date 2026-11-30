@@ -19,9 +19,9 @@ use llamatron_strings::texts::visualizers;
 
 use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, Hearing, Mode, HALVES, REFERENCE_SECONDS_PER_BEAT};
-use crate::drawing::LINE_CHARACTER;
-use crate::style::Style;
-use crate::text::Text;
+use crate::ui::drawing::LINE_CHARACTER;
+use crate::ui::style::Style;
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.

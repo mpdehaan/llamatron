@@ -12,11 +12,7 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
-use crate::keys::KeyItem;
-use crate::page::{Duration, Page};
 use crate::screens::arrange::arrange_page::ArrangePage;
 use crate::screens::field_page::FieldPage;
 use crate::screens::generators::generators_page::GeneratorsPage;
@@ -29,10 +25,14 @@ use crate::screens::set::instruments_page::InstrumentsPage;
 use crate::screens::set::open_page::OpenPage;
 use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
-use crate::stepping::{arrow_direction, Direction};
-use crate::style::Style as RichStyle;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::{Duration, Page};
+use crate::ui::stepping::{arrow_direction, Direction};
+use crate::ui::style::Style as RichStyle;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -120,9 +120,9 @@ static ACTIONS: &[(&Binding, Action)] = &[
     (&Keys::DRAWS, open_draws),
     (&Keys::ARRANGE, open_arrange),
     (&Keys::OPEN_SET_HERE, App::open_set),
-    (&Keys::EXPORT_HERE, crate::exporting::export),
+    (&Keys::EXPORT_HERE, crate::playback::exporting::export),
     (&Keys::IMPORT_HERE, open_import),
-    (&Keys::QUIT, crate::everywhere::quit_program),
+    (&Keys::QUIT, crate::ui::everywhere::quit_program),
     (&PageKeys::SAVE, save),
 ];
 
@@ -177,7 +177,7 @@ fn open_import(app: &mut App) {
 
 /// Save the set where it was opened from, asking where for a set never saved.
 fn save(app: &mut App) {
-    crate::everywhere::save(app, None);
+    crate::ui::everywhere::save(app, None);
 }
 
 /// Do what a key of the main screen does, by its binding.
@@ -439,22 +439,24 @@ impl Page for MainPage {
 mod tests {
     use super::*;
     use crate::preferences::TrackInstrumentDefault;
-    use crate::screen_reader::Screen;
+    use crate::testing::screen_reader::Screen;
 
     /// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and
     /// a large one, so that no cell is drawn twice and none is missing.
     #[test]
     fn the_main_screen_names_each_page_once() {
+        let fluidsynth_installed = false;
         let synth = |drum: bool| {
             crate::track_instrument::new_track_instrument(
                 TrackInstrumentDefault::BuiltIn,
                 drum,
-                false,
+                fluidsynth_installed,
                 None,
             )
         };
-        let tracker = crate::app::Tracker::new(
-            crate::document::Document::new_set(synth(false), synth(true)).expect("a new set"),
+        let (melodic, drum) = (false, true);
+        let tracker = crate::ui::app::Tracker::new(
+            crate::document::Document::new_set(synth(melodic), synth(drum)).expect("a new set"),
         );
         let pages = [
             labels::PageName::ARRANGE,
@@ -467,8 +469,8 @@ mod tests {
             labels::PageName::INSTRUMENTS,
         ];
         for (width, height) in [
-            (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT),
-            (crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT),
+            (crate::ui::app::SMALL_WIDTH, crate::ui::app::SMALL_HEIGHT),
+            (crate::ui::app::LARGE_WIDTH, crate::ui::app::LARGE_HEIGHT),
         ] {
             let screen = Screen::at(&tracker, width, height);
             for page in pages {

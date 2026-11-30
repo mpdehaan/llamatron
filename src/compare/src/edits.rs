@@ -302,7 +302,7 @@ pub(super) const SCENE_VIEW_SEED: i64 = 7;
 /// Every scene of the first song as Scene View shows it written: its notes, its length, the chord on each beat and the
 /// values it plays with.
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
-    use llamatron_tracker::scene_notes::{effective_values, scene_notes};
+    use llamatron_tracker::music::scene_notes::{effective_values, scene_notes};
     let mut results = Vec::new();
     let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
         return results;
@@ -315,7 +315,8 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             continue;
         };
         let values = effective_data(&effective);
-        let shown = match scene_notes(setlist, &song_name, index, true, Some(SCENE_VIEW_SEED)) {
+        let written = true;
+        let shown = match scene_notes(setlist, &song_name, index, written, Some(SCENE_VIEW_SEED)) {
             Err(_) => Data::List(vec![Data::text(words::REFUSED), values]),
             Ok(notes) => Data::List(vec![
                 Data::List(note_rows_data(&notes)),
@@ -334,7 +335,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
 }
 
 /// The settings in effect in a scene, with where each comes from, and its clips' own scales by track.
-pub(super) fn effective_data(effective: &llamatron_tracker::scene_notes::Effective) -> Data {
+pub(super) fn effective_data(effective: &llamatron_tracker::music::scene_notes::Effective) -> Data {
     let mut clip_scales = effective.clip_scales.clone();
     clip_scales.sort();
     Data::List(vec![
@@ -356,38 +357,45 @@ pub(super) fn effective_data(effective: &llamatron_tracker::scene_notes::Effecti
 /// The chords a scene is heard as, beat by beat, each with its start, its name and its numeral in the scene's scale.
 pub(super) fn heard_chords_data(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    effective: &llamatron_tracker::scene_notes::Effective,
-    notes: &llamatron_tracker::scene_notes::SceneNotes,
+    effective: &llamatron_tracker::music::scene_notes::Effective,
+    notes: &llamatron_tracker::music::scene_notes::SceneNotes,
 ) -> Vec<Data> {
-    use llamatron_tracker::scene_notes::chord_scale;
+    use llamatron_tracker::music::scene_notes::chord_scale;
     let scale = effective
         .scale
         .as_deref()
         .and_then(|name| chord_scale(setlist, name));
-    let heard: Vec<llamatron_tracker::heard_chords::HeardNote> = notes
+    let heard: Vec<llamatron_tracker::music::heard_chords::HeardNote> = notes
         .notes
         .iter()
-        .map(|note| llamatron_tracker::heard_chords::HeardNote {
+        .map(|note| llamatron_tracker::music::heard_chords::HeardNote {
             start: note.start,
             end: note.end,
             pitch: note.pitch,
             drum: note.drum,
         })
         .collect();
-    llamatron_tracker::heard_chords::beat_chords(&heard, notes.length, notes.beat, scale.as_ref())
-        .into_iter()
-        .map(|chord| {
-            Data::List(vec![
-                Data::text(&rational_text(chord.start)),
-                Data::text(&chord.name),
-                Data::text(&chord.numeral),
-            ])
-        })
-        .collect()
+    llamatron_tracker::music::heard_chords::beat_chords(
+        &heard,
+        notes.length,
+        notes.beat,
+        scale.as_ref(),
+    )
+    .into_iter()
+    .map(|chord| {
+        Data::List(vec![
+            Data::text(&rational_text(chord.start)),
+            Data::text(&chord.name),
+            Data::text(&chord.numeral),
+        ])
+    })
+    .collect()
 }
 
 /// A scene's notes, each its track, start, end, pitch, whether a drum's and whether marked, in that order.
-pub(super) fn note_rows_data(notes: &llamatron_tracker::scene_notes::SceneNotes) -> Vec<Data> {
+pub(super) fn note_rows_data(
+    notes: &llamatron_tracker::music::scene_notes::SceneNotes,
+) -> Vec<Data> {
     let mut rows: Vec<(
         usize,
         llamatron_math::Rational,
@@ -495,14 +503,14 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
 /// The set's first scale as the chord texts read it, or None for a set with none.
 pub(super) fn first_chord_scale(
     setlist: &llamatron_model::objects::setlist::Setlist,
-) -> Option<llamatron_tracker::chord_text::ChordScale> {
+) -> Option<llamatron_tracker::music::chord_text::ChordScale> {
     setlist
         .items(file_format::Section::SCALES)
         .first()
         .and_then(|(scale, item)| match item {
             llamatron_model::objects::setlist::Item::Scale(held) => {
-                llamatron_tracker::chord_text::ChordScale::new(
-                    &llamatron_tracker::patterns::scale_root(setlist, scale),
+                llamatron_tracker::music::chord_text::ChordScale::new(
+                    &llamatron_tracker::music::patterns::scale_root(setlist, scale),
                     held.get_kind().as_str()?,
                 )
             }
@@ -512,7 +520,7 @@ pub(super) fn first_chord_scale(
 
 /// Every root's name and numeral with each chord symbol, over its own root and over its major third, in a scale or none.
 fn chord_texts_in(
-    scale: Option<&llamatron_tracker::chord_text::ChordScale>,
+    scale: Option<&llamatron_tracker::music::chord_text::ChordScale>,
     symbols: &[&str],
 ) -> Vec<Data> {
     let mut texts = Vec::new();
@@ -521,7 +529,7 @@ fn chord_texts_in(
         for symbol in symbols {
             for bass in [None, Some(over_third)] {
                 let (name, numeral) =
-                    llamatron_tracker::heard_chords::chord_texts(root, symbol, scale, bass);
+                    llamatron_tracker::music::heard_chords::chord_texts(root, symbol, scale, bass);
                 texts.push(Data::List(vec![Data::text(&name), Data::text(&numeral)]));
             }
         }
@@ -674,7 +682,7 @@ fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
 /// The long notes divided into notes a part of a step long.
 fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
     let part = llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS);
-    let covering = llamatron_tracker::patterns::covering_notes(pattern, part);
+    let covering = llamatron_tracker::music::patterns::covering_notes(pattern, part);
     pattern.divide_long_notes(&covering);
     Ok(())
 }
@@ -731,30 +739,11 @@ pub(super) fn chord_tone_results(
     let steps = original.get_steps() as usize;
     let mut results = Vec::new();
     let first_scale = first_chord_scale(setlist);
-    let scales: Vec<Option<llamatron_tracker::chord_text::ChordScale>> =
+    let scales: Vec<Option<llamatron_tracker::music::chord_text::ChordScale>> =
         first_scale.into_iter().map(Some).chain([None]).collect();
     for scale in scales {
         let tones = (0..steps)
-            .map(|step| {
-                let tones = llamatron_tracker::chord_tones::chord_tones(
-                    original,
-                    step,
-                    TONES_OCTAVE,
-                    scale.as_ref(),
-                );
-                Data::List(
-                    tones
-                        .into_iter()
-                        .map(|(degree, octave, accidental)| {
-                            Data::List(vec![
-                                Data::whole(degree),
-                                Data::whole(octave),
-                                accidental.map_or(Data::Null, |accidental| Data::text(&accidental)),
-                            ])
-                        })
-                        .collect(),
-                )
-            })
+            .map(|step| step_tones(original, step, scale.as_ref()))
             .collect();
         results.push(Data::List(vec![
             Data::text(words::CHORD_TONES),
@@ -762,24 +751,55 @@ pub(super) fn chord_tone_results(
             Data::List(tones),
         ]));
         if let Some(scale) = &scale {
-            for octaves in [false, true] {
-                let mut pattern = original.clone();
-                let outcome = match llamatron_tracker::voice_leading::apply_voice_leading(
-                    &mut pattern,
-                    scale,
-                    TONES_OCTAVE,
-                    octaves,
-                ) {
-                    Ok(()) => pattern.to_data(),
-                    Err(problem) => Data::text(&format!("refused: {}", problem.message)),
-                };
-                results.push(Data::List(vec![
-                    Data::text(words::APPLY_VOICE_LEADING),
-                    Data::text(name),
-                    outcome,
-                ]));
-            }
+            results.extend(voice_led(original, name, scale));
         }
+    }
+    results
+}
+
+/// One step's chord tones as the roll draws them, each its degree, octave and accidental.
+fn step_tones(
+    pattern: &llamatron_model::objects::pattern::Pattern,
+    step: usize,
+    scale: Option<&llamatron_tracker::music::chord_text::ChordScale>,
+) -> Data {
+    let tones =
+        llamatron_tracker::music::chord_tones::chord_tones(pattern, step, TONES_OCTAVE, scale);
+    let mut drawn = Vec::new();
+    for (degree, octave, accidental) in tones {
+        let accidental = accidental.map_or(Data::Null, |accidental| Data::text(&accidental));
+        drawn.push(Data::List(vec![
+            Data::whole(degree),
+            Data::whole(octave),
+            accidental,
+        ]));
+    }
+    Data::List(drawn)
+}
+
+/// The pattern voice led in a scale, by notes and then by octaves, or what refused each.
+fn voice_led(
+    original: &llamatron_model::objects::pattern::Pattern,
+    name: &str,
+    scale: &llamatron_tracker::music::chord_text::ChordScale,
+) -> Vec<Data> {
+    let mut results = Vec::new();
+    for octaves in [false, true] {
+        let mut pattern = original.clone();
+        let outcome = match llamatron_tracker::music::voice_leading::apply_voice_leading(
+            &mut pattern,
+            scale,
+            TONES_OCTAVE,
+            octaves,
+        ) {
+            Ok(()) => pattern.to_data(),
+            Err(problem) => Data::text(&format!("refused: {}", problem.message)),
+        };
+        results.push(Data::List(vec![
+            Data::text(words::APPLY_VOICE_LEADING),
+            Data::text(name),
+            outcome,
+        ]));
     }
     results
 }

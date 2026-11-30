@@ -12,18 +12,18 @@ use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, I
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, marks, named, synths};
 
-use crate::app::App;
-use crate::drawing::Align;
-use crate::instrument_sound::Sound;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
-use crate::keys::KeyItem;
+use crate::playback::instrument_sound::Sound;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::set::instrument::InstrumentEditor;
 use crate::settings::named_in;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::list::ListColumn;
 

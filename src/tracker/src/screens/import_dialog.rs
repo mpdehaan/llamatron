@@ -20,15 +20,15 @@ use llamatron_names::fill;
 use llamatron_strings::texts::importing;
 use llamatron_strings::{marks, named};
 
-use crate::app::App;
-use crate::drawing::{wrapped, Style};
 use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
 use crate::screens::dialogs::{Answer, PromptDialog};
-use crate::stepping::{arrow_step, stepped_place, Step};
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::{wrapped, Style};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place, Step};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
@@ -354,7 +354,7 @@ impl Page for ImportDialog {
                 Self::bind(&Keys::PRESS),
             ]),
         }
-        crate::keys::in_order(&Keys::CLASS, keys)
+        crate::ui::keys::in_order(&Keys::CLASS, keys)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {

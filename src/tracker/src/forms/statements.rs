@@ -13,7 +13,7 @@ use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_names::file_format;
 use llamatron_strings::labels;
 
-use crate::text::cell_width;
+use crate::ui::text::cell_width;
 
 /// The parts of a statement: its register, its operator, a value, a comparison and what is compared with.
 pub const STATEMENT_PARTS: usize = 5;

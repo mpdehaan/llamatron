@@ -19,8 +19,8 @@ use llamatron_model::schema::tables::file_format::{
     DRUM_MACHINES, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_names::{scenario, spec};
-use llamatron_tracker::instrument_sound::Sound;
-use llamatron_tracker::sound_spec::synth_spec;
+use llamatron_tracker::playback::instrument_sound::Sound;
+use llamatron_tracker::playback::sound_spec::synth_spec;
 use llamatron_tracker::tables::sounds::{offered_types, VOICE_PARTS};
 
 mod support;

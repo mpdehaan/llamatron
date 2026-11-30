@@ -60,13 +60,13 @@ project.
 | A page or a dialog | `src/tracker/src/screens/`, in folders by what the page edits |
 | A key | `src/tracker/src/tables/keybindings.rs` |
 | A word the program shows | `src/strings/src/texts/` |
-| Real-time playback | `src/tracker/src/realtime/` and `src/backend/` |
+| Real-time playback | `src/tracker/src/playback/realtime/` and `src/backend/` |
 
 ## How a Page Works
 
 Every screen is a page: a type that implements the `Page` trait
-(`src/tracker/src/page.rs`). The tracker keeps a stack of pages, the main
-screen at the bottom and never closed (`src/tracker/src/page_stack.rs`);
+(`src/tracker/src/ui/page.rs`). The tracker keeps a stack of pages, the main
+screen at the bottom and never closed (`src/tracker/src/ui/page_stack.rs`);
 `app.show_page(...)` opens one over the rest and
 `app.go_back()` closes it. Each time a key is pressed the tracker asks the top
 page which keys it offers where its cursor is, finds the key among them and

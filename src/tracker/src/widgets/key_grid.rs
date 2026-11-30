@@ -8,9 +8,9 @@
 
 use llamatron_names::characters;
 
-use crate::drawing::{padded, Canvas, Style};
-use crate::style::Style as RichStyle;
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{padded, Canvas, Style};
+use crate::ui::style::Style as RichStyle;
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::geometry::{Area, Size};

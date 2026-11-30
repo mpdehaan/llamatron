@@ -10,14 +10,14 @@ use llamatron_names::fill;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, named};
 
-use crate::app::App;
-use crate::drawing::Align;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
-use crate::keys::KeyItem;
 use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::set::scale_page::{scale_kind_name, ScalePage};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::list::ListColumn;
 

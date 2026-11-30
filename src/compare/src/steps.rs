@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
-use llamatron_tracker::app::SMALL_HEIGHT;
-use llamatron_tracker::app::SMALL_WIDTH;
+use llamatron_tracker::ui::app::SMALL_HEIGHT;
+use llamatron_tracker::ui::app::SMALL_WIDTH;
 
 use super::{
     edits_of, exported_live, exported_midi, file_format, imported, json, load, pattern_edits_of,
@@ -128,7 +128,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
 /// one for the step.
 pub(super) fn built_in_wav(path: &str) -> Result<String, StepProblem> {
-    use llamatron_tracker::wav;
+    use llamatron_tracker::playback::wav;
     let document = llamatron_tracker::document::Document::open(std::path::Path::new(path))?;
     if !wav::fluidsynth_tracks(&document).is_empty() || wav::built_in_tracks(&document).is_empty() {
         return Err(StepProblem::DoesNotApply);
@@ -172,7 +172,8 @@ pub(super) fn play_set(path: &str, arguments: &[String]) -> ExitCode {
         .unwrap_or(PLAYED_SECONDS);
     let played = llamatron_tracker::document::Document::open(std::path::Path::new(path)).and_then(
         |document| {
-            let mut transport = llamatron_tracker::realtime::transport::Transport::default();
+            let mut transport =
+                llamatron_tracker::playback::realtime::transport::Transport::default();
             transport.play_scene(&document, 0)?;
             let started = std::time::Instant::now();
             while started.elapsed().as_secs_f64() < seconds {
@@ -207,7 +208,7 @@ pub(super) fn wav_of_set(path: &str, arguments: &[String]) -> ExitCode {
             )
             .render()
             .map_err(|problem| format!("{problem:?}"))?;
-            llamatron_tracker::wav::export(&document, &grid, std::path::Path::new(out))
+            llamatron_tracker::playback::wav::export(&document, &grid, std::path::Path::new(out))
         });
     match exported {
         Ok(()) => ExitCode::SUCCESS,

@@ -11,14 +11,14 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::app::App;
-use crate::drawing::{fit, Style};
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
-use crate::keys::KeyItem;
-use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
-use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
-use crate::text::Text;
+use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
+use crate::ui::app::App;
+use crate::ui::drawing::{fit, Style};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;

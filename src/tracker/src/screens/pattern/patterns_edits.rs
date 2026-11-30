@@ -15,14 +15,14 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, legends, messages, named, names};
 
 use super::{Listed, PatternTab, PatternsPage};
-use crate::app::App;
 use crate::keybindings::PatternsPage as Keys;
-use crate::keys::KeyItem;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, PromptDialog};
 use crate::screens::list_page::delete_after_checks;
 use crate::screens::new_pattern_dialog::NewPatternDialog;
 use crate::screens::pattern::open_pattern;
 use crate::screens::rename::ask_rename;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
 use crate::widgets::dialog::Asks;
 
 /// How the cursor request names a pattern's row, and a group's + (New) row.

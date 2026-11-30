@@ -8,9 +8,9 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
-use crate::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::forms::nodes::{Drawn, Field, Kind};
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
@@ -75,10 +75,10 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
         } => {
             let mut line = Text::default();
             line.append_text(&cursor_text(caption_here));
-            line.append(&crate::text::padded(caption, label_width), Style::BOLD);
+            line.append(&crate::ui::text::padded(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
                 let room = widths.get(place).copied().unwrap_or(0);
-                line.append(&crate::text::padded(heading, room), Style::BOLD);
+                line.append(&crate::ui::text::padded(heading, room), Style::BOLD);
                 line.append(TABLE_CELL_GAP, Style::PLAIN);
             }
             vec![line, table_row_line(field, looks, place, widths)]
@@ -221,7 +221,7 @@ fn table_row_line(row: &Field, looks: &Looks<'_>, place: FieldPlace, widths: &[u
     line.append_text(&cursor_text(here));
     let label_style = if here { Style::BOLD } else { Style::PLAIN };
     line.append(
-        &crate::text::padded(&row.drawn_label(closed), label_width),
+        &crate::ui::text::padded(&row.drawn_label(closed), label_width),
         label_style,
     );
     let cell_here = looks.cell.min(row.cells.len().saturating_sub(1));

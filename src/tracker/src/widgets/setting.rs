@@ -7,8 +7,8 @@
 
 use llamatron_strings::marks;
 
-use crate::drawing::{cursor_text, padded};
-use crate::text::{self, Text};
+use crate::ui::drawing::{cursor_text, padded};
+use crate::ui::text::{self, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
@@ -74,8 +74,8 @@ impl Widget for SettingLine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::drawing::cursor_mark;
-    use crate::text::cell_width;
+    use crate::ui::drawing::cursor_mark;
+    use crate::ui::text::cell_width;
 
     #[test]
     fn a_setting_is_its_mark_its_label_in_its_column_and_its_value_spaced() {

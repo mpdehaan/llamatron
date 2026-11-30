@@ -18,9 +18,6 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::app::App;
-use crate::drawing::Style;
-use crate::everywhere::shown_path;
 use crate::forms::nodes::{ChoiceField, Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
@@ -32,8 +29,11 @@ use crate::settings::{
     bool_of, choice_of, hidden_visualizers, mode_name, named_in, octave_labels, shown_octave,
     text_of, whole_of,
 };
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::everywhere::shown_path;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::pick_many::PickList;
 
 /// The fields, by id.
@@ -545,12 +545,12 @@ impl Form for FilePage {
         }
         // Saving from this page writes the config file too, beside the set, as it holds the Global tab's settings.
         if id == SAVE && edit == Edit::Enter {
-            crate::everywhere::save(app, None);
+            crate::ui::everywhere::save(app, None);
             save_config(app);
             return;
         }
         if id == SAVE_AS && edit == Edit::Enter {
-            crate::everywhere::save_as(app, None);
+            crate::ui::everywhere::save_as(app, None);
             save_config(app);
             return;
         }
@@ -559,7 +559,8 @@ impl Form for FilePage {
             return;
         }
         if id == NOTES && edit == Edit::Enter {
-            let page = NotesPage::new(app, true);
+            let editing = true;
+            let page = NotesPage::new(app, editing);
             app.show_page(Box::new(page));
             app.say(messages::MSG_EDITING);
         }
@@ -592,14 +593,14 @@ mod tests {
     #[test]
     fn track_inst_default_offers_fluidsynth_only_where_installed() {
         use crate::keybindings::{ChoiceDialog as PickerKeys, FieldPage as FieldKeys};
-        use crate::keys::first_key;
-        use crate::screen_reader::{move_cursor_to, press_until_shown, Screen};
         use crate::screens::field_page::FieldPage;
+        use crate::testing::screen_reader::{move_cursor_to, press_until_shown, Screen};
+        use crate::ui::keys::first_key;
         use llamatron_names::keys;
         let shown = |choice: TrackInstrumentDefault| {
             named_in(labels::MSG_TRACK_INSTRUMENT_DEFAULT_NAMES, choice.word())
         };
-        let mut tracker = crate::app::Tracker::new(new_set().document);
+        let mut tracker = crate::ui::app::Tracker::new(new_set().document);
         tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
         tracker.settle();
         let label = labels::MSG_TRACK_INSTRUMENT_DEFAULT_LABEL;
@@ -629,9 +630,9 @@ mod tests {
     #[test]
     fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
         use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
-        use crate::keys::first_key;
-        use crate::screen_reader::{move_cursor_to, Screen};
         use crate::screens::field_page::FieldPage;
+        use crate::testing::screen_reader::{move_cursor_to, Screen};
+        use crate::ui::keys::first_key;
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/clip_of_two_patterns.yml");
         let mut document =
@@ -639,7 +640,7 @@ mod tests {
         document.change_set(|setlist| {
             setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)));
         });
-        let mut tracker = crate::app::Tracker::new(document);
+        let mut tracker = crate::ui::app::Tracker::new(document);
         tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
         tracker.settle();
         assert!(move_cursor_to(&mut tracker, &[labels::MSG_NEW_SET_BUTTON]));

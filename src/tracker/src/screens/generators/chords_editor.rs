@@ -19,15 +19,17 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
-use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale};
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
+use crate::music::chord_text::{
+    borrowed, chord_half_steps, in_title_case, ChordInWords, ChordScale,
+};
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
-use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::ui::themes::{self, Color};
 use crate::widgets::frame::Edge;
 use crate::widgets::grid_picker::GridChoices;
 use crate::widgets::row_grid::{GridLine, HeadingLook};
@@ -85,7 +87,7 @@ fn tensions_shown(tensions: &[String]) -> String {
     }
     for separator in [marks::MSG_TENSIONS_IN_CELL_SEPARATOR, ""] {
         let joined = tensions.join(separator);
-        if crate::text::cell_width(&joined) <= CELL_ROOM {
+        if crate::ui::text::cell_width(&joined) <= CELL_ROOM {
             return joined;
         }
     }
@@ -367,7 +369,7 @@ impl ChordsEditor {
             let Answer::Chosen(chosen) = answer else {
                 return;
             };
-            let shape = crate::chord_text::shape_of(Self::scale(app).as_ref());
+            let shape = crate::music::chord_text::shape_of(Self::scale(app).as_ref());
             let (chords, accidentals) = matched_to(&shape, keys[*chosen].1);
             let count = chords.len();
             let rows = Rows {
@@ -390,7 +392,7 @@ impl ChordsEditor {
         let name = song.get_scale_name()?;
         let setlist = app.document.get_setlist();
         ChordScale::new(
-            &crate::patterns::scale_root(setlist, &name),
+            &crate::music::patterns::scale_root(setlist, &name),
             scale_kind(app, &name)?.as_str(),
         )
     }
@@ -553,11 +555,11 @@ fn stepped_choice(
 impl OneRow for ChordsEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = self.section;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, self.section, &self.name)
+        crate::ui::page::named_exists(app, self.section, &self.name)
     }
 
     fn name(&self) -> &'static str {

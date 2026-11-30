@@ -8,7 +8,7 @@
 use crate::forms::pattern_grid::{
     row_lines, rule_line, step_numbers_line, RowLines, Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH,
 };
-use crate::text::Text;
+use crate::ui::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;

@@ -17,11 +17,11 @@ use llamatron_names::spec;
 use llamatron_names::words;
 use llamatron_strings::{errors, labels, legends, messages, named};
 
-use crate::app::App;
 use crate::forms::nodes::{ButtonFace, Field};
-use crate::realtime::preview::{PatternPreview, Previewing};
+use crate::playback::realtime::preview::{PatternPreview, Previewing};
 use crate::screens::arrange::arrange_page::play_through;
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
+use crate::ui::app::App;
 
 /// What a pattern's Listen key does now: listen, or stop the pattern playing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,6 +139,8 @@ pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
 
 /// Play one clip of the current song on its own and again and again, asking for an instrument when its track has none.
 pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
+    // A clip listened to plays again and again until stopped.
+    let forever = true;
     let real_time = app
         .document
         .song()
@@ -177,10 +179,10 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         .map(str::to_string);
     let has_device = instrument
         .as_deref()
-        .and_then(|name| crate::realtime::transport::instrument(&app.document, name))
+        .and_then(|name| crate::playback::realtime::transport::instrument(&app.document, name))
         .is_some_and(|held| {
-            crate::realtime::transport::device_of(held).is_some()
-                || crate::realtime::transport::is_built_in(held)
+            crate::playback::realtime::transport::device_of(held).is_some()
+                || crate::playback::realtime::transport::is_built_in(held)
         });
     if listens_through_drum_kit(app, track) {
         match app.preview.play_clip_of_song(&app.document, index, track) {
@@ -199,7 +201,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     if has_device {
         play_through(app, &what, &said, |app| {
             app.transport
-                .play_clips(&app.document, index, vec![track.clone()], &[], true)
+                .play_clips(&app.document, index, vec![track.clone()], &[], forever)
         });
         return;
     }
@@ -222,7 +224,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
         let instead = vec![(track.clone(), chosen)];
         play_through(app, &what, &said, |app| {
             app.transport
-                .play_clips(&app.document, index, vec![track.clone()], &instead, true)
+                .play_clips(&app.document, index, vec![track.clone()], &instead, forever)
         });
     }));
     app.show_page(Box::new(dialog));

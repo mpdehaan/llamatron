@@ -26,7 +26,7 @@ use llamatron_names::midi;
 use llamatron_names::spec;
 use llamatron_names::units;
 
-use crate::text::Text;
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// A value squared, as the modes' distances are reckoned.
@@ -154,10 +154,10 @@ pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn Mode>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
-    use crate::keys::first_key;
-    use crate::screen_reader::Screen;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// What a frame hears while a bass note and a drum hit start, on two tracks.
     fn two_notes() -> Hearing {

@@ -9,8 +9,8 @@
 use std::cell::Cell;
 
 use crate::keybindings::{KeyClass, ListCursor as Keys};
-use crate::keys::KeyItem;
-use crate::stepping::{arrow_step, stepped_place};
+use crate::ui::keys::KeyItem;
+use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::widgets::picker::completed_from;
 use crate::widgets::Pressed;
 

@@ -1,0 +1,386 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The page tests' one reader of the screen, as a person reads it (.claude/rules/TESTING.md, "A UI test reads the
+//! page"): the tracker draws its whole screen, and every question is answered from the lines drawn, never from a page's
+//! fields; the cursor is moved as a person moves it, by the arrows, until the drawn `▶` is on the row asked for.
+
+use llamatron_names::{characters, fill, keys};
+use llamatron_strings::{legends, named};
+
+use crate::tables::keybindings::Binding;
+use crate::ui::app::{Tracker, SMALL_HEIGHT, SMALL_WIDTH};
+use crate::ui::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
+use crate::widgets::geometry::Area;
+
+/// The most presses moving the cursor to a row takes before the row is taken as not on the page.
+const MOST_PRESSES: usize = 60;
+/// What parts a field's value from the next column's label on a row: a value holds no two spaces together.
+const COLUMN_GAP: &str = "  ";
+
+/// A screen as drawn, a line of text for each of its rows, top to bottom, and the area its page's widgets drew the
+/// cursor on, where one did.
+pub(crate) struct Screen {
+    lines: Vec<String>,
+    cursor: Option<Area>,
+}
+
+/// The double-lined box drawn on a page, such as Arrange's cursor: its top and bottom lines and its left and right
+/// columns, in characters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Boxed {
+    pub top: usize,
+    pub bottom: usize,
+    pub left: usize,
+    pub right: usize,
+}
+
+/// A row of tabs and the edge under it.
+const TAB_AND_EDGE: usize = 2;
+
+/// The label of the tab a row of tabs draws open onto the edge under it: the run of spaces in the edge that ends at a
+/// bottom-left corner, under the tab.
+fn open_tab(tabs: &str, edge: &str) -> Option<String> {
+    let edge: Vec<char> = edge.chars().collect();
+    let space = characters::SPACE;
+    let corner = edge.iter().enumerate().position(|(at, character)| {
+        Boxes::BOTTOM_LEFT.starts_with(*character) && at > 0 && edge[at - 1] == space
+    })?;
+    let start = edge[..corner]
+        .iter()
+        .rposition(|character| *character != space)?;
+    let label: String = tabs
+        .chars()
+        .skip(start + 1)
+        .take(corner - start - 1)
+        .collect();
+    Some(label.trim().to_string())
+}
+
+/// The column, in characters, where a text first stands on a line.
+fn column_of(line: &str, text: &str) -> Option<usize> {
+    let at = line.find(text)?;
+    Some(line[..at].chars().count())
+}
+
+impl Screen {
+    /// The tracker's screen at 80x24.
+    pub(crate) fn of(tracker: &Tracker) -> Screen {
+        Screen::at(tracker, SMALL_WIDTH, SMALL_HEIGHT)
+    }
+
+    /// The tracker's screen at a size.
+    pub(crate) fn at(tracker: &Tracker, width: usize, height: usize) -> Screen {
+        let drawn = tracker.screen_drawn(width, height);
+        Screen {
+            lines: drawn.lines.iter().map(|line| line.text()).collect(),
+            cursor: drawn.map.cursor(),
+        }
+    }
+
+    pub(crate) fn lines(&self) -> &[String] {
+        &self.lines
+    }
+
+    /// Where a page's widget reported drawing the cursor, such as a step grid's or the piano roll's cell, its line
+    /// counted from the screen's top; none where no widget reported one or a dialog stands over the page.
+    pub(crate) fn cursor_area(&self) -> Option<Area> {
+        self.cursor
+    }
+
+    /// Whether any line shows a text.
+    pub(crate) fn shows(&self, text: &str) -> bool {
+        self.lines.iter().any(|line| line.contains(text))
+    }
+
+    /// The first line showing a text.
+    pub(crate) fn row_with(&self, text: &str) -> Option<&str> {
+        self.lines
+            .iter()
+            .find(|line| line.contains(text))
+            .map(String::as_str)
+    }
+
+    /// Where a text first stands: its line, and its column in characters.
+    pub(crate) fn place_of(&self, text: &str) -> Option<(usize, usize)> {
+        self.lines
+            .iter()
+            .enumerate()
+            .find_map(|(line, drawn)| column_of(drawn, text).map(|column| (line, column)))
+    }
+
+    /// The double-lined box drawn on the page, from its top left corner to the bottom left corner under it.
+    pub(crate) fn boxed(&self) -> Option<Boxed> {
+        let (top, left) = self.place_of(Boxes::DOUBLE_TOP_LEFT)?;
+        let right = column_of(&self.lines[top], Boxes::DOUBLE_TOP_RIGHT)?;
+        let below = self.lines[top..]
+            .iter()
+            .position(|line| column_of(line, Boxes::DOUBLE_BOTTOM_LEFT) == Some(left))?;
+        Some(Boxed {
+            top,
+            bottom: top + below,
+            left,
+            right,
+        })
+    }
+
+    /// The text inside the double-lined box, each line's trimmed and the lines joined by a space.
+    pub(crate) fn boxed_text(&self) -> String {
+        let Some(boxed) = self.boxed() else {
+            return String::new();
+        };
+        let inside = boxed.right - boxed.left - 1;
+        let lines: Vec<String> = self.lines[boxed.top + 1..boxed.bottom]
+            .iter()
+            .map(|line| line.chars().skip(boxed.left + 1).take(inside).collect())
+            .collect();
+        let words: Vec<&str> = lines
+            .iter()
+            .map(|line: &String| line.trim())
+            .filter(|line| !line.is_empty())
+            .collect();
+        words.join(characters::SPACE.to_string().as_str())
+    }
+
+    /// Whether the double-lined box covers the line where a text first stands.
+    pub(crate) fn boxes_line_of(&self, text: &str) -> bool {
+        let (Some(boxed), Some((line, _))) = (self.boxed(), self.place_of(text)) else {
+            return false;
+        };
+        (boxed.top..=boxed.bottom).contains(&line)
+    }
+
+    /// Whether the double-lined box covers the column where a text first stands.
+    pub(crate) fn boxes_column_of(&self, text: &str) -> bool {
+        let (Some(boxed), Some((_, column))) = (self.boxed(), self.place_of(text)) else {
+            return false;
+        };
+        (boxed.left..=boxed.right).contains(&column)
+    }
+
+    /// The line the cursor's `▶` is on.
+    pub(crate) fn cursor_row(&self) -> Option<&str> {
+        let mark = SELECTED_MARK.trim();
+        // A dialog's cursor is the one keys move, the page's under it standing still.
+        self.in_dialog_with(mark).or_else(|| self.row_with(mark))
+    }
+
+    /// The chosen tab of a tab box, as its label is drawn: the tab whose bottom edge is left open onto the box.
+    pub(crate) fn chosen_tab(&self) -> Option<String> {
+        self.lines
+            .windows(TAB_AND_EDGE)
+            .find_map(|pair| open_tab(&pair[0], &pair[1]))
+    }
+
+    /// What stands after the cursor's `❯` on its row, so that a row of two columns reads as the field the cursor is on.
+    fn at_cursor(&self) -> Option<&str> {
+        let row = self.cursor_row()?;
+        let (_, after) = row.split_once(SELECTED_MARK.trim())?;
+        Some(after.trim_start())
+    }
+
+    /// Whether the cursor's `❯` stands on a field with a label.
+    pub(crate) fn cursor_on(&self, label: &str) -> bool {
+        self.at_cursor()
+            .is_some_and(|after| after.starts_with(label))
+    }
+
+    /// The value of the field the cursor's `❯` stands on, after its label, up to the next field's gap or the side of a
+    /// box; none where the cursor is not on a field with the label.
+    pub(crate) fn value_at_cursor(&self, label: &str) -> Option<String> {
+        let after = self.at_cursor()?.strip_prefix(label)?.trim_start();
+        let value = after.split(Boxes::BAR).next().unwrap_or_default();
+        let gap = COLUMN_GAP;
+        Some(
+            value
+                .split(gap)
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_string(),
+        )
+    }
+
+    /// The first line of the dialog drawn over the page that shows a text between the dialog's sides.
+    fn in_dialog_with(&self, text: &str) -> Option<&str> {
+        let (top, left) = self.place_of(Boxes::HEAVY_TOP_LEFT)?;
+        let right = column_of(&self.lines[top], Boxes::HEAVY_TOP_RIGHT)?;
+        let inside =
+            |line: &String| -> String { line.chars().skip(left).take(right - left).collect() };
+        self.lines[top..]
+            .iter()
+            .find(|line| inside(line).contains(text))
+            .map(String::as_str)
+    }
+
+    /// The face of the button drawn selected, in its double-lined box.
+    pub(crate) fn selected_button(&self) -> Option<String> {
+        let line = self.row_with(Boxes::DOUBLE_BAR)?;
+        let face = line.split(Boxes::DOUBLE_BAR).nth(1)?;
+        Some(face.trim().to_string())
+    }
+
+    /// The title of the dialog drawn over the page: the first line inside its heavy box.
+    pub(crate) fn dialog_title(&self) -> Option<String> {
+        let top = self
+            .lines
+            .iter()
+            .position(|line| line.contains(Boxes::HEAVY_TOP_LEFT))?;
+        let line = self.lines.get(top + 1)?;
+        let inside = line.split(Boxes::HEAVY_BAR).nth(1)?;
+        Some(inside.trim().to_string())
+    }
+
+    /// The legend: the lines under the screen's last rule across its width.
+    pub(crate) fn legend(&self) -> Vec<String> {
+        let Some(rule) = self.last_rule() else {
+            return Vec::new();
+        };
+        let below = &self.lines[rule + 1..];
+        below
+            .iter()
+            .map(|line| line.trim().to_string())
+            .filter(|line| !line.is_empty())
+            .collect()
+    }
+
+    /// Whether the legend offers a binding: its key's label and what it does, as the legend draws them.
+    pub(crate) fn offers(&self, binding: &Binding) -> bool {
+        let label = named(
+            legends::MSG_LEGEND_LABEL,
+            &[(fill::LABEL, binding.name.into())],
+        );
+        let what = named(
+            legends::MSG_LEGEND_WHAT,
+            &[(fill::WHAT, binding.what.into())],
+        );
+        let drawn = label + what.trim_end();
+        self.legend().iter().any(|line| line.contains(drawn.trim()))
+    }
+
+    /// The status line: the line just above the legend's rule.
+    pub(crate) fn status(&self) -> String {
+        let Some(rule) = self.last_rule().filter(|rule| *rule > 0) else {
+            return String::new();
+        };
+        self.lines[rule - 1].trim().to_string()
+    }
+
+    /// The place of the last line drawn as a rule and nothing else.
+    fn last_rule(&self) -> Option<usize> {
+        self.lines.iter().rposition(|line| {
+            let line = line.trim();
+            !line.is_empty()
+                && line
+                    .chars()
+                    .all(|character| Boxes::RULE.starts_with(character))
+        })
+    }
+}
+
+/// Move the cursor as a person does, Up to the top and then Down, until the drawn row holding the cursor, or the button
+/// drawn selected, shows each of some texts; whether it got there.
+pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
+    for _ in 0..MOST_PRESSES {
+        tracker.press(keys::UP);
+    }
+    for _ in 0..MOST_PRESSES {
+        if cursor_shows(tracker, shown) {
+            return true;
+        }
+        tracker.press(keys::DOWN);
+    }
+    cursor_shows(tracker, shown)
+}
+
+/// Move the cursor Right, as a person goes to the column beside in a tab box, until its `❯` stands on the field with a
+/// label; whether it got there.
+pub(crate) fn move_right_to(tracker: &mut Tracker, label: &str) -> bool {
+    press_until(tracker, keys::RIGHT, &|tracker| {
+        Screen::of(tracker).cursor_on(label)
+    })
+}
+
+/// Press a key, as a person turns a tab box's tabs with PgDn, until the chosen tab's label starts with a text; whether it
+/// came to.
+pub(crate) fn press_until_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
+    press_until(tracker, key, &|tracker| {
+        let chosen = Screen::of(tracker).chosen_tab();
+        chosen.is_some_and(|label| label.starts_with(tab))
+    })
+}
+
+/// Move the cursor Down, as a person goes on down a column whose box scrolls, until its `❯` stands on the field with a
+/// label; whether it got there.
+pub(crate) fn move_down_to(tracker: &mut Tracker, label: &str) -> bool {
+    press_until(tracker, keys::DOWN, &|tracker| {
+        Screen::of(tracker).cursor_on(label)
+    })
+}
+
+/// Move a page's double-lined box as a person moves Arrange's cursor, until it covers the line where one text stands and
+/// the column where another stands, such as a scene's name and a track's heading: from the top, each row swept from
+/// its left edge rightwards, which scrolls what is off to the right into sight; whether it got there.
+pub(crate) fn move_box_to(tracker: &mut Tracker, line_of: &str, column_of: &str) -> bool {
+    press_many(tracker, keys::UP);
+    for _ in 0..MOST_PRESSES {
+        press_many(tracker, keys::LEFT);
+        if press_until(tracker, keys::RIGHT, &|tracker| {
+            box_on(tracker, line_of, column_of)
+        }) {
+            return true;
+        }
+        tracker.press(keys::DOWN);
+    }
+    false
+}
+
+/// Whether the double-lined box covers the line where one text stands and the column where another stands.
+fn box_on(tracker: &Tracker, line_of: &str, column_of: &str) -> bool {
+    let screen = Screen::of(tracker);
+    screen.boxes_line_of(line_of) && screen.boxes_column_of(column_of)
+}
+
+/// Press a key as many times as a cursor could need to reach an edge.
+fn press_many(tracker: &mut Tracker, key: &str) {
+    for _ in 0..MOST_PRESSES {
+        tracker.press(key);
+    }
+}
+
+/// Press a key until a text is drawn, as a person turns to the tab that holds a field; whether it came into sight.
+pub(crate) fn press_until_shown(tracker: &mut Tracker, key: &str, text: &str) -> bool {
+    press_until(tracker, key, &|tracker| Screen::of(tracker).shows(text))
+}
+
+/// Press a key until something holds of the screen, at most MOST_PRESSES times; whether it came to hold.
+fn press_until(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Tracker) -> bool) -> bool {
+    for _ in 0..MOST_PRESSES {
+        if holds(tracker) {
+            return true;
+        }
+        tracker.press(key);
+    }
+    holds(tracker)
+}
+
+/// Move the cursor Down until the legend offers a binding, as a person moves on until the key they want shows; whether
+/// it came to.
+pub(crate) fn move_down_until_offered(tracker: &mut Tracker, binding: &Binding) -> bool {
+    for _ in 0..MOST_PRESSES {
+        if Screen::of(tracker).offers(binding) {
+            return true;
+        }
+        tracker.press(keys::DOWN);
+    }
+    Screen::of(tracker).offers(binding)
+}
+
+/// Whether the drawn row holding the cursor, or the button drawn selected, shows each of some texts.
+fn cursor_shows(tracker: &Tracker, shown: &[&str]) -> bool {
+    let screen = Screen::of(tracker);
+    let row = screen.cursor_row().unwrap_or_default();
+    let button = screen.selected_button().unwrap_or_default();
+    let on_row = shown.iter().all(|text| row.contains(text));
+    on_row || shown.iter().all(|text| button.contains(text))
+}

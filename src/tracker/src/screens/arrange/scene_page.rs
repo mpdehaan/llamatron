@@ -21,13 +21,10 @@ use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
-use crate::lengths::Lengths;
-use crate::page::{clock, Duration};
+use crate::music::lengths::Lengths;
 use crate::screens::arrange::arrange_tabs::{
     self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
 };
@@ -37,8 +34,11 @@ use crate::screens::generators::generator_list_page::Holder;
 use crate::screens::list_page::ListPage;
 use crate::screens::rename::ask_song_name;
 use crate::settings::named_in;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::page::{clock, Duration};
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::from_above::{Above, FromAbove};
 
 const NAME: usize = 0;
@@ -509,7 +509,9 @@ impl Form for ScenePage {
             ),
             Style::DIM,
         )];
-        lines.extend(crate::lengths::problem_line(&lengths, self.index, width));
+        lines.extend(crate::music::lengths::problem_line(
+            &lengths, self.index, width,
+        ));
         lines
     }
 
@@ -552,11 +554,11 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
-    use crate::keys::first_key;
-    use crate::screen_reader::Screen;
     use crate::screens::field_page::FieldPage;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A song of one track and two scenes, intro and verse.
     const TWO_SCENE_SET: &str = include_str!("../../../tests/data/two_scene_set.yml");
@@ -633,7 +635,11 @@ mod tests {
         tracker.settle();
         let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
         // The remarks stand under every setting, below the bottom of 80x24.
-        let screen = Screen::at(&tracker, crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT);
+        let screen = Screen::at(
+            &tracker,
+            crate::ui::app::LARGE_WIDTH,
+            crate::ui::app::LARGE_HEIGHT,
+        );
         assert!(
             screen
                 .lines()
