@@ -7,6 +7,7 @@
 //! order, so that each can name what the ones before it hold.
 
 use llamatron_math::Rational;
+use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, named};
 
@@ -714,11 +715,9 @@ impl Instrument {
 
 /// The pan CC's value for a Pan's percent, rounded to the nearest.
 fn pan_control_of(percent: i64) -> i64 {
-    (percent * HIGHEST_CONTROL_VALUE + PAN_HALF_STEP) / MAX_PAN
+    (percent * MAX_CC_VALUE + PAN_HALF_STEP) / MAX_PAN
 }
 
-/// The highest value a MIDI CC carries, and half of one percent's share of it, rounding a pan to its nearest CC value.
-const HIGHEST_CONTROL_VALUE: i64 = 127;
 /// The step size a set falls back on where its own cannot be read, a sixteenth.
 const FALLBACK_STEP_DENOMINATOR: i128 = 16;
 const PAN_HALF_STEP: i64 = MAX_PAN / 2;
@@ -749,7 +748,7 @@ mod tests {
         assert_eq!(control(left), Some(0));
         let middle_value = 64;
         assert_eq!(control(middle), Some(middle_value));
-        assert_eq!(control(right), Some(HIGHEST_CONTROL_VALUE));
+        assert_eq!(control(right), Some(MAX_CC_VALUE));
         let unset = piano(None);
         assert_eq!(unset.pan_control(), None);
         assert_eq!(unset.get_pan(), defaults::DEFAULT_PAN);

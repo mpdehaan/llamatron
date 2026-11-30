@@ -21,10 +21,12 @@ pub mod spectrum;
 pub mod warp;
 
 use llamatron_names::file_format;
+use llamatron_names::midi;
 #[cfg(test)]
 use llamatron_names::spec;
 
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 /// A value squared, as the modes' distances are reckoned.
 pub fn squared(value: f64) -> f64 {
@@ -39,7 +41,7 @@ pub const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
 /// The longest a frame is taken to have lasted, in seconds, however late it comes, so that nothing jumps after a pause.
 const LONGEST_FRAME_SECONDS: f64 = 0.2;
 /// A note at full velocity.
-pub const FULL_VELOCITY: f64 = 127.0;
+pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
 
 /// A note heard this frame: its track's place in the song's order, its MIDI number, its velocity, whether it started this
 /// frame, and whether its track is a drum's.
@@ -110,7 +112,7 @@ pub trait Mode {
 
     /// The lines that draw the frame for an area width columns by height rows, at a moment in seconds, from what it hears;
     /// none for an area with no room.
-    fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text>;
+    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text>;
 }
 
 /// The modes built so far, by their names in a set file.
@@ -189,7 +191,11 @@ mod tests {
             let mut mode = made(option, &[]).expect("a built mode is made");
             let mut lines = Vec::new();
             for frame in 0..frames {
-                lines = mode.frame(width, height, frame as f64 * frame_seconds, &two_notes());
+                lines = mode.frame(
+                    Size { width, height },
+                    frame as f64 * frame_seconds,
+                    &two_notes(),
+                );
             }
             assert_eq!(lines.len(), height, "{option}");
             assert!(

@@ -508,8 +508,6 @@ mod tests {
     use crate::dsp::testing::{HALF_SECOND, RATE, SECOND};
     use crate::parts::synth::oscillators::{asheville::names, OscillatorState};
 
-    /// Middle C, the note the tests play; Osc 3's place, the one the tests swing; and a tenth of a second of samples.
-    const MIDDLE_C: f64 = 60.0;
     const OSC3: usize = 2;
     const TENTH_SECOND: usize = 4800;
 
@@ -541,7 +539,7 @@ mod tests {
         for place in 0..SECOND {
             let out = asheville.sample(
                 &mut state,
-                MIDDLE_C,
+                crate::dsp::MIDDLE_C,
                 place as f64 / RATE,
                 Moves::default(),
                 RATE,
@@ -563,7 +561,7 @@ mod tests {
                 asheville
                     .sample(
                         &mut state,
-                        MIDDLE_C,
+                        crate::dsp::MIDDLE_C,
                         place as f64 / RATE,
                         Moves::default(),
                         RATE,
@@ -588,7 +586,7 @@ mod tests {
                 asheville
                     .sample(
                         &mut state,
-                        MIDDLE_C,
+                        crate::dsp::MIDDLE_C,
                         place as f64 / RATE,
                         Moves::default(),
                         RATE,

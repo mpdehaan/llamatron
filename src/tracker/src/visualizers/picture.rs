@@ -13,6 +13,7 @@ use llamatron_names::words;
 use super::{FrameClock, Hearing, Mode};
 use crate::style::Style;
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 /// How many terminal columns and rows one big pixel takes: a terminal's cell is about twice as tall as it is wide.
 pub const PIXEL_COLUMNS: usize = 2;
@@ -177,7 +178,8 @@ impl<P: Painter> Mode for Painted<P> {
         P::OPTION
     }
 
-    fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+        let Size { width, height } = size;
         let size = pixel_size(width, height);
         if size.0 == 0 || size.1 == 0 {
             return Vec::new();

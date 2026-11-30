@@ -11,6 +11,7 @@ use llamatron_names::words;
 use super::{made, Mode};
 use crate::app::App;
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 /// How long a mode's name shows when it changes.
 const NAME_SECONDS: f64 = 8.0;
@@ -55,7 +56,7 @@ impl Showing {
         let (heard_at, heard) = app.transport.heard(&app.document, self.heard_since);
         self.heard_since = heard_at;
         let now = self.began.elapsed().as_secs_f64();
-        self.mode.frame(width, height, now, &heard)
+        self.mode.frame(Size { width, height }, now, &heard)
     }
 
     /// The mode's name to show now, in reverse video with a space either side, for NAME_SECONDS after it changes; None

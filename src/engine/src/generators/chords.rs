@@ -19,9 +19,9 @@ use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::tables::file_format::{
     ACCIDENTALS, GENERATOR_RESTART, ONE_BAR_WRITTEN, TENSIONS,
 };
-use llamatron_model::schema::tables::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::characters;
+use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::{file_format, fill, words};
 
 use crate::chord_source::{ChordSource, HeardChord};

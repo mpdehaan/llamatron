@@ -30,13 +30,15 @@ use std::sync::Arc;
 
 use llamatron_names::spec;
 
+use crate::dsp::MAX_CC_VALUE;
+use crate::dsp::MAX_VELOCITY;
+use crate::dsp::MIDDLE_C;
 use crate::dsp::{
     self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE,
     SEMITONES_AN_OCTAVE,
 };
 use crate::registry::{self, Entry};
 
-const MIDDLE_C: f64 = 60.0;
 /// The knob's middle, where a knob a spec leaves out stands; each knob's place among the five; and a velocity's top.
 const MIDDLE_KNOB: f64 = 64.0;
 const PITCH_KNOB: usize = 0;
@@ -44,7 +46,6 @@ const DECAY_KNOB: usize = 1;
 const COLOR_KNOB: usize = 2;
 const SHAPE_KNOB: usize = 3;
 const SWEEP_KNOB: usize = 4;
-const VELOCITY_TOP: f64 = 127.0;
 /// The peak every hit is scaled to, in decibels; the smallest peak a hit is scaled from, so that silence divides by
 /// nothing; and the fewest samples a fade or a click's rise is spread over.
 const PEAK_DB: f64 = -3.0;
@@ -66,7 +67,6 @@ const CLICK_WIDTHS: usize = 8;
 const CLICK_HIGH_PASS_HERTZ: f64 = 1000.0;
 /// A noise burst's band pass.
 const BURST_Q: f64 = 0.7;
-const KNOB_TOP: f64 = 127.0;
 const SILENT_DB: f64 = -80.0;
 const END_FADE_SECONDS: f64 = 0.005;
 const DC_BLOCK_HZ: f64 = 20.0;
@@ -148,10 +148,25 @@ pub static REGISTRY: &[Entry<Build>] = &[
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs: none.
 pub const HELPERS: &[&str] = &[];
 
-/// One hit of a machine by its name, at its knobs, a note's pitch and velocity, and a sample rate; a machine no registry
-/// holds plays nothing, as every registry's name that builds nothing.
-pub fn render_hit(machine: &str, knobs: &[f64], pitch: f64, velocity: f64, rate: f64) -> Hit {
-    let knob = |place: usize| knobs.get(place).copied().unwrap_or(MIDDLE_KNOB) / KNOB_TOP;
+/// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
+pub struct DrumNote<'a> {
+    pub machine: &'a str,
+    pub knobs: &'a [f64],
+    pub pitch: f64,
+    pub velocity: f64,
+    pub rate: f64,
+}
+
+/// One hit of a drum note; a machine no registry holds plays nothing, as every registry's name that builds nothing.
+pub fn render_hit(note: &DrumNote<'_>) -> Hit {
+    let DrumNote {
+        machine,
+        knobs,
+        pitch,
+        velocity,
+        rate,
+    } = *note;
+    let knob = |place: usize| knobs.get(place).copied().unwrap_or(MIDDLE_KNOB) / MAX_CC_VALUE;
     let strike = Strike {
         pitch: knob(PITCH_KNOB),
         decay: knob(DECAY_KNOB),
@@ -159,7 +174,7 @@ pub fn render_hit(machine: &str, knobs: &[f64], pitch: f64, velocity: f64, rate:
         shape: knob(SHAPE_KNOB),
         sweep: knob(SWEEP_KNOB),
         tuning: OCTAVE.powf((pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE),
-        hardness: velocity / VELOCITY_TOP,
+        hardness: velocity / MAX_VELOCITY,
         rate,
     };
     let whole: Vec<String> = knobs
@@ -304,13 +319,13 @@ mod tests {
     fn every_machine_renders_a_finite_hit_peaking_at_minus_three_decibels() {
         for machine in REGISTRY.iter().map(|entry| entry.name) {
             let (rate, velocity, shortest_hit) = (48000.0, 100.0, 100);
-            let hit = render_hit(
+            let hit = render_hit(&DrumNote {
                 machine,
-                &[MIDDLE_KNOB; SWEEP_KNOB + 1],
-                MIDDLE_C,
+                knobs: &[MIDDLE_KNOB; SWEEP_KNOB + 1],
+                pitch: MIDDLE_C,
                 velocity,
                 rate,
-            );
+            });
             assert!(hit.len() > shortest_hit, "{machine}");
             let peak = hit
                 .iter()
@@ -330,14 +345,15 @@ mod tests {
     fn the_kick_at_no_color_shape_or_sweep_is_a_pure_sine() {
         let (rate, long_decay) = (48000.0, 100.0);
         let (middle_knob, middle_c, loudest) = (64.0, 60.0, 127.0);
-        let hit = render_hit(
-            spec::KICK,
-            &[middle_knob, long_decay, 0.0, 0.0, 0.0],
-            middle_c,
-            loudest,
+        let hit = render_hit(&DrumNote {
+            machine: spec::KICK,
+            knobs: &[middle_knob, long_decay, 0.0, 0.0, 0.0],
+            pitch: middle_c,
+            velocity: loudest,
             rate,
-        );
-        let fundamental = KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * middle_knob / KNOB_TOP);
+        });
+        let fundamental =
+            KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * middle_knob / MAX_CC_VALUE);
         // A Hann window over a stretch of the ring, so that the decay's own spread of frequencies stays out of the reading.
         let (from_seconds, to_seconds) = (0.2, 0.7);
         let (from, to) = ((from_seconds * rate) as usize, (to_seconds * rate) as usize);

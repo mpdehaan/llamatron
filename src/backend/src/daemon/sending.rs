@@ -19,7 +19,7 @@ use rmpv::Value;
 
 use crate::audio::player::{Command, Player};
 use crate::daemon::{
-    item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer,
+    item, kind_of, start_reporter, statistics_of, tell, HitStore, Output as Answer, Struck,
 };
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
@@ -344,7 +344,12 @@ fn warm_hits(
         };
         if port.kind == BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
             let instrument = port.group * INSTRUMENTS_PER_PORT + event.channel as usize;
-            hits.hit(instrument, event.number as f64, event.value as f64, rate);
+            let struck = Struck {
+                instrument,
+                pitch: event.number as f64,
+                velocity: event.value as f64,
+            };
+            hits.hit(&struck, rate);
         }
     }
 }

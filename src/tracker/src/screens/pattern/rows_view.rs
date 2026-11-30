@@ -22,6 +22,7 @@ use llamatron_model::schema::tables::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
+use llamatron_names::midi::MAX_MIDI_NUMBER;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill, words};
@@ -77,7 +78,6 @@ const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const HIGHEST_OCTAVE: i64 = 10;
 const MOST_GATE: i128 = 4;
 const DEFAULT_STEP_DIVISOR: i128 = 16;
-const MIDI_TOP: i64 = 127;
 
 /// A row of the rows view: a pattern row by its name, or a section's heading.
 #[derive(Clone, Debug, PartialEq)]
@@ -1627,7 +1627,7 @@ fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
     (
         described.lowest.unwrap_or(0),
-        described.highest.unwrap_or(MIDI_TOP),
+        described.highest.unwrap_or(MAX_MIDI_NUMBER),
     )
 }
 

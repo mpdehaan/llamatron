@@ -17,8 +17,9 @@ use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::tables::file_format::{
     Approach, ChordColor, GuitarifySetting, SingleNotes, Stroke, Tuning, GENERATOR_ENABLED,
 };
-use llamatron_model::schema::tables::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::Scale;
+use llamatron_names::midi::MAX_VELOCITY;
+use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 
@@ -41,7 +42,6 @@ const MUTED_STRING_COST: i64 = 40;
 const SQUEAL_ABOVE: i64 = 24;
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
-const FULL_VELOCITY: i64 = 127;
 /// The strings a guitar has, and their open notes in each tuning, lowest first.
 const STRINGS: usize = 6;
 const STANDARD_TUNING: [i64; STRINGS] = [40, 45, 50, 55, 59, 64];
@@ -703,7 +703,7 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
     if share == Rational::whole(1) {
         return note;
     }
-    let velocity = note.velocity.unwrap_or(FULL_VELOCITY);
+    let velocity = note.velocity.unwrap_or(MAX_VELOCITY);
     let softer = (Rational::whole(velocity as i128) * share).round().max(1) as i64;
     NoteSound {
         velocity: Some(softer),

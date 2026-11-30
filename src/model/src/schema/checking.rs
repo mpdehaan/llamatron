@@ -11,11 +11,11 @@
 
 use llamatron_math::Rational;
 use llamatron_names::characters;
+use llamatron_names::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_names::{fill, spec, words};
 use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
-use crate::schema::tables::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use crate::schema::tables::settings::{Check, Described, Nearest, Plain, Setting};
 use crate::schema::tables::{file_format, limits};
 use crate::values::tables::note::ROOT_NAMES;

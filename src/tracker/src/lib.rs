@@ -49,5 +49,6 @@ pub mod version;
 pub mod visualizers;
 pub mod voice_leading;
 pub mod wav;
+pub mod widgets;
 
 pub use tables::keybindings;

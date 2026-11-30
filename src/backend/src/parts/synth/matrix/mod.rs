@@ -11,6 +11,7 @@ pub mod texts;
 use llamatron_names::spec;
 use rmpv::Value;
 
+use crate::dsp::HIGHEST_CONTROL;
 use crate::dsp::UNIPOLAR_HALVING;
 use crate::parts::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::parts::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
@@ -253,8 +254,6 @@ pub fn rate_routes(slots: &[Value]) -> Vec<RateRoute> {
     routes
 }
 
-/// The highest CC number.
-const HIGHEST_CONTROL: u8 = 127;
 /// The most CCs the matrix reads, one a slot at most.
 pub const MOST_CONTROLS: usize = 8;
 

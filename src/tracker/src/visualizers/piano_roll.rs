@@ -11,6 +11,7 @@
 //! their own at the bottom, where each hit is a short mark. The background is black.
 
 use llamatron_model::schema::tables::file_format::LIVE_OCTAVE_OFFSET;
+use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 
@@ -18,6 +19,7 @@ use super::picture::{Color, CHANNEL_TOP};
 use super::{FrameClock, Hearing, Mode, REFERENCE_SECONDS_PER_BEAT};
 use crate::style::Style;
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 pub const OPTION: &str = words::PIANO_ROLL;
 
@@ -30,7 +32,6 @@ const LEGEND_ROWS: usize = 1;
 const CENTER_EASE_PER_SECOND: f64 = 0.2;
 const START_CENTER: f64 = 60.0;
 const LOWEST_PITCH: i64 = 0;
-const HIGHEST_PITCH: i64 = 127;
 const HALF_STEPS_PER_OCTAVE: i64 = 12;
 /// Halves, by which the rows shown stand either side of the center.
 const HALVES: f64 = 2.0;
@@ -361,7 +362,8 @@ impl Mode for PianoRoll {
         OPTION
     }
 
-    fn frame(&mut self, width: usize, height: usize, now: f64, heard: &Hearing) -> Vec<Text> {
+    fn frame(&mut self, size: Size, now: f64, heard: &Hearing) -> Vec<Text> {
+        let Size { width, height } = size;
         if width <= LABEL_COLUMNS || height <= LEGEND_ROWS {
             return Vec::new();
         }
@@ -384,7 +386,7 @@ impl Mode for PianoRoll {
         let pitch_rows = height.saturating_sub(LEGEND_ROWS + if drums { lanes } else { 0 });
         self.follow(elapsed, pitch_rows);
         let top = ((self.center + pitch_rows as f64 / HALVES).round() as i64)
-            .clamp(LOWEST_PITCH + pitch_rows as i64 - 1, HIGHEST_PITCH);
+            .clamp(LOWEST_PITCH + pitch_rows as i64 - 1, MAX_MIDI_NUMBER);
         let mut cells = vec![vec![BLANK; width]; height];
         Self::draw_grid(&mut cells, top, pitch_rows, drums);
         let right = width - 1;

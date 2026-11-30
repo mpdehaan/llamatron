@@ -27,7 +27,7 @@ use super::color::{note_color, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Field};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
-use super::{Hearing, FULL_VELOCITY};
+use super::{Hearing, MAX_VELOCITY};
 
 pub const OPTION: &str = words::LAVA_LAMP;
 
@@ -171,7 +171,7 @@ impl LavaLamp {
             let velocity = note.velocity as i32;
             if note.started {
                 blob.target =
-                    (blob.target + ENERGY_PER_NOTE * note.velocity as f64 / FULL_VELOCITY).min(1.0);
+                    (blob.target + ENERGY_PER_NOTE * note.velocity as f64 / MAX_VELOCITY).min(1.0);
                 let (share, depth) = if note.drum {
                     (DRUM_RADIUS_SHARE, DRUM_SPLASH_PER_VELOCITY)
                 } else {

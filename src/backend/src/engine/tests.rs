@@ -6,6 +6,7 @@ use rmpv::Value;
 
 use super::*;
 use crate::dsp::testing::{RATE, TENTH_SECOND};
+use crate::dsp::{MAX_VELOCITY, MIDDLE_C};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -15,7 +16,6 @@ const QUICK_ATTACK: f64 = 0.001;
 const SHORT_RELEASE: f64 = 0.05;
 const GLIDE_SECONDS: f64 = 0.06;
 const VELOCITY: f64 = 100.0;
-const MIDDLE_C: f64 = 60.0;
 const LOW_C: f64 = 48.0;
 const CHUNK: usize = 128;
 /// Forty chunks, long enough for a note to sound and be released.
@@ -646,7 +646,7 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
             let mut engine = Engine::new(RATE, None);
             engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
             let mut struck = note(0, NOTE_ON, LOW_NOTE);
-            struck.velocity = VELOCITY_TOP;
+            struck.velocity = MAX_VELOCITY;
             engine.schedule(struck);
             let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
             let mut energy = 0.0_f64;

@@ -6,6 +6,8 @@
 //! sample, all without a sound card. A setting that changes nothing is a control wired to nothing.
 #![expect(clippy::expect_used, reason = "a test's helpers fail as the test does")]
 
+use llamatron_backend::drums::{render_hit, DrumNote};
+use llamatron_backend::dsp::MAX_VELOCITY;
 use llamatron_backend::instrument::patch::{Patch, Voice};
 use llamatron_model::file::data::{load, Data};
 use llamatron_model::objects::setlist::Instrument;
@@ -33,11 +35,6 @@ const RINGING_SECONDS: f64 = 0.5;
 const CHUNK: usize = 256;
 /// How far a first note runs on into a second, as a glided step's does.
 const OVERLAP_SECONDS: f64 = 0.02;
-/// A note's velocity as the backend takes it, its share of MIDI's top; how long after a note's end its tail is heard
-/// from; a fifth above the tests' pitch, which a glide moves to; how loud a mix of two waves stands over one; how far
-/// apart each note's start may be; how many windows of a second the loudness is read in, and the windows passed over
-/// while the note settles; and how far a steady note's loudness swings, and a beating one's, at least.
-const MIDI_TOP: f64 = 127.0;
 const TAIL_AFTER_SECONDS: f64 = 0.05;
 const FIFTH: f64 = 7.0;
 const MIX_LOUDER: f64 = 2.0;
@@ -196,7 +193,7 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         kind,
         instrument: 0,
         pitch,
-        velocity: VELOCITY * MIDI_TOP,
+        velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
     };
     engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));
@@ -780,7 +777,13 @@ fn every_drum_knob_changes_the_hit() {
             let hit_at = |value: f64| {
                 let mut knobs = [middle; DRUM_KNOBS];
                 knobs[place] = value;
-                llamatron_backend::drums::render_hit(machine, &knobs, note, VELOCITY, RATE)
+                render_hit(&DrumNote {
+                    machine,
+                    knobs: &knobs,
+                    pitch: note,
+                    velocity: VELOCITY,
+                    rate: RATE,
+                })
             };
             let (low, high) = (hit_at(lowest), hit_at(highest));
             let longer = low.len().max(high.len());
@@ -870,7 +873,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             kind,
             instrument: 0,
             pitch,
-            velocity: VELOCITY * MIDI_TOP,
+            velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
         };
         engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));

@@ -12,15 +12,16 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
+use llamatron_names::midi;
 
 use crate::realtime::row_clock::RowClock;
 
-/// The kinds of event, as the status byte without its channel.
-pub const NOTE_ON: i64 = 0x90;
-pub const NOTE_OFF: i64 = 0x80;
-pub const CONTROL_CHANGE: i64 = 0xB0;
-/// A program change, which only FluidSynth's routes send, at the start of each clip.
-pub const PROGRAM_CHANGE: i64 = 0xC0;
+/// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
+/// change only FluidSynth's routes send, at the start of each clip.
+pub const NOTE_ON: i64 = midi::NOTE_ON as i64;
+pub const NOTE_OFF: i64 = midi::NOTE_OFF as i64;
+pub const CONTROL_CHANGE: i64 = midi::CONTROL_CHANGE as i64;
+pub const PROGRAM_CHANGE: i64 = midi::PROGRAM_CHANGE as i64;
 /// A controller no MIDI device is sent and the built-in instruments read as their clip starting.
 pub const SCENE_STARTED: i64 = 102;
 /// The controllers a built-in instrument is told the song's tempo on, for its LFOs that follow it: its tenths of a quarter
@@ -41,8 +42,6 @@ pub fn tempo_parts(tempo: f64) -> (i64, i64) {
     (tenths / TEMPO_PART, tenths % TEMPO_PART)
 }
 const NO_VELOCITY: i64 = 0;
-/// The CC that places a channel in the stereo field.
-const PAN_CONTROL: i64 = 10;
 
 /// Where a track's events go: an output port's name, a MIDI channel from 0, the program to choose first, the pan CC's
 /// value to send first or None, whether keyswitch notes go this way, the built-in sound that plays the track or None for
@@ -139,9 +138,11 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
                 clip,
                 route,
                 &tag,
-                starts[place],
-                scene_seconds,
-                &clock,
+                &ScenePlace {
+                    start: starts[place],
+                    seconds: scene_seconds,
+                    clock: &clock,
+                },
             )?);
         }
         scene_seconds += clock.seconds_at_exact(row_length(row)?);
@@ -150,16 +151,26 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
     Ok(events)
 }
 
+/// Where a clip's scene stands: its start in whole notes and in seconds, and the clock its row keeps.
+pub struct ScenePlace<'a> {
+    pub start: Rational,
+    pub seconds: f64,
+    pub clock: &'a RowClock,
+}
+
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
 pub fn clip_timeline(
     clip: &Clip,
     route: &Route,
     tag: &ClipTag,
-    scene_start: Rational,
-    scene_seconds: f64,
-    clock: &RowClock,
+    scene: &ScenePlace<'_>,
 ) -> Rendered<Vec<Playing>> {
+    let ScenePlace {
+        start: scene_start,
+        seconds: scene_seconds,
+        clock,
+    } = *scene;
     let sent_from = scene_seconds - route.early;
     let at = |time: Rational, kind: i64, number: i64, value: i64| Playing {
         whole: scene_start + time,
@@ -177,7 +188,12 @@ pub fn clip_timeline(
         events.push(at(Rational::ZERO, PROGRAM_CHANGE, program, NO_VELOCITY));
     }
     if let Some(pan) = route.pan {
-        events.push(at(Rational::ZERO, CONTROL_CHANGE, PAN_CONTROL, pan));
+        events.push(at(
+            Rational::ZERO,
+            CONTROL_CHANGE,
+            i64::from(midi::PAN_CONTROL),
+            pan,
+        ));
     }
     let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
     if route.sound.is_some() {

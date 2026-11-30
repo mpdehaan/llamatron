@@ -14,9 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{
     MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
-use llamatron_model::schema::tables::midi::{
-    MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY,
-};
+use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 
 use crate::app::App;
 use crate::drawing::Style;

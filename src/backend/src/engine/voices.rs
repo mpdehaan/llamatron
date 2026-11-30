@@ -6,8 +6,9 @@
 use super::{
     BinaryHeap, Engine, Event, Patch, Trash, Voice, ALL_OFF, CONTROL, MOST_VOICES, NOTE_OFF,
     NOTE_ON, OVERLAP_TOLERANCE_SECONDS, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
-    TEMPO_FINE, TEMPO_PART, TEMPO_TENTHS, VELOCITY_TOP,
+    TEMPO_FINE, TEMPO_PART, TEMPO_TENTHS,
 };
+use crate::dsp::MAX_VELOCITY;
 
 impl Engine {
     pub(super) fn begin(&mut self, mut event: Event) {
@@ -138,7 +139,7 @@ impl Engine {
             instrument,
             event.pitch,
             event.sample,
-            event.velocity / VELOCITY_TOP,
+            event.velocity / MAX_VELOCITY,
             event.hit.take(),
         );
         // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.

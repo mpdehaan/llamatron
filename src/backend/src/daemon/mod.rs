@@ -21,7 +21,7 @@ use std::time::Duration;
 use llamatron_names::wire;
 use rmpv::Value;
 
-use crate::drums::{self, Hit};
+use crate::drums::{self, DrumNote, Hit};
 use crate::dsp::{MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND};
 use crate::engine::{Engine, Event, MidiEvent, NOTE_ON};
 use crate::fluid::{Fluid, FluidProblem};
@@ -60,6 +60,13 @@ pub fn tell(output: &Output, message: &Value) {
     output(message);
 }
 
+/// A drum struck: the instrument's number, the note's pitch and its velocity.
+pub struct Struck {
+    pub instrument: usize,
+    pub pitch: f64,
+    pub velocity: f64,
+}
+
 /// The drums' hits, rendered on this thread as notes arrive and kept, by instrument, pitch and velocity step.
 #[derive(Default)]
 pub struct HitStore {
@@ -82,18 +89,23 @@ impl HitStore {
 
     /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument that is
     /// not a drum.
-    pub fn hit(&mut self, instrument: usize, pitch: f64, velocity: f64, rate: f64) -> Option<Hit> {
+    pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<Hit> {
+        let Struck {
+            instrument,
+            pitch,
+            velocity,
+        } = *struck;
         let drum = self.drums.get(&instrument)?;
         let step = velocity as i64 / VELOCITY_STEP;
         let key = (instrument, pitch.round() as i64, step);
         let hit = self.hits.entry(key).or_insert_with(|| {
-            drums::render_hit(
-                &drum.machine,
-                &drum.knobs,
-                drum.recipe_pitch(pitch),
-                (step * VELOCITY_STEP + VELOCITY_STEP / HALVES) as f64,
+            drums::render_hit(&DrumNote {
+                machine: &drum.machine,
+                knobs: &drum.knobs,
+                pitch: drum.recipe_pitch(pitch),
+                velocity: (step * VELOCITY_STEP + VELOCITY_STEP / HALVES) as f64,
                 rate,
-            )
+            })
         });
         Some(hit.clone())
     }
@@ -268,8 +280,11 @@ pub(crate) fn statistics_of(player: &Player) -> Value {
 /// Render notes timed from zero into WAV files as the tracker asks, with no sound card.
 pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i32 {
     log::info!("rendering at {rate} Hz");
-    let mut engine = Engine::new(rate, None);
-    let mut hits = HitStore::default();
+    let mut renderer = OfflineRenderer {
+        rate,
+        engine: Engine::new(rate, None),
+        hits: HitStore::default(),
+    };
     loop {
         let received = match input.next_message() {
             Ok(Some(received)) => received,
@@ -281,72 +296,97 @@ pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i3
         };
         match kind_of(&received) {
             protocol::CLOSE => return 0,
-            protocol::INSTRUMENT => {
-                let number = item(&received, 1).and_then(as_number).unwrap_or(-1.0);
-                if number >= 0.0 {
-                    let patch = Box::new(Patch::compiled(
-                        item(&received, SOUND_PLACE).unwrap_or(&Value::Nil),
-                        rate,
-                    ));
-                    hits.set_instrument(number as usize, &patch);
-                    engine.set_instrument(number as usize, patch);
-                }
-            }
-            protocol::NOTES => {
-                for note in notes_of(item(&received, 1)) {
-                    let hit = if note.kind == NOTE_ON {
-                        hits.hit(note.instrument, note.pitch, note.velocity, rate)
-                    } else {
-                        None
-                    };
-                    let sample = (note.when * rate).round() as i64;
-                    engine.schedule(Event {
-                        sample,
-                        order: 0,
-                        kind: note.kind,
-                        instrument: note.instrument,
-                        pitch: note.pitch,
-                        velocity: note.velocity,
-                        hit,
-                    });
-                }
-            }
-            protocol::SOUNDFONT => {
-                let answer = match fluid_of(&received, rate) {
-                    Ok(fluid) => {
-                        engine.set_fluid(fluid);
-                        message(protocol::SOUNDFONT_READY, vec![])
-                    }
-                    Err(problem) => failed_fluid(&problem),
-                };
-                tell(output, &answer);
-            }
-            protocol::MIDI => {
-                for midi in midi_of(item(&received, 1)) {
-                    let sample = (midi.when * rate).round() as i64;
-                    engine.schedule_midi(MidiEvent {
-                        sample,
-                        order: 0,
-                        status: midi.status,
-                        first: midi.first,
-                        second: midi.second,
-                    });
-                }
-            }
-            protocol::RENDER => {
-                let path = item(&received, 1)
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let seconds = item(&received, RENDER_SECONDS_PLACE)
-                    .and_then(as_number)
-                    .unwrap_or(0.0);
-                let answer = render_file(&mut engine, &path, seconds);
-                tell(output, &answer);
-                engine = Engine::new(rate, None);
-            }
+            protocol::INSTRUMENT => renderer.set_instrument(&received),
+            protocol::NOTES => renderer.schedule_notes(&received),
+            protocol::SOUNDFONT => tell(output, &renderer.set_soundfont(&received)),
+            protocol::MIDI => renderer.schedule_midi(&received),
+            protocol::RENDER => tell(output, &renderer.render_wav(&received)),
             other => log::warn!("a message of a kind the daemon does not know: {other}"),
         }
+    }
+}
+
+/// The engine that renders offline, its drums' hits and its sample rate, taking the tracker's messages one by one.
+struct OfflineRenderer {
+    rate: f64,
+    engine: Engine,
+    hits: HitStore,
+}
+
+impl OfflineRenderer {
+    /// An instrument's sound, compiled for this rate, for the engine and the drums.
+    fn set_instrument(&mut self, received: &Value) {
+        let number = item(received, 1).and_then(as_number).unwrap_or(-1.0);
+        if number < 0.0 {
+            return;
+        }
+        let sound = item(received, SOUND_PLACE).unwrap_or(&Value::Nil);
+        let patch = Box::new(Patch::compiled(sound, self.rate));
+        self.hits.set_instrument(number as usize, &patch);
+        self.engine.set_instrument(number as usize, patch);
+    }
+
+    /// Notes timed from zero, each a drum's hit rendered where it strikes one.
+    fn schedule_notes(&mut self, received: &Value) {
+        for note in notes_of(item(received, 1)) {
+            let hit = if note.kind == NOTE_ON {
+                let struck = Struck {
+                    instrument: note.instrument,
+                    pitch: note.pitch,
+                    velocity: note.velocity,
+                };
+                self.hits.hit(&struck, self.rate)
+            } else {
+                None
+            };
+            self.engine.schedule(Event {
+                sample: (note.when * self.rate).round() as i64,
+                order: 0,
+                kind: note.kind,
+                instrument: note.instrument,
+                pitch: note.pitch,
+                velocity: note.velocity,
+                hit,
+            });
+        }
+    }
+
+    /// The SoundFont player, answering whether it is ready.
+    fn set_soundfont(&mut self, received: &Value) -> Value {
+        match fluid_of(received, self.rate) {
+            Ok(fluid) => {
+                self.engine.set_fluid(fluid);
+                message(protocol::SOUNDFONT_READY, vec![])
+            }
+            Err(problem) => failed_fluid(&problem),
+        }
+    }
+
+    /// MIDI messages timed from zero, for the SoundFont player.
+    fn schedule_midi(&mut self, received: &Value) {
+        for midi in midi_of(item(received, 1)) {
+            self.engine.schedule_midi(MidiEvent {
+                sample: (midi.when * self.rate).round() as i64,
+                order: 0,
+                status: midi.status,
+                first: midi.first,
+                second: midi.second,
+            });
+        }
+    }
+
+    /// Everything scheduled rendered into a WAV file, answering what was written; the engine then starts afresh.
+    fn render_wav(&mut self, received: &Value) -> Value {
+        let path = item(received, 1)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let seconds = item(received, RENDER_SECONDS_PLACE)
+            .and_then(as_number)
+            .unwrap_or(0.0);
+        let answer = render_file(&mut self.engine, &path, seconds);
+        self.engine = Engine::new(self.rate, None);
+        answer
     }
 }
 

@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
 use llamatron_names::fill;
+use llamatron_names::midi::MIDDLE_C;
 use llamatron_strings::named;
 use llamatron_strings::texts::importing;
 
@@ -20,7 +21,6 @@ use crate::reading::{HeardControl, MidiPart, PartNote};
 const FIRST_LETTER: char = 'a';
 const LAST_LETTER: char = 'z';
 
-const MIDDLE_C: i64 = 60;
 const HAND_REACH: i64 = 16;
 const HAND_SHARE: f64 = 0.1;
 const MONOPHONIC_SOUNDS: [(i64, i64); 4] = [(33, 45), (53, 56), (57, 62), (65, 89)];

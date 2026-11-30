@@ -8,10 +8,10 @@
 use llamatron_math::Rational;
 use llamatron_names::fill;
 use llamatron_names::midi;
+use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_strings::importing;
 use llamatron_strings::named;
 
-const DRUM_CHANNEL: i64 = 9;
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.
 const DEFAULT_TICKS_PER_BEAT: i128 = 480;
 const BEATS_A_WHOLE_NOTE: i128 = 4;
@@ -49,7 +49,7 @@ pub struct MidiPart {
 
 impl MidiPart {
     pub fn is_drums(&self) -> bool {
-        self.channel == DRUM_CHANNEL
+        self.channel == i64::from(DRUM_CHANNEL)
     }
 }
 
