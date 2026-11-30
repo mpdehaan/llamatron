@@ -74,13 +74,10 @@ struct Lfo {
     quarters: Option<f64>,
 }
 
-/// The shape an LFO takes when its spec names none.
-const SINE: &str = spec::SINE;
-
 /// Every LFO shape a spec may name, and what it is.
 pub static SHAPES: &[Named<Shape>] = &[
     Named {
-        name: SINE,
+        name: spec::SINE,
         value: Shape::Sine,
     },
     Named {
@@ -175,8 +172,6 @@ pub fn hertz_of(spec: &Value) -> f64 {
     speed::hertz(speed, number(spec, spec::RATE_PERCENT, 0.0))
 }
 
-/// What a slot holds when its spec names a type: a Snail; any other is an LFO.
-const SNAIL_TYPE: &str = spec::SNAIL;
 /// The settings of a Snail's weightings, Slow's and Slower's, each a fraction from -1 to 1.
 const WEIGHTINGS: [&str; WEIGHTED_COUNT] = [spec::SLOW, spec::SLOWER];
 
@@ -189,7 +184,7 @@ fn snail_seed(instrument: u64, place: usize) -> u64 {
 
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
 fn snail_of(spec: &Value, instrument: u64, place: usize) -> Option<Snail> {
-    if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) != SNAIL_TYPE {
+    if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) != spec::SNAIL {
         return None;
     }
     let weightings =
@@ -212,13 +207,15 @@ impl LfoBank {
         let lfos = (0..LFO_COUNT)
             .map(|place| {
                 let spec = specs.get(place)?;
-                if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == SNAIL_TYPE {
+                if spec.is_nil() || word(spec, spec::TYPE, spec::LFO) == spec::SNAIL {
                     return None;
                 }
-                let shape =
-                    registry::named(SHAPES, word(spec, spec::SHAPE, SINE)).unwrap_or(Shape::Sine);
-                // Synced, the LFO's cycle is a division of the beat, timed by the song's tempo.
-                let quarters = truth(spec, spec::SYNC, false).then(|| {
+                let shape = registry::named(SHAPES, word(spec, spec::SHAPE, spec::SINE))
+                    .unwrap_or(Shape::Sine);
+                // Synced, the LFO's cycle is a division of the beat, timed by the song's tempo; Sync and Key are off
+                // unless set.
+                let off_unless_set = false;
+                let quarters = truth(spec, spec::SYNC, off_unless_set).then(|| {
                     speed::quarters_of(word(spec, spec::DIVISION, speed::DEFAULT_DIVISION))
                 });
                 let step = match quarters {
@@ -228,7 +225,7 @@ impl LfoBank {
                 // At audio rate an LFO may follow the key, running at its ratio times each note's frequency.
                 let at_audio_rate =
                     word(spec, spec::SPEED, speed::DEFAULT_SPEED) == speed::AUDIO_SPEED;
-                let ratio = (at_audio_rate && truth(spec, spec::KEY, false))
+                let ratio = (at_audio_rate && truth(spec, spec::KEY, off_unless_set))
                     .then(|| speed::ratio_multiple(word(spec, spec::RATIO, speed::DEFAULT_RATIO)));
                 Some(Lfo {
                     shape,
