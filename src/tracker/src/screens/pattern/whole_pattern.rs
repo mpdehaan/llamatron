@@ -23,7 +23,8 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::screens::dialogs::{
-    typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog,
+    typed_integer, typed_length, Answer, Asks, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn,
+    PromptDialog,
 };
 use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
 use crate::screens::rename::ask_rename;
@@ -260,7 +261,7 @@ fn ask_choice(
 
 /// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, false, false)
+    let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, Asks::ToConfirm)
         .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
     app.show_page(Box::new(dialog));
 }

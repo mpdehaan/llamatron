@@ -28,19 +28,31 @@ pub struct ConfirmDialog {
     then: Option<Then>,
 }
 
+/// The button a question opens on: YES, or NO where YES is easy to give by accident.
+#[derive(Clone, Copy, PartialEq)]
+pub enum OpensOn {
+    Yes,
+    No,
+}
+
+/// What a question asks: to confirm, or to delete, which it says as a deletion's question does.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Asks {
+    ToConfirm,
+    ToDelete,
+}
+
 impl ConfirmDialog {
-    /// A question opening on YES, or on NO where YES is easy to give by accident.
-    pub fn new(
-        title: &str,
-        messages: Vec<String>,
-        starts_on_no: bool,
-        deletes: bool,
-    ) -> ConfirmDialog {
-        let choice = if starts_on_no { NO } else { YES };
+    /// A question, opening on the button asked for.
+    pub fn new(title: &str, messages: Vec<String>, opens_on: OpensOn, asks: Asks) -> ConfirmDialog {
+        let choice = match opens_on {
+            OpensOn::Yes => YES,
+            OpensOn::No => NO,
+        };
         ConfirmDialog {
             title: title.to_string(),
             messages,
-            deletes,
+            deletes: asks == Asks::ToDelete,
             choice,
             then: None,
         }

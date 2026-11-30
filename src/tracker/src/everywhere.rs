@@ -13,7 +13,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::app::App;
 use crate::screens::dialogs::{
-    Answer, ConfirmDialog, MessageDialog, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
+    Answer, Asks, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
 };
 
 /// Where Save as offers to save a set that has no file yet.
@@ -183,7 +183,7 @@ pub fn quit_program(app: &mut App) {
 /// Ask a YES or NO question, running what is given on YES.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
     let mut then = Some(then);
-    let question = ConfirmDialog::new(title, lines, false, false).then(Box::new(
+    let question = ConfirmDialog::new(title, lines, OpensOn::Yes, Asks::ToConfirm).then(Box::new(
         move |app: &mut App, _answer: &Answer| {
             if let Some(then) = then.take() {
                 then(app);

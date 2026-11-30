@@ -17,7 +17,7 @@ mod quit;
 mod sound;
 
 pub use choice::ChoiceDialog;
-pub use confirm::ConfirmDialog;
+pub use confirm::{Asks, ConfirmDialog, OpensOn};
 pub use export::{ExportDialog, EXPORT_CHOICES};
 pub use grid_choice::{grouped_grid, GridChoiceDialog, GridPage};
 pub use help::HelpDialog;

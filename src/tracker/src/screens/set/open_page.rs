@@ -19,8 +19,8 @@ use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Duration;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::ConfirmDialog;
 use crate::screens::dialogs::MessageDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::screens::import_dialog::ImportDialog;
 use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
@@ -212,13 +212,17 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
     }
     lines.push(messages::MSG_CORRECTIONS_WARNING.to_string());
     let offered = std::cell::RefCell::new(Some((document, note)));
-    let dialog = ConfirmDialog::new(messages::MSG_CORRECTIONS_TITLE, lines, false, false).then(
-        Box::new(move |app: &mut App, _: &Answer| {
-            if let Some((document, note)) = offered.borrow_mut().take() {
-                take_up(app, document, note);
-            }
-        }),
-    );
+    let dialog = ConfirmDialog::new(
+        messages::MSG_CORRECTIONS_TITLE,
+        lines,
+        OpensOn::Yes,
+        Asks::ToConfirm,
+    )
+    .then(Box::new(move |app: &mut App, _: &Answer| {
+        if let Some((document, note)) = offered.borrow_mut().take() {
+            take_up(app, document, note);
+        }
+    }));
     app.show_page(Box::new(dialog));
 }
 

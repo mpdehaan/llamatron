@@ -12,7 +12,9 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::app::App;
-use crate::screens::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, EXPORT_CHOICES};
+use crate::screens::dialogs::{
+    Answer, Asks, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES,
+};
 use crate::uses::scene_label;
 
 /// The digits a stem's number is written with.
@@ -43,14 +45,17 @@ pub fn export(app: &mut App) {
     if app.document.get_path().is_none() {
         let lines = vec![messages::MSG_SAVE_BEFORE_EXPORT.to_string()];
         let mut asked = Some(());
-        let question =
-            ConfirmDialog::new(messages::MSG_SAVE_BEFORE_EXPORT_TITLE, lines, false, false).then(
-                Box::new(move |app: &mut App, _: &Answer| {
-                    if asked.take().is_some() {
-                        crate::everywhere::save_as(app, Some(Box::new(choose_export)));
-                    }
-                }),
-            );
+        let question = ConfirmDialog::new(
+            messages::MSG_SAVE_BEFORE_EXPORT_TITLE,
+            lines,
+            OpensOn::Yes,
+            Asks::ToConfirm,
+        )
+        .then(Box::new(move |app: &mut App, _: &Answer| {
+            if asked.take().is_some() {
+                crate::everywhere::save_as(app, Some(Box::new(choose_export)));
+            }
+        }));
         app.show_page(Box::new(question));
         return;
     }
@@ -92,11 +97,15 @@ fn export_chosen(app: &mut App, kind: &'static str) {
             )],
         ));
     }
-    let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false).then(
-        Box::new(move |app: &mut App, _: &Answer| {
-            export_as(app, kind);
-        }),
-    );
+    let question = ConfirmDialog::new(
+        messages::MSG_WAV_EXPORT_TITLE,
+        lines,
+        OpensOn::Yes,
+        Asks::ToConfirm,
+    )
+    .then(Box::new(move |app: &mut App, _: &Answer| {
+        export_as(app, kind);
+    }));
     app.show_page(Box::new(question));
 }
 
@@ -118,11 +127,16 @@ fn export_as(app: &mut App, kind: &'static str) {
             ),
             messages::MSG_EXPORT_REPLACES_LIVE_WORK.to_string(),
         ];
-        let question = ConfirmDialog::new(messages::MSG_REPLACE_EXPORT_TITLE, lines, false, false)
-            .then(Box::new(move |app: &mut App, _: &Answer| {
-                app.session.confirmed_overwrites.push(path.clone());
-                write_export(app, kind);
-            }));
+        let question = ConfirmDialog::new(
+            messages::MSG_REPLACE_EXPORT_TITLE,
+            lines,
+            OpensOn::Yes,
+            Asks::ToConfirm,
+        )
+        .then(Box::new(move |app: &mut App, _: &Answer| {
+            app.session.confirmed_overwrites.push(path.clone());
+            write_export(app, kind);
+        }));
         app.show_page(Box::new(question));
         return;
     }

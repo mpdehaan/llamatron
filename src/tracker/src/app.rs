@@ -15,8 +15,8 @@ use crate::page_stack::PageStack;
 use crate::screens::about_dialog::AboutDialog;
 use crate::screens::dialogs::laid_over;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::ConfirmDialog;
 use crate::screens::dialogs::HelpDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::screens::listening::is_previewing;
 use crate::screens::listening::stop_every_preview;
 use crate::screens::main_page::MainPage;
@@ -203,8 +203,8 @@ impl App {
         let question = ConfirmDialog::new(
             llamatron_strings::messages::MSG_UNSAVED_TITLE,
             messages,
-            false,
-            false,
+            OpensOn::Yes,
+            Asks::ToConfirm,
         );
         let question = question.then(Box::new(move |app: &mut App, _answer: &Answer| then(app)));
         self.show_page(Box::new(question));

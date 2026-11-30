@@ -23,7 +23,7 @@ use crate::page::Page;
 use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
-use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::screens::field_page::FieldPage;
 use crate::screens::generators::chain_editor::ChainEditor;
 use crate::screens::generators::plugin_editor::PluginEditor;
@@ -82,6 +82,68 @@ pub fn label_of(kind: &str) -> &'static str {
         words::TIMING => timing::MSG_LABEL,
         _ => labels::MSG_CHAIN_LABEL,
     }
+}
+
+/// A generator the Generators page lists: its kind, its name, and its kind's section and label.
+struct ListedGenerator<'g> {
+    kind: &'g str,
+    name: &'g str,
+    section: &'static str,
+    label: &'static str,
+}
+
+/// Ask for a generator's new name.
+fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
+    let prompt = named(
+        messages::MSG_RENAME_GENERATOR_PROMPT,
+        &[(fill::LABEL, generator.label.into())],
+    );
+    ask_rename(app, generator.section, generator.name, &prompt);
+}
+
+/// Ask whether to delete a generator, saying which chains and lists it is taken out of.
+fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
+    let ListedGenerator {
+        name,
+        section,
+        label,
+        ..
+    } = *generator;
+    let what = named(
+        llamatron_strings::legends::MSG_GENERATOR_WHAT,
+        &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
+    );
+    let lines = uses_said(&uses_of(app.document.get_setlist(), section, name));
+    let question = named(
+        messages::MSG_DELETE_QUESTION,
+        &[(fill::WHAT, what.as_str().into())],
+    );
+    let name = name.to_string();
+    let confirm = ConfirmDialog::new(&question, lines, OpensOn::Yes, Asks::ToDelete).then(
+        Box::new(move |app: &mut App, _: &Answer| {
+            if let Err(problem) = app.document.delete_named(section, &name) {
+                app.refuse(&problem);
+            }
+        }),
+    );
+    app.show_page(Box::new(confirm));
+}
+
+/// What a generator is taken out of, as the question to delete it says: up to a few uses, and how many more.
+fn uses_said(uses: &[String]) -> Vec<String> {
+    let mut lines = Vec::new();
+    if uses.is_empty() {
+        return lines;
+    }
+    lines.push(messages::MSG_TAKEN_OUT_OF.to_string());
+    lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
+    if uses.len() > MOST_USES_SHOWN {
+        lines.push(named(
+            llamatron_strings::errors::ERR_AND_MORE,
+            &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
+        ));
+    }
+    lines
 }
 
 /// Each kind of generator with its section and its label, the chains among them.
@@ -166,60 +228,17 @@ impl GeneratorsPage {
         );
     }
 
-    /// Rename, copy or delete the selected generator: a copy says what it is called and takes the cursor, and a delete asks
-    /// first, saying which chains and lists it is taken out of.
-    fn edit_generator(&self, app: &mut App, item: &KeyItem, kind: &str, name: &str) {
-        let Some(&(_, section, label)) = listed_kinds().iter().find(|(found, _, _)| *found == kind)
-        else {
-            return;
-        };
-        if item.is(&Keys::RENAME) {
-            let prompt = named(
-                messages::MSG_RENAME_GENERATOR_PROMPT,
-                &[(fill::LABEL, label.into())],
-            );
-            ask_rename(app, section, name, &prompt);
-        } else if item.is(&Keys::COPY) {
-            match app.document.copy_named(section, name) {
-                Ok(new) => {
-                    app.say(&named(
-                        messages::MSG_COPIED_TO,
-                        &[(fill::NAME, new.as_str().into())],
-                    ));
-                    *self.going_to.borrow_mut() = Some((kind.to_string(), new));
-                }
-                Err(problem) => app.refuse(&problem),
+    /// Copy a generator, the status line saying what the copy is called and the cursor going to it.
+    fn copy_generator(&self, app: &mut App, generator: &ListedGenerator<'_>) {
+        match app.document.copy_named(generator.section, generator.name) {
+            Ok(new) => {
+                app.say(&named(
+                    messages::MSG_COPIED_TO,
+                    &[(fill::NAME, new.as_str().into())],
+                ));
+                *self.going_to.borrow_mut() = Some((generator.kind.to_string(), new));
             }
-        } else {
-            let what = named(
-                llamatron_strings::legends::MSG_GENERATOR_WHAT,
-                &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
-            );
-            let mut lines = Vec::new();
-            let uses = uses_of(app.document.get_setlist(), section, name);
-            if !uses.is_empty() {
-                lines.push(messages::MSG_TAKEN_OUT_OF.to_string());
-                lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
-                if uses.len() > MOST_USES_SHOWN {
-                    lines.push(named(
-                        llamatron_strings::errors::ERR_AND_MORE,
-                        &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
-                    ));
-                }
-            }
-            let question = named(
-                messages::MSG_DELETE_QUESTION,
-                &[(fill::WHAT, what.as_str().into())],
-            );
-            let name = name.to_string();
-            let confirm = ConfirmDialog::new(&question, lines, false, true).then(Box::new(
-                move |app: &mut App, _: &Answer| {
-                    if let Err(problem) = app.document.delete_named(section, &name) {
-                        app.refuse(&problem);
-                    }
-                },
-            ));
-            app.show_page(Box::new(confirm));
+            Err(problem) => app.refuse(&problem),
         }
     }
 
@@ -390,8 +409,25 @@ impl GeneratorsPage {
 
     /// Rename, copy or delete the generator under the cursor, as the key asks.
     fn edit_listed(&mut self, app: &mut App, item: &KeyItem) {
-        if let Listed::Generator(kind, name) = self.listed(app) {
-            self.edit_generator(app, item, &kind, &name);
+        let Listed::Generator(kind, name) = self.listed(app) else {
+            return;
+        };
+        let Some(&(_, section, label)) = listed_kinds().iter().find(|(found, _, _)| *found == kind)
+        else {
+            return;
+        };
+        let generator = ListedGenerator {
+            kind: &kind,
+            name: &name,
+            section,
+            label,
+        };
+        if item.is(&Keys::RENAME) {
+            rename_generator(app, &generator);
+        } else if item.is(&Keys::COPY) {
+            self.copy_generator(app, &generator);
+        } else {
+            ask_delete_generator(app, &generator);
         }
     }
 
