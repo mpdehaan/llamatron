@@ -346,6 +346,61 @@ impl GeneratorsPage {
             ));
         }
     }
+
+    /// Start a search, every row shown until a letter is typed, the cursor's place kept for ESC.
+    fn start_search(&mut self, app: &mut App) {
+        self.searching = true;
+        self.typed.clear();
+        self.place_before_search = self.cursor.get();
+        app.say(&named(
+            messages::MSG_SEARCH_STATUS,
+            &[(fill::TEXT, "".into())],
+        ));
+    }
+
+    /// End a search, the cursor back where it was.
+    fn cancel_search(&mut self, app: &mut App) {
+        self.searching = false;
+        self.cursor.set(self.place_before_search);
+        self.place(app);
+    }
+
+    /// End a search, the generator found staying under the cursor once every row shows again.
+    fn keep_search(&mut self, app: &mut App) {
+        let found = self.listed(app);
+        self.searching = false;
+        if let Listed::Generator(kind, name) = found {
+            *self.going_to.borrow_mut() = Some((kind, name));
+            self.place(app);
+        }
+    }
+
+    /// Complete the search as far as every generator found agrees.
+    fn complete_search(&mut self, app: &mut App) {
+        let rows = self.rows(app);
+        let found: Vec<String> = self
+            .matches(app)
+            .iter()
+            .filter_map(|place| rows.get(*place))
+            .map(|(_, cells)| cells[0].trim().to_string())
+            .collect();
+        self.typed = completed_from(&found, &self.typed);
+        self.settle_search(app);
+    }
+
+    /// Rename, copy or delete the generator under the cursor, as the key asks.
+    fn edit_listed(&mut self, app: &mut App, item: &KeyItem) {
+        if let Listed::Generator(kind, name) = self.listed(app) {
+            self.edit_generator(app, item, &kind, &name);
+        }
+    }
+
+    /// Open the generator under the cursor on its own page.
+    fn open_listed(&self, app: &mut App) {
+        if let Listed::Generator(kind, name) = self.listed(app) {
+            app.show_page(editor_of(&kind, &name));
+        }
+    }
 }
 
 /// How many of the chains and lists a deleted generator is taken out of its question lists.
@@ -437,48 +492,22 @@ impl Page for GeneratorsPage {
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, key);
         } else if item.is(&Keys::SEARCH) {
-            self.searching = true;
-            self.typed.clear();
-            self.place_before_search = self.cursor.get();
-            app.say(&named(
-                messages::MSG_SEARCH_STATUS,
-                &[(fill::TEXT, "".into())],
-            ));
+            self.start_search(app);
         } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.searching = false;
-            self.cursor.set(self.place_before_search);
-            self.place(app);
+            self.cancel_search(app);
         } else if item.is(&Keys::SEARCH_KEEP) {
-            // The generator found stays under the cursor once every row shows again.
-            let found = self.listed(app);
-            self.searching = false;
-            if let Listed::Generator(kind, name) = found {
-                *self.going_to.borrow_mut() = Some((kind, name));
-                self.place(app);
-            }
+            self.keep_search(app);
         } else if item.is(&Keys::SEARCH_ERASE) {
             self.typed.pop();
             self.settle_search(app);
         } else if item.is(&Keys::SEARCH_COMPLETE) {
-            let rows = self.rows(app);
-            let found: Vec<String> = self
-                .matches(app)
-                .iter()
-                .filter_map(|place| rows.get(*place))
-                .map(|(_, cells)| cells[0].trim().to_string())
-                .collect();
-            self.typed = completed_from(&found, &self.typed);
-            self.settle_search(app);
+            self.complete_search(app);
         } else if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             self.add(app);
         } else if item.is(&Keys::RENAME) || item.is(&Keys::COPY) || item.is(&Keys::DELETE) {
-            if let Listed::Generator(kind, name) = self.listed(app) {
-                self.edit_generator(app, item, &kind, &name);
-            }
+            self.edit_listed(app, item);
         } else if item.is(&Keys::EDIT) {
-            if let Listed::Generator(kind, name) = self.listed(app) {
-                app.show_page(editor_of(&kind, &name));
-            }
+            self.open_listed(app);
         }
     }
 

@@ -29,7 +29,7 @@ use llamatron_names::spec;
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks, messages, named, names};
+use llamatron_strings::{errors, labels, marks, messages, named, names};
 
 use crate::app::App;
 use crate::drawing::{fit, Style, SPACE};
@@ -1310,7 +1310,7 @@ impl PatternEditor {
         if item.is(&Keys::RESIZE) {
             super::whole_pattern::ask_steps(app, &place);
         } else if item.is(&Keys::RENAME) && instrument_previews::is_preview(&self.name) {
-            app.refuse(llamatron_strings::errors::ERR_PREVIEW_KEEPS_ITS_NAME);
+            app.refuse(errors::ERR_PREVIEW_KEEPS_ITS_NAME);
         } else if item.is(&Keys::RENAME) {
             super::whole_pattern::rename(app, &self.name);
         } else if item.is(&Keys::RECONFIGURE) {
@@ -1854,10 +1854,7 @@ impl PatternEditor {
                             (fill::LOW, lowest.into()),
                             (fill::HIGH, highest.into()),
                         ];
-                        app.refuse(&named(
-                            llamatron_strings::errors::ERR_ROW_OUT_OF_RANGE,
-                            &words,
-                        ));
+                        app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
                         return;
                     }
                     write_value(app, &name, &row, step, Some(Data::whole(number)));
@@ -1998,93 +1995,141 @@ impl PatternEditor {
 
     /// Do what a key of the piano roll does to the note under the cursor, or at the cursor.
     fn press_roll(&self, app: &mut App, item: &KeyItem) {
-        use llamatron_strings::errors;
         let place = self.roll_place(app);
-        let on_note = |app: &mut App| -> Option<usize> {
-            if place.here.is_none() {
-                app.refuse(errors::ERR_NO_NOTE_HERE);
-            }
-            place.here
-        };
         if item.is(&RollKeys::PLACE) {
-            match place.here {
-                Some(start) => self.change_pattern(app, |pattern| {
-                    pattern
-                        .clear_sound(start)
-                        .map_err(|problem| problem.message)
-                }),
-                None => self.draw_here(app, &place),
-            }
+            self.place_or_take_out(app, &place);
         } else if item.is(&RollKeys::ERASE) {
-            if let Some(start) = on_note(app) {
-                self.change_pattern(app, |pattern| {
-                    pattern
-                        .clear_sound(start)
-                        .map_err(|problem| problem.message)
-                });
-            }
-        } else if item.is(&RollKeys::LONGER) || item.is(&RollKeys::SHORTER) {
-            let Some(start) = on_note(app) else { return };
-            let longer = item.is(&RollKeys::LONGER);
-            let refusal = if longer {
-                errors::ERR_NO_ROOM_AFTER
-            } else {
-                errors::ERR_NOTE_IS_ONE_STEP
-            };
-            self.reshape(app, refusal, |pattern| {
-                if longer {
-                    patterns::lengthen_note(pattern, start, place.step_size)
-                } else {
-                    patterns::shorten_note(pattern, start, place.step_size)
-                }
-            });
+            self.take_out(app, &place);
+        } else if item.is(&RollKeys::LONGER) {
+            self.lengthen(app, &place);
+        } else if item.is(&RollKeys::SHORTER) {
+            self.shorten(app, &place);
         } else if item.is(&RollKeys::KNIFE) {
-            match place.here {
-                Some(start) if start != place.step => {
-                    let step = place.step;
-                    self.reshape(app, errors::ERR_NOTHING_TO_SPLIT, |pattern| {
-                        patterns::split_note(pattern, step)
-                    });
-                }
-                _ => app.refuse(errors::ERR_NOTHING_TO_SPLIT),
-            }
+            self.split(app, &place);
         } else if item.is(&RollKeys::ACCIDENTAL) {
-            if let Some(start) = on_note(app) {
-                self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
-                // The cursor follows the note to its new row, which may be a row of its own between two degrees.
-                let roll = Roll::of(app, &self.name);
-                if let Some(pitch) = roll.pitch_of(start) {
-                    self.pitch.set(Some(pitch));
-                }
-            }
+            self.cycle_accidental(app, &place);
         } else if item.is(&RollKeys::GRAB) {
-            if let Some(start) = on_note(app) {
-                let grabs = place.grabs;
-                self.change_pattern(app, |pattern| {
-                    pattern
-                        .set_value(Row::GRAB, start, Some(Data::Bool(!grabs)))
-                        .map_err(|problem| problem.message)
-                });
-            }
+            self.toggle_grab(app, &place);
         } else if item.is(&RollKeys::ENTRY_SIZE) {
             self.pick_entry_size(app);
         } else if item.is(&RollKeys::CHORD) {
-            if place.covering.is_none() {
-                self.draw_here(app, &place);
-            }
-            let roll = Roll::of(app, &self.name);
-            let covering = roll.covering.get(&place.step).copied();
-            if let Some(start) = covering {
-                self.pick_chord(app, start, QUALITY_LIST);
-            }
+            self.chord_here(app, &place);
         } else if item.is(&RollKeys::KEYSWITCH) {
-            if place.covering.is_none() {
-                app.refuse(errors::ERR_NO_NOTE_ON_STEP);
-                return;
-            }
-            let Some(start) = place.covering else { return };
-            self.pick_keyswitches(app, start);
+            self.keyswitches_here(app, &place);
         }
+    }
+
+    /// The note the roll's cursor is on, or None with the status line saying there is none.
+    fn note_here(app: &mut App, place: &RollPlace) -> Option<usize> {
+        if place.here.is_none() {
+            app.refuse(errors::ERR_NO_NOTE_HERE);
+        }
+        place.here
+    }
+
+    /// Place a note where the cursor is, or take out the note it is on.
+    fn place_or_take_out(&self, app: &mut App, place: &RollPlace) {
+        match place.here {
+            Some(start) => self.clear_note(app, start),
+            None => self.draw_here(app, place),
+        }
+    }
+
+    /// Take out the note the cursor is on.
+    fn take_out(&self, app: &mut App, place: &RollPlace) {
+        if let Some(start) = Self::note_here(app, place) {
+            self.clear_note(app, start);
+        }
+    }
+
+    /// Clear the note starting on a step.
+    fn clear_note(&self, app: &mut App, start: usize) {
+        self.change_pattern(app, |pattern| {
+            pattern
+                .clear_sound(start)
+                .map_err(|problem| problem.message)
+        });
+    }
+
+    /// Make the note the cursor is on a step longer.
+    fn lengthen(&self, app: &mut App, place: &RollPlace) {
+        let Some(start) = Self::note_here(app, place) else {
+            return;
+        };
+        let step_size = place.step_size;
+        self.reshape(app, errors::ERR_NO_ROOM_AFTER, |pattern| {
+            patterns::lengthen_note(pattern, start, step_size)
+        });
+    }
+
+    /// Make the note the cursor is on a step shorter.
+    fn shorten(&self, app: &mut App, place: &RollPlace) {
+        let Some(start) = Self::note_here(app, place) else {
+            return;
+        };
+        let step_size = place.step_size;
+        self.reshape(app, errors::ERR_NOTE_IS_ONE_STEP, |pattern| {
+            patterns::shorten_note(pattern, start, step_size)
+        });
+    }
+
+    /// Split the note the cursor is inside at the cursor's step.
+    fn split(&self, app: &mut App, place: &RollPlace) {
+        let inside = place.here.is_some_and(|start| start != place.step);
+        if !inside {
+            app.refuse(errors::ERR_NOTHING_TO_SPLIT);
+            return;
+        }
+        let step = place.step;
+        self.reshape(app, errors::ERR_NOTHING_TO_SPLIT, |pattern| {
+            patterns::split_note(pattern, step)
+        });
+    }
+
+    /// Cycle the accidental of the note the cursor is on, the cursor following the note to its new row, which may be a
+    /// row of its own between two degrees.
+    fn cycle_accidental(&self, app: &mut App, place: &RollPlace) {
+        let Some(start) = Self::note_here(app, place) else {
+            return;
+        };
+        self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
+        let roll = Roll::of(app, &self.name);
+        if let Some(pitch) = roll.pitch_of(start) {
+            self.pitch.set(Some(pitch));
+        }
+    }
+
+    /// Turn the grab of the note the cursor is on, on or off.
+    fn toggle_grab(&self, app: &mut App, place: &RollPlace) {
+        let Some(start) = Self::note_here(app, place) else {
+            return;
+        };
+        let grabs = place.grabs;
+        self.change_pattern(app, |pattern| {
+            pattern
+                .set_value(Row::GRAB, start, Some(Data::Bool(!grabs)))
+                .map_err(|problem| problem.message)
+        });
+    }
+
+    /// Pick a chord for the note covering the cursor's step, a note drawn there first where none covers it.
+    fn chord_here(&self, app: &mut App, place: &RollPlace) {
+        if place.covering.is_none() {
+            self.draw_here(app, place);
+        }
+        let roll = Roll::of(app, &self.name);
+        if let Some(start) = roll.covering.get(&place.step).copied() {
+            self.pick_chord(app, start, QUALITY_LIST);
+        }
+    }
+
+    /// Pick the keyswitches of the note covering the cursor's step, refused where no note covers it.
+    fn keyswitches_here(&self, app: &mut App, place: &RollPlace) {
+        let Some(start) = place.covering else {
+            app.refuse(errors::ERR_NO_NOTE_ON_STEP);
+            return;
+        };
+        self.pick_keyswitches(app, start);
     }
 
     /// Open the Chord dialog on a step, a single note among the qualities, and store what it answers on the step's Chord,
