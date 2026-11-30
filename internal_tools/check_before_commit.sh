@@ -100,11 +100,11 @@ if [ -n "$changed" ]; then
     done
     # The crash sweep, beside the comparisons: every key every page offers, at each kind of place, on sets that between
     # them hold every kind of page, where the tracker changed; a key that panics fails the check, with the keys that
-    # reach it.
+    # reach it, and so does a layout problem at 80x24 or 160x50, with where it is.
     sweep=/tmp/claude/llamatron/crash_sweep.txt
     crash_sweep() {
         swept=examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
-        "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic' "$sweep"; return 1; }
+        "$built/llamatron-compare" explore "$swept" > "$sweep" || { grep '^panic\|^layout' "$sweep"; return 1; }
         echo "crash sweep: $(head -1 "$sweep")"
     }
     swept_steps=''
