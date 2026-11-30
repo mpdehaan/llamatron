@@ -39,7 +39,7 @@ use crate::ui::drawing::Style;
 use crate::ui::page::{clock, Duration};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, FromAbove};
 
 const NAME: usize = 0;
 const SECTION: usize = 1;

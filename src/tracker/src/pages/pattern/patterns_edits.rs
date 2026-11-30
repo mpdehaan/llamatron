@@ -23,7 +23,7 @@ use crate::pages::list_page::delete_after_checks;
 use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::widgets::dialog::Asks;
+use crate::widgets::panels::dialog::Asks;
 
 /// How the cursor request names a pattern's row, and a group's + (New) row.
 const PATTERN_ROW: &str = "pattern:";

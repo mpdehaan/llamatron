@@ -34,9 +34,9 @@ use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::dialog::Asks;
-use crate::widgets::list::{ListColumn, ListTable};
-use crate::widgets::picker::completed_from;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::list::{ListColumn, ListTable};
+use crate::widgets::panels::picker::completed_from;
 use crate::widgets::viewport::Window;
 
 /// The KIND column's width: the longest kind's label and a space.

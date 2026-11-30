@@ -14,10 +14,10 @@ use crate::ui::drawing::{fit, Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::dialog::Heading;
-use crate::widgets::dialog::DIALOG_WIDTH;
-use crate::widgets::grid_picker::GridChoices;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::Heading;
+use crate::widgets::panels::dialog::DIALOG_WIDTH;
+use crate::widgets::panels::grid_picker::GridChoices;
 use crate::widgets::{Pressed, Widget};
 
 /// Choices laid out in a grid, with a line under it saying what the chosen one is. Up and Down

@@ -34,7 +34,7 @@ use crate::ui::drawing::Style;
 use crate::ui::everywhere::shown_path;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::pick_many::PickList;
+use crate::widgets::panels::pick_many::PickList;
 
 /// The fields, by id.
 const TITLE: usize = 0;

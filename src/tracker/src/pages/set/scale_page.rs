@@ -24,7 +24,7 @@ use crate::ui::drawing::{Style, INDENT};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
-use crate::widgets::keyboard::{Keyboard, KeyboardView};
+use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 

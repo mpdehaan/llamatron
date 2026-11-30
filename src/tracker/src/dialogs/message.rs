@@ -11,9 +11,9 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {

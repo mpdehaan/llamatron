@@ -16,11 +16,11 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::dialog::FLYOUT_SHIFT;
-use crate::widgets::legend::Legend;
-use crate::widgets::picker::completed_from;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::FLYOUT_SHIFT;
+use crate::widgets::panels::legend::Legend;
+use crate::widgets::panels::picker::completed_from;
 use crate::widgets::viewport::Window;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an

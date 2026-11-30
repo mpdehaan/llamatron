@@ -24,8 +24,8 @@ use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction,
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::panels::dialog::Asks;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
 /// wrapped inside, its indent either side.

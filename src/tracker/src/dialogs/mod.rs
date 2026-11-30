@@ -38,7 +38,7 @@ pub use sound::{Sound, SoundDialog};
 
 use crate::ui::app::App;
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
+use crate::widgets::controls::button::ButtonRow;
 
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;

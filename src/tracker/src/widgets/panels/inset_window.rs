@@ -10,9 +10,9 @@ use crate::ui::drawing::{fit, Style as Styles, SPACE};
 use crate::ui::style::Style;
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
-use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
 
 /// How far in from every edge of the screen the band is, the band's thickness, the space inside it, the title's line,
 /// and the outline's color.

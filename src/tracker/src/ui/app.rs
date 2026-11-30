@@ -23,12 +23,12 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::{page_drawn, Drawn, Page};
 use crate::ui::page_stack::PageStack;
 use crate::ui::text::Text;
-use crate::widgets::dialog::fitted_to_height;
-use crate::widgets::dialog::laid_over;
-use crate::widgets::dialog::Asks;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::tree_view::OpenHeadings;
+use crate::widgets::panels::dialog::fitted_to_height;
+use crate::widgets::panels::dialog::laid_over;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
 pub const SMALL_WIDTH: usize = 80;

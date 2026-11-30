@@ -40,10 +40,10 @@ use crate::pages::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::keys::KeyItem;
 use crate::ui::text::cell_width;
-use crate::widgets::setting::LABEL_GAP;
-use crate::widgets::step_grid::{GridPart, StepGrid};
-use crate::widgets::tree_view::OpenHeadings;
-use crate::widgets::vertical_gauge::VerticalGauge;
+use crate::widgets::controls::setting::LABEL_GAP;
+use crate::widgets::controls::vertical_gauge::VerticalGauge;
+use crate::widgets::grids::step_grid::{GridPart, StepGrid};
+use crate::widgets::panels::tree_view::OpenHeadings;
 
 /// The sections open when the tracker starts.
 pub const OPEN_AT_START: [&str; 2] = [words::BASICS, words::TIMING];

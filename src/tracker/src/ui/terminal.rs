@@ -27,8 +27,8 @@ use crate::ui::launch::{Launch, Running, Tick};
 use crate::ui::startup::{start, ARRANGE_PAGE};
 use crate::ui::style::Style;
 use crate::ui::style::{hex_channel, HEX_PLACES};
-use crate::widgets::title_card::start_lines;
-use crate::widgets::title_card::title_lines;
+use crate::widgets::panels::title_card::start_lines;
+use crate::widgets::panels::title_card::title_lines;
 
 /// How long the loop waits for a key before planning real-time playback ahead and drawing again.
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);

@@ -20,7 +20,7 @@ use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
-use crate::widgets::dialog::Asks;
+use crate::widgets::panels::dialog::Asks;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.
 const CURSOR_ROW_SEPARATOR: char = ':';

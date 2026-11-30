@@ -12,10 +12,10 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::button::Button;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
+use crate::widgets::controls::button::Button;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// The quit dialog's answers, by their buttons' places: quit without saving, save and then quit, or cancel.
 pub const QUIT_WITHOUT_SAVING: usize = 0;

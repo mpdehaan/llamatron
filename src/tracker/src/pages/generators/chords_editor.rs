@@ -30,10 +30,10 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::themes::{self, Color};
-use crate::widgets::frame::Edge;
-use crate::widgets::grid_picker::GridChoices;
-use crate::widgets::row_grid::{GridLine, HeadingLook};
-use crate::widgets::vertical_gauge::{gauge_cell, Resolution};
+use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
+use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::panels::frame::Edge;
+use crate::widgets::panels::grid_picker::GridChoices;
 
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;

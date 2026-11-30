@@ -9,9 +9,9 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::pick_many::PickList;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::{Pressed, Widget};
 
 /// What a pick-many dialog does with the choices picked, in the options' order.

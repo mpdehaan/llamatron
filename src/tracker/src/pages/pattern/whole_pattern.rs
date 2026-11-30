@@ -30,7 +30,7 @@ use crate::dialogs::{
 use crate::settings::sorted_names;
 use crate::ui::app::App;
 use crate::ui::text::{cell_width, padded};
-use crate::widgets::dialog::Asks;
+use crate::widgets::panels::dialog::Asks;
 
 /// The fewest steps a pattern is rolled or split into.
 const FIRST_ROLL: usize = 1;

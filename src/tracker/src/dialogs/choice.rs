@@ -10,9 +10,9 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::picker::ChoiceList;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::picker::ChoiceList;
 use crate::widgets::{Pressed, Widget};
 
 /// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.

@@ -19,7 +19,7 @@ use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
-use crate::widgets::list::ListColumn;
+use crate::widgets::panels::list::ListColumn;
 
 const COLUMNS: [ListColumn; 6] = [
     ListColumn {

@@ -37,9 +37,9 @@ use crate::ui::style::Style;
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
-use crate::widgets::inset_window::{cut, InsetWindow};
+use crate::widgets::grids::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
 use crate::widgets::map::Map;
-use crate::widgets::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
+use crate::widgets::panels::inset_window::{cut, InsetWindow};
 use crate::widgets::Widget;
 
 /// What a cell shows where more tracks share it than one digit counts.

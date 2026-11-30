@@ -25,8 +25,8 @@ use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::frame::Edge;
-use crate::widgets::row_grid::{GridLine, HeadingLook};
+use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
+use crate::widgets::panels::frame::Edge;
 
 /// How long a groove's cell can be, in the order S steps through them.
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];

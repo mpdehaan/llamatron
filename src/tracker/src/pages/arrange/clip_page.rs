@@ -53,7 +53,7 @@ use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::text::{cell_width, padded};
 use crate::ui::themes::{self, Color};
-use crate::widgets::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, FromAbove};
 
 /// The fewest plays a clip morphs across, two.
 const REPEATED: i64 = 2;

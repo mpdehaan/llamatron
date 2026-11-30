@@ -26,14 +26,14 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::dialog::FLYOUT_SHIFT;
-use crate::widgets::keyboard::{one_octave_rows, KeyboardView};
-use crate::widgets::legend::Legend;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::map::Map;
-use crate::widgets::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::FLYOUT_SHIFT;
+use crate::widgets::panels::legend::Legend;
+use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 use crate::widgets::Widget;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.

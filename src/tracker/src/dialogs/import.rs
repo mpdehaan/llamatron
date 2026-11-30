@@ -29,12 +29,12 @@ use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::setting::Settable;
-use crate::widgets::setting::SettingLine;
-use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::controls::setting::Settable;
+use crate::widgets::controls::setting::SettingLine;
+use crate::widgets::controls::setting::LABEL_GAP;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;

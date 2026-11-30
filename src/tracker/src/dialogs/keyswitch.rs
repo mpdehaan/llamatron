@@ -19,11 +19,11 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
-use crate::widgets::toggle::Toggle;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::controls::toggle::Toggle;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
 const OK: usize = 0;

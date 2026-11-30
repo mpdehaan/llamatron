@@ -20,7 +20,7 @@ use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::list::ListColumn;
+use crate::widgets::panels::list::ListColumn;
 
 /// How many cells a new groove has: one bar of straight 16ths.
 const GROOVE_CELLS: usize = 16;

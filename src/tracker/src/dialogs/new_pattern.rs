@@ -19,11 +19,11 @@ use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
-use crate::widgets::button::ButtonRow;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::setting::Settable;
-use crate::widgets::setting::SettingLine;
+use crate::widgets::controls::button::ButtonRow;
+use crate::widgets::controls::setting::Settable;
+use crate::widgets::controls::setting::SettingLine;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;

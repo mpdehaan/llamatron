@@ -33,7 +33,7 @@ use crate::ui::stepping::{arrow_direction, Direction};
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
+use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 

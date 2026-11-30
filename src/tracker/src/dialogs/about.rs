@@ -17,8 +17,8 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// The most lines a quote takes that leaves room for a blank line over it.
 const SHORT_QUOTE_LINES: usize = 2;

@@ -11,7 +11,7 @@ use std::cell::Cell;
 use crate::keybindings::{KeyClass, ListCursor as Keys};
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::{arrow_step, stepped_place};
-use crate::widgets::picker::completed_from;
+use crate::widgets::panels::picker::completed_from;
 use crate::widgets::Pressed;
 
 /// The rows a list's cursor moves over: each row's name, as the search reads it, and how many rows there are, a + row

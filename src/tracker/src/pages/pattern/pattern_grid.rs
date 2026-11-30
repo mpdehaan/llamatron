@@ -13,7 +13,7 @@ use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::junction;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Frame;
+use crate::widgets::panels::frame::Frame;
 
 /// A note's bar drawn shaded and hollow: the hollow forms of the full block and the heavy shade, and the heavy shade.
 const LIGHT_SHADE: char = '░';

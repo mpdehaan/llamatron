@@ -12,8 +12,8 @@ use crate::ui::style::Style as RichStyle;
 use crate::ui::text::{cell_width, Text};
 use crate::ui::themes::{self, Color};
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Frame;
 use crate::widgets::geometry::Size;
+use crate::widgets::panels::frame::Frame;
 
 /// The spaces a caption keeps from the stripe's sides, the header's lines over its stripe or rule, the screen height
 /// that leaves room for a blank line under a stripe, and the gap between the header's pieces.
