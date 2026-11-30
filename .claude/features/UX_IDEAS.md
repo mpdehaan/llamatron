@@ -13,9 +13,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - UX-6 **The wording of everything shown**: A discussion first, then an audit of every string. No "you" or "your"; "allow", never
   "let"; formal throughout; Claude answering as a professor of English who designs applications for business professionals,
   with its own rules to recommend; the tests' labels of choices in scope.
-- UX-7 **"F5 Wizard"** on the main screen's legend, and on no other page's.
 - UX-8 **A dialog of buttons only** shows no legend of keys.
-- UX-9 **A blank line under every dialog's title**, before its text and buttons.
 - UX-10 **The keys audit**: Letter clashes, `Bksp`'s words echoing the value it brings back, "move" for every cursor motion.
 - UX-11 **"Notes & Octaves" to "Octaves & Steps"**, and the track's Notes column to "Pitch".
 - UX-12 **The keyswitch map** on the Instruments page: Note and Octave as ordinary rows, no keyboard drawing, no second dialog.
@@ -240,23 +238,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   all of them, so the sidebar would have to fold away or only show on wider terminals, or replace the crumbs on the top line
   rather than sit beside the page. If the tree can also be moved in, it becomes the first way to
   jump between pages that isn't up or down one level, which is the question under "What Tab means, once pages can jump".
-- UX-46 **Buttons: rows on a page that do what a key does**: The File/Global page already has Save and Open rows that do what
-  Ctrl+S and Ctrl+O do, so that the page can be worked with the arrow keys alone, and the user wants that idea finished and
-  named: a "button" is a row on a page, drawn like the menu rows on the main screen, that ENTER presses and that shows the
-  hotkey it stands for, so nothing is reachable only by a key. The File/Global page has Save and Open buttons below its
-  settings, and the clip page Play and Stop. Buttons are for places where a Ctrl+ or other
-  shortcut has a logical home on the page too; the rest of the UI is easy enough to move around that it doesn't need them
-  yet. Where they'd go next: - **The pattern editor**: A Munge button right after the step grid, which opens the munge
-  dialog and shows `M`, so that munging moves out of the footer and the footer gets shorter. - **Claude's other candidates,
-  to weigh**: An Export button on the Song page already exists as a row, which is the same idea; a Rename button on the
-  editors that rename with `N`; Load over on the pattern editor beside Munge; New set and Save as on the File/Global page;
-  Add at the bottom of every list, which the `+` row is already; and a Help button is probably not worth a row, since F1 is
-  on every legend. The footer stays the key legend for the page's own keys, as "F1 as the hotkey dialog, and a shorter
-  footer" below describes, so a button's key still shows there. What it would mean for the code: `Button` in
-  `src/tracker/src/forms/nodes.rs` exists, made by `FieldPage.button` and drawn below the settings after a blank line with its
-  key's name in front, as the main menu draws a row, so what's left is a Save as button on the File/Global page, a cursor
-  position below the grid in the pattern editor, which is new for it, and a test that every button's key is still in `keys()`, so pressing the key and the
-  button do the same.
 - UX-47 **Naming the CC numbers in the track editor's picker**: To confirm when it comes up. The
   track editor's CC 1 to CC 4 fields take a number from 0 to 127, typed or nudged, and the MIDI specification gives most of
   those numbers a standard purpose: 1 is the mod wheel, 7 volume, 10 pan, 11 expression, 64 the sustain pedal, 71 resonance,
