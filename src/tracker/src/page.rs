@@ -9,7 +9,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
-use crate::drawing::{self, fit, legend, BoxCharacters, Style};
+use crate::drawing::{self, fit, legend, Style};
 use crate::keybindings::KeyClass;
 use crate::keys::{arrows_joined, in_order, KeyItem};
 use crate::screens::dialogs::Answer;
@@ -17,6 +17,9 @@ use crate::screens::set::grooves_page::is_factory;
 use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 use crate::themes::{self, Color};
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Frame;
+use crate::widgets::geometry::Size;
 
 /// The spaces either side of a page's caption on its stripe.
 const CAPTION_SPACES: usize = 2;
@@ -143,13 +146,8 @@ pub trait Page {
         None
     }
 
-    fn over_screen(
-        &self,
-        _app: &App,
-        screen: Vec<Text>,
-        _width: usize,
-        _height: usize,
-    ) -> Vec<Text> {
+    /// The screen with anything the page lays over its whole height drawn over it, such as an Inset Window.
+    fn over_screen(&self, _app: &App, screen: Vec<Text>, _size: Size) -> Vec<Text> {
         screen
     }
 
@@ -218,7 +216,10 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     let rule = if bottom.is_empty() {
         Vec::new()
     } else {
-        vec![Text::styled(&BoxCharacters::RULE.repeat(width), Style::DIM)]
+        vec![Text::styled(
+            &Frame::of(Weight::Light).run(width),
+            Style::DIM,
+        )]
     };
     let said = app.status.text();
     let resting;
@@ -315,7 +316,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
         return vec![
             first,
             second,
-            Text::plain(&BoxCharacters::HEAVY_RULE.repeat(width)),
+            Text::plain(&Frame::of(Weight::Heavy).run(width)),
         ];
     };
     let caption = fit(

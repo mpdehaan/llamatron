@@ -24,10 +24,11 @@ use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords,
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
+use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
 use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
+use crate::widgets::frame::Edge;
 
 /// The halves a gauge's line is drawn in, a half bar and a whole one.
 const HALF_BARS: i64 = 2;
@@ -732,10 +733,11 @@ impl OneRow for ChordsEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, bool, bool) -> GridLine,
-        window: (usize, usize, usize),
-        step: usize,
+        window: RowWindow,
     ) -> Vec<GridLine> {
-        let (first, last, _) = window;
+        let RowWindow {
+            first, last, step, ..
+        } = window;
         let rows = self.rows(app);
         let count = last - first;
         let selected = |row: usize| (self.edited_row == row).then_some(step);
@@ -776,7 +778,7 @@ impl OneRow for ChordsEditor {
         let names = cells(&|place| Self::in_words(app, &rows, place).name());
         lines.push(row(labels::MSG_CHORD_NAME_ROW_LABEL, names, None));
         lines.push(GridLine::Rule {
-            edge: Edge::Across,
+            edge: Edge::Between,
             count,
         });
         let accidentals =
