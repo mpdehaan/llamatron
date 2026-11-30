@@ -12,6 +12,7 @@ pub mod choice_field;
 pub mod dialog;
 pub mod frame;
 pub mod geometry;
+pub mod horizontal_gauge;
 pub mod label;
 pub mod legend;
 pub mod map;
