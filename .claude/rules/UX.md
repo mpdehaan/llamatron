@@ -20,7 +20,7 @@ the same conventions; a change here changes it too. The detail of settings pages
 | K5 | `[` dec, `]` inc | Wherever a value steps, as two legend entries. `-`, `+` and `=` also step, off the legend. On a row of choices they cycle them. |
 | K6 | Tab | Moves between the parts of a page, and from the last part back to the first; nothing else takes it. |
 | K7 | PgUp, PgDn | Inside a tab box, the previous and next tab, keeping the cursor's column where they can; elsewhere, between section headings. |
-| K8 | Nobody needs to know a key | Every page with rows has a cursor moved by Up and Down, followed by ENTER, with `▶` on the selected row. Every key is in the legend or, if left off it, in F1; each screen lists its keys once. |
+| K8 | Nobody needs to know a key | Every page with rows has a cursor moved by Up and Down, followed by ENTER, with the cursor's azure `❯` on the selected row. Every key is in the legend or, if left off it, in F1; each screen lists its keys once. |
 | K9 | Edges | Cursors stop at every edge and MUST NOT wrap without asking the user. Stepping a short fixed cycle MAY wrap; any long list stops at both ends. |
 | K10 | True or false | Space and ENTER alike, one legend entry `Space/ENTER`. |
 | K11 | ESC | Closes the topmost thing, one layer at a time, and never quits: a dialog, an Inset Window, a locked cell, then the page. |
@@ -32,9 +32,9 @@ the same conventions; a change here changes it too. The detail of settings pages
 | --- | --- | --- |
 | G1 | `move` | Every cursor motion is `move` in the legend, whichever arrows do it; where all four move, one `←↑↓→ move`. Move mode's arrows `carry`, since they move a thing, not the cursor. |
 | G2 | Order | ESC, the arrows, the keys the page has in all modes, then the rest. A key acting on a step says so in full: `insert step`, `remove step`, `insert cell`, `remove cell`. A legend lists only the keys that do something where the cursor is. Every legend and F1's list fits 80x24. |
-| G3 | Reverse video | Only for things that act: key labels, buttons. An edited or chosen value is marked only with `▶`. |
+| G3 | Reverse video | Only for things that act: key labels, buttons. An edited or chosen value is marked only with the cursor's `❯`; where lists stand side by side, as on the Chord dialog, each list's chosen value is marked `•` where the cursor is in another list, the mark and the value's text in the cursor's azure wherever the cursor is. |
 | G4 | Capitals | OK, YES, NO, CANCEL, ENTER and ESC, everywhere: buttons, legends, help, messages, documents. |
-| G5 | Marks | An on toggle is `▣`, an off one `□`; a step grid's off cell is blank. A mark that only reports (`● unsaved`) never looks like a toggle. `■` is the stop mark. A cell that cannot take a value is a light `/`. Bars are block characters. |
+| G5 | Marks | An on toggle is `▣`, an off one `□`; a step grid's off cell is blank. A mark that only reports (`● unsaved`) never looks like a toggle. `■` is the stop mark and `▶` the play mark, never the cursor's. A cell that cannot take a value is a light `/`. Bars are block characters. |
 | G6 | Crumbs | Say where ESC goes back to; a page reached two ways shows two trails (`PATTERNS › tune`, `ARRANGE › pattern: tune`). A page that jumps elsewhere gives the opened page its crumbs. |
 
 ## Lists and Move mode

@@ -7,7 +7,7 @@
 
 use llamatron_strings::marks;
 
-use crate::drawing::{cursor_mark, padded};
+use crate::drawing::{cursor_text, padded};
 use crate::text::{self, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -40,7 +40,7 @@ impl SettingLine {
     /// The line drawn.
     pub fn line(&self) -> Text {
         let mut line = Text::default();
-        line.append(cursor_mark(self.here), style_of(Role::Plain));
+        line.append_text(&cursor_text(self.here));
         let label_role = if self.here { Role::Chosen } else { Role::Label };
         line.append(
             &text::padded(&self.label, self.label_width),
@@ -74,6 +74,7 @@ impl Widget for SettingLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drawing::cursor_mark;
     use crate::text::cell_width;
 
     #[test]

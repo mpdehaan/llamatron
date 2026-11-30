@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::{cursor_mark, padded};
+use crate::drawing::{cursor_text, padded};
 use crate::text::{self, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::label::Label;
@@ -69,7 +69,7 @@ impl SectionHeading {
     /// then what it says, dim.
     pub fn line(&self, open: bool, here: bool, label_width: usize) -> Text {
         let mut line = Text::default();
-        line.append(cursor_mark(here), style_of(Role::Plain));
+        line.append_text(&cursor_text(here));
         line.append(
             &text::padded(&self.drawn_label(open), label_width),
             style_of(Role::Heading),
