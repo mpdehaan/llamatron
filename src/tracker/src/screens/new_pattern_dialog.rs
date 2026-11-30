@@ -13,16 +13,17 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_strings::{labels, marks, messages};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, Style};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place, Step};
+use crate::text::cell_width;
 use crate::text::Text;
-use crate::text::{cell_width, padded};
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::setting::Settable;
+use crate::widgets::setting::SettingLine;
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
@@ -98,12 +99,16 @@ impl NewPatternDialog {
         } else {
             length
         };
-        let toggle = if self.drum { marks::MSG_TOGGLE_ON } else { "" };
+        let toggle = if self.drum {
+            marks::MSG_TOGGLE_ON
+        } else {
+            marks::MSG_FIELD_TOGGLE_OFF
+        };
         [shown, toggle.to_string()]
     }
 
-    /// The dialog's lines: each setting after its cursor's mark, its label padded and its value, bold under the cursor and
-    /// dim where it cannot be set, a blank line, then the buttons.
+    /// The dialog's lines: each setting drawn as a settings page draws it, dim where it cannot be set, a blank line, then
+    /// the buttons.
     fn lines(&self) -> Vec<Text> {
         let labels = [
             labels::MSG_SCALE_LENGTH_LABEL,
@@ -117,20 +122,20 @@ impl NewPatternDialog {
             + LABEL_ROOM;
         let mut lines = Vec::new();
         for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
-            let mut line = Text::plain(&format!(
-                "{}{}",
-                cursor_mark(row == self.row),
-                padded(label, width)
-            ));
-            let style = if row == SCALE_LENGTH && self.drum {
-                Style::DIM
-            } else if row == self.row {
-                Style::BOLD
+            let settable = if row == SCALE_LENGTH && self.drum {
+                Settable::Not
             } else {
-                Style::PLAIN
+                Settable::Yes
             };
-            line.append(&value, style);
-            lines.push(line);
+            let setting = SettingLine {
+                label: label.to_string(),
+                label_width: width,
+                value,
+                here: row == self.row,
+                chooses: false,
+                settable,
+            };
+            lines.push(setting.line());
         }
         lines.push(Text::default());
         let selected = (self.row == BUTTONS).then_some(self.button);

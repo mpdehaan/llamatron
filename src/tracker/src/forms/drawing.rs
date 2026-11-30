@@ -21,6 +21,8 @@ use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::frame::Edge;
 use crate::widgets::frame::Frame;
+use crate::widgets::setting::Settable;
+use crate::widgets::setting::SettingLine;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 
@@ -120,17 +122,15 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
             statement_row_lines(field, looks, here, place)
         }
         Drawn::SettingLine | Drawn::TabRow => {
-            let mut line = Text::default();
-            line.append(cursor_mark(here), Style::PLAIN);
-            line.append(
-                &ljust(&field.drawn_label(label_open), label_width),
-                if here { Style::BOLD } else { Style::PLAIN },
-            );
-            line.append(&padded(field.value()), Style::PLAIN);
-            if field.enter_what == legends::What::CHOOSE {
-                line.append(marks::MSG_PICKER_MARK, Style::DIM);
-            }
-            vec![line]
+            let setting = SettingLine {
+                label: field.drawn_label(label_open),
+                label_width,
+                value: field.value().to_string(),
+                here,
+                chooses: field.enter_what == legends::What::CHOOSE,
+                settable: Settable::Yes,
+            };
+            vec![setting.line()]
         }
     }
 }
