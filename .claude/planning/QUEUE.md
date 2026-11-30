@@ -17,7 +17,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-93 No bare yes or no, and no tuple parameters.
 - OTH-5 Documentation comments on every item.
 - OTH-95 Key handling as a list of keys.
-- OTH-98 The realizer made plain.
+- OTH-98 The realizer's caches as one type (designed with the user first).
 - OTH-99 A note's onset worked out once.
 - OTH-100 Typed-number prompts sharing their parsing.
 - OTH-101 The Live exporter's texts named, and the named-values check widened.
