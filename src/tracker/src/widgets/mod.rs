@@ -24,6 +24,7 @@ pub mod legend;
 pub mod list;
 pub mod map;
 pub mod number_field;
+pub mod pick_many;
 pub mod picker;
 pub mod section_heading;
 pub mod setting;
@@ -52,6 +53,8 @@ pub enum Pressed {
     Moved,
     /// The thing at a place of the widget was pressed or chosen, such as a button of a row.
     Chose(usize),
+    /// The widget's work was finished, such as ENTER on a list of several choices picked.
+    Finished,
 }
 
 /// What every widget of the tracker does: measures itself, draws itself, each piece by its role, adding to the map what

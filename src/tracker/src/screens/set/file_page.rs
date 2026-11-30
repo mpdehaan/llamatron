@@ -34,6 +34,7 @@ use crate::settings::{
 };
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::pick_many::PickList;
 
 /// The fields, by id.
 const TITLE: usize = 0;
@@ -130,13 +131,13 @@ fn ask_hidden_visualizers(app: &mut App) {
             setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
         });
     });
-    let dialog = PickManyDialog::new(
-        labels::MSG_HIDE_VISUALIZERS_LABEL,
-        strings(VISUALIZER_NAMES),
+    let list = PickList {
+        options: strings(VISUALIZER_NAMES),
         names,
         picked,
-        then,
-    );
+        cursor: 0,
+    };
+    let dialog = PickManyDialog::new(labels::MSG_HIDE_VISUALIZERS_LABEL, list, then);
     app.show_page(Box::new(dialog));
 }
 
