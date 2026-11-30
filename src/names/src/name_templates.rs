@@ -32,6 +32,10 @@ pub const TAP_SETTING: &str = "tap{number}_{name}";
 pub const CONTROL_KEY: &str = "ctrl+{key}";
 /// The folders the tour's walkers and a WAV export work in.
 pub const TOUR_WALKER_FOLDER: &str = "walker_{number}";
+/// A binding as the tour names it, its key and what its legend says it does; and the tour's report of a binding offered
+/// that did nothing, on its page after its keys.
+pub const TOUR_BINDING: &str = "{key} {what}";
+pub const TOUR_INERT_BINDING: &str = "inert on {page} after {keys}: {name} does nothing";
 pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
 
 /// The pieces of the names the render makes often, joined without a template so that making one costs no parsing.
