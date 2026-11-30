@@ -6,7 +6,6 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::dialog_box;
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit};
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
@@ -14,6 +13,8 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::viewport::Window;
 
 /// What a pick-many dialog does with the choices picked, in the options' order.
@@ -132,7 +133,13 @@ impl Page for PickManyDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(&self.title, false, &|inner| self.lines(inner), &keys, width)
+        Dialog::titled(
+            &self.title,
+            Asks::ToConfirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

@@ -24,13 +24,14 @@ use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page::Page;
-use crate::screens::dialogs::{
-    box_lines, heading_lines, sized_contents, stacked, Answer, PromptDialog, DIALOG_MARGIN,
-    FLYOUT_SHIFT,
-};
+use crate::screens::dialogs::{Answer, PromptDialog};
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::button::ButtonRow;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
+use crate::widgets::dialog::FLYOUT_SHIFT;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
@@ -249,14 +250,8 @@ impl KeyswitchMapDialog {
         let mut lines = vec![Self::heading_line(width)];
         lines.extend((0..SLOT_COUNT).map(|slot| self.slot_line(app, slot, width)));
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_OK_CANCEL_BUTTONS
-            .iter()
-            .map(|label| (String::new(), label.to_string()))
-            .collect();
-        lines.extend(crate::forms::drawing::button_row(
-            &buttons,
-            self.on_buttons().then_some(self.button),
-        ));
+        let selected = self.on_buttons().then_some(self.button);
+        lines.extend(ButtonRow::named(labels::MSG_OK_CANCEL_BUTTONS, selected).boxed_lines());
         lines
     }
 
@@ -392,18 +387,9 @@ impl Page for KeyswitchMapDialog {
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
         let title = self.title.clone();
-        let (held, width_of_box) = sized_contents(
-            &|inner| heading_lines(&title, false, inner),
-            &|inner| self.lines(app, inner),
-            &keys,
-            width,
-        );
-        let boxed = box_lines(&held, width_of_box);
-        let Some(mut over) = self.flyout_lines(app, width_of_box - DIALOG_MARGIN) else {
-            return boxed;
-        };
-        over.resize(held.len(), Text::default());
-        stacked(&boxed, &box_lines(&over, width_of_box))
+        let lines = |inner: usize| self.lines(app, inner);
+        let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);
+        dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
     fn dialog_shift(&self) -> usize {

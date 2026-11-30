@@ -23,7 +23,7 @@ use crate::page::Page;
 use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::field_page::FieldPage;
 use crate::screens::generators::chain_editor::ChainEditor;
 use crate::screens::generators::plugin_editor::PluginEditor;
@@ -35,6 +35,7 @@ use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::dialog::Asks;
 use crate::widgets::viewport::Window;
 
 /// The lines over the list, its headings and the blank line under them.

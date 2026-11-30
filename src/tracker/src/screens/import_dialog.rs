@@ -25,10 +25,13 @@ use crate::drawing::{cursor_mark, wrapped, Style};
 use crate::keybindings::{ImportDialog as Keys, ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::{dialog_box, Answer, PromptDialog};
+use crate::screens::dialogs::{Answer, PromptDialog};
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::text::{cell_width, padded};
+use crate::widgets::button::ButtonRow;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -294,11 +297,7 @@ impl ImportDialog {
         } else {
             None
         };
-        let buttons: Vec<(String, String)> = importing::MSG_IMPORT_BUTTONS
-            .iter()
-            .map(|label| (String::new(), label.to_string()))
-            .collect();
-        lines.extend(crate::forms::drawing::button_row(&buttons, selected));
+        lines.extend(ButtonRow::named(importing::MSG_IMPORT_BUTTONS, selected).boxed_lines());
         lines
     }
 
@@ -398,13 +397,13 @@ impl Page for ImportDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        dialog_box(
+        Dialog::titled(
             importing::MSG_IMPORT_TITLE,
-            false,
+            Asks::ToConfirm,
             &|inner| self.lines(app, inner),
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
@@ -483,11 +482,11 @@ impl Page for ImportedDialog {
                 lines.extend(wrapped(warning, inner));
             }
             lines.push(Text::default());
-            let button = vec![(String::new(), importing::MSG_IMPORTED_BUTTON.to_string())];
-            lines.extend(crate::forms::drawing::button_row(&button, Some(0)));
+            let button = ButtonRow::named(&[importing::MSG_IMPORTED_BUTTON], Some(0));
+            lines.extend(button.boxed_lines());
             lines
         };
-        dialog_box(importing::MSG_IMPORTED_TITLE, false, &lines, &[], width)
+        Dialog::titled(importing::MSG_IMPORTED_TITLE, Asks::ToConfirm, &lines, &[]).drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

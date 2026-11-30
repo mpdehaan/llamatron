@@ -17,10 +17,12 @@ use crate::drawing::{cursor_mark, Style};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::dialog_box;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::text::{cell_width, padded};
+use crate::widgets::button::ButtonRow;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// The dialog's fields, its scale length and its drum switch.
 const FIELDS: usize = 2;
@@ -131,12 +133,8 @@ impl NewPatternDialog {
             lines.push(line);
         }
         lines.push(Text::default());
-        let buttons: Vec<(String, String)> = labels::MSG_NEW_PATTERN_BUTTONS
-            .iter()
-            .map(|label| (String::new(), label.to_string()))
-            .collect();
         let selected = (self.row == BUTTONS).then_some(self.button);
-        lines.extend(crate::forms::drawing::button_row(&buttons, selected));
+        lines.extend(ButtonRow::named(labels::MSG_NEW_PATTERN_BUTTONS, selected).boxed_lines());
         lines
     }
 
@@ -206,13 +204,13 @@ impl Page for NewPatternDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(
+        Dialog::titled(
             messages::MSG_NEW_PATTERN_TITLE,
-            false,
+            Asks::ToConfirm,
             &|_| self.lines(),
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

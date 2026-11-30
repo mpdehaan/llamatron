@@ -8,7 +8,7 @@ use llamatron_math::Rational;
 use llamatron_names::fill;
 use llamatron_strings::{errors, marks, named};
 
-use super::{dialog_box, Answer, Then};
+use super::{Answer, Then};
 use crate::app::App;
 use crate::drawing::{Style, SPACE};
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
@@ -17,6 +17,8 @@ use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {
@@ -131,13 +133,13 @@ impl Page for PromptDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(
+        Dialog::titled(
             &self.title,
-            false,
+            Asks::ToConfirm,
             &|inner| vec![self.typed_line(inner)],
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

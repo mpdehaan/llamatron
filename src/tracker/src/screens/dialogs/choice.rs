@@ -6,7 +6,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::{dialog_box, Answer, Then, SHOWN_CHOICES};
+use super::{Answer, Then, SHOWN_CHOICES};
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, Style, SPACE};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
@@ -15,6 +15,8 @@ use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::viewport::Window;
 
 /// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.
@@ -234,7 +236,13 @@ impl Page for ChoiceDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(&self.title, false, &|inner| self.lines(inner), &keys, width)
+        Dialog::titled(
+            &self.title,
+            Asks::ToConfirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
