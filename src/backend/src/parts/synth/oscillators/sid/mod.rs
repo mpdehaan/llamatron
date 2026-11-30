@@ -6,6 +6,7 @@
 mod sound;
 
 use llamatron_names::spec;
+use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
@@ -58,7 +59,7 @@ pub static INTERVAL: Setting = Setting {
     control: Control::Bounded {
         lowest: -24,
         highest: 24,
-        unit: texts::MSG_SID_INTERVAL_UNIT,
+        unit: marks::MSG_SEMITONES_SHOWN,
         zero: None,
     },
     default: Preset::Whole(7),

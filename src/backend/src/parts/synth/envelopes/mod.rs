@@ -24,6 +24,7 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_names::spec;
+use llamatron_strings::marks;
 use rmpv::Value;
 
 use crate::dsp::MAX_VELOCITY;
@@ -185,7 +186,7 @@ pub static ATTACK_CURVE: Setting = Setting {
     control: Control::Bounded {
         lowest: -100,
         highest: 100,
-        unit: texts::MSG_ATTACK_CURVE_UNIT,
+        unit: marks::MSG_SIGNED_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(50),

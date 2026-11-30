@@ -147,7 +147,7 @@ impl InstrumentEditor {
             Field::custom(
                 ids.at(Write::Setting(InstrumentSetting::DEVICE)),
                 synths::MSG_DEVICE_LABEL,
-                device.unwrap_or(synths::MSG_NO_DEVICE_SHOWN),
+                device.unwrap_or(marks::MSG_NONE_SHOWN),
             )
             .with_enter(legends::What::CHOOSE)
             .with_clear(marks::MSG_NONE_SHOWN),

@@ -166,16 +166,6 @@ impl What {
     pub const ABOUT: &'static str = "ABOUT";
     pub const SILENCE: &'static str = "SILENCE";
     pub const QUIT_NOW: &'static str = "QUIT NOW";
-    pub const ARRANGE: &'static str = "Arrange";
-    pub const DRAWS: &'static str = "Draws";
-    pub const FILE_GLOBAL: &'static str = "File/Global";
-    pub const GENERATORS: &'static str = "Generators";
-    pub const GROOVES: &'static str = "Grooves";
-    pub const INSTRUMENTS: &'static str = "Instruments";
-    pub const PATTERNS: &'static str = "Patterns";
-    pub const SCALES: &'static str = "Scales";
-    pub const SONGS: &'static str = "Songs";
-    pub const WIZARD: &'static str = "Wizard";
     pub const CUT_CLIP: &'static str = "cut clip";
     pub const CUT_SCENE: &'static str = "cut scene";
     pub const CUT_TRACK: &'static str = "cut track";

@@ -19,7 +19,7 @@ use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, spec, words};
-use llamatron_strings::{labels, legends, marks, messages, named, song_wizard};
+use llamatron_strings::{labels, legends, marks, messages, named, song_wizard, synths};
 
 use crate::app::App;
 use crate::forms::drawing::{table_widths, TableColumn};
@@ -1017,8 +1017,8 @@ impl<'a> Made<'a> {
             .map_or(*default, |whole| whole as i64);
         let drawn = format!(
             "{}{}",
-            song_wizard::MSG_WIZARD_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
-            song_wizard::MSG_WIZARD_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
+            synths::MSG_SOUND_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
+            synths::MSG_SOUND_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
         );
         let shown = named(
             song_wizard::MSG_WIZARD_PLAYER_GAUGE_SHOWN,

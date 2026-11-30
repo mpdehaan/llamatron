@@ -273,7 +273,7 @@ impl MidiImport {
         moved: i64,
         controls: bool,
     ) -> Vec<String> {
-        use llamatron_strings::texts::importing;
+        use llamatron_strings::texts::{importing, messages};
         let contents = &self.contents;
         let mut left_out = Vec::new();
         for (part, first) in parts.iter().zip(firsts) {
@@ -291,7 +291,7 @@ impl MidiImport {
         numbers.sort_unstable();
         numbers.dedup();
         let numbers: Vec<String> = numbers.iter().map(i64::to_string).collect();
-        let numbers = numbers.join(importing::MSG_WARN_NUMBERS_JOIN);
+        let numbers = numbers.join(messages::MSG_LIST_JOIN);
         let tempos_moved = contents
             .tempos
             .iter()

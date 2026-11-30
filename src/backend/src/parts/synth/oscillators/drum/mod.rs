@@ -5,6 +5,7 @@
 
 use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
+use llamatron_strings::synths;
 
 use super::texts;
 use crate::parts::{Control, Layout, LayoutItem, Part, Preset, Read, Setting};
@@ -38,7 +39,7 @@ pub static CHOKE: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 16,
-        unit: texts::MSG_DRUM_CHOKE_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: Some(spec::NONE),
     },
     default: Preset::Whole(0),

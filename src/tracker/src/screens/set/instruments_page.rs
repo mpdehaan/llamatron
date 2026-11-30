@@ -10,7 +10,7 @@ use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, INSTRUMENT_ROLES};
 use llamatron_names::{file_format, fill, spec};
-use llamatron_strings::{labels, named, synths};
+use llamatron_strings::{labels, marks, named, synths};
 
 use crate::app::App;
 use crate::drawing::Align;
@@ -70,7 +70,7 @@ pub fn plays_through(instrument: &Instrument) -> String {
         _ => instrument
             .get_written(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
-            .unwrap_or(synths::MSG_NO_DEVICE_SHOWN)
+            .unwrap_or(marks::MSG_NONE_SHOWN)
             .to_string(),
     }
 }

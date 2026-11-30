@@ -204,7 +204,7 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), InvalidValu
         return Ok(());
     }
     let message = named(
-        errors::ERR_CHECKS_BAD_OCTAVE,
+        errors::ERR_NOTE_BAD_OCTAVE,
         &[
             (spec::LOWEST, lowest.into()),
             (spec::HIGHEST, highest.into()),

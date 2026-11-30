@@ -6,6 +6,7 @@
 mod sound;
 
 use llamatron_names::{file_format, spec};
+use llamatron_strings::{marks, synths};
 
 pub use self::sound::*;
 use super::texts;
@@ -74,7 +75,7 @@ pub static SWEEP_PACE: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 7,
-        unit: texts::MSG_POCKET_SWEEP_PACE_UNIT,
+        unit: marks::MSG_PACE_SHOWN,
         zero: Some(file_format::ReadyBar::HELD),
     },
     default: Preset::Whole(0),
@@ -101,7 +102,7 @@ pub static SWEEP_STEP: Setting = Setting {
     control: Control::Bounded {
         lowest: 1,
         highest: 7,
-        unit: texts::MSG_POCKET_SWEEP_STEP_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(3),
