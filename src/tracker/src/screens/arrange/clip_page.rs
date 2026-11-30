@@ -17,10 +17,10 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{
     MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
 };
-use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill, words};
+use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
 use crate::app::App;
@@ -295,7 +295,7 @@ impl ClipPage {
 }
 
 fn words(name: &str) -> String {
-    name.replace(characters::WORD_JOINER, " ")
+    as_words(name)
 }
 
 impl ClipPage {

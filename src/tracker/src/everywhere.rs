@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_names::characters;
+use llamatron_names::environment;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
@@ -197,7 +198,7 @@ fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
 fn expanded(typed: &str) -> String {
     match (
         typed.strip_prefix(characters::HOME_MARK),
-        std::env::var("HOME"),
+        std::env::var(environment::HOME),
     ) {
         (Some(rest), Ok(home))
             if rest.is_empty() || rest.starts_with(characters::PATH_SEPARATOR) =>

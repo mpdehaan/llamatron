@@ -16,6 +16,7 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::importing;
 use llamatron_strings::named;
+use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::texts::labels;
 
 use crate::cutting::{Cut, CutPattern, CutScene};
@@ -270,34 +271,11 @@ fn instrument_name(voice: &Voice) -> String {
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
 pub fn default_scale_name(key: &MusicalKey) -> String {
-    format!(
-        "{}_{}",
-        key.root,
-        suggested_word(&key.kind.replace(characters::WORD_JOINER, " "))
-    )
-}
-
-fn title(text: &str) -> String {
-    text.split(characters::SPACE)
-        .map(|word| {
-            let mut characters = word.chars();
-            match characters.next() {
-                Some(first) => {
-                    first.to_uppercase().collect::<String>() + &characters.as_str().to_lowercase()
-                }
-                None => String::new(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    format!("{}_{}", key.root, suggested_word(&as_words(&key.kind)))
 }
 
 fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
-    let legacy = format!(
-        "{} {}",
-        key.root,
-        title(&key.kind.replace(characters::WORD_JOINER, " "))
-    );
+    let legacy = format!("{} {}", key.root, as_title(&as_words(&key.kind)));
     name.to_lowercase() == default_scale_name(key).to_lowercase()
         || name.to_lowercase() == legacy.to_lowercase()
 }

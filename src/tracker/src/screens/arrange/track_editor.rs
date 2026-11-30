@@ -265,7 +265,7 @@ impl TrackEditor {
                 .take(MOST_CLIPS_LISTED)
                 .cloned()
                 .collect::<Vec<_>>()
-                .join(", ");
+                .join(messages::MSG_LIST_JOIN);
             tab.remarks = vec![named(
                 template,
                 &[

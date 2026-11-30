@@ -76,7 +76,7 @@ impl Phrasing {
             bar,
             breath,
             depth,
-            join: written(file_format::SetlistSetting::NOTES, "as written"),
+            join: written(file_format::SetlistSetting::NOTES, words::AS_WRITTEN),
         })
     }
 

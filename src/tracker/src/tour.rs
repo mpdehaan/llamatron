@@ -5,9 +5,11 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
+use llamatron_names::environment;
 use llamatron_names::fill;
 use llamatron_names::keys;
 use llamatron_names::name_templates;
+use llamatron_names::words;
 use llamatron_strings::cli;
 use llamatron_strings::named;
 
@@ -24,8 +26,12 @@ pub struct Stop {
 /// The screen as Textual composes a page's lines: each piece over the screen's own style, the room after a line's text in
 /// the background alone.
 pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(String, String)>> {
-    let base = Style::parse("default on default");
-    let room = Style::parse("on default");
+    let base = Style::parse(&Style::words_of(&[
+        words::DEFAULT,
+        words::ON,
+        words::DEFAULT,
+    ]));
+    let room = Style::parse(&Style::words_of(&[words::ON, words::DEFAULT]));
     let mut lines = Vec::new();
     for line in tracker.screen(width, height).into_iter().take(height) {
         let mut pieces = Vec::new();
@@ -108,7 +114,7 @@ pub fn tour(
         }
         // The screen is drawn first, since drawing a page may find a part of it not ported yet, which names it.
         let screen = composed(tracker, width, height);
-        if std::env::var("TOUR_STOP")
+        if std::env::var(environment::TOUR_STOP)
             .ok()
             .and_then(|stop| stop.parse::<usize>().ok())
             == Some(recorded.len())

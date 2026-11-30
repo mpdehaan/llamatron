@@ -13,6 +13,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use llamatron_model::file::data::Data;
+use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 use rmpv::Value;
@@ -75,7 +76,7 @@ pub fn output_port_names() -> Vec<String> {
 pub fn device_port_names() -> Vec<String> {
     output_port_names()
         .into_iter()
-        .filter(|name| !name.starts_with("llamatron FluidSynth"))
+        .filter(|name| !name.starts_with(FLUIDSYNTH_PORT_PREFIX))
         .collect()
 }
 

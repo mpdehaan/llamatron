@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use llamatron_names::fill;
+use llamatron_strings::messages;
 use llamatron_strings::{cli, named};
 use llamatron_tracker::launch::Launch;
 
@@ -249,7 +250,10 @@ fn export(asked: &Asked, kind: &str) -> Result<(), String> {
             cli::ERR_CLI_UNKNOWN_KIND,
             &[
                 (fill::KIND, kind.into()),
-                (fill::KINDS, kinds.join(", ").as_str().into()),
+                (
+                    fill::KINDS,
+                    kinds.join(messages::MSG_LIST_JOIN).as_str().into(),
+                ),
             ],
         ));
     }

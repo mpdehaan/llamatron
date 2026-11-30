@@ -13,6 +13,7 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill};
+use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
 
 /// The letter a note's name falls back to where none is found.
@@ -96,9 +97,7 @@ pub fn scale_shown(scale: &ChordScale) -> String {
             (fill::ROOT, scale.root.as_str().into()),
             (
                 fill::KIND,
-                in_title_case(&scale.kind.replace(characters::WORD_JOINER, " "))
-                    .as_str()
-                    .into(),
+                in_title_case(&as_words(&scale.kind)).as_str().into(),
             ),
         ],
     )

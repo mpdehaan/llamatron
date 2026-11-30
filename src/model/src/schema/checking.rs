@@ -12,7 +12,7 @@
 use llamatron_math::Rational;
 use llamatron_names::characters;
 use llamatron_names::{fill, spec, words};
-use llamatron_strings::{errors, named, Value};
+use llamatron_strings::{errors, messages, named, reprs, Value};
 
 use crate::file::data::Data;
 use crate::schema::tables::midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
@@ -77,7 +77,7 @@ pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
         .iter()
         .map(|item| item.as_ref().to_string())
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(messages::MSG_LIST_JOIN)
 }
 
 fn plain_texts(choices: &[Plain]) -> Vec<String> {
@@ -93,7 +93,11 @@ fn plain_shown(plain: &Plain) -> String {
         Plain::Null => "None".into(),
         Plain::List(items) => format!(
             "[{}]",
-            items.iter().map(plain_shown).collect::<Vec<_>>().join(", ")
+            items
+                .iter()
+                .map(plain_shown)
+                .collect::<Vec<_>>()
+                .join(reprs::REPR_ITEMS_JOIN)
         ),
     }
 }
@@ -890,7 +894,7 @@ fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
             (
                 words::NAMES,
                 crate::values::scale::ScaleType::file_names()
-                    .join(", ")
+                    .join(messages::MSG_LIST_JOIN)
                     .into(),
             ),
         ]

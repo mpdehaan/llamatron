@@ -16,3 +16,4 @@ pub const REPR_CLIP_COLUMN: &str = "ClipColumn(name={name!r}, mute={mute!r}, dru
 pub const REPR_CLIP_ROW: &str = "ClipRow(name={name!r}, tempo={tempo!r}, scale={scale!r}, id={id!r})";
 pub const REPR_CLIP: &str = "Clip(name={name!r}, notes={notes!r}, scale={scale!r}, length={length!r}, note_length={note_length!r}, id={id!r})";
 pub const REPR_RATIONAL: &str = "Rational({numerator}, {denominator})";
+pub const REPR_ITEMS_JOIN: &str = ", ";
