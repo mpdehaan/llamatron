@@ -268,6 +268,91 @@ impl SoundDialog {
         KeyItem::of(&SoundKeys::CLASS, binding)
     }
 
+    /// ESC or Left: a search put away first, then the flyout closed.
+    fn close(&mut self) {
+        if self.typed.is_some() {
+            self.typed = None;
+        } else {
+            self.flyout = None;
+        }
+    }
+
+    /// Up or Down among the sounds a search found.
+    fn move_among_found(&mut self, key: &str) {
+        let found = self.found().len();
+        if found > 0 {
+            self.found_place = stepped_place(self.found_place, found, arrow_step(key));
+        }
+    }
+
+    /// An arrow in a group's flyout: Up and Down among its sounds, Left closing it.
+    fn move_in_flyout(&mut self, key: &str) {
+        let count = self.flyout.map_or(0, |group| self.groups[group].1.len());
+        match arrow_direction(key) {
+            Direction::Left => self.flyout = None,
+            Direction::Up | Direction::Down => {
+                self.flyout_place = stepped_place(self.flyout_place, count, arrow_step(key));
+            }
+            Direction::Right => {}
+        }
+    }
+
+    /// ENTER on a group: its flyout opened on the sound chosen, where it holds it.
+    fn open_flyout(&mut self) {
+        let group = self.cursor - self.top.len();
+        self.flyout_place = self.groups[group]
+            .1
+            .iter()
+            .position(|(_, held)| *held == self.current)
+            .unwrap_or(0);
+        self.flyout = Some(group);
+    }
+
+    /// A character typed into the search, Space as a space.
+    fn type_key(&mut self, key: &str) {
+        let typed = self.typed.get_or_insert_with(String::new);
+        let character = if key == llamatron_names::keys::SPACE {
+            SPACE
+        } else {
+            key
+        };
+        typed.push_str(character);
+        self.found_place = 0;
+    }
+
+    /// Bksp in the search: its last character erased.
+    fn erase(&mut self) {
+        if let Some(typed) = self.typed.as_mut() {
+            typed.pop();
+        }
+        self.found_place = 0;
+    }
+
+    /// Tab in the search: what was typed completed as far as every sound found agrees.
+    fn complete(&mut self) {
+        let labels: Vec<String> = self
+            .found()
+            .into_iter()
+            .map(|(_, _, label)| label)
+            .collect();
+        let typed = self.typed.clone().unwrap_or_default();
+        self.typed = Some(completed_from(&labels, &typed));
+        self.found_place = 0;
+    }
+
+    /// ENTER on a sound found: the search put away and the cursor on the sound, in its group's flyout.
+    fn go_to_found(&mut self) {
+        let found = self.found();
+        let place = self.found_place.min(found.len().saturating_sub(1));
+        let Some((group, place, _)) = found.get(place).cloned() else {
+            return;
+        };
+        self.typed = None;
+        self.cursor = self.top.len() + group;
+        self.flyout = Some(group);
+        self.flyout_place = place;
+    }
+
     /// Choose the sound under the cursor, handing its value back to the page that opened the dialog.
     fn choose(&self, app: &mut App) {
         if let Some(value) = self.under_cursor() {
@@ -334,74 +419,29 @@ impl Page for SoundDialog {
         if item.is(&SoundKeys::CANCEL) {
             app.go_back();
         } else if item.is(&SoundKeys::CLOSE) {
-            if self.typed.is_some() {
-                self.typed = None;
-            } else {
-                self.flyout = None;
-            }
+            self.close();
         } else if item.is(&SoundKeys::MOVE) && self.typed.is_some() {
-            let found = self.found().len();
-            if found > 0 {
-                self.found_place = stepped_place(self.found_place, found, arrow_step(key));
-            }
+            self.move_among_found(key);
         } else if item.is(&SoundKeys::MOVE) {
             let rows = self.top.len() + self.groups.len();
             self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
         } else if item.is(&SoundKeys::MOVE_IN_FLYOUT) {
-            let count = self.flyout.map_or(0, |group| self.groups[group].1.len());
-            match arrow_direction(key) {
-                Direction::Left => self.flyout = None,
-                Direction::Up | Direction::Down => {
-                    self.flyout_place = stepped_place(self.flyout_place, count, arrow_step(key));
-                }
-                Direction::Right => {}
-            }
+            self.move_in_flyout(key);
         } else if item.is(&SoundKeys::OPEN) {
-            let group = self.cursor - self.top.len();
-            self.flyout_place = self.groups[group]
-                .1
-                .iter()
-                .position(|(_, held)| *held == self.current)
-                .unwrap_or(0);
-            self.flyout = Some(group);
+            self.open_flyout();
         } else if item.is(&SoundKeys::CHOOSE) {
             self.choose(app);
         } else if item.is(&SoundKeys::SEARCH) {
             self.typed = Some(String::new());
             self.found_place = 0;
         } else if item.is(&SoundKeys::TYPE) {
-            let typed = self.typed.get_or_insert_with(String::new);
-            typed.push_str(if key == llamatron_names::keys::SPACE {
-                SPACE
-            } else {
-                key
-            });
-            self.found_place = 0;
+            self.type_key(key);
         } else if item.is(&SoundKeys::ERASE) {
-            if let Some(typed) = self.typed.as_mut() {
-                typed.pop();
-            }
-            self.found_place = 0;
+            self.erase();
         } else if item.is(&SoundKeys::COMPLETE) {
-            let labels: Vec<String> = self
-                .found()
-                .into_iter()
-                .map(|(_, _, label)| label)
-                .collect();
-            let typed = self.typed.clone().unwrap_or_default();
-            self.typed = Some(completed_from(&labels, &typed));
-            self.found_place = 0;
+            self.complete();
         } else if item.is(&SoundKeys::FIND) {
-            let found = self.found();
-            if let Some((group, place, _)) = found
-                .get(self.found_place.min(found.len().saturating_sub(1)))
-                .cloned()
-            {
-                self.typed = None;
-                self.cursor = self.top.len() + group;
-                self.flyout = Some(group);
-                self.flyout_place = place;
-            }
+            self.go_to_found();
         } else if item.is(&SoundKeys::LISTEN) {
             if let Some(value) = before {
                 self.try_sound(app, value);
