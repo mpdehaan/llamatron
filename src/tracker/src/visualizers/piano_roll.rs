@@ -12,6 +12,7 @@
 
 use llamatron_model::schema::tables::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 
@@ -32,7 +33,6 @@ const LEGEND_ROWS: usize = 1;
 const CENTER_EASE_PER_SECOND: f64 = 0.2;
 const START_CENTER: f64 = 60.0;
 const LOWEST_PITCH: i64 = 0;
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 /// Halves, by which the rows shown stand either side of the center.
 const HALVES: f64 = 2.0;
 /// The colors: black behind everything, each track's bold color on it in turn, the attack of a note this much nearer

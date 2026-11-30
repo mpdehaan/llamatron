@@ -9,6 +9,8 @@
 //! octave sets how bright it is. The limiter holds the picture's mean brightness under a level, changing its gain only
 //! slowly, and caps every channel below white: the visualizer never strobes or flashes brightly.
 
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+
 use super::picture::{Color, Picture, CHANNELS};
 
 /// Each track's color, in the song's order, going round.
@@ -31,7 +33,6 @@ const DIMMEST: f64 = 0.55;
 const BRIGHTEST: f64 = 1.15;
 const LOWEST_PITCH: f64 = 24.0;
 const HIGHEST_PITCH: f64 = 96.0;
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 
 /// A track's color by its place in the song.
 pub fn track_color(track: usize) -> Color {

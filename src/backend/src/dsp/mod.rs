@@ -17,8 +17,12 @@ pub mod testing;
 
 use std::f64::consts::TAU;
 
-use llamatron_names::midi;
+use llamatron_names::{midi, units};
 
+/// A hundred percent, the seconds of a minute and the quarter notes of a whole note, as the synthesis reckons them.
+pub const PERCENT: f64 = units::PERCENT as f64;
+pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
+pub const QUARTERS_A_WHOLE_NOTE: f64 = units::QUARTERS_A_WHOLE_NOTE as f64;
 /// The highest velocity and controller value, and middle C's note number, as the synthesis reckons them.
 pub const MAX_VELOCITY: f64 = midi::MAX_VELOCITY as f64;
 pub const MAX_CC_VALUE: f64 = midi::MAX_CC_VALUE as f64;
@@ -29,7 +33,7 @@ pub const HIGHEST_CONTROL: u8 = midi::MAX_CC_NUMBER as u8;
 
 /// The ratio an octave multiplies a frequency by, and the semitones of an octave.
 pub const OCTAVE: f64 = 2.0;
-pub const SEMITONES_AN_OCTAVE: f64 = 12.0;
+pub const SEMITONES_AN_OCTAVE: f64 = units::HALF_STEPS_PER_OCTAVE as f64;
 /// Decibels as an amplitude, ten to the power of a twentieth of them: the base, and twenty decibels a tenfold; and
 /// decibels as a power, ten a tenfold.
 pub const DECIBEL_BASE: f64 = 10.0;
@@ -37,7 +41,7 @@ pub const DECIBELS_A_DECADE: f64 = 20.0;
 pub const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.
 pub const NANOSECONDS_A_SECOND: f64 = 1e9;
-pub const MILLISECONDS_A_SECOND: f64 = 1000.0;
+pub const MILLISECONDS_A_SECOND: f64 = units::MILLISECONDS_A_SECOND as f64;
 pub const NANOSECONDS_A_MILLISECOND: f64 = 1e6;
 /// The xorshift's three shifts, Marsaglia's, which the backend's quick noises step by; the shift and the mantissa's bits
 /// by which its state becomes a number from -1 to 1; and how a note's random number from -1 to 1 becomes the seed of a

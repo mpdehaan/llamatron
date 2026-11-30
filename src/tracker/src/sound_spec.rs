@@ -5,6 +5,8 @@
 //! time from the sound as it is stored, its engine's preset and its types' defaults filling what it leaves out, its times
 //! in seconds and its shares as fractions.
 
+use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
+use llamatron_backend::dsp::PERCENT;
 use llamatron_backend::parts::synth::{self, matrix, modulators};
 use llamatron_backend::parts::{effects, Part, Read};
 use llamatron_model::file::data::Data;
@@ -13,9 +15,6 @@ use llamatron_model::schema::tables::limits::LFO_COUNT;
 use llamatron_names::spec;
 
 use crate::instrument_sound::Sound;
-
-const MILLISECONDS: f64 = 1000.0;
-const PERCENT: f64 = 100.0;
 use crate::instrument_sound::ENVELOPE_PARTS;
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
@@ -72,7 +71,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
 
 /// The voice's Glide time, in seconds, the Voice column's on every engine, Oh3's included.
 fn glide(sound: &Sound) -> Data {
-    share(&sound.value(spec::GLIDE), MILLISECONDS)
+    share(&sound.value(spec::GLIDE), MILLISECONDS_A_SECOND)
 }
 
 /// A part of the voice as the backend reads it: its type alone where its type is none or has no description, else

@@ -86,8 +86,6 @@ const SHORTEST_LONGEST_PATTERN: i64 = 8;
 const LONGEST_LONGEST_PATTERN: i64 = 128;
 const SIXTEENTH: i128 = 16;
 const QUARTER: i128 = 4;
-/// The heard chords are tried on every root of the twelve, each with a bass a major third above it.
-const PITCH_CLASSES: i64 = 12;
 const MAJOR_THIRD: i64 = 4;
 /// A pattern's middle step, at half its steps, and the degree the edits set.
 const HALVES: usize = 2;

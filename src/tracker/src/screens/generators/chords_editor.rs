@@ -5,13 +5,13 @@
 //! numeral and its name in the song's scale, and under them the rows that change it: its sharp or flat, its quality, its
 //! tensions, the scale it borrows and its inversion. Up and Down choose the row the keys edit.
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION,
     MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};

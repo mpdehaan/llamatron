@@ -22,6 +22,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::characters;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, words};
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -31,8 +32,8 @@ use crate::generators::auto_chord::{AutoChord, FROM_SCALE};
 use crate::sound::{along_scale, scale_place, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::tables::fixed_chord;
 use crate::units::{
-    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
-    MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
+    MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
+    PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
 };
 
 pub const MODE: &str = file_format::PartSetting::MODE;

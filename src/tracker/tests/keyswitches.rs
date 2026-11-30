@@ -9,6 +9,7 @@
 
 use llamatron_engine::realizer::{Grid, SongRealizer};
 use llamatron_engine::timing::keyswitch_events;
+use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::song_file;
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
@@ -47,12 +48,9 @@ fn switches(grid: &Grid, track: &str) -> Vec<(Rational, Rational, i64)> {
         .collect()
 }
 
-/// The quarter notes of a whole note.
-const QUARTERS_A_WHOLE: i128 = 4;
-
 /// A count of quarter notes as a share of a whole note.
 fn quarter(count: i128) -> Rational {
-    Rational::new(count, QUARTERS_A_WHOLE)
+    Rational::new(count, QUARTERS_A_WHOLE_NOTE)
 }
 
 /// Sustain sounds under the tied first note, staccato under the third, legato's slot sends nothing; the lead sends each

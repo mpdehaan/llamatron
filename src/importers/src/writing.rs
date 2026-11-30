@@ -7,6 +7,7 @@
 //! General MIDI sound, played through FluidSynth.
 
 use llamatron_engine::timing::microseconds_a_quarter;
+use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
@@ -52,8 +53,6 @@ const CC_ROWS: [&str; 4] = [
 const MIN_TEMPO_PERCENT: i128 = 10;
 const MAX_TEMPO_PERCENT: i128 = 400;
 const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;
-/// A tempo's percent of the song's, whole at a hundred.
-const PERCENT: i128 = 100;
 const FLUIDSYNTH_DEVICE: &str = "*FluidSynth";
 
 /// Things a song needs, each with its name.
