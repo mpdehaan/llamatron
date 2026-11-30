@@ -12,9 +12,7 @@ use llamatron_strings::{labels, legends, named};
 
 use crate::app::App;
 use crate::drawing::INDENT;
-use crate::forms::drawing::{
-    box_rows, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, FieldPlace, Looks,
-};
+use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
@@ -30,6 +28,7 @@ use crate::themes::Color;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::map::Map;
+use crate::widgets::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 

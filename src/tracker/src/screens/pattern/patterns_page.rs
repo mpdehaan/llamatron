@@ -19,7 +19,6 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::{Align, Style};
-use crate::forms::drawing::{boxed_tabs, inner_width, TabBar};
 use crate::forms::tab_box::Tab;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
@@ -35,6 +34,8 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::tab_bar::{boxed_tabs, TabBar};
+use crate::widgets::tab_box::inner_width;
 use crate::widgets::viewport::Window;
 
 /// The lines over the list, its headings and the blank line under them.
