@@ -47,18 +47,17 @@ fn parts_of(operator: &str) -> &'static [&'static str] {
     if PARITY_OPERATORS.contains(&operator) {
         &[]
     } else if ARITHMETIC_OPERATORS.contains(&operator) {
-        &[VALUE, COMPARISON, AGAINST]
+        &[
+            file_format::StatementPart::VALUE,
+            file_format::StatementPart::COMPARISON,
+            file_format::StatementPart::AGAINST,
+        ]
     } else {
-        &[VALUE]
+        &[file_format::StatementPart::VALUE]
     }
 }
 
 // The parts of a statement, as the file names them.
-const REGISTER: &str = file_format::StatementPart::REGISTER;
-const OPERATOR: &str = file_format::StatementPart::OPERATOR;
-const VALUE: &str = file_format::StatementPart::VALUE;
-const COMPARISON: &str = file_format::StatementPart::COMPARISON;
-const AGAINST: &str = file_format::StatementPart::AGAINST;
 /// What a new statement compares with, and what a dividing one divides by.
 const NEW_NUMBER: i128 = 0;
 const NEW_DIVISOR: i128 = 1;
@@ -66,9 +65,18 @@ const NEW_DIVISOR: i128 = 1;
 /// The statement a line starts as once given a register: the register less than 0, which is then edited.
 pub fn new_statement(register: &str) -> Data {
     Data::Map(vec![
-        (Data::text(REGISTER), Data::text(register)),
-        (Data::text(OPERATOR), Data::text(Operator::LESS)),
-        (Data::text(VALUE), Data::Whole(NEW_NUMBER)),
+        (
+            Data::text(file_format::StatementPart::REGISTER),
+            Data::text(register),
+        ),
+        (
+            Data::text(file_format::StatementPart::OPERATOR),
+            Data::text(Operator::LESS),
+        ),
+        (
+            Data::text(file_format::StatementPart::VALUE),
+            Data::Whole(NEW_NUMBER),
+        ),
     ])
 }
 
@@ -92,19 +100,25 @@ pub fn with_operator(statement: &Data, operator: &str) -> Data {
     let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };
     let mut pairs = vec![
         (
-            Data::text(REGISTER),
-            statement.get(REGISTER).cloned().unwrap_or(Data::Null),
+            Data::text(file_format::StatementPart::REGISTER),
+            statement
+                .get(file_format::StatementPart::REGISTER)
+                .cloned()
+                .unwrap_or(Data::Null),
         ),
-        (Data::text(OPERATOR), Data::text(operator)),
+        (
+            Data::text(file_format::StatementPart::OPERATOR),
+            Data::text(operator),
+        ),
     ];
     for part in parts_of(operator) {
         let starting = match *part {
-            VALUE => Data::Whole(new_value),
-            COMPARISON => Data::text(Operator::SAME),
+            file_format::StatementPart::VALUE => Data::Whole(new_value),
+            file_format::StatementPart::COMPARISON => Data::text(Operator::SAME),
             _ => Data::Whole(NEW_NUMBER),
         };
         let mut value = statement.get(part).cloned().unwrap_or(starting);
-        if divides && *part == VALUE && value == Data::Whole(0) {
+        if divides && *part == file_format::StatementPart::VALUE && value == Data::Whole(0) {
             value = Data::Whole(new_value);
         }
         pairs.push((Data::text(part), value));

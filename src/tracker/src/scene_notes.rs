@@ -40,8 +40,6 @@ pub struct SceneNotes {
     pub bar: Rational,
 }
 
-/// The rows of a pattern that change what plays by chance or by a statement, which a scene as written leaves out.
-const PROBABILITY: &str = file_format::Row::PROBABILITY;
 /// A scene's and a clip's Shapes settings, which work after the patterns.
 const SHAPE_SETTINGS: [&str; 8] = [
     SceneSetting::DENSITY_START,
@@ -53,11 +51,6 @@ const SHAPE_SETTINGS: [&str; 8] = [
     SceneSetting::ARTICULATE_OVER,
     SceneSetting::ARTICULATE_THEN,
 ];
-const CHAINS: &str = file_format::Section::CHAINS;
-const TRACKS: &str = file_format::Section::TRACKS;
-const SCENES: &str = file_format::Section::SCENES;
-const SONGS: &str = file_format::Section::SONGS;
-const PATTERNS: &str = file_format::Section::PATTERNS;
 
 /// Take a setting's names out of a set's item.
 fn forget(item: &mut Data, names: &[&str]) {
@@ -68,39 +61,39 @@ fn forget(item: &mut Data, names: &[&str]) {
 
 /// A scene's data with its clips' chains and shapes taken out.
 fn forget_in_clips(scene: &mut Data) {
-    let Some(Data::Map(clips)) = scene.get(TRACKS).cloned() else {
+    let Some(Data::Map(clips)) = scene.get(file_format::Section::TRACKS).cloned() else {
         return;
     };
     let clips = clips
         .into_iter()
         .map(|(track, mut clip)| {
-            forget(&mut clip, &[CHAINS]);
+            forget(&mut clip, &[file_format::Section::CHAINS]);
             forget(&mut clip, &SHAPE_SETTINGS);
             (track, clip)
         })
         .collect();
-    scene.set(TRACKS, Data::Map(clips));
+    scene.set(file_format::Section::TRACKS, Data::Map(clips));
 }
 
 /// A set's data with everything that works after the patterns taken out, so that a song is realized as written: the
 /// chains, the grooves, the shapes, and the patterns' probability and the steps' statements.
 fn as_written(set: &Data) -> Data {
     let mut set = set.clone();
-    if let Some(Data::Map(patterns)) = set.get(PATTERNS).cloned() {
+    if let Some(Data::Map(patterns)) = set.get(file_format::Section::PATTERNS).cloned() {
         let mut kept = Vec::new();
         for (name, mut pattern) in patterns {
-            forget(&mut pattern, &[PROBABILITY]);
+            forget(&mut pattern, &[file_format::Row::PROBABILITY]);
             let statements: Vec<&str> = STATEMENT_OF_ROW.iter().map(|(row, _)| *row).collect();
             forget(&mut pattern, &statements);
             kept.push((name, pattern));
         }
-        set.set(PATTERNS, Data::Map(kept));
+        set.set(file_format::Section::PATTERNS, Data::Map(kept));
     }
-    if let Some(Data::Map(songs)) = set.get(SONGS).cloned() {
+    if let Some(Data::Map(songs)) = set.get(file_format::Section::SONGS).cloned() {
         let mut kept = Vec::new();
         for (name, mut song) in songs {
             forget(&mut song, &[SongSetting::GROOVE]);
-            if let Some(Data::Map(tracks)) = song.get(TRACKS).cloned() {
+            if let Some(Data::Map(tracks)) = song.get(file_format::Section::TRACKS).cloned() {
                 let tracks = tracks
                     .into_iter()
                     .map(|(track_name, mut track)| {
@@ -108,9 +101,9 @@ fn as_written(set: &Data) -> Data {
                         (track_name, track)
                     })
                     .collect();
-                song.set(TRACKS, Data::Map(tracks));
+                song.set(file_format::Section::TRACKS, Data::Map(tracks));
             }
-            if let Some(Data::List(scenes)) = song.get(SCENES).cloned() {
+            if let Some(Data::List(scenes)) = song.get(file_format::Section::SCENES).cloned() {
                 let scenes = scenes
                     .into_iter()
                     .map(|mut scene| {
@@ -120,11 +113,11 @@ fn as_written(set: &Data) -> Data {
                         scene
                     })
                     .collect();
-                song.set(SCENES, Data::List(scenes));
+                song.set(file_format::Section::SCENES, Data::List(scenes));
             }
             kept.push((name, song));
         }
-        set.set(SONGS, Data::Map(kept));
+        set.set(file_format::Section::SONGS, Data::Map(kept));
     }
     set
 }

@@ -17,7 +17,6 @@ const NAME_SECONDS: f64 = 8.0;
 /// How often the page draws a frame while the visualizer shows.
 pub const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 /// A name is shown with a space either side, in reverse video.
-const NAME_STYLE: &str = words::REVERSE;
 const NAME_PADDING: &str = " ";
 
 /// A visualizer showing: its mode, and what it needs to draw each frame.
@@ -72,7 +71,7 @@ impl Showing {
         }
         Some(Text::styled(
             &format!("{NAME_PADDING}{}{NAME_PADDING}", self.name),
-            NAME_STYLE,
+            words::REVERSE,
         ))
     }
 }

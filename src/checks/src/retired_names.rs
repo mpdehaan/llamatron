@@ -19,7 +19,6 @@ use syn::visit::Visit;
 use syn::Ident;
 
 /// The folder read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const RUST_FOLDER: &str = words::SRC;
 const SAMPLES: &str = "src/checks/tests/data/";
 const RUST_SUFFIX: &str = ".rs";
 /// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour, and
@@ -29,8 +28,6 @@ const EXEMPT: [&str; 3] = [
     "src/tracker/src/tour.rs",
     "src/checks/src/retired_names.rs",
 ];
-/// The word no name holds, in lower case.
-const RETIRED_WORD: &str = words::RETIRED_LANGUAGE_WORD;
 /// The words of a comment that speak of the retired program rather than of the language.
 const RETIRED_PHRASES: [&str; 3] = ["the Python", "Python program", words::FROZEN_TREE];
 /// A comment's mark, a Python file's suffix, the folder whose tools may be named, and the characters a path is made of
@@ -55,7 +52,11 @@ struct Names {
 
 impl<'tree> Visit<'tree> for Names {
     fn visit_ident(&mut self, name: &'tree Ident) {
-        if name.to_string().to_lowercase().contains(RETIRED_WORD) {
+        if name
+            .to_string()
+            .to_lowercase()
+            .contains(words::RETIRED_LANGUAGE_WORD)
+        {
             self.found.push(name.span().start().line);
         }
     }
@@ -126,7 +127,7 @@ fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
         let mut every = Vec::new();
-        every_file(std::path::Path::new(RUST_FOLDER), &mut every);
+        every_file(std::path::Path::new(words::SRC), &mut every);
         every
     } else {
         named

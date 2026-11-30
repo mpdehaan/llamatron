@@ -39,8 +39,6 @@ pub const ARTICULATE: &str = file_format::Shape::ARTICULATE;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
 pub const SHAPES: &[&str] = &[DENSITY, SWELL, ARTICULATE];
 pub const PLACED_SHAPES: &[&str] = &[DENSITY, ARTICULATE];
-const REPEAT: &str = file_format::ShapeThen::REPEAT;
-const BOUNCE: &str = file_format::ShapeThen::BOUNCE;
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.
@@ -104,8 +102,8 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
     }
     let place = time / length;
     let share = match values.then.as_str() {
-        REPEAT => place - Rational::whole(place.floor()),
-        BOUNCE => {
+        file_format::ShapeThen::REPEAT => place - Rational::whole(place.floor()),
+        file_format::ShapeThen::BOUNCE => {
             let lap = place
                 - Rational::whole(
                     THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor(),

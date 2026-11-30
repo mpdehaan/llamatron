@@ -37,24 +37,6 @@ use crate::units::{
 
 pub const MODE: &str = file_format::PartSetting::MODE;
 pub const CHORDS_FROM: &str = words::CHORDS_FROM;
-const VOICING: &str = words::VOICING;
-const PROGRESSION: &str = words::PROGRESSION;
-const FOLLOW_PROGRESSION: &str = words::FOLLOW_PROGRESSION;
-const AUTO_CHORD: &str = words::AUTO_CHORD;
-/// Auto chord's chord, and whether the note ends it.
-const CHORD: &str = file_format::Row::CHORD;
-const NOTE_ON_TOP: &str = words::NOTE_ON_TOP;
-const EVERY: &str = words::EVERY;
-const CHORDS: &str = words::CHORDS;
-const ACCIDENTAL_ROW: &str = words::ACCIDENTALS;
-const INVERSIONS: &str = words::INVERSIONS;
-const SCALES: &str = file_format::Section::SCALES;
-const QUALITIES: &str = words::QUALITIES;
-const TENSION_ROW: &str = words::TENSIONS;
-const VOICE_LEADING: &str = words::VOICE_LEADING;
-const LOWEST_OCTAVE: &str = file_format::TrackSetting::LOWEST_OCTAVE;
-const HIGHEST_OCTAVE: &str = file_format::TrackSetting::HIGHEST_OCTAVE;
-const ROOT_IN_BASS: &str = words::ROOT_IN_BASS;
 /// A chord's places above its root, in a scale of seven notes: the 9th, 3rd, 11th, 5th, 13th and 7th.
 const ROOT_PLACE: i64 = 0;
 const NINTH_PLACE: i64 = 1;
@@ -100,7 +82,7 @@ impl<'a> ChordsSettings<'a> {
     pub fn get_mode(&self) -> String {
         self.written(MODE)
             .map(Data::as_written)
-            .unwrap_or(VOICING.to_string())
+            .unwrap_or(words::VOICING.to_string())
     }
 
     pub fn get_restart(&self) -> Option<String> {
@@ -115,10 +97,10 @@ impl<'a> ChordsSettings<'a> {
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
     fn voices(&self) -> bool {
-        match self.written(VOICE_LEADING) {
+        match self.written(words::VOICE_LEADING) {
             Some(Data::Bool(on)) => *on,
             Some(_) => true,
-            None => self.get_mode() == VOICING,
+            None => self.get_mode() == words::VOICING,
         }
     }
 
@@ -128,7 +110,7 @@ impl<'a> ChordsSettings<'a> {
 
     fn chords(&self) -> Vec<i64> {
         let chords: Vec<i64> = self
-            .written(CHORDS)
+            .written(words::CHORDS)
             .and_then(Data::as_list)
             .unwrap_or(&[])
             .iter()
@@ -143,7 +125,7 @@ impl<'a> ChordsSettings<'a> {
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Rendered<Progression> {
         let written = self
-            .written(EVERY)
+            .written(words::EVERY)
             .filter(|every| every.as_str() != Some(""))
             .cloned()
             .unwrap_or(Data::text(ONE_BAR_WRITTEN));
@@ -154,7 +136,7 @@ impl<'a> ChordsSettings<'a> {
             };
         let chords = self.chords();
         let count = chords.len();
-        let accidentals = row(self.data, ACCIDENTAL_ROW, count)
+        let accidentals = row(self.data, words::ACCIDENTALS, count)
             .into_iter()
             .map(|value| {
                 value
@@ -166,11 +148,11 @@ impl<'a> ChordsSettings<'a> {
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = row(self.data, INVERSIONS, count)
+        let inversions = row(self.data, words::INVERSIONS, count)
             .into_iter()
             .map(|value| value.and_then(Data::as_i64))
             .collect();
-        let scales = row(self.data, SCALES, count)
+        let scales = row(self.data, file_format::Section::SCALES, count)
             .into_iter()
             .map(|value| {
                 value.and_then(|kind| {
@@ -184,20 +166,20 @@ impl<'a> ChordsSettings<'a> {
                 })
             })
             .collect();
-        let tensions: Vec<Option<Vec<i64>>> = row(self.data, TENSION_ROW, count)
+        let tensions: Vec<Option<Vec<i64>>> = row(self.data, words::TENSIONS, count)
             .into_iter()
             .map(|value| value.map(tensions_in_order))
             .collect();
-        let qualities = row(self.data, QUALITIES, count);
+        let qualities = row(self.data, words::QUALITIES, count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
-            .zip(row(self.data, TENSION_ROW, count))
+            .zip(row(self.data, words::TENSIONS, count))
             .map(|(quality, added)| {
                 replaced_places(quality.map(Data::as_written).as_deref(), added)
             })
             .collect();
-        let plain =
-            scales_are_plain(&row(self.data, SCALES, count)) && replaced.iter().all(Vec::is_empty);
+        let plain = scales_are_plain(&row(self.data, file_format::Section::SCALES, count))
+            && replaced.iter().all(Vec::is_empty);
         Ok(Progression {
             chords,
             accidentals,
@@ -213,10 +195,16 @@ impl<'a> ChordsSettings<'a> {
 
     fn voicing(&self, continuation: &Continuation) -> VoiceLeading {
         VoiceLeading {
-            lowest_octave: self.whole_or(LOWEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE),
-            highest_octave: self.whole_or(HIGHEST_OCTAVE, DEFAULT_VOICING_HIGHEST_OCTAVE),
+            lowest_octave: self.whole_or(
+                file_format::TrackSetting::LOWEST_OCTAVE,
+                DEFAULT_VOICING_LOWEST_OCTAVE,
+            ),
+            highest_octave: self.whole_or(
+                file_format::TrackSetting::HIGHEST_OCTAVE,
+                DEFAULT_VOICING_HIGHEST_OCTAVE,
+            ),
             root_in_bass: self
-                .written(ROOT_IN_BASS)
+                .written(words::ROOT_IN_BASS)
                 .is_some_and(|value| value.is_true()),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
@@ -229,10 +217,10 @@ impl<'a> ChordsSettings<'a> {
     fn auto_chord(&self) -> AutoChord {
         let chord = self
             .data
-            .get(CHORD)
+            .get(file_format::Row::CHORD)
             .filter(|value| !value.is_null())
             .map_or(FROM_SCALE.to_string(), Data::as_written);
-        let on_top = self.data.get(NOTE_ON_TOP).is_some_and(Data::is_true);
+        let on_top = self.data.get(words::NOTE_ON_TOP).is_some_and(Data::is_true);
         AutoChord { chord, on_top }
     }
 
@@ -244,10 +232,10 @@ impl<'a> ChordsSettings<'a> {
         followed: Option<ChordSource>,
     ) -> Rendered<ChordsGenerator> {
         let moving = match self.get_mode().as_str() {
-            PROGRESSION => Some(Moving::Progression(self.progression(bar, continuation)?)),
-            FOLLOW_PROGRESSION => Some(Moving::Follow(followed)),
-            AUTO_CHORD => Some(Moving::Auto(self.auto_chord())),
-            VOICING => None,
+            words::PROGRESSION => Some(Moving::Progression(self.progression(bar, continuation)?)),
+            words::FOLLOW_PROGRESSION => Some(Moving::Follow(followed)),
+            words::AUTO_CHORD => Some(Moving::Auto(self.auto_chord())),
+            words::VOICING => None,
             other => {
                 let problem = llamatron_strings::named(
                     llamatron_strings::errors::ERR_NO_SUCH_CHORDS_MODE,

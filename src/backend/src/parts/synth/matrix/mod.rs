@@ -253,8 +253,6 @@ pub fn rate_routes(slots: &[Value]) -> Vec<RateRoute> {
     routes
 }
 
-/// What a CC source is called in a sound: `cc` and its number, such as `cc74`.
-const CONTROL_PREFIX: &str = spec::CC;
 /// The highest CC number.
 const HIGHEST_CONTROL: u8 = 127;
 /// The most CCs the matrix reads, one a slot at most.
@@ -262,7 +260,7 @@ pub const MOST_CONTROLS: usize = 8;
 
 /// The CC number a source names, such as 74 for `cc74`, or None for any other source.
 fn control_named(name: &str) -> Option<u8> {
-    name.strip_prefix(CONTROL_PREFIX)?
+    name.strip_prefix(spec::CC)?
         .parse::<u8>()
         .ok()
         .filter(|number| *number <= HIGHEST_CONTROL)

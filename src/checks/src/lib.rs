@@ -11,13 +11,10 @@ use std::process::Command;
 
 use llamatron_names::{characters, words};
 
-/// The folder of the build's output, never read.
-const BUILT_FOLDER: &str = words::TARGET;
 /// The folder of the program's source, which a change's lines are read in.
 pub const RUST_FOLDER: &str = words::SRC;
 /// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
 /// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
-const GIT: &str = words::GIT;
 const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
 const UNTRACKED_ARGUMENTS: [&str; 5] = [
     "ls-files",
@@ -73,7 +70,7 @@ fn hunk_start(header: &str) -> usize {
 
 /// What a git command prints.
 fn git(arguments: &[&str]) -> String {
-    Command::new(GIT)
+    Command::new(words::GIT)
         .args(arguments)
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).to_string())
@@ -87,7 +84,7 @@ pub fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let is_built = path.file_name().is_some_and(|name| name == BUILT_FOLDER);
+        let is_built = path.file_name().is_some_and(|name| name == words::TARGET);
         if path.is_dir() && !is_built {
             every_file(&path, files);
         } else if let Some(text) = path.to_str() {

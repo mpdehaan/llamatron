@@ -25,13 +25,8 @@ use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, Lit, Signature};
 /// The most parameters a function takes, `self` among them, and the most blocks deep its body goes.
 const MOST_PARAMETERS: usize = 4;
 const MOST_DEPTH: usize = 3;
-/// The lints whose `#[expect]` exempts a function from each rule.
-const PARAMETERS_LINT: &str = words::TOO_MANY_ARGUMENTS;
-const BARE_LINT: &str = words::FN_PARAMS_EXCESSIVE_BOOLS;
-const DEPTH_LINT: &str = words::EXCESSIVE_NESTING;
 /// The attribute that exempts; and a Rust file's suffix, built output and the checks' own samples, which break the rules
 /// on purpose, never read in a change.
-const EXPECT: &str = words::EXPECT;
 const RUST_SUFFIX: &str = ".rs";
 const BUILT: &str = "/target/";
 const SAMPLES: &str = "src/checks/tests/data/";
@@ -150,7 +145,7 @@ fn is_constructor(function: &Expr) -> bool {
 fn expects(attributes: &[Attribute], lint: &str) -> bool {
     attributes
         .iter()
-        .filter(|attribute| attribute.path().is_ident(EXPECT))
+        .filter(|attribute| attribute.path().is_ident(words::EXPECT))
         .any(|attribute| names_lint(attribute, lint))
 }
 
@@ -178,9 +173,9 @@ fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> B
     reader.visit_block(body);
     Breakages {
         parameters: signature.inputs.len() > MOST_PARAMETERS
-            && !expects(attributes, PARAMETERS_LINT),
-        bare: reader.bare && !expects(attributes, BARE_LINT),
-        depth: reader.deepest > MOST_DEPTH && !expects(attributes, DEPTH_LINT),
+            && !expects(attributes, words::TOO_MANY_ARGUMENTS),
+        bare: reader.bare && !expects(attributes, words::FN_PARAMS_EXCESSIVE_BOOLS),
+        depth: reader.deepest > MOST_DEPTH && !expects(attributes, words::EXCESSIVE_NESTING),
     }
 }
 

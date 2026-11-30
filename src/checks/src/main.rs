@@ -137,11 +137,6 @@ fn has_words(format: &str) -> bool {
     false
 }
 
-/// The macro that makes a list, whose tokens are an array's or a repeated value's, and the macro that matches a value
-/// against a pattern.
-const LIST_MACRO: &str = words::VEC;
-const MATCHES_MACRO: &str = words::MATCHES;
-
 /// A `matches!`'s tokens: the value, the pattern it is matched against, and the guard after `if`, if any.
 fn parse_matches(
     input: syn::parse::ParseStream<'_>,
@@ -289,7 +284,7 @@ impl Finder {
             None
         };
         // A `matches!` holds a value, a pattern and perhaps a guard, each read.
-        if name == MATCHES_MACRO {
+        if name == words::MATCHES {
             if let Ok((value, pattern, guard)) = called.parse_body_with(parse_matches) {
                 self.visit_expr(&value);
                 self.visit_pat(&pattern);
@@ -300,7 +295,7 @@ impl Finder {
             return;
         }
         // A list made by `vec!` is read as the array or the repeated value it holds, such as `vec![0.0; 128]`.
-        if name == LIST_MACRO {
+        if name == words::VEC {
             let tokens = &called.tokens;
             if let Ok(list) = syn::parse2::<Expr>(quote_list(tokens)) {
                 self.visit_expr(&list);

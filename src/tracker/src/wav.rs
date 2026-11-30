@@ -26,7 +26,6 @@ use crate::sound_spec::synth_spec;
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
     ["/opt/homebrew/bin/fluidsynth", "/usr/local/bin/fluidsynth"];
-const FLUIDSYNTH_COMMAND: &str = words::FLUIDSYNTH;
 const SOUNDFONT: &str = "soundfonts/GeneralUser-GS.sf2";
 /// What turns FluidSynth off for a computer where it does not work.
 const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
@@ -73,7 +72,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     }
     let path = std::env::var_os(environment::PATH)?;
     std::env::split_paths(&path)
-        .map(|folder| folder.join(FLUIDSYNTH_COMMAND))
+        .map(|folder| folder.join(words::FLUIDSYNTH))
         .find(|path| path.is_file())
 }
 

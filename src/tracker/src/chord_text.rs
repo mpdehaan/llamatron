@@ -26,7 +26,6 @@ const MOST_SIGNS: i64 = 1;
 const ROOT_WITHOUT_A_SCALE: &str = "C";
 const SHAPE_WITHOUT_A_SCALE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const PLACED_SCALE_SIZE: usize = 7;
-const FLAT: &str = file_format::Accidental::FLAT;
 /// How many letters a note above the root stands past it, by its half steps within the octave, and past the octave.
 const LETTER_STEPS_WITHIN_THE_OCTAVE: [usize; 12] = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
 const LETTER_STEPS_PAST_THE_OCTAVE: [(i64, usize); 7] =
@@ -199,7 +198,7 @@ pub fn root_name(scale: Option<&ChordScale>, degree: i64, accidental: Option<&st
         .and_then(|accidental| ACCIDENTALS.iter().find(|(found, _)| *found == accidental))
         .map_or(0, |(_, half_steps)| *half_steps);
     let pitch = (semitones(root) + shape[place] + raised).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let flat = accidental == Some(FLAT);
+    let flat = accidental == Some(file_format::Accidental::FLAT);
     if shape.len() != PLACED_SCALE_SIZE {
         return pitch_name(pitch, flat || root.contains(marks::MSG_FLAT_SPELLED));
     }

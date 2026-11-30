@@ -26,9 +26,6 @@ use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
 use crate::themes::{self, Color};
 
-/// Where the picker starts: the examples folder where there is one, else the folder llamatron runs in.
-const EXAMPLES_FOLDER: &str = words::EXAMPLES;
-const HERE: &str = words::THIS_FOLDER;
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";
 const HIDDEN_PREFIX: char = '.';
@@ -55,8 +52,8 @@ impl OpenPage {
     pub fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
-            _ if Path::new(EXAMPLES_FOLDER).is_dir() => PathBuf::from(EXAMPLES_FOLDER),
-            _ => PathBuf::from(HERE),
+            _ if Path::new(words::EXAMPLES).is_dir() => PathBuf::from(words::EXAMPLES),
+            _ => PathBuf::from(words::THIS_FOLDER),
         };
         ListPage::new(OpenPage {
             folder,
@@ -70,7 +67,7 @@ impl OpenPage {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
-                .map_or_else(|| PathBuf::from(HERE), PathBuf::from),
+                .map_or_else(|| PathBuf::from(words::THIS_FOLDER), PathBuf::from),
         };
         ListPage::new(OpenPage { folder, midi: true })
     }

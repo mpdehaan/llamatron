@@ -364,7 +364,10 @@ impl Instrument {
         };
         slots
             .iter()
-            .map(|slot| slot.get(KEYSWITCH_NOTE).and_then(Data::as_i64))
+            .map(|slot| {
+                slot.get(file_format::KeyswitchSetting::NOTE)
+                    .and_then(Data::as_i64)
+            })
             .collect()
     }
 
@@ -409,9 +412,6 @@ impl Instrument {
 fn pan_control_of(percent: i64) -> i64 {
     (percent * HIGHEST_CONTROL_VALUE + PAN_HALF_STEP) / MAX_PAN
 }
-
-/// The key of a keyswitch slot's MIDI note in the file.
-const KEYSWITCH_NOTE: &str = file_format::KeyswitchSetting::NOTE;
 
 /// The highest value a MIDI CC carries, and half of one percent's share of it, rounding a pan to its nearest CC value.
 const HIGHEST_CONTROL_VALUE: i64 = 127;

@@ -31,8 +31,6 @@ fn spec_of(sound: Data) -> Data {
     synth_spec(&Sound::of(&built_in(sound)), DRUMS_FROM)
 }
 
-/// A choice that leaves a slot empty, written as its own name.
-const NOTHING: &str = spec::NONE;
 /// How many envelope slots a sound has.
 const ENVELOPE_SLOTS: usize = 3;
 
@@ -52,7 +50,7 @@ fn written_type(spec: &Data, part: &str) -> String {
     };
     found
         .and_then(|name| name.as_str().map(str::to_string))
-        .unwrap_or_else(|| NOTHING.to_string())
+        .unwrap_or_else(|| spec::NONE.to_string())
 }
 
 /// The names a backend registry holds for a part of a voice.
@@ -138,7 +136,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     assert_eq!(once.len(), offered.len(), "no effect is offered twice");
     assert_eq!(
         offered.first(),
-        Some(&NOTHING),
+        Some(&spec::NONE),
         "the empty block comes first"
     );
     assert_eq!(
@@ -146,7 +144,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
         effects::REGISTRY.len() + 1,
         "every registered effect is offered"
     );
-    for name in offered.iter().filter(|name| **name != NOTHING) {
+    for name in offered.iter().filter(|name| **name != spec::NONE) {
         let effect = settings(&[(spec::EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[
             (spec::ENGINE, Data::text(spec::BASIC)),
@@ -181,7 +179,7 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
     let sources: BTreeSet<&str> = MATRIX_SOURCES
         .iter()
         .copied()
-        .filter(|name| *name != NOTHING)
+        .filter(|name| *name != spec::NONE)
         .collect();
     let registered_sources: BTreeSet<&str> =
         matrix::SOURCES.iter().map(|choice| choice.name).collect();
@@ -189,7 +187,7 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
     let destinations: BTreeSet<&str> = MATRIX_DESTINATIONS
         .iter()
         .copied()
-        .filter(|name| *name != NOTHING)
+        .filter(|name| *name != spec::NONE)
         .collect();
     let registered_destinations: BTreeSet<&str> = matrix::DESTINATIONS
         .iter()

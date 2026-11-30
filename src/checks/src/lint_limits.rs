@@ -17,7 +17,6 @@ use llamatron_names::words;
 use toml_edit::DocumentMut;
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.
-const WORKSPACE: &str = words::SRC;
 const LIMITS_FILE: &str = "clippy.toml";
 const LIMITS: [&str; 3] = [
     "too-many-lines-threshold",
@@ -25,8 +24,6 @@ const LIMITS: [&str; 3] = [
     "too-many-arguments-threshold",
 ];
 /// How the last commit's copy of a file is read.
-const GIT: &str = words::GIT;
-const SHOW: &str = words::SHOW;
 const LAST_COMMIT: &str = "HEAD:";
 const PATH_SEPARATOR: char = '/';
 /// What a report says after the limit's name, its value before and after, and the exit code of a file that cannot be
@@ -64,8 +61,8 @@ fn raised(older: &str, newer: &str) -> Result<Vec<(&'static str, i64, i64)>, Str
 
 /// The last commit's copy of a file, or None where it held none.
 fn committed(path: &str) -> Option<String> {
-    let shown = Command::new(GIT)
-        .arg(SHOW)
+    let shown = Command::new(words::GIT)
+        .arg(words::SHOW)
         .arg(format!("{LAST_COMMIT}{path}"))
         .output()
         .ok()?;
@@ -77,7 +74,7 @@ fn committed(path: &str) -> Option<String> {
 
 /// Every crate's limits file, as a path from the top folder.
 fn limits_files() -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(WORKSPACE) else {
+    let Ok(entries) = std::fs::read_dir(words::SRC) else {
         return Vec::new();
     };
     let mut files: Vec<String> = entries

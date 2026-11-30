@@ -17,7 +17,6 @@ use crate::screens::dialogs::{
 };
 
 /// Where Save as offers to save a set that has no file yet.
-const DEFAULT_SAVE_FOLDER: &str = file_format::Section::SONGS;
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";
 /// The ending a set's file is given where its name has none, and the endings a set's file may have.
 const SET_SUFFIX: &str = ".yml";
@@ -81,7 +80,7 @@ pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
         .document
         .get_path()
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(DEFAULT_SAVE_FOLDER).join(DEFAULT_SAVE_NAME));
+        .unwrap_or_else(|| Path::new(file_format::Section::SONGS).join(DEFAULT_SAVE_NAME));
     let mut then = Some(then);
     let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string())
         .then(Box::new(move |app: &mut App, answer: &Answer| {
