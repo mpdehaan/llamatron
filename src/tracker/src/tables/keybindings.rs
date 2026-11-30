@@ -149,6 +149,24 @@ pub mod MainPage {
     };
 }
 
+/// The list cursor widget: Up and Down over the rows a search keeps; `/` starts a search, typing keeps the rows holding
+/// what is typed, Bksp erases, Tab completes, ENTER keeps the cursor and ESC puts it back.
+pub mod ListCursor {
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
+    pub use super::Picker::{COMPLETE, ERASE, MOVE};
+    pub static KEEP: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::KEEP);
+    pub static START: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
+    pub use super::Picker::SEARCH as TYPE;
+    pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START];
+    pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &TYPE, &ERASE, &COMPLETE, &KEEP, &START];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "ListCursor",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
 /// A page of rows with a + row at the bottom: the keys every list of named things shares, and the keys of a search.
 pub mod ListPage {
     pub use super::Page::ABOUT;
@@ -176,15 +194,11 @@ pub mod ListPage {
     pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
     pub static RENAME: Binding = Binding::many(&[keys::N, keys::F2], KeyName::N_F2, What::RENAME);
+    pub use super::ListCursor::{CANCEL as SEARCH_CANCEL, KEEP as SEARCH_KEEP, START as SEARCH};
+    pub use super::ListCursor::{COMPLETE as SEARCH_COMPLETE, ERASE as SEARCH_ERASE};
+    pub use super::ListCursor::{MOVE as SELECT, TYPE as SEARCH_TYPE};
     pub use super::Page::SAVE;
-    pub static SEARCH: Binding = Binding::one(keys::SLASH, KeyName::SLASH, What::SEARCH);
-    pub static SEARCH_CANCEL: Binding = Binding::one(keys::ESCAPE, KeyName::ESCAPE, What::CANCEL);
-    pub use super::Picker::COMPLETE as SEARCH_COMPLETE;
-    pub use super::Picker::ERASE as SEARCH_ERASE;
-    pub static SEARCH_KEEP: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::KEEP);
     pub use super::Page::SILENCE;
-    pub use super::Picker::MOVE as SELECT;
-    pub use super::Picker::SEARCH as SEARCH_TYPE;
     pub static SORT: Binding = Binding::one(keys::S, KeyName::S, What::SORT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[

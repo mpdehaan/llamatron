@@ -25,6 +25,7 @@ pub mod keyboard;
 pub mod label;
 pub mod legend;
 pub mod list;
+pub mod list_cursor;
 pub mod map;
 pub mod number_field;
 pub mod pick_many;
