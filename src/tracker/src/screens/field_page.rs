@@ -13,7 +13,7 @@ use llamatron_strings::{labels, legends, marks, named};
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style, INDENT};
 use crate::forms::drawing::{
-    box_lines, box_rows, button_row, field_lines, spots_of, BoxWindow, Looks,
+    box_rows, button_row, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, Looks,
 };
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
@@ -698,13 +698,18 @@ impl<F: Form> FieldPage<F> {
                 };
                 self.state.box_width.set(width);
                 rows = Some(box_rows(&looks, tab_box, width));
-                let (drawn, box_selected, first_row) =
-                    box_lines(&looks, tab_box, shown.chosen, inside, width, window);
-                self.state.first_box_row.set(first_row);
-                if let Some(line) = box_selected {
+                let view = BoxView {
+                    chosen: shown.chosen,
+                    cursor: inside,
+                    width,
+                    window,
+                };
+                let drawn = drawn_tab_box(&looks, tab_box, &view);
+                self.state.first_box_row.set(drawn.first_row);
+                if let Some(line) = drawn.cursor_line {
                     selected = lines.len() + line;
                 }
-                lines.extend(drawn);
+                lines.extend(drawn.lines);
                 // The buttons keep their own blank line above them; only a field under the box needs one here.
                 if place + count + 1 < first_button {
                     lines.push(Text::default());
