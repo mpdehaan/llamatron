@@ -166,6 +166,20 @@ enum Asking {
     Text,
 }
 
+/// A key as pressed: its binding and the key's own name.
+#[derive(Clone, Copy)]
+struct PressedKey<'a> {
+    item: &'a KeyItem,
+    key: &'a str,
+}
+
+/// A section heading opened where closed and closed where open, remembered by its label for the session.
+fn toggle_section(app: &mut App, label: &str) {
+    if !app.session.open_field_sections.remove(label) {
+        app.session.open_field_sections.insert(label.to_string());
+    }
+}
+
 /// Where the cursor stands inside a tab box: the place of the row of tabs among the page's fields, and the cursor's
 /// place among the box's fields.
 #[derive(Clone, Copy)]
@@ -227,6 +241,24 @@ impl<F: Form> FieldPage<F> {
             state,
             ported: Cell::new(true),
             asking: None,
+        }
+    }
+
+    /// A key on a field: ENTER on a Name renames, a heading's key opens or closes its section, a field's own edit is asked
+    /// or applied, and any other key is the page's.
+    fn press_on_field(
+        &mut self,
+        app: &mut App,
+        shown: &Shown,
+        field: &Field,
+        pressed: PressedKey<'_>,
+    ) {
+        let PressedKey { item, key } = pressed;
+        match self.edit_of(field, item) {
+            Some(Edit::Enter) if field.kind == Kind::Name => self.rename_or_apply(app, field.id),
+            Some(_) if field.is_heading() => toggle_section(app, &field.label),
+            Some(edit) => self.ask_or_apply(app, field.id, edit),
+            None => self.press_page_key(app, shown, item, key),
         }
     }
 
@@ -997,19 +1029,7 @@ impl<F: Form> Page for FieldPage<F> {
                 self.rename_or_apply(app, id);
             }
         } else if let Some(field) = self.cell_field(&shown).cloned() {
-            match self.edit_of(&field, item) {
-                Some(Edit::Enter) if field.kind == Kind::Name => {
-                    self.rename_or_apply(app, field.id);
-                }
-                Some(_) if field.is_heading() => {
-                    let label = field.label.clone();
-                    if !app.session.open_field_sections.remove(&label) {
-                        app.session.open_field_sections.insert(label);
-                    }
-                }
-                Some(edit) => self.ask_or_apply(app, field.id, edit),
-                None => self.press_page_key(app, &shown, item, key),
-            }
+            self.press_on_field(app, &shown, &field, PressedKey { item, key });
         } else {
             self.press_page_key(app, &shown, item, key);
         }
