@@ -5,17 +5,15 @@
 //! double-lined box around what the cursor is on. Arrange is a bar across the top; under it three rows of three, in the order
 //! a song is made; then a blank line and one bar with the file's six actions in two rows on the grid's own columns.
 //!
-//! The main screen's cells are a bespoke layout, drawn by hand on the canvas, since no widget
-//! lays out its block of buttons.
+//! The key grid widget draws the buttons; the page says what each shows and moves the cursor among them.
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::schema::tables::file_format::Section;
-use llamatron_names::characters;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
 use crate::app::App;
-use crate::drawing::{padded, Canvas, Style};
+use crate::drawing::Style;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
@@ -33,28 +31,15 @@ use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
 use crate::stepping::{arrow_direction, Direction};
 use crate::style::Style as RichStyle;
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
-use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Edge;
-use crate::widgets::frame::Frame;
+use crate::widgets::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
+use crate::widgets::map::Map;
+use crate::widgets::Widget;
 
-/// The main screen's grid of cells, three columns of six rows, its last column, and the row its file bar starts on.
-const GRID_COLUMNS: usize = 3;
+/// The main screen's geometry: six rows on the key grid's columns, and the row its file bar starts on.
 const GRID_ROWS: usize = 6;
-const LAST_COLUMN: usize = GRID_COLUMNS - 1;
 const FILE_BAR_ROWS_FROM: usize = 4;
-
-const COLUMNS: usize = 3;
-const GRID_WIDTH: usize = 80;
-const CELL_GAP: usize = 1;
-const EDGE_GAP: &str = " ";
-const NAME_GAP: &str = " ";
-const BORDERS: usize = 2;
-const CELL_LINES: usize = 3;
-const BUTTON_ROWS: usize = 3;
-const BAR_ROWS: usize = 2;
 
 /// The sections whose items a page's button counts, and the sections that hold generators.
 const GENERATOR_SECTIONS: [&str; 10] = [
@@ -70,7 +55,7 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     Section::CHAINS,
 ];
 
-type Grid = [[&'static Binding; GRID_COLUMNS]; GRID_ROWS];
+type Grid = [[&'static Binding; COLUMNS]; GRID_ROWS];
 
 /// The cells by the geometry drawn, six rows of three.
 fn rows() -> Grid {
@@ -169,29 +154,6 @@ fn moved(rows: &Grid, position: (usize, usize), direction: Direction) -> Option<
 pub struct MainPage {
     chosen: &'static Binding,
     position: Option<(usize, usize)>,
-}
-
-/// A key's cell on the main screen: the key, and where its box stands.
-#[derive(Clone, Copy)]
-struct KeyCell {
-    binding: &'static Binding,
-    cell: CellBox,
-}
-
-/// The bar of keys under the main screen's grid: its rows of keys, the grid's columns' left edges, and its width.
-#[derive(Clone, Copy)]
-struct KeyBar<'a> {
-    rows: &'a [[&'static Binding; GRID_COLUMNS]],
-    lefts: &'a [usize; GRID_COLUMNS],
-    width: usize,
-}
-
-/// Where a cell's box stands on the main screen: its left column, its width, and whether it is selected.
-#[derive(Clone, Copy)]
-struct CellBox {
-    left: usize,
-    width: usize,
-    selected: bool,
 }
 
 impl Default for MainPage {
@@ -331,123 +293,48 @@ impl MainPage {
         Some(setlist.items(section).len().to_string())
     }
 
-    fn column_widths(&self) -> [usize; GRID_COLUMNS] {
-        let room = GRID_WIDTH - CELL_GAP * (COLUMNS - 1);
-        let other = room / COLUMNS;
-        [room - other * (COLUMNS - 1), other, other]
-    }
-
-    fn column_lefts(&self, widths: &[usize; GRID_COLUMNS]) -> [usize; GRID_COLUMNS] {
-        let mut lefts = [0; GRID_COLUMNS];
-        let mut left = 0;
-        for (place, width) in widths.iter().enumerate() {
-            lefts[place] = left;
-            left += width + CELL_GAP;
+    /// A key's button as the grid shows it, spanning some of its columns.
+    fn button(&self, app: &App, binding: &'static Binding, span: usize) -> KeyButton {
+        KeyButton {
+            key: binding.name.to_string(),
+            name: cell_name(binding).to_string(),
+            count: self.count(app, binding),
+            edge: self.edge_style(binding),
+            chosen: same(binding, self.chosen),
+            span,
         }
-        lefts
     }
 
+    /// A row of the geometry as buttons, a key covering several places side by side one button spanning them all.
+    fn button_row(&self, app: &App, row: &[&'static Binding; COLUMNS]) -> Vec<KeyButton> {
+        let mut buttons = Vec::new();
+        let mut column = 0;
+        while column < COLUMNS {
+            let binding = row[column];
+            let mut last = column;
+            while last + 1 < COLUMNS && same(row[last + 1], binding) {
+                last += 1;
+            }
+            buttons.push(self.button(app, binding, last + 1 - column));
+            column = last + 1;
+        }
+        buttons
+    }
+
+    /// A key of the file bar as the grid shows it.
+    fn bar_key(&self, binding: &'static Binding) -> BarKey {
+        BarKey {
+            key: binding.name.to_string(),
+            name: cell_name(binding).to_string(),
+            chosen: same(binding, self.chosen),
+        }
+    }
+
+    /// The box style of a key's button while it is not chosen: its page's theme color, or dim.
     fn edge_style(&self, binding: &'static Binding) -> RichStyle {
         match cell_theme(binding) {
             None => RichStyle::parse(Style::DIM),
             Some(theme) => RichStyle::parse(&RichStyle::rgb(themes::balanced(theme))),
-        }
-    }
-
-    /// A cell's box: light, or double-lined where it is selected.
-    fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
-        let CellBox {
-            left,
-            width,
-            selected,
-        } = cell;
-        let frame = Frame::of(if selected {
-            Weight::Double
-        } else {
-            Weight::Light
-        });
-        let inner = width - BORDERS;
-        let left = left as i64;
-        let last = canvases.len() - 1;
-        canvases[0].write_style(left, &frame.edge(Edge::Top, inner), style);
-        canvases[last].write_style(left, &frame.edge(Edge::Bottom, inner), style);
-        let bar = frame.bar();
-        for canvas in &mut canvases[1..last] {
-            canvas.write_style(left, bar, style);
-            canvas.write_style(left + width as i64 - 1, bar, style);
-        }
-    }
-
-    /// A key's cell: its box, the key's name and the page it opens, and the count of what that page holds.
-    fn draw_cell(&self, app: &App, canvases: &mut [Canvas], key: KeyCell) {
-        let KeyCell { binding, cell } = key;
-        let CellBox {
-            left,
-            width,
-            selected,
-        } = cell;
-        let (edge, name_style) = if selected {
-            (RichStyle::parse(Style::SELECTED_EDGE), Style::BOLD)
-        } else {
-            (self.edge_style(binding), Style::PLAIN)
-        };
-        Self::draw_box(canvases, cell, &edge);
-        let middle = &mut canvases[1];
-        let right = (left + width - 1) as i64;
-        let label = padded(binding.name);
-        let name = cell_name(binding);
-        let start = (left + 1 + EDGE_GAP.len()) as i64;
-        let label_length = cell_width(&label) as i64;
-        middle.write(start, &label, Style::KEY);
-        middle.write(
-            start + label_length,
-            &format!("{NAME_GAP}{name}"),
-            name_style,
-        );
-        if let Some(count) = self.count(app, binding) {
-            let name_end = start + label_length + NAME_GAP.len() as i64 + cell_width(name) as i64;
-            let length = cell_width(&count) as i64;
-            let column =
-                (right - 1 - length).max((name_end + NAME_GAP.len() as i64).min(right - length));
-            middle.write(column, &count, Style::PLAIN);
-        }
-    }
-
-    /// The bar of keys under the grid: its box, and each row's keys in the grid's columns.
-    fn draw_bar(&self, canvases: &mut [Canvas], bar: &KeyBar<'_>) {
-        let KeyBar { rows, lefts, width } = *bar;
-        let in_bar = self.in_bar();
-        let edge = RichStyle::parse(if in_bar {
-            Style::SELECTED_EDGE
-        } else {
-            Style::DIM
-        });
-        let cell = CellBox {
-            left: 0,
-            width,
-            selected: in_bar,
-        };
-        Self::draw_box(canvases, cell, &edge);
-        for (column, column_left) in lefts.iter().enumerate() {
-            let labels: Vec<String> = rows.iter().map(|row| padded(row[column].name)).collect();
-            let key_room = labels
-                .iter()
-                .map(|label| cell_width(label))
-                .max()
-                .unwrap_or(0) as i64;
-            let start = (column_left + 1 + EDGE_GAP.len()) as i64;
-            for (line, (row, label)) in rows.iter().zip(&labels).enumerate() {
-                let binding = row[column];
-                let canvas = &mut canvases[1 + line];
-                canvas.write(start, label, Style::KEY);
-                let mut text = format!("{NAME_GAP}{}", cell_name(binding));
-                let mut style = Style::PLAIN;
-                if same(binding, self.chosen) {
-                    text.push(characters::SPACE);
-                    style = Style::REVERSE;
-                }
-                canvas.write(start + key_room, &text, style);
-            }
         }
     }
 }
@@ -496,60 +383,23 @@ impl Page for MainPage {
         }
     }
 
-    fn body(&self, app: &App, _width: usize, _height: usize) -> Vec<Text> {
+    /// A blank line, then the key grid: Arrange across the top and the pages under it, then the file bar.
+    fn body(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
-        let widths = self.column_widths();
-        let lefts = self.column_lefts(&widths);
-        let total = lefts[LAST_COLUMN] + widths[LAST_COLUMN];
-        let mut grid: Vec<Canvas> = (0..(1 + BUTTON_ROWS) * CELL_LINES)
-            .map(|_| Canvas::new(total))
-            .collect();
-        let arrange = KeyCell {
-            binding: &Keys::ARRANGE,
-            cell: CellBox {
-                left: 0,
-                width: total,
-                selected: same(self.chosen, &Keys::ARRANGE),
-            },
+        let (buttons, bar) = rows.split_at(FILE_BAR_ROWS_FROM);
+        let bar_keys = |row: &[&'static Binding; COLUMNS]| -> Vec<BarKey> {
+            row.iter().map(|binding| self.bar_key(binding)).collect()
         };
-        self.draw_cell(app, &mut grid[..CELL_LINES], arrange);
-        for (number, row) in rows[1..1 + BUTTON_ROWS].iter().enumerate() {
-            let number = number + 1;
-            let lines = &mut grid[number * CELL_LINES..(number + 1) * CELL_LINES];
-            // A cell that covers several places side by side is drawn once, as wide as all of them.
-            let mut column = 0;
-            while column < COLUMNS {
-                let binding = row[column];
-                let mut last = column;
-                while last + 1 < COLUMNS && same(row[last + 1], binding) {
-                    last += 1;
-                }
-                let width = lefts[last] + widths[last] - lefts[column];
-                let key = KeyCell {
-                    binding,
-                    cell: CellBox {
-                        left: lefts[column],
-                        width,
-                        selected: same(binding, self.chosen),
-                    },
-                };
-                self.draw_cell(app, lines, key);
-                column = last + 1;
-            }
-        }
-        let mut bar: Vec<Canvas> = (0..BAR_ROWS + BORDERS)
-            .map(|_| Canvas::new(total))
-            .collect();
-        let keys = KeyBar {
-            rows: &rows[1 + BUTTON_ROWS..],
-            lefts: &lefts,
-            width: total,
+        let grid = KeyGrid {
+            rows: buttons
+                .iter()
+                .map(|row| self.button_row(app, row))
+                .collect(),
+            bar: bar.iter().map(bar_keys).collect(),
+            in_bar: self.in_bar(),
         };
-        self.draw_bar(&mut bar, &keys);
         let mut lines = vec![Text::default()];
-        lines.extend(grid.iter().map(Canvas::text));
-        lines.push(Text::default());
-        lines.extend(bar.iter().map(Canvas::text));
+        lines.extend(grid.draw(width, &mut Map::default()));
         lines
     }
 
