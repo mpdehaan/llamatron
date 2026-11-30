@@ -52,20 +52,37 @@ impl Frame {
     /// A rule across a row of cells of these widths, each cell's own run between the frame's corners and the joints
     /// where the cells meet.
     pub fn rule(&self, edge: Edge, cells: &[usize]) -> String {
-        let weight = self.weight;
-        let reach = edge.reach(weight);
-        let left = junction(reach.with(Arms {
-            right: weight,
-            ..Arms::default()
-        }));
-        let joint = junction(reach.with(Arms::across(weight)));
-        let right = junction(reach.with(Arms {
-            left: weight,
-            ..Arms::default()
-        }));
-        let run = junction(Arms::across(weight));
-        let runs: Vec<String> = cells.iter().map(|width| run.repeat(*width)).collect();
+        let (left, right) = self.corners(edge);
+        let joint = junction(edge.reach(self.weight).with(Arms::across(self.weight)));
+        let runs: Vec<String> = cells.iter().map(|width| self.run(*width)).collect();
         format!("{left}{}{right}", runs.join(joint))
+    }
+
+    /// A run of the frame's rule so many cells long.
+    pub fn run(&self, cells: usize) -> String {
+        junction(Arms::across(self.weight)).repeat(cells)
+    }
+
+    /// An edge's left corner with a cell of rule after it, and a cell of rule with its right corner, for an edge that
+    /// holds words of its own between them.
+    pub fn corners_and_runs(&self, edge: Edge) -> (String, String) {
+        let (left, right) = self.corners(edge);
+        let run = self.run(1);
+        (format!("{left}{run}"), format!("{run}{right}"))
+    }
+
+    /// An edge's left and right corners.
+    fn corners(&self, edge: Edge) -> (&'static str, &'static str) {
+        let reach = edge.reach(self.weight);
+        let left = junction(reach.with(Arms {
+            right: self.weight,
+            ..Arms::default()
+        }));
+        let right = junction(reach.with(Arms {
+            left: self.weight,
+            ..Arms::default()
+        }));
+        (left, right)
     }
 
     /// The bar down either side of the frame.

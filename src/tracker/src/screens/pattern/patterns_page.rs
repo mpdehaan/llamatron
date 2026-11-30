@@ -19,7 +19,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::{Align, Style};
-use crate::forms::drawing::{boxed_tabs, inner_width};
+use crate::forms::drawing::{boxed_tabs, inner_width, TabBar};
 use crate::forms::tab_box::Tab;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
@@ -615,7 +615,12 @@ impl Page for PatternsPage {
             .map(|tab| Tab::new(&Self::tab_label(tab), Vec::new()))
             .collect();
         let place = tabs.iter().position(|tab| *tab == chosen).unwrap_or(0);
-        boxed_tabs(&shown, place, width, self.on_tabs, &lines)
+        let bar = TabBar {
+            tabs: &shown,
+            chosen: place,
+            here: self.on_tabs,
+        };
+        boxed_tabs(bar, width, &lines)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
