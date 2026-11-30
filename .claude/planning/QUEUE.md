@@ -14,7 +14,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-1 Each oscillator its own implementation; OTH-2 The settings pages' shared trait narrowed; OTH-3 The readers on
   their objects, and the Realizer by subject.
 - OTH-93 No bare yes or no, and no tuple parameters.
-- OTH-5 Documentation comments on every item.
+- OTH-5 Documentation comments where RU17 asks.
 - OTH-104 Named structs for three returned values.
 - OTH-94 Settings pages say what each field writes (designed with the user first).
 - SYN-50 The rest of the instruments on several cores.
