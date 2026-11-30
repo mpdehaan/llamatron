@@ -1,7 +1,8 @@
 # The Transistor Ladder
 
 The four-pole transistor ladder low pass: its circuit, the equations a model solves, how they are solved in real time,
-what makes one unit differ from another, and what each choice costs. The general survey of zero-delay-feedback filters
+what makes one unit differ from another, the parts of a unit around its core, the other responses its stages give,
+pairs of ladders, and what each choice costs. The general survey of zero-delay-feedback filters
 is in `QUALITY_RESEARCH.md`; this chapter is the ladder's own.
 
 ## The Circuit
@@ -155,6 +156,102 @@ the grit on sooner, as players asked: about −66, −41, −18, −12 and −11
 The circuit oscillates past k = 4 into a slightly squared sine. A model may stop just short: at k = 3.9 an impulse's
 ringing dies within two seconds at every cutoff, with full Drive, while the peak still rings strongly when the sound
 excites it.
+
+## Closer to the Circuit
+
+The model above is the ladder's core. A unit has more around it, and each
+part below is small, physical and audible in some corner of the range; a
+ladder meant to be as near the circuit as can be built takes them all.
+
+- **The transistors' finite gain.** Each pair passes upward only the
+  share `beta / (beta + 1)` of its current, the rest leaving through the
+  bases. With a current gain of 100 to 400 the four stages together pass
+  0.96 to 0.99, so the loop's gain is that much under the nominal `k` and
+  the passband that much lower. The effect on tone is slight; its use is
+  as one more spread: a unit with low-gain transistors needs its
+  Resonance a little higher to ring the same.
+- **The feedback is coupled through a capacitor** in many ladders, a
+  high-pass of 5 to 30 Hz in the loop. Far above it nothing changes. As
+  the cutoff comes down toward it the loop loses gain and gains phase:
+  the resonance weakens at very low cutoffs and its pitch pulls sharp.
+  A bass instrument, whose cutoff lives between 30 and 300 Hz, plays in
+  exactly that region. One more state in the loop, a one-pole high-pass
+  on the fed-back voltage; the Jacobian gains nothing, since the
+  high-pass is linear and folds into the feedback's coefficient.
+- **The stage before the filter overloads first.** The oscillators reach
+  the ladder through a mixer, and the mixer's amplifier clips, softly
+  and a little unevenly, before the ladder's input pair is anywhere near
+  square. Much of what players call a driven ladder is that stage: three
+  oscillators at full level already round their sum, and feeding the
+  instrument's output back into a spare mixer input, the old trick,
+  drives it harder still. It is a memoryless curve ahead of the filter
+  and takes antiderivative anti-aliasing (`QUALITY_RESEARCH.md`, section
+  5); it belongs to the instrument's mixer, as a shown setting, since it
+  is not the filter's.
+- **The output is taken across the top stage** by a differential
+  amplifier of its own, through a coupling capacitor: a gain, a slight
+  curve at high level and the 5 Hz high-pass already in place.
+- **Very low cutoffs at a high rate.** At 20 Hz and eight times 48 kHz,
+  `g` is 1.6e-4, and each stage's update adds a term that small to its
+  state. In single precision that term keeps only three or four of its
+  seven digits, and the resonance's decay becomes uneven; the ladder's
+  states and `g` are kept in double precision, which costs nothing
+  measurable.
+
+## Other Responses From the Same Stages
+
+The four stage voltages and the input pair's drive, mixed with the
+weights of `QUALITY_RESEARCH.md`, section 3.14, give high-pass,
+band-pass, notch and all-pass responses that share this filter's
+resonance and drive. Three things are particular to the ladder:
+
+- The "input" of that table is the pair's drive `u_0 = x - k v_3`, read
+  after the sample is solved. Its saturated form, `tanh(u_0)`, is the
+  current that enters the first stage and is the truer term for the
+  high-pass rows: with it the rows that should cancel at low
+  frequencies cancel the saturated signal against the stages' voltages,
+  which themselves are not saturated the same way, so a driven
+  high-pass leaks a little of the note's fundamental. A unit does too.
+- The capacitors' spread and the pairs' offsets (above) unbalance the
+  sums. To first order in frequency the 24 dB high-pass row leaves `s
+  (-t_1 + 3 t_2 - 3 t_3 + t_4)`, with `t_i` the stages' time constants:
+  nothing when they are equal, and with the ±1.5% spread recommended
+  here a leak that falls only 6 dB an octave, about 40 dB down a decade
+  under the cutoff, where the ideal row is 80 dB down. The response is
+  drawn on that understanding.
+- Each response's level against Resonance differs (the low-pass loses
+  its passband as `1 / (1 + k)`; the high-pass does not), so the make-up
+  is worked out for each row.
+
+## Two Filters
+
+Two arrangements of a pair of filters, both found on later ladder
+instruments:
+
+- **High-pass, then low-pass, in series.** Two cores, the first read
+  from a high-pass row, with the cutoffs a Spacing apart: `f_hp = f_c
+  2^(-S/2)` and `f_lp = f_c 2^(S/2)` for a Spacing of `S` octaves, so that
+  Cutoff moves the pair and Spacing opens the band between them. Each
+  core resonates at its own corner: two peaks that move together, which
+  the ear reads as a vowel; at a Spacing of zero they coincide and the
+  band-pass is narrow and loud, and negative Spacing crosses them over,
+  leaving only the overlap. The two are one loop each, solved one after
+  the other, since nothing feeds back from the second to the first.
+- **Two low-passes side by side**, one to each channel, their cutoffs
+  `2^(±S/2)` about the center. In stereo the Spacing is heard as width,
+  each ear's filter opening at a different moment of a sweep. Summed to
+  mono, the pair is one low-pass whose slope has a shelf in it and whose
+  two resonant peaks both show; little cancels, since between the two
+  cutoffs the lower filter's output is already well down, so the mode is
+  safe in mono, which is to be confirmed by measuring the sum at full
+  Resonance, where the phases turn fastest. Giving each core its own
+  seeded spread and drift (above) makes the two sides a little unlike
+  even at a Spacing of zero, a width that costs nothing more.
+
+Cost: each core is the whole filter again. The pair shares one raise to
+the high rate; the series form comes down once, the side-by-side form
+once for each channel. Against one ladder at four times the rate, the
+pair is about 1.9 times, 390 ns a sample undriven, by the figures below.
 
 ## Cost
 

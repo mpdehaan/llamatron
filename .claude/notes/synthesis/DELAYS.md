@@ -1,7 +1,7 @@
 # Delay Lines
 
-How digital delay effects work: the line and its reads, moving delay times, feedback structures, and the
-bucket-brigade device and its models. Research from published papers and open-source code only.
+How digital delay effects work: the line and its reads, moving delay times, feedback structures, a comb used as a
+filter, and the bucket-brigade device and its models. Research from published papers and open-source code only.
 
 ## The Line
 
@@ -86,6 +86,71 @@ Feeding a tap's output back into the line makes repeats, each quieter by the fee
 - **Rhythmic tap patterns.** Taps spaced evenly, dotted or in triplets follow the beat; geometric spacing accelerates or
   decelerates like a bouncing ball; gaps shrinking by the golden ratio (0.618) give an unrhythmic shimmer; Airwindows'
   PurestEcho places four taps at 1/4, 2/4, 3/4 and 1 of one time, its output trimmed by 1/(1 + sum of tap levels).
+
+## A Comb as a Filter
+
+A delay of one period of a note, fed back, is a filter with a peak at the
+note and at every harmonic of it: a resonator that a voice's sound
+passes through, placed where a low-pass would be. It is the plucked
+string's loop (`SYNTHESIS_KINDS_RESEARCH.md`, section 1.3, which holds
+the tuning of the loop's length and the loss filter) driven all the time
+instead of once, and its use as a filter adds these points:
+
+```
+y[n] = x[n] + g F( y[n - D] ),      D = fs / f0, less the delays of F and of the read
+```
+
+- **Sign.** With `g` positive the peaks stand at `f0` and every multiple
+  of it. With `g` negative they stand at the odd multiples of `f0 / 2`: an
+  octave lower and hollow, a closed pipe's series. The two are different
+  filters and both are wanted; the sign is a setting, not the bottom
+  half of the resonance's range.
+- **Resonance as a time, not a gain.** The loop's ring lasts `T60 = -3 /
+  (f0 log10 g)`: at a gain of 0.9 that is 0.3 seconds at 220 Hz but 1.5
+  seconds at 44 Hz, and the top tenth of a gain control is where
+  everything happens. Resonance is better given as the ring's length,
+  mapped exponentially from about 10 ms to 10 s, with `g = 10^(-3 / (f0
+  T60))` worked out as the pitch moves. The filter then feels the same on
+  every key, and since `T60` is finite `g` is under one by construction:
+  the ring always dies (SY9).
+- **Peaks are tall.** At a peak the gain is `1 / (1 - g)`, 20 dB at 0.9
+  and 40 dB at 0.99, and a note tuned to the comb sits on every peak at
+  once. The output is scaled by `1 - g`, or the input by its square root
+  and the output likewise, so that Resonance changes the color and the
+  ring without multiplying the level a hundredfold.
+- **Damping.** `F` is the one-pole low-pass of the string's loop: each
+  trip loses more of the top, so the upper peaks are lower and broader
+  and die sooner. Fully open, a comb is metallic; damped, it is a
+  string's body. A high-pass in `F` as well, at a fraction of `f0`, keeps
+  the loop from holding DC and thins the lowest peak.
+- **Saturation in the loop.** A soft, odd curve on the fed-back signal
+  bounds the build-up, so that a loud input into a long ring flattens
+  and brightens instead of growing: the driven comb's growl. An odd
+  curve keeps the pitch where it is. It is a nonlinearity in a loop, so
+  the loop runs at twice the rate when Drive is set
+  (`QUALITY_RESEARCH.md`, section 4.1); the delay line itself is cheap at
+  any rate.
+- **Following the note, and offset from it.** Tuned to the note, the
+  comb reinforces what is already there, a thickening. Tuned a fifth or
+  an octave away, or to a fixed pitch, it rings at partials the note
+  only sometimes has, and a sweep of its tuning walks a peak through the
+  note's harmonics, which is the flanger's sound made by a filter. Its
+  tuning is a pitch in semitones from the key and takes the same
+  modulation a cutoff does.
+- **Short delays.** At 4 kHz and 48 kHz the delay is 12 samples and at 8
+  kHz six, which leaves a four-point interpolator little room and makes
+  the loop filter's own delay a large share of the period. The line
+  runs at twice the rate above about 2 kHz, or the comb's range ends
+  there.
+- **A moving length bends pitch**, as any moving read does ("Changing a
+  Delay Time", above): a fast modulation of the comb's tuning is
+  vibrato of everything ringing in it. The read is interpolated by the
+  third-order Lagrange form, held between one and two samples so that
+  its gain never exceeds one.
+
+Cost: one write, one four-point read, a one-pole or two and a curve:
+about 25 operations a sample for each voice, 60 at twice the rate with
+its converters shared across the voices.
 
 ## The Bucket-Brigade Device
 

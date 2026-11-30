@@ -4,7 +4,8 @@ A chapter on the time-based, modulation, space, tone and lo-fi effects a synthes
 delay-line infrastructure, chorus, ensemble, flanger, phaser, tremolo and auto-pan, the rotary speaker, algorithmic
 reverbs (Schroeder and Moorer, feedback delay networks, the Griesinger-Dattorro plate, the 1980s studio-reverb style),
 the spring reverb, tape echo, telephone and radio color, stutter and beat repeat, equalisers, a multiband "spectral"
-band filter, and a wandering-delay "variance" effect. Each section gives what a musician hears, the principle, the
+band filter, a wandering-delay "variance" effect, compressors and the variable-gain tube compressor, the character
+stages of a mixer (tubes, transformers, class-A amplifiers), and pan, width and summing. Each section gives what a musician hears, the principle, the
 algorithm with its constants, the open implementations that realize it (with licenses), the cost per sample, and the
 hazards in an audio callback that must not allocate or lock. Tape saturation, wow and flutter are treated in
 `TAPE.md`; delay lines, multi-tap delays and the bucket-brigade device at more length in `DELAYS.md`.
@@ -79,6 +80,45 @@ summed into two outputs. The fast component gives shimmer, the slow one the wide
 A three-voice stereo chorus with cubic reads: about 3 x 12 operations a sample plus the LFOs (control rate). Hazards:
 linear interpolation's moving dullness at short delays; modulating feedback paths; clicks if delay jumps when a tempo
 or depth changes abruptly (smooth the delay target).
+
+### 2.6 What separates a fine chorus from a plain one
+
+The choruses that engineers kept in their racks differ from a textbook
+modulated delay in a few choices, each small and each audible:
+
+- **The pitch offset is constant, not swinging.** By section 1's formula
+  the pitch shift is the slope of the delay. A sine sweep has a slope that
+  swings through zero, so the copy's detune swells and vanishes twice a
+  cycle and the ear hears the wobble. A triangle sweep has a constant
+  slope: the copy sits a fixed few cents flat, then a fixed few cents
+  sharp, and what is heard is a second, steady voice. The triangle's
+  corners, where the pitch jumps from flat to sharp, are rounded over 5 to
+  10% of the cycle (a triangle through a one-pole, or a parabola joined at
+  the corners) so that the turn is not heard as a tick. For a depth `D`
+  peak and rate `fm`, the triangle's detune ratio is `4 fm D`: 1.5 ms at
+  0.5 Hz is 0.003, 5 cents each way.
+- **Two lines in antiphase, crossed.** One line's delay rises while the
+  other's falls. Left carries the dry sound plus the first line less a
+  share of the second; right the mirror. Because the two copies always
+  move oppositely, their sum has no net pitch movement, and the inverted
+  share widens the image without the hole in the middle that a plain
+  left-wet, right-wet pair leaves. Summed to mono the inverted shares
+  cancel only each other, never the dry sound.
+- **The bass stays dry.** The wet path is high-passed at 150 to 300 Hz
+  before the mix, so the low end is not smeared or thinned by the comb and
+  stays centered; the audible chorus is all above it.
+- **Slow and shallow, several at once.** Rates of 0.2 to 0.6 Hz and depths
+  of 0.5 to 2 ms on a base of 8 to 15 ms; "more" is a second pair at
+  another rate, not a deeper sweep.
+- **Band-limited copies.** The wet path through the bucket-brigade model
+  (2.3), or at least through its filters: a copy duller than the original,
+  rolled off from 8 to 10 kHz, sits behind the dry sound instead of
+  competing with it, and a few percent of soft saturation in the line
+  keeps it from sounding like a digital double.
+
+Cost: two lines, four reads with cubic or sinc interpolation, two filters:
+40 to 80 operations a sample for a stereo output; with the full
+bucket-brigade model, 2.3's figure.
 
 ## 3. Flanger
 
@@ -260,6 +300,137 @@ each band as a ratio of the mid decay, the control the studio reverbs offered.
 - Mono compatibility: left and right taps must not cancel when summed.
 - A "freeze" mode (decay at one, input muted) must still be bounded by the loop's soft clip.
 
+### 7.6 Density: how many echoes and how many modes
+
+Two numbers decide whether a tail sounds like a room or like a machine.
+For a real room of volume `V` (cubic meters) and speed of sound `c`:
+
+```
+echoes a second at time t:     Ne(t) = 4 pi c^3 t^2 / V
+modes for each hertz at f:     Nf(f) = 4 pi V f^2 / c^3
+```
+
+A room of 500 cubic meters passes 2500 echoes a second only 50 ms after
+the sound, and holds 150 modes in every hertz at 1 kHz: both far beyond
+what the ear resolves, which is why real rooms sound smooth. A network of
+delays has to reach "beyond what the ear resolves" with far less:
+
+- **Mode density is the total delay.** A loop of delay `tau` seconds has
+  modes `1 / tau` apart, and a lossless network of several lines has as
+  many modes as the sum of its delays in samples: the modes for each hertz
+  equal the total delay in seconds. Schroeder's requirement, as Smith
+  gives it (*Physical Audio Signal Processing*, "Mode density
+  requirement"), is a total delay of at least 0.15 of the decay time: 0.3
+  s of delay for a two-second tail, 14,400 samples at 48 kHz. Below it,
+  single modes ring on at the end of the tail and the reverb sounds
+  metallic or pitched. Above it, more is better without limit: one second
+  of total delay for a two-second tail is lush, and costs only memory.
+- **Echo density is the lines over their mean length, then the mixing.**
+  `N` lines of mean delay `m` seconds return `N / m` echoes a second on the
+  first pass, and each pass through a mixing matrix multiplies the paths.
+  Schroeder asked for 1000 a second; Griesinger's observation, which
+  practice confirms on drums and clicks, is that 10,000 a second are
+  needed before a transient stops sounding grainy. Sixteen lines with a
+  mean of 60 ms give 270 a second at first and pass 10,000 on the third
+  trip, 150 to 200 ms in: too slow for a snare. Hence the diffuser.
+- **Input diffusion buys early density cheaply.** A series all-pass of
+  delay `d` turns one impulse into a train spaced `d` apart; four in
+  series with unrelated lengths (the plate's 142, 107, 379 and 277 at its
+  design rate) make hundreds of echoes in the first 20 ms before the tank
+  has gone round once. An all-pass inside each line of the network does
+  the same on every trip.
+- **Lengths.** Mutually prime, so that no two lines' echoes coincide for a
+  long time; spread over a ratio of 1.5 to 3 between the shortest and the
+  longest, spaced geometrically with a little irregularity and then moved
+  to the nearest prime; none a near multiple of another. The mean length
+  follows the room: a real room's mean time between reflections is `4 V /
+  (c S)` for surface `S`, 7 to 10 ms in a small room and 30 to 50 in a
+  hall, and a
+  Size control scales all lengths by one factor, re-rounded to primes at
+  each setting, or scaled continuously with interpolated reads where Size
+  must move while sounding.
+
+### 7.7 Designing a feedback delay network
+
+- **Start lossless.** With every loop gain at one and an orthogonal
+  matrix, the network must hold its energy forever: an impulse in, the sum
+  of squares of all the lines' contents constant to rounding. This one
+  test, run when the network is built, proves the matrix and the
+  bookkeeping; every later choice is then a loss added on purpose.
+- **The matrix.**
+
+  | Matrix | Operations for N lines | Mixing | Use |
+  | --- | --- | --- | --- |
+  | Householder, `I - (2/N) 1 1^T` | `2N` additions, one multiplication | each output keeps `1 - 2/N` of its own line | 4 lines; weak for 16, where it is nearly the identity |
+  | Hadamard, by the fast transform | `N log2 N` additions, `N` scalings | every line into every line equally | 8, 16 or 32 lines: the fastest growth of density |
+  | Householder in blocks of 4, the blocks then mixed by another | about `4N` additions | nearly as good as Hadamard | 16 lines where a power of two is not wanted |
+  | Random orthogonal | `N^2` | good | never worth its cost |
+
+- **Decay.** A line of delay `tau_i` seconds takes the gain `g_i = 10^(-3
+  tau_i / T60)`, so every line loses the same decibels a second and the
+  whole network decays at `T60` however the matrix mixes it.
+- **Decay that depends on frequency, exactly at two points.** A one-pole
+  low-pass in each line, `H_i(z) = g_i (1 - p_i) / (1 - p_i z^-1)`, has
+  gain `g_i` at DC and `g_i (1 - p_i) / (1 + p_i)` at Nyquist. For a decay
+  time at Nyquist of `a` times that at DC, the gain there must be `g_i^(1
+  / a)`, so with `r_i = g_i^(1/a - 1)`,
+
+  ```
+  p_i = (1 - r_i) / (1 + r_i)
+  ```
+
+  worked out per line: longer lines need more damping than short ones,
+  and giving every line the same pole, the common shortcut, makes the tail
+  change color as it decays.
+- **Three bands, the studio control.** A first-order low shelf and high
+  shelf in each line, each line's shelf gains set from that line's delay
+  and the band's own decay time by the formula above, give Bass and
+  Treble multipliers of the decay time with crossover frequencies of the
+  player's choosing. For exact decay times in octave bands, a small
+  graphic equalizer in each line designed against the delay (Schlecht and
+  Habets, "Accurate reverberation time control in feedback delay
+  networks", DAFx 2017).
+- **Correct the tone the decay has changed.** A band that decays for
+  longer builds up more energy from a steady input, in proportion to its
+  decay time. Jot's remedy is a tone filter outside the loop whose gain is
+  proportional to `1 / sqrt(T60(f))`, which makes the reverb's steady
+  level flat while its decay still differs by band. Without it, turning up
+  the bass decay also turns up the bass.
+- **Modulation.** Reading a line at a moving point smears its modes, which
+  hides the remaining ringing of a small network, and costs pitch: a sweep
+  of `D` samples at `fm` hertz detunes by up to `2 pi fm D / fs`, so 8
+  samples at 1 Hz and 48 kHz is 1.8 cents, the edge of audibility on
+  sustained piano and far below it on anything else. Rules: modulate a
+  quarter to a half of the lines, each at its own rate between 0.1 and 2
+  Hz and with its own smoothed random source (7.3); never by linear
+  interpolation, whose loss inside a loop shortens the high decay by an
+  amount that moves with the fraction; by an all-pass interpolator, which
+  loses nothing, where the sweep is slow, or by cubic interpolation with
+  the damping reduced to make up its loss.
+- **Early reflections** are a separate, feed-forward structure: a tapped
+  delay with 6 to 20 taps from a room's geometry, or a short sequence of
+  velvet noise, sparse impulses of plus or minus one at 1500 to 2000 a
+  second placed at random, which sounds as smooth as white noise and
+  convolves with nothing but additions (Karjalainen and Järveläinen,
+  "Reverberation modeling using velvet noise", AES 30th Conference, 2007;
+  Välimäki, Holm-Rasmussen, Alary and Lehtonen, "Late reverberation
+  synthesis using filtered velvet noise", Applied Sciences, 2017). Fifty
+  milliseconds of it is about 100 additions a sample.
+
+What each size costs, stereo output, with a shelf pair in each line and a
+four-stage input diffuser:
+
+| Network | Total delay for a 2 s tail | Operations a sample | Memory at 48 kHz | Character |
+| --- | --- | --- | --- | --- |
+| 4 lines, Householder | 0.3 s | about 60 | 60 KB | a small room; flutters on drums without modulation |
+| 8 lines, Hadamard | 0.5 s | about 130 | 100 KB | good on pads and keys |
+| 16 lines, Hadamard, all-pass in each | 1 s | about 300 | 200 KB | smooth on everything |
+| 32 lines, Hadamard | 2 s | about 650 | 400 KB | dense from the first instant; halls |
+
+A reverb is paid once for an instrument or a bus, not once a voice. At
+about a third of a nanosecond an operation, the largest row is near 1% of
+a core at 48 kHz: affordable on every bus that wants it.
+
 ## 8. Spring Reverb
 
 ### 8.1 What it is
@@ -352,6 +523,137 @@ A captured slice of the recent sound replayed in rhythm: the glitch fills of ele
 - **Open:** `sst-effects`, `include/sst/voice-effects/eq/` (GPL-3.0-or-later): a parametric N-band, a six-band
   graphic, a morphing EQ and a tilt EQ.
 
+### 12.1 Matched designs, with their formulas
+
+The bilinear transform squeezes the whole analog frequency axis under
+Nyquist, so a bell or a low-pass near the top of the band comes out too
+narrow and wrong in level. Vicanek's method keeps the analog poles by
+their impulse response and then chooses the zeros so that the magnitude
+matches the analog filter's at DC, at Nyquist and at the center. With `w0
+= 2 pi f0 / fs` and an analog filter of quality `Q`:
+
+```
+poles, for q = 1 / (2Q):
+    a1 = -2 e^(-q w0) cos( sqrt(1 - q^2) w0 )        if q <= 1
+       = -2 e^(-q w0) cosh( sqrt(q^2 - 1) w0 )       otherwise
+    a2 = e^(-2 q w0)
+
+    p0 = 1 - sin^2(w0 / 2),   p1 = sin^2(w0 / 2),   p2 = 4 p0 p1
+    A0 = (1 + a1 + a2)^2,     A1 = (1 - a1 + a2)^2, A2 = -4 a2
+
+low-pass:
+    R1 = (A0 p0 + A1 p1 + A2 p2) Q^2
+    B0 = A0,   B1 = (R1 - B0 p0) / p1
+    b0 = ( sqrt(B0) + sqrt(B1) ) / 2,   b1 = sqrt(B0) - b0,   b2 = 0
+
+bell of linear gain G, the analog filter being
+    (s^2 + s sqrt(G) / Q + 1) / (s^2 + s / (sqrt(G) Q) + 1),
+    its poles from q = 1 / (2 Q sqrt(G)):
+    R1 = (A0 p0 + A1 p1 + A2 p2) G^2
+    R2 = (-A0 + A1 + 4 (p0 - p1) A2) G^2
+    B0 = A0,   B2 = (R1 - R2 p1 - B0) / (4 p1^2),
+    B1 = R2 + B0 + 4 (p1 - p0) B2
+    W  = ( sqrt(B0) + sqrt(B1) ) / 2
+    b0 = ( W + sqrt(W^2 + B2) ) / 2
+    b1 = ( sqrt(B0) - sqrt(B1) ) / 2
+    b2 = -B2 / (4 b0)
+```
+
+the filter being `(b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2)`.
+Checked for this chapter against the analog responses at 48 kHz:
+
+| Filter | Error of the matched design at 10, 15 and 20 kHz | Error of the bilinear design |
+| --- | --- | --- |
+| Low-pass, 10 kHz, Q 2 | 0.0, 0.1, 0.9 dB | 0.0, -6.2, -17.2 dB |
+| Low-pass, 16 kHz, Q 4 | 0.0, 0.0, 0.5 dB | -2.2, -2.0, -15.2 dB |
+| Bell, 12 kHz, Q 2, +12 dB | 0.0, 0.1, 0.4 dB | -1.9, -3.0, -2.2 dB |
+| Bell, 18 kHz, Q 3, +6 dB | 0.1, 0.1, 0.1 dB | -0.3, -2.1, -3.5 dB |
+| Bell, 16 kHz, Q 1, -9 dB | -0.3, 0.0, -0.7 dB | 2.4, 0.6, 4.9 dB |
+
+The square roots and exponentials are paid when a setting changes, not
+each sample. The result is a direct-form filter, which must not have its
+coefficients stepped quickly: a matched band that a modulator moves is
+recomputed at the control rate and its coefficients interpolated, or the
+band is run as a trapezoidal state-variable filter at twice the rate,
+where cramping is too small to hear. For a fixed tone-shaping stage (an
+equalizer's bands set by hand, a transformer's top resonance, a loss
+filter), the matched design at the base rate is exact enough and costs
+five multiply-adds.
+
+### 12.2 Bands that narrow as they are boosted
+
+In a passive-style or "musical" equalizer the bandwidth is not a separate
+control: a small boost is broad and a large one narrow, because the
+circuit's resonator is loaded less as the boost rises. The law that
+describes these circuits well is a `Q` proportional to the gain's size:
+
+```
+Q(g) = Q0 + (Qmax - Q0) abs(g_dB) / g_max_dB
+```
+
+with `Q0` from 0.4 to 0.7 at the first decibel and `Qmax` from 1.5 to 3 at
+full boost. Its merit is in use: a 2 dB lift is a broad tilt that cannot
+sound peaky, and a 12 dB lift picks out one region, so the one knob does
+what a player means at each end of its travel. Cuts usually keep the low
+`Q` throughout, or use the boost's law mirrored, which makes a deep cut a
+notch; the two are different instruments. Shelves have the matching
+behavior in their overshoot: a shelf of quality above 0.707 dips before
+it rises, the "resonant shelf" that lets a bass boost and a tightening cut
+just above it come from one control.
+
+Stepped frequencies are a feature of such equalizers and an advantage in
+a tracker: a band chosen from a dozen musically spaced centers is set by
+ear in two steps, and its coefficients can be worked out ahead for every
+choice.
+
+### 12.3 An equalizer inside an amplifier
+
+Where the bands sit between amplifier stages and a transformer (section
+17), the order of events gives the color: a boost raises the level into
+the stage that follows, so the boosted region saturates first and the
+boost's top is rounded off, while a cut lowers it and cleans the stage
+up. The chain is: input stage with its soft curve; the bands; the make-up
+amplifier, which is where a boosted band meets a ceiling; the output
+transformer, which saturates in the bass by flux and so answers a low
+boost with thickness and third harmonic instead of level. Two settings
+describe it: Drive, the level the whole chain works at, and Color, the
+share of the stages' curves against a clean path. With both at their
+lowest the stage is the plain equalizer.
+
+Each nonlinear stage is anti-aliased as section 17 says. The bands
+themselves are linear and need no oversampling, but they sit inside the
+oversampled region, so they are designed for the running rate: at four
+times the rate the bilinear forms are already within a few tenths of a
+decibel at 20 kHz, and the matched design is unnecessary.
+
+### 12.4 A bank of three resonators
+
+Three band-passes in parallel, low, middle and high, each with a
+frequency, a `Q` and a level, mixed with the dry sound: the fixed
+"resonators" of the 1970s polyphonic ensembles, which turned a plain
+divided-down wave into strings, voices or a hollow reed by standing three
+formants on it. Design points:
+
+- **Constant peak gain.** A band-pass whose peak stays at one as `Q`
+  changes (the state-variable filter's band output times `1/Q`), so that
+  `Q` narrows the band without making it louder; Level then means level.
+- **Ranges that overlap.** Low about 60 to 300 Hz, middle 300 Hz to 1.5
+  kHz, high 1.5 to 6 kHz, each sweepable an octave past its neighbors, `Q`
+  from 0.7 to 12. Two bands may sit a third apart for a single wide peak
+  with a dip, which is a vowel.
+- **Phase between neighbors.** Two band-passes in parallel cancel between
+  their centers when in phase, leaving a notch. Inverting the middle band
+  fills the gaps, as a formant synthesizer's parallel branch does. Which
+  is better depends on the sound, so the choice is a shown setting.
+- **With the dry sound.** The bands are added to the dry signal, not
+  substituted: at a mix of a third the result is the source with three
+  bumps of up to 12 dB, the classic use; fully wet it is a formant filter.
+- **Moved slowly**, the three centers swept together by one modulator give
+  a phaser-like motion with no notches; swept apart, a vowel glide.
+
+Cost: three state-variable filters, about 35 operations a sample, once
+for the instrument since the bank follows the sum of its voices.
+
 ## 13. Filter as an Effect
 
 Any voice filter (`QUALITY_RESEARCH.md`, section 3) placed after the voices, with its cutoff moved by an LFO, a
@@ -433,7 +735,403 @@ attacks come through bright; tails and quiet notes are soft and slightly smeared
 One delay read with cubic interpolation, a two-pole smoother at control rate, an envelope follower, a one- or two-pole
 filter with coefficients from a table: about 30 operations a sample.
 
-## 16. Summary of Costs
+## 16. Compressors, and the Variable-Gain Tube Compressor
+
+### 16.1 The parts of any compressor
+
+Giannoulis, Massberg and Reiss ("Digital dynamic range compressor design:
+a tutorial and analysis", JAES 2012) set out the choices and measure them.
+A compressor is a level detector, a gain computer and a gain element:
+
+```
+level, in decibels:      x = 20 log10( abs(input) )
+gain computer, threshold T, ratio R, knee width W:
+    y = x                                        if 2 (x - T) < -W
+    y = x + (1/R - 1) (x - T + W/2)^2 / (2 W)    if abs(2 (x - T)) <= W
+    y = T + (x - T) / R                          otherwise
+wanted reduction:        c = x - y               (zero or more)
+smoothed, attack and release coefficients aA and aR:
+    s = aA s + (1 - aA) c      if c > s
+      = aR s + (1 - aR) c      otherwise
+gain = 10^(-s / 20)
+```
+
+with a coefficient `a = e^(-1 / (time fs))`. The paper's findings that
+matter to the sound:
+
+- **Smooth the reduction in decibels, after the gain computer.** Smoothing
+  the level before the computer makes the knee move with the attack and
+  the release hang; smoothing in decibels after it gives a release that
+  falls at a steady number of decibels a second, which is what the ear
+  takes as natural.
+- **Peak or mean square.** A peak detector catches transients; a mean
+  square one (the square averaged over 5 to 50 ms, then the logarithm)
+  follows loudness and lets transients through. They are different
+  instruments.
+- **Forward or backward.** A feed-forward design measures the input and
+  can have any ratio. A feedback design measures its own output: its
+  effective ratio is limited, its knee is soft by nature, and its attack
+  slows as it approaches its target, since the error it sees shrinks as it
+  acts. The classic tube and optical compressors are feedback designs and
+  owe their ease to it. In a sampled model the feedback uses the output
+  of the sample before; at 48 kHz that is 21 microseconds, short beside
+  any attack time, and it is not worth solving the loop exactly.
+- **The gain signal is audio.** A gain that moves in a fifth of a
+  millisecond has content up to several kilohertz; multiplied by the
+  sound it makes sum and difference tones, which above Nyquist fold back.
+  With attacks under a millisecond the detector and the multiplication
+  run at twice the rate, or the gain passes a one-pole at 2 to 4 kHz,
+  which rounds the fastest attacks slightly.
+- **Linking.** For a stereo pair the larger of the two reductions drives
+  both channels, so the image does not move toward the quieter side;
+  unlinked, each side has its own. In the mid and side form the pair is
+  turned into `M = (L + R) / 2` and `S = (L - R) / 2`, each compressed
+  with its own detector and turned back, which tightens the center and
+  leaves the width, or the reverse.
+
+### 16.2 The variable-gain tube cell
+
+In a variable-gain tube compressor the gain element is a pair of
+remote-cutoff tubes in push-pull whose grids are biased by the rectified
+output. A remote-cutoff tube is made so that its current falls smoothly,
+nearly exponentially, with grid voltage over a wide range. Taking the
+exponential law for each tube, `i = I0 e^(v / Vc)`, the pair driven in
+antiphase by the signal `x` on top of a bias `b`:
+
+```
+i1 - i2 = I0 e^(b / Vc) ( e^(x / Vc) - e^(-x / Vc) ) = 2 I0 e^(b / Vc) sinh( x / Vc )
+```
+
+Everything that characterizes the type is in this one line:
+
+- **The gain is exponential in the bias**: `e^(b / Vc)`, so a control
+  voltage linear in the sidechain gives a reduction linear in decibels.
+  The control law needs no shaping.
+- **The curve is a hyperbolic sine**, an expanding odd curve: its third
+  harmonic is `(X / Vc)^2 / 24` of the fundamental for a signal of peak
+  `X`, 0.5% at a peak of a third of `Vc`, and it has no ceiling of its
+  own.
+- **Distortion grows with compression**, not because the cell changes
+  shape but because in a feedback compressor a deeper reduction means a
+  hotter input: `X` rises while the output holds. Ten decibels more
+  reduction is ten decibels more signal at the grids and twenty more of
+  third harmonic. The Color setting is the ratio of the working level to
+  `Vc`: clean with a large `Vc`, dirty with a small one, the gain made up
+  after.
+- **Even harmonics from imbalance.** Two tubes never match; a mismatch of
+  a few percent in `I0` leaves a little second harmonic, and lets some of
+  the bias voltage through as a thump on fast attacks. Both are drawn for
+  the unit from its seed, and the thump is worth a ceiling.
+- **The transformer after it** (section 17.3) rounds the low end and
+  catches what the cell lets through.
+
+The antiderivative of `sinh` is `cosh`, so first-order ADAA is exact and
+cheap (`QUALITY_RESEARCH.md`, section 5); `e^(x/Vc)` and `e^(-x/Vc)` are
+one exponential and its reciprocal.
+
+### 16.3 A release that follows the program
+
+The sidechain's memory is two capacitors, not one: a small one that
+discharges quickly in series with a large one that discharges slowly,
+both charged by the same rectified current. With `d` the rectified,
+amplified output and `Ra` the charging resistance:
+
+```
+charging current:   i = max(0, d - v1 - v2) / Ra
+fast branch:        dv1/dt = ( i - v1 / R1 ) / C1          R1 C1 = 0.1 to 0.8 s
+slow branch:        dv2/dt = ( i - v2 / R2 ) / C2          R2 C2 = 2 to 10 s,  C2 = 5 to 20 C1
+control voltage:    b = -(v1 + v2)
+```
+
+A single peak puts the same charge on both capacitors, which is a large
+voltage on the small one and a small one on the large: the reduction is
+nearly all in the fast branch and lets go in a fraction of a second, so a
+drum hit does not leave a hole. A sustained loud passage keeps charging,
+and the large capacitor fills: when the passage ends, the fast part lets
+go at once and the rest holds for seconds, so the level does not pump up
+between phrases. No detector of the program's kind is involved; the two
+time constants do it, and the behavior is continuous between the
+extremes. The fixed settings of such a unit are single pairs of attack
+and release; the program-following ones are this network.
+
+The attack is `Ra` against the capacitors, 0.2 to 0.8 ms on the fast
+settings: fast enough to act within a cycle of a bass note, which is why
+the fastest settings distort low notes (the gain rides the waveform). A
+model keeps this, as the hardware's sound, and it is one more reason for
+the doubled rate.
+
+Per sample: one exponential, its reciprocal, two one-poles with a shared
+current, the rectifier and the multiply; about 40 operations a channel,
+80 at twice the rate, with the filters. Its transformer stage is 17.3's.
+
+### 16.4 Hazards
+
+- A detector fed by a signal with DC never releases; the sidechain is
+  high-passed at 20 to 40 Hz.
+- Make-up gain after deep reduction multiplies whatever passes during the
+  attack; the stage's output still meets the instrument's ceiling (SY14).
+- A linked detector must take both channels in the same sample, or the
+  image jitters.
+- Reduction in decibels smoothed by a one-pole reaches tiny values and
+  stays there: a denormal trap, flushed like any other.
+
+## 17. Character Stages: Tubes, Iron and Class A
+
+A character stage is a short circuit that a sound passes through for its
+color: a tube, a transformer, a discrete amplifier. Each is worth doing
+from its physics, because what makes one pleasant is not its static curve
+but how the curve moves with the signal: a bias that shifts as it gets
+loud, a core that saturates more in the bass. A fixed waveshaper, however
+well anti-aliased, has none of that.
+
+### 17.1 The triode
+
+Koren ("Improved vacuum tube models for SPICE simulations", Glass Audio,
+1996) gives the plate current of a triode from its grid and plate
+voltages, both measured from the cathode:
+
+```
+E1 = (Vp / kP) ln( 1 + exp( kP ( 1/mu + Vg / sqrt(kVB + Vp^2) ) ) )
+Ip = 2 E1^X / kG1       for E1 > 0, else 0
+```
+
+| Triode | mu | X | kG1 | kP | kVB | Grid resistance when conducting |
+| --- | --- | --- | --- | --- | --- | --- |
+| High-gain small-signal twin triode | 100 | 1.4 | 1060 | 600 | 300 | 2 kilohms |
+| Medium-gain small-signal twin triode | 21.5 | 1.3 | 1180 | 84 | 300 | 2 kilohms |
+| Low-noise frame-grid twin triode | 28 | 1.3 | 330 | 320 | 300 | 2 kilohms |
+
+(his fits for three common types; currents in amperes, voltages in
+volts.) The grid draws no current while it is negative and conducts
+through about 2 kilohms once it rises above the cathode. Dempwolf and
+Zölzer ("A physically-motivated triode model for circuit simulations",
+DAFx 2011) refine the grid current and the region near cutoff from
+measurements; Cohen and Hélie ("Measures and parameter estimation of
+triodes for the real-time simulation of a multi-stage guitar
+preamplifier", AES Convention 129, 2010) fit such models to measured
+tubes.
+
+### 17.2 One stage, and why it leans
+
+The common-cathode stage: the signal reaches the grid through a coupling
+capacitor `Cc` with a grid leak `Rg` to ground; the cathode sits on a
+resistor `Rk` bypassed by a capacitor `Ck`; the plate hangs from the
+supply `B` on a load `Rp`, and the output is taken from the plate through
+another capacitor. Its equations, three states and one implicit unknown:
+
+```
+grid:      Cc d(x - Vg)/dt = Vg / Rg + Ig(Vg - Vk)
+cathode:   Ck dVk/dt       = Ip + Ig - Vk / Rk
+plate:     Vp = B - Rp Ip( Vg - Vk, Vp - Vk )         # implicit in Ip
+output:    a high-pass of Vp
+Ig(v) = max(0, v) / Rgi, its corner rounded
+```
+
+Each sample, with the capacitors' voltages held by the trapezoidal rule,
+the plate equation is one equation in `Ip`: monotonic, so Newton's method
+from the last sample's value meets in two passes (`QUALITY_RESEARCH.md`,
+section 3.8), or the solved plate voltage is tabulated against the
+grid-to-cathode voltage and the cathode voltage in two dimensions. What
+the stage does, each from the equations:
+
+- **It is asymmetric.** Toward cutoff (grid negative) the current fades
+  gradually, as a power of 1.3 to 1.4; toward the positive side the plate
+  bottoms and the grid begins to conduct, which clips the input itself
+  against the source's impedance. One side is round, the other flat: the
+  second harmonic leads, at a few percent well before clipping.
+- **The bias moves with level.** Three mechanisms, three times. Grid
+  current on peaks charges `Cc`, pulling the grid's resting point
+  negative: after a loud passage the stage sits nearer cutoff and
+  recovers over `Rg Cc`, 10 to 100 ms. A larger mean current raises the
+  cathode's voltage on `Ck`, with `Rk Ck`, 5 to 50 ms, also toward
+  cutoff. And the supply sags under load over 50 to 200 ms where it is
+  modeled. All three make a loud signal more one-sided and a little
+  quieter, and all three recover audibly: the stage "leans" into loud
+  passages and breathes out after. This is the warmth of a single-ended
+  stage, and it is absent from any memoryless curve.
+- **An unbypassed cathode is feedback.** Without `Ck` the cathode follows
+  the signal and the stage has less gain and less distortion: the bypass
+  capacitor's size sets a frequency below which the stage is cleaner and
+  quieter, a tone control that is also a distortion control.
+
+**Push-pull.** Two such devices driven in antiphase and their outputs
+subtracted, `f(b + x) - f(b - x)` for a single device's curve `f` at a
+bias `b`. The even harmonics cancel and the odd add: a balanced cell at
+rest is nearly clean, with a soft third harmonic that grows with level,
+and it is symmetric, so it does not lean. Mismatch of a few percent
+between the halves leaves a trace of second harmonic. Biased cold, so
+that each side cuts off for part of the cycle, the hand-over near zero
+makes crossover distortion, harsh at low level; a model keeps the bias
+warm unless that is wanted.
+
+Aliasing and cost. The stage has memory, so antiderivative methods do not
+apply directly (`QUALITY_RESEARCH.md`, section 5.4); it runs at four
+times the rate, where its smooth curve needs no more (section 4.1 there),
+eight when driven into grid conduction, whose corner is the sharp
+feature. The Koren current is a logarithm, an exponential, a square root
+and a power, about 60 operations; two Newton passes at four times the
+rate are about 600 operations a sample, a quarter of a microsecond, for
+each stage. Tabulated in two dimensions with bilinear reads, a fifth of
+that, at 100 to 200 KB for a table shared by every instance. A stage on
+every track of a large song is then a few percent of a core.
+
+Wave digital forms of the same stage keep each resistor and capacitor as
+a parameter (Karjalainen and Pakarinen, "Wave digital simulation of a
+vacuum-tube amplifier", ICASSP 2006; Pakarinen and Yeh, "A review of
+digital techniques for modeling vacuum-tube guitar amplifiers", Computer
+Music Journal, 2009, surveys every approach). Open code: `chowdsp_wdf`
+(BSD-3-Clause) for the elements; Macak and Schimmel ("Real-time guitar
+tube amplifier simulation using an approximation of differential
+equations", DAFx 2010) for the tabulated solve.
+
+### 17.3 The transformer
+
+A transformer passes voltage by way of flux in an iron core, and the flux
+is the integral of the voltage: `lambda = integral of v dt`. For a tone
+of amplitude `V` at frequency `f` the flux swings by `V / (2 pi f)`: the
+same level asks ten times the flux at 50 Hz as at 500 Hz. Iron saturates
+at a certain flux, so a transformer saturates on volt-seconds, not on
+volts: in the bass first, and on sustained low notes most. This is the
+whole of "iron", and no curve applied to the signal itself can imitate
+it, since the same curve would distort the treble equally.
+
+The model. The primary is driven from a source of resistance `Rs`; the
+core draws a magnetizing current `im` that depends on the flux; the load,
+seen through the turns ratio, is `RL` across the core:
+
+```
+vm = ( v_in - Rs im(lambda) ) RL / (Rs + RL)     # the voltage across the core
+d lambda / dt = vm
+out = n vm
+im(lambda) = (ls / L0) sinh( lambda / ls )       # without memory: saturating
+```
+
+`L0` is the inductance at small signals and `ls` the flux at which the
+core begins to saturate. While `im` is small the core is an inductor and
+the stage a first-order high-pass with corner `Rs RL / ((Rs + RL) 2 pi
+L0)`, a few hertz to 20 Hz in a good transformer. As the flux approaches
+`ls` the inductance falls, the corner climbs into the audible bass for
+that part of each cycle, and the wave's top is eaten: odd harmonics of
+the bass note, the third leading, while a treble tone riding on the same
+bass passes through a stage whose gain is being wobbled by it. That
+intermodulation, quiet and tied to the bass, is the "glue".
+
+- **Solving.** Trapezoidal in `lambda`: `lambda = l1 + (T/2)(vm + vm1)`
+  with `vm` depending on `lambda` through `im`. One unknown, a monotonic
+  equation, two Newton passes. `sinh` is one exponential and its
+  reciprocal.
+- **Source impedance is the Drive.** `Rs` multiplies `im`: a transformer
+  fed from a stiff source hardly distorts until deep saturation, one fed
+  from a tube's high impedance does so early and softly. Raising `Rs` and
+  the level together is the "pushed" sound; lowering `L0` moves the
+  effect up from the sub-bass toward 100 Hz.
+- **Hysteresis.** Real iron has memory: the flux lags the current, which
+  adds a little third harmonic at every level, even the smallest (a clean
+  transformer is never quite clean), and makes the small-signal
+  inductance lower than the mid-level one, so very quiet bass is slightly
+  thinner. The Jiles-Atherton model of `TAPE.md`, section 3, serves as it
+  stands in place of `im(lambda)`, with its own solver; Holters and
+  Zölzer's paper cited there treats exactly this case. It costs three to
+  five times the memoryless core and is the quality step to offer.
+- **The top.** Leakage inductance and winding capacitance make a
+  second-order low-pass above the band, at 25 to 80 kHz with a `Q` of 0.5
+  to 1.5, depending on the load: under-damped, a lift of a decibel or two
+  at the top of the band and a ring on transients; over-damped, a soft
+  roll-off from 10 kHz. A linear filter, matched by section 12.1 so that
+  its response below Nyquist is true, or run inside the oversampled
+  region.
+- **Leaning the other way.** DC through the primary (a single-ended tube
+  stage's standing current) offsets the flux, so one half of the wave
+  saturates before the other: even harmonics from the iron. An offset
+  added to `lambda` is the whole model of it.
+
+A gyrator-capacitor wave digital model with these parts is in Paiva,
+Pakarinen, Välimäki and Tikander, "Real-time audio transformer emulation
+for virtual tube amplifiers", EURASIP Journal on Advances in Signal
+Processing, 2011. Cost: about 40 operations a pass; at twice the rate
+with two passes, about 200 a sample a channel; with Jiles-Atherton, 600 to
+1000.
+
+### 17.4 A class-A amplifier with feedback
+
+A discrete transistor amplifier of the console kind runs its output
+device in class A and wraps the stage in negative feedback. Feedback
+divides the stage's distortion by the loop gain for as long as there is
+gain to spare: below the rails the stage is far cleaner than a tube, with
+a second harmonic of 0.02 to 0.3% that rises in proportion to level, and
+at the rails the loop runs out and it clips abruptly. Its curve is
+therefore nearly straight with a hard knee, the opposite of a tube's long
+bend:
+
+```
+y = u / ( 1 + abs(u)^p )^(1/p),    u = x + a2 x^2,    p = 4 to 8,  a2 = 0.02 to 0.05
+```
+
+(`p = 2` is the familiar soft curve; higher `p` is straighter and then
+sharper.) Its character is in what surrounds it: an input and an output
+transformer (17.3), the second lightly loaded so that the top rings a
+little, and a slew limit in the driver that softens very fast edges. The
+amplifier's curve has no closed-form antiderivative for general `p`; it
+is tabulated with its antiderivative for first-order ADAA and run at
+twice the rate.
+
+### 17.5 Loudness that does not move
+
+A stage whose Drive makes it louder is judged by its loudness, not its
+color. Each stage's output is scaled so that a reference signal (pink
+noise at the working level, or a set of test sounds) leaves as loud as it
+entered, by the K-weighted measure of `QUALITY_RESEARCH.md`, section 9.8:
+the make-up is a function of Drive, measured once when the stage is
+designed and stored as a short table. Compensation by the curve's
+small-signal slope is not enough, since a saturating stage is quieter
+than its slope says and an expanding one louder. An Amount control is a
+crossfade between the stage and a clean path delayed by exactly the
+stage's latency (`QUALITY_RESEARCH.md`, section 4.2: this is the case
+where the linear-phase half-band earns its cost), or the two comb.
+
+A working level is part of the design. Analog stages are built around a
+nominal level some 18 to 20 dB under their clipping point; a model
+chooses the digital level that stands for it (for example an RMS of -18
+dB of full scale as the stage's zero), and every track's stage then
+answers the same way to the same fader.
+
+## 18. Pan, Width and Summing
+
+- **The pan law.** A mono source placed by `L = cos(theta)`, `R =
+  sin(theta)`, `theta` from 0 to a quarter turn, keeps its power constant
+  across the field and stands 3 dB down in each channel at the center.
+  Linear gains `1 - p` and `p` keep the summed amplitude constant and
+  stand 6 dB down, so the source dips in loudness at the center in stereo
+  but is level when the mix is summed to mono. The compromise used by
+  many consoles is the geometric mean of the two, 4.5 dB down. In a mix
+  made for stereo the constant-power law is the one that sounds even as a
+  modulator sweeps the pan.
+- **Smoothing.** Pan is a pair of gains and zippers like any level; a
+  smoother of 5 to 20 ms, or a ramp across the block. Swept at audio rate
+  it is amplitude modulation of each channel with sidebands, which is a
+  sound of its own and needs no protection beyond the instrument's.
+- **A stereo source** is balanced, not panned: one side is turned down
+  and the other left alone, or the pair is rotated. Width is the side
+  signal's gain: `M = (L + R) / 2`, `S = (L - R) / 2`, out `M + w S` and
+  `M - w S`; zero is mono, one is as it came, above one is wider and
+  loses mono compatibility in proportion.
+- **Mono below a frequency.** Bass that differs between the channels
+  cancels in mono and wastes headroom; a first-order high-pass on the
+  side signal at 100 to 150 Hz keeps the low end centered and costs three
+  operations.
+- **Sums.** `N` unrelated tracks sum in power, `10 log10 N` decibels above
+  one; `N` copies of one sound sum in amplitude, `20 log10 N`. Thirty-two
+  tracks at the same level are 15 dB hotter than one, so a mixer either
+  starts its faders with that much room or the bus that sums them works
+  at a level 15 to 20 dB under full scale. Floating-point sums do not
+  clip on the way, so the room is needed only where a nonlinear stage or
+  the output's ceiling reads the level.
+- **A stage on a bus sees the sum.** A character stage or a compressor on
+  a bus intermodulates the tracks it carries, which is the point of
+  putting it there; the same stage on each track does not. Both are
+  wanted, and they are not interchangeable.
+
+## 19. Summary of Costs
 
 | Effect | Operations a sample (stereo out) | Memory at 48 kHz |
 | --- | --- | --- |
@@ -452,3 +1150,13 @@ filter with coefficients from a table: about 30 operations a sample.
 | Parametric EQ, 4 bands | 40 | none |
 | Spectral band filter, 12 bands | 80 to 120 | small |
 | Variance | about 30 | under 8 KB |
+| Crossed two-line chorus | 40 to 80 | a few KB |
+| 32-line FDN with shelves | about 650 | 400 KB |
+| Velvet-noise early reflections, 50 ms | about 100 | 10 KB |
+| Three-band resonator bank | about 35 (mono) | none |
+| Variable-gain tube compressor, 2x | about 160 | none |
+| Triode stage, Newton, 4x | about 1200 | none |
+| Triode stage, tabulated, 4x | about 250 | 100 to 200 KB, shared |
+| Transformer, memoryless core, 2x | about 400 | none |
+| Transformer with hysteresis, 2x | 1200 to 2000 | none |
+| Class-A stage with ADAA, 2x | about 80 | a table of a few KB |
