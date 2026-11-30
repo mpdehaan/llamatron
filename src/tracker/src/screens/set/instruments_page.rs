@@ -20,11 +20,12 @@ use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::field_page::FieldPage;
-use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
+use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::set::instrument::InstrumentEditor;
 use crate::settings::named_in;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 4] = [
     ListColumn {

@@ -25,7 +25,6 @@ use crate::keys::{in_order, KeyItem};
 use crate::page::{clock_exact, Page};
 use crate::screens::dialogs::completed_from;
 use crate::screens::list_page::HEADING_LINES;
-use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::listening::listen_to_pattern;
 use crate::screens::listening::pattern_listen_key;
 use crate::screens::listening::stop_listening_to_pattern;
@@ -35,6 +34,7 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::list::{ListColumn, ListTable};
 use crate::widgets::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::tab_box::inner_width;
 use crate::widgets::tab_box::TAB_ROW_LINES;
@@ -567,15 +567,8 @@ impl Page for PatternsPage {
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let inner = inner_width(width);
         let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
-        let sizes = column_sizes(&COLUMNS, Some(MAX_NAME_LENGTH as usize), inner);
-        let headings: Vec<String> = COLUMNS
-            .iter()
-            .map(|column| column.heading.to_string())
-            .collect();
-        let mut rows = vec![
-            row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false),
-            Text::default(),
-        ];
+        let table = ListTable::across(&COLUMNS, Some(MAX_NAME_LENGTH as usize), inner);
+        let mut rows = table.heading_lines();
         let listed = self.rows(app);
         let matches = self.matches(app);
         let cursor = self.place(app);
@@ -595,13 +588,8 @@ impl Page for PatternsPage {
                 } else {
                     button.as_str()
                 };
-                rows.push(row_line(
-                    &COLUMNS,
-                    cells,
-                    &sizes,
-                    style,
-                    !self.on_tabs && place == cursor,
-                ));
+                let selected = !self.on_tabs && place == cursor;
+                rows.push(table.row(cells, style, selected));
             }
         }
         let mut lines = vec![Text::default(); INSIDE_ABOVE];

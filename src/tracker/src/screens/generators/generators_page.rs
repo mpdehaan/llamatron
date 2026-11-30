@@ -30,13 +30,13 @@ use crate::screens::generators::plugin_editor::PluginEditor;
 use crate::screens::list_page::ListPage;
 use crate::screens::list_page::HEADING_LINES;
 use crate::screens::list_page::MOST_USES_SHOWN;
-use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::dialog::Asks;
+use crate::widgets::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
 
 /// The KIND column's width: the longest kind's label and a space.
@@ -547,15 +547,8 @@ impl Page for GeneratorsPage {
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let place = self.place(app);
-        let sizes = column_sizes(&COLUMNS, Some(MAX_NAME_LENGTH as usize), width);
-        let headings: Vec<String> = COLUMNS
-            .iter()
-            .map(|column| column.heading.to_string())
-            .collect();
-        let mut lines = vec![
-            row_line(&COLUMNS, &headings, &sizes, Style::BOLD, false),
-            Text::default(),
-        ];
+        let table = ListTable::across(&COLUMNS, Some(MAX_NAME_LENGTH as usize), width);
+        let mut lines = table.heading_lines();
         let rows = self.rows(app);
         let matches = self.matches(app);
         if matches.is_empty() {
@@ -569,13 +562,8 @@ impl Page for GeneratorsPage {
         ) {
             let row = matches[index];
             let (_, cells) = &rows[row];
-            lines.push(row_line(
-                &COLUMNS,
-                cells,
-                &sizes,
-                Style::PLAIN,
-                row == place,
-            ));
+            let selected = row == place;
+            lines.push(table.row(cells, Style::PLAIN, selected));
         }
         lines
     }

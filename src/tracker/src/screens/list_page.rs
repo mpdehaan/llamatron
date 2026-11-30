@@ -12,7 +12,7 @@ use llamatron_names::{fill, words};
 use llamatron_strings::{marks, messages, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
+use crate::drawing::Style;
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
@@ -22,25 +22,14 @@ use crate::screens::dialogs::MessageDialog;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place, Step};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
 use crate::widgets::dialog::Asks;
+use crate::widgets::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
 
-/// The cursor's mark and the gaps around a list's columns; the narrowest a name's column becomes; and the lines over the
-/// list, its headings and the blank line under them.
-const MARK_AND_GAPS: usize = 3;
-const NARROWEST_NAME: usize = 8;
 /// The lines over the list, its headings and the blank line under them.
 pub(crate) const HEADING_LINES: usize = 2;
-
-/// A column of a list: its heading, its width, or None for the names' room, and how its values stand in it.
-pub struct ListColumn {
-    pub heading: &'static str,
-    pub width: Option<usize>,
-    pub align: Align,
-}
 
 /// A row: what it is, by its key, and its columns' text.
 pub type Row = (String, Vec<String>);
@@ -483,83 +472,14 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    fn column_sizes(&self, width: usize) -> Vec<usize> {
-        column_sizes(
+    /// The list's columns laid out across a width.
+    fn table(&self, width: usize) -> ListTable<'_> {
+        ListTable::across(
             self.listing.columns(),
             self.listing.name_column_width(),
             width,
         )
     }
-
-    fn row_line(&self, values: &[String], sizes: &[usize], style: &str, selected: bool) -> Text {
-        row_line(self.listing.columns(), values, sizes, style, selected)
-    }
-}
-
-/// Each column's width: its own where it has one, and what is left for the names', held to a name's room.
-pub fn column_sizes(columns: &[ListColumn], name_width: Option<usize>, width: usize) -> Vec<usize> {
-    let fixed: usize = columns
-        .iter()
-        .filter_map(|column| column.width)
-        .map(|size| size + 1)
-        .sum();
-    let mut flexible = width
-        .saturating_sub(fixed + MARK_AND_GAPS)
-        .max(NARROWEST_NAME);
-    if let (Some(most), true) = (name_width, columns.len() > 1) {
-        flexible = flexible.min(most);
-    }
-    columns
-        .iter()
-        .map(|column| column.width.unwrap_or(flexible))
-        .collect()
-}
-
-/// One row's line: the cursor's mark, then each column's value fitted to its width.
-pub fn row_line(
-    columns: &[ListColumn],
-    values: &[String],
-    sizes: &[usize],
-    style: &str,
-    selected: bool,
-) -> Text {
-    let mut line = Text::styled("", style);
-    line.append(cursor_mark(selected), Style::PLAIN);
-    for ((value, size), column) in values.iter().zip(sizes).zip(columns) {
-        line.append(
-            &format!("{} ", fit_aligned(value, *size, column.align)),
-            Style::PLAIN,
-        );
-    }
-    line
-}
-
-/// A row Move mode carries: its name between < and >, put where the spaces beside it were, so that nothing shifts, in bold.
-fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], style: &str) -> Text {
-    let mark = cursor_mark(true);
-    let mut line = Text::styled("", style);
-    line.append(
-        &format!("{}{}", &mark[..mark.len() - 1], marks::MSG_MOVING_OPEN),
-        Style::PLAIN,
-    );
-    for (column, ((value, size), place)) in values.iter().zip(sizes).zip(columns).enumerate() {
-        let shown = fit_aligned(value, *size, place.align);
-        if column > 0 {
-            line.append(&format!("{shown} "), Style::PLAIN);
-            continue;
-        }
-        let end = cell_width(shown.trim_end());
-        let characters: Vec<char> = shown.chars().collect();
-        let carried = if end < *size {
-            let before: String = characters[..end].iter().collect();
-            let after: String = characters[end + 1..].iter().collect();
-            format!("{before}{}{after} ", marks::MSG_MOVING_CLOSE)
-        } else {
-            format!("{shown}{}", marks::MSG_MOVING_CLOSE)
-        };
-        line.append(&carried, Style::BOLD);
-    }
-    line
 }
 
 impl<L: Listing> Page for ListPage<L> {
@@ -663,18 +583,10 @@ impl<L: Listing> Page for ListPage<L> {
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         self.place(app);
-        let sizes = self.column_sizes(width);
-        let headings: Vec<String> = self
-            .listing
-            .columns()
-            .iter()
-            .map(|column| column.heading.to_string())
-            .collect();
+        let table = self.table(width);
         let mut lines = self.listing.lines_above(app);
         let height = height.saturating_sub(lines.len());
-        let heading_selected = false;
-        lines.push(self.row_line(&headings, &sizes, Style::BOLD, heading_selected));
-        lines.push(Text::default());
+        lines.extend(table.heading_lines());
         let rows = self.rows_with_plus(app);
         let matches = self.matches(app);
         if matches.is_empty() {
@@ -699,9 +611,9 @@ impl<L: Listing> Page for ListPage<L> {
             };
             let selected = *place == cursor;
             if selected && self.moving {
-                lines.push(carried_line(self.listing.columns(), &values, &sizes, style));
+                lines.push(table.carried(&values, style));
             } else {
-                lines.push(self.row_line(&values, &sizes, style, selected));
+                lines.push(table.row(&values, style, selected));
             }
         }
         lines
