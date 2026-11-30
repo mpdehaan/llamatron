@@ -6,6 +6,7 @@
 use super::{
     messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT, HALVES, NAME_ROWS_UP,
 };
+use crate::screens::arrange::scene_view::laid_over;
 use crate::stepping::Step;
 
 impl ArrangePage {
@@ -100,7 +101,7 @@ impl ArrangePage {
         let frame = showing.frame(app, width.saturating_sub(CLIP_AREA_LEFT), area_height);
         for (row, piece) in frame.iter().enumerate() {
             if let Some(line) = lines.get_mut(header + row) {
-                *line = crate::screens::arrange::scene_view::laid_over(line, CLIP_AREA_LEFT, piece);
+                *line = laid_over(line, CLIP_AREA_LEFT, piece);
             }
         }
         if let Some(name) = showing.name_to_show() {
@@ -108,8 +109,7 @@ impl ArrangePage {
                 let row = lines.len() - 1 - NAME_ROWS_UP;
                 let start = CLIP_AREA_LEFT
                     + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / HALVES;
-                lines[row] =
-                    crate::screens::arrange::scene_view::laid_over(&lines[row], start, &name);
+                lines[row] = laid_over(&lines[row], start, &name);
             }
         }
         lines

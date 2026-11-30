@@ -12,6 +12,9 @@ use llamatron_strings::{messages, named};
 use crate::app::Tracker;
 use crate::document::Document;
 use crate::launch::{Launch, Running};
+use crate::screens::arrange::arrange_page::play_through;
+use crate::screens::arrange::arrange_page::scene_name;
+use crate::screens::set::open_page::offer_corrected;
 use crate::terminal;
 
 /// The Arrange page's name, which a launch opens.
@@ -58,7 +61,7 @@ pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
         tracker.app.say(&note);
     }
     match offered {
-        Some(opened) => crate::screens::set::open_page::offer_corrected(&mut tracker.app, opened),
+        Some(opened) => offer_corrected(&mut tracker.app, opened),
         // A tracker playing on its own is never stopped by the warning's dialog.
         None if path.is_some() && !launch.opens_arrange() => {
             crate::silent_instruments::warn_of_silent_instruments(&mut tracker.app);
@@ -96,7 +99,7 @@ fn refuse_endless(document: &Document) -> Result<(), String> {
         .iter()
         .enumerate()
         .filter(|(_, scene)| scene.every_clip_loops())
-        .map(|(index, scene)| crate::screens::arrange::arrange_page::scene_name(scene, index))
+        .map(|(index, scene)| scene_name(scene, index))
         .collect();
     if scenes.is_empty() {
         return Ok(());
@@ -129,12 +132,9 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
             messages::MSG_PLAYING_FROM,
             &[(fill::SCENE, scene.as_str().into())],
         );
-        crate::screens::arrange::arrange_page::play_through(
-            &mut tracker.app,
-            &scene,
-            &said,
-            |app| app.transport.play_scene(&app.document, 0),
-        );
+        play_through(&mut tracker.app, &scene, &said, |app| {
+            app.transport.play_scene(&app.document, 0)
+        });
         tracker.settle();
     }
 }

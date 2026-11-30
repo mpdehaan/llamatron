@@ -17,6 +17,10 @@ use crate::drawing::{Align, Style, INDENT};
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Duration;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::MessageDialog;
+use crate::screens::import_dialog::ImportDialog;
 use crate::screens::list_page::{ListColumn, ListPage, Listing, Row};
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -104,7 +108,7 @@ impl OpenPage {
                     .file_stem()
                     .map(|stem| stem.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let dialog = crate::screens::import_dialog::ImportDialog::new(app, import, &song);
+                let dialog = ImportDialog::new(app, import, &song);
                 app.show_page(Box::new(dialog));
             }
             Err(problem) => {
@@ -115,7 +119,7 @@ impl OpenPage {
                         (fill::PROBLEM, problem.as_str().into()),
                     ],
                 );
-                let told = crate::screens::dialogs::MessageDialog::new(
+                let told = MessageDialog::new(
                     llamatron_strings::errors::ERR_CANT_IMPORT_TITLE,
                     vec![said],
                 );
@@ -162,10 +166,8 @@ impl OpenPage {
                 offer_corrected(app, opened);
             }
             Err(error) => {
-                let told = crate::screens::dialogs::MessageDialog::new(
-                    llamatron_strings::errors::ERR_CANT_OPEN_TITLE,
-                    vec![error],
-                );
+                let told =
+                    MessageDialog::new(llamatron_strings::errors::ERR_CANT_OPEN_TITLE, vec![error]);
                 app.show_page(Box::new(told));
             }
         }
@@ -211,19 +213,13 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
     }
     lines.push(messages::MSG_CORRECTIONS_WARNING.to_string());
     let offered = std::cell::RefCell::new(Some((document, note)));
-    let dialog = crate::screens::dialogs::ConfirmDialog::new(
-        messages::MSG_CORRECTIONS_TITLE,
-        lines,
-        false,
-        false,
-    )
-    .then(Box::new(
-        move |app: &mut App, _: &crate::screens::dialogs::Answer| {
+    let dialog = ConfirmDialog::new(messages::MSG_CORRECTIONS_TITLE, lines, false, false).then(
+        Box::new(move |app: &mut App, _: &Answer| {
             if let Some((document, note)) = offered.borrow_mut().take() {
                 take_up(app, document, note);
             }
-        },
-    ));
+        }),
+    );
     app.show_page(Box::new(dialog));
 }
 

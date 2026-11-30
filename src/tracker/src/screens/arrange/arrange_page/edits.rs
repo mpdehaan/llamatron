@@ -17,6 +17,7 @@ use crate::keybindings::ArrangePage as Keys;
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog};
+use crate::screens::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.
@@ -563,7 +564,5 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
             });
         }
     }
-    app.show_page(crate::screens::pattern::open_clip_pattern(
-        &name, crumbs, track,
-    ));
+    app.show_page(open_clip_pattern(&name, crumbs, track));
 }

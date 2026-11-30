@@ -32,6 +32,7 @@ use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKi
 use crate::keybindings::{self as bindings};
 use crate::keys::KeyItem;
 use crate::patterns::{self, value};
+use crate::screens::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
 use crate::text::cell_width;
 use crate::text::Text;
@@ -362,13 +363,10 @@ impl<'a> Rows<'a> {
                         .collect(),
                     Some(scale) => {
                         let root = patterns::scale_root(self.setlist, scale);
-                        crate::screens::set::scale_page::scale_notes(
-                            &root,
-                            &scale_kind(self.setlist, scale),
-                        )
-                        .split(characters::SPACE)
-                        .map(str::to_string)
-                        .collect()
+                        scale_notes(&root, &scale_kind(self.setlist, scale))
+                            .split(characters::SPACE)
+                            .map(str::to_string)
+                            .collect()
                     }
                 };
                 let mut lines: Vec<String> = names

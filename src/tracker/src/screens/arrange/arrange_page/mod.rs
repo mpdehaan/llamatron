@@ -30,12 +30,18 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration, Page};
+use crate::screens::arrange::clip_page::ClipPage;
 use crate::screens::arrange::details::{
     detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
     ADD_CHAIN, DETAIL_WIDTH,
 };
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
+use crate::screens::arrange::scene_page::ScenePage;
 use crate::screens::arrange::scene_view::SceneView;
+use crate::screens::arrange::track_editor::TrackEditor;
+use crate::screens::dialogs::MessageDialog;
+use crate::screens::field_page::FieldPage;
+use crate::screens::listening::stop_every_preview;
 use crate::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
@@ -292,8 +298,8 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let editor = crate::screens::arrange::track_editor::TrackEditor { name };
-        app.show_page(Box::new(crate::screens::field_page::FieldPage::new(editor)));
+        let editor = TrackEditor { name };
+        app.show_page(Box::new(FieldPage::new(editor)));
     }
 
     /// The scene the cursor is on, or the first from the header.
@@ -386,10 +392,10 @@ impl ArrangePage {
         } else if item.is(&Keys::EDIT_CLIP) {
             self.open_clip_settings(app);
         } else if item.is(&Keys::SCENE_SETTINGS) {
-            let page = crate::screens::arrange::scene_page::ScenePage {
+            let page = ScenePage {
                 index: self.scene_index(),
             };
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
+            app.show_page(Box::new(FieldPage::new(page)));
         } else {
             return false;
         }
@@ -434,8 +440,8 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let page = crate::screens::arrange::clip_page::ClipPage::new(self.scene_index(), track);
-        app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
+        let page = ClipPage::new(self.scene_index(), track);
+        app.show_page(Box::new(FieldPage::new(page)));
     }
 
     pub fn new() -> ArrangePage {
@@ -1505,20 +1511,17 @@ pub fn play_through(
     play: impl FnOnce(&mut App) -> Result<bool, String>,
 ) {
     if let Some(refusal) = app.transport.refusal(app, None) {
-        app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
-            &refusal.title,
-            refusal.lines,
-        )));
+        app.show_page(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }
-    crate::screens::listening::stop_every_preview(app);
+    stop_every_preview(app);
     match play(app) {
         Ok(true) => app.say(&named(
             messages::MSG_STARTS_AT_NEXT_BAR,
             &[(fill::WHAT, what.into())],
         )),
         Ok(false) => app.say(said),
-        Err(problem) => app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+        Err(problem) => app.show_page(Box::new(MessageDialog::new(
             llamatron_strings::errors::ERR_CANT_PLAY_TITLE,
             vec![problem],
         ))),
@@ -2074,6 +2077,7 @@ mod tests {
     #[test]
     fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         use crate::keys::first_key;
+        use crate::screens::arrange::arrange_tabs::chain_names;
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/clip_and_a_generator.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
@@ -2111,9 +2115,7 @@ mod tests {
             .get_clip_slot(words::LEAD)
             .expect("the clip")
             .clone();
-        let chains = crate::screens::arrange::arrange_tabs::chain_names(
-            clip.get_written(ClipSlotSetting::CHAINS),
-        );
+        let chains = chain_names(clip.get_written(ClipSlotSetting::CHAINS));
         assert_eq!(chains, [words::LIFT]);
     }
 }

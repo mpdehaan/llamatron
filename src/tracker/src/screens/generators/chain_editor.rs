@@ -18,6 +18,7 @@ use crate::screens::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
 };
 use crate::screens::list_page::{ListColumn, Listing, Row};
+use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
 use crate::stepping::Step;
 use crate::themes::{self, Color};
@@ -273,7 +274,7 @@ impl Listing for ChainEditor {
             self.change_chain(app, |chain| chain.remove_step(place));
         } else if item.is(&Keys::RENAME) {
             let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
-            crate::screens::rename::ask_rename(app, Section::CHAINS, &self.name, prompt);
+            ask_rename(app, Section::CHAINS, &self.name, prompt);
         }
         None
     }

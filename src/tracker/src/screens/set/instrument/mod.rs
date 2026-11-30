@@ -52,7 +52,17 @@ use crate::instrument_sound::PresetData;
 use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
+use crate::screens::arrange::arrange_tabs::ask_name_or_above;
+use crate::screens::arrange::arrange_tabs::chosen_name;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ConfirmDialog;
 use crate::screens::field_page::{Form, Node};
+use crate::screens::keyswitch_map_dialog::KeyswitchMapDialog;
+use crate::screens::listening::listen_to_instrument;
+use crate::screens::listening::stop_listening_to_pattern;
+use crate::screens::listening::ListenKey;
+use crate::screens::pattern::open_preview_pattern;
+use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::themes::{self, Color};
@@ -461,14 +471,14 @@ impl InstrumentEditor {
             &[(fill::NAME, self.name.as_str().into())],
         );
         let lines = vec![messages::MSG_PERCUSSION_REPLACES_SYNTH.to_string()];
-        let dialog = crate::screens::dialogs::ConfirmDialog::new(&title, lines, true, true).then(
-            Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
+        let dialog = ConfirmDialog::new(&title, lines, true, true).then(Box::new(
+            move |app: &mut App, _: &Answer| {
                 change_instrument(app, &name, |instrument| {
                     instrument.set_written(InstrumentSetting::ROLE, Some(Data::text(role)));
                     instrument.set_written(InstrumentSetting::SOUND, Some(replaced.clone()));
                 });
-            }),
-        );
+            },
+        ));
         app.show_page(Box::new(dialog));
     }
 
@@ -495,7 +505,7 @@ impl InstrumentEditor {
                 // FluidSynth is an engine of its own on the Engine tab, so it is no device to choose here.
                 ports.retain(|port| port != FLUIDSYNTH_DEVICE);
                 let devices = crate::settings::sorted_names(&ports);
-                crate::screens::arrange::arrange_tabs::ask_name_or_above(
+                ask_name_or_above(
                     app,
                     messages::MSG_DEVICE_TITLE,
                     synths::MSG_NO_DEVICE_SHOWN,
@@ -504,7 +514,7 @@ impl InstrumentEditor {
                 );
                 return;
             }
-            Edit::Choice(chosen) => crate::screens::arrange::arrange_tabs::chosen_name(&chosen),
+            Edit::Choice(chosen) => chosen_name(&chosen),
             Edit::Clear => None,
             _ => return,
         };
@@ -551,13 +561,7 @@ impl InstrumentEditor {
                 });
             },
         );
-        app.show_page(Box::new(
-            crate::screens::keyswitch_map_dialog::KeyswitchMapDialog::new(
-                &title,
-                keyswitches,
-                then,
-            ),
-        ));
+        app.show_page(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }
 
     fn built(&self, app: &App) -> (Vec<Node>, Ids) {
@@ -661,9 +665,9 @@ impl InstrumentEditor {
     /// The Listen button, which listens to the instrument, or stops it while it plays.
     fn listen_button(&self, app: &App, id: usize) -> Field {
         let key = if self.is_listening(app) {
-            crate::screens::listening::ListenKey::Stop
+            ListenKey::Stop
         } else {
-            crate::screens::listening::ListenKey::Listen
+            ListenKey::Listen
         };
         crate::screens::listening::listen_button(id, key)
     }
@@ -676,10 +680,10 @@ impl InstrumentEditor {
     /// L and the Listen button: listen to the instrument's preview pattern through it, or stop while it plays.
     fn listen_or_stop(&self, app: &mut App) {
         if self.is_listening(app) {
-            crate::screens::listening::stop_listening_to_pattern(app);
+            stop_listening_to_pattern(app);
             return;
         }
-        crate::screens::listening::listen_to_instrument(app, &self.name);
+        listen_to_instrument(app, &self.name);
     }
 
     /// The Preview pattern button: open the pattern editor on the instrument's preview pattern, made first if it has none,
@@ -697,7 +701,7 @@ impl InstrumentEditor {
         }
         let key = llamatron_model::objects::instrument_previews::preview_key(&self.name);
         let crumbs = Form::crumbs(self, app);
-        app.show_page(crate::screens::pattern::open_preview_pattern(&key, crumbs));
+        app.show_page(open_preview_pattern(&key, crumbs));
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
@@ -779,7 +783,7 @@ fn rate_shown(rate: i64) -> String {
 impl Form for InstrumentEditor {
     /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
-        crate::screens::rename::ask_rename(
+        ask_rename(
             app,
             Section::INSTRUMENTS,
             &self.name,

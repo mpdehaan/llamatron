@@ -26,6 +26,7 @@ use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
 use crate::drawing::fit;
+use crate::screens::arrange::arrange_page::shown_name;
 use crate::screens::arrange::arrange_tabs::chain_names;
 use crate::screens::arrange::grid::Kind;
 use crate::settings::named_in;
@@ -421,7 +422,7 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
             &[(fill::REPEAT, clip.get_repeat().into())],
         ));
     }
-    let name = crate::screens::arrange::arrange_page::shown_name(&clip.display_name());
+    let name = shown_name(&clip.display_name());
     if shown.is_empty() {
         return name;
     }

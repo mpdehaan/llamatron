@@ -31,10 +31,23 @@ use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::lengths::Lengths;
 use crate::page::{clock, Duration};
+use crate::screens::arrange::arrange_page::new_pattern_steps;
+use crate::screens::arrange::arrange_page::ArrangePage;
 use crate::screens::arrange::arrange_tabs::{
     self, built_in_kinds, built_in_on, tab_label_of, BUILT_IN_IDS,
 };
+use crate::screens::dialogs::MessageDialog;
 use crate::screens::field_page::{Form, Node};
+use crate::screens::generators::generator_list_page::GeneratorListPage;
+use crate::screens::generators::generator_list_page::Holder;
+use crate::screens::list_page::ListPage;
+use crate::screens::listening::is_listening;
+use crate::screens::listening::listen;
+use crate::screens::listening::listen_button;
+use crate::screens::listening::stop_listening;
+use crate::screens::listening::ListenKey;
+use crate::screens::pattern::open_clip_pattern;
+use crate::screens::rename::ask_song_name;
 use crate::settings::named_in;
 use crate::stepping::Step;
 use crate::text::Text;
@@ -198,7 +211,7 @@ impl ClipPage {
         else {
             return;
         };
-        let steps = crate::screens::arrange::arrange_page::new_pattern_steps(app);
+        let steps = new_pattern_steps(app);
         let scale_length = first
             .get_written(PatternSetting::SCALE_LENGTH)
             .and_then(Data::as_i64);
@@ -288,15 +301,15 @@ fn words(name: &str) -> String {
 impl ClipPage {
     /// Listen to the clip, again and again, or stop it while it plays on its own.
     fn listen_or_stop(&self, app: &mut App) {
-        if crate::screens::listening::is_listening(app, self.index, &self.track) {
-            crate::screens::listening::stop_listening(app);
+        if is_listening(app, self.index, &self.track) {
+            stop_listening(app);
             return;
         }
         let name = self
             .clip_slot(app)
             .map(|clip| clip.display_name())
             .unwrap_or_default();
-        crate::screens::listening::listen(app, self.index, &self.track, &name);
+        listen(app, self.index, &self.track, &name);
     }
 
     /// Write one of the clip's settings, or take it out of the file with None.
@@ -451,7 +464,7 @@ impl ClipPage {
         let tracks = crate::settings::sorted_names(&names);
         if tracks.is_empty() {
             let lines = vec![errors::ERR_ADD_ANOTHER_TRACK.to_string()];
-            app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+            app.show_page(Box::new(MessageDialog::new(
                 errors::ERR_NO_OTHER_TRACKS_TITLE,
                 lines,
             )));
@@ -473,12 +486,7 @@ impl ClipPage {
             self.write(app, ClipSlotSetting::GRAB_TRACK, None);
             return;
         }
-        let circle = crate::screens::arrange::arrange_page::ArrangePage::grab_circle(
-            app,
-            self.index,
-            &self.track,
-            chosen,
-        );
+        let circle = ArrangePage::grab_circle(app, self.index, &self.track, chosen);
         let Some(circle) = circle else {
             self.write(app, ClipSlotSetting::GRAB_TRACK, Some(Data::text(chosen)));
             return;
@@ -494,8 +502,7 @@ impl ClipPage {
             ),
             errors::ERR_REMOVE_OTHER_GRAB.to_string(),
         ];
-        let dialog =
-            crate::screens::dialogs::MessageDialog::new(errors::ERR_CIRCULAR_GRAB_TITLE, lines);
+        let dialog = MessageDialog::new(errors::ERR_CIRCULAR_GRAB_TITLE, lines);
         app.show_page(Box::new(dialog));
     }
 
@@ -701,7 +708,7 @@ impl Form for ClipPage {
                 song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone());
             });
         });
-        crate::screens::rename::ask_song_name(
+        ask_song_name(
             app,
             messages::MSG_RENAME_CLIP_PROMPT,
             &name,
@@ -812,14 +819,12 @@ impl Form for ClipPage {
             label: labels::MSG_TABS_LABEL.to_string(),
             tabs,
         }));
-        let key = if crate::screens::listening::is_listening(app, self.index, &self.track) {
-            crate::screens::listening::ListenKey::Stop
+        let key = if is_listening(app, self.index, &self.track) {
+            ListenKey::Stop
         } else {
-            crate::screens::listening::ListenKey::Listen
+            ListenKey::Listen
         };
-        nodes.push(Node::Field(Box::new(
-            crate::screens::listening::listen_button(LISTEN, key),
-        )));
+        nodes.push(Node::Field(Box::new(listen_button(LISTEN, key))));
         nodes
     }
 
@@ -875,7 +880,7 @@ impl Form for ClipPage {
             keys.push(Self::bind(&Keys::MOVE_PATTERN));
         }
         keys.push(Self::bind(&Keys::OPEN_PATTERN));
-        if crate::screens::listening::is_listening(app, self.index, &self.track) {
+        if is_listening(app, self.index, &self.track) {
             keys.push(Self::bind(&Keys::STOP_LISTENING));
         } else {
             keys.push(Self::bind(&Keys::LISTEN));
@@ -954,15 +959,10 @@ impl Form for ClipPage {
         if edit == Edit::Enter && (FIRST_PATTERN..ADD_ROW).contains(&id) {
             self.open_pattern(app, id - FIRST_PATTERN);
         } else if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(crate::screens::list_page::ListPage::new(
-                crate::screens::generators::generator_list_page::GeneratorListPage {
-                    holder: crate::screens::generators::generator_list_page::Holder::Clip(
-                        self.index,
-                        self.track.clone(),
-                    ),
-                    opener_crumbs: self.crumbs(app),
-                },
-            )));
+            app.show_page(Box::new(ListPage::new(GeneratorListPage {
+                holder: Holder::Clip(self.index, self.track.clone()),
+                opener_crumbs: self.crumbs(app),
+            })));
         }
     }
 }
@@ -978,11 +978,7 @@ impl ClipPage {
             return;
         };
         let crumbs = self.crumbs(app);
-        app.show_page(crate::screens::pattern::open_clip_pattern(
-            &name,
-            crumbs,
-            &self.track,
-        ));
+        app.show_page(open_clip_pattern(&name, crumbs, &self.track));
     }
 }
 

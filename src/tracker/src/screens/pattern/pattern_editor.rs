@@ -45,6 +45,16 @@ use crate::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
     scale_half_steps, scale_root, scales_of_pattern, value,
 };
+use crate::screens::chord_dialog::QUALITY_LIST;
+use crate::screens::dialogs::ChoiceDialog;
+use crate::screens::dialogs::{typed_integer, typed_length, Answer, PromptDialog, Then};
+use crate::screens::keyswitch_dialog::KeyswitchDialog;
+use crate::screens::listening::listen_to_pattern;
+use crate::screens::listening::pattern_listen_key;
+use crate::screens::listening::sounding_step;
+use crate::screens::listening::stop_listening_to_pattern;
+use crate::screens::listening::ListenKey;
+use crate::screens::pattern::rows_view::RowEdit;
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::stepping::{stepped_place, Direction, Step};
@@ -1150,7 +1160,7 @@ impl PatternEditor {
             beats: beats.clone(),
             label_width,
         };
-        let sounding = crate::screens::listening::sounding_step(app, &self.name);
+        let sounding = sounding_step(app, &self.name);
         // The read head stands down the sounding step's column on the pitch lines, beside the step's number lit above.
         let head_column = sounding
             .filter(|step| (first..last).contains(step))
@@ -1264,7 +1274,7 @@ impl PatternEditor {
         let mut lines = self.header_lines(app, &roll, width, (first, last), extra);
         let beats = self.beats(app, &roll);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
-        let sounding = crate::screens::listening::sounding_step(app, &self.name);
+        let sounding = sounding_step(app, &self.name);
         lines.extend(rows.grid_lines(
             &shown,
             &cursor,
@@ -1471,9 +1481,9 @@ impl PatternEditor {
             editor(&Keys::RECONFIGURE),
             editor(&Keys::RENAME),
         ]);
-        match crate::screens::listening::pattern_listen_key(app, &self.name) {
-            Some(crate::screens::listening::ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
-            Some(crate::screens::listening::ListenKey::Stop) => {
+        match pattern_listen_key(app, &self.name) {
+            Some(ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
+            Some(ListenKey::Stop) => {
                 keys.push(editor(&Keys::STOP_LISTENING));
             }
             None => {}
@@ -1599,9 +1609,9 @@ impl Page for PatternEditor {
             editor(&Keys::RECONFIGURE),
             editor(&Keys::RENAME),
         ]);
-        match crate::screens::listening::pattern_listen_key(app, &self.name) {
-            Some(crate::screens::listening::ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
-            Some(crate::screens::listening::ListenKey::Stop) => {
+        match pattern_listen_key(app, &self.name) {
+            Some(ListenKey::Listen) => keys.push(editor(&Keys::LISTEN)),
+            Some(ListenKey::Stop) => {
                 keys.push(editor(&Keys::STOP_LISTENING));
             }
             None => {}
@@ -1631,11 +1641,11 @@ impl Page for PatternEditor {
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::LISTEN) {
             let name = self.name.clone();
-            crate::screens::listening::listen_to_pattern(app, &name);
+            listen_to_pattern(app, &name);
             return;
         }
         if item.is(&Keys::STOP_LISTENING) {
-            crate::screens::listening::stop_listening_to_pattern(app);
+            stop_listening_to_pattern(app);
             return;
         }
         if self.press_whole_pattern(app, item) {
@@ -1790,12 +1800,7 @@ impl PatternEditor {
     }
 
     /// Make a row's edit of a step as one change, or ask in its dialog.
-    fn apply_row_edit(
-        &self,
-        app: &mut App,
-        step: usize,
-        edit: crate::screens::pattern::rows_view::RowEdit,
-    ) {
+    fn apply_row_edit(&self, app: &mut App, step: usize, edit: RowEdit) {
         if let Some(typed) = edit.typed.clone() {
             *self.typed.borrow_mut() = typed;
         }
@@ -1845,7 +1850,7 @@ impl PatternEditor {
             self.pick_chord(app, step, opens_on);
             return;
         }
-        let (title, shown, then): (String, String, crate::screens::dialogs::Then) = match asking {
+        let (title, shown, then): (String, String, Then) = match asking {
             RowAsking::Chord { .. } => return,
             RowAsking::Number {
                 row,
@@ -1855,33 +1860,27 @@ impl PatternEditor {
                 highest,
             } => {
                 let label = named_in(labels::MSG_ROW_LABELS, &row);
-                let then: crate::screens::dialogs::Then = Box::new(
-                    move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                        let crate::screens::dialogs::Answer::Typed(text) = answer else {
-                            return;
-                        };
-                        let Ok(number) = text.trim().parse::<i64>() else {
-                            app.refuse(&named(
-                                llamatron_strings::errors::ERR_TYPED_NOT_AN_INTEGER,
-                                &[(fill::TEXT, text.as_str().into())],
-                            ));
-                            return;
-                        };
-                        if !(lowest..=highest).contains(&number) {
-                            let words = [
-                                (fill::ROW, label.as_str().into()),
-                                (fill::LOW, lowest.into()),
-                                (fill::HIGH, highest.into()),
-                            ];
-                            app.refuse(&named(
-                                llamatron_strings::errors::ERR_ROW_OUT_OF_RANGE,
-                                &words,
-                            ));
-                            return;
-                        }
-                        write_value(app, &name, &row, step, Some(Data::whole(number)));
-                    },
-                );
+                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
+                    let Answer::Typed(text) = answer else {
+                        return;
+                    };
+                    let Some(number) = typed_integer(app, text) else {
+                        return;
+                    };
+                    if !(lowest..=highest).contains(&number) {
+                        let words = [
+                            (fill::ROW, label.as_str().into()),
+                            (fill::LOW, lowest.into()),
+                            (fill::HIGH, highest.into()),
+                        ];
+                        app.refuse(&named(
+                            llamatron_strings::errors::ERR_ROW_OUT_OF_RANGE,
+                            &words,
+                        ));
+                        return;
+                    }
+                    write_value(app, &name, &row, step, Some(Data::whole(number)));
+                });
                 (title, value.to_string(), then)
             }
             RowAsking::Length {
@@ -1890,39 +1889,25 @@ impl PatternEditor {
                 value,
                 most,
             } => {
-                let then: crate::screens::dialogs::Then = Box::new(
-                    move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                        let crate::screens::dialogs::Answer::Typed(text) = answer else {
-                            return;
-                        };
-                        let text = text.trim();
-                        let Ok(length) = Rational::parse(text) else {
-                            app.refuse(&named(
-                                llamatron_strings::errors::ERR_NOT_A_LENGTH,
-                                &[(fill::TEXT, text.into())],
-                            ));
-                            return;
-                        };
-                        if length <= Rational::ZERO || length > most {
-                            app.refuse(&named(
-                                llamatron_strings::errors::ERR_LENGTH_OUT_OF_RANGE,
-                                &[(fill::MOST, most.to_string().as_str().into())],
-                            ));
-                            return;
-                        }
-                        write_value(
-                            app,
-                            &name,
-                            &row,
-                            step,
-                            Some(Data::text(&length.to_string())),
-                        );
-                    },
-                );
+                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
+                    let Answer::Typed(text) = answer else {
+                        return;
+                    };
+                    let Some(length) = typed_length(app, text, most) else {
+                        return;
+                    };
+                    write_value(
+                        app,
+                        &name,
+                        &row,
+                        step,
+                        Some(Data::text(&length.to_string())),
+                    );
+                });
                 (title, value, then)
             }
         };
-        let prompt = crate::screens::dialogs::PromptDialog::new(&title, &shown).then(then);
+        let prompt = PromptDialog::new(&title, &shown).then(then);
         app.show_page(Box::new(prompt));
     }
 }
@@ -2109,7 +2094,7 @@ impl PatternEditor {
             let roll = Roll::of(app, &self.name);
             let covering = roll.covering.get(&place.step).copied();
             if let Some(start) = covering {
-                self.pick_chord(app, start, crate::screens::chord_dialog::QUALITY_LIST);
+                self.pick_chord(app, start, QUALITY_LIST);
             }
         } else if item.is(&RollKeys::KEYSWITCH) {
             if place.covering.is_none() {
@@ -2269,11 +2254,9 @@ impl PatternEditor {
                     .map_err(|problem| problem.message)
             });
         });
-        app.show_page(Box::new(
-            crate::screens::keyswitch_dialog::KeyswitchDialog::new(
-                &title, &said, names, notes, picked, then,
-            ),
-        ));
+        app.show_page(Box::new(KeyswitchDialog::new(
+            &title, &said, names, notes, picked, then,
+        )));
     }
 
     /// Draw a note of the entry size at the cursor.
@@ -2332,27 +2315,21 @@ impl PatternEditor {
             })
             .map_or(0, |place| place + 1);
         let name = self.name.clone();
-        let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
-            labels::MSG_ENTRY_SIZE_LABEL,
-            options,
-            current,
-        );
-        dialog.then = Some(Box::new(
-            move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                let crate::screens::dialogs::Answer::Chosen(place) = answer else {
-                    return;
-                };
-                let chosen = place
-                    .checked_sub(1)
-                    .map(|place| Data::text(STEP_SIZE_CHOICES[place]));
-                let name = name.clone();
-                app.document.change_set(|setlist| {
-                    if let Some(pattern) = setlist.get_pattern_mut(&name) {
-                        pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
-                    }
-                });
-            },
-        ));
+        let mut dialog = ChoiceDialog::new(labels::MSG_ENTRY_SIZE_LABEL, options, current);
+        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
+            let chosen = place
+                .checked_sub(1)
+                .map(|place| Data::text(STEP_SIZE_CHOICES[place]));
+            let name = name.clone();
+            app.document.change_set(|setlist| {
+                if let Some(pattern) = setlist.get_pattern_mut(&name) {
+                    pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
+                }
+            });
+        }));
         app.show_page(Box::new(dialog));
     }
 }
@@ -2489,6 +2466,7 @@ fn write_chord(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::screens::pattern::open_clip_pattern;
 
     /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
     #[test]
@@ -2500,11 +2478,7 @@ mod tests {
         let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker
             .app
-            .show_page(crate::screens::pattern::open_clip_pattern(
-                spec::TUNE,
-                Vec::new(),
-                words::LEAD,
-            ));
+            .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
         tracker.settle();
         let scale_length = 5;
         let written_for = named(

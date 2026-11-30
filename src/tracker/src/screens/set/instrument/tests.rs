@@ -11,6 +11,8 @@ use llamatron_names::file_format::{
 
 use super::matrix::MatrixOffers;
 use super::*;
+use crate::screens::field_page::FieldPage;
+use crate::screens::set::instruments_page::plays_through;
 
 /// A map of settings, built as data.
 fn map(pairs: &[(&str, Data)]) -> Data {
@@ -994,7 +996,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let editor = InstrumentEditor {
         name: spec::FISH.to_string(),
     };
-    let page = crate::screens::field_page::FieldPage::new(editor);
+    let page = FieldPage::new(editor);
     let page_name = crate::page::Page::name(&page).to_string();
     tracker
         .app
@@ -1209,7 +1211,7 @@ fn the_instruments_list_names_the_oscillators_an_instrument_plays_now() {
         let Some(instrument) = app.document.get_setlist().get_instrument(spec::FISH) else {
             panic!("the instrument")
         };
-        crate::screens::set::instruments_page::plays_through(instrument)
+        plays_through(instrument)
     };
     let shown = |name: &str| named(synths::MSG_BUILT_IN_SHOWN, &[(fill::ENGINE, name.into())]);
     assert_eq!(listed(&app), shown(basic::BASIC.shown_name));

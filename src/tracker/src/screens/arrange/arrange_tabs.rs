@@ -20,6 +20,7 @@ use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::forms::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::generators::plugin_editor::{view_write, Made};
+use crate::screens::set::grooves_page::groove_names;
 use crate::settings::named_in;
 
 /// The place of a ramp's length, Over, among its start, end and length.
@@ -505,8 +506,7 @@ pub fn chosen_name(chosen: &str) -> Option<Data> {
 
 /// Ask for a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
 pub fn ask_groove(app: &mut App, title: &str, above: &str, current: Option<&Data>) {
-    let names =
-        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let names = crate::settings::sorted_names(&groove_names(app));
     let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
     options.extend(names.iter().cloned());
     let mut choices = vec![FROM_ABOVE.to_string(), GROOVE_OFF.to_string()];
@@ -530,8 +530,7 @@ pub fn groove_answer(chosen: &str) -> Option<Data> {
 
 /// A groove choice a step along: from above first, then off, then each groove by name, stopping at both ends.
 pub fn groove_choice_after(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
-    let names =
-        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let names = crate::settings::sorted_names(&groove_names(app));
     let mut choices = vec![None, Some(Data::Bool(false))];
     choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
     let current = current.filter(|value| !value.is_null()).cloned();

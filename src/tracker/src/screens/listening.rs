@@ -20,6 +20,7 @@ use llamatron_strings::{errors, labels, legends, messages, named};
 use crate::app::App;
 use crate::forms::nodes::{ButtonFace, Field};
 use crate::realtime::preview::{PatternPreview, Previewing};
+use crate::screens::arrange::arrange_page::play_through;
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 
 /// What a pattern's Listen key does now: listen, or stop the pattern playing.
@@ -196,7 +197,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     }
     let track = track.to_string();
     if has_device {
-        crate::screens::arrange::arrange_page::play_through(app, &what, &said, |app| {
+        play_through(app, &what, &said, |app| {
             app.transport
                 .play_clips(&app.document, index, vec![track.clone()], &[], true)
         });
@@ -219,7 +220,7 @@ pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
             return;
         };
         let instead = vec![(track.clone(), chosen)];
-        crate::screens::arrange::arrange_page::play_through(app, &what, &said, |app| {
+        play_through(app, &what, &said, |app| {
             app.transport
                 .play_clips(&app.document, index, vec![track.clone()], &instead, true)
         });

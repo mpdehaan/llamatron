@@ -24,7 +24,13 @@ use crate::forms::tab_box::Tab;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{clock_exact, Page};
+use crate::screens::dialogs::completed_from;
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::screens::listening::listen_to_pattern;
+use crate::screens::listening::pattern_listen_key;
+use crate::screens::listening::stop_listening_to_pattern;
+use crate::screens::listening::ListenKey;
+use crate::screens::pattern::open_pattern;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -337,7 +343,7 @@ impl PatternsPage {
             .filter_map(|place| rows.get(*place))
             .map(|(_, cells)| cells[0].clone())
             .collect();
-        self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
+        self.typed = completed_from(&found, &self.typed);
         self.settle_search(app);
     }
 
@@ -386,11 +392,11 @@ impl PatternsPage {
                 .into_iter()
                 .map(|binding| self.bind(binding)),
         );
-        match crate::screens::listening::pattern_listen_key(app, name) {
-            Some(crate::screens::listening::ListenKey::Listen) => {
+        match pattern_listen_key(app, name) {
+            Some(ListenKey::Listen) => {
                 keys.push(self.bind(&Keys::LISTEN));
             }
-            Some(crate::screens::listening::ListenKey::Stop) => {
+            Some(ListenKey::Stop) => {
                 keys.push(self.bind(&Keys::STOP_LISTENING));
             }
             None => {}
@@ -547,14 +553,14 @@ impl Page for PatternsPage {
         } else if self.press_edit(app, item) {
         } else if item.is(&Keys::EDIT) {
             if let Listed::Pattern(name) = self.listed(app) {
-                app.show_page(crate::screens::pattern::open_pattern(&name));
+                app.show_page(open_pattern(&name));
             }
         } else if item.is(&Keys::LISTEN) {
             if let Listed::Pattern(name) = self.listed(app) {
-                crate::screens::listening::listen_to_pattern(app, &name);
+                listen_to_pattern(app, &name);
             }
         } else if item.is(&Keys::STOP_LISTENING) {
-            crate::screens::listening::stop_listening_to_pattern(app);
+            stop_listening_to_pattern(app);
         }
     }
 

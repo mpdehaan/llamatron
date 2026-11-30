@@ -23,6 +23,9 @@ use llamatron_strings::named;
 
 use crate::app::Tracker;
 use crate::launch::{Launch, Running, Tick};
+use crate::screens::dialogs::MessageDialog;
+use crate::screens::title_card::start_lines;
+use crate::screens::title_card::title_lines;
 use crate::startup::{start, ARRANGE_PAGE};
 use crate::style::Style;
 
@@ -49,8 +52,7 @@ pub(crate) fn show_start_screen() -> Result<bool, String> {
         let elapsed = began.elapsed().as_secs_f64();
         if drawn.is_none_or(|at| at.elapsed() >= TITLE_FRAME) {
             let (width, height) = terminal::size().map_err(|error| error.to_string())?;
-            let lines =
-                crate::screens::title_card::start_lines(width as usize, height as usize, elapsed);
+            let lines = start_lines(width as usize, height as usize, elapsed);
             draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
             drawn = Some(std::time::Instant::now());
         }
@@ -102,12 +104,7 @@ pub(crate) fn run_keys(
         let (width, height) = terminal::size().map_err(|error| error.to_string())?;
         if let Some((elapsed, seconds)) = showing_title {
             if drawn.elapsed() >= TITLE_FRAME {
-                let lines = crate::screens::title_card::title_lines(
-                    width as usize,
-                    height as usize,
-                    elapsed,
-                    Some(seconds),
-                );
+                let lines = title_lines(width as usize, height as usize, elapsed, Some(seconds));
                 draw_lines(&mut out, lines, height as usize).map_err(|error| error.to_string())?;
                 drawn = std::time::Instant::now();
             }
@@ -133,10 +130,8 @@ pub(crate) fn run_keys(
         // A sender that ended by itself is a bug, told once in a dialog; playing again starts it afresh.
         if tracker.app.transport.take_ended() {
             let lines = vec![llamatron_strings::errors::ERR_PLAYBACK_ENDED.to_string()];
-            let told = crate::screens::dialogs::MessageDialog::new(
-                llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE,
-                lines,
-            );
+            let told =
+                MessageDialog::new(llamatron_strings::errors::ERR_PLAYBACK_ENDED_TITLE, lines);
             tracker.app.show_page(Box::new(told));
             changed = true;
         }

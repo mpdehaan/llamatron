@@ -320,6 +320,9 @@ impl ChordsEditor {
     /// root is a note of the scale becomes that plain degree, any other the degree a half step above it with a flat, or,
     /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     fn pick_progression(&self, app: &mut App) {
+        use crate::screens::dialogs::grouped_grid;
+        use crate::screens::dialogs::Answer;
+        use crate::screens::dialogs::GridChoiceDialog;
         use crate::tables::choices::NAMED_PROGRESSIONS;
         let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
             .iter()
@@ -350,8 +353,8 @@ impl ChordsEditor {
             .iter()
             .map(|(_, written)| shown_numerals(written))
             .collect();
-        let pages = vec![(None, crate::screens::dialogs::grouped_grid(&columns))];
-        let mut dialog = crate::screens::dialogs::GridChoiceDialog::new(
+        let pages = vec![(None, grouped_grid(&columns))];
+        let mut dialog = GridChoiceDialog::new(
             messages::MSG_PROGRESSION_PICKER_TITLE,
             options,
             pages,
@@ -363,26 +366,24 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        dialog.then = Some(Box::new(
-            move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                let crate::screens::dialogs::Answer::Chosen(chosen) = answer else {
-                    return;
-                };
-                let shape = crate::chord_text::shape_of(Self::scale(app).as_ref());
-                let (chords, accidentals) = matched_to(&shape, keys[*chosen].1);
-                let count = chords.len();
-                let rows = Rows {
-                    chords,
-                    accidentals,
-                    qualities: vec![None; count],
-                    tensions: vec![Vec::new(); count],
-                    scales: vec![None; count],
-                    inversions: vec![None; count],
-                };
-                editor.store(app, rows);
-                app.cursor_to("0");
-            },
-        ));
+        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            let Answer::Chosen(chosen) = answer else {
+                return;
+            };
+            let shape = crate::chord_text::shape_of(Self::scale(app).as_ref());
+            let (chords, accidentals) = matched_to(&shape, keys[*chosen].1);
+            let count = chords.len();
+            let rows = Rows {
+                chords,
+                accidentals,
+                qualities: vec![None; count],
+                tensions: vec![Vec::new(); count],
+                scales: vec![None; count],
+                inversions: vec![None; count],
+            };
+            editor.store(app, rows);
+            app.cursor_to("0");
+        }));
         app.show_page(Box::new(dialog));
     }
 

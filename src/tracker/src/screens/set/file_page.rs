@@ -24,7 +24,10 @@ use crate::drawing::Style;
 use crate::forms::nodes::{ChoiceField, Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
+use crate::screens::dialogs::PickManyDialog;
+use crate::screens::dialogs::PickedThen;
 use crate::screens::field_page::{Form, Node};
+use crate::screens::set::notes_page::NotesPage;
 use crate::settings::{
     bool_of, choice_of, hidden_visualizers, mode_name, named_in, octave_labels, shown_octave,
     text_of, whole_of,
@@ -120,15 +123,14 @@ fn ask_hidden_visualizers(app: &mut App) {
         .map(|name| mode_name(name))
         .collect();
     let picked = hidden_visualizers(app.document.get_setlist());
-    let then: crate::screens::dialogs::PickedThen =
-        Box::new(|app: &mut App, picked: Vec<String>| {
-            let value = (!picked.is_empty())
-                .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
-            app.document.change_set(|setlist| {
-                setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
-            });
+    let then: PickedThen = Box::new(|app: &mut App, picked: Vec<String>| {
+        let value = (!picked.is_empty())
+            .then(|| Data::List(picked.iter().map(|name| Data::text(name)).collect()));
+        app.document.change_set(|setlist| {
+            setlist.set_written(SetlistSetting::HIDDEN_VISUALIZERS, value);
         });
-    let dialog = crate::screens::dialogs::PickManyDialog::new(
+    });
+    let dialog = PickManyDialog::new(
         labels::MSG_HIDE_VISUALIZERS_LABEL,
         strings(VISUALIZER_NAMES),
         names,
@@ -552,7 +554,7 @@ impl Form for FilePage {
             return;
         }
         if id == NOTES && edit == Edit::Enter {
-            let page = crate::screens::set::notes_page::NotesPage::new(app, true);
+            let page = NotesPage::new(app, true);
             app.show_page(Box::new(page));
             app.say(messages::MSG_EDITING);
         }
@@ -620,6 +622,7 @@ mod tests {
     fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
         use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
         use crate::keys::first_key;
+        use crate::screens::field_page::FieldPage;
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/clip_of_two_patterns.yml");
         let mut document =
@@ -628,11 +631,7 @@ mod tests {
             setlist.set_written(SetlistSetting::TITLE, Some(Data::text(words::CHANGED)));
         });
         let mut tracker = crate::app::Tracker::new(document);
-        tracker
-            .app
-            .show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                FilePage,
-            )));
+        tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
         tracker.settle();
         let most_presses = 40;
         for _ in 0..most_presses {

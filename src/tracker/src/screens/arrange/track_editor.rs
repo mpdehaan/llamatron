@@ -25,6 +25,11 @@ use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::screens::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
 use crate::screens::field_page::{Form, Node};
+use crate::screens::generators::generator_list_page::GeneratorListPage;
+use crate::screens::generators::generator_list_page::Holder;
+use crate::screens::list_page::ListPage;
+use crate::screens::rename::ask_rename;
+use crate::screens::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -281,7 +286,7 @@ impl TrackEditor {
 impl Form for TrackEditor {
     /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
-        crate::screens::rename::ask_rename(
+        ask_rename(
             app,
             Section::TRACKS,
             &self.name,
@@ -360,14 +365,10 @@ impl Form for TrackEditor {
             return;
         }
         if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(crate::screens::list_page::ListPage::new(
-                crate::screens::generators::generator_list_page::GeneratorListPage {
-                    holder: crate::screens::generators::generator_list_page::Holder::Track(
-                        self.name.clone(),
-                    ),
-                    opener_crumbs: self.crumbs(app),
-                },
-            )));
+            app.show_page(Box::new(ListPage::new(GeneratorListPage {
+                holder: Holder::Track(self.name.clone()),
+                opener_crumbs: self.crumbs(app),
+            })));
         }
     }
 }
@@ -610,8 +611,7 @@ fn ask_instrument(app: &mut App, drum: bool, current: Option<&str>) {
 /// The groove a step of `[` or `]` gives from the one written: from above first, then off, then the set's grooves by
 /// name, stopping at both ends.
 fn stepped_groove(app: &App, current: Option<&Data>, offset: i64) -> Option<Data> {
-    let names =
-        crate::settings::sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+    let names = crate::settings::sorted_names(&groove_names(app));
     let mut choices = vec![None, Some(Data::Bool(false))];
     choices.extend(names.into_iter().map(|name| Some(Data::Text(name))));
     let place = choices

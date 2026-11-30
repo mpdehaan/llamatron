@@ -31,6 +31,10 @@ use crate::screens::arrange::arrange_tabs::{
     self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
 };
 use crate::screens::field_page::{Form, Node};
+use crate::screens::generators::generator_list_page::GeneratorListPage;
+use crate::screens::generators::generator_list_page::Holder;
+use crate::screens::list_page::ListPage;
+use crate::screens::rename::ask_song_name;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -416,7 +420,7 @@ impl Form for ScenePage {
                 song.set_scene_written(index, SceneSetting::NAME, value.clone());
             });
         });
-        crate::screens::rename::ask_song_name(
+        ask_song_name(
             app,
             messages::MSG_RENAME_SCENE_PROMPT,
             &name,
@@ -514,14 +518,10 @@ impl Form for ScenePage {
             return;
         }
         if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(crate::screens::list_page::ListPage::new(
-                crate::screens::generators::generator_list_page::GeneratorListPage {
-                    holder: crate::screens::generators::generator_list_page::Holder::Scene(
-                        self.index,
-                    ),
-                    opener_crumbs: self.crumbs(app),
-                },
-            )));
+            app.show_page(Box::new(ListPage::new(GeneratorListPage {
+                holder: Holder::Scene(self.index),
+                opener_crumbs: self.crumbs(app),
+            })));
         }
     }
 }

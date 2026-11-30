@@ -16,7 +16,9 @@ use crate::components::keyboard::Keyboard;
 use crate::drawing::{Style, INDENT};
 use crate::forms::nodes::{Edit, Field};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
+use crate::screens::dialogs::grouped_grid;
 use crate::screens::field_page::{Form, Node};
+use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -108,7 +110,7 @@ impl ScalePage {
 impl Form for ScalePage {
     /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
-        crate::screens::rename::ask_rename(
+        ask_rename(
             app,
             Section::SCALES,
             &self.name,
@@ -469,10 +471,7 @@ fn kind_picker(root: &str, kind: &str) -> Edit {
                         .collect()
                 })
                 .collect();
-            (
-                Some(page.to_string()),
-                crate::screens::dialogs::grouped_grid(&columns),
-            )
+            (Some(page.to_string()), grouped_grid(&columns))
         })
         .collect();
     let details = kinds

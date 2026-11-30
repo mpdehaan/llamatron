@@ -20,6 +20,9 @@ use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
+use crate::screens::dialogs::typed_integer;
+use crate::screens::dialogs::{GridChoiceDialog, SoundDialog};
+use crate::screens::not_ported::NOT_PORTED;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
@@ -312,9 +315,7 @@ impl<F: Form> FieldPage<F> {
                 details,
             } => {
                 self.asking = Some((id, Asking::Choice(choices)));
-                let dialog = crate::screens::dialogs::GridChoiceDialog::new(
-                    &title, options, pages, current, details,
-                );
+                let dialog = GridChoiceDialog::new(&title, options, pages, current, details);
                 app.show_page(Box::new(dialog));
             }
             Edit::AskSound {
@@ -334,9 +335,7 @@ impl<F: Form> FieldPage<F> {
                     id,
                     Asking::Choice((0..=most).map(|value| value.to_string()).collect()),
                 ));
-                app.show_page(Box::new(crate::screens::dialogs::SoundDialog::new(
-                    &title, top, groups, current,
-                )));
+                app.show_page(Box::new(SoundDialog::new(&title, top, groups, current)));
             }
             Edit::AskNumber {
                 title,
@@ -884,11 +883,7 @@ impl<F: Form> Page for FieldPage<F> {
                 None => return,
             },
             (Asking::Number(lowest, highest), Answer::Typed(text)) => {
-                let Ok(number) = text.trim().parse::<i64>() else {
-                    app.refuse(&named(
-                        llamatron_strings::errors::ERR_TYPED_NOT_AN_INTEGER,
-                        &[(fill::TEXT, text.as_str().into())],
-                    ));
+                let Some(number) = typed_integer(app, &text) else {
                     return;
                 };
                 if lowest.is_some_and(|lowest| number < lowest)
@@ -918,7 +913,7 @@ impl<F: Form> Page for FieldPage<F> {
         if self.ported.get() {
             self.form.name()
         } else {
-            crate::screens::not_ported::NOT_PORTED
+            NOT_PORTED
         }
     }
 
