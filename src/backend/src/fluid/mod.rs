@@ -27,7 +27,6 @@ const NUL: char = '\0';
 /// A pitch bend's high byte stands seven bits up, MIDI's data bytes being seven bits each; and the two channels of
 /// FluidSynth's scratch, left and right.
 const SEVEN_BITS: i32 = 7;
-const STEREO: usize = 2;
 
 const SAMPLE_RATE: &str = "synth.sample-rate";
 const GAIN: &str = "synth.gain";
@@ -36,6 +35,7 @@ const FAILED: c_int = -1;
 use llamatron_names::midi::{
     CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
 };
+use llamatron_names::wav::STEREO;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]

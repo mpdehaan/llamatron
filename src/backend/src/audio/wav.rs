@@ -6,13 +6,14 @@
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 
+use llamatron_names::wav::STEREO;
 use llamatron_names::wav::{
     BITS_A_BYTE, DATA_CHUNK, FLOAT_FORMAT, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, RIFF_CHUNK,
     WAVE_AND_FORMAT_CHUNK,
 };
 
 /// The channels the backend writes, left and right, and the bytes of each sample, a 32-bit float.
-const CHANNELS: u16 = 2;
+const CHANNELS: u16 = STEREO as u16;
 const BYTES: u16 = 4;
 
 /// Write two channels of samples as a WAV file of 32-bit floats at a rate.

@@ -13,6 +13,7 @@ use llamatron_engine::realizer::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_names::midi;
+use llamatron_names::wire::{self, control, TEMPO_PART};
 
 use crate::realtime::row_clock::RowClock;
 
@@ -22,18 +23,14 @@ pub const NOTE_ON: i64 = midi::NOTE_ON as i64;
 pub const NOTE_OFF: i64 = midi::NOTE_OFF as i64;
 pub const CONTROL_CHANGE: i64 = midi::CONTROL_CHANGE as i64;
 pub const PROGRAM_CHANGE: i64 = midi::PROGRAM_CHANGE as i64;
-/// A controller no MIDI device is sent and the built-in instruments read as their clip starting.
-pub const SCENE_STARTED: i64 = 102;
-/// The controllers a built-in instrument is told the song's tempo on, for its LFOs that follow it: its tenths of a quarter
-/// note a minute in two parts, coarse (the tenths over 128) then fine, as two MIDI values can carry it.
-pub const TEMPO_COARSE: i64 = 103;
-/// The controllers a built-in instrument is told playback starts from silence and stops on, so that its modulators run
-/// only while it plays and On play ones start from zero (the backend's engine/mod.rs, PLAY_STARTED).
-pub const PLAY_STARTED: i64 = 105;
-pub const PLAY_STOPPED: i64 = 106;
-pub const TEMPO_FINE: i64 = 104;
-const TEMPO_TENTHS: f64 = 10.0;
-const TEMPO_PART: i64 = 128;
+/// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
+/// in two parts, and playback starting from silence and stopping, in the numbers the timeline reckons in.
+pub const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
+pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
+pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
+pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
+pub const PLAY_STOPPED: i64 = control::PLAY_STOPPED as i64;
+const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 const MOST_TEMPO_TENTHS: i64 = TEMPO_PART * TEMPO_PART - 1;
 
 /// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
@@ -41,7 +38,8 @@ pub fn tempo_parts(tempo: f64) -> (i64, i64) {
     let tenths = ((tempo * TEMPO_TENTHS).round() as i64).clamp(0, MOST_TEMPO_TENTHS);
     (tenths / TEMPO_PART, tenths % TEMPO_PART)
 }
-const NO_VELOCITY: i64 = 0;
+/// The velocity a note's end is sent with.
+const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 
 /// Where a track's events go: an output port's name, a MIDI channel from 0, the program to choose first, the pan CC's
 /// value to send first or None, whether keyswitch notes go this way, the built-in sound that plays the track or None for

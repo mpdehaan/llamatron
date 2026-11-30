@@ -16,6 +16,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
 use engine::{SenderEngine, Sent};
+use llamatron_names::wire::RECORDS_VERSION;
 
 use crate::audio::clock;
 
@@ -24,7 +25,6 @@ const SPIN_SECONDS: f64 = 0.0015;
 const SLEEP_SLICE_SECONDS: f64 = 0.0005;
 /// The records' version, first in each batch, and a record's size: seconds, tag, port, channel, kind, number, value, as the
 /// tracker packs them.
-const RECORDS_VERSION: u8 = 1;
 const RECORD_BYTES: usize = 17;
 /// Where each field of a record starts: the seconds, a double of eight bytes, first; the tag, four bytes, after them;
 /// then a byte each for the port, the channel, the kind, the number and the value.

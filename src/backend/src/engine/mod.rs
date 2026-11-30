@@ -22,42 +22,28 @@ use std::collections::BinaryHeap;
 
 #[cfg(test)]
 use llamatron_names::spec;
+use llamatron_names::wav::STEREO;
+use llamatron_names::wire;
+use llamatron_names::wire::event::{
+    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
+    TEMPO_FINE,
+};
 use safety::OutputGuard;
 
 pub use self::events::{Bin, Event, MidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::{Patch, Voice, Worked};
 
-/// The channels FluidSynth renders into, left and right, interleaved; and a velocity's top, by which a note's velocity
-/// becomes a share.
-const STEREO: usize = 2;
-
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;
 /// The tempo a song is taken to play at until it says, in quarter notes a minute.
 pub const FIRST_TEMPO: f64 = 120.0;
 
-pub const NOTE_ON: i64 = 0;
-pub const NOTE_OFF: i64 = 1;
 /// How far after a note's start its last note's end may fall and still count as ending first, not overlapping.
 const OVERLAP_TOLERANCE_SECONDS: f64 = 0.003;
-pub const ALL_OFF: i64 = 2;
-pub const FORGET: i64 = 3;
-pub const SCENE_STARTED: i64 = 4;
-/// A MIDI CC for an instrument: its number in the pitch's place, its value, 0 to 127, in the velocity's.
-pub const CONTROL: i64 = 5;
-/// The song's tempo for an instrument's LFOs that follow it, sent in two parts as two MIDI values can carry it: its tenths
-/// of a quarter note a minute, the coarse part (the tenths over 128) first, then the fine (the rest), each in the
-/// velocity's place.
-pub const TEMPO_COARSE: i64 = 6;
-pub const TEMPO_FINE: i64 = 7;
-/// Playback of an instrument starting from silence, and stopping: its LFOs run only between, and On play ones start
-/// from zero.
-pub const PLAY_STARTED: i64 = 8;
-pub const PLAY_STOPPED: i64 = 9;
-/// What a tempo's two parts are counted in: 128 fine steps to a coarse one, and tenths of a quarter note a minute.
-const TEMPO_PART: f64 = 128.0;
-const TEMPO_TENTHS: f64 = 10.0;
+/// What a tempo's two parts are counted in, as the engine reckons them.
+const TEMPO_PART: f64 = wire::TEMPO_PART as f64;
+const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 pub const MOST_INSTRUMENTS: usize = 1024;
 pub const MOST_VOICES: usize = 512;
 pub const MOST_EVENTS: usize = 1 << 16;
