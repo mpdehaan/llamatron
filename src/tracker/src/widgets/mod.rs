@@ -19,6 +19,7 @@ pub mod header;
 pub mod horizontal_gauge;
 pub mod inset_window;
 pub mod key_columns;
+pub mod keyboard;
 pub mod label;
 pub mod legend;
 pub mod list;

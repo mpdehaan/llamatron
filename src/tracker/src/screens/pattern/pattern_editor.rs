@@ -2274,15 +2274,9 @@ impl PatternEditor {
         };
         let said_words = in_words.clone();
         let keyboard_words = in_words;
-        let (name, opened) = (self.name.clone(), self.opened_track.clone());
+        let name = self.name.clone();
         let keyboard = move |app: &App, choice: &ChordChoice| {
-            step_keyboard(
-                app,
-                &name,
-                opened.as_deref(),
-                &keyboard_words(app, choice),
-                choice,
-            )
+            step_keyboard(app, &name, &keyboard_words(app, choice), choice)
         };
         let name = self.name.clone();
         let written =
@@ -2493,11 +2487,12 @@ fn known_scale(app: &App, name: &str) -> Option<crate::chord_text::ChordScale> {
 fn step_keyboard(
     app: &App,
     name: &str,
-    _opened: Option<&str>,
     words: &crate::chord_text::ChordInWords,
     choice: &crate::screens::chord_dialog::ChordChoice,
 ) -> Option<Vec<Text>> {
-    use crate::components::keyboard::{chord_keys, keyboard_lines, KeyKind, Keyboard};
+    use crate::widgets::keyboard::{chord_keys, Keyboard, KeyboardView};
+    use crate::widgets::map::Map;
+    use crate::widgets::Widget;
     let setlist = app.document.get_setlist();
     if setlist.get_pattern(name).is_none_or(Pattern::is_drum)
         || scales_of_pattern(setlist, app.document.song(), name).len() != 1
@@ -2519,13 +2514,11 @@ fn step_keyboard(
         half_steps: scale_half_steps(setlist, &scale),
         chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
     };
-    let style_of = |kind: Option<KeyKind>| match kind {
-        Some(KeyKind::Chord) => Style::CHORD_KEY,
-        Some(KeyKind::Scale) => Style::SCALE_KEY,
-        Some(KeyKind::Outside) => Style::DIM,
-        None => Style::PLAIN,
+    let view = KeyboardView {
+        rows: keyboard.rows(),
     };
-    Some(keyboard_lines(&keyboard.rows(), &style_of))
+    let any_width = 0;
+    Some(view.draw(any_width, &mut Map::default()))
 }
 
 /// Write a chord choice on a step's Chord, Tension, Inversion, Scale and Double rows; a single note takes no tensions and

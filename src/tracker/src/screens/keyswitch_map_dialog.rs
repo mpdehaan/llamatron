@@ -18,7 +18,6 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
-use crate::components::keyboard::{keyboard_lines, one_octave_rows, KeyKind};
 use crate::drawing::Style;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::KeyItem;
@@ -31,8 +30,11 @@ use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
+use crate::widgets::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::legend::Legend;
+use crate::widgets::map::Map;
 use crate::widgets::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
+use crate::widgets::Widget;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
@@ -255,20 +257,15 @@ impl KeyswitchMapDialog {
                 ],
             ),
         };
-        let style_of = |kind: Option<KeyKind>| match kind {
-            Some(KeyKind::Chord) => Style::CHORD_KEY,
-            Some(KeyKind::Outside) => Style::DIM,
-            _ => Style::PLAIN,
-        };
         let octave = crate::settings::shown_octave(
             app.document.get_setlist(),
             picking.div_euclid(HALF_STEPS_PER_OCTAVE),
         );
         let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
-        lines.extend(keyboard_lines(
-            &one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)),
-            &style_of,
-        ));
+        let keyboard = KeyboardView {
+            rows: one_octave_rows(picking.rem_euclid(HALF_STEPS_PER_OCTAVE)),
+        };
+        lines.extend(keyboard.draw(width, &mut Map::default()));
         lines.push(Text::default());
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_NOTE,
