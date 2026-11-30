@@ -26,7 +26,10 @@ use std::f64::consts::TAU;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
-use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE, TWICE};
+use crate::dsp::{
+    flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, LOWEST_CUTOFF, NOISE_SEED_SCALE, TWICE,
+    UNIFORM_VARIANCE_DIVISOR,
+};
 
 /// The ladder's stages.
 pub const STAGES: usize = 4;
@@ -36,8 +39,6 @@ const TANH_TOP: [f64; 3] = [135_135.0, 17_325.0, 378.0];
 const TANH_BOTTOM: [f64; 4] = [135_135.0, 62_370.0, 3_150.0, 28.0];
 /// Where the units' xorshift starts again if its state is ever empty.
 const XORSHIFT_RESTART: u64 = 0x2545_F491_4F6C_DD1D;
-/// A uniform draw from -1 to 1 spreads by one over the root of three.
-const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
 /// How many halfbands the stages run behind, each doubling the rate: three, eight times the rate, when Drive pushes
 /// the input pair hard enough to make harmonics far up; two, four times, when only the Resonance saturates the loop.
 const HALFBANDS: usize = 3;
@@ -74,8 +75,6 @@ const MOST_OFFSET: f64 = 0.06;
 const DRIFT_DEPTH: f64 = 0.001;
 const DRIFT_HERTZ: f64 = 0.05;
 const CONVERTER_CENTER_HERTZ: f64 = 500.0;
-/// The lowest cutoff the converter reaches.
-const LOWEST_CUTOFF: f64 = 20.0;
 
 /// Past this the rational tanh has reached one, to the precision a sample holds.
 const TANH_END: f64 = 4.97;

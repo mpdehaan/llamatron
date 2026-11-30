@@ -23,7 +23,10 @@ use llamatron_names::{spec, words};
 use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
-use crate::dsp::{signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TWICE};
+use crate::dsp::{
+    signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TENTHS_A_CENT, TWICE,
+    UNIFORM_VARIANCE_DIVISOR,
+};
 use crate::parts::synth::oscillators::{frequency_of, Moves, OscillatorState};
 use crate::parts::synth::speeds as lfo_speed;
 use crate::protocol::values::{number, truth, word};
@@ -41,8 +44,6 @@ const SHAPE_THIRDS: f64 = 3.0;
 /// The slower wandering's share of Drift, and the faster's.
 const SLOWER_WANDERING: f64 = 0.6;
 const FASTER_WANDERING: f64 = 0.4;
-/// A uniform draw's variance is a third, so the square root of three scales its spread to one.
-const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
 const DEFAULT_SHAPE: f64 = 0.33;
 const DEFAULT_MIX: f64 = 0.8;
 const LOWEST_SUB: f64 = 2.0;
@@ -243,8 +244,6 @@ const FOOTAGES: [(&str, f64); 6] = [
     (super::names::FOOTAGE_4, 12.0),
     (super::names::FOOTAGE_2, 24.0),
 ];
-/// A Fine's tenths of a cent.
-const TENTHS_A_CENT: f64 = 10.0;
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
@@ -501,11 +500,10 @@ impl Asheville {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{HALF_SECOND, RATE, SECOND};
+    use crate::dsp::testing::{HALF_SECOND, RATE, SECOND, TENTH_SECOND};
     use crate::parts::synth::oscillators::{asheville::names, OscillatorState};
 
     const OSC3: usize = 2;
-    const TENTH_SECOND: usize = 4800;
 
     /// Asheville's settings as the page writes them.
     fn panel(settings: &[(&str, Value)]) -> Value {
