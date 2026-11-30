@@ -5,10 +5,15 @@
 //! [ and ], ENTER and Bksp do there. A field's kind says what most settings are, and works out what a key makes of it: a page
 //! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
 
-use llamatron_names::{characters, fill};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_names::characters;
+use llamatron_strings::{labels, legends, marks};
 
 use crate::text::{cell_width, centered_start};
+use crate::widgets::choice_field::Choice;
+use crate::widgets::number_field::{Number, Strides, STEPS_OF_ONE};
+use crate::widgets::section_heading::{InsideSet, SectionHeading, StartsOpen};
+use crate::widgets::text_field::TypedText;
+use crate::widgets::toggle::Toggle;
 
 /// The line of a strip's six its values stand on, under its top edge, numbers and rule.
 const STRIP_VALUES_LINE: usize = 4;
@@ -39,54 +44,18 @@ pub enum Drawn {
     },
 }
 
-/// What a field's value is, which says what its keys do.
-/// How far [ and ] step a number field, by the number it holds below each bound, and past the last.
-pub type Strides = (&'static [(i64, i64)], i64);
-/// A step of one, whatever the number.
-pub const STEPS_OF_ONE: Strides = (&[], 1);
-
-/// How far a field of strides steps from a number.
-fn stride(strides: Strides, number: i64) -> i64 {
-    let (bounds, longest) = strides;
-    if bounds.is_empty() {
-        return longest;
-    }
-    bounds
-        .iter()
-        .find(|(below, _)| number < *below)
-        .map_or(longest, |(_, stride)| *stride)
-}
-
+/// What a field's value is, the widget that says what its keys do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     /// What the page says of each key, its own actions by the field's id.
     Custom,
-    Toggle {
-        on: bool,
-    },
+    Toggle(Toggle),
     Name,
-    Number {
-        number: Option<i64>,
-        lowest: Option<i64>,
-        highest: Option<i64>,
-        start: i64,
-        /// How far [ and ] step it from the number it holds, growing as it grows on a gauge of times or hertz.
-        strides: Strides,
-    },
-    Choice {
-        choices: Vec<String>,
-        current: String,
-        names: Option<Vec<String>>,
-        picked: Option<String>,
-    },
-    Text {
-        current: String,
-        blank: String,
-    },
+    Number(Number),
+    Choice(Choice),
+    Text(TypedText),
     Button,
-    Heading {
-        starts_open: bool,
-    },
+    Heading(SectionHeading),
 }
 
 /// One place of a grid picker: a choice by its place among the options, a column's heading, or a gap.
@@ -193,9 +162,6 @@ pub struct Field {
     pub clears: bool,
     pub clear_what: String,
     pub key_name: String,
-    /// A heading's mark of something set inside, or what it says in its place.
-    pub said: Option<String>,
-    pub is_set: bool,
     pub cells: Vec<Field>,
     /// Whether the cells step with [ and ], as a drift's two versions do.
     pub stepped_cells: bool,
@@ -216,11 +182,6 @@ pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
     values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }
 
-pub fn within(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
-    let number = lowest.map_or(number, |low| number.max(low));
-    highest.map_or(number, |high| number.min(high))
-}
-
 impl Field {
     fn plain(id: usize, label: &str, value: &str, kind: Kind) -> Field {
         Field {
@@ -236,8 +197,6 @@ impl Field {
             clears: false,
             clear_what: legends::What::CLEAR.to_string(),
             key_name: String::new(),
-            said: None,
-            is_set: false,
             cells: Vec::new(),
             stepped_cells: false,
             writes: None,
@@ -252,16 +211,8 @@ impl Field {
     }
 
     pub fn toggle(id: usize, label: &str, on: bool) -> Field {
-        let mut field = Field::plain(
-            id,
-            label,
-            if on {
-                marks::MSG_TOGGLE_ON
-            } else {
-                marks::MSG_FIELD_TOGGLE_OFF
-            },
-            Kind::Toggle { on },
-        );
+        let toggle = Toggle { on };
+        let mut field = Field::plain(id, label, toggle.shown(), Kind::Toggle(toggle));
         field.enters = true;
         field.enter_what = legends::What::TOGGLE.to_string();
         field
@@ -285,19 +236,15 @@ impl Field {
             start,
             shown,
         } = made;
-        let value = shown.unwrap_or_else(|| number.unwrap_or(start).to_string());
-        let mut field = Field::plain(
-            id,
-            label,
-            &value,
-            Kind::Number {
-                number,
-                lowest,
-                highest,
-                start,
-                strides: STEPS_OF_ONE,
-            },
-        );
+        let held = Number {
+            number,
+            lowest,
+            highest,
+            start,
+            strides: STEPS_OF_ONE,
+        };
+        let value = shown.unwrap_or_else(|| held.shown());
+        let mut field = Field::plain(id, label, &value, Kind::Number(held));
         field.adjusts = true;
         field.enters = true;
         field
@@ -305,8 +252,8 @@ impl Field {
 
     /// The field, a number, stepped by [ and ] by strides that grow with the number it holds.
     pub fn with_strides(mut self, steps: Strides) -> Field {
-        if let Kind::Number { strides, .. } = &mut self.kind {
-            *strides = steps;
+        if let Kind::Number(number) = &mut self.kind {
+            number.strides = steps;
         }
         self
     }
@@ -321,17 +268,13 @@ impl Field {
             shown,
         } = made;
         let value = shown.unwrap_or_else(|| current.to_string());
-        let mut field = Field::plain(
-            id,
-            label,
-            &value,
-            Kind::Choice {
-                choices,
-                current: current.to_string(),
-                names: None,
-                picked: None,
-            },
-        );
+        let choice = Choice {
+            choices,
+            current: current.to_string(),
+            names: None,
+            picked: None,
+        };
+        let mut field = Field::plain(id, label, &value, Kind::Choice(choice));
         field.adjusts = true;
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
@@ -340,20 +283,12 @@ impl Field {
 
     /// A line of text; a blank one shows (none), and Bksp blanks it.
     pub fn text(id: usize, label: &str, current: &str, blank: &str) -> Field {
-        let value = if current.is_empty() {
-            marks::MSG_NONE_SHOWN
-        } else {
-            current
+        let typed = TypedText {
+            current: current.to_string(),
+            blank: blank.to_string(),
         };
-        let mut field = Field::plain(
-            id,
-            label,
-            value,
-            Kind::Text {
-                current: current.to_string(),
-                blank: blank.to_string(),
-            },
-        );
+        let value = typed.shown().to_string();
+        let mut field = Field::plain(id, label, &value, Kind::Text(typed));
         field.enters = true;
         field.clears = true;
         field.clear_what = marks::MSG_NONE_SHOWN.to_string();
@@ -383,19 +318,21 @@ impl Field {
         Field::button(id, &label, key_name, shown.enter_what)
     }
 
-    /// A section's heading; said is what it shows after its name in place of the mark of a value inside.
-    pub fn heading(
-        id: usize,
-        label: &str,
-        is_set: bool,
-        said: Option<String>,
-        starts_open: bool,
-    ) -> Field {
-        let mut field = Field::plain(id, label, "", Kind::Heading { starts_open });
+    /// A section's heading, closed until opened, marked where a value inside is set.
+    pub fn heading(id: usize, label: &str, is_set: bool) -> Field {
+        let heading = SectionHeading {
+            name: label.to_string(),
+            starts_open: StartsOpen::No,
+            inside: if is_set {
+                InsideSet::Yes
+            } else {
+                InsideSet::No
+            },
+            said: None,
+        };
+        let mut field = Field::plain(id, label, "", Kind::Heading(heading));
         field.drawn = Drawn::Heading;
         field.enters = true;
-        field.is_set = is_set;
-        field.said = said;
         field
     }
 
@@ -472,8 +409,8 @@ impl Field {
     /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field
     /// that is no choice is left as it is.
     pub fn with_names(mut self, names: Vec<String>) -> Field {
-        if let Kind::Choice { names: held, .. } = &mut self.kind {
-            *held = Some(names);
+        if let Kind::Choice(choice) = &mut self.kind {
+            choice.names = Some(names);
         }
         self
     }
@@ -502,8 +439,8 @@ impl Field {
         match (edit, &self.kind) {
             (Edit::Number(number), _) => Some(Some(Data::whole(*number))),
             (Edit::Toggle(on), _) => Some(Some(Data::Bool(*on))),
-            (Edit::Choice(chosen), Kind::Choice { choices, .. }) => {
-                Some((choices.first() != Some(chosen)).then(|| Data::text(chosen)))
+            (Edit::Choice(chosen), Kind::Choice(choice)) => {
+                Some((choice.choices.first() != Some(chosen)).then(|| Data::text(chosen)))
             }
             (Edit::Clear, _) => Some(None),
             _ => None,
@@ -547,7 +484,7 @@ impl Field {
     }
 
     pub fn is_toggle(&self) -> bool {
-        matches!(self.kind, Kind::Toggle { .. } | Kind::Heading { .. })
+        matches!(self.kind, Kind::Toggle(_) | Kind::Heading(_))
     }
 
     pub fn value(&self) -> &str {
@@ -586,93 +523,42 @@ impl Field {
 
     /// The label as drawn: its shown label where it has one, and a heading's after its open or closed mark.
     pub fn drawn_label(&self, open: bool) -> String {
-        if self.is_heading() {
-            let mark = if open {
-                marks::MSG_SECTION_OPEN_MARK
-            } else {
-                marks::MSG_SECTION_CLOSED_MARK
-            };
-            return named(
-                labels::MSG_SECTION_LABEL,
-                &[
-                    (fill::MARK, mark.into()),
-                    (fill::NAME, self.label.as_str().into()),
-                ],
-            );
+        if let Kind::Heading(heading) = &self.kind {
+            return heading.drawn_label(open);
         }
         self.shown_label
             .clone()
             .unwrap_or_else(|| self.label.clone())
     }
 
-    /// A heading's value: what it says, or the mark of a value set inside.
+    /// A heading's value: what it says, or the mark of a value set inside; nothing for any other field.
     pub fn heading_value(&self) -> String {
-        match &self.said {
-            Some(said) => said.clone(),
-            None if self.is_set => marks::MSG_SECTION_SET.to_string(),
-            None => String::new(),
+        match &self.kind {
+            Kind::Heading(heading) => heading.shown(),
+            _ => String::new(),
         }
     }
 
-    /// What [ or ] makes of the field: a number steps by its stride from the number it holds, a choice to the next.
+    /// What [ or ] makes of the field: its widget's step, or the page's own where it has none.
     pub fn adjusted(&self, offset: i64) -> Edit {
         match &self.kind {
-            Kind::Number {
-                number,
-                lowest,
-                highest,
-                start,
-                strides,
-            } => {
-                let step = number.map_or(1, |held| stride(*strides, held));
-                let from = number.unwrap_or(*start);
-                Edit::Number(within(from + offset * step, *lowest, *highest))
-            }
-            Kind::Choice {
-                choices, current, ..
-            } => Edit::Choice(stepped(choices, current, offset)),
+            Kind::Number(number) => number.adjusted(offset),
+            Kind::Choice(choice) => choice.adjusted(offset),
             _ => Edit::Adjust(offset),
         }
     }
 
-    /// What ENTER (or Space on a toggle) makes of the field.
+    /// What ENTER (or Space on a toggle) makes of the field: its widget's answer, a number's prompt titled by the
+    /// field's own title where it has one.
     pub fn entered(&self) -> Edit {
         match &self.kind {
-            Kind::Toggle { on } => Edit::Toggle(!on),
-            Kind::Number {
-                number,
-                lowest,
-                highest,
-                start,
-                ..
-            } => Edit::AskNumber {
-                title: self.title.clone().unwrap_or_else(|| self.label.clone()),
-                value: number.unwrap_or(*start),
-                lowest: *lowest,
-                highest: *highest,
-            },
-            Kind::Choice {
-                choices,
-                current,
-                names,
-                picked,
-            } => {
-                let opens_on = picked.as_deref().unwrap_or(current);
-                let place = choices
-                    .iter()
-                    .position(|choice| choice == opens_on)
-                    .unwrap_or(0);
-                Edit::AskChoice {
-                    title: self.label.clone(),
-                    options: names.clone().unwrap_or_else(|| choices.clone()),
-                    current: place,
-                    choices: choices.clone(),
-                }
+            Kind::Toggle(toggle) => toggle.entered(),
+            Kind::Number(number) => {
+                let title = self.title.as_deref().unwrap_or(&self.label);
+                number.entered(title)
             }
-            Kind::Text { current, .. } => Edit::AskText {
-                title: self.label.clone(),
-                value: current.clone(),
-            },
+            Kind::Choice(choice) => choice.entered(&self.label),
+            Kind::Text(typed) => typed.entered(&self.label),
             _ => Edit::Enter,
         }
     }
@@ -680,7 +566,7 @@ impl Field {
     /// What Bksp makes of the field.
     pub fn cleared(&self) -> Edit {
         match &self.kind {
-            Kind::Text { blank, .. } => Edit::Text(blank.clone()),
+            Kind::Text(typed) => typed.cleared(),
             _ => Edit::Clear,
         }
     }

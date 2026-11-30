@@ -15,6 +15,7 @@ use crate::forms::nodes::Field;
 use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
+use crate::widgets::choice_field::Choice;
 use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
@@ -571,9 +572,9 @@ fn column_lines(
 /// stands beside it never moves as the value changes.
 fn widest_value(field: &Field) -> usize {
     let shown = match &field.kind {
-        crate::forms::nodes::Kind::Choice {
+        crate::forms::nodes::Kind::Choice(Choice {
             names: Some(names), ..
-        } => names.iter().map(|name| cell_width(name)).max(),
+        }) => names.iter().map(|name| cell_width(name)).max(),
         _ => None,
     };
     let mark = if field.enter_what == legends::What::CHOOSE {

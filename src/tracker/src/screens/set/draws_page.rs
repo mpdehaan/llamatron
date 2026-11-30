@@ -200,13 +200,9 @@ impl Form for DrawsPage {
     fn form(&self, app: &App) -> Vec<Node> {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {
-            nodes.push(Node::Field(Box::new(Field::heading(
-                IDS_PER_DRAW * (place + 1),
-                name,
-                Self::is_set(app, name),
-                None,
-                false,
-            ))));
+            let is_set = Self::is_set(app, name);
+            let heading = Field::heading(IDS_PER_DRAW * (place + 1), name, is_set);
+            nodes.push(Node::Field(Box::new(heading)));
             nodes.extend(
                 Self::draw_fields(app, place, name)
                     .into_iter()
