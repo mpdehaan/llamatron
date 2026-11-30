@@ -112,6 +112,12 @@ impl Listing for SongsPage {
         keys
     }
 
+    /// The current song's row offers no Space, since it is current already (`UX.md`'s `G2`).
+    fn row_keys(&self, app: &App, row: &str) -> Option<Vec<KeyItem>> {
+        let current = app.document.get_current_song_name() == row;
+        current.then(|| named_item_keys(&Keys::CLASS, &Keys::SETTINGS))
+    }
+
     fn named(&self) -> Option<NamedWords> {
         Some(NamedWords {
             section: file_format::Section::SONGS,
@@ -178,4 +184,36 @@ fn ask_new_song(app: &mut App) {
         }
     }));
     app.show_page(Box::new(prompt));
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
+    use super::*;
+    use crate::app::Tracker;
+    use crate::keys::first_key;
+    use crate::screen_reader::{move_cursor_to, Screen};
+    use crate::screens::list_page::ListPage;
+
+    /// A set of two songs, first and second, first current.
+    const TWO_SONGS_SET: &str = include_str!("../../../tests/data/two_songs_set.yml");
+
+    /// On the Songs page, the current song's row offers no Space; another song's does, and Space makes it current,
+    /// after which its row offers none.
+    #[test]
+    fn space_is_offered_on_every_song_but_the_current_one() {
+        let setlist = Setlist::read_text(TWO_SONGS_SET).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        tracker.app.show_page(Box::new(ListPage::new(SongsPage)));
+        tracker.settle();
+        let (first, second) = ("first", "second");
+        assert!(move_cursor_to(&mut tracker, &[first]));
+        assert!(!Screen::of(&tracker).offers(&Keys::CURRENT));
+        assert!(move_cursor_to(&mut tracker, &[second]));
+        assert!(Screen::of(&tracker).offers(&Keys::CURRENT));
+        tracker.press(first_key(&Keys::CURRENT));
+        assert_eq!(tracker.app.document.get_current_song_name(), second);
+        assert!(!Screen::of(&tracker).offers(&Keys::CURRENT));
+    }
 }
