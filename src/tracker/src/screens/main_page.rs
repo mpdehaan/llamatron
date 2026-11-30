@@ -103,6 +103,91 @@ fn cell_theme(binding: &'static Binding) -> Option<Color> {
         .map(|(_, theme)| *theme)
 }
 
+/// What a key of the main screen does.
+type Action = fn(&mut App);
+
+/// Every key of the main screen and what it does, in the order the page offers them: the pages it opens, then the
+/// file's actions. The keys the page offers and the keys it answers both come from this one list.
+static ACTIONS: &[(&Binding, Action)] = &[
+    (&Keys::FILE, open_file),
+    (&Keys::SONGS, open_songs),
+    (&Keys::WIZARD, refuse_wizard),
+    (&Keys::PATTERNS, open_patterns),
+    (&Keys::GENERATORS, open_generators),
+    (&Keys::SCALES, open_scales),
+    (&Keys::GROOVES, open_grooves),
+    (&Keys::INSTRUMENTS, open_instruments),
+    (&Keys::DRAWS, open_draws),
+    (&Keys::ARRANGE, open_arrange),
+    (&Keys::OPEN_SET_HERE, App::open_set),
+    (&Keys::EXPORT_HERE, crate::exporting::export),
+    (&Keys::IMPORT_HERE, open_import),
+    (&Keys::QUIT, crate::everywhere::quit_program),
+    (&PageKeys::SAVE, save),
+];
+
+fn open_file(app: &mut App) {
+    app.show_page(Box::new(FieldPage::new(FilePage)));
+}
+
+fn open_songs(app: &mut App) {
+    app.show_page(Box::new(ListPage::new(SongsPage)));
+}
+
+/// The song wizard is not in this version: its key says so rather than opening a page.
+fn refuse_wizard(app: &mut App) {
+    app.refuse(messages::MSG_WIZARD_NOT_YET);
+}
+
+fn open_patterns(app: &mut App) {
+    let page = PatternsPage::new(app);
+    app.show_page(Box::new(page));
+}
+
+fn open_generators(app: &mut App) {
+    let page = GeneratorsPage::new(app);
+    app.show_page(Box::new(page));
+}
+
+fn open_scales(app: &mut App) {
+    app.show_page(Box::new(ListPage::new(ScalesPage)));
+}
+
+fn open_grooves(app: &mut App) {
+    app.show_page(Box::new(ListPage::new(GroovesPage)));
+}
+
+fn open_instruments(app: &mut App) {
+    app.show_page(Box::new(ListPage::new(InstrumentsPage)));
+}
+
+fn open_draws(app: &mut App) {
+    app.show_page(Box::new(FieldPage::new(DrawsPage)));
+}
+
+fn open_arrange(app: &mut App) {
+    app.show_page(Box::new(ArrangePage::new()));
+}
+
+/// The MIDI import's file picker.
+fn open_import(app: &mut App) {
+    let picker = OpenPage::for_midi(app);
+    app.show_page(Box::new(picker));
+}
+
+/// Save the set where it was opened from, asking where for a set never saved.
+fn save(app: &mut App) {
+    crate::everywhere::save(app, None);
+}
+
+/// Do what a key of the main screen does, by its binding.
+fn act(app: &mut App, binding: &'static Binding) {
+    let action = ACTIONS.iter().find(|(listed, _)| same(listed, binding));
+    if let Some((_, action)) = action {
+        action(app);
+    }
+}
+
 fn same(first: &'static Binding, second: &'static Binding) -> bool {
     std::ptr::eq(first, second)
 }
@@ -199,75 +284,6 @@ impl MainPage {
         }
     }
 
-    /// Do what a cell's key does: open its page.
-    fn act(&mut self, app: &mut App, binding: &'static Binding) {
-        if same(binding, &Keys::FILE) {
-            app.show_page(Box::new(FieldPage::new(FilePage)));
-            return;
-        }
-        if same(binding, &Keys::GENERATORS) {
-            let page = GeneratorsPage::new(app);
-            app.show_page(Box::new(page));
-            return;
-        }
-        if same(binding, &Keys::ARRANGE) {
-            app.show_page(Box::new(ArrangePage::new()));
-            return;
-        }
-        if same(binding, &Keys::PATTERNS) {
-            let page = PatternsPage::new(app);
-            app.show_page(Box::new(page));
-            return;
-        }
-        if same(binding, &Keys::GROOVES) {
-            app.show_page(Box::new(ListPage::new(GroovesPage)));
-            return;
-        }
-        if same(binding, &Keys::SCALES) {
-            app.show_page(Box::new(ListPage::new(ScalesPage)));
-            return;
-        }
-        if same(binding, &Keys::DRAWS) {
-            let page = FieldPage::new(DrawsPage);
-            app.show_page(Box::new(page));
-            return;
-        }
-        if same(binding, &Keys::INSTRUMENTS) {
-            let page = InstrumentsPage;
-            app.show_page(Box::new(ListPage::new(page)));
-            return;
-        }
-        if same(binding, &Keys::SONGS) {
-            app.show_page(Box::new(ListPage::new(SongsPage)));
-            return;
-        }
-        if same(binding, &Keys::QUIT) {
-            crate::everywhere::quit_program(app);
-            return;
-        }
-        if same(binding, &PageKeys::SAVE) {
-            crate::everywhere::save(app, None);
-            return;
-        }
-        if same(binding, &Keys::EXPORT_HERE) {
-            crate::exporting::export(app);
-            return;
-        }
-        if same(binding, &Keys::OPEN_SET_HERE) {
-            app.open_set();
-            return;
-        }
-        if same(binding, &Keys::IMPORT_HERE) {
-            let picker = OpenPage::for_midi(app);
-            app.show_page(Box::new(picker));
-            return;
-        }
-        // The song wizard is not in this version: its key says so rather than opening a page.
-        if same(binding, &Keys::WIZARD) {
-            app.refuse(messages::MSG_WIZARD_NOT_YET);
-        }
-    }
-
     /// What a cell shows at its right: how many of its things the set has, or nothing.
     fn count(&self, app: &App, binding: &'static Binding) -> Option<String> {
         let setlist = app.document.get_setlist();
@@ -348,19 +364,13 @@ impl Page for MainPage {
         &Keys::CLASS
     }
 
+    /// Every key of the action table but Save, which the tracker offers on every page itself, then the cursor's keys.
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys: Vec<KeyItem> = Keys::PAGES
+        let mut keys: Vec<KeyItem> = ACTIONS
             .iter()
-            .map(|binding| KeyItem::of(&Keys::CLASS, binding))
+            .filter(|(binding, _)| !same(binding, &PageKeys::SAVE))
+            .map(|(binding, _)| KeyItem::of(&Keys::CLASS, binding))
             .collect();
-        for binding in [
-            &Keys::OPEN_SET_HERE,
-            &Keys::EXPORT_HERE,
-            &Keys::IMPORT_HERE,
-            &Keys::QUIT,
-        ] {
-            keys.push(KeyItem::of(&Keys::CLASS, binding));
-        }
         keys.extend(self.cursor_keys());
         keys
     }
@@ -376,10 +386,9 @@ impl Page for MainPage {
         if item.is(&Keys::SELECT) {
             self.move_cursor(key);
         } else if item.is(&Keys::OPEN) {
-            let chosen = self.chosen;
-            self.act(app, chosen);
+            act(app, self.chosen);
         } else {
-            self.act(app, item.binding);
+            act(app, item.binding);
         }
     }
 
