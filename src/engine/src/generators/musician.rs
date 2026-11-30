@@ -15,6 +15,7 @@ use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::chords::follow;
 use crate::generators::parts::{parts_of, Part};
+use crate::generators::GeneratorPlace;
 use crate::sound::{scale_sound, Sound};
 use crate::tune_source::TuneSource;
 use crate::units::HALF_STEPS_PER_OCTAVE;
@@ -25,36 +26,55 @@ const BASS_RANGE: (i64, i64) = (28, 55);
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
 
-const SPARSE: &str = words::SPARSE;
-const LIGHT: &str = words::LIGHT;
-const BUSY: &str = words::BUSY;
-const VERY_BUSY: &str = words::VERY_BUSY;
-const AS_WRITTEN: &str = words::AS_WRITTEN;
-const NO_GIVING_WAY: &str = words::NONE;
-const GIVES_WAY_SOME: &str = words::SOME;
-const GIVES_WAY_OFTEN: &str = words::OFTEN;
-const IN_THE_GAPS: &str = words::PLAYS_IN_THE_GAPS;
-const HELD_NOTES: &str = words::HELD;
-const SHORT_NOTES: &str = words::SHORT;
 /// Each player's range, lowest and highest note, how it gives way to the tune and how it plays its notes where its
 /// settings leave that out; and a player's range that none names.
 const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
-    (words::BACKING_PIANO, (36, 96), GIVES_WAY_SOME, AS_WRITTEN),
-    (words::BACKING_ORGAN, (36, 84), GIVES_WAY_SOME, HELD_NOTES),
-    (words::BACKING_SYNTH, (36, 96), GIVES_WAY_SOME, HELD_NOTES),
-    (words::LEAD_GUITARIST, (52, 88), IN_THE_GAPS, AS_WRITTEN),
-    (words::LEAD_ORGAN, (48, 91), IN_THE_GAPS, HELD_NOTES),
-    (words::LEAD_PIANO, (48, 100), IN_THE_GAPS, AS_WRITTEN),
-    (words::LEAD_SYNTH, (48, 100), IN_THE_GAPS, AS_WRITTEN),
-    (words::ANSWERING_PLAYER, (48, 88), IN_THE_GAPS, AS_WRITTEN),
-    (words::BACKUP_SINGERS, (48, 79), GIVES_WAY_SOME, HELD_NOTES),
-    (words::HORN_SECTION, (46, 82), GIVES_WAY_SOME, SHORT_NOTES),
-    (words::STRING_SECTION, (36, 96), GIVES_WAY_SOME, HELD_NOTES),
+    (
+        words::BACKING_PIANO,
+        (36, 96),
+        words::SOME,
+        words::AS_WRITTEN,
+    ),
+    (words::BACKING_ORGAN, (36, 84), words::SOME, words::HELD),
+    (words::BACKING_SYNTH, (36, 96), words::SOME, words::HELD),
+    (
+        words::LEAD_GUITARIST,
+        (52, 88),
+        words::PLAYS_IN_THE_GAPS,
+        words::AS_WRITTEN,
+    ),
+    (
+        words::LEAD_ORGAN,
+        (48, 91),
+        words::PLAYS_IN_THE_GAPS,
+        words::HELD,
+    ),
+    (
+        words::LEAD_PIANO,
+        (48, 100),
+        words::PLAYS_IN_THE_GAPS,
+        words::AS_WRITTEN,
+    ),
+    (
+        words::LEAD_SYNTH,
+        (48, 100),
+        words::PLAYS_IN_THE_GAPS,
+        words::AS_WRITTEN,
+    ),
+    (
+        words::ANSWERING_PLAYER,
+        (48, 88),
+        words::PLAYS_IN_THE_GAPS,
+        words::AS_WRITTEN,
+    ),
+    (words::BACKUP_SINGERS, (48, 79), words::SOME, words::HELD),
+    (words::HORN_SECTION, (46, 82), words::SOME, words::SHORT),
+    (words::STRING_SECTION, (36, 96), words::SOME, words::HELD),
     (
         words::RHYTHM_GUITARIST,
         (40, 76),
-        GIVES_WAY_SOME,
-        AS_WRITTEN,
+        words::SOME,
+        words::AS_WRITTEN,
     ),
 ];
 const DEFAULT_RANGE: (i64, i64) = (40, 76);
@@ -91,11 +111,11 @@ struct Instrument {
 
 fn instrument(name: &str) -> Instrument {
     let (range, gives_way, notes) = match name {
-        words::BASSIST => (Some(BASS_RANGE), NO_GIVING_WAY, AS_WRITTEN),
-        words::DRUMMER | words::PERCUSSIONIST => (None, NO_GIVING_WAY, AS_WRITTEN),
+        words::BASSIST => (Some(BASS_RANGE), words::NONE, words::AS_WRITTEN),
+        words::DRUMMER | words::PERCUSSIONIST => (None, words::NONE, words::AS_WRITTEN),
         _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
             Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
-            None => (Some(DEFAULT_RANGE), GIVES_WAY_SOME, AS_WRITTEN),
+            None => (Some(DEFAULT_RANGE), words::SOME, words::AS_WRITTEN),
         },
     };
     Instrument {
@@ -146,13 +166,8 @@ pub fn plays_pitches(settings: &Data) -> bool {
 }
 
 impl Musician {
-    pub fn of(
-        settings: &Data,
-        bar: Rational,
-        beat: Rational,
-        surroundings: Surroundings,
-        seed: Option<i128>,
-    ) -> Musician {
+    pub fn of(settings: &Data, place: &GeneratorPlace, surroundings: Surroundings) -> Musician {
+        let GeneratorPlace { bar, beat, seed } = *place;
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
         let text = |name: &str, default: &str| {
             written(name)
@@ -186,11 +201,11 @@ impl Musician {
             bar,
             beat,
             surroundings,
-            activity: text(words::ACTIVITY, AS_WRITTEN),
+            activity: text(words::ACTIVITY, words::AS_WRITTEN),
             loudness: whole(words::LOUDNESS),
             looseness: whole(words::LOOSENESS),
             accents: text(file_format::GuitarifySetting::ACCENTS, words::NONE),
-            range: text(spec::RANGE, AS_WRITTEN),
+            range: text(spec::RANGE, words::AS_WRITTEN),
             plays,
             form,
             seed,
@@ -302,19 +317,20 @@ impl Musician {
         for place in notes {
             let part = &mut parts[*place];
             match self.activity.as_str() {
-                SPARSE | LIGHT => {
+                words::SPARSE | words::LIGHT => {
                     let half_bar = self.bar / Rational::whole(HALVES);
-                    let grid = if self.activity == SPARSE && (half_bar / self.beat).is_whole() {
-                        half_bar
-                    } else {
-                        self.beat
-                    };
+                    let grid =
+                        if self.activity == words::SPARSE && (half_bar / self.beat).is_whole() {
+                            half_bar
+                        } else {
+                            self.beat
+                        };
                     if part.heard < self.beat && !self.on_grid(part, grid) {
                         part.silence();
                     }
                 }
-                BUSY | VERY_BUSY => {
-                    let longest = if self.activity == BUSY {
+                words::BUSY | words::VERY_BUSY => {
+                    let longest = if self.activity == words::BUSY {
                         Rational::new(1, BUSY_DIVISOR)
                     } else {
                         Rational::new(1, LIGHT_DIVISOR)
@@ -333,7 +349,7 @@ impl Musician {
         let Some(tune) = &self.surroundings.tune else {
             return;
         };
-        if self.gives_way == NO_GIVING_WAY {
+        if self.gives_way == words::NONE {
             return;
         }
         for place in notes {
@@ -341,16 +357,16 @@ impl Musician {
             if !tune.sounds_at(part.start) {
                 continue;
             }
-            if self.gives_way == IN_THE_GAPS {
+            if self.gives_way == words::PLAYS_IN_THE_GAPS {
                 part.silence();
                 continue;
             }
-            part.louder_by(if self.gives_way == GIVES_WAY_SOME {
+            part.louder_by(if self.gives_way == words::SOME {
                 -GIVES_WAY_SOME_SOFTER
             } else {
                 -GIVES_WAY_OFTEN_SOFTER
             });
-            if self.gives_way == GIVES_WAY_OFTEN
+            if self.gives_way == words::OFTEN
                 && part.heard < self.beat
                 && !self.on_grid(part, self.beat)
             {
@@ -361,7 +377,7 @@ impl Musician {
 
     /// Each note held until the next starts, or cut short.
     fn hold_notes(&self, parts: &mut [Part], notes: &[usize]) {
-        if self.notes == HELD_NOTES {
+        if self.notes == words::HELD {
             for pair in notes.windows(PAIR) {
                 let after = parts[pair[1]].start;
                 let part = &mut parts[pair[0]];
@@ -369,7 +385,7 @@ impl Musician {
                     part.heard = part.heard.max(after - part.start);
                 }
             }
-        } else if self.notes == SHORT_NOTES {
+        } else if self.notes == words::SHORT {
             for place in notes {
                 let part = &mut parts[*place];
                 part.heard = part

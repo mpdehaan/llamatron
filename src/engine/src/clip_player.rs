@@ -25,7 +25,7 @@ use crate::generators::guitarify::Guitarify;
 use crate::generators::musician::{Musician, Surroundings};
 use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
-use crate::generators::Generator;
+use crate::generators::{Generator, GeneratorPlace};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
@@ -208,7 +208,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         }
         let mut clip = clip;
         let mut times: HashMap<(String, String), i64> = HashMap::new();
-        let bar = self.realizer.song().get_time_signature().bar_length();
         // Each step is counted along all of the clip's chains for its seed, whether or not it runs.
         for (index, step) in steps.into_iter().enumerate() {
             // A shape works on the finished clip after the chains, and a progression and a Follow Chords leave a drum pattern
@@ -227,7 +226,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 .or_insert(0);
             let key = (step.kind.clone(), step.name.clone(), *count);
             *count += 1;
-            let mut generator = self.generator_of(&step, index, &key, bar)?;
+            let mut generator = self.generator_of(&step, index, &key)?;
             clip = generator.generate(&clip)?;
             self.realizer
                 .keep_end_state(self.scene, self.track_name, key, generator.end_state());
@@ -242,8 +241,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         step: &ChainStep,
         index: usize,
         key: &GeneratorKey,
-        bar: Rational,
     ) -> Rendered<Generator> {
+        let bar = self.realizer.song().get_time_signature().bar_length();
         let generator = match step.kind.as_str() {
             words::CHORDS => {
                 let settings = ChordsSettings::of(&step.settings)?;
@@ -303,11 +302,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     self.realizer
                         .chain_step_seed(self.scene, self.track_name, index as i128)?;
                 let continuation = self.continuation_of(step, key)?;
+                let place = GeneratorPlace {
+                    bar,
+                    beat: self.realizer.song().get_time_signature().beat_length(),
+                    seed,
+                };
                 Generator::Arp(Box::new(Arp::of(
                     &step.settings,
                     self.pattern_step()?,
-                    bar,
-                    seed,
+                    &place,
                     continuation.state,
                 )?))
             }
@@ -351,13 +354,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let seed = self
             .realizer
             .chain_step_seed(self.scene, self.track_name, index as i128)?;
-        let beat = self.realizer.song().get_time_signature().beat_length();
+        let place = GeneratorPlace {
+            bar,
+            beat: self.realizer.song().get_time_signature().beat_length(),
+            seed,
+        };
         Ok(Generator::Musician(Box::new(Musician::of(
             &step.settings,
-            bar,
-            beat,
+            &place,
             surroundings,
-            seed,
         ))))
     }
 
