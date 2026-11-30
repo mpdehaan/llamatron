@@ -36,7 +36,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
-- SYN-101 A reverb effect; SYN-33 A riser synth.
+- SYN-101 A reverb effect; SYN-33 A riser synth; SYN-102 MechaDrum's crash.
 - SYN-20 Every engine and effect redesigned; SYN-38 The other engines and effects, each with its demo from DEMO_IDEAS
    (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
