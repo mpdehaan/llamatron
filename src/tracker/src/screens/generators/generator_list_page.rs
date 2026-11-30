@@ -20,9 +20,10 @@ use crate::keys::KeyItem;
 use crate::screens::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::screens::generators::generators_page::label_of;
-use crate::screens::list_page::{ListColumn, Listing, Row};
+use crate::screens::list_page::{Listing, Row};
 use crate::stepping::Step;
 use crate::themes::{self, Color};
+use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
     heading: labels::Column::SELECT_ANY_GENERATOR,

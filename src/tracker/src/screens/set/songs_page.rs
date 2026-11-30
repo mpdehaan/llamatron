@@ -15,10 +15,11 @@ use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::PromptDialog;
 use crate::screens::field_page::FieldPage;
-use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
+use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::set::song_page::SongPage;
 use crate::settings::number_text;
 use crate::themes::{self, Color};
+use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 6] = [
     ListColumn {
