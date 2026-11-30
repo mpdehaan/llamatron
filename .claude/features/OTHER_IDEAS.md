@@ -14,18 +14,11 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - OTH-3 **The readers on their objects, and the Realizer by subject**: the accessors of `model/src/objects/reading.rs`
   move into each object's own file, and the Realizer is split into modules by subject (its tempo ramps, strums, chains
   and the draws' timelines), one commit a step, every export byte for byte the same and the render's time measured.
-- OTH-4 **Constants of one meaning defined once**: the review's list (`.claude/notes/code/CONSTANTS_REVIEW.md`) fixed,
-  its three decisions asked first (where the numbers the backend shares live, how one number serves several number
-  types, and whether `HALVES`, `PAIR` and `TWICE` are one meaning each), never joining constants whose values only
-  happen to agree: the texts above all, the numbers too. The local
-  constants left that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go:
-  the public ones, those inside an `impl` or a function, those a format string names, the instrument page's that its
-  folder's files share, and those of the six files whose functions are brought up first (the daemon's sending, the
-  Arp's and the Musician's makers, the preview, the settings page and the guitar bar editor); one meaning
-  keeps one name, such as the half steps of
-  an octave (six names today) and the highest MIDI number (five). STYLE.md, "Where names live", gains: a local constant
-  that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
-  under another name.
+- OTH-4 **Constants of one meaning defined once**: the rest of the review's list
+  (`.claude/notes/code/CONSTANTS_REVIEW.md`): the plain arithmetic names (`HALVES`, `PAIR`, `TWICE` and the others)
+  defined once per crate family, with the bases and the characters the names crate holds; and the backend's repeats
+  inside its parts and DSP, as far as `S21` and `S22` allow, with the tests' sample rate, alongside OTH-1. Never
+  joining constants whose values only happen to agree.
 
 - OTH-5 **Documentation comments where RU17 asks**: every type, trait, module and function another module uses
   documented, those of fewest gaps first, held by a check of the checks crate that passes over constants. A constant
