@@ -42,9 +42,6 @@ const BESPOKE: [&str; 8] = [
 ];
 /// What ends a path that names a folder.
 const FOLDER_MARK: char = '/';
-/// The calls a character count is made of.
-const CHARACTERS: &str = words::CHARS;
-const COUNT: &str = words::COUNT;
 /// The macros whose first text is a format, and the marks of a format's alignment.
 const FORMAT_MACROS: [&str; 4] = [words::FORMAT, words::WRITE, words::WRITELN, words::PRINT];
 const ALIGNMENTS: [char; 3] = ['<', '^', '>'];
@@ -121,8 +118,8 @@ impl Finder {
 
 impl<'tree> Visit<'tree> for Finder {
     fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
-        let counts = call.method == COUNT
-            && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == CHARACTERS);
+        let counts = call.method == words::COUNT
+            && matches!(&*call.receiver, Expr::MethodCall(inner) if inner.method == words::CHARS);
         if counts {
             self.note(call.method.span(), COUNTS_CHARACTERS);
         }

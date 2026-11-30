@@ -32,7 +32,6 @@ const ROOM_FOR_THE_GAP: usize = 30;
 const HEADER_GAP: &str = "  ";
 /// The halves either side of the header's centered title.
 const HALVES: usize = 2;
-const PROGRAM_NAME: &str = file_format::OctaveLabels::LLAMATRON;
 
 /// What the header's right shows of time: nothing, or a clock of seconds, None where they aren't known.
 pub enum Duration {
@@ -312,7 +311,7 @@ pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Te
         &names[0],
         names_start,
         &marks[0],
-        Some(PROGRAM_NAME),
+        Some(file_format::OctaveLabels::LLAMATRON),
     );
     let second = header_line(width, "", &names[1], names_start, &marks[1], None);
     let Some(theme) = page.theme() else {

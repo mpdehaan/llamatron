@@ -17,8 +17,6 @@ const SET_FOLDERS: [&str; 2] = ["tests/data", "../compare/sets"];
 const DEMO_FOLDER: &str = "../../examples";
 /// What the test reports of a thread whose set panicked as it played.
 const PANICKED: &str = "a set panicked as it opened or played";
-/// A set file's extension.
-const SET_EXTENSION: &str = words::YML;
 
 /// Every set file in the folders.
 fn every_set() -> Vec<PathBuf> {
@@ -48,7 +46,7 @@ fn every_set() -> Vec<PathBuf> {
 
 /// Whether a path is a set file.
 fn is_set(path: &Path) -> bool {
-    path.extension().and_then(|extension| extension.to_str()) == Some(SET_EXTENSION)
+    path.extension().and_then(|extension| extension.to_str()) == Some(words::YML)
 }
 
 /// Every set file in a folder and the folders inside it.

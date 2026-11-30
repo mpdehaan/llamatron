@@ -18,16 +18,12 @@ use crate::schema::tables::file_format::{PATTERN_ROWS, PITCH_ROWS};
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
 use crate::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 
-/// The rows the munges read and write by name.
-const DEGREE: &str = file_format::Row::DEGREE;
-const OCTAVE: &str = file_format::Row::OCTAVE;
-const TIE: &str = file_format::Row::TIE;
-const GRAB: &str = file_format::Row::GRAB;
-const GATE: &str = file_format::Row::GATE;
-const DOT: &str = file_format::Row::DOT;
-const VELOCITY: &str = file_format::TrackSetting::VELOCITY;
 /// What says how long a note lasts, which a note made of another's steps takes none of.
-const LENGTH_ROWS: [&str; 3] = [GATE, DOT, TIE];
+const LENGTH_ROWS: [&str; 3] = [
+    file_format::Row::GATE,
+    file_format::Row::DOT,
+    file_format::Row::TIE,
+];
 
 impl Pattern {
     /// A step's value on a row, the row's blank where the pattern holds none of it.
@@ -71,7 +67,7 @@ impl Pattern {
     /// The steps that hold a note of their own, leaving out a step that only grabs one.
     fn written_notes(&self) -> Vec<usize> {
         (0..self.steps as usize)
-            .filter(|step| !self.held(DEGREE, *step).is_null())
+            .filter(|step| !self.held(file_format::Row::DEGREE, *step).is_null())
             .collect()
     }
 
@@ -87,7 +83,7 @@ impl Pattern {
     /// The step after the last tie following a note's step, which is the step after the note when nothing ties to it.
     pub fn tied_end(&self, step: usize) -> usize {
         let mut end = step + 1;
-        while end < self.steps as usize && self.is_on(TIE, end) {
+        while end < self.steps as usize && self.is_on(file_format::Row::TIE, end) {
             end += 1;
         }
         end
@@ -98,20 +94,22 @@ impl Pattern {
     pub fn join_repeated_notes(&mut self) {
         let mut start: Option<usize> = None;
         for step in 0..self.steps as usize {
-            if self.is_on(TIE, step) {
+            if self.is_on(file_format::Row::TIE, step) {
                 continue;
             }
-            if self.held(DEGREE, step).is_null() || self.is_on(GRAB, step) {
+            if self.held(file_format::Row::DEGREE, step).is_null()
+                || self.is_on(file_format::Row::GRAB, step)
+            {
                 start = None;
             } else if let Some(first) = start.filter(|first| self.pitch(step) == self.pitch(*first))
             {
                 for row in Self::sound_rows() {
                     self.hold(row, step, blank(row));
                 }
-                self.hold(TIE, step, Data::Bool(true));
+                self.hold(file_format::Row::TIE, step, Data::Bool(true));
                 // The joined note lasts through its ties, whatever gate its first step had.
-                self.hold(GATE, first, blank(GATE));
-                self.hold(DOT, first, blank(DOT));
+                self.hold(file_format::Row::GATE, first, blank(file_format::Row::GATE));
+                self.hold(file_format::Row::DOT, first, blank(file_format::Row::DOT));
             } else {
                 start = Some(step);
             }
@@ -133,8 +131,8 @@ impl Pattern {
                 };
                 self.hold(row, step, value);
             }
-            self.hold(GATE, start, blank(GATE));
-            self.hold(DOT, start, blank(DOT));
+            self.hold(file_format::Row::GATE, start, blank(file_format::Row::GATE));
+            self.hold(file_format::Row::DOT, start, blank(file_format::Row::DOT));
         }
     }
 
@@ -215,7 +213,7 @@ impl Pattern {
     /// Move each typed velocity by a random amount, at most so much up or down, kept to what a velocity may be; a blank
     /// velocity stays blank.
     pub fn humanize_velocity(&mut self, most: i64, random: &mut MersenneTwister) {
-        let Some(place) = Self::place_of(VELOCITY) else {
+        let Some(place) = Self::place_of(file_format::TrackSetting::VELOCITY) else {
             return;
         };
         let Some(velocities) = self.rows[place].as_mut() else {
@@ -239,19 +237,23 @@ impl Pattern {
         scale_size: i64,
         default_octave: i64,
     ) -> Result<(), InvalidValue> {
-        if self.is_drum() || self.held(DEGREE, step).is_null() {
+        if self.is_drum() || self.held(file_format::Row::DEGREE, step).is_null() {
             return Err(InvalidValue::new(
                 errors::ERR_INVERT_NEEDS_A_NOTE.to_string(),
             ));
         }
         let octave_of = |pattern: &Pattern, note: usize| {
             pattern
-                .held(OCTAVE, note)
+                .held(file_format::Row::OCTAVE, note)
                 .as_whole()
                 .map_or(default_octave, |octave| octave as i64)
         };
         let place = |pattern: &Pattern, note: usize| {
-            octave_of(pattern, note) * scale_size + pattern.held(DEGREE, note).as_i64().unwrap_or(0)
+            octave_of(pattern, note) * scale_size
+                + pattern
+                    .held(file_format::Row::DEGREE, note)
+                    .as_i64()
+                    .unwrap_or(0)
                 - MIN_DEGREE
         };
         let mut mirrored = Vec::new();
@@ -269,9 +271,9 @@ impl Pattern {
         for (note, degree, octaves) in mirrored {
             if octaves != 0 {
                 let octave = octave_of(self, note) + octaves;
-                self.hold(OCTAVE, note, Data::whole(octave));
+                self.hold(file_format::Row::OCTAVE, note, Data::whole(octave));
             }
-            self.hold(DEGREE, note, Data::whole(degree));
+            self.hold(file_format::Row::DEGREE, note, Data::whole(degree));
         }
         Ok(())
     }

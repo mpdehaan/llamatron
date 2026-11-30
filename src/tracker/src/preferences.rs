@@ -15,8 +15,6 @@ use llamatron_names::{file_format, words};
 /// The config file's folder in the home folder, the backend's logs beside it, and the file's name.
 const CONFIG_FOLDER: &str = ".llamatron";
 const CONFIG_FILE: &str = "settings.yml";
-/// The config file's key for Track Inst. Default.
-const TRACK_INSTRUMENT_DEFAULT: &str = words::TRACK_INSTRUMENT_DEFAULT;
 
 /// What a new track's own instrument plays through.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -72,7 +70,7 @@ impl Preferences {
             .and_then(|written| load(&written).ok());
         let track_instrument_default = held
             .as_ref()
-            .and_then(|data| data.get(TRACK_INSTRUMENT_DEFAULT))
+            .and_then(|data| data.get(words::TRACK_INSTRUMENT_DEFAULT))
             .and_then(Data::as_str)
             .and_then(TrackInstrumentDefault::of_word);
         Preferences {
@@ -106,7 +104,7 @@ impl Preferences {
         let mut pairs = Vec::new();
         if let Some(chosen) = self.track_instrument_default {
             pairs.push((
-                Data::text(TRACK_INSTRUMENT_DEFAULT),
+                Data::text(words::TRACK_INSTRUMENT_DEFAULT),
                 Data::text(chosen.word()),
             ));
         }

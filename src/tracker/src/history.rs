@@ -277,12 +277,6 @@ impl Renames {
     }
 }
 
-/// The section that holds the current song's tracks, which renamed_items looks at in the song current on arrival.
-const TRACKS: &str = file_format::Section::TRACKS;
-const SCENES: &str = file_format::Section::SCENES;
-const SONGS: &str = file_format::Section::SONGS;
-const SCENE_NAME: &str = file_format::FileLayout::NAME;
-
 /// What the step between two snapshots renamed. A rename keeps an item's place and
 /// its own data and changes only its name, which tells it from a removal and an addition; the references a rename updates
 /// are in other items, so they don't get in the way. A scale named after its root and kind keeps its name as
@@ -298,13 +292,21 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
         );
     }
     let song_of = |data: &Data| {
-        data.get(SONGS)
+        data.get(file_format::Section::SONGS)
             .and_then(|songs| songs.get(&arriving.song))
             .cloned()
     };
     if let (Some(before), Some(after)) = (song_of(&leaving.data), song_of(&arriving.data)) {
-        add_renames(&mut renames, TRACKS, before.get(TRACKS), after.get(TRACKS));
-        renames.scenes = renamed_scenes(before.get(SCENES), after.get(SCENES));
+        add_renames(
+            &mut renames,
+            file_format::Section::TRACKS,
+            before.get(file_format::Section::TRACKS),
+            after.get(file_format::Section::TRACKS),
+        );
+        renames.scenes = renamed_scenes(
+            before.get(file_format::Section::SCENES),
+            after.get(file_format::Section::SCENES),
+        );
     }
     renames
 }
@@ -341,7 +343,7 @@ fn renamed_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<(usize
     }
     let without_name = |scene: &Data| {
         let mut scene = scene.clone();
-        scene.remove(SCENE_NAME);
+        scene.remove(file_format::FileLayout::NAME);
         scene
     };
     let mut found = Vec::new();
@@ -349,7 +351,7 @@ fn renamed_scenes(leaving: Option<&Data>, arriving: Option<&Data>) -> Vec<(usize
         if old != new && without_name(old) == without_name(new) {
             found.push((
                 place,
-                new.get(SCENE_NAME)
+                new.get(file_format::FileLayout::NAME)
                     .and_then(Data::as_str)
                     .map(str::to_string),
             ));

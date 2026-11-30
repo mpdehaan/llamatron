@@ -371,16 +371,13 @@ fn without_version(data: &Data) -> Data {
     }
 }
 
-/// The set's name for its exports: its file's name without the ending, or untitled until it is saved.
-const UNTITLED: &str = words::UNTITLED;
-
 impl Document {
     /// The set's name, its file's name without the ending, or untitled until it is saved.
     pub fn title(&self) -> String {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
-            .map_or(UNTITLED.to_string(), |stem| {
+            .map_or(words::UNTITLED.to_string(), |stem| {
                 stem.to_string_lossy().to_string()
             })
     }

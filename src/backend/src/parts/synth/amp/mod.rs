@@ -63,9 +63,6 @@ impl Default for AmpPart {
     }
 }
 
-/// The Amp's type when its spec names none.
-const CLEAN: &str = spec::CLEAN;
-
 pub static RESPONSE: Setting = Setting {
     key: spec::RESPONSE,
     label: texts::MSG_RESPONSE,
@@ -142,7 +139,7 @@ pub fn amp_type(name: &str) -> Option<&'static Part> {
 
 /// An Amp from its spec: its type, Response, Drive and Bleed as fractions; Clean for none or one it does not know.
 pub fn compiled(spec: &rmpv::Value) -> AmpPart {
-    let named = word(spec, spec::TYPE, CLEAN);
+    let named = word(spec, spec::TYPE, spec::CLEAN);
     let kind = REGISTRY
         .iter()
         .find(|entry| entry.name == named)

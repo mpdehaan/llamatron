@@ -10,13 +10,9 @@ use llamatron_model::schema::tables::file_format::InstrumentSetting;
 use llamatron_names::spec;
 
 use crate::tables::sounds::{Preset, ENGINE_PRESETS, SOUND_DEFAULTS};
-/// A sound's list of LFOs.
-const LFOS: &str = spec::LFOS;
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
-const TYPE: &str = spec::TYPE;
-const ENGINE: &str = spec::ENGINE;
 
 /// A part's default as the set's data: what a setting holds before anything is written to it.
 pub trait PresetData {
@@ -79,14 +75,14 @@ impl Sound {
             .find(|(_, preset)| {
                 preset
                     .get(spec::OSCILLATORS)
-                    .and_then(|oscillators| oscillators.get(TYPE))
+                    .and_then(|oscillators| oscillators.get(spec::TYPE))
                     .is_some_and(|found| found.to_data().as_str() == Some(kind.as_str()))
             })
             .map(|(_, preset)| *preset)
     }
 
     fn engine_preset(&self) -> Option<Preset> {
-        let engine = self.value(ENGINE);
+        let engine = self.value(spec::ENGINE);
         found(ENGINE_PRESETS, engine.as_str().unwrap_or(""))
     }
 
@@ -138,7 +134,7 @@ impl Sound {
 
     pub fn part_type(&self, part: &str) -> String {
         self.part(part)
-            .get(TYPE)
+            .get(spec::TYPE)
             .and_then(Data::as_str)
             .unwrap_or("")
             .to_string()
@@ -151,12 +147,12 @@ impl Sound {
             return value.clone();
         }
         let kind = stored
-            .get(TYPE)
+            .get(spec::TYPE)
             .and_then(Data::as_str)
             .unwrap_or("")
             .to_string();
         let preset = self.preset_part(part);
-        if preset.get(TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
+        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
             if let Some(value) = preset.get(name) {
                 return value.clone();
             }
@@ -217,7 +213,7 @@ impl Sound {
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
         use llamatron_backend::parts::synth::modulators;
         let slot = self
-            .value(LFOS)
+            .value(spec::LFOS)
             .as_list()
             .and_then(|items| items.get(number - 1))
             .cloned()
@@ -226,11 +222,11 @@ impl Sound {
             return stored.clone();
         }
         let kind = slot
-            .get(TYPE)
+            .get(spec::TYPE)
             .and_then(Data::as_str)
             .unwrap_or(modulators::lfo::LFO.name)
             .to_string();
-        if name == TYPE {
+        if name == spec::TYPE {
             return Data::text(&kind);
         }
         modulators::modulator(&kind)
@@ -278,7 +274,7 @@ impl Sound {
 
     /// The sound made from an engine's preset, its volume and LFOs kept.
     pub fn with_engine(&self, engine: &str) -> Data {
-        let mut sound = Data::Map(vec![(Data::text(ENGINE), Data::text(engine))]);
+        let mut sound = Data::Map(vec![(Data::text(spec::ENGINE), Data::text(engine))]);
         for name in [spec::VOLUME, spec::LFOS] {
             if let Some(kept) = self.own(name) {
                 put(&mut sound, name, kept);
@@ -310,10 +306,10 @@ impl Sound {
     /// The sound with a part swapped for a type: its engine's preset's part where that is the type, else the type alone.
     pub fn with_part_type(&self, part: &str, kind: &str) -> Data {
         let preset = self.preset_part(part);
-        let value = if preset.get(TYPE).and_then(Data::as_str) == Some(kind) {
+        let value = if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
             preset
         } else {
-            Data::Map(vec![(Data::text(TYPE), Data::text(kind))])
+            Data::Map(vec![(Data::text(spec::TYPE), Data::text(kind))])
         };
         let mut sound = self.with_part(part, value);
         // A new Type of oscillators plays as that Type does, its Voices back at the Type's own.

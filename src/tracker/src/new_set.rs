@@ -19,10 +19,8 @@ const STEP_SIZE: &str = "1/16";
 const DEFAULT_OCTAVE: i128 = 5;
 const DEFAULT_DRUM_OCTAVE: i128 =
     llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
-const OCTAVE_LABELS: &str = file_format::OctaveLabels::LIVE;
 /// The scale: C major.
 const ROOT: &str = "C";
-const SCALE_TYPE: &str = file_format::Quality::MAJOR;
 /// The song's tempo, and the pattern's length and the steps of it that sound the root, one a beat.
 const TEMPO: i128 = 120;
 const STEPS: usize = 16;
@@ -112,13 +110,16 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
             SetlistSetting::DEFAULT_DRUM_OCTAVE,
             Data::Whole(DEFAULT_DRUM_OCTAVE),
         ),
-        (SetlistSetting::OCTAVE_LABELS, Data::text(OCTAVE_LABELS)),
+        (
+            SetlistSetting::OCTAVE_LABELS,
+            Data::text(file_format::OctaveLabels::LIVE),
+        ),
         (
             Section::SCALES,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&scale)),
                 (ScaleSetting::ROOT, Data::text(ROOT)),
-                (ScaleSetting::TYPE, Data::text(SCALE_TYPE)),
+                (ScaleSetting::TYPE, Data::text(file_format::Quality::MAJOR)),
             ])]),
         ),
         (

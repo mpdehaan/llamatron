@@ -17,14 +17,11 @@ use crate::instrument_sound::Sound;
 const MILLISECONDS: f64 = 1000.0;
 const PERCENT: f64 = 100.0;
 use crate::instrument_sound::ENVELOPE_PARTS;
-const OSCILLATORS: &str = spec::OSCILLATORS;
-const AMP: &str = spec::AMP;
-const FILTER: &str = spec::FILTER;
 
 /// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
 pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let value = |name: &str| sound.value(name);
-    let oscillators = part(sound, OSCILLATORS);
+    let oscillators = part(sound, spec::OSCILLATORS);
     let mut spec = vec![
         (spec::KIND, value(spec::ENGINE)),
         (spec::VOLUME, share(&value(spec::VOLUME), PERCENT)),
@@ -56,8 +53,8 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
                     .collect(),
             ),
         ),
-        (spec::FILTER, part(sound, FILTER)),
-        (spec::AMP, part(sound, AMP)),
+        (spec::FILTER, part(sound, spec::FILTER)),
+        (spec::AMP, part(sound, spec::AMP)),
         (spec::LFOS, lfos(sound)),
         (spec::EFFECTS, effects(sound)),
         (spec::MATRIX, matrix(sound)),
