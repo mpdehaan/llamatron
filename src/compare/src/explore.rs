@@ -7,9 +7,34 @@ use super::{characters, words, ExitCode, Write, MISUSED};
 
 /// Where a walk of the program keeps its copies of the set.
 pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";
-/// The screen a walk of the program draws at.
+/// The screen a walk of the program draws at, and the wide one its layout is checked at too.
 pub(super) const EXPLORE_COLUMNS: usize = 80;
 pub(super) const EXPLORE_ROWS: usize = 24;
+const WIDE_COLUMNS: usize = 160;
+const WIDE_ROWS: usize = 50;
+
+/// A screen's size in cells.
+#[derive(Clone, Copy)]
+struct Size {
+    width: usize,
+    height: usize,
+}
+
+/// Every place a walk of the program reaches on each set named, at a size, or why a set could not be walked.
+fn walked(
+    sets: &[&str],
+    folder: &std::path::Path,
+    size: Size,
+) -> Result<Vec<llamatron_tracker::tour::Explored>, String> {
+    let mut explored = Vec::new();
+    for set in sets {
+        let path = std::path::Path::new(set);
+        let places = llamatron_tracker::tour::explore(path, folder, size.width, size.height)
+            .map_err(|problem| format!("{set}: {problem}"))?;
+        explored.extend(places);
+    }
+    Ok(explored)
+}
 
 /// Walk the program on a set from the main screen, pressing every key every page offers at each kind of place, and say how
 /// many places it reached, on which pages, and every key that panicked, with the keys that reach it.
@@ -28,21 +53,21 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
     }
     // A panic is a finding the walk records, not a message to print as it happens.
     std::panic::set_hook(Box::new(|_| {}));
-    let mut explored = Vec::new();
-    for set in sets {
-        match llamatron_tracker::tour::explore(
-            std::path::Path::new(set),
-            &folder,
-            EXPLORE_COLUMNS,
-            EXPLORE_ROWS,
-        ) {
-            Ok(places) => explored.extend(places),
-            Err(problem) => {
-                eprintln!("{set}: {problem}");
-                return ExitCode::from(1);
-            }
+    let small = Size {
+        width: EXPLORE_COLUMNS,
+        height: EXPLORE_ROWS,
+    };
+    let wide = Size {
+        width: WIDE_COLUMNS,
+        height: WIDE_ROWS,
+    };
+    let (explored, widened) = match (walked(&sets, &folder, small), walked(&sets, &folder, wide)) {
+        (Ok(explored), Ok(widened)) => (explored, widened),
+        (Err(problem), _) | (_, Err(problem)) => {
+            eprintln!("{problem}");
+            return ExitCode::from(1);
         }
-    }
+    };
     let mut pages: Vec<(String, usize)> = Vec::new();
     for place in &explored {
         match pages.iter_mut().find(|(page, _)| *page == place.page) {
@@ -76,11 +101,62 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             place.panic.clone().unwrap_or_default()
         );
     }
+    layout_report(&explored, small);
+    layout_report(&widened, wide);
+    // EXPLORE_SCREEN names the keys that reach a place, separated by spaces, whose screen is printed, to see what a layout
+    // problem reported there looks like.
+    if let Ok(keys) = std::env::var("EXPLORE_SCREEN") {
+        let both = explored.iter().chain(&widened);
+        for place in both.filter(|place| place.keys.join(" ") == keys) {
+            for (number, line) in place.layer.iter().enumerate() {
+                println!("layer {number:>2} |{line}|");
+            }
+            for segments in &place.screen {
+                let line: String = segments.iter().map(|(text, _)| text.as_str()).collect();
+                println!("|{line}|");
+            }
+        }
+    }
     if panics.is_empty() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
     }
+}
+
+/// Report every kind of layout problem the walk's screens at a size show, once for each page, kind of place and problem,
+/// with the keys that reach it and where on the screen it is; return how many it reported.
+fn layout_report(explored: &[llamatron_tracker::tour::Explored], size: Size) -> usize {
+    let mut seen = std::collections::HashSet::new();
+    for place in explored {
+        let lines: Vec<String> = place
+            .screen
+            .iter()
+            .map(|segments| segments.iter().map(|(text, _)| text.as_str()).collect())
+            .collect();
+        let mut found_here = llamatron_tracker::layout_checks::overflows(&lines, size.width);
+        found_here.extend(llamatron_tracker::layout_checks::broken_joints(
+            &place.layer,
+            size.width,
+        ));
+        for found in found_here {
+            let key = (place.page.clone(), place.kind.clone(), found.problem);
+            if seen.insert(key) {
+                println!(
+                    "layout at {}x{}: {:?} on {} [{}] at line {}, cell {}, after {}",
+                    size.width,
+                    size.height,
+                    found.problem,
+                    place.page,
+                    place.kind,
+                    found.line,
+                    found.cell,
+                    place.keys.join(" ")
+                );
+            }
+        }
+    }
+    seen.len()
 }
 
 /// What KEYMAP.md says of itself above the pages.

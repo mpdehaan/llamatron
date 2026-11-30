@@ -194,6 +194,24 @@ pub fn clock_exact(seconds: llamatron_math::Rational) -> String {
     )
 }
 
+/// The lines a page's body has on a screen of a size: what the header, the status line, and the rule and the legend
+/// under it leave, at least one.
+pub fn body_room(page: &dyn Page, app: &App, width: usize, height: usize) -> usize {
+    let legend_lines = if page.shows_legend() {
+        Legend {
+            keys: &arrows_joined(page.shown_keys(app)),
+        }
+        .lines(width)
+        .len()
+    } else {
+        0
+    };
+    let rule_lines = usize::from(legend_lines > 0);
+    let status_lines = 1;
+    let taken = header_lines(page, height) + rule_lines + legend_lines + status_lines;
+    height.saturating_sub(taken).max(1)
+}
+
 /// The whole screen of a page at a size: the header, the body, the status line, the rule and the legend.
 pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let top = header(page, app, width, height);
@@ -226,9 +244,7 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
         refusal: app.status.is_refusal(),
     }
     .line(width);
-    let room = height
-        .saturating_sub(top.len() + rule.len() + bottom.len() + 1)
-        .max(1);
+    let room = body_room(page, app, width, height);
     let mut lines = page.body(app, width, room);
     lines.truncate(room);
     while lines.len() < room {
