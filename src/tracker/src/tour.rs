@@ -15,6 +15,7 @@ use llamatron_strings::cli;
 use llamatron_strings::named;
 
 use crate::app::Tracker;
+use crate::keybindings::ListCursor as SearchKeys;
 use crate::keys::pressed_key;
 use crate::keys::KeyItem;
 use crate::style::Style;
@@ -243,6 +244,20 @@ const EVERYWHERE_KEYS: [&str; 9] = [
     keys::F2,
     keys::F3,
 ];
+/// The keys whose job ends at an edge or a limit: the arrows that move, the keys that step a value, and Bksp, which
+/// gives a value back or erases what is typed.
+const KEYS_STOPPING_AT_LIMITS: [&str; 10] = [
+    keys::LEFT,
+    keys::RIGHT,
+    keys::UP,
+    keys::DOWN,
+    keys::LEFT_BRACKET,
+    keys::RIGHT_BRACKET,
+    keys::MINUS,
+    keys::PLUS,
+    keys::EQUALS,
+    keys::BACKSPACE,
+];
 /// A binding of this many keys or fewer has each pressed, such as the four arrows; one of more, such as every letter a search
 /// takes, has its first alone.
 const KEYS_EACH_PRESSED: usize = 4;
@@ -456,6 +471,12 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             } else {
                 page_bindings(&tracker)
             };
+            // A key that quits ends the program, which draws nothing more, so its place shows no screen.
+            let screen = if tracker.app.quitting {
+                Vec::new()
+            } else {
+                screen
+            };
             Ok(Reached::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
@@ -490,10 +511,28 @@ fn pressed_of(item: &KeyItem) -> Vec<&'static str> {
     }
 }
 
-/// The top page's bindings, each as its legend shows it with the keys of it the walk presses, each once.
+/// Whether a binding's job ends at an edge or a limit, so that pressed there it rightly changes nothing (`UX.md`'s
+/// `K9`): every key of it moves, steps a value or gives one back with Bksp; it types characters; or it completes or
+/// keeps a search.
+fn stops_at_limits(item: &KeyItem) -> bool {
+    let bounded = item
+        .keys
+        .iter()
+        .all(|key| KEYS_STOPPING_AT_LIMITS.contains(key));
+    let types =
+        item.keys.len() > KEYS_EACH_PRESSED && item.keys.iter().all(|key| key.chars().count() == 1);
+    let searching = item.is(&SearchKeys::COMPLETE) || item.is(&SearchKeys::KEEP);
+    bounded || types || searching
+}
+
+/// The top page's bindings that should change the screen wherever they are offered, each as its legend shows it with
+/// the keys of it the walk presses, each once; a binding whose job ends at an edge or a limit is left out.
 fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
     let mut found: Vec<(String, Vec<String>)> = Vec::new();
     for item in tracker.offered_keys() {
+        if stops_at_limits(&item) {
+            continue;
+        }
         let shown = named(
             name_templates::TOUR_BINDING,
             &[
