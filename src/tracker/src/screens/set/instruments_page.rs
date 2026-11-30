@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Instruments page: each instrument, what it
-//! plays through, its MIDI channel and how often the set uses it.
+//! plays through, its file_format::InstrumentKind::MIDI channel and how often the set uses it.
 
 use llamatron_backend::parts::synth::oscillators;
 use llamatron_model::file::data::Data;
@@ -48,28 +48,25 @@ const COLUMNS: [ListColumn; 4] = [
         align: Align::Right,
     },
 ];
-const MIDI: &str = file_format::InstrumentKind::MIDI;
-const OFF: &str = file_format::InstrumentKind::OFF;
-const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 
-/// What an instrument is: off, a MIDI device and channel, or a sound llamatron makes; a file that leaves it out means MIDI.
+/// What an instrument is: off, a file_format::InstrumentKind::MIDI device and channel, or a sound llamatron makes; a file that leaves it out means file_format::InstrumentKind::MIDI.
 fn kind_of(instrument: &Instrument) -> &str {
     instrument
         .get_written(InstrumentSetting::KIND)
         .and_then(Data::as_str)
-        .unwrap_or(MIDI)
+        .unwrap_or(file_format::InstrumentKind::MIDI)
 }
 
-/// What an instrument plays through: its synth, nothing, or its MIDI device.
+/// What an instrument plays through: its synth, nothing, or its file_format::InstrumentKind::MIDI device.
 pub fn plays_through(instrument: &Instrument) -> String {
     match kind_of(instrument) {
-        BUILT_IN => {
+        file_format::TrackSetting::BUILT_IN => {
             // The synth as its oscillators are now, by their type's own name, not the ready-made sound it began as.
             let kind = Sound::of(instrument).part_type(spec::OSCILLATORS);
             let shown = oscillators::oscillator(&kind).map_or("", |part| part.shown_name);
             named(synths::MSG_BUILT_IN_SHOWN, &[(fill::ENGINE, shown.into())])
         }
-        OFF => synths::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
+        file_format::InstrumentKind::OFF => synths::MSG_INSTRUMENT_OFF_SHOWN.to_string(),
         _ => instrument
             .get_written(InstrumentSetting::DEVICE)
             .and_then(Data::as_str)
@@ -79,7 +76,7 @@ pub fn plays_through(instrument: &Instrument) -> String {
 }
 
 fn channel_shown(instrument: &Instrument) -> String {
-    if kind_of(instrument) != MIDI {
+    if kind_of(instrument) != file_format::InstrumentKind::MIDI {
         return synths::MSG_NO_CHANNEL_SHOWN.to_string();
     }
     let channel = instrument

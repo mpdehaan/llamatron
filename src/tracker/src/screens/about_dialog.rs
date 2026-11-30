@@ -29,8 +29,6 @@ const BUBBLE_MARGIN: usize = 2;
 /// How often the magic eight ball answers in place of a quote, and how many lines a quote may wrap onto.
 const EIGHT_BALL_CHANCE: f64 = 1.0 / 3.0;
 const QUOTE_LINES: usize = 4;
-/// The name the cow says.
-const PROGRAM_NAME: &str = file_format::OctaveLabels::LLAMATRON;
 
 /// The cow with text in its speech bubble.
 fn cow_saying(text: &str) -> Vec<String> {
@@ -90,7 +88,7 @@ impl AboutDialog {
             .collect();
         // The dialog is exactly 24 lines with a one-line quote, so the blank line below the quote gives way when the quote
         // wraps onto two lines, and the one above when it wraps onto three.
-        let mut words = cow_saying(PROGRAM_NAME);
+        let mut words = cow_saying(file_format::OctaveLabels::LLAMATRON);
         words.push(about::MSG_ABOUT_POWERED.to_string());
         words.push(named(
             about::MSG_ABOUT_VERSION,

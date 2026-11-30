@@ -52,8 +52,6 @@ const PERCENT: f64 = 100.0;
 /// A whole note's quarter notes, and a minute's seconds, for a step's length at a tempo.
 const QUARTERS_A_WHOLE_NOTE: f64 = 4.0;
 const SECONDS_A_MINUTE: f64 = 60.0;
-/// The direction a clip plays its pattern in where neither names one.
-const FORWARD: &str = file_format::Direction::FORWARD;
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
 /// steps as it goes.
@@ -486,7 +484,7 @@ impl Transport {
                 let direction = clip
                     .get_direction()
                     .or_else(|| held.get_direction())
-                    .unwrap_or_else(|| FORWARD.to_string());
+                    .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
                 return step_sounding(elapsed, step_seconds, held.get_steps() as usize, &direction);
             }
         }
@@ -1044,11 +1042,21 @@ mod tests {
         let a_step_in = |place: f64| place * step_seconds + step_seconds / halves;
         let (third, sixth, first_backward) = (2, 5, 3);
         assert_eq!(
-            step_sounding(a_step_in(third as f64), step_seconds, steps, FORWARD),
+            step_sounding(
+                a_step_in(third as f64),
+                step_seconds,
+                steps,
+                file_format::Direction::FORWARD
+            ),
             Some(third)
         );
         assert_eq!(
-            step_sounding(a_step_in(sixth as f64), step_seconds, steps, FORWARD),
+            step_sounding(
+                a_step_in(sixth as f64),
+                step_seconds,
+                steps,
+                file_format::Direction::FORWARD
+            ),
             Some(1)
         );
         let backward = file_format::Direction::REVERSE_B;

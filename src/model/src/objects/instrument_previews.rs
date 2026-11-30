@@ -32,7 +32,6 @@ const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5,
 const STEPS_IN_AN_OCTAVE: i128 = 12;
 const QUARTER_STEPS: usize = 4;
 const PREVIEW_ROOT: &str = "C";
-const CHROMATIC: &str = file_format::ScaleKind::CHROMATIC;
 
 /// The key the pattern editor reaches an instrument's preview pattern by, in place of a pattern's name.
 pub fn preview_key(instrument: &str) -> String {
@@ -56,7 +55,10 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
     let scale = SCALE.get_or_init(|| {
         let data = Data::Map(vec![
             (Data::text(ScaleSetting::ROOT), Data::text(PREVIEW_ROOT)),
-            (Data::text(ScaleSetting::TYPE), Data::text(CHROMATIC)),
+            (
+                Data::text(ScaleSetting::TYPE),
+                Data::text(file_format::ScaleKind::CHROMATIC),
+            ),
         ]);
         NamedScale::from_data(&data).ok()
     });

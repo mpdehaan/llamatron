@@ -54,10 +54,6 @@ const OVERLAPS_PLAYED: i64 = 2;
 use support::DRUMS_FROM;
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
 const TRIALS_FILE: &str = "tests/data/sounds/synth_trials.yml";
-const TRIALS: &str = scenario::TRIALS;
-const TRIAL_NAME: &str = llamatron_names::fill::NAME;
-const BEFORE: &str = llamatron_names::words::BEFORE;
-const AFTER: &str = llamatron_names::words::AFTER;
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
 const TRIED_ATTACK_MS: i128 = 10;
@@ -119,19 +115,25 @@ fn trials() -> Vec<(String, Data, Data)> {
     let held = std::fs::read_to_string(&path).expect("the trials' file reads");
     let data = load(&held).expect("the trials' file is YAML");
     let entries = data
-        .get(TRIALS)
+        .get(scenario::TRIALS)
         .and_then(Data::as_list)
         .expect("the trials' list");
     entries
         .iter()
         .map(|entry| {
             let name = entry
-                .get(TRIAL_NAME)
+                .get(llamatron_names::fill::NAME)
                 .and_then(Data::as_str)
                 .expect("a trial's name")
                 .to_string();
-            let before = entry.get(BEFORE).cloned().expect("a trial's sound before");
-            let after = entry.get(AFTER).cloned().expect("a trial's sound after");
+            let before = entry
+                .get(llamatron_names::words::BEFORE)
+                .cloned()
+                .expect("a trial's sound before");
+            let after = entry
+                .get(llamatron_names::words::AFTER)
+                .cloned()
+                .expect("a trial's sound after");
             (name, before, after)
         })
         .collect()

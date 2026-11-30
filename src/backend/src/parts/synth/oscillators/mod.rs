@@ -186,7 +186,7 @@ pub enum ChipVoice {
 
 /// The oscillators a spec describes, built by their registry's entry; a type no entry holds sounds nothing.
 pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
-    let named = word(spec, spec::TYPE, BASIC);
+    let named = word(spec, spec::TYPE, spec::BASIC);
     match REGISTRY.iter().find(|entry| entry.name == named) {
         Some(entry) => (entry.build)(spec, rate),
         None => OscillatorPart::Silent,
@@ -195,9 +195,6 @@ pub fn compiled(spec: &Value, rate: f64) -> OscillatorPart {
 
 /// How an oscillator type is built: from its spec, at a sample rate.
 pub type Build = fn(&Value, f64) -> OscillatorPart;
-
-/// The type of oscillator a spec that names none plays.
-const BASIC: &str = spec::BASIC;
 
 pub static DETUNE: Setting = Setting {
     key: spec::DETUNE,
@@ -258,7 +255,7 @@ pub fn plays(name: &str) -> Plays {
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
 pub fn plays_of(spec: &Value) -> Plays {
-    plays(word(spec, spec::TYPE, BASIC))
+    plays(word(spec, spec::TYPE, spec::BASIC))
 }
 
 /// Every oscillator type, the one list of them, in the order its picker offers them.

@@ -19,7 +19,6 @@ const MOST: i64 = 24;
 const MOST_STEPS: usize = 16;
 const LINES_AROUND_GAUGE: usize = 7;
 const MAX_GAUGE_LEVELS: usize = 7;
-const SECTION: &str = words::ARPS;
 
 pub struct OffsetsEditor {
     pub name: String,
@@ -41,7 +40,7 @@ impl OffsetsEditor {
             )
         });
         app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(SECTION, &name) {
+            if let Some(settings) = setlist.get_generator_mut(words::ARPS, &name) {
                 settings.set_written(words::OFFSETS, value);
             }
         });
@@ -51,7 +50,7 @@ impl OffsetsEditor {
         match app
             .document
             .get_setlist()
-            .get_generator(SECTION, &self.name)
+            .get_generator(words::ARPS, &self.name)
         {
             Some(settings) => settings
                 .get_written(words::OFFSETS)
@@ -107,12 +106,12 @@ fn gauge_cell(value: Option<i64>, level: i64) -> String {
 
 impl OneRow for OffsetsEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = SECTION;
+        let section = words::ARPS;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, SECTION, &self.name)
+        crate::page::named_exists(app, words::ARPS, &self.name)
     }
 
     fn name(&self) -> &'static str {

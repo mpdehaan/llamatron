@@ -32,9 +32,6 @@ const END_HEIGHT: i128 = -4;
 const HALVES: i128 = 2;
 const PAIR: usize = 2;
 
-const CHOPPY: &str = words::CHOPPY;
-const FLOWING: &str = words::FLOWING;
-
 pub struct Phrasing {
     line: Rational,
     bar: Rational,
@@ -110,7 +107,7 @@ impl Phrasing {
 
     /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
     fn join_notes(&self, parts: &mut [Part], line: &[usize]) {
-        if self.join == CHOPPY {
+        if self.join == words::CHOPPY {
             for place in line {
                 let heard = parts[*place].heard;
                 parts[*place].heard = if heard <= Rational::new(1, SHORT_NOTE_DIVISOR) {
@@ -119,7 +116,7 @@ impl Phrasing {
                     heard - Rational::new(1, CHOPPED_DIVISOR)
                 };
             }
-        } else if self.join == FLOWING {
+        } else if self.join == words::FLOWING {
             for pair in line.windows(PAIR) {
                 let (part, after) = (&parts[pair[0]], &parts[pair[1]]);
                 let reach = after.start - part.start;

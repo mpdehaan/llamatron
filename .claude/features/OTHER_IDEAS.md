@@ -16,9 +16,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   byte for byte the same and its timing measured; discussed before it is designed.
 - OTH-4 **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
-  never joining constants whose values only happen to agree: the texts above all, the numbers too. The 313 local
-  constants that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go, the
-  owner's module imported and its constant used by its own name; one meaning keeps one name, such as the half steps of
+  never joining constants whose values only happen to agree: the texts above all, the numbers too. The local
+  constants left that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go:
+  the public ones, those inside an `impl` or a function, those a format string names, the instrument page's that its
+  folder's files share, and those of the 13 files whose functions are brought up first; one meaning keeps one name, such as the half steps of
   an octave (six names today) and the highest MIDI number (five). STYLE.md, "Where names live", gains: a local constant
   that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
   under another name.

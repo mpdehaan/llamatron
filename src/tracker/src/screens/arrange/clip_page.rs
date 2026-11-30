@@ -71,8 +71,6 @@ const LISTEN: usize = 10;
 /// The pattern rows' ids, a row a pattern, then the + row's.
 const FIRST_PATTERN: usize = 20;
 const ADD_ROW: usize = 99;
-/// The morph style a clip takes where it names none.
-const FIRST_MORPH_STYLE: &str = words::LEFT;
 
 /// The answers the Add Pattern picker gives: a pattern the set has, or a new one; no pattern's name starts so.
 const ADD_EXISTING: &str = "\0existing";
@@ -1024,7 +1022,7 @@ fn morph_fields(clip: &ClipSlot) -> Vec<Field> {
         let style = clip
             .get_written(ClipSlotSetting::MORPH_STYLE)
             .and_then(Data::as_str)
-            .unwrap_or(FIRST_MORPH_STYLE);
+            .unwrap_or(words::LEFT);
         fields.push(
             Field::custom(MORPH_STYLE, labels::MSG_MORPH_DIRECTION_LABEL, style)
                 .with_adjust()

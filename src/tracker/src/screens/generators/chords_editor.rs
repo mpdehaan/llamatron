@@ -29,7 +29,6 @@ use crate::themes::{self, Color};
 /// The halves a gauge's line is drawn in, a half bar and a whole one.
 const HALF_BARS: i64 = 2;
 
-const KIND: &str = words::CHORDS;
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;
 const ACCIDENTAL_ROW: usize = 1;
@@ -593,7 +592,7 @@ impl OneRow for ChordsEditor {
     }
 
     fn caption(&self, _app: &App) -> String {
-        let what = caption_word(KIND).to_uppercase();
+        let what = caption_word(words::CHORDS).to_uppercase();
         named(
             labels::MSG_EDITING_CAPTION,
             &[
@@ -821,14 +820,13 @@ impl OneRow for ChordsEditor {
 }
 
 /// How a named progression writes a flat and a sharp before a numeral, and the half steps each moves it.
-const FLAT_WRITTEN: &str = file_format::Accidental::FLAT;
 const SHARP_WRITTEN: &str = "#";
 /// The major scale's half steps, which a named progression's numerals are counted along.
 const MAJOR_SHAPE: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 
 /// How many half steps a numeral of a named progression, such as bVII, is above the key's root.
 fn numeral_half_steps(numeral: &str) -> i64 {
-    let (shift, bare) = if let Some(rest) = numeral.strip_prefix(FLAT_WRITTEN) {
+    let (shift, bare) = if let Some(rest) = numeral.strip_prefix(file_format::Accidental::FLAT) {
         (-1, rest)
     } else if let Some(rest) = numeral.strip_prefix(SHARP_WRITTEN) {
         (1, rest)
@@ -852,7 +850,7 @@ fn matched_to(shape: &[i64], written: &str) -> (Vec<i64>, Vec<Option<String>>) {
             accidentals.push(None);
         } else if let Some(place) = shape.iter().position(|step| *step == within + 1) {
             degrees.push(place as i64 + 1);
-            accidentals.push(Some(FLAT_WRITTEN.to_string()));
+            accidentals.push(Some(file_format::Accidental::FLAT.to_string()));
         } else {
             let below = shape.iter().rposition(|step| *step < within).unwrap_or(0);
             degrees.push(below as i64 + 1);
@@ -866,14 +864,16 @@ fn matched_to(shape: &[i64], written: &str) -> (Vec<i64>, Vec<Option<String>>) {
 fn shown_numerals(written: &str) -> String {
     let flat = marks::MSG_ACCIDENTAL_MARKS
         .iter()
-        .find(|(each, _)| *each == FLAT_WRITTEN)
-        .map_or(FLAT_WRITTEN, |(_, mark)| mark);
+        .find(|(each, _)| *each == file_format::Accidental::FLAT)
+        .map_or(file_format::Accidental::FLAT, |(_, mark)| mark);
     let shown: Vec<String> = written
         .split_whitespace()
-        .map(|numeral| match numeral.strip_prefix(FLAT_WRITTEN) {
-            Some(rest) => format!("{flat}{rest}"),
-            None => numeral.to_string(),
-        })
+        .map(
+            |numeral| match numeral.strip_prefix(file_format::Accidental::FLAT) {
+                Some(rest) => format!("{flat}{rest}"),
+                None => numeral.to_string(),
+            },
+        )
         .collect();
     shown.join(marks::MSG_PRESET_NUMERALS_SEPARATOR)
 }

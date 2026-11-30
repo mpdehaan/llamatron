@@ -20,7 +20,6 @@ use syn::spanned::Spanned;
 use syn::{Item, UseTree};
 
 /// The folder read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const RUST_FOLDER: &str = words::SRC;
 const SAMPLES: &str = "src/checks/tests/data/";
 const RUST_SUFFIX: &str = ".rs";
 /// The crates of the standard library, and the names of this crate's own paths.
@@ -140,7 +139,7 @@ fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
         let mut every = Vec::new();
-        every_file(std::path::Path::new(RUST_FOLDER), &mut every);
+        every_file(std::path::Path::new(words::SRC), &mut every);
         every
     } else {
         named
