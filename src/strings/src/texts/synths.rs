@@ -65,6 +65,7 @@ pub const MSG_DRUM_CHANNEL_SHOWN: &str = "10 (drums)";
 pub const MSG_KEYSWITCH_LEAD_SHOWN: &str = "{milliseconds} ms";
 pub const MSG_SOUND_GAUGE: &str = "▕{gauge}▏ {value:>7}";
 pub const MSG_NARROW_GAUGE: &str = "▕{gauge}▏{value:>5}";
+pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
 pub const MSG_SOUND_GAUGE_FULL: &str = "█";
 pub const MSG_INSTRUMENT_OFF_SHOWN: &str = "(off)";
 pub const MSG_NO_CHANNEL_SHOWN: &str = "";

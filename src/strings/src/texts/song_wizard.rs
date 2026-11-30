@@ -184,7 +184,6 @@ pub const MSG_WIZARD_CARRIED: &str = "<{name}>";
 pub const MSG_WIZARD_FILLS_SHOWN: &str = "{gauge}  {often}";
 pub const MSG_WIZARD_BUSY_SHOWN: &str = "{gauge}  {level} of {most}";
 pub const MSG_WIZARD_BUSY_CUSTOM_SHOWN: &str = "{gauge}  {level} of {most} (custom)";
-pub const MSG_WIZARD_PLAYER_GAUGE_SHOWN: &str = "{gauge}  {place}";
 pub const MSG_WIZARD_LEVEL_FROM_GENRE: &str = "{number} (from genre)";
 pub const MSG_WIZARD_OWN_DRUM_SHOWN: &str = "{piece}";
 pub const MSG_WIZARD_KIT_DRUM_SHOWN: &str = "{drum} (kit)";
