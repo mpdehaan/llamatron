@@ -20,7 +20,16 @@ use crate::drawing::{Align, Style};
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::keys::{in_order, KeyItem};
 use crate::page::Page;
+use crate::screens::dialogs::completed_from;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ChoiceDialog;
+use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::field_page::FieldPage;
+use crate::screens::generators::chain_editor::ChainEditor;
+use crate::screens::generators::plugin_editor::PluginEditor;
+use crate::screens::list_page::ListPage;
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::themes::{self, Color};
@@ -98,17 +107,13 @@ pub struct GeneratorsPage {
 /// The editor of a generator of a kind: a chain's list of steps, or a plugin's settings page.
 pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match PLUGINS.iter().find(|plugin| plugin.name == kind) {
-        Some(plugin) => Box::new(crate::screens::field_page::FieldPage::new(
-            crate::screens::generators::plugin_editor::PluginEditor {
-                kind: plugin.name,
-                name: name.to_string(),
-            },
-        )),
-        None => Box::new(crate::screens::list_page::ListPage::new(
-            crate::screens::generators::chain_editor::ChainEditor {
-                name: name.to_string(),
-            },
-        )),
+        Some(plugin) => Box::new(FieldPage::new(PluginEditor {
+            kind: plugin.name,
+            name: name.to_string(),
+        })),
+        None => Box::new(ListPage::new(ChainEditor {
+            name: name.to_string(),
+        })),
     }
 }
 
@@ -131,24 +136,18 @@ pub fn new_generator(
         .iter()
         .map(|(_, _, label)| label.to_string())
         .collect();
-    let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
-        messages::MSG_NEW_GENERATOR_KIND_TITLE,
-        options,
-        0,
-    );
-    dialog.then = Some(Box::new(
-        move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-            let crate::screens::dialogs::Answer::Chosen(place) = answer else {
-                return;
-            };
-            let (kind, section, label) = kinds[*place];
-            let name = app.document.new_name(section, &suggested_word(label));
-            match app.document.add_generator(section, &name) {
-                Ok(()) => then(app, kind, &name),
-                Err(problem) => app.refuse(&problem),
-            }
-        },
-    ));
+    let mut dialog = ChoiceDialog::new(messages::MSG_NEW_GENERATOR_KIND_TITLE, options, 0);
+    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+        let Answer::Chosen(place) = answer else {
+            return;
+        };
+        let (kind, section, label) = kinds[*place];
+        let name = app.document.new_name(section, &suggested_word(label));
+        match app.document.add_generator(section, &name) {
+            Ok(()) => then(app, kind, &name),
+            Err(problem) => app.refuse(&problem),
+        }
+    }));
     app.show_page(Box::new(dialog));
 }
 
@@ -179,7 +178,7 @@ impl GeneratorsPage {
                 messages::MSG_RENAME_GENERATOR_PROMPT,
                 &[(fill::LABEL, label.into())],
             );
-            crate::screens::rename::ask_rename(app, section, name, &prompt);
+            ask_rename(app, section, name, &prompt);
         } else if item.is(&Keys::COPY) {
             match app.document.copy_named(section, name) {
                 Ok(new) => {
@@ -213,14 +212,13 @@ impl GeneratorsPage {
                 &[(fill::WHAT, what.as_str().into())],
             );
             let name = name.to_string();
-            let confirm =
-                crate::screens::dialogs::ConfirmDialog::new(&question, lines, false, true).then(
-                    Box::new(move |app: &mut App, _: &crate::screens::dialogs::Answer| {
-                        if let Err(problem) = app.document.delete_named(section, &name) {
-                            app.refuse(&problem);
-                        }
-                    }),
-                );
+            let confirm = ConfirmDialog::new(&question, lines, false, true).then(Box::new(
+                move |app: &mut App, _: &Answer| {
+                    if let Err(problem) = app.document.delete_named(section, &name) {
+                        app.refuse(&problem);
+                    }
+                },
+            ));
             app.show_page(Box::new(confirm));
         }
     }
@@ -469,7 +467,7 @@ impl Page for GeneratorsPage {
                 .filter_map(|place| rows.get(*place))
                 .map(|(_, cells)| cells[0].trim().to_string())
                 .collect();
-            self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
+            self.typed = completed_from(&found, &self.typed);
             self.settle_search(app);
         } else if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             self.add(app);

@@ -20,6 +20,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
 
 use crate::chord_text::ChordScale;
+use crate::screens::set::scale_page::scale_notes;
 
 /// How many pitch classes may sound in a beat besides its chord, as a melody's passing notes, and the share of the beat a
 /// note of the chord sounds through beyond, so that a passing note can't be one.
@@ -241,7 +242,7 @@ fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
         return Vec::new();
     };
     letter_spelled(scale).unwrap_or_else(|| {
-        crate::screens::set::scale_page::scale_notes(&scale.root, &scale.kind)
+        scale_notes(&scale.root, &scale.kind)
             .split(characters::SPACE)
             .map(str::to_string)
             .collect()

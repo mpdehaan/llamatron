@@ -16,6 +16,11 @@ use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
+use crate::screens::dialogs::completed_from;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::MessageDialog;
+use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
@@ -262,7 +267,7 @@ impl<L: Listing> ListPage<L> {
             .filter_map(|place| rows.get(*place))
             .map(|(_, cells)| cells[0].clone())
             .collect();
-        self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
+        self.typed = completed_from(&found, &self.typed);
         self.settle(app);
     }
 
@@ -375,7 +380,7 @@ impl<L: Listing> ListPage<L> {
 
     /// Ask for the selected thing's new name, which cannot be empty or another's.
     fn rename(&self, app: &mut App, words: &NamedWords, name: &str) {
-        crate::screens::rename::ask_rename(app, words.section, name, words.rename_prompt);
+        ask_rename(app, words.section, name, words.rename_prompt);
     }
 
     /// Delete the selected thing after asking, or say what still uses it.
@@ -717,7 +722,7 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
                 &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
             ));
         }
-        app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+        app.show_page(Box::new(MessageDialog::new(
             llamatron_strings::errors::ERR_CANT_DELETE_TITLE,
             lines,
         )));
@@ -728,13 +733,12 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
         messages::MSG_DELETE_QUESTION,
         &[(fill::WHAT, what.as_str().into())],
     );
-    let confirm = crate::screens::dialogs::ConfirmDialog::new(&question, Vec::new(), false, true)
-        .then(Box::new(
-            move |app: &mut App, _: &crate::screens::dialogs::Answer| {
-                if let Err(problem) = app.document.delete_named(section, &name) {
-                    app.refuse(&problem);
-                }
-            },
-        ));
+    let confirm = ConfirmDialog::new(&question, Vec::new(), false, true).then(Box::new(
+        move |app: &mut App, _: &Answer| {
+            if let Err(problem) = app.document.delete_named(section, &name) {
+                app.refuse(&problem);
+            }
+        },
+    ));
     app.show_page(Box::new(confirm));
 }

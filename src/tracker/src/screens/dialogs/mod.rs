@@ -24,6 +24,7 @@ pub use help::HelpDialog;
 pub use message::MessageDialog;
 pub use pick_many::{PickManyDialog, PickedThen};
 pub use prompt::PromptDialog;
+pub(crate) use prompt::{typed_integer, typed_length};
 pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
 pub use sound::{Sound, SoundDialog};
 

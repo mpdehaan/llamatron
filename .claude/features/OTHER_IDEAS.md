@@ -445,9 +445,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   the piano roll's `press_roll`.
 - OTH-98 **The realizer's caches as one type**: designed first, the five caches the realizer always uses together become
   one type with methods.
-- OTH-100 **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length
-  version own the parse and the refusals for the 20 prompts that write their own; `use` lines in place of the 144
-  in-line `crate::screens::` paths.
 - OTH-101 **The Live exporter's texts named, and the named-values check widened**: its 14 raised sentences into `errors.rs`
   and its ~51 element paths into a names-crate module; the check reports any text with a space or a capital passed to
   a call outside the places that define names.

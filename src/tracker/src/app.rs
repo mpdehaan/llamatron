@@ -12,7 +12,17 @@ use crate::keybindings::Page as PageKeys;
 use crate::keys::KeyItem;
 use crate::page::{page_lines, Page};
 use crate::page_stack::PageStack;
+use crate::screens::about_dialog::AboutDialog;
+use crate::screens::dialogs::laid_over;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::HelpDialog;
+use crate::screens::listening::is_previewing;
+use crate::screens::listening::stop_every_preview;
 use crate::screens::main_page::MainPage;
+use crate::screens::not_ported::NotPorted;
+use crate::screens::pattern::rows_view::OPEN_AT_START;
+use crate::screens::set::open_page::OpenPage;
 use crate::text::Text;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
@@ -83,7 +93,7 @@ impl Default for Session {
             open_field_sections: Default::default(),
             chosen_tabs: Default::default(),
             on_roll: true,
-            open_sections: crate::screens::pattern::rows_view::OPEN_AT_START
+            open_sections: OPEN_AT_START
                 .iter()
                 .map(|section| section.to_string())
                 .collect(),
@@ -106,7 +116,7 @@ pub enum Request {
     /// The row, by its key, that a dialog's answer puts the cursor of the page it answered on, such as a row it added.
     CursorTo(String),
     /// A dialog's answer, for the page that is on top once the dialog has closed.
-    Answer(crate::screens::dialogs::Answer),
+    Answer(Answer),
 }
 
 /// What every page reaches: the set, the status line, what the session remembers, and the requests of the key in hand.
@@ -157,7 +167,7 @@ impl App {
     /// first.
     pub fn open_set(&mut self) {
         self.unless_unsaved(|app: &mut App| {
-            let page = crate::screens::set::open_page::OpenPage::new(app);
+            let page = OpenPage::new(app);
             app.show_page(Box::new(page));
         });
     }
@@ -190,15 +200,13 @@ impl App {
             return;
         }
         let messages = vec![llamatron_strings::messages::MSG_UNSAVED_CONTINUE.to_string()];
-        let question = crate::screens::dialogs::ConfirmDialog::new(
+        let question = ConfirmDialog::new(
             llamatron_strings::messages::MSG_UNSAVED_TITLE,
             messages,
             false,
             false,
         );
-        let question = question.then(Box::new(
-            move |app: &mut App, _answer: &crate::screens::dialogs::Answer| then(app),
-        ));
+        let question = question.then(Box::new(move |app: &mut App, _answer: &Answer| then(app)));
         self.show_page(Box::new(question));
     }
 
@@ -220,7 +228,7 @@ impl App {
     }
 
     /// Hand a dialog's answer to the page that opened it, once the dialog has closed.
-    pub fn answer(&mut self, answer: crate::screens::dialogs::Answer) {
+    pub fn answer(&mut self, answer: Answer) {
         self.requests.push(Request::Answer(answer));
     }
 
@@ -283,7 +291,7 @@ impl Tracker {
 
     /// The keys that work on every page, before the page's own.
     /// The F1 dialog of the page on top: where it is, the everywhere keys but F1 itself, and the page's own keys.
-    fn help_of_top(&self) -> crate::screens::dialogs::HelpDialog {
+    fn help_of_top(&self) -> HelpDialog {
         let page = self.top();
         let place = page
             .crumbs(&self.app)
@@ -294,7 +302,7 @@ impl Tracker {
             .into_iter()
             .filter(|item| !item.is(&PageKeys::HELP))
             .collect();
-        crate::screens::dialogs::HelpDialog::new(&place, everywhere, page.page_key_table(&self.app))
+        HelpDialog::new(&place, everywhere, page.page_key_table(&self.app))
     }
 
     fn everywhere_keys(&self) -> Vec<KeyItem> {
@@ -307,7 +315,7 @@ impl Tracker {
     /// Press a key, as a person does: into the page on top, then stopping a listening page's preview once its page is left.
     pub fn press(&mut self, key: &str) {
         let depth = self.pages.count();
-        let was_listening = crate::screens::listening::is_previewing(&self.app);
+        let was_listening = is_previewing(&self.app);
         self.press_into_top(key);
         self.follow_listening(depth, was_listening);
     }
@@ -315,7 +323,7 @@ impl Tracker {
     /// Note the page a preview started on, and stop the preview once that page is left; a song played from Arrange plays
     /// on through every page.
     fn follow_listening(&mut self, depth: usize, was_listening: bool) {
-        let listening = crate::screens::listening::is_previewing(&self.app);
+        let listening = is_previewing(&self.app);
         if !listening {
             self.listening_from = None;
         } else if !was_listening {
@@ -324,7 +332,7 @@ impl Tracker {
             .listening_from
             .is_some_and(|from| self.pages.count() < from)
         {
-            crate::screens::listening::stop_every_preview(&mut self.app);
+            stop_every_preview(&mut self.app);
             self.listening_from = None;
         }
     }
@@ -398,7 +406,7 @@ impl Tracker {
             let said = self.app.transport.silence_everything(&self.app.document);
             self.app.say(&said);
         } else if item.is(&PageKeys::ABOUT) {
-            let about = crate::screens::about_dialog::AboutDialog::new();
+            let about = AboutDialog::new();
             self.app.show_page(Box::new(about));
         } else if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
             return Everywhere::Unanswered;
@@ -410,7 +418,7 @@ impl Tracker {
 
     /// Give a dialog's answer to the page under it, then follow what the answer asks: a page opened, names followed,
     /// or the answered page's cursor moved.
-    fn settle_answer(&mut self, answer: crate::screens::dialogs::Answer) {
+    fn settle_answer(&mut self, answer: Answer) {
         let answered = self.pages.count() - 1;
         self.pages.top_mut().answered(&mut self.app, answer);
         let more = std::mem::take(&mut self.app.requests);
@@ -515,10 +523,7 @@ impl Tracker {
         }
         self.pages.close_from(kept);
         for name in &names[self.pages.count()..] {
-            self.pages
-                .open(Box::new(crate::screens::not_ported::NotPorted {
-                    name: name.clone(),
-                }));
+            self.pages.open(Box::new(NotPorted { name: name.clone() }));
         }
     }
 
@@ -542,7 +547,7 @@ impl Tracker {
             }
         }
         for dialog in self.pages.iter().skip(under + 1) {
-            crate::screens::dialogs::laid_over(
+            laid_over(
                 &mut lines,
                 &dialog.dialog_lines(&self.app, width),
                 width,

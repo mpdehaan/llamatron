@@ -19,10 +19,16 @@ use crate::drawing::{padded, BoxCharacters as Box, Canvas, Style};
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
+use crate::screens::arrange::arrange_page::ArrangePage;
 use crate::screens::field_page::FieldPage;
+use crate::screens::generators::generators_page::GeneratorsPage;
 use crate::screens::list_page::ListPage;
+use crate::screens::pattern::patterns_page::PatternsPage;
+use crate::screens::set::draws_page::DrawsPage;
 use crate::screens::set::file_page::FilePage;
 use crate::screens::set::grooves_page::GroovesPage;
+use crate::screens::set::instruments_page::InstrumentsPage;
+use crate::screens::set::open_page::OpenPage;
 use crate::screens::set::scales_page::ScalesPage;
 use crate::screens::set::songs_page::SongsPage;
 use crate::stepping::{arrow_direction, Direction};
@@ -212,18 +218,16 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::GENERATORS) {
-            let page = crate::screens::generators::generators_page::GeneratorsPage::new(app);
+            let page = GeneratorsPage::new(app);
             app.show_page(std::boxed::Box::new(page));
             return;
         }
         if same(binding, &Keys::ARRANGE) {
-            app.show_page(std::boxed::Box::new(
-                crate::screens::arrange::arrange_page::ArrangePage::new(),
-            ));
+            app.show_page(std::boxed::Box::new(ArrangePage::new()));
             return;
         }
         if same(binding, &Keys::PATTERNS) {
-            let page = crate::screens::pattern::patterns_page::PatternsPage::new(app);
+            let page = PatternsPage::new(app);
             app.show_page(std::boxed::Box::new(page));
             return;
         }
@@ -236,12 +240,12 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::DRAWS) {
-            let page = FieldPage::new(crate::screens::set::draws_page::DrawsPage);
+            let page = FieldPage::new(DrawsPage);
             app.show_page(std::boxed::Box::new(page));
             return;
         }
         if same(binding, &Keys::INSTRUMENTS) {
-            let page = crate::screens::set::instruments_page::InstrumentsPage;
+            let page = InstrumentsPage;
             app.show_page(std::boxed::Box::new(ListPage::new(page)));
             return;
         }
@@ -266,7 +270,7 @@ impl MainPage {
             return;
         }
         if same(binding, &Keys::IMPORT_HERE) {
-            let picker = crate::screens::set::open_page::OpenPage::for_midi(app);
+            let picker = OpenPage::for_midi(app);
             app.show_page(std::boxed::Box::new(picker));
             return;
         }
