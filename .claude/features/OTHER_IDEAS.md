@@ -457,7 +457,8 @@ Each agreed with the user; each proved with every export byte for byte the same 
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.
 - OTH-95 **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
-  does.
+  does, in the list page's `press_named`, the Generators page's, the keyswitch map's, the grouped choice dialog's and
+  the piano roll's `press_roll`.
 - OTH-96 **Each filter's own rules in its own folder**: the 26 branches on a filter's type in `FilterPart::compiled` move into
   each filter's folder, behind a function or description the shared file asks, at patch-building time only, the
   per-sample code untouched; the synth-control tests and the headroom tool showing no change. RUST.md gains: a kind's

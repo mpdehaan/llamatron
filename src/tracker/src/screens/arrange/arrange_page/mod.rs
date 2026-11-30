@@ -256,6 +256,46 @@ impl ArrangePage {
         true
     }
 
+    /// A key while Scene View is open: its close, cursor, bars, played or written view, zoom and sidebar.
+    fn press_in_scene_view(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let Some(inset) = &mut self.inset else {
+            return;
+        };
+        if item.is(&Keys::ESCAPE_INSET) {
+            self.inset = None;
+        } else if item.is(&Keys::INSET_MOVE) {
+            inset.move_cursor(app, key);
+        } else if item.is(&Keys::INSET_BARS) {
+            inset.jump_bar(app, item.step_of(key));
+        } else if item.is(&Keys::TO_PLAYED) || item.is(&Keys::TO_WRITTEN) {
+            inset.switch(app);
+        } else if item.is(&Keys::INSET_ZOOM) {
+            inset.zoom_by(item.step_of(key));
+        } else if item.is(&Keys::INSET_SCROLL) {
+            inset.scroll_sidebar(item.step_of(key));
+        }
+    }
+
+    /// A key while a visualizer shows: back to the clips, the mode before or after, or the next mode.
+    fn press_on_visualizer(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        if item.is(&Keys::TO_CLIPS) {
+            *self.visualizer.borrow_mut() = None;
+        } else if item.is(&Keys::STEP_VISUALIZER) {
+            self.step_visualizer(app, item.step_of(key));
+        } else if item.is(&Keys::VISUALIZER) {
+            self.next_visualizer(app);
+        }
+    }
+
+    /// Open the cursor's track's settings.
+    fn open_track_settings(&self, app: &mut App) {
+        let Some(name) = self.cursor_track(app) else {
+            return;
+        };
+        let editor = crate::screens::arrange::track_editor::TrackEditor { name };
+        app.show_page(Box::new(crate::screens::field_page::FieldPage::new(editor)));
+    }
+
     /// The scene the cursor is on, or the first from the header.
     fn scene_index(&self) -> usize {
         self.row.get().max(0) as usize
@@ -338,45 +378,64 @@ impl ArrangePage {
     /// the clip, the scene's settings; false for any other key.
     fn press_opening(&mut self, app: &mut App, item: &KeyItem) -> bool {
         if item.is(&Keys::OPEN_PATTERN) {
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            if let Some(clip) = Self::clip(app, self.row.get() as usize, &track) {
-                let name = clip.first_pattern_name();
-                let crumbs = self.crumbs(app);
-                app.show_page(crate::screens::pattern::open_clip_pattern(
-                    &name, crumbs, &track,
-                ));
-            }
+            self.open_clip_pattern(app);
         } else if item.is(&Keys::SHOW_DETAILS) || item.is(&Keys::HIDE_DETAILS) {
-            // The other view starts from the top left, as its rows and columns are other sizes.
-            app.session.shows_arrange_details = !app.session.shows_arrange_details;
-            self.stop_picking();
-            self.top.set(0);
-            self.left.set(0);
+            self.switch_details(app);
         } else if item.is(&Keys::COPY_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
-            app.say(messages::MSG_COPIED_CLIP);
+            self.copy_clip(app);
         } else if item.is(&Keys::EDIT_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            let index = self.row.get().max(0) as usize;
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::arrange::clip_page::ClipPage::new(index, track),
-            )));
+            self.open_clip_settings(app);
         } else if item.is(&Keys::SCENE_SETTINGS) {
-            let index = self.row.get().max(0) as usize;
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::arrange::scene_page::ScenePage { index },
-            )));
+            let page = crate::screens::arrange::scene_page::ScenePage {
+                index: self.scene_index(),
+            };
+            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
         } else {
             return false;
         }
         true
+    }
+
+    /// `P`: the first pattern of the cursor's clip opened in the pattern editor.
+    fn open_clip_pattern(&self, app: &mut App) {
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let Some(clip) = Self::clip(app, self.row.get() as usize, &track) else {
+            return;
+        };
+        let name = clip.first_pattern_name();
+        let crumbs = self.crumbs(app);
+        app.show_page(crate::screens::pattern::open_clip_pattern(
+            &name, crumbs, &track,
+        ));
+    }
+
+    /// `D`: the details view shown or hidden, the other view starting from the top left, as its rows and columns are
+    /// other sizes.
+    fn switch_details(&mut self, app: &mut App) {
+        app.session.shows_arrange_details = !app.session.shows_arrange_details;
+        self.stop_picking();
+        self.top.set(0);
+        self.left.set(0);
+    }
+
+    /// `C`: the cursor's clip kept to paste.
+    fn copy_clip(&mut self, app: &mut App) {
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        self.copied = Self::clip(app, self.row.get() as usize, &track).cloned();
+        app.say(messages::MSG_COPIED_CLIP);
+    }
+
+    /// ENTER on a clip: its settings opened.
+    fn open_clip_settings(&self, app: &mut App) {
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let page = crate::screens::arrange::clip_page::ClipPage::new(self.scene_index(), track);
+        app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
     }
 
     pub fn new() -> ArrangePage {
@@ -1310,30 +1369,12 @@ impl Page for ArrangePage {
             app.say(messages::MSG_CUT_LET_GO);
             return;
         }
-        if let Some(inset) = &mut self.inset {
-            if item.is(&Keys::ESCAPE_INSET) {
-                self.inset = None;
-            } else if item.is(&Keys::INSET_MOVE) {
-                inset.move_cursor(app, key);
-            } else if item.is(&Keys::INSET_BARS) {
-                inset.jump_bar(app, item.step_of(key));
-            } else if item.is(&Keys::TO_PLAYED) || item.is(&Keys::TO_WRITTEN) {
-                inset.switch(app);
-            } else if item.is(&Keys::INSET_ZOOM) {
-                inset.zoom_by(item.step_of(key));
-            } else if item.is(&Keys::INSET_SCROLL) {
-                inset.scroll_sidebar(item.step_of(key));
-            }
+        if self.inset.is_some() {
+            self.press_in_scene_view(app, item, key);
             return;
         }
         if self.shows_visualizer() {
-            if item.is(&Keys::TO_CLIPS) {
-                *self.visualizer.borrow_mut() = None;
-            } else if item.is(&Keys::STEP_VISUALIZER) {
-                self.step_visualizer(app, item.step_of(key));
-            } else if item.is(&Keys::VISUALIZER) {
-                self.next_visualizer(app);
-            }
+            self.press_on_visualizer(app, item, key);
             return;
         }
         if self.press_moves(app, item, key)
@@ -1345,12 +1386,7 @@ impl Page for ArrangePage {
             return;
         }
         if item.is(&Keys::TRACK_SETTINGS) {
-            let Some(name) = self.cursor_track(app) else {
-                return;
-            };
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::arrange::track_editor::TrackEditor { name },
-            )));
+            self.open_track_settings(app);
         }
     }
 

@@ -265,6 +265,67 @@ impl ChordDialog {
         self.part = self.parts[stepped_place(place, self.parts.len(), direction.step())];
     }
 
+    /// ESC: the dialog closed, the page underneath showing the chord it had again, a choice put back being no undo step.
+    fn cancel(&self, app: &mut App) {
+        app.go_back();
+        if !self.moved_once {
+            return;
+        }
+        if let Some(moved) = &self.offer.moved {
+            app.document.continue_edit();
+            moved(app, &self.offer.current);
+        }
+    }
+
+    /// ENTER: the dialog closed and the chord chosen handed to the page underneath, one undo step with the moves before.
+    fn choose(&mut self, app: &mut App) {
+        app.go_back();
+        if self.moved_once {
+            app.document.continue_edit();
+        }
+        let choice = self.choice();
+        (self.offer.then)(app, &choice);
+    }
+
+    /// Tab: the next list, the last going round to the first.
+    fn next_list(&mut self) {
+        let place = self
+            .parts
+            .iter()
+            .position(|part| *part == self.part)
+            .unwrap_or(0);
+        self.part = self.parts[(place + 1) % self.parts.len()];
+    }
+
+    /// The tension under the cursor picked where it was not, and dropped where it was.
+    fn flip_tension(&mut self) {
+        let tension = TENSIONS[self.places[TENSION_LIST]].0.to_string();
+        match self.picked.iter().position(|each| *each == tension) {
+            Some(found) => {
+                self.picked.remove(found);
+            }
+            None => self.picked.push(tension),
+        }
+    }
+
+    /// ENTER on a row of scales to borrow from: the row that borrows nothing clears the borrowing, any other opens its
+    /// flyout on the scale type chosen.
+    fn open_scale_row(&mut self) {
+        let row = self.places[SCALE_LIST];
+        if row == NOT_BORROWED_ROW {
+            self.kind = None;
+            self.part = QUALITY_LIST;
+            return;
+        }
+        let kinds = Self::kinds_of_row(row);
+        self.flyout = Some(row);
+        self.flyout_place = self
+            .kind
+            .as_deref()
+            .and_then(|kind| kinds.iter().position(|each| *each == kind))
+            .unwrap_or(0);
+    }
+
     /// Tell the page underneath when the choice has moved, each move after the first continuing the same undo step.
     fn show_if_moved(&mut self, app: &mut App) {
         let now = self.choice();
@@ -564,55 +625,21 @@ impl Page for ChordDialog {
             return;
         }
         if item.is(&Keys::CANCEL) {
-            app.go_back();
-            // The page underneath shows the chord it had again, and a choice put back is no undo step.
-            if self.moved_once {
-                if let Some(moved) = &self.offer.moved {
-                    app.document.continue_edit();
-                    moved(app, &self.offer.current);
-                }
-            }
+            self.cancel(app);
+            return;
+        }
+        if item.is(&Keys::CHOOSE) {
+            self.choose(app);
             return;
         }
         if item.is(&Keys::MOVE) {
             self.move_cursor(arrow_direction(key));
         } else if item.is(&Keys::NEXT_LIST) {
-            let place = self
-                .parts
-                .iter()
-                .position(|part| *part == self.part)
-                .unwrap_or(0);
-            self.part = self.parts[(place + 1) % self.parts.len()];
+            self.next_list();
         } else if item.is(&Keys::FLIP) {
-            let tension = TENSIONS[self.places[TENSION_LIST]].0.to_string();
-            match self.picked.iter().position(|each| *each == tension) {
-                Some(found) => {
-                    self.picked.remove(found);
-                }
-                None => self.picked.push(tension),
-            }
+            self.flip_tension();
         } else if item.is(&Keys::OPEN) {
-            let row = self.places[SCALE_LIST];
-            if row == NOT_BORROWED_ROW {
-                self.kind = None;
-                self.part = QUALITY_LIST;
-            } else {
-                let kinds = Self::kinds_of_row(row);
-                self.flyout = Some(row);
-                self.flyout_place = self
-                    .kind
-                    .as_deref()
-                    .and_then(|kind| kinds.iter().position(|each| *each == kind))
-                    .unwrap_or(0);
-            }
-        } else if item.is(&Keys::CHOOSE) {
-            app.go_back();
-            if self.moved_once {
-                app.document.continue_edit();
-            }
-            let choice = self.choice();
-            (self.offer.then)(app, &choice);
-            return;
+            self.open_scale_row();
         }
         self.show_if_moved(app);
     }
