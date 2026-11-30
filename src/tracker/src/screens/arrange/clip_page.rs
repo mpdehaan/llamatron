@@ -12,7 +12,7 @@ use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, PatternSetting, Section, SetlistSetting, TrackSetting, FOLLOW_ACTION_CHOICES,
-    PATTERN_ORDERS,
+    MORPH_STYLE_CHOICES, PATTERN_ORDERS,
 };
 use llamatron_model::schema::tables::limits::{
     MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT, MAX_NAME_LENGTH,
@@ -332,6 +332,9 @@ impl ClipPage {
         if (BUILT_IN_IDS..BUILT_IN_IDS * (built_in_kinds().len() + 1)).contains(&id) {
             return self.write_built_in(app, id, edit);
         }
+        if matches!(id, MORPH_TO | MORPH_STYLE) {
+            return self.write_morph(app, id, edit);
+        }
         match (id, edit) {
             (PATTERN_ORDER, Edit::Choice(chosen)) => self.write(
                 app,
@@ -389,10 +392,6 @@ impl ClipPage {
                 self.ask_grab_track(app, current.as_deref());
             }
             (GRAB_TRACK, Edit::Choice(chosen)) => self.choose_grab_track(app, chosen),
-            (MORPH_TO, Edit::Clear) => {
-                self.write(app, ClipSlotSetting::MORPH_TO, None);
-                self.write(app, ClipSlotSetting::MORPH_STYLE, None);
-            }
             (reset, Edit::Toggle(on))
                 if (arrange_tabs::RESET_IDS..arrange_tabs::GENERATORS).contains(&reset) =>
             {
@@ -417,6 +416,38 @@ impl ClipPage {
                 };
                 self.write(app, &setting, value);
             }
+        }
+        true
+    }
+
+    /// Store an edit of the clip's morph: ENTER on Morph to asks for the pattern, a pattern chosen is stored, and none
+    /// chosen or Bksp takes the morph away with its direction; a direction chosen is stored, the first, the default,
+    /// left out of the file. False where the edit writes nothing.
+    fn write_morph(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
+        let Some(clip) = self.clip_slot(app) else {
+            return false;
+        };
+        match (id, edit) {
+            (MORPH_TO, Edit::Enter) => {
+                let current = clip
+                    .get_written(ClipSlotSetting::MORPH_TO)
+                    .and_then(Data::as_str)
+                    .map(str::to_string);
+                self.ask_morph_to(app, current.as_deref());
+            }
+            (MORPH_TO, Edit::Choice(chosen)) if !chosen.is_empty() => {
+                self.write(app, ClipSlotSetting::MORPH_TO, Some(Data::text(chosen)));
+            }
+            (MORPH_TO, Edit::Clear | Edit::Choice(_)) => {
+                self.write(app, ClipSlotSetting::MORPH_TO, None);
+                self.write(app, ClipSlotSetting::MORPH_STYLE, None);
+            }
+            (MORPH_STYLE, Edit::Choice(chosen)) => {
+                let is_default = MORPH_STYLE_CHOICES.first() == Some(&chosen.as_str());
+                let value = (!is_default).then(|| Data::text(chosen));
+                self.write(app, ClipSlotSetting::MORPH_STYLE, value);
+            }
+            _ => return false,
         }
         true
     }
@@ -474,6 +505,33 @@ impl ClipPage {
             labels::MSG_GRAB_TRACK_LABEL,
             marks::MSG_NONE_SHOWN,
             tracks,
+            current,
+        );
+    }
+
+    /// Ask which pattern the clip morphs to, among the set's patterns of its kind outside its own list, or none; with no
+    /// such pattern there is nothing to morph to, which a dialog says rather than an empty picker.
+    fn ask_morph_to(&self, app: &mut App, current: Option<&str>) {
+        let own = self.pattern_names(app);
+        let others: Vec<String> = self
+            .same_kind_patterns(app)
+            .into_iter()
+            .filter(|name| !own.contains(name))
+            .collect();
+        let patterns = crate::settings::sorted_names(&others);
+        if patterns.is_empty() {
+            let lines = vec![errors::ERR_ADD_ANOTHER_PATTERN.to_string()];
+            app.show_page(Box::new(MessageDialog::new(
+                errors::ERR_NO_OTHER_PATTERNS_TITLE,
+                lines,
+            )));
+            return;
+        }
+        arrange_tabs::ask_name_or_above(
+            app,
+            labels::MSG_MORPH_TO_LABEL,
+            marks::MSG_NONE_SHOWN,
+            patterns,
             current,
         );
     }
@@ -954,7 +1012,7 @@ impl Form for ClipPage {
             return;
         }
         // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
-        let picks = matches!(id, DIRECTION | SCALE | GRAB_TRACK);
+        let picks = matches!(id, DIRECTION | SCALE | GRAB_TRACK | MORPH_TO);
         if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
             return;
         }
@@ -1027,11 +1085,16 @@ fn morph_fields(clip: &ClipSlot) -> Vec<Field> {
             .get_written(ClipSlotSetting::MORPH_STYLE)
             .and_then(Data::as_str)
             .unwrap_or(words::LEFT);
-        fields.push(
-            Field::custom(MORPH_STYLE, labels::MSG_MORPH_DIRECTION_LABEL, style)
-                .with_adjust()
-                .with_enter(legends::What::NEXT),
-        );
+        fields.push(Field::choice(ChoiceField {
+            id: MORPH_STYLE,
+            label: labels::MSG_MORPH_DIRECTION_LABEL,
+            choices: MORPH_STYLE_CHOICES
+                .iter()
+                .map(|choice| choice.to_string())
+                .collect(),
+            current: style,
+            shown: None,
+        }));
     }
     fields
 }
@@ -1336,5 +1399,46 @@ mod tests {
         tracker.settle();
         let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
         assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
+    }
+
+    /// A clip of tune repeating four times, beside a pattern other.
+    const REPEATING_CLIP_SET: &str =
+        include_str!("../../../tests/data/repeating_clip_and_another_pattern.yml");
+
+    /// On a repeating clip, ENTER on Morph to lists the set's other pattern, choosing it shows it and brings Morph
+    /// direction, and `]` there steps the direction from its first to the next.
+    #[test]
+    fn morph_to_chooses_a_pattern_and_its_direction_steps() {
+        let setlist = Setlist::read_text(REPEATING_CLIP_SET).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        let page = ClipPage::new(0, words::LEAD.to_string());
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
+        tracker.settle();
+        let (morph_to, direction, other) = (
+            labels::MSG_MORPH_TO_LABEL,
+            labels::MSG_MORPH_DIRECTION_LABEL,
+            "other",
+        );
+        assert!(move_cursor_to(&mut tracker, &[morph_to]));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        assert_eq!(
+            Screen::of(&tracker).dialog_title().as_deref(),
+            Some(morph_to)
+        );
+        assert!(move_cursor_to(&mut tracker, &[other]));
+        tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
+        // A field that opens a picker shows its mark after the choice.
+        let shows = |tracker: &Tracker, label: &str, choice: &str| {
+            let value = Screen::of(tracker).value_at_cursor(label);
+            value.is_some_and(|shown| shown.starts_with(choice))
+        };
+        assert!(shows(&tracker, morph_to, other));
+        assert!(move_cursor_to(&mut tracker, &[direction]));
+        let [first, second, ..] = MORPH_STYLE_CHOICES else {
+            panic!("the morph has directions to step through");
+        };
+        assert!(shows(&tracker, direction, first));
+        tracker.press(first_key(&FieldKeys::MORE));
+        assert!(shows(&tracker, direction, second));
     }
 }

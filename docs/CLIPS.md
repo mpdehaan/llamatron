@@ -43,7 +43,7 @@ The Settings tab has two columns. Order says how the clip plays its patterns:
 | Step direction | Overrides the play direction of the steps inside each pattern of the list, and of the pattern the clip morphs to. `Bksp` goes back to each pattern's own direction, shown as `forward (from pattern)` or the like, or `(from each pattern)` for a list of several. |
 | Repeat | How many times the clip plays its whole list, 1 to 9999, before staying silent while the scene's other clips finish. |
 | Loop | Plays the clip until the scene's longest clip that doesn't loop is done. `Space` or `ENTER` toggles it. |
-| Morph to | With Repeat above 1, a second pattern to change into across the repeats. |
+| Morph to | With Repeat above 1, a second pattern to change into across the repeats, chosen with `ENTER` from the set's patterns of the clip's kind that are not in its list. |
 | Morph direction | `left`, `right` or `middle`: where the change sweeps in from. |
 | Follow action | What the clip does in real-time playback when it finishes (Follow Action, below). `ENTER` chooses. A clip that sets none shows the set's default, such as `With Scene (from set)`. |
 
