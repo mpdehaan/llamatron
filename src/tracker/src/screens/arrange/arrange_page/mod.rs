@@ -240,66 +240,63 @@ impl ArrangePage {
     /// The keys that play and stop the song, a scene or a clip; false for any other key.
     fn press_play(&mut self, app: &mut App, item: &KeyItem) -> bool {
         if item.is(&Keys::PLAY_SONG) {
-            let scene = named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, 1.into())]);
-            let said = named(
-                messages::MSG_PLAYING_FROM,
-                &[(fill::SCENE, scene.as_str().into())],
-            );
-            play_through(app, &scene, &said, |app| {
-                app.transport.play_scene(&app.document, 0)
-            });
+            play_from_scene(app, 0);
         } else if item.is(&Keys::PLAY_SCENE) {
-            let index = self.row.get().max(0) as usize;
-            let scene = named(
-                messages::MSG_SCENE_NUMBER,
-                &[(fill::NUMBER, (index + 1).into())],
-            );
-            let said = named(
-                messages::MSG_PLAYING_FROM,
-                &[(fill::SCENE, scene.as_str().into())],
-            );
-            play_through(app, &scene, &said, |app| {
-                app.transport.play_scene(&app.document, index)
-            });
+            play_from_scene(app, self.scene_index());
         } else if item.is(&Keys::PLAY_CLIP) {
-            let index = self.row.get().max(0) as usize;
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            let name = Self::clip(app, index, &track)
-                .map(|clip| clip.display_name())
-                .unwrap_or_default();
-            let clip = named(
-                messages::MSG_CLIP_ON_TRACK,
-                &[
-                    (fill::NAME, name.as_str().into()),
-                    (fill::TRACK, track.as_str().into()),
-                ],
-            );
-            let said = named(
-                messages::MSG_PLAYING_CLIP,
-                &[(fill::CLIP, clip.as_str().into())],
-            );
-            play_through(app, &clip, &said, |app| {
-                app.transport
-                    .play_clips(&app.document, index, vec![track.clone()], &[], false)
-            });
+            self.play_clip(app);
         } else if item.is(&Keys::STOP_PLAYING) {
             app.transport.stop_all();
             app.say(messages::MSG_STOPPED);
         } else if item.is(&Keys::STOP_CLIP) {
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            app.transport.stop_clip(&track);
-            app.say(&named(
-                messages::MSG_STOPPED_TRACK,
-                &[(fill::TRACK, track.as_str().into())],
-            ));
+            self.stop_clip(app);
         } else {
             return false;
         }
         true
+    }
+
+    /// The scene the cursor is on, or the first from the header.
+    fn scene_index(&self) -> usize {
+        self.row.get().max(0) as usize
+    }
+
+    /// Play the clip under the cursor alone, saying which.
+    fn play_clip(&self, app: &mut App) {
+        let index = self.scene_index();
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let name = Self::clip(app, index, &track)
+            .map(|clip| clip.display_name())
+            .unwrap_or_default();
+        let clip = named(
+            messages::MSG_CLIP_ON_TRACK,
+            &[
+                (fill::NAME, name.as_str().into()),
+                (fill::TRACK, track.as_str().into()),
+            ],
+        );
+        let said = named(
+            messages::MSG_PLAYING_CLIP,
+            &[(fill::CLIP, clip.as_str().into())],
+        );
+        play_through(app, &clip, &said, |app| {
+            app.transport
+                .play_clips(&app.document, index, vec![track.clone()], &[], false)
+        });
+    }
+
+    /// Stop the cursor's track, saying which.
+    fn stop_clip(&self, app: &mut App) {
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        app.transport.stop_clip(&track);
+        app.say(&named(
+            messages::MSG_STOPPED_TRACK,
+            &[(fill::TRACK, track.as_str().into())],
+        ));
     }
 
     /// The keys of Scene View and the details view: into and out of a cell, picking a detail, opening it, and adding or
@@ -1446,6 +1443,21 @@ impl Page for ArrangePage {
             Lengths::of(app.document.get_setlist(), app.document.song()).song_seconds(),
         )
     }
+}
+
+/// Play the song from a scene, by its place, saying which.
+fn play_from_scene(app: &mut App, index: usize) {
+    let scene = named(
+        messages::MSG_SCENE_NUMBER,
+        &[(fill::NUMBER, (index + 1).into())],
+    );
+    let said = named(
+        messages::MSG_PLAYING_FROM,
+        &[(fill::SCENE, scene.as_str().into())],
+    );
+    play_through(app, &scene, &said, |app| {
+        app.transport.play_scene(&app.document, index)
+    });
 }
 
 /// Start real-time playback: tell why nothing can play if so, and otherwise stop every listening preview and play, saying

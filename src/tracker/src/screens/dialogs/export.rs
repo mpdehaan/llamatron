@@ -63,6 +63,33 @@ impl ExportDialog {
         KeyItem::of(&ExportKeys::CLASS, binding)
     }
 
+    /// A key while the MIDI kinds' flyout is open: Up and Down among them, ENTER exporting one, ESC closing it.
+    fn press_in_flyout(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        if item.is(&ExportKeys::CLOSE_FLYOUT) {
+            self.flyout_open = false;
+        } else if item.is(&ExportKeys::MOVE) {
+            self.flyout_place = stepped_place(self.flyout_place, MIDI_KINDS.len(), arrow_step(key));
+        } else if item.is(&ExportKeys::EXPORT) {
+            let choice = MIDI_KINDS[self.flyout_place];
+            self.answer(app, choice);
+        }
+    }
+
+    /// ENTER on a kind: the MIDI category opens its flyout, every other kind is exported.
+    fn choose(&mut self, app: &mut App) {
+        let place = self.list.current;
+        if !self.list.matches().contains(&place) {
+            return;
+        }
+        match CATEGORIES[place] {
+            None => {
+                self.flyout_open = true;
+                self.flyout_place = 0;
+            }
+            Some(choice) => self.answer(app, choice),
+        }
+    }
+
     /// Close the dialog and hand over the kind chosen.
     fn answer(&mut self, app: &mut App, choice: usize) {
         app.go_back();
@@ -117,31 +144,11 @@ impl Page for ExportDialog {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if self.flyout_open {
-            if item.is(&ExportKeys::CLOSE_FLYOUT) {
-                self.flyout_open = false;
-            } else if item.is(&ExportKeys::MOVE) {
-                self.flyout_place =
-                    stepped_place(self.flyout_place, MIDI_KINDS.len(), arrow_step(key));
-            } else if item.is(&ExportKeys::EXPORT) {
-                let choice = MIDI_KINDS[self.flyout_place];
-                self.answer(app, choice);
-            }
-            return;
-        }
-        if !item.is(&ExportKeys::CHOOSE) {
+            self.press_in_flyout(app, item, key);
+        } else if item.is(&ExportKeys::CHOOSE) {
+            self.choose(app);
+        } else {
             self.list.press(app, item, key);
-            return;
-        }
-        let place = self.list.current;
-        if !self.list.matches().contains(&place) {
-            return;
-        }
-        match CATEGORIES[place] {
-            None => {
-                self.flyout_open = true;
-                self.flyout_place = 0;
-            }
-            Some(choice) => self.answer(app, choice),
         }
     }
 

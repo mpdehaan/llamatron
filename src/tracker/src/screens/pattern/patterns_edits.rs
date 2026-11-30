@@ -136,68 +136,88 @@ impl PatternsPage {
 
     /// Do what a key that edits the patterns or their groups does, and say whether the key was one.
     pub(super) fn press_edit(&mut self, app: &mut App, item: &KeyItem) -> bool {
-        let chosen = self.chosen(app);
         if self.on_tabs {
-            match (&chosen, item) {
-                (PatternTab::Group(group), item) if item.is(&Keys::RENAME) => {
-                    self.rename_group(app, group);
-                }
-                (PatternTab::Group(group), item) if item.is(&Keys::COPY) => {
-                    self.copy_group(app, group);
-                }
-                (PatternTab::Group(group), item) if item.is(&Keys::UNGROUP) => {
-                    self.ungroup(app, group);
-                }
-                (PatternTab::Group(_), item) if item.is(&Keys::ADD) => self.add(app),
-                (PatternTab::New, item) if item.is(&Keys::NEW_GROUP) => self.new_group(app),
-                _ => return false,
-            }
-            return true;
+            return self.press_on_tab(app, item);
         }
         match self.listed(app) {
-            Listed::Pattern(name) if item.is(&Keys::RENAME) => {
-                crate::screens::rename::ask_rename(
-                    app,
-                    Section::PATTERNS,
-                    &name,
-                    messages::MSG_RENAME_PATTERN_PROMPT,
-                );
-            }
-            Listed::Pattern(name) if item.is(&Keys::COPY) => {
-                match app.document.copy_named(Section::PATTERNS, &name) {
-                    Ok(new) => {
-                        app.say(&named(
-                            messages::MSG_COPIED_TO,
-                            &[(fill::NAME, new.as_str().into())],
-                        ));
-                        if let Some(found) = self
-                            .rows(app)
-                            .iter()
-                            .position(|(listed, _)| *listed == Listed::Pattern(new.clone()))
-                        {
-                            self.cursor.set(found);
-                        }
-                    }
-                    Err(problem) => app.refuse(&problem),
-                }
-            }
-            Listed::Pattern(name) if item.is(&Keys::DELETE) => {
-                crate::screens::list_page::delete_after_checks(
-                    app,
-                    Section::PATTERNS,
-                    legends::MSG_PATTERN_WHAT,
-                    &name,
-                );
-            }
-            Listed::Pattern(name) if item.is(&Keys::GROUP) => self.choose_group(app, &name),
-            Listed::Pattern(_) if item.is(&Keys::ADD) => self.add(app),
+            Listed::Pattern(name) => self.press_on_pattern(app, item, &name),
             Listed::NewPattern(_) if item.is(&Keys::NEW_PATTERN) || item.is(&Keys::ADD) => {
                 self.add(app);
+                true
             }
-            Listed::NewGroup if item.is(&Keys::NEW_GROUP) => self.new_group(app),
+            Listed::NewGroup if item.is(&Keys::NEW_GROUP) => {
+                self.new_group(app);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The keys on the row of tabs: a group's rename, copy, ungroup and add, and the New tab's new group.
+    fn press_on_tab(&mut self, app: &mut App, item: &KeyItem) -> bool {
+        let group = match self.chosen(app) {
+            PatternTab::Group(group) => group,
+            PatternTab::New if item.is(&Keys::NEW_GROUP) => {
+                self.new_group(app);
+                return true;
+            }
             _ => return false,
+        };
+        if item.is(&Keys::RENAME) {
+            self.rename_group(app, &group);
+        } else if item.is(&Keys::COPY) {
+            self.copy_group(app, &group);
+        } else if item.is(&Keys::UNGROUP) {
+            self.ungroup(app, &group);
+        } else if item.is(&Keys::ADD) {
+            self.add(app);
+        } else {
+            return false;
         }
         true
+    }
+
+    /// The keys on a pattern's row: rename, copy, delete, group and add.
+    fn press_on_pattern(&mut self, app: &mut App, item: &KeyItem, name: &str) -> bool {
+        if item.is(&Keys::RENAME) {
+            let prompt = messages::MSG_RENAME_PATTERN_PROMPT;
+            crate::screens::rename::ask_rename(app, Section::PATTERNS, name, prompt);
+        } else if item.is(&Keys::COPY) {
+            self.copy_pattern(app, name);
+        } else if item.is(&Keys::DELETE) {
+            let what = legends::MSG_PATTERN_WHAT;
+            crate::screens::list_page::delete_after_checks(app, Section::PATTERNS, what, name);
+        } else if item.is(&Keys::GROUP) {
+            self.choose_group(app, name);
+        } else if item.is(&Keys::ADD) {
+            self.add(app);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// Copy a pattern under a new name, saying which, and put the cursor on the copy.
+    fn copy_pattern(&mut self, app: &mut App, name: &str) {
+        let new = match app.document.copy_named(Section::PATTERNS, name) {
+            Ok(new) => new,
+            Err(problem) => {
+                app.refuse(&problem);
+                return;
+            }
+        };
+        app.say(&named(
+            messages::MSG_COPIED_TO,
+            &[(fill::NAME, new.as_str().into())],
+        ));
+        let copy = Listed::Pattern(new);
+        if let Some(found) = self
+            .rows(app)
+            .iter()
+            .position(|(listed, _)| *listed == copy)
+        {
+            self.cursor.set(found);
+        }
     }
 
     /// Ask what kind of pattern to make, a drum pattern or one written for a scale of so many notes, then its name, make it

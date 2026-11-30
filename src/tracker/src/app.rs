@@ -233,6 +233,13 @@ impl App {
     }
 }
 
+/// What an everywhere key did: answered, bound everywhere with no answer, or no everywhere key at all.
+enum Everywhere {
+    Answered,
+    Unanswered,
+    NotOne,
+}
+
 /// The tracker: the app and its stack of pages.
 pub struct Tracker {
     pub app: App,
@@ -324,67 +331,81 @@ impl Tracker {
 
     /// Press a key into the page on top: an everywhere key first, then the page's own.
     fn press_into_top(&mut self, key: &str) {
-        let page = self.pages.top_mut();
-        if page.takes_text() {
-            if let Some(character) = typed_character(key) {
-                // A key a page takes clears the status line; a dialog's keys leave it.
-                if !page.is_dialog() {
-                    self.app.status.clear();
-                }
-                page.type_text(&mut self.app, character);
-                return;
-            }
+        if self.type_into_top(key) {
+            return;
         }
-        // A dialog keeps to its own keys: the everywhere keys work on pages, so that F1 closes the help rather than opening it.
-        let mut table: Vec<KeyItem> = Vec::new();
-        if !page.is_dialog() {
-            table.extend(
-                PageKeys::EVERYWHERE
-                    .iter()
-                    .map(|binding| KeyItem::of(&PageKeys::CLASS, binding)),
-            );
-        }
-        table.extend(page.page_key_table(&self.app));
-        let Some(item) = table.into_iter().find(|item| item.keys.contains(&key)) else {
+        let Some(item) = self.key_of_top(key) else {
             return;
         };
-        if !page.is_dialog() {
+        if !self.pages.top_mut().is_dialog() {
             self.app.status.clear();
         }
-        if std::ptr::eq(item.binding, &PageKeys::UNDO)
-            || std::ptr::eq(item.binding, &PageKeys::REDO)
-        {
-            self.step_history(std::ptr::eq(item.binding, &PageKeys::UNDO));
+        if item.is(&PageKeys::UNDO) || item.is(&PageKeys::REDO) {
+            self.step_history(item.is(&PageKeys::UNDO));
             return;
         }
-        if std::ptr::eq(item.binding, &PageKeys::OPEN_SET) {
-            self.app.open_set();
-        } else if std::ptr::eq(item.binding, &PageKeys::EXPORT) {
-            crate::exporting::export(&mut self.app);
-        } else if std::ptr::eq(item.binding, &PageKeys::SAVE) {
-            crate::everywhere::save(&mut self.app, None);
-        } else if std::ptr::eq(item.binding, &PageKeys::QUIT_NOW) {
-            self.app.quitting = true;
-        } else if std::ptr::eq(item.binding, &PageKeys::HELP) {
-            let help = self.help_of_top();
-            self.app.show_page(Box::new(help));
-        } else if std::ptr::eq(item.binding, &PageKeys::SILENCE) {
-            let said = self.app.transport.silence_everything(&self.app.document);
-            self.app.say(&said);
-        } else if std::ptr::eq(item.binding, &PageKeys::ABOUT) {
-            self.app
-                .show_page(Box::new(crate::screens::about_dialog::AboutDialog::new()));
-        } else if PageKeys::EVERYWHERE
-            .iter()
-            .any(|binding| std::ptr::eq(*binding, item.binding))
-        {
-            // Every everywhere key is answered above; one added to the table without an answer does nothing.
-            return;
-        } else {
-            page.press(&mut self.app, &item, key);
+        match self.press_everywhere(&item) {
+            Everywhere::Answered => {}
+            // Every everywhere key is answered; one added to the table without an answer does nothing.
+            Everywhere::Unanswered => return,
+            Everywhere::NotOne => self.pages.top_mut().press(&mut self.app, &item, key),
         }
         self.app.document.record_edit();
         self.settle();
+    }
+
+    /// Type a character into the page on top where it takes text, and say whether the key was typed.
+    fn type_into_top(&mut self, key: &str) -> bool {
+        let page = self.pages.top_mut();
+        let Some(character) = typed_character(key).filter(|_| page.takes_text()) else {
+            return false;
+        };
+        // A key a page takes clears the status line; a dialog's keys leave it.
+        if !page.is_dialog() {
+            self.app.status.clear();
+        }
+        page.type_text(&mut self.app, character);
+        true
+    }
+
+    /// The binding of the page on top that a key presses: an everywhere key first, then the page's own. A dialog keeps
+    /// to its own keys, so that F1 closes the help rather than opening it.
+    fn key_of_top(&mut self, key: &str) -> Option<KeyItem> {
+        let page = self.pages.top_mut();
+        let mut table: Vec<KeyItem> = Vec::new();
+        if !page.is_dialog() {
+            let everywhere = PageKeys::EVERYWHERE.iter();
+            table.extend(everywhere.map(|binding| KeyItem::of(&PageKeys::CLASS, binding)));
+        }
+        table.extend(page.page_key_table(&self.app));
+        table.into_iter().find(|item| item.keys.contains(&key))
+    }
+
+    /// Do what an everywhere key does but undo and redo, and say whether the key was one.
+    fn press_everywhere(&mut self, item: &KeyItem) -> Everywhere {
+        if item.is(&PageKeys::OPEN_SET) {
+            self.app.open_set();
+        } else if item.is(&PageKeys::EXPORT) {
+            crate::exporting::export(&mut self.app);
+        } else if item.is(&PageKeys::SAVE) {
+            crate::everywhere::save(&mut self.app, None);
+        } else if item.is(&PageKeys::QUIT_NOW) {
+            self.app.quitting = true;
+        } else if item.is(&PageKeys::HELP) {
+            let help = self.help_of_top();
+            self.app.show_page(Box::new(help));
+        } else if item.is(&PageKeys::SILENCE) {
+            let said = self.app.transport.silence_everything(&self.app.document);
+            self.app.say(&said);
+        } else if item.is(&PageKeys::ABOUT) {
+            let about = crate::screens::about_dialog::AboutDialog::new();
+            self.app.show_page(Box::new(about));
+        } else if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
+            return Everywhere::Unanswered;
+        } else {
+            return Everywhere::NotOne;
+        }
+        Everywhere::Answered
     }
 
     /// Give a dialog's answer to the page under it, then follow what the answer asks: a page opened, names followed,
