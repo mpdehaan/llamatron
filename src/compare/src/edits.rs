@@ -429,16 +429,20 @@ pub(super) fn rational_text(value: llamatron_math::Rational) -> String {
     }
 }
 
-/// One of the pattern edits the comparison runs: its name and the edit itself.
-pub(super) type Edit<'a> = (
-    &'a str,
-    Box<
-        dyn Fn(
-                &mut llamatron_model::objects::pattern::Pattern,
-            ) -> Result<(), llamatron_model::schema::checking::InvalidValue>
-            + 'a,
-    >,
-);
+/// What every edit of a pattern works from: the pattern before any edit, its steps, and its middle step.
+#[derive(Clone, Copy)]
+pub(super) struct EditedFrom<'p> {
+    original: &'p Pattern,
+    steps: usize,
+    middle: usize,
+}
+
+/// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
+type Pattern = llamatron_model::objects::pattern::Pattern;
+type Edited = Result<(), llamatron_model::schema::checking::InvalidValue>;
+
+/// One of the pattern edits the comparison runs: a change to a copy of the pattern.
+pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> Edited;
 
 pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let mut results = Vec::new();
@@ -452,10 +456,15 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
         let llamatron_model::objects::setlist::Item::Pattern(original) = item else {
             continue;
         };
-        let edits = edits_of_pattern(original);
-        for (edit, change) in edits {
+        let steps = original.get_steps() as usize;
+        let from = EditedFrom {
+            original,
+            steps,
+            middle: steps / HALVES,
+        };
+        for (edit, change) in edits_of_pattern(steps) {
             let mut pattern = original.clone();
-            let outcome = match change(&mut pattern) {
+            let outcome = match change(&mut pattern, from) {
                 Ok(()) => pattern.to_data(),
                 Err(problem) => Data::text(&format!("refused: {}", problem.message)),
             };
@@ -524,201 +533,174 @@ pub(super) fn chord_text_results(
     results
 }
 
-/// The edits the comparison makes to a pattern, each named for the edit, a step and the middle of the pattern among
+/// The edits the comparison makes to every pattern, each named for the edit, a step and the middle of the pattern among
 /// them.
-#[expect(
-    clippy::too_many_lines,
-    reason = "a table of the edits the comparison makes to a pattern, one entry each"
-)]
-pub(super) fn edits_of_pattern(
-    original: &llamatron_model::objects::pattern::Pattern,
-) -> Vec<Edit<'_>> {
-    let steps = original.get_steps() as usize;
-    let middle = steps / HALVES;
-    let mut edits: Vec<Edit<'_>> = vec![
-        (
-            words::SET_VALUE,
-            Box::new(|pattern| {
-                // A drum pattern's degree is a note letter.
-                let degree = if original.is_drum() {
-                    Data::text(DRUM_DEGREE)
-                } else {
-                    Data::Whole(EDITED_DEGREE)
-                };
-                pattern.set_value(file_format::Row::DEGREE, 0, Some(degree))
-            }),
-        ),
-        (
-            words::SET_VALUE,
-            Box::new(move |pattern| {
-                pattern.set_value(
-                    file_format::TrackSetting::VELOCITY,
-                    steps - 1,
-                    Some(Data::Whole(EDITED_VELOCITY)),
-                )
-            }),
-        ),
-        (
-            words::CLEAR_SOUND,
-            Box::new(|pattern| pattern.clear_sound(0)),
-        ),
-        (
-            words::SET_STEPS,
-            Box::new(move |pattern| pattern.set_steps(steps as i128 + ADDED_STEPS)),
-        ),
-        (
-            words::INSERT_STEP,
-            Box::new(|pattern| pattern.insert_step(0)),
-        ),
-        (
-            words::INSERT_STEP,
-            Box::new(move |pattern| pattern.insert_step(steps)),
-        ),
-        (
-            words::SET_GROUP,
-            Box::new(|pattern| {
-                pattern.set_group(Some(EDITED_GROUP));
-                Ok(())
-            }),
-        ),
-        (
-            words::SET_DIRECTION,
-            Box::new(|pattern| {
-                pattern.set_direction(EDITED_DIRECTION);
-                Ok(())
-            }),
-        ),
-        (words::REVERSE, Box::new(|pattern| pattern.reverse())),
-        (words::ROLL, Box::new(|pattern| pattern.roll(1))),
-        (words::ROLL, Box::new(|pattern| pattern.roll(-1))),
-        (
-            words::ROLL_THROUGH,
-            Box::new(move |pattern| pattern.roll_through(middle)),
-        ),
-        (
-            words::ROLL_FROM,
-            Box::new(move |pattern| pattern.roll_from(middle)),
-        ),
-        (
-            words::REVERSE_AFTER,
-            Box::new(|pattern| pattern.reverse_after(0)),
-        ),
-        (
-            words::REVERSE_BEFORE,
-            Box::new(move |pattern| pattern.reverse_before(steps - 1)),
-        ),
-        (
-            words::PIVOT_AROUND,
-            Box::new(move |pattern| pattern.pivot_around(middle).map(|_| ())),
-        ),
-        (
-            words::REPEAT_AT_END,
-            Box::new(move |pattern| pattern.repeat_at_end(0, steps - 1)),
-        ),
-        (
-            words::REPEAT_AT_START,
-            Box::new(|pattern| pattern.repeat_at_start(0, 0)),
-        ),
-        (
-            words::CLEAR_ALL_BUT_PITCH,
-            Box::new(|pattern| {
-                pattern.clear_all_but_pitch();
-                Ok(())
-            }),
-        ),
-        (
-            words::CLEAR_CHORDS,
-            Box::new(|pattern| {
-                pattern.clear_chords();
-                Ok(())
-            }),
-        ),
-        (
-            words::CLEAR_STATEMENTS,
-            Box::new(|pattern| {
-                pattern.clear_statements();
-                Ok(())
-            }),
-        ),
-        (
-            words::SMOOTH_CCS,
-            Box::new(|pattern| {
-                pattern.smooth_ccs();
-                Ok(())
-            }),
-        ),
-        (
-            words::SMOOTH_VELOCITY,
-            Box::new(|pattern| {
-                pattern.smooth_velocity();
-                Ok(())
-            }),
-        ),
-        (words::MIRROR, Box::new(|pattern| pattern.mirror())),
-        (
-            words::INTERLEAVE,
-            Box::new(|pattern| pattern.interleave(original)),
-        ),
-        (
-            words::SPLICE,
-            Box::new(|pattern| pattern.splice(original, Some(0))),
-        ),
-        (
-            words::SPLICE,
-            Box::new(|pattern| pattern.splice(original, None)),
-        ),
-        (
-            words::SET_DRUM,
-            Box::new(|pattern| {
-                pattern.set_drum(!original.is_drum());
-                Ok(())
-            }),
-        ),
-        (
-            words::JOIN_REPEATED_NOTES,
-            Box::new(|pattern| {
-                pattern.join_repeated_notes();
-                Ok(())
-            }),
-        ),
-        (
-            words::DIVIDE_LONG_NOTES,
-            Box::new(|pattern| {
-                let covering = llamatron_tracker::patterns::covering_notes(
-                    pattern,
-                    llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS),
-                );
-                pattern.divide_long_notes(&covering);
-                Ok(())
-            }),
-        ),
-        (
-            words::REVERSE_PITCHES,
-            Box::new(|pattern| {
-                pattern.reverse_pitches();
-                Ok(())
-            }),
-        ),
-        (
-            words::CLEAR_EVERY,
-            Box::new(|pattern| pattern.clear_every(EVERY_OTHER)),
-        ),
-        (
-            words::INVERT_MELODY,
-            Box::new(|pattern| pattern.invert_melody(0, INVERTED_SCALE, INVERTED_OCTAVE)),
-        ),
-    ];
+const PATTERN_EDITS: &[(&str, PatternEdit)] = &[
+    (words::SET_VALUE, set_first_degree),
+    (words::SET_VALUE, set_last_velocity),
+    (words::CLEAR_SOUND, |pattern, _| pattern.clear_sound(0)),
+    (words::SET_STEPS, |pattern, from| {
+        pattern.set_steps(from.steps as i128 + ADDED_STEPS)
+    }),
+    (words::INSERT_STEP, |pattern, _| pattern.insert_step(0)),
+    (words::INSERT_STEP, |pattern, from| {
+        pattern.insert_step(from.steps)
+    }),
+    (words::SET_GROUP, set_edited_group),
+    (words::SET_DIRECTION, set_edited_direction),
+    (words::REVERSE, |pattern, _| pattern.reverse()),
+    (words::ROLL, |pattern, _| pattern.roll(1)),
+    (words::ROLL, |pattern, _| pattern.roll(-1)),
+    (words::ROLL_THROUGH, |pattern, from| {
+        pattern.roll_through(from.middle)
+    }),
+    (words::ROLL_FROM, |pattern, from| {
+        pattern.roll_from(from.middle)
+    }),
+    (words::REVERSE_AFTER, |pattern, _| pattern.reverse_after(0)),
+    (words::REVERSE_BEFORE, |pattern, from| {
+        pattern.reverse_before(from.steps - 1)
+    }),
+    (words::PIVOT_AROUND, |pattern, from| {
+        pattern.pivot_around(from.middle).map(|_| ())
+    }),
+    (words::REPEAT_AT_END, |pattern, from| {
+        pattern.repeat_at_end(0, from.steps - 1)
+    }),
+    (words::REPEAT_AT_START, |pattern, _| {
+        pattern.repeat_at_start(0, 0)
+    }),
+    (words::CLEAR_ALL_BUT_PITCH, unchecked_clear_all_but_pitch),
+    (words::CLEAR_CHORDS, unchecked_clear_chords),
+    (words::CLEAR_STATEMENTS, unchecked_clear_statements),
+    (words::SMOOTH_CCS, unchecked_smooth_ccs),
+    (words::SMOOTH_VELOCITY, unchecked_smooth_velocity),
+    (words::MIRROR, |pattern, _| pattern.mirror()),
+    (words::INTERLEAVE, |pattern, from| {
+        pattern.interleave(from.original)
+    }),
+    (words::SPLICE, |pattern, from| {
+        pattern.splice(from.original, Some(0))
+    }),
+    (words::SPLICE, |pattern, from| {
+        pattern.splice(from.original, None)
+    }),
+    (words::SET_DRUM, set_other_kind),
+    (words::JOIN_REPEATED_NOTES, unchecked_join_repeated_notes),
+    (words::DIVIDE_LONG_NOTES, divide_long_notes),
+    (words::REVERSE_PITCHES, unchecked_reverse_pitches),
+    (words::CLEAR_EVERY, |pattern, _| {
+        pattern.clear_every(EVERY_OTHER)
+    }),
+    (words::INVERT_MELODY, |pattern, _| {
+        pattern.invert_melody(0, INVERTED_SCALE, INVERTED_OCTAVE)
+    }),
+];
+
+/// The edits the comparison makes to a pattern of more than one step, which take one away.
+const SHORTENING_EDITS: &[(&str, PatternEdit)] = &[
+    (words::SET_STEPS, |pattern, from| {
+        pattern.set_steps(from.steps as i128 - 1)
+    }),
+    (words::REMOVE_STEP, |pattern, _| pattern.remove_step(0)),
+];
+
+/// The edits the comparison makes to a pattern of a number of steps, in order: every pattern's, then, for a pattern of
+/// more than one step, those that take one away.
+pub(super) fn edits_of_pattern(steps: usize) -> Vec<(&'static str, PatternEdit)> {
+    let mut edits = PATTERN_EDITS.to_vec();
     if steps > 1 {
-        edits.push((
-            words::SET_STEPS,
-            Box::new(move |pattern| pattern.set_steps(steps as i128 - 1)),
-        ));
-        edits.push((
-            words::REMOVE_STEP,
-            Box::new(|pattern| pattern.remove_step(0)),
-        ));
+        edits.extend_from_slice(SHORTENING_EDITS);
     }
     edits
+}
+
+/// The first step's degree changed: to a note letter in a drum pattern, whose degree is one, and a number otherwise.
+fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+    let degree = if from.original.is_drum() {
+        Data::text(DRUM_DEGREE)
+    } else {
+        Data::Whole(EDITED_DEGREE)
+    };
+    pattern.set_value(file_format::Row::DEGREE, 0, Some(degree))
+}
+
+/// The last step's velocity changed.
+fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+    let velocity = Some(Data::Whole(EDITED_VELOCITY));
+    pattern.set_value(
+        file_format::TrackSetting::VELOCITY,
+        from.steps - 1,
+        velocity,
+    )
+}
+
+/// The pattern's group changed.
+fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.set_group(Some(EDITED_GROUP));
+    Ok(())
+}
+
+/// The pattern's direction changed.
+fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.set_direction(EDITED_DIRECTION);
+    Ok(())
+}
+
+/// The pattern made a drum pattern where it was a tuned one, and a tuned one where it was a drum pattern.
+fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+    pattern.set_drum(!from.original.is_drum());
+    Ok(())
+}
+
+/// The long notes divided into notes a part of a step long.
+fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    let part = llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS);
+    let covering = llamatron_tracker::patterns::covering_notes(pattern, part);
+    pattern.divide_long_notes(&covering);
+    Ok(())
+}
+
+/// The pattern's clear all but pitch, an edit that cannot be refused.
+fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.clear_all_but_pitch();
+    Ok(())
+}
+
+/// The pattern's clear chords, an edit that cannot be refused.
+fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.clear_chords();
+    Ok(())
+}
+
+/// The pattern's clear statements, an edit that cannot be refused.
+fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.clear_statements();
+    Ok(())
+}
+
+/// The pattern's smooth ccs, an edit that cannot be refused.
+fn unchecked_smooth_ccs(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.smooth_ccs();
+    Ok(())
+}
+
+/// The pattern's smooth velocity, an edit that cannot be refused.
+fn unchecked_smooth_velocity(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.smooth_velocity();
+    Ok(())
+}
+
+/// The pattern's join repeated notes, an edit that cannot be refused.
+fn unchecked_join_repeated_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.join_repeated_notes();
+    Ok(())
+}
+
+/// The pattern's reverse pitches, an edit that cannot be refused.
+fn unchecked_reverse_pitches(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+    pattern.reverse_pitches();
+    Ok(())
 }
 
 /// Every step's chord tones, in the set's first scale and with no scale known, as the roll draws them, and the pattern

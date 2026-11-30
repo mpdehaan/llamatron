@@ -106,335 +106,414 @@ pub(super) fn turn_to_tab(
     Err(format!("no tab starting with the field {first_field}"))
 }
 
-/// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
-#[expect(
-    clippy::too_many_lines,
-    reason = "a table of the documents' screenshots, one entry each"
-)]
-pub(super) fn shots() -> Vec<Shot> {
-    let keys = |list: &[&str]| {
-        list.iter()
-            .map(|key| key.to_string())
-            .collect::<Vec<String>>()
-    };
-    let repeated = |key: &str, times: usize| vec![key.to_string(); times];
-    let joined = |parts: Vec<Vec<String>>| parts.into_iter().flatten().collect::<Vec<String>>();
-    // The bass line the pattern editor's shots show, found by the Patterns page's search.
-    let to_bass_line = || {
-        joined(vec![
-            keys(&[words::P, "/"]),
-            words::TUMBLE.chars().map(|c| c.to_string()).collect(),
-            keys(&[keys::ENTER, keys::ENTER]),
-        ])
-    };
-    // A generator opened from the Generators page by searching for its name, then Down past the names found before it that
-    // hold the same text.
-    let to_generator = |name: &str, before: usize| {
-        joined(vec![
-            keys(&[words::G, "/"]),
-            name.chars()
-                .map(|c| {
-                    if c == characters::SPACE {
-                        keys::SPACE.to_string()
-                    } else {
-                        c.to_string()
-                    }
-                })
-                .collect(),
-            repeated(keys::DOWN, before),
-            keys(&[keys::ENTER, keys::ENTER]),
-        ])
-    };
-    let shot = |name: &'static str, set: &'static str, keys: Vec<String>| Shot {
+/// A step of the keys that reach a shot's screen from the main screen.
+enum Leg {
+    /// Keys pressed in order.
+    Keys(&'static [&'static str]),
+    /// A key pressed a number of times.
+    Repeat(&'static str, usize),
+    /// The bass line the pattern editor's shots show, found by the Patterns page's search.
+    BassLine,
+    /// A generator opened from the Generators page by searching for its name, then Down past the names found before it
+    /// that hold the same text.
+    Generator(&'static str, usize),
+}
+
+/// How a shot's screen is reached from the main screen: by steps, or by opening an instrument of the synths' set,
+/// found by the Instruments page's search, which opens on its row of tabs.
+enum Route {
+    Legs(&'static [Leg]),
+    Instrument(&'static str),
+}
+
+/// One of the documents' screenshots in the table: its file's name, its set, how its screen is reached, and the place of
+/// a settings page the cursor then goes to.
+struct ShotEntry {
+    name: &'static str,
+    set: &'static str,
+    route: Route,
+    reach: Option<Reach>,
+}
+
+/// A shot reached by steps alone.
+const fn shot(name: &'static str, set: &'static str, legs: &'static [Leg]) -> ShotEntry {
+    ShotEntry {
         name,
         set,
-        keys,
+        route: Route::Legs(legs),
         reach: None,
-    };
-    // An instrument of the synths' set found by the Instruments page's search and opened, its cursor then taken to the row
-    // of tabs, and the tab whose first field is named turned to.
-    let to_instrument = |instrument: &str| {
-        joined(vec![
-            keys(&[words::I, "/"]),
-            instrument
-                .chars()
-                .map(|c| {
-                    if c == characters::SPACE {
-                        keys::SPACE.to_string()
-                    } else {
-                        c.to_string()
-                    }
-                })
-                .collect(),
-            keys(&[keys::ENTER, keys::ENTER]),
-        ])
-    };
-    // The instrument page opens on its row of tabs.
-    let synth = |name: &'static str, instrument: &str, first_field: &'static str| Shot {
+    }
+}
+
+/// A shot of an instrument of the synths' set, on the tab whose first field is named.
+const fn synth(
+    name: &'static str,
+    instrument: &'static str,
+    first_field: &'static str,
+) -> ShotEntry {
+    ShotEntry {
         name,
         set: SYNTH_SET,
-        keys: to_instrument(instrument),
+        route: Route::Instrument(instrument),
         reach: Some(Reach::Tab(first_field)),
-    };
-    vec![
-        shot(words::MAIN, SHOT_SET, vec![]),
-        shot(words::FILE, SHOT_SET, keys(&[words::F])),
-        shot(file_format::Section::SONGS, SHOT_SET, keys(&[words::S])),
-        shot(spec::SONG, SHOT_SET, keys(&[words::S, keys::ENTER])),
-        shot(file_format::Section::SCALES, SHOT_SET, keys(&[words::Z])),
-        shot(
-            file_format::SongSetting::SCALE,
-            SHOT_SET,
-            keys(&[words::Z, keys::ENTER]),
-        ),
-        shot(file_format::Section::PATTERNS, SHOT_SET, keys(&[words::P])),
-        shot(words::PATTERN_EDITOR, SHOT_SET, to_bass_line()),
-        shot(
-            words::PATTERN_EDITOR_ROWS,
-            SHOT_SET,
-            joined(vec![to_bass_line(), keys(&[keys::TAB])]),
-        ),
-        // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
-        shot(
-            words::PATTERN_EDITOR_ADVANCED,
-            SHOT_SET,
-            joined(vec![
-                to_bass_line(),
-                keys(&[keys::TAB]),
-                repeated(keys::PAGEDOWN, FOUR_TIMES),
-                keys(&[keys::SPACE, keys::DOWN]),
-            ]),
-        ),
-        // The Chord section's Chord row opens the Chord Selector, where Right four times reaches the scales and Down and
-        // ENTER open the flyout of Common.
-        shot(
-            words::CHORD_SELECTOR,
-            SHOT_SET,
-            joined(vec![
-                to_bass_line(),
-                keys(&[
-                    keys::TAB,
-                    keys::PAGEDOWN,
-                    keys::PAGEDOWN,
-                    keys::SPACE,
-                    keys::DOWN,
-                    keys::ENTER,
-                ]),
-                repeated(keys::RIGHT, FOUR_TIMES),
-                keys(&[keys::DOWN, keys::ENTER]),
-            ]),
-        ),
-        shot(
-            words::PATTERN_EDITOR_CC,
-            SHOT_SET,
-            joined(vec![
-                to_bass_line(),
-                keys(&[keys::TAB]),
-                repeated(keys::PAGEDOWN, FIVE_TIMES),
-                keys(&[keys::SPACE, keys::DOWN]),
-            ]),
-        ),
-        // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
-        shot(
-            words::TRACK_EDITOR,
-            SHOT_SET,
-            keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER]),
-        ),
-        shot(
-            file_format::FileLayout::GENERATORS,
-            ARP_SET,
-            keys(&[words::G]),
-        ),
-        shot(
-            words::ARP_EDITOR,
-            ARP_SET,
-            to_generator(words::TRILL_IN_THIRDS, 0),
-        ),
-        // Offsets is the sixth setting of an arpeggiator after its Name.
-        shot(
-            words::OFFSETS_EDITOR,
-            ARP_SET,
-            joined(vec![
-                to_generator(words::TRILL_IN_THIRDS, 0),
-                repeated(keys::DOWN, SIX_TIMES),
-                keys(&[keys::ENTER]),
-            ]),
-        ),
-        shot(words::CHAIN_EDITOR, ARP_SET, to_generator(words::SHRED, 1)),
-        shot(file_format::Section::GROOVES, SHOT_SET, keys(&[words::V])),
-        shot(
-            words::GROOVE_EDITOR,
-            SHOT_SET,
-            keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER]),
-        ),
-        shot(words::ARRANGE, SHOT_SET, keys(&[keys::A])),
-        shot(words::ARRANGE_DETAILS, DRIFT_SET, keys(&[keys::A, keys::D])),
-        shot(
-            words::ARRANGE_DETAILS_LOCKED,
-            DRIFT_SET,
-            keys(&[
-                keys::A,
-                file_format::GateModifier::DOTTED,
-                keys::RIGHT,
-                keys::DOWN,
+    }
+}
+
+/// The first field of an instrument's Engine tab, the field that chooses a built-in synth.
+const ENGINE_FIELD: &str = "Engine";
+/// The first fields of the Effects tab, and of the Mod Matrix table, headed by its first slot's number.
+const EFFECTS_FIELD: &str = "FX 1";
+const MATRIX_FIELD: &str = "1";
+/// The instruments of the synths' set the parts are shown on: a lead using every part, and one for each envelope and
+/// filter type.
+const WOBBLE_LEAD: &str = "wobble lead";
+
+/// Each of the documents' screenshots, as the retired tool took them; the song wizard's wait for the wizard.
+const SHOTS: &[ShotEntry] = &[
+    shot(words::MAIN, SHOT_SET, &[]),
+    shot(words::FILE, SHOT_SET, &[Leg::Keys(&[words::F])]),
+    shot(
+        file_format::Section::SONGS,
+        SHOT_SET,
+        &[Leg::Keys(&[words::S])],
+    ),
+    shot(spec::SONG, SHOT_SET, &[Leg::Keys(&[words::S, keys::ENTER])]),
+    shot(
+        file_format::Section::SCALES,
+        SHOT_SET,
+        &[Leg::Keys(&[words::Z])],
+    ),
+    shot(
+        file_format::SongSetting::SCALE,
+        SHOT_SET,
+        &[Leg::Keys(&[words::Z, keys::ENTER])],
+    ),
+    shot(
+        file_format::Section::PATTERNS,
+        SHOT_SET,
+        &[Leg::Keys(&[words::P])],
+    ),
+    shot(words::PATTERN_EDITOR, SHOT_SET, &[Leg::BassLine]),
+    shot(
+        words::PATTERN_EDITOR_ROWS,
+        SHOT_SET,
+        &[Leg::BassLine, Leg::Keys(&[keys::TAB])],
+    ),
+    // PgDn jumps from heading to heading; Space opens the fifth, Advanced, and Down goes to its first row.
+    shot(
+        words::PATTERN_EDITOR_ADVANCED,
+        SHOT_SET,
+        &[
+            Leg::BassLine,
+            Leg::Keys(&[keys::TAB]),
+            Leg::Repeat(keys::PAGEDOWN, FOUR_TIMES),
+            Leg::Keys(&[keys::SPACE, keys::DOWN]),
+        ],
+    ),
+    // The Chord section's Chord row opens the Chord Selector, where Right four times reaches the scales and Down and
+    // ENTER open the flyout of Common.
+    shot(
+        words::CHORD_SELECTOR,
+        SHOT_SET,
+        &[
+            Leg::BassLine,
+            Leg::Keys(&[
                 keys::TAB,
-            ]),
-        ),
-        shot(words::SCENE_VIEW, DENSITY_SET, keys(&[keys::A, words::P])),
-        shot(
-            words::SCENE_VIEW_PLAYED,
-            DENSITY_SET,
-            keys(&[keys::A, words::P, words::V]),
-        ),
-        shot(words::SCENE, SHOT_SET, keys(&[keys::A, keys::ENTER])),
-        shot(
-            words::CLIP,
-            SHOT_SET,
-            keys(&[keys::A, keys::RIGHT, keys::ENTER]),
-        ),
-        // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
-        shot(
-            words::SCENE_SWELL,
-            SWELL_SET,
-            keys(&[keys::A, keys::ENTER, keys::TAB, keys::RIGHT, keys::DOWN]),
-        ),
-        shot(
-            words::SCENE_DENSITY,
-            DENSITY_SET,
-            keys(&[
-                keys::A,
+                keys::PAGEDOWN,
+                keys::PAGEDOWN,
+                keys::SPACE,
+                keys::DOWN,
                 keys::ENTER,
-                keys::TAB,
-                keys::RIGHT,
-                keys::RIGHT,
-                keys::RIGHT,
-                keys::DOWN,
             ]),
-        ),
-        shot(
-            file_format::Section::INSTRUMENTS,
-            SHOT_SET,
-            keys(&[words::I]),
-        ),
-        shot(
-            words::INSTRUMENT_EDITOR,
-            SHOT_SET,
-            keys(&[words::I, keys::ENTER]),
-        ),
-        // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
-        Shot {
-            name: words::SYNTH_ENGINE_FIELD,
-            set: SYNTH_SET,
-            keys: to_instrument(file_format::OscillatorType::BASIC),
-            reach: Some(Reach::Tab("Engine")),
-        },
-        synth(
-            words::SYNTH_BASIC,
-            file_format::OscillatorType::BASIC,
-            OSCILLATORS_FIELD,
-        ),
-        synth(
-            words::SYNTH_SID,
-            file_format::OscillatorType::SID,
-            OSCILLATORS_FIELD,
-        ),
-        synth(
-            words::SYNTH_POCKET,
-            file_format::OscillatorType::POCKET,
-            OSCILLATORS_FIELD,
-        ),
-        synth(
-            words::SYNTH_OH3,
-            file_format::SoundEngine::OH3,
-            OSCILLATORS_FIELD,
-        ),
-        synth(
-            words::SYNTH_ASHEVILLE,
-            file_format::OscillatorType::ASHEVILLE,
-            OSCILLATORS_FIELD,
-        ),
-        synth(words::SYNTH_MECHADRUM, words::MECHADRUM, OSCILLATORS_FIELD),
-        synth(words::SYNTH_OSCILLATORS, "wobble lead", OSCILLATORS_FIELD),
-        synth(words::SYNTH_ENVELOPES, "wobble lead", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_ADSR, "env adsr", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_AR, "env ar", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_ASR, "env asr", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_SID_ADSR, "env sid adsr", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_VACTROL, "env vactrol", ENVELOPES_FIELD),
-        synth(words::ENVELOPE_ACID_GATE, "env acid gate", ENVELOPES_FIELD),
-        synth(
-            words::ENVELOPE_CHIP_STEPS,
-            "env chip steps",
-            ENVELOPES_FIELD,
-        ),
-        synth(words::FILTER_LADDER, "filter ladder", FILTER_FIELD),
-        synth(words::FILTER_MULTIMODE, "filter multimode", FILTER_FIELD),
-        synth(words::FILTER_SALLEN_KEY, "filter sallen key", FILTER_FIELD),
-        synth(words::FILTER_DIODE, "filter diode", FILTER_FIELD),
-        synth(words::FILTER_OTA, "filter ota", FILTER_FIELD),
-        synth(
-            words::FILTER_LOW_PASS_GATE,
-            "filter low pass gate",
-            FILTER_FIELD,
-        ),
-        synth(words::SYNTH_LFOS, "wobble lead", LFOS_FIELD),
-        synth(words::SYNTH_FILTER, "wobble lead", FILTER_FIELD),
-        synth(words::SYNTH_EFFECTS, "wobble lead", "FX 1"),
-        // The Mod Matrix table's first row is slot 1's, headed by its number.
-        synth(words::SYNTH_MATRIX, "wobble lead", "1"),
-        shot(
-            words::CHORDS_GENERATOR,
-            PROGRESSION_SET,
-            to_generator(file_format::NamedProgression::POP, 1),
-        ),
-        // The fourth setting after the Name opens the chords editor.
-        shot(
-            words::CHORDS_EDITOR,
-            PROGRESSION_SET,
-            joined(vec![
-                to_generator(file_format::NamedProgression::POP, 1),
-                repeated(keys::DOWN, FOUR_TIMES),
-                keys(&[keys::ENTER]),
-            ]),
-        ),
-        shot(
-            words::DRIFT_EDITOR,
-            DRIFT_SET,
-            to_generator(words::CLIMB, 0),
-        ),
-        shot(
-            words::HOCKET_EDITOR,
-            HOCKET_SET,
-            to_generator(words::TRADE, 1),
-        ),
-        shot(
-            words::SHAPES_EDITOR,
-            SWELL_SET,
-            to_generator(words::HITS, 1),
-        ),
-        // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
-        shot(
-            words::TIMING_EDITOR,
-            GLIDE_SET,
-            joined(vec![
-                keys(&[keys::A, keys::DOWN]),
-                repeated(keys::RIGHT, FOUR_TIMES),
-                keys(&[keys::ENTER, keys::TAB]),
-                repeated(keys::RIGHT, FIVE_TIMES),
-            ]),
-        ),
-        shot(
-            words::CHAIN_LIST,
-            PROGRESSION_SET,
-            joined(vec![
-                keys(&[keys::A]),
-                repeated(keys::DOWN, FIVE_TIMES),
-                repeated(keys::RIGHT, FIVE_TIMES),
-                keys(&[keys::ENTER, keys::TAB]),
-                repeated(keys::RIGHT, FOUR_TIMES),
-            ]),
-        ),
-    ]
+            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
+            Leg::Keys(&[keys::DOWN, keys::ENTER]),
+        ],
+    ),
+    shot(
+        words::PATTERN_EDITOR_CC,
+        SHOT_SET,
+        &[
+            Leg::BassLine,
+            Leg::Keys(&[keys::TAB]),
+            Leg::Repeat(keys::PAGEDOWN, FIVE_TIMES),
+            Leg::Keys(&[keys::SPACE, keys::DOWN]),
+        ],
+    ),
+    // Up from the first scene's name reaches Arrange's corner, and Right the first track's name.
+    shot(
+        words::TRACK_EDITOR,
+        SHOT_SET,
+        &[Leg::Keys(&[keys::A, keys::UP, keys::RIGHT, keys::ENTER])],
+    ),
+    shot(
+        file_format::FileLayout::GENERATORS,
+        ARP_SET,
+        &[Leg::Keys(&[words::G])],
+    ),
+    shot(
+        words::ARP_EDITOR,
+        ARP_SET,
+        &[Leg::Generator(words::TRILL_IN_THIRDS, 0)],
+    ),
+    // Offsets is the sixth setting of an arpeggiator after its Name.
+    shot(
+        words::OFFSETS_EDITOR,
+        ARP_SET,
+        &[
+            Leg::Generator(words::TRILL_IN_THIRDS, 0),
+            Leg::Repeat(keys::DOWN, SIX_TIMES),
+            Leg::Keys(&[keys::ENTER]),
+        ],
+    ),
+    shot(
+        words::CHAIN_EDITOR,
+        ARP_SET,
+        &[Leg::Generator(words::SHRED, 1)],
+    ),
+    shot(
+        file_format::Section::GROOVES,
+        SHOT_SET,
+        &[Leg::Keys(&[words::V])],
+    ),
+    shot(
+        words::GROOVE_EDITOR,
+        SHOT_SET,
+        &[Leg::Keys(&[words::V, keys::DOWN, keys::DOWN, keys::ENTER])],
+    ),
+    shot(words::ARRANGE, SHOT_SET, &[Leg::Keys(&[keys::A])]),
+    shot(
+        words::ARRANGE_DETAILS,
+        DRIFT_SET,
+        &[Leg::Keys(&[keys::A, keys::D])],
+    ),
+    shot(
+        words::ARRANGE_DETAILS_LOCKED,
+        DRIFT_SET,
+        &[Leg::Keys(&[
+            keys::A,
+            file_format::GateModifier::DOTTED,
+            keys::RIGHT,
+            keys::DOWN,
+            keys::TAB,
+        ])],
+    ),
+    shot(
+        words::SCENE_VIEW,
+        DENSITY_SET,
+        &[Leg::Keys(&[keys::A, words::P])],
+    ),
+    shot(
+        words::SCENE_VIEW_PLAYED,
+        DENSITY_SET,
+        &[Leg::Keys(&[keys::A, words::P, words::V])],
+    ),
+    shot(
+        words::SCENE,
+        SHOT_SET,
+        &[Leg::Keys(&[keys::A, keys::ENTER])],
+    ),
+    shot(
+        words::CLIP,
+        SHOT_SET,
+        &[Leg::Keys(&[keys::A, keys::RIGHT, keys::ENTER])],
+    ),
+    // The Scene page's Velocity tab, the second, and Shapes, the fourth, gone into with Down.
+    shot(
+        words::SCENE_SWELL,
+        SWELL_SET,
+        &[Leg::Keys(&[
+            keys::A,
+            keys::ENTER,
+            keys::TAB,
+            keys::RIGHT,
+            keys::DOWN,
+        ])],
+    ),
+    shot(
+        words::SCENE_DENSITY,
+        DENSITY_SET,
+        &[Leg::Keys(&[
+            keys::A,
+            keys::ENTER,
+            keys::TAB,
+            keys::RIGHT,
+            keys::RIGHT,
+            keys::RIGHT,
+            keys::DOWN,
+        ])],
+    ),
+    shot(
+        file_format::Section::INSTRUMENTS,
+        SHOT_SET,
+        &[Leg::Keys(&[words::I])],
+    ),
+    shot(
+        words::INSTRUMENT_EDITOR,
+        SHOT_SET,
+        &[Leg::Keys(&[words::I, keys::ENTER])],
+    ),
+    // The instrument page with the cursor on Engine, the field that chooses a built-in synth, first on its tab.
+    synth(
+        words::SYNTH_ENGINE_FIELD,
+        file_format::OscillatorType::BASIC,
+        ENGINE_FIELD,
+    ),
+    synth(
+        words::SYNTH_BASIC,
+        file_format::OscillatorType::BASIC,
+        OSCILLATORS_FIELD,
+    ),
+    synth(
+        words::SYNTH_SID,
+        file_format::OscillatorType::SID,
+        OSCILLATORS_FIELD,
+    ),
+    synth(
+        words::SYNTH_POCKET,
+        file_format::OscillatorType::POCKET,
+        OSCILLATORS_FIELD,
+    ),
+    synth(
+        words::SYNTH_OH3,
+        file_format::SoundEngine::OH3,
+        OSCILLATORS_FIELD,
+    ),
+    synth(
+        words::SYNTH_ASHEVILLE,
+        file_format::OscillatorType::ASHEVILLE,
+        OSCILLATORS_FIELD,
+    ),
+    synth(words::SYNTH_MECHADRUM, words::MECHADRUM, OSCILLATORS_FIELD),
+    synth(words::SYNTH_OSCILLATORS, WOBBLE_LEAD, OSCILLATORS_FIELD),
+    synth(words::SYNTH_ENVELOPES, WOBBLE_LEAD, ENVELOPES_FIELD),
+    synth(words::ENVELOPE_ADSR, "env adsr", ENVELOPES_FIELD),
+    synth(words::ENVELOPE_AR, "env ar", ENVELOPES_FIELD),
+    synth(words::ENVELOPE_ASR, "env asr", ENVELOPES_FIELD),
+    synth(words::ENVELOPE_SID_ADSR, "env sid adsr", ENVELOPES_FIELD),
+    synth(words::ENVELOPE_VACTROL, "env vactrol", ENVELOPES_FIELD),
+    synth(words::ENVELOPE_ACID_GATE, "env acid gate", ENVELOPES_FIELD),
+    synth(
+        words::ENVELOPE_CHIP_STEPS,
+        "env chip steps",
+        ENVELOPES_FIELD,
+    ),
+    synth(words::FILTER_LADDER, "filter ladder", FILTER_FIELD),
+    synth(words::FILTER_MULTIMODE, "filter multimode", FILTER_FIELD),
+    synth(words::FILTER_SALLEN_KEY, "filter sallen key", FILTER_FIELD),
+    synth(words::FILTER_DIODE, "filter diode", FILTER_FIELD),
+    synth(words::FILTER_OTA, "filter ota", FILTER_FIELD),
+    synth(
+        words::FILTER_LOW_PASS_GATE,
+        "filter low pass gate",
+        FILTER_FIELD,
+    ),
+    synth(words::SYNTH_LFOS, WOBBLE_LEAD, LFOS_FIELD),
+    synth(words::SYNTH_FILTER, WOBBLE_LEAD, FILTER_FIELD),
+    synth(words::SYNTH_EFFECTS, WOBBLE_LEAD, EFFECTS_FIELD),
+    synth(words::SYNTH_MATRIX, WOBBLE_LEAD, MATRIX_FIELD),
+    shot(
+        words::CHORDS_GENERATOR,
+        PROGRESSION_SET,
+        &[Leg::Generator(file_format::NamedProgression::POP, 1)],
+    ),
+    // The fourth setting after the Name opens the chords editor.
+    shot(
+        words::CHORDS_EDITOR,
+        PROGRESSION_SET,
+        &[
+            Leg::Generator(file_format::NamedProgression::POP, 1),
+            Leg::Repeat(keys::DOWN, FOUR_TIMES),
+            Leg::Keys(&[keys::ENTER]),
+        ],
+    ),
+    shot(
+        words::DRIFT_EDITOR,
+        DRIFT_SET,
+        &[Leg::Generator(words::CLIMB, 0)],
+    ),
+    shot(
+        words::HOCKET_EDITOR,
+        HOCKET_SET,
+        &[Leg::Generator(words::TRADE, 1)],
+    ),
+    shot(
+        words::SHAPES_EDITOR,
+        SWELL_SET,
+        &[Leg::Generator(words::HITS, 1)],
+    ),
+    // A clip's Timing tab: the second scene's acid track's clip, the row of tabs, and Right to Timing.
+    shot(
+        words::TIMING_EDITOR,
+        GLIDE_SET,
+        &[
+            Leg::Keys(&[keys::A, keys::DOWN]),
+            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
+            Leg::Keys(&[keys::ENTER, keys::TAB]),
+            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
+        ],
+    ),
+    shot(
+        words::CHAIN_LIST,
+        PROGRESSION_SET,
+        &[
+            Leg::Keys(&[keys::A]),
+            Leg::Repeat(keys::DOWN, FIVE_TIMES),
+            Leg::Repeat(keys::RIGHT, FIVE_TIMES),
+            Leg::Keys(&[keys::ENTER, keys::TAB]),
+            Leg::Repeat(keys::RIGHT, FOUR_TIMES),
+        ],
+    ),
+];
+
+/// Each of the documents' screenshots, with the keys that reach it.
+pub(super) fn shots() -> Vec<Shot> {
+    let mut shots = Vec::new();
+    for entry in SHOTS {
+        shots.push(Shot {
+            name: entry.name,
+            set: entry.set,
+            keys: route_keys(&entry.route),
+            reach: entry.reach,
+        });
+    }
+    shots
+}
+
+/// The keys a route presses, in order.
+fn route_keys(route: &Route) -> Vec<String> {
+    match route {
+        Route::Legs(legs) => legs.iter().flat_map(leg_keys).collect(),
+        Route::Instrument(instrument) => searched(words::I, instrument, 0),
+    }
+}
+
+/// The keys a step presses, in order.
+fn leg_keys(leg: &Leg) -> Vec<String> {
+    match leg {
+        Leg::Keys(keys) => keys.iter().map(|key| key.to_string()).collect(),
+        Leg::Repeat(key, times) => vec![key.to_string(); *times],
+        Leg::BassLine => searched(words::P, words::TUMBLE, 0),
+        Leg::Generator(name, before) => searched(words::G, name, *before),
+    }
+}
+
+/// A list page opened by its key and searched for a name, Down past the names found before it that hold the same text,
+/// and the name found opened.
+fn searched(page: &str, name: &str, before: usize) -> Vec<String> {
+    let mut pressed = vec![page.to_string(), keys::SLASH.to_string()];
+    pressed.extend(name.chars().map(typed_key));
+    pressed.extend(vec![keys::DOWN.to_string(); before]);
+    pressed.extend([keys::ENTER.to_string(), keys::ENTER.to_string()]);
+    pressed
+}
+
+/// The key that types a character: Space for a space, and the character itself for any other.
+fn typed_key(character: char) -> String {
+    if character == characters::SPACE {
+        keys::SPACE.to_string()
+    } else {
+        character.to_string()
+    }
 }
 
 /// Take the documents' screenshots into a folder, docs/screenshots/ unless another is named: each shot's set opened from the
