@@ -104,9 +104,21 @@ def written(line, folder):
     if IN_PLACE.search(line):
         paired = line.count(QUOTE) % QUOTES_A_PAIR == 0
         words = shlex.split(line, posix=True) if paired else line.split()
-        if any(inside_repository(word, folder) for word in words if not word.startswith("-") and os.sep in word):
+        files = [word for word in words if names_a_file(word, folder)]
+        if any(inside_repository(word, folder) for word in files):
             return "it edits a file of the repository in place: edit it with the editing tool"
     return None
+
+
+def names_a_file(word, folder):
+    """Whether a word of a command names a file that is there, as an edit in place edits only such files: never an
+    option, an editor's expression such as s/old/new/, or the command's own name."""
+    if not word or word.startswith("-"):
+        return False
+    path = pathlib.Path(os.path.expanduser(word))
+    if not path.is_absolute():
+        path = pathlib.Path(folder) / path
+    return path.is_file()
 
 
 def inline_writes(command):
