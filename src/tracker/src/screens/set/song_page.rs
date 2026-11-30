@@ -383,7 +383,8 @@ fn ask_choice(
     });
 }
 
-/// What ENTER asks on a field: a time signature typed, or a picker of the field's choices.
+/// What ENTER asks on a field: a time signature typed, or a picker of the field's choices; on the Export button, the
+/// export.
 fn ask(app: &mut App, id: usize) {
     let song = app.document.song();
     match id {
@@ -454,6 +455,8 @@ fn ask(app: &mut App, id: usize) {
                 &current,
             );
         }
+        // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
+        EXPORT => crate::exporting::export(app),
         _ => {}
     }
 }
@@ -535,4 +538,35 @@ fn write_style(app: &mut App, id: usize, chosen: Option<Data>) {
             song.set_style(genre.as_ref(), subgenre.as_ref(), variant.as_ref());
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
+    use super::*;
+    use crate::app::Tracker;
+    use crate::keybindings::FieldPage as FieldKeys;
+    use crate::keys::first_key;
+    use crate::screen_reader::{move_cursor_to, Screen};
+    use crate::screens::field_page::FieldPage;
+
+    /// A song of two tracks, bass and lead, and one scene, never saved.
+    const TWO_TRACK_SET: &str = include_str!("../../../tests/data/two_track_set.yml");
+
+    /// ENTER on the Song page's Export button starts the export as Ctrl+X does: a set never saved is asked to be saved
+    /// first.
+    #[test]
+    fn enter_on_the_export_button_starts_the_export() {
+        let setlist = Setlist::read_text(TWO_TRACK_SET).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        tracker.app.show_page(Box::new(FieldPage::new(SongPage)));
+        tracker.settle();
+        assert!(move_cursor_to(&mut tracker, &[labels::PageName::EXPORT]));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        assert_eq!(
+            Screen::of(&tracker).dialog_title().as_deref(),
+            Some(messages::MSG_SAVE_BEFORE_EXPORT_TITLE)
+        );
+    }
 }
