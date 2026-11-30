@@ -23,6 +23,7 @@ use crate::pages::list_page::delete_after_checks;
 use crate::pages::pattern::open_pattern;
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::widgets::controls::list_cursor::ListRows;
 use crate::widgets::panels::dialog::Asks;
 
 /// How the cursor request names a pattern's row, and a group's + (New) row.
@@ -111,26 +112,19 @@ impl PatternsPage {
             .iter()
             .position(|(listed, _)| *listed == wanted)
         {
-            self.cursor.set(found);
+            self.list.set_place(found);
         }
-    }
-
-    /// After a key changed what a search looks for, keep the cursor among the rows it finds, and show what was typed.
-    pub(super) fn settle_search(&mut self, app: &mut App) {
-        let matches = self.matches(app);
-        if !matches.is_empty() && !matches.contains(&self.cursor.get()) {
-            self.cursor.set(matches[0]);
-        }
-        app.say(&named(
-            messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, self.typed.as_str().into())],
-        ));
     }
 
     /// ENTER at the end of a search: the cursor stays on the pattern found, its group's tab chosen.
-    pub(super) fn keep_found(&mut self, app: &mut App) {
+    pub(super) fn keep_found(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let found = self.listed(app);
-        self.searching = false;
+        let names = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count: names.len(),
+        };
+        self.list.press(item, key, rows);
         if let Listed::Pattern(name) = found {
             choose_tab_of(app, &name);
             self.put_cursor_at(app, &format!("{PATTERN_ROW}{name}"));
@@ -219,7 +213,7 @@ impl PatternsPage {
             .iter()
             .position(|(listed, _)| *listed == copy)
         {
-            self.cursor.set(found);
+            self.list.set_place(found);
         }
     }
 

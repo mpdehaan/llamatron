@@ -4,8 +4,6 @@
 //! The Generators page: every generator of the set in one list sorted by name, each with its kind and how often it is used,
 //! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
 
-use std::cell::Cell;
-
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -30,14 +28,14 @@ use crate::ui::app::App;
 use crate::ui::drawing::{Align, Style};
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::Page;
-use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
-use crate::widgets::panels::picker::completed_from;
 use crate::widgets::viewport::Window;
+use crate::widgets::Pressed;
 
 /// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;
@@ -159,12 +157,10 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
 }
 
 pub struct GeneratorsPage {
-    cursor: Cell<usize>,
+    /// The row the cursor is on, and the search.
+    list: ListCursor,
     /// The generator, by kind and name, that the cursor goes to when the page is next drawn, such as one just renamed.
     going_to: std::rc::Rc<std::cell::RefCell<Option<(String, String)>>>,
-    searching: bool,
-    typed: String,
-    place_before_search: usize,
 }
 
 /// The editor of a generator of a kind: a chain's list of steps, or a plugin's settings page.
@@ -245,18 +241,15 @@ impl GeneratorsPage {
 
     pub fn new(app: &App) -> GeneratorsPage {
         let page = GeneratorsPage {
-            cursor: Cell::new(0),
+            list: ListCursor::default(),
             going_to: std::rc::Rc::new(std::cell::RefCell::new(None)),
-            searching: false,
-            typed: String::new(),
-            place_before_search: 0,
         };
         let first = page
             .rows(app)
             .iter()
             .position(|(listed, _)| matches!(listed, Listed::Generator(..)))
             .unwrap_or(0);
-        page.cursor.set(first);
+        page.list.set_place(first);
         page
     }
 
@@ -286,19 +279,14 @@ impl GeneratorsPage {
     }
 
     fn place(&self, app: &App) -> usize {
+        let rows = self.rows(app);
         if let Some((kind, name)) = self.going_to.borrow_mut().take() {
             let wanted = Listed::Generator(kind, name);
-            if let Some(found) = self
-                .rows(app)
-                .iter()
-                .position(|(listed, _)| *listed == wanted)
-            {
-                self.cursor.set(found);
+            if let Some(found) = rows.iter().position(|(listed, _)| *listed == wanted) {
+                self.list.set_place(found);
             }
         }
-        let place = self.cursor.get().min(self.rows(app).len() - 1);
-        self.cursor.set(place);
-        place
+        self.list.kept_within(rows.len())
     }
 
     fn listed(&self, app: &App) -> Listed {
@@ -306,106 +294,59 @@ impl GeneratorsPage {
         rows[self.place(app)].0.clone()
     }
 
-    /// After a key changed what a search looks for, keep the cursor among the rows it finds, and show what was typed.
-    fn settle_search(&self, app: &mut App) {
-        let matches = self.matches(app);
-        if !matches.is_empty() && !matches.contains(&self.cursor.get()) {
-            self.cursor.set(matches[0]);
-        }
-        app.say(&named(
-            messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, self.typed.as_str().into())],
-        ));
+    /// The rows by their names, as the list's cursor and its search read them.
+    fn named_rows(&self, app: &App) -> Vec<String> {
+        self.rows(app)
+            .into_iter()
+            .map(|(_, cells)| cells.into_iter().next().unwrap_or_default())
+            .collect()
     }
 
     fn matches(&self, app: &App) -> Vec<usize> {
-        let rows = self.rows(app);
-        if !self.searching {
-            return (0..rows.len()).collect();
+        let names = self.named_rows(app);
+        self.list.matches(ListRows {
+            names: &names,
+            count: names.len(),
+        })
+    }
+
+    /// Say on the status line what the search has typed, while searching.
+    fn show_search(&self, app: &mut App) {
+        if self.list.is_searching() {
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, self.list.typed().into())],
+            ));
         }
-        let wanted = self.typed.to_lowercase();
-        rows.iter()
-            .enumerate()
-            .filter(|(_, (_, cells))| cells[0].to_lowercase().contains(&wanted))
-            .map(|(place, _)| place)
-            .collect()
+    }
+
+    /// A key the list's cursor answers alike on every list, its search's among them; whether it was one.
+    fn press_list(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        let names = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count: names.len(),
+        };
+        if matches!(self.list.press(item, key, rows), Pressed::Passed) {
+            return false;
+        }
+        self.place(app);
+        self.show_search(app);
+        true
     }
 
     fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
         KeyItem::of(&Keys::CLASS, binding)
     }
 
-    fn search_keys(&self) -> Vec<KeyItem> {
-        vec![
-            self.bind(&Keys::SEARCH_CANCEL),
-            self.bind(&Keys::SELECT).wanting_key(),
-            self.bind(&Keys::SEARCH_TYPE).wanting_key(),
-            self.bind(&Keys::SEARCH_ERASE),
-            self.bind(&Keys::SEARCH_COMPLETE),
-            self.bind(&Keys::SEARCH_KEEP),
-        ]
-    }
-
-    fn move_cursor(&self, app: &mut App, key: &str) {
-        let places = self.matches(app);
-        if places.is_empty() {
-            return;
-        }
-        let place = self.cursor.get();
-        match places.iter().position(|each| *each == place) {
-            None => self.cursor.set(places[0]),
-            Some(at) => {
-                let moved = stepped_place(at, places.len(), arrow_step(key));
-                self.cursor.set(places[moved]);
-            }
-        }
-        if self.searching {
-            app.say(&named(
-                messages::MSG_SEARCH_STATUS,
-                &[(fill::TEXT, self.typed.as_str().into())],
-            ));
-        }
-    }
-
-    /// Start a search, every row shown until a letter is typed, the cursor's place kept for ESC.
-    fn start_search(&mut self, app: &mut App) {
-        self.searching = true;
-        self.typed.clear();
-        self.place_before_search = self.cursor.get();
-        app.say(&named(
-            messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, "".into())],
-        ));
-    }
-
-    /// End a search, the cursor back where it was.
-    fn cancel_search(&mut self, app: &mut App) {
-        self.searching = false;
-        self.cursor.set(self.place_before_search);
-        self.place(app);
-    }
-
     /// End a search, the generator found staying under the cursor once every row shows again.
-    fn keep_search(&mut self, app: &mut App) {
+    fn keep_search(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let found = self.listed(app);
-        self.searching = false;
+        self.press_list(app, item, key);
         if let Listed::Generator(kind, name) = found {
             *self.going_to.borrow_mut() = Some((kind, name));
             self.place(app);
         }
-    }
-
-    /// Complete the search as far as every generator found agrees.
-    fn complete_search(&mut self, app: &mut App) {
-        let rows = self.rows(app);
-        let found: Vec<String> = self
-            .matches(app)
-            .iter()
-            .filter_map(|place| rows.get(*place))
-            .map(|(_, cells)| cells[0].trim().to_string())
-            .collect();
-        self.typed = completed_from(&found, &self.typed);
-        self.settle_search(app);
     }
 
     /// Rename, copy or delete the generator under the cursor, as the key asks.
@@ -444,7 +385,7 @@ impl Page for GeneratorsPage {
     /// The + row, or a generator by its kind, so that each kind's editor is reached.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.searching {
+        if self.list.is_searching() {
             return words::SEARCHING.to_string();
         }
         match self.listed(app) {
@@ -502,8 +443,8 @@ impl Page for GeneratorsPage {
     }
 
     fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        if self.searching {
-            return in_order(&Keys::CLASS, self.search_keys());
+        if self.list.is_searching() {
+            return in_order(&Keys::CLASS, self.list.keys(&Keys::CLASS));
         }
         let mut table = in_order(&Keys::CLASS, self.keys(app));
         table.push(self.bind(&Keys::SEARCH));
@@ -511,31 +452,26 @@ impl Page for GeneratorsPage {
     }
 
     fn takes_text(&self) -> bool {
-        self.searching
+        self.list.is_searching()
     }
 
     /// A character typed into the search, which keeps the rows holding what was typed.
     fn type_text(&mut self, app: &mut App, character: char) {
-        self.typed.push(character);
-        self.settle_search(app);
+        let names = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count: names.len(),
+        };
+        self.list.type_character(character, rows);
+        self.show_search(app);
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::BACK) {
             app.go_back();
-        } else if item.is(&Keys::SELECT) {
-            self.move_cursor(app, key);
-        } else if item.is(&Keys::SEARCH) {
-            self.start_search(app);
-        } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.cancel_search(app);
         } else if item.is(&Keys::SEARCH_KEEP) {
-            self.keep_search(app);
-        } else if item.is(&Keys::SEARCH_ERASE) {
-            self.typed.pop();
-            self.settle_search(app);
-        } else if item.is(&Keys::SEARCH_COMPLETE) {
-            self.complete_search(app);
+            self.keep_search(app, item, key);
+        } else if self.press_list(app, item, key) {
         } else if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
             self.add(app);
         } else if item.is(&Keys::RENAME) || item.is(&Keys::COPY) || item.is(&Keys::DELETE) {

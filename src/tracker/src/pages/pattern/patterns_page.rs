@@ -32,13 +32,14 @@ use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::panels::list::{ListColumn, ListTable};
-use crate::widgets::panels::picker::completed_from;
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::panels::tab_box::inner_width;
 use crate::widgets::panels::tab_box::Tab;
 use crate::widgets::panels::tab_box::TAB_ROW_LINES;
 use crate::widgets::viewport::Window;
+use crate::widgets::Pressed;
 
 const COLUMNS: [ListColumn; 5] = [
     ListColumn {
@@ -88,15 +89,13 @@ enum Listed {
 }
 
 pub struct PatternsPage {
-    cursor: std::cell::Cell<usize>,
+    /// The row the cursor is on among the rows shown, and the search, which lists every group's rows.
+    pub(super) list: ListCursor,
     /// The groups made on the page that hold no pattern yet, shared with the dialogs that make and rename them.
     new_groups: std::rc::Rc<std::cell::RefCell<Vec<String>>>,
     /// The pattern the cursor goes to when the page is next drawn, such as one just renamed here.
     going_to: std::cell::RefCell<Option<String>>,
     on_tabs: bool,
-    searching: bool,
-    typed: String,
-    place_before_search: usize,
 }
 
 fn group_of(item: &Item) -> Option<String> {
@@ -112,15 +111,12 @@ fn group_of(item: &Item) -> Option<String> {
 impl PatternsPage {
     pub fn new(app: &App) -> PatternsPage {
         let page = PatternsPage {
-            cursor: std::cell::Cell::new(0),
+            list: ListCursor::default(),
             new_groups: std::rc::Rc::new(std::cell::RefCell::new(Vec::new())),
             going_to: std::cell::RefCell::new(None),
             on_tabs: false,
-            searching: false,
-            typed: String::new(),
-            place_before_search: 0,
         };
-        page.cursor.set(page.first_pattern_place(app));
+        page.list.set_place(page.first_pattern_place(app));
         page
     }
 
@@ -223,7 +219,7 @@ impl PatternsPage {
     }
 
     fn rows(&self, app: &App) -> Vec<(Listed, Vec<String>)> {
-        if self.searching {
+        if self.list.is_searching() {
             return self
                 .tabs(app)
                 .iter()
@@ -261,21 +257,14 @@ impl PatternsPage {
     }
 
     fn place(&self, app: &App) -> usize {
+        let rows = self.rows(app);
         if let Some(name) = self.going_to.borrow_mut().take() {
-            if let Some(found) = self
-                .rows(app)
-                .iter()
-                .position(|(listed, _)| *listed == Listed::Pattern(name.clone()))
-            {
-                self.cursor.set(found);
+            let wanted = Listed::Pattern(name);
+            if let Some(found) = rows.iter().position(|(listed, _)| *listed == wanted) {
+                self.list.set_place(found);
             }
         }
-        let place = self
-            .cursor
-            .get()
-            .min(self.rows(app).len().saturating_sub(1));
-        self.cursor.set(place);
-        place
+        self.list.kept_within(rows.len())
     }
 
     fn listed(&self, app: &App) -> Listed {
@@ -283,17 +272,47 @@ impl PatternsPage {
         rows[self.place(app)].0.clone()
     }
 
-    fn matches(&self, app: &App) -> Vec<usize> {
-        let rows = self.rows(app);
-        if !self.searching {
-            return (0..rows.len()).collect();
-        }
-        let wanted = self.typed.to_lowercase();
-        rows.iter()
-            .enumerate()
-            .filter(|(_, (_, cells))| cells[0].to_lowercase().contains(&wanted))
-            .map(|(place, _)| place)
+    /// The rows shown by their names, as the list's cursor and its search read them.
+    pub(super) fn named_rows(&self, app: &App) -> Vec<String> {
+        self.rows(app)
+            .into_iter()
+            .map(|(_, cells)| cells.into_iter().next().unwrap_or_default())
             .collect()
+    }
+
+    pub(super) fn matches(&self, app: &App) -> Vec<usize> {
+        let names = self.named_rows(app);
+        self.list.matches(ListRows {
+            names: &names,
+            count: names.len(),
+        })
+    }
+
+    /// Say on the status line what the search has typed, while searching.
+    pub(super) fn show_search(&self, app: &mut App) {
+        if self.list.is_searching() {
+            app.say(&named(
+                messages::MSG_SEARCH_STATUS,
+                &[(fill::TEXT, self.list.typed().into())],
+            ));
+        }
+    }
+
+    /// A key the list's cursor answers alike on every list, its search's Bksp, Tab and ESC among them, over the rows
+    /// shown; whether it was one.
+    fn press_list(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
+        let names = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count: names.len(),
+        };
+        let pressed = self.list.press(item, key, rows);
+        if matches!(pressed, Pressed::Passed) {
+            return false;
+        }
+        self.place(app);
+        self.show_search(app);
+        true
     }
 
     fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -303,48 +322,19 @@ impl PatternsPage {
     /// Tab from the row of tabs into the chosen tab, onto its first pattern.
     fn enter_tab(&mut self, app: &mut App) {
         self.on_tabs = false;
-        self.cursor.set(self.first_pattern_place(app));
+        self.list.set_place(self.first_pattern_place(app));
     }
 
     /// `/`: start a search from the row the cursor is on, found again among every group's rows, which a search lists.
-    fn start_search(&mut self, app: &mut App) {
+    fn start_search(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let before = self.listed(app);
         self.on_tabs = false;
-        self.place_before_search = self.cursor.get();
-        self.searching = true;
-        self.typed.clear();
-        if let Some(place) = self
-            .rows(app)
-            .iter()
-            .position(|(listed, _)| *listed == before)
-        {
-            self.cursor.set(place);
+        self.press_list(app, item, key);
+        let rows = self.rows(app);
+        if let Some(place) = rows.iter().position(|(listed, _)| *listed == before) {
+            self.list.set_place(place);
         }
         self.place(app);
-        app.say(&named(
-            messages::MSG_SEARCH_STATUS,
-            &[(fill::TEXT, "".into())],
-        ));
-    }
-
-    /// ESC in a search: the cursor back where the search started.
-    fn cancel_search(&mut self, app: &mut App) {
-        self.searching = false;
-        self.cursor.set(self.place_before_search);
-        self.place(app);
-    }
-
-    /// Tab in a search: what was typed completed as far as every row found agrees.
-    fn complete_search(&mut self, app: &mut App) {
-        let rows = self.rows(app);
-        let found: Vec<String> = self
-            .matches(app)
-            .iter()
-            .filter_map(|place| rows.get(*place))
-            .map(|(_, cells)| cells[0].clone())
-            .collect();
-        self.typed = completed_from(&found, &self.typed);
-        self.settle_search(app);
     }
 
     /// The group's tab before or after the chosen one, stopping at both ends, the cursor on its first pattern.
@@ -358,7 +348,7 @@ impl PatternsPage {
         app.session
             .chosen_tabs
             .insert(Keys::CLASS.name.to_string(), Self::tab_label(&tabs[place]));
-        self.cursor.set(self.first_pattern_place(app));
+        self.list.set_place(self.first_pattern_place(app));
     }
 
     fn tab_row_keys(&self, app: &App) -> Vec<KeyItem> {
@@ -404,45 +394,23 @@ impl PatternsPage {
         keys
     }
 
-    fn search_keys(&self) -> Vec<KeyItem> {
-        vec![
-            self.bind(&Keys::SEARCH_CANCEL),
-            self.bind(&Keys::SELECT).wanting_key(),
-            self.bind(&Keys::SEARCH_TYPE).wanting_key(),
-            self.bind(&Keys::SEARCH_ERASE),
-            self.bind(&Keys::SEARCH_COMPLETE),
-            self.bind(&Keys::SEARCH_KEEP),
-        ]
-    }
-
     /// Up or Down among the rows shown, Up from the first row onto the row of tabs and Down from the tabs back.
-    fn move_cursor(&mut self, app: &mut App, step: Step) {
+    fn move_cursor(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let step = arrow_step(key);
         let matches = self.matches(app);
         if self.on_tabs {
             if step == Step::Forward && !matches.is_empty() {
                 self.on_tabs = false;
-                self.cursor.set(matches[0]);
+                self.list.set_place(matches[0]);
             }
             return;
         }
-        if step == Step::Back && !self.searching && matches.first() == Some(&self.cursor.get()) {
+        let on_first = matches.first() == Some(&self.list.place());
+        if step == Step::Back && !self.list.is_searching() && on_first {
             self.on_tabs = true;
             return;
         }
-        let place = self.cursor.get();
-        match matches.iter().position(|each| *each == place) {
-            None => self.cursor.set(matches.first().copied().unwrap_or(0)),
-            Some(at) => {
-                let moved = stepped_place(at, matches.len(), step);
-                self.cursor.set(matches[moved]);
-            }
-        }
-        if self.searching {
-            app.say(&named(
-                messages::MSG_SEARCH_STATUS,
-                &[(fill::TEXT, self.typed.as_str().into())],
-            ));
-        }
+        self.press_list(app, item, key);
     }
 }
 
@@ -450,7 +418,7 @@ impl Page for PatternsPage {
     /// The row of tabs, a pattern, or a + row.
     fn place_kind(&self, app: &App) -> String {
         // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.searching {
+        if self.list.is_searching() {
             return words::SEARCHING.to_string();
         }
         if self.on_tabs {
@@ -510,8 +478,8 @@ impl Page for PatternsPage {
     }
 
     fn page_key_table(&self, app: &App) -> Vec<KeyItem> {
-        if self.searching {
-            return in_order(&Keys::CLASS, self.search_keys());
+        if self.list.is_searching() {
+            return in_order(&Keys::CLASS, self.list.keys(&Keys::CLASS));
         }
         let mut table = in_order(&Keys::CLASS, self.keys(app));
         table.push(self.bind(&Keys::SEARCH));
@@ -519,20 +487,25 @@ impl Page for PatternsPage {
     }
 
     fn takes_text(&self) -> bool {
-        self.searching
+        self.list.is_searching()
     }
 
     /// A character typed into the search, which keeps the rows holding what was typed.
     fn type_text(&mut self, app: &mut App, character: char) {
-        self.typed.push(character);
-        self.settle_search(app);
+        let names = self.named_rows(app);
+        let rows = ListRows {
+            names: &names,
+            count: names.len(),
+        };
+        self.list.type_character(character, rows);
+        self.show_search(app);
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&Keys::BACK) {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
-            self.move_cursor(app, arrow_step(key));
+            self.move_cursor(app, item, key);
         } else if item.is(&Keys::ALONG_TABS) || item.is(&Keys::TAB_PAGES) {
             self.step_tab(app, item.step_of(key));
         } else if item.is(&Keys::TO_TABS) {
@@ -540,17 +513,11 @@ impl Page for PatternsPage {
         } else if item.is(&Keys::INTO_TAB) {
             self.enter_tab(app);
         } else if item.is(&Keys::SEARCH) {
-            self.start_search(app);
-        } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.cancel_search(app);
+            self.start_search(app, item, key);
         } else if item.is(&Keys::SEARCH_KEEP) {
-            self.keep_found(app);
-        } else if item.is(&Keys::SEARCH_ERASE) {
-            self.typed.pop();
-            self.settle_search(app);
-        } else if item.is(&Keys::SEARCH_COMPLETE) {
-            self.complete_search(app);
-        } else if self.press_edit(app, item) {
+            self.keep_found(app, item, key);
+        } else if self.press_list(app, item, key) || self.press_edit(app, item) {
+            // The list's cursor and search answered the key, or the key edited the patterns or their groups.
         } else if item.is(&Keys::EDIT) {
             if let Listed::Pattern(name) = self.listed(app) {
                 app.show_page(open_pattern(&name));
