@@ -436,17 +436,31 @@ pub fn box_rows(looks: &Looks<'_>, tab_box: &TabBox, width: usize) -> usize {
 /// The lines a tab box draws over and under its rows: the row of tabs and the bottom edge.
 pub const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 
-/// The box's lines, the place among them of the line the cursor is on, and the first of its rows shown; cursor is
-/// ON_TAB_ROW, the place of the field it is on among the chosen tab's, or None outside the box. A window, where given,
-/// shows only its most rows, scrolled to keep the cursor's row in sight.
-pub fn box_lines(
-    looks: &Looks<'_>,
-    tab_box: &TabBox,
-    chosen: usize,
-    cursor: Option<i64>,
-    width: usize,
-    window: Option<BoxWindow>,
-) -> (Vec<Text>, Option<usize>, usize) {
+/// How a tab box is drawn: the tab chosen; where the cursor is, ON_TAB_ROW, the place of the field it is on among the
+/// chosen tab's, or None outside the box; the box's width; and a window, where given, showing only its most rows,
+/// scrolled to keep the cursor's row in sight.
+pub struct BoxView {
+    pub chosen: usize,
+    pub cursor: Option<i64>,
+    pub width: usize,
+    pub window: Option<BoxWindow>,
+}
+
+/// A tab box drawn: its lines, the place among them of the line the cursor is on, and the first of its rows shown.
+pub struct DrawnBox {
+    pub lines: Vec<Text>,
+    pub cursor_line: Option<usize>,
+    pub first_row: usize,
+}
+
+/// A tab box drawn as a view of it says.
+pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> DrawnBox {
+    let BoxView {
+        chosen,
+        cursor,
+        width,
+        window,
+    } = *view;
     let inner = inner_width(width);
     let height = box_rows(looks, tab_box, width);
     let Contents {
@@ -457,15 +471,12 @@ pub fn box_lines(
     } = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
     if tab_box.tabs[chosen].not_ready {
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
-        for line in &mut lines {
-            let end = line.len();
-            line.stylize(Style::DIM, 0, end);
-        }
+        dimmed(&mut lines);
     }
     while lines.len() < height {
         lines.push(Text::default());
     }
-    let (shown, first) = windowed_rows(lines, selected, window);
+    let (shown, first_row) = windowed_rows(lines, selected, window);
     let mut result = boxed_tabs(
         &tab_box.tabs,
         chosen,
@@ -479,14 +490,24 @@ pub fn box_lines(
         result.pop();
         result.push(bottom_edge_saying(said.as_deref(), hidden, width));
     }
-    if cursor == Some(ON_TAB_ROW) {
-        return (result, Some(NAME_LINE), first);
+    let cursor_line = if cursor == Some(ON_TAB_ROW) {
+        Some(NAME_LINE)
+    } else {
+        selected.map(|line| TAB_ROW_LINES + line - first_row)
+    };
+    DrawnBox {
+        lines: result,
+        cursor_line,
+        first_row,
     }
-    (
-        result,
-        selected.map(|line| TAB_ROW_LINES + line - first),
-        first,
-    )
+}
+
+/// Lines drawn dim from end to end.
+fn dimmed(lines: &mut [Text]) {
+    for line in lines {
+        let end = line.len();
+        line.stylize(Style::DIM, 0, end);
+    }
 }
 
 /// A box's rows cut to a window, where given and smaller than they are: from the window's first row, moved on as little
@@ -1167,20 +1188,26 @@ mod tests {
                 most_rows,
                 first_row,
             };
-            let (lines, selected, first) =
-                box_lines(&looks, &tab_box, 0, Some(field as i64), wide, Some(window));
+            let view = BoxView {
+                chosen: 0,
+                cursor: Some(field as i64),
+                width: wide,
+                window: Some(window),
+            };
+            let drawn = drawn_tab_box(&looks, &tab_box, &view);
+            let lines = drawn.lines;
             assert_eq!(lines.len(), BOX_FRAME_LINES + most_rows, "field {field}");
             let bottom = lines.last().expect("a bottom edge").text();
             assert!(
                 bottom.starts_with(Box::BOTTOM_LEFT) && bottom.ends_with(Box::BOTTOM_RIGHT),
                 "field {field}: {bottom}"
             );
-            let line = selected.expect("the cursor's line");
+            let line = drawn.cursor_line.expect("the cursor's line");
             assert!(
                 lines[line].text().contains(&format!("Field {field}")),
                 "field {field} is in sight"
             );
-            first_row = first;
+            first_row = drawn.first_row;
         }
     }
 
@@ -1198,8 +1225,15 @@ mod tests {
             most_rows: whole + 1,
             first_row: 0,
         };
-        let (lines, _, first) = box_lines(&looks, &tab_box, 0, None, wide, Some(window));
-        assert_eq!((lines.len(), first), (BOX_FRAME_LINES + whole, 0));
+        let view = BoxView {
+            chosen: 0,
+            cursor: None,
+            width: wide,
+            window: Some(window),
+        };
+        let drawn = drawn_tab_box(&looks, &tab_box, &view);
+        assert_eq!(drawn.lines.len(), BOX_FRAME_LINES + whole);
+        assert_eq!(drawn.first_row, 0);
     }
 
     /// A boxed column dims its box alone: the fields inside are drawn as any field is, never greyed out with the edges.
