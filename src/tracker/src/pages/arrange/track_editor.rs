@@ -18,7 +18,6 @@ use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELO
 
 use crate::dialogs::rename::ask_rename;
 use crate::forms::nodes::{Edit, Field, NumberField};
-use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
 use crate::pages::field_page::{Form, Node};
@@ -32,6 +31,7 @@ use crate::ui::drawing::Style;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 const MOST_TRACK_ACCENT: i64 = 127;
 const CC_FIELDS_FROM: usize = 100;

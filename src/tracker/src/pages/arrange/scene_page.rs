@@ -23,7 +23,6 @@ use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::ask_song_name;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
-use crate::forms::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{
@@ -40,6 +39,7 @@ use crate::ui::page::{clock, Duration};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::panels::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
 
 const NAME: usize = 0;
 const SECTION: usize = 1;

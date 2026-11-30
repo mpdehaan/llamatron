@@ -1,20 +1,38 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A settings page's tab box as plain nodes: its tabs, each with fields across its top and
-//! columns under headings, and where the cursor goes from a field among the spots the tracker drew them at.
+//! The tab box: a row of tabs over a box holding the chosen tab's settings, each tab with fields across its top and
+//! columns under headings. The box owns everything of it: its tabs here, where each field stands and where each arrow
+//! leads in `layout`, and how it is drawn in `drawing`.
+
+mod drawing;
+mod layout;
 
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
+pub use self::drawing::{box_rows, drawn_tab_box, inner_width, spots_of, BoxView, BoxWindow};
+pub(crate) use self::drawing::{INSET, TAB_ROW_LINES};
+pub use self::layout::{BoxMove, TabLayout, TabPosition};
 use crate::forms::nodes::Field;
-use crate::ui::stepping::Step;
 
-/// Where the cursor is on the row of tabs, or past the box's foot.
-pub const ON_TAB_ROW: i64 = -1;
-pub const BELOW_BOX: i64 = -2;
-/// The band of the fields across a tab's top.
-pub const TOP_BAND: i64 = -1;
+/// Where the cursor stands in a tab box: on its row of tabs, or on a field of the chosen tab, by its place among the
+/// tab's fields in the cursor's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BoxCursor {
+    Tabs,
+    Field(usize),
+}
+
+impl BoxCursor {
+    /// The place of the field the cursor is on, where it is on one.
+    pub fn field(self) -> Option<usize> {
+        match self {
+            BoxCursor::Tabs => None,
+            BoxCursor::Field(place) => Some(place),
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct TabColumn {
@@ -60,14 +78,6 @@ impl TabColumn {
             boxed: false,
         }
     }
-}
-
-/// Where a field of a tab is drawn: its band of columns, its column among the band's, and the line its cursor stands on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TabPosition {
-    pub band: i64,
-    pub column: i64,
-    pub line: i64,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -169,105 +179,4 @@ pub fn columns_of_sections(fields: Vec<Field>) -> Vec<TabColumn> {
         columns.push(current);
     }
     columns
-}
-
-fn column_places(spots: &[TabPosition], band: i64, column: i64) -> Vec<usize> {
-    (0..spots.len())
-        .filter(|place| spots[*place].band == band && spots[*place].column == column)
-        .collect()
-}
-
-fn bands_in(spots: &[TabPosition]) -> Vec<i64> {
-    let mut bands: Vec<i64> = spots.iter().map(|spot| spot.band).collect();
-    bands.sort();
-    bands.dedup();
-    bands
-}
-
-fn column_near(spots: &[TabPosition], band: i64, column: i64) -> i64 {
-    let mut columns: Vec<i64> = spots
-        .iter()
-        .filter(|spot| spot.band == band)
-        .map(|spot| spot.column)
-        .collect();
-    columns.sort();
-    columns.dedup();
-    if columns.contains(&column) {
-        column
-    } else {
-        *columns.last().unwrap_or(&0)
-    }
-}
-
-/// Where Down leads from the field at a place.
-pub fn spot_below(spots: &[TabPosition], here: usize) -> i64 {
-    let spot = spots[here];
-    if let Some(later) = column_places(spots, spot.band, spot.column)
-        .into_iter()
-        .find(|place| *place > here)
-    {
-        return later as i64;
-    }
-    let Some(band) = bands_in(spots).into_iter().find(|band| *band > spot.band) else {
-        return BELOW_BOX;
-    };
-    column_places(spots, band, column_near(spots, band, spot.column))[0] as i64
-}
-
-/// Where Up leads from the field at a place.
-pub fn spot_above(spots: &[TabPosition], here: usize) -> i64 {
-    let spot = spots[here];
-    if let Some(earlier) = column_places(spots, spot.band, spot.column)
-        .into_iter()
-        .rfind(|place| *place < here)
-    {
-        return earlier as i64;
-    }
-    let Some(band) = bands_in(spots).into_iter().rfind(|band| *band < spot.band) else {
-        return ON_TAB_ROW;
-    };
-    column_places(spots, band, column_near(spots, band, spot.column))
-        .last()
-        .map_or(ON_TAB_ROW, |place| *place as i64)
-}
-
-/// The place among some whose field stands nearest a line, the higher of two as near, or None where there are none.
-fn nearest(spots: &[TabPosition], places: Vec<usize>, line: i64) -> Option<usize> {
-    places
-        .into_iter()
-        .min_by_key(|place| ((spots[*place].line - line).abs(), spots[*place].line))
-}
-
-/// Where Left or Right leads from the field at a place: the nearest field of the column beside, or the same place.
-pub fn spot_beside(spots: &[TabPosition], here: usize, step: Step) -> usize {
-    let spot = spots[here];
-    let places = column_places(spots, spot.band, spot.column + step.offset());
-    nearest(spots, places, spot.line).unwrap_or(here)
-}
-
-/// The place of the field standing where a spot of another tab stood.
-pub fn spot_like(spots: &[TabPosition], spot: TabPosition) -> usize {
-    let mut bands = bands_in(spots);
-    bands.sort_by_key(|band| (band - spot.band).abs());
-    for band in bands {
-        let same = column_places(spots, band, spot.column);
-        if let Some(found) = nearest(spots, same, spot.line) {
-            return found;
-        }
-    }
-    0
-}
-
-pub fn has_columns_beside(spots: &[TabPosition], here: usize) -> bool {
-    let spot = spots[here];
-    spots
-        .iter()
-        .any(|other| other.band == spot.band && other.column != spot.column)
-}
-
-/// Where Up from under the box leads: the last field of the first column of the last band, or None for a tab with no
-/// fields.
-pub fn spot_from_below(spots: &[TabPosition]) -> Option<usize> {
-    let band = *bands_in(spots).last()?;
-    column_places(spots, band, 0).last().copied()
 }

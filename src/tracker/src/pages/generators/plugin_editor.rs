@@ -356,8 +356,8 @@ impl<'a> Made<'a> {
 
     /// The generator as a tab of a track's or a clip's page: whether it is on and its mode across the top, then its columns,
     /// each section of its view a column of its own.
-    pub fn tab(&mut self, label: &str) -> crate::forms::tab_box::Tab {
-        use crate::forms::tab_box::{Tab, TabColumn};
+    pub fn tab(&mut self, label: &str) -> crate::widgets::panels::tab_box::Tab {
+        use crate::widgets::panels::tab_box::{Tab, TabColumn};
         let mut top = vec![self.enabled_field()];
         let view = self.view;
         let mode = view.mode.map(|mode| self.chosen(mode));
