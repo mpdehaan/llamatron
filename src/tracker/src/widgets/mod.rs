@@ -15,6 +15,7 @@ pub mod frame;
 pub mod from_above;
 pub mod geometry;
 pub mod horizontal_gauge;
+pub mod inset_window;
 pub mod label;
 pub mod legend;
 pub mod map;

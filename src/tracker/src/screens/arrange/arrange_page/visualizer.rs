@@ -6,8 +6,8 @@
 use super::{
     messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT, HALVES, NAME_ROWS_UP,
 };
-use crate::screens::arrange::scene_view::laid_over;
 use crate::stepping::Step;
+use crate::widgets::inset_window::laid_over;
 
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.
