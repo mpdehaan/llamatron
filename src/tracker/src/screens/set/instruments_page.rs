@@ -8,7 +8,7 @@ use llamatron_backend::parts::synth::oscillators;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
 use llamatron_model::schema::tables::defaults::DEFAULT_CHANNEL;
-use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section};
+use llamatron_model::schema::tables::file_format::{InstrumentSetting, Section, INSTRUMENT_ROLES};
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, named, synths};
 
@@ -150,58 +150,66 @@ impl Listing for InstrumentsPage {
         row: Option<&str>,
     ) -> Option<String> {
         if item.is(&Keys::ADD) || item.is(&Keys::ADD_HERE) {
-            use llamatron_model::schema::tables::file_format::INSTRUMENT_ROLES;
-            let options = INSTRUMENT_ROLES
-                .iter()
-                .map(|role| named_in(labels::MSG_ROLE_NAMES, role))
-                .collect();
-            let then = Box::new(|app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                let crate::screens::dialogs::Answer::Chosen(place) = answer else {
-                    return;
-                };
-                let place = *place;
-                let role = INSTRUMENT_ROLES[place];
-                let setlist = app.document.get_setlist();
-                let taken: Vec<String> = setlist
-                    .items(Section::INSTRUMENTS)
-                    .iter()
-                    .map(|(name, _)| name.clone())
-                    .collect();
-                let name = llamatron_model::objects::naming::new_name(
-                    llamatron_strings::names::MSG_NEW_INSTRUMENT_WORD,
-                    &taken,
-                );
-                let data = Data::Map(vec![
-                    (
-                        Data::text(InstrumentSetting::KIND),
-                        Data::text(file_format::InstrumentKind::OFF),
-                    ),
-                    (Data::text(InstrumentSetting::ROLE), Data::text(role)),
-                ]);
-                let Ok(instrument) = Instrument::from_data(&data) else {
-                    return;
-                };
-                app.document.change_set(|setlist| {
-                    setlist.add_item(Section::INSTRUMENTS, &name, Item::Instrument(instrument));
-                });
-                let page = crate::screens::set::instrument::InstrumentEditor { name };
-                app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
-            });
-            let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
-                llamatron_strings::messages::MSG_NEW_INSTRUMENT_TITLE,
-                options,
-                0,
-            );
-            dialog.then = Some(then);
-            app.show_page(Box::new(dialog));
-            return None;
-        }
-        if let (true, Some(name)) = (item.is(&Keys::EDIT), row) {
-            let page = crate::screens::set::instrument::InstrumentEditor {
-                name: name.to_string(),
-            };
-            app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
+            ask_new_instrument(app);
+        } else if item.is(&Keys::EDIT) {
+            if let Some(name) = row {
+                open_instrument(app, name);
+            }
         }
         None
     }
+}
+
+/// Ask which role a new instrument plays, then make it and open it.
+fn ask_new_instrument(app: &mut App) {
+    let options = INSTRUMENT_ROLES
+        .iter()
+        .map(|role| named_in(labels::MSG_ROLE_NAMES, role))
+        .collect();
+    let then = Box::new(|app: &mut App, answer: &crate::screens::dialogs::Answer| {
+        if let crate::screens::dialogs::Answer::Chosen(place) = answer {
+            add_instrument(app, INSTRUMENT_ROLES[*place]);
+        }
+    });
+    let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
+        llamatron_strings::messages::MSG_NEW_INSTRUMENT_TITLE,
+        options,
+        0,
+    );
+    dialog.then = Some(then);
+    app.show_page(Box::new(dialog));
+}
+
+/// Make an instrument of a role, switched off and named as new instruments are, and open it.
+fn add_instrument(app: &mut App, role: &str) {
+    let setlist = app.document.get_setlist();
+    let taken: Vec<String> = setlist
+        .items(Section::INSTRUMENTS)
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect();
+    let word = llamatron_strings::names::MSG_NEW_INSTRUMENT_WORD;
+    let name = llamatron_model::objects::naming::new_name(word, &taken);
+    let data = Data::map_of(vec![
+        (
+            InstrumentSetting::KIND,
+            Data::text(file_format::InstrumentKind::OFF),
+        ),
+        (InstrumentSetting::ROLE, Data::text(role)),
+    ]);
+    let Ok(instrument) = Instrument::from_data(&data) else {
+        return;
+    };
+    app.document.change_set(|setlist| {
+        setlist.add_item(Section::INSTRUMENTS, &name, Item::Instrument(instrument));
+    });
+    open_instrument(app, &name);
+}
+
+/// Open an instrument's page.
+fn open_instrument(app: &mut App, name: &str) {
+    let page = crate::screens::set::instrument::InstrumentEditor {
+        name: name.to_string(),
+    };
+    app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
 }
