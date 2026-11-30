@@ -10,9 +10,12 @@
 
 use std::time::Instant;
 
+use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
+use llamatron_backend::dsp::PERCENT;
 use llamatron_backend::engine::{Engine, Event, NOTE_OFF, NOTE_ON};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
+use llamatron_engine::units;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MATRIX_SLOTS, MAX_VOICES};
@@ -42,15 +45,9 @@ const MOST_INSTRUMENTS: usize = 64;
 const LOWEST_PITCH: f64 = 36.0;
 const PITCH_STEP: f64 = 5.0;
 const VELOCITY: f64 = 0.8;
-/// The share of a block a voice is shown in, and a microsecond.
-const PERCENT: f64 = 100.0;
 const MICROSECONDS: f64 = 1_000_000.0;
-const MILLISECONDS: f64 = 1_000.0;
 /// The drums' first note, which a sound of a normal role ignores.
 const DRUMS_FROM: i64 = 36;
-/// A filter's, an LFO's and a route's settings at their costliest: full Resonance and Drive, an LFO always running,
-/// and a route at full amount.
-const FULL_PERCENT: i128 = 100;
 const LFO_RATE: i128 = 5;
 /// The destinations every slot of the matrix moves, which work a voice harder each sample than a level does.
 const ROUTED_DESTINATIONS: [&str; 6] = [
@@ -103,8 +100,8 @@ fn plain(engine: &str) -> Vec<(&'static str, Data)> {
 fn filter(kind: &str) -> Data {
     settings(&[
         (spec::TYPE, Data::text(kind)),
-        (spec::RESONANCE, Data::Whole(FULL_PERCENT)),
-        (spec::DRIVE, Data::Whole(FULL_PERCENT)),
+        (spec::RESONANCE, Data::Whole(units::PERCENT)),
+        (spec::DRIVE, Data::Whole(units::PERCENT)),
     ])
 }
 
@@ -139,7 +136,7 @@ fn every_route() -> Data {
                     spec::DESTINATION,
                     Data::text(ROUTED_DESTINATIONS[slot % ROUTED_DESTINATIONS.len()]),
                 ),
-                (spec::AMOUNT, Data::Whole(FULL_PERCENT)),
+                (spec::AMOUNT, Data::Whole(units::PERCENT)),
             ])
         })
         .collect();
@@ -371,11 +368,22 @@ fn costliest<'a>(costs: &'a [(&'static str, String, f64)], kind: &str) -> Option
         .map(|(_, name, _)| name.as_str())
 }
 
+/// How much a report measures: the costliest of each kind found from one instrument of every component, or every
+/// component's count too, which takes minutes rather than seconds.
+#[derive(Clone, Copy, PartialEq)]
+enum Breadth {
+    CostliestOnly,
+    EveryComponent,
+}
+
 /// Print the report at each rate asked for, or both: the costliest of each kind found from one instrument of every
-/// component, then the worst combination's count; with everything asked for, every component's count too, which
-/// takes minutes rather than seconds.
+/// component, then the worst combination's count; with everything asked for, every component's count too.
 pub(crate) fn report(arguments: &[String]) {
-    let everything = arguments.iter().any(|argument| argument == words::ALL);
+    let breadth = if arguments.iter().any(|argument| argument == words::ALL) {
+        Breadth::EveryComponent
+    } else {
+        Breadth::CostliestOnly
+    };
     let asked: Vec<f64> = arguments
         .iter()
         .filter_map(|argument| argument.parse().ok())
@@ -389,42 +397,54 @@ pub(crate) fn report(arguments: &[String]) {
         println!(
             "at {} Hz, a block of {BLOCK_FRAMES} frames lasts {:.2} ms",
             rate,
-            BLOCK_FRAMES as f64 / rate * MILLISECONDS
+            BLOCK_FRAMES as f64 / rate * MILLISECONDS_A_SECOND
         );
-        let mut costs = Vec::new();
-        for (kind, trial) in component_trials() {
-            let name = format!("{kind}: {}", trial.name);
-            if everything {
-                match measured(&trial.sound, rate) {
-                    Ok(held) => {
-                        println!("{}", line(&name, &held, rate));
-                        costs.push((kind, trial.name, held.one.mean));
-                    }
-                    Err(problem) => println!("  {name}: {problem}"),
+        let costs = component_costs(rate, breadth);
+        report_worst(&costs, rate);
+    }
+}
+
+/// Each component's mean time with one instrument at a rate, printing every component's count where asked.
+fn component_costs(rate: f64, breadth: Breadth) -> Vec<(&'static str, String, f64)> {
+    let mut costs = Vec::new();
+    for (kind, trial) in component_trials() {
+        let name = format!("{kind}: {}", trial.name);
+        if breadth == Breadth::EveryComponent {
+            match measured(&trial.sound, rate) {
+                Ok(held) => {
+                    println!("{}", line(&name, &held, rate));
+                    costs.push((kind, trial.name, held.one.mean));
                 }
-                continue;
-            }
-            match played(&trial.sound, 1, rate) {
-                Ok(one) => costs.push((kind, trial.name, one.mean)),
                 Err(problem) => println!("  {name}: {problem}"),
             }
+            continue;
         }
-        let worst_of = |kind: &str, otherwise: &'static str| {
-            costliest(&costs, kind).unwrap_or(otherwise).to_string()
-        };
-        let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
-        let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
-        let shape = worst_of(SoundSetting::LFOS, spec::SNAIL);
-        let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
-        let mut pairs = plain(&engine);
-        pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
-        pairs.push((SoundSetting::LFOS, every_lfo(&shape)));
-        pairs.push((SoundSetting::MATRIX, every_route()));
-        pairs.push((SoundSetting::EFFECTS, every_effect(&effect)));
-        let name = format!("worst: {engine}+{filter_kind}+{shape}+{effect}");
-        match measured(&settings(&pairs), rate) {
-            Ok(worst) => println!("{}", line(&name, &worst, rate)),
+        match played(&trial.sound, 1, rate) {
+            Ok(one) => costs.push((kind, trial.name, one.mean)),
             Err(problem) => println!("  {name}: {problem}"),
         }
+    }
+    costs
+}
+
+/// Print the count of the worst combination: the costliest engine, filter, LFO shape and effect together, with every
+/// Mod Matrix route.
+fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
+    let worst_of = |kind: &str, otherwise: &'static str| {
+        costliest(costs, kind).unwrap_or(otherwise).to_string()
+    };
+    let engine = worst_of(SoundSetting::ENGINE, spec::BASIC);
+    let filter_kind = worst_of(SoundSetting::FILTER, spec::NONE);
+    let shape = worst_of(SoundSetting::LFOS, spec::SNAIL);
+    let effect = worst_of(SoundSetting::EFFECTS, spec::NONE);
+    let mut pairs = plain(&engine);
+    pairs.push((SoundSetting::FILTER, filter(&filter_kind)));
+    pairs.push((SoundSetting::LFOS, every_lfo(&shape)));
+    pairs.push((SoundSetting::MATRIX, every_route()));
+    pairs.push((SoundSetting::EFFECTS, every_effect(&effect)));
+    let name = format!("worst: {engine}+{filter_kind}+{shape}+{effect}");
+    match measured(&settings(&pairs), rate) {
+        Ok(worst) => println!("{}", line(&name, &worst, rate)),
+        Err(problem) => println!("  {name}: {problem}"),
     }
 }

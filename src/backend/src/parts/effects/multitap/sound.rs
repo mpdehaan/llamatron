@@ -18,8 +18,10 @@ use rmpv::Value;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::DELAY_DIVISIONS;
+use crate::dsp::MILLISECONDS_A_SECOND;
+use crate::dsp::SECONDS_A_MINUTE;
 use crate::dsp::{flushed, HIGHEST_SHARE};
-use crate::engine::{FIRST_TEMPO, SECONDS_A_MINUTE};
+use crate::engine::FIRST_TEMPO;
 use crate::protocol::values::{number, truth, word};
 
 /// What a MultiTap takes where its spec names none: its loop's tone and low cut in hertz, and the Analog mode's
@@ -136,9 +138,6 @@ pub struct MultiTap {
     looped: f64,
 }
 
-/// Milliseconds in a second, for a tap's own time.
-const MILLISECONDS: f64 = 1000.0;
-
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number, else the
 /// last.
 fn feedback_tap(spec: &Value) -> usize {
@@ -159,6 +158,36 @@ fn feedback_tap(spec: &Value) -> usize {
     tap.clamp(1, TAP_COUNT) - 1
 }
 
+/// A tap's time, level and whether it is on, from the spec's settings of the tap at a place; a synced tap's time is a
+/// division of the beat, any other's in milliseconds.
+fn read_tap(tap: &mut Tap, spec: &Value, place: usize, synced: bool) {
+    let key = |name: &str| {
+        named(
+            name_templates::TAP_SETTING,
+            &[
+                (fill::NUMBER, (place + 1).into()),
+                (fill::NAME, name.into()),
+            ],
+        )
+    };
+    tap.time = if synced {
+        let division = word(spec, &key(spec::DIVISION), "").to_string();
+        let quarters = DELAY_DIVISIONS
+            .iter()
+            .find(|(name, _)| *name == division)
+            .map_or(1.0, |(_, quarters)| *quarters);
+        TapTime::Quarters(quarters)
+    } else {
+        TapTime::Seconds(
+            number(spec, &key(crate::parts::effects::multitap::names::MS), 0.0)
+                / MILLISECONDS_A_SECOND,
+        )
+    };
+    let on_by_default = true;
+    tap.level = number(spec, &key(spec::LEVEL), 0.0);
+    tap.on = truth(spec, &key(spec::ON), on_by_default);
+}
+
 impl MultiTap {
     /// MultiTap from its spec: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
@@ -174,32 +203,10 @@ impl MultiTap {
             fade_step: 0.0,
             waiting: None,
         }; TAP_COUNT];
-        let synced = truth(spec, spec::SYNC, true);
+        let synced_by_default = true;
+        let synced = truth(spec, spec::SYNC, synced_by_default);
         for (place, tap) in taps.iter_mut().enumerate() {
-            let key = |name: &str| {
-                named(
-                    name_templates::TAP_SETTING,
-                    &[
-                        (fill::NUMBER, (place + 1).into()),
-                        (fill::NAME, name.into()),
-                    ],
-                )
-            };
-            tap.time = if synced {
-                let division = word(spec, &key(spec::DIVISION), "").to_string();
-                let quarters = DELAY_DIVISIONS
-                    .iter()
-                    .find(|(name, _)| *name == division)
-                    .map_or(1.0, |(_, quarters)| *quarters);
-                TapTime::Quarters(quarters)
-            } else {
-                TapTime::Seconds(
-                    number(spec, &key(crate::parts::effects::multitap::names::MS), 0.0)
-                        / MILLISECONDS,
-                )
-            };
-            tap.level = number(spec, &key(spec::LEVEL), 0.0);
-            tap.on = truth(spec, &key(spec::ON), true);
+            read_tap(tap, spec, place, synced);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
         let change = if word(

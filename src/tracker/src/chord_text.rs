@@ -12,6 +12,7 @@ use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_names::characters;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
@@ -19,7 +20,6 @@ use llamatron_strings::{labels, marks, messages, named};
 /// The letter a note's name falls back to where none is found.
 const FALLBACK_LETTER: char = 'C';
 
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 const HALF_OCTAVE: i64 = 6;
 const LETTERS: &str = "CDEFGAB";
 const MOST_SIGNS: i64 = 1;

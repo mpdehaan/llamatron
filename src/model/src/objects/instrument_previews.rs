@@ -14,6 +14,7 @@
 use std::sync::OnceLock;
 
 use llamatron_names::file_format;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::file::data::Data;
 use crate::objects::named::NamedScale;
@@ -29,7 +30,7 @@ const PREVIEW_STEP_SIZE: &str = "1/16";
 const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
 const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5, 3, 1];
-const STEPS_IN_AN_OCTAVE: i128 = 12;
+const STEPS_IN_AN_OCTAVE: i128 = HALF_STEPS_PER_OCTAVE as i128;
 const QUARTER_STEPS: usize = 4;
 const PREVIEW_ROOT: &str = "C";
 

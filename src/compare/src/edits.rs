@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+
 use super::{
     file_format, fill, json, keys, words, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
     EDITED_SECTIONS, EDITED_VELOCITY, EVERY_OTHER, HALVES, INVERTED_OCTAVE, INVERTED_SCALE,
-    MAJOR_THIRD, PITCH_CLASSES, RENAMED, TONES_OCTAVE,
+    MAJOR_THIRD, RENAMED, TONES_OCTAVE,
 };
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
@@ -508,6 +510,25 @@ pub(super) fn first_chord_scale(
         })
 }
 
+/// Every root's name and numeral with each chord symbol, over its own root and over its major third, in a scale or none.
+fn chord_texts_in(
+    scale: Option<&llamatron_tracker::chord_text::ChordScale>,
+    symbols: &[&str],
+) -> Vec<Data> {
+    let mut texts = Vec::new();
+    for root in 0..HALF_STEPS_PER_OCTAVE {
+        let over_third = (root + MAJOR_THIRD) % HALF_STEPS_PER_OCTAVE;
+        for symbol in symbols {
+            for bass in [None, Some(over_third)] {
+                let (name, numeral) =
+                    llamatron_tracker::heard_chords::chord_texts(root, symbol, scale, bass);
+                texts.push(Data::List(vec![Data::text(&name), Data::text(&numeral)]));
+            }
+        }
+    }
+    texts
+}
+
 /// Every chord's name and numeral, each root with each chord a beat can be heard as, in the set's first scale and in
 /// none.
 pub(super) fn chord_text_results(
@@ -521,24 +542,10 @@ pub(super) fn chord_text_results(
         .filter(|symbol| !file_format::INTERVAL_CHORDS.contains(symbol))
         .collect();
     for scale in first_scale.into_iter().map(Some).chain([None]) {
-        let mut texts = Vec::new();
-        for root in 0..PITCH_CLASSES {
-            for symbol in &symbols {
-                for bass in [None, Some((root + MAJOR_THIRD) % PITCH_CLASSES)] {
-                    let (name, numeral) = llamatron_tracker::heard_chords::chord_texts(
-                        root,
-                        symbol,
-                        scale.as_ref(),
-                        bass,
-                    );
-                    texts.push(Data::List(vec![Data::text(&name), Data::text(&numeral)]));
-                }
-            }
-        }
         results.push(Data::List(vec![
             Data::text(words::CHORD_TEXTS),
             Data::text(""),
-            Data::List(texts),
+            Data::List(chord_texts_in(scale.as_ref(), &symbols)),
         ]));
     }
     results

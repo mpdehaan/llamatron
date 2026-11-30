@@ -8,7 +8,6 @@ pub const ROOT: &str = "root";
 pub const THIRD: &str = "third";
 pub const FIFTH: &str = "fifth";
 pub static ROLES_BY_HALF_STEPS: &[(i64, &str)] = &[(0, "root"), (3, "third"), (4, "third"), (6, "fifth"), (7, "fifth"), (8, "fifth")];
-pub const HALF_STEPS_PER_OCTAVE: i64 = 12;
 pub static POWER: &[i64] = &[7];
 pub static OCTAVE: &[i64] = &[12];
 pub static MINOR_THIRD: &[i64] = &[3];

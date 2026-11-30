@@ -5,8 +5,6 @@
 
 
 #[rustfmt::skip]
-pub mod intervals;
-#[rustfmt::skip]
 pub mod scale_shapes;
 #[rustfmt::skip]
 pub mod chord_shapes;

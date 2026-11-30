@@ -38,6 +38,7 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
@@ -75,7 +76,6 @@ const BLOCK_CELLS: usize = 8;
 const UNIPOLAR: &str = spec::UNIPOLAR;
 const MAX_PERCENT: i64 = 100;
 const DEFAULT_ACCENT: i64 = 0;
-const UNCHANGED: i64 = 100;
 const TENTHS: i64 = 10;
 const MIDI: &str = file_format::InstrumentKind::MIDI;
 const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
@@ -609,10 +609,10 @@ impl InstrumentEditor {
                 number: percent,
                 lowest: Some(MIN_VELOCITY_PERCENT),
                 highest: Some(MAX_VELOCITY_PERCENT),
-                start: UNCHANGED,
-                shown: Some(percent_shown(percent.unwrap_or(UNCHANGED))),
+                start: UNCHANGED_PERCENT,
+                shown: Some(percent_shown(percent.unwrap_or(UNCHANGED_PERCENT))),
             })
-            .with_clear(&percent_shown(UNCHANGED)),
+            .with_clear(&percent_shown(UNCHANGED_PERCENT)),
         ];
         let mut nodes = Vec::new();
         let settings_tab = Tab::new(

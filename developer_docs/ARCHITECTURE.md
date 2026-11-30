@@ -133,7 +133,7 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `environment`, `file_format`, `fill`, `fluid_calls`, `keys`, `live_xml`, `midi`, `name_templates`, `scenario`, `spec`, `svg`, `wav`, `wire`, `words` |
+| names | `src/names/` | Every name llamatron uses as a value, each defined once: the set file's keys and values (`file_format`). | `characters`, `environment`, `file_format`, `fill`, `fluid_calls`, `keys`, `live_xml`, `midi`, `name_templates`, `scenario`, `spec`, `svg`, `units`, `wav`, `wire`, `words` |
 | checks | `src/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. |  |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `mersenne_twister`, `number`, `rational` |
 | strings | `src/strings/` | Every text llamatron shows or raises, in `texts/`, a module for each way a text is used, and `fill`, which fills a text's blanks by name. | `fill`, `plugin_texts`, `spoken`, `texts` |

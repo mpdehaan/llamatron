@@ -21,9 +21,6 @@ use crate::themes::{self, Color};
 /// The spaces either side of a page's caption on its stripe.
 const CAPTION_SPACES: usize = 2;
 
-/// How many seconds make a minute, for a clock.
-const SECONDS_A_MINUTE: i64 = 60;
-
 /// The header's two lines and its rule or stripe.
 const HEADER_LINES: usize = 3;
 /// A screen at least this tall has a blank line under a theme's stripe.
@@ -394,6 +391,7 @@ fn header_line(
 }
 
 pub use drawing::cursor_mark;
+use llamatron_names::units::SECONDS_A_MINUTE;
 
 /// Follow a rename of the one named thing a page shows, a thing of a section of the set or the current song's tracks.
 pub fn follow_name(name: &mut String, section: &str, renames: &crate::history::Renames) {

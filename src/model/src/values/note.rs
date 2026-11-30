@@ -9,11 +9,11 @@
 
 use llamatron_math::Number;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::reprs;
 use llamatron_strings::{errors, named, Value};
 
-use crate::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
 use crate::values::tables::note::{
     FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES,
 };

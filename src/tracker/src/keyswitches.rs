@@ -4,10 +4,10 @@
 //! An instrument's keyswitches as the pattern editor names them: the ten slots of an instrument's Keyswitch Map, each a name and a MIDI note or neither, and the
 //! instrument a pattern's steps are named by, where one is known for certain.
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{Section, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, messages, named};
 

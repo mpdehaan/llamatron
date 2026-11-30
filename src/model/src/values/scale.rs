@@ -5,11 +5,11 @@
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
 use llamatron_math::Number;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, spec};
 use llamatron_strings::{errors, named};
 
 use crate::fundamentals::tables::enums::SCALE_TYPES;
-use crate::fundamentals::tables::intervals::HALF_STEPS_PER_OCTAVE;
 use crate::values::note::Note;
 use crate::values::tables::note::FIRST_DEGREE;
 use crate::ValueError;

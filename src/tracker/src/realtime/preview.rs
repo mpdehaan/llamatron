@@ -22,6 +22,7 @@ use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::midi::MIN_CHANNEL;
 #[cfg(test)]
 use llamatron_names::spec;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, named, names};
 
@@ -43,7 +44,6 @@ const CLIP_RESTART: &str = file_format::LiveResponsiveness::CLIP_RESTART;
 const TRIAL_PASSES: i64 = 1;
 /// How loud the notes of a sound's trial are.
 const TRIAL_VELOCITY: i128 = 100;
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 const SHARP_NAMES: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ];

@@ -7,13 +7,13 @@
 use llamatron_math::Rational;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::fill;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 use llamatron_strings::named;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{scale_sound, Sound};
-use crate::units::HALF_STEPS_PER_OCTAVE;
 
 pub struct GrabSource {
     onsets: Vec<(Rational, i64)>,

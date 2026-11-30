@@ -35,8 +35,6 @@ pub const DIVISIONS: &[&str] = &[
     "1/8d", "1/8t", "1/16", "1/16d", "1/16t", "1/32", "1/32d", "1/32t", "1/64", "1/64d", "1/64t",
 ];
 pub const DEFAULT_DIVISION: &str = "1/4";
-/// The quarter notes in a whole, and how much longer a dotted and a triplet division last than their note.
-const QUARTERS_PER_WHOLE: f64 = 4.0;
 const DOTTED: f64 = 1.5;
 const TRIPLET: f64 = 2.0 / 3.0;
 
@@ -54,7 +52,7 @@ pub fn quarters_of(division: &str) -> f64 {
         return 1.0;
     };
     match (above.parse::<f64>(), below.parse::<f64>()) {
-        (Ok(above), Ok(below)) if below > 0.0 => QUARTERS_PER_WHOLE * above / below * length,
+        (Ok(above), Ok(below)) if below > 0.0 => QUARTERS_A_WHOLE_NOTE * above / below * length,
         _ => 1.0,
     }
 }
@@ -93,6 +91,8 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 use llamatron_names::characters;
 use llamatron_names::spec;
 use llamatron_names::words;
+
+use crate::dsp::QUARTERS_A_WHOLE_NOTE;
 
 /// The d after a dotted length, such as 1/8d.
 const DOTTED_MARK: char = 'd';

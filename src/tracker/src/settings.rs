@@ -7,6 +7,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{SetlistSetting, OCTAVE_LABEL_OFFSETS};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 pub fn text_of(setlist: &Setlist, name: &str) -> String {
     setlist
@@ -121,5 +122,5 @@ pub fn drums_from(setlist: &Setlist) -> i64 {
         SetlistSetting::DEFAULT_DRUM_OCTAVE,
         defaults::DEFAULT_DRUM_OCTAVE,
     );
-    octave * llamatron_engine::units::HALF_STEPS_PER_OCTAVE
+    octave * HALF_STEPS_PER_OCTAVE
 }

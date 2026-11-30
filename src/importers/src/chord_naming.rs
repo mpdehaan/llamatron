@@ -14,8 +14,8 @@ use llamatron_model::schema::tables::file_format::{
     DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_names::file_format;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
-const OCTAVE: i64 = 12;
 const SLASH_GAP: i64 = 7;
 /// The fewest notes a chord has; the notes of a triad, the one shape an omission is read from; the most inversions a
 /// chord is read in, its third; and the notes a slash chord with its bass doubled an octave down has more than.
@@ -82,7 +82,8 @@ impl NamedChord {
     fn same_chord(&self, other: Option<&NamedChord>) -> bool {
         other.is_some_and(|other| {
             self.symbol == other.symbol
-                && self.root.rem_euclid(OCTAVE) == other.root.rem_euclid(OCTAVE)
+                && self.root.rem_euclid(HALF_STEPS_PER_OCTAVE)
+                    == other.root.rem_euclid(HALF_STEPS_PER_OCTAVE)
         })
     }
 }
@@ -109,7 +110,7 @@ impl Hearing {
     fn has_root_in_key(&self, named: &NamedChord) -> bool {
         self.in_key
             .as_ref()
-            .is_none_or(|key| key.contains(&named.root.rem_euclid(OCTAVE)))
+            .is_none_or(|key| key.contains(&named.root.rem_euclid(HALF_STEPS_PER_OCTAVE)))
     }
 
     pub fn after(&self, named: &NamedChord) -> Hearing {
@@ -184,7 +185,11 @@ fn inverted(notes: &[i64], inversion: usize) -> Option<Vec<i64>> {
         return None;
     }
     let mut voiced: Vec<i64> = notes[inversion..].to_vec();
-    voiced.extend(notes[..inversion].iter().map(|note| note + OCTAVE));
+    voiced.extend(
+        notes[..inversion]
+            .iter()
+            .map(|note| note + HALF_STEPS_PER_OCTAVE),
+    );
     voiced.sort();
     Some(voiced)
 }
@@ -320,7 +325,7 @@ fn sliced(pitches: &[i64], first: isize, last: Option<isize>) -> Vec<i64> {
 
 fn undoubled_pitches(pitches: &[i64], doubling: &str) -> Option<Vec<i64>> {
     let (first, last, octaves) = doubled_notes(doubling);
-    let half_steps = octaves * OCTAVE;
+    let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
     if last.is_some() || first != 0 {
         let copied = sliced(pitches, first, last).first()? + half_steps;
         if !pitches.contains(&copied) {
@@ -357,7 +362,7 @@ fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
     all.extend(
         sliced(pitches, first, last)
             .iter()
-            .map(|pitch| pitch + octaves * OCTAVE),
+            .map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE),
     );
     all.sort();
     all.dedup();
@@ -416,15 +421,21 @@ fn chord_with_two_changes(pitches: &[i64], hearing: &Hearing) -> Option<NamedCho
 }
 
 fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    let bass_octave = pitches.len() > DOUBLED_BASS_OVER && pitches[1] - pitches[0] == OCTAVE;
+    let bass_octave =
+        pitches.len() > DOUBLED_BASS_OVER && pitches[1] - pitches[0] == HALF_STEPS_PER_OCTAVE;
     let under = if bass_octave { DOUBLED_BASS } else { 1 };
     let (bass, rest) = (pitches[under - 1], &pitches[under..]);
-    if rest.len() < FEWEST_NOTES || rest[0] - bass < SLASH_GAP || rest[0] - bass >= OCTAVE {
+    if rest.len() < FEWEST_NOTES
+        || rest[0] - bass < SLASH_GAP
+        || rest[0] - bass >= HALF_STEPS_PER_OCTAVE
+    {
         return None;
     }
     for reading in [plain_chord, chord_with_one_change] {
         if let Some(named) = reading(rest, hearing) {
-            if named.root.rem_euclid(OCTAVE) != bass.rem_euclid(OCTAVE) {
+            if named.root.rem_euclid(HALF_STEPS_PER_OCTAVE)
+                != bass.rem_euclid(HALF_STEPS_PER_OCTAVE)
+            {
                 return Some(NamedChord {
                     bass: Some(bass),
                     bass_octave,

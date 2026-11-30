@@ -6,7 +6,7 @@ use rmpv::Value;
 
 use super::*;
 use crate::dsp::testing::{RATE, TENTH_SECOND};
-use crate::dsp::{MAX_VELOCITY, MIDDLE_C};
+use crate::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
@@ -550,7 +550,6 @@ const PLAYED_CHUNKS: usize = 64;
 /// Where the third part of these tests starts, after two parts of PLAYED_CHUNKS.
 const THIRD_PART: usize = 2 * PLAYED_CHUNKS;
 const LOW_NOTE: f64 = 48.0;
-const OCTAVE_UP: f64 = 12.0;
 const RISES_APART: usize = 2;
 
 /// A note sounding as its instrument's sound is swapped for one of another oscillator type plays on in the new one,
@@ -559,20 +558,21 @@ const RISES_APART: usize = 2;
 #[test]
 fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
     let types = every_voiced_oscillator();
+    let glides = false;
     for (from_name, from) in &types {
         for (to_name, to) in &types {
             let mut engine = Engine::new(RATE, None);
-            engine.set_instrument(0, one_voice_of(from, false));
+            engine.set_instrument(0, one_voice_of(from, glides));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
-            engine.set_instrument(0, one_voice_of(to, false));
+            engine.set_instrument(0, one_voice_of(to, glides));
             let (carried, _) = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let again = (THIRD_PART * CHUNK) as i64;
-            engine.schedule(note(again, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            engine.schedule(note(again, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
             let mut alone = Engine::new(RATE, None);
-            alone.set_instrument(0, one_voice_of(to, false));
-            alone.schedule(note(0, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            alone.set_instrument(0, one_voice_of(to, glides));
+            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let fresh = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
             let half = 0.5;
             assert!(
@@ -604,13 +604,13 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
             engine.schedule(note(
                 (PLAYED_CHUNKS * CHUNK) as i64,
                 NOTE_ON,
-                LOW_NOTE + OCTAVE_UP,
+                LOW_NOTE + SEMITONES_AN_OCTAVE,
             ));
             let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
             let mut alone = Engine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(&oscillators, glides));
-            alone.schedule(note(0, NOTE_ON, LOW_NOTE + OCTAVE_UP));
+            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
             let (_, fresh) = loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS);
             assert!(

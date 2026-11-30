@@ -28,6 +28,7 @@ use llamatron_model::values::tables::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES}
 use llamatron_names::characters;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named};
 
@@ -41,7 +42,7 @@ use crate::registers::{holds, Registers};
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::statements::Statement;
 use crate::tables::{doubled_notes, fixed_chord, gate_modifier};
-use crate::units::{DRAW_COUNT, HALF_STEPS_PER_OCTAVE, STATEMENT_KINDS};
+use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
 const MAX_OCTAVE_CHANGE: i64 = 10;

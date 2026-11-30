@@ -32,12 +32,10 @@ use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
 
-/// A track's velocity percent that leaves its notes as they are; the most its accent adds; where the CC lanes' fields'
-/// ids start among the page's own; and the most clips a remark lists.
-const UNCHANGED_PERCENT: i64 = 100;
 const MOST_TRACK_ACCENT: i64 = 127;
 const CC_FIELDS_FROM: usize = 100;
 const MOST_CLIPS_LISTED: usize = 3;
+use llamatron_names::units::UNCHANGED_PERCENT;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};

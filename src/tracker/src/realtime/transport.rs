@@ -6,6 +6,10 @@
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
 
+use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
+use llamatron_backend::dsp::PERCENT;
+use llamatron_backend::dsp::QUARTERS_A_WHOLE_NOTE;
+use llamatron_backend::dsp::SECONDS_A_MINUTE;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::{Instrument, Item};
@@ -37,7 +41,6 @@ const INSTRUMENTS_PER_PORT: usize = 16;
 /// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
 /// FluidSynth's tracks take: the drums' and the melodic ones in turn.
 const BUILT_IN_KIND: &str = TrackSetting::BUILT_IN;
-const MILLISECONDS: f64 = 1000.0;
 /// The range a play's seed is drawn from.
 const SEED_RANGE: i128 = 1 << 31;
 
@@ -46,12 +49,6 @@ pub struct Refusal {
     pub title: String,
     pub lines: Vec<String>,
 }
-
-/// A share as a percentage, for the synths' load.
-const PERCENT: f64 = 100.0;
-/// A whole note's quarter notes, and a minute's seconds, for a step's length at a tempo.
-const QUARTERS_A_WHOLE_NOTE: f64 = 4.0;
-const SECONDS_A_MINUTE: f64 = 60.0;
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
 /// steps as it goes.
@@ -827,7 +824,7 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
         let early = held
             .get_written(InstrumentSetting::LATENCY)
             .and_then(Data::as_whole)
-            .map_or(0.0, |latency| latency as f64 / MILLISECONDS);
+            .map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
         let device = device_of(held).unwrap_or_default();
         if device != FLUIDSYNTH_DEVICE {
             routes.push((track.clone(), device_route(held, device, early)));

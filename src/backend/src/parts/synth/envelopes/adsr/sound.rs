@@ -5,6 +5,7 @@
 
 use llamatron_names::spec;
 
+use crate::dsp::PERCENT;
 use crate::parts::synth::envelopes::{
     number, EnvelopePart, EnvelopeState, NoteTime, Value, CURVE_POWER, SHORTEST_ATTACK,
     SHORTEST_TIME, SILENT, SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
@@ -12,7 +13,6 @@ use crate::parts::synth::envelopes::{
 
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
 const TIMER_TARGET_SHARE: f64 = 0.5;
-const PERCENT: f64 = 100.0;
 
 /// What an ADSR takes where its spec names none: its release, decay and attack in seconds, and its sustain level.
 const DEFAULT_RELEASE: f64 = 0.2;

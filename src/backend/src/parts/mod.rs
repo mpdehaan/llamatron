@@ -7,6 +7,9 @@
 //! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
 //! spec from the descriptions, and the engine plays each part's sound.
 
+use crate::dsp::MILLISECONDS_A_SECOND;
+use crate::dsp::PERCENT;
+
 pub mod effects;
 pub mod synth;
 
@@ -200,9 +203,6 @@ pub enum Read {
     Tenths,
 }
 
-/// What a whole percent, a millisecond, a tenth of one and a panel's knob are of what the backend reads.
-const PERCENT: f64 = 100.0;
-const MILLISECONDS: f64 = 1000.0;
 const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
 const PANEL_TOP: f64 = 10.0;
 
@@ -212,7 +212,7 @@ impl Read {
         match self {
             Read::AsWritten => None,
             Read::Fraction => Some(PERCENT),
-            Read::Seconds => Some(MILLISECONDS),
+            Read::Seconds => Some(MILLISECONDS_A_SECOND),
             Read::SecondsFromTenths => Some(TENTHS_OF_MILLISECONDS),
             Read::Tenths => Some(PANEL_TOP),
         }

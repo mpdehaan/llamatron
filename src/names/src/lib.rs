@@ -18,6 +18,7 @@ pub mod name_templates;
 pub mod scenario;
 pub mod spec;
 pub mod svg;
+pub mod units;
 pub mod wav;
 pub mod wire;
 pub mod words;

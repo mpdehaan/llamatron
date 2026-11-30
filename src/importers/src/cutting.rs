@@ -9,6 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 
 use crate::keys::MusicalKey;
@@ -25,7 +26,6 @@ const AUTO_STEP_DENOMINATORS: [i128; 10] = [4, 8, 12, 16, 24, 32, 48, 64, 96, 19
 const FINEST_DENOMINATOR: i128 = 64;
 const NEAR_SHARE: i128 = 8;
 const ON_THE_GRID_PERCENT: i128 = 98;
-const PERCENT: i128 = 100;
 const PAIR: usize = 2;
 
 pub fn auto_step_sizes() -> Vec<Rational> {

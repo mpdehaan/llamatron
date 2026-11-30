@@ -11,10 +11,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
@@ -31,9 +31,6 @@ use crate::screens::dialogs::{
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::cell_width;
 use crate::text::Text;
-
-/// How many semitones make an octave, which Up and Down move the key picked by.
-const SEMITONES_AN_OCTAVE: i64 = 12;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
@@ -62,7 +59,7 @@ pub struct KeyswitchMapDialog {
 /// A note moved along the keys by an arrow, within the octave shown, since the octave is picked apart from the key.
 fn note_along(note: i64, key: &str) -> i64 {
     let within = note.rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let keys_shown = SEMITONES_AN_OCTAVE as usize;
+    let keys_shown = HALF_STEPS_PER_OCTAVE as usize;
     let moved = stepped_place(within as usize, keys_shown, arrow_step(key)) as i64;
     (note - within + moved).min(MAX_MIDI_NUMBER)
 }
@@ -70,8 +67,8 @@ fn note_along(note: i64, key: &str) -> i64 {
 /// A note an octave higher for Up and lower for Down, staying put where that leaves the MIDI range.
 fn octave_moved(note: i64, key: &str) -> i64 {
     let octave = match arrow_direction(key) {
-        Direction::Up => SEMITONES_AN_OCTAVE,
-        _ => -SEMITONES_AN_OCTAVE,
+        Direction::Up => HALF_STEPS_PER_OCTAVE,
+        _ => -HALF_STEPS_PER_OCTAVE,
     };
     let moved = note + octave;
     if (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&moved) {

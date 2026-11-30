@@ -25,6 +25,7 @@ use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
@@ -80,7 +81,6 @@ const LINES_AFTER_GRID: usize = 2;
 /// The legend's usual height, which the Degree gauge is fitted to, so that it keeps one height as the cursor moves.
 const LEGEND_LINES: usize = 4;
 const TOP_PITCH_LINE: usize = 3;
-const HALF_STEPS_PER_OCTAVE: i64 = 12;
 /// The octave a scale's notes are spelled in.
 const SPELLING_OCTAVE: i64 = 4;
 const REFERENCE_OCTAVE: i64 = 5;

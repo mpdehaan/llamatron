@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use llamatron_names::fill;
 use llamatron_names::spec;
+use llamatron_names::units;
 use llamatron_strings::errors;
 use llamatron_strings::named;
 
@@ -31,7 +32,7 @@ use crate::instrument::patch::Patch;
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
 const PERCENTILE: u64 = 99;
-const PERCENT: u64 = 100;
+const PERCENT: u64 = units::PERCENT as u64;
 const IDLE_MILLISECONDS: u64 = 2;
 
 const COMMANDS: usize = 1 << 16;

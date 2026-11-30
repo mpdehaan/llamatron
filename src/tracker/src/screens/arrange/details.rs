@@ -21,6 +21,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::name_templates;
+use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
@@ -37,7 +38,6 @@ use crate::themes::{self, Color};
 pub const DETAIL_WIDTH: usize = 24;
 /// What the + under a cell's chains adds, which names no section.
 pub const ADD_CHAIN: &str = "add chain";
-const UNCHANGED: i64 = 100;
 const DEFAULT_REPEAT: i64 = 1;
 
 /// What a line of details names, which ENTER opens: a section's thing by its name, a chain by its place among the cell's.
@@ -156,7 +156,7 @@ fn velocity_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
     let level = written(VELOCITY_SETTINGS[0])
         .as_ref()
         .and_then(Data::as_i64)
-        .unwrap_or(UNCHANGED);
+        .unwrap_or(UNCHANGED_PERCENT);
     let ramps = VELOCITY_SETTINGS[1..]
         .iter()
         .any(|name| written(name).is_some());
@@ -186,8 +186,12 @@ fn shape_lines(written: &dyn Fn(&str) -> Option<Data>) -> Vec<DetailLine> {
         if start.is_none() && end.is_none() {
             continue;
         }
-        let value =
-            |value: Option<Data>| value.as_ref().and_then(Data::as_i64).unwrap_or(UNCHANGED);
+        let value = |value: Option<Data>| {
+            value
+                .as_ref()
+                .and_then(Data::as_i64)
+                .unwrap_or(UNCHANGED_PERCENT)
+        };
         let shape_name = named_in(marks::MSG_DETAILS_SHAPE_NAMES, shape);
         lines.push(plain(named(
             marks::MSG_DETAILS_SHAPE,

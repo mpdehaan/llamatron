@@ -11,12 +11,12 @@
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
 use llamatron_model::values::scale::Scale;
+use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
 
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{triad_above, NoteSound, Sound};
-use crate::units::HALF_STEPS_PER_OCTAVE;
 
 /// The chords Auto chord builds, as the file names them.
 pub const FROM_SCALE: &str = words::FROM_SCALE;
