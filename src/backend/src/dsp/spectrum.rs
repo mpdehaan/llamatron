@@ -4,14 +4,13 @@
 //! How much of a sound is stray: the share of a steady tone's energy that falls between its harmonics, where aliasing
 //! folds partials back down, measured by a spectrum, for the tests that hold the built-in synths to sounding clean.
 
+use llamatron_names::units::HALVES;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use super::DECIBELS_A_POWER_DECADE;
 
-/// Halves, by which a spectrum's top is half its rate and a harmonic's band half a fundamental either side; and the
-/// smallest energy a ratio is taken of, so that silence divides by nothing.
-const HALVES: usize = 2;
+/// The smallest energy a ratio is taken of, so that silence divides by nothing.
 const SMALLEST_ENERGY: f64 = 1e-30;
 
 /// The bins either side of a harmonic counted as the harmonic's own.

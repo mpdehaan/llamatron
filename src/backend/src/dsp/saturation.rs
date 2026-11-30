@@ -4,6 +4,8 @@
 //! The curves several parts saturate through, and their anti-aliased forms: the log of the hyperbolic cosine, the
 //! antiderivative of tanh, a tanh averaged over each sample's span by it, and a cheap soft limit close to tanh.
 
+use super::TWICE;
+
 /// Two inputs closer than this are one: the antiderivative's difference over them would lose its precision, so the
 /// curve is read at their middle instead.
 pub const CLOSEST_INPUTS: f64 = 1e-6;
@@ -15,8 +17,6 @@ pub fn log_cosh(x: f64) -> f64 {
     size + (-TWICE * size).exp().ln_1p() - std::f64::consts::LN_2
 }
 
-/// Twice, by which log cosh's exponent and a span's midpoint are reckoned.
-const TWICE: f64 = 2.0;
 /// The soft limit's ends, where it reaches one, and its Padé coefficients: x(27 + x²)/(27 + 9x²).
 pub const SOFT_LIMIT_END: f64 = 3.0;
 const PADE_CONSTANT: f64 = 27.0;

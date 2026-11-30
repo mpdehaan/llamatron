@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use llamatron_names::units;
 use llamatron_names::wire::{self, event};
 use rmpv::Value;
 
@@ -45,9 +46,11 @@ const SOUND_PLACE: usize = 2;
 const SOUNDFONT_PLACE: usize = 2;
 const FLUID_GAIN_PLACE: usize = 3;
 const RENDER_SECONDS_PLACE: usize = 2;
-/// A MIDI byte's highest value, and the velocity's eighths a hit is rendered at the middle of, by halving a step.
+/// A MIDI byte's highest value.
 const BYTE_TOP: f64 = 255.0;
-const HALVES: i64 = 2;
+/// The halves of a step of the velocity's eighths, a hit being rendered at its middle, in the whole numbers a
+/// velocity is reckoned in.
+const HALVES: i64 = units::HALVES as i64;
 /// The shortest time a load is divided by, so that two looks at once divide by nothing.
 const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 

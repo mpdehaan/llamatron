@@ -458,6 +458,7 @@ mod tests {
     use std::f64::consts::TAU;
 
     use super::*;
+    use crate::dsp::testing::RATE;
 
     /// The four taps' levels and lengths in quarter notes, a falling figure on the eighth, quarter, dotted quarter and
     /// half; the loop's tone and low cut held open; how loud a sample is to count as an echo; and how long the tests
@@ -470,8 +471,6 @@ mod tests {
     const LOWEST_CUT_HERTZ: f64 = 20.0;
     const HEARD: f64 = 0.01;
     const LISTENED_SECONDS: f64 = 1.2;
-
-    const RATE: f64 = 48_000.0;
 
     /// MultiTap of four synced taps at their levels and switches, with feedback from a tap, its Low Cut at the bottom.
     fn multitap(

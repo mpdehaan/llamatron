@@ -6,14 +6,12 @@
 //! whose constants were measured from the circuit.
 
 use llamatron_names::spec;
+use llamatron_names::units::HALVES;
 
 use crate::parts::synth::oscillators::{
     frequency_of, number, read, tables, word, wrapped, OnePoleHighpass, OscillatorPart,
     OscillatorState, Tables, Value, TABLE_SIZE,
 };
-
-/// The halves of a cycle, its rise and its fall.
-const HALVES: usize = 2;
 
 /// The square: the saw through a tanh this steep, offset so that it switches a little off the middle, shifted half a
 /// cycle, and played at half the saw's level.

@@ -16,6 +16,8 @@
 
 use std::f64::consts::{PI, TAU};
 
+use super::{HALF, SQUARED};
+
 /// The all-pass coefficients, the even ones for one chain and the odd ones for the other, from hiir's design by its
 /// elliptic method for eight coefficients and a transition band of 0.04 of the rate.
 /// How many all-pass coefficients there are, alternating between the two chains; the chains, two, as the oversampling
@@ -24,12 +26,8 @@ const COEFFICIENT_COUNT: usize = 8;
 const CHAINS: usize = 2;
 const FACTOR: f64 = 2.0;
 const COPIES: usize = 2;
-/// Half, the average of two samples and a band's middle.
-const HALF: f64 = 0.5;
-/// How small a term of the Bessel series is, against its sum, before the series stops; and the power each term's
-/// share is raised to.
+/// How small a term of the Bessel series is, against its sum, before the series stops.
 const BESSEL_PRECISION: f64 = 1e-12;
-const SQUARED: i32 = 2;
 
 const COEFFICIENTS: [f64; COEFFICIENT_COUNT] = [
     0.040633460924,

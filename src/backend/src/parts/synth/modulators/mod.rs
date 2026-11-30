@@ -562,13 +562,13 @@ fn shaped(shape: Shape, cycles: f64, step: f64, held: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::units::PAIR;
+
     use super::*;
     use crate::dsp::testing::{HALF_SECOND, RATE};
     use crate::parts::synth::matrix::rate_routes;
 
-    /// Two neighboring values, a rise read from; a fast LFO's rate in hertz; and how near two counts of cycles or two
-    /// cycles' places agree.
-    const PAIR: usize = 2;
+    /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.
     const FAST_HERTZ: f64 = 10.0;
     const EXACT: f64 = 1e-6;
 

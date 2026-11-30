@@ -186,13 +186,12 @@ pub fn next_sample(fraction: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const RATE: usize = 48_000;
+    use crate::dsp::testing::SECOND;
 
     /// Two seconds of a wave at a whole number of hertz.
     fn played(hertz: usize, wave: impl Fn(f64, f64) -> f64) -> Vec<f32> {
-        let step = hertz as f64 / RATE as f64;
-        (0..RATE + RATE)
+        let step = hertz as f64 / SECOND as f64;
+        (0..SECOND + SECOND)
             .map(|sample| wave((sample as f64 * step).fract(), step) as f32)
             .collect()
     }
@@ -204,14 +203,14 @@ mod tests {
         use crate::dsp::spectrum::stray_decibels;
         let (high, highest) = (2_999, 13_001);
         let (saw_clean, triangle_clean, top_clean) = (-35.0, -50.0, -10.0);
-        let saw_stray = stray_decibels(&played(high, saw), RATE, high);
+        let saw_stray = stray_decibels(&played(high, saw), SECOND, high);
         assert!(saw_stray < saw_clean, "saw at 3 kHz: {saw_stray:.1} dB");
-        let triangle_stray = stray_decibels(&played(high, triangle), RATE, high);
+        let triangle_stray = stray_decibels(&played(high, triangle), SECOND, high);
         assert!(
             triangle_stray < triangle_clean,
             "triangle at 3 kHz: {triangle_stray:.1} dB"
         );
-        let top_stray = stray_decibels(&played(highest, saw), RATE, highest);
+        let top_stray = stray_decibels(&played(highest, saw), SECOND, highest);
         assert!(top_stray < top_clean, "saw at 13 kHz: {top_stray:.1} dB");
     }
 }

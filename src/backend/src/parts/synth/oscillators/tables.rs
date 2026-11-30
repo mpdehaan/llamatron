@@ -12,16 +12,14 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 
 use llamatron_names::spec;
+use llamatron_names::units::HALVES;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use crate::dsp::OCTAVE;
+use crate::dsp::{HALF, TWICE};
 
-/// Half a cycle, where a square turns and a saw crosses zero; the second and third harmonics; and the organ's: the
-/// second's and third's levels, and the peak of the three together, which scales it to full.
-const HALF: f64 = 0.5;
-/// A table's spectrum is half its length, the rest mirrored; and the smallest peak a table is scaled from.
-const HALVES: usize = 2;
+/// The smallest peak a table is scaled from.
 const SMALLEST_PEAK: f64 = 1e-9;
 /// The ratio an octave band's top doubles by, and the share of the rate where hearing's top, Nyquist's, stands.
 const NYQUIST_DIVISOR: f64 = 2.0;
@@ -36,8 +34,6 @@ const TRIANGLE_SLOPE: f64 = 4.0;
 /// The noise registers' widths: the short metallic buzz's and the long hiss's, in bits.
 const SHORT_NOISE_BITS: u32 = 7;
 const LONG_NOISE_BITS: u32 = 15;
-/// Twice, by which a DAC's level from 0 to 1 becomes one from -1 to 1.
-const TWICE: f64 = 2.0;
 /// The SID's noise register: its taps fed back, its 23 bits' mask, the eight of its bits read as the top of a word to
 /// its DAC with where each goes, and how far under the DAC's twelve bits the eight sit.
 const SID_NOISE_TAPS: (u32, u32) = (22, 17);
