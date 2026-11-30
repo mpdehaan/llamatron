@@ -33,7 +33,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Model
 
-- OTH-7 **CC ramps** on a scene.
 - OTH-8 **A clip's list of patterns** (DESIGNS.md); a Repeat Behavior idea may change what Repeat counts; a clip's other pattern by a
   table, thought over on top of it.
 - OTH-9 **Shifts** on an instrument, a track and a scene: octave, then scale step, then semitone; then **velocity adjust**
@@ -68,8 +67,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   tests ported; the rules for the Rust and the Python split cleanly; more named `let`s in place of deep nesting.
 - OTH-20 **The Rust made more Rust-like** once the Python is gone: no code that only mimics Python (its number mixing, str.format
   templates, PyYAML rules), the generated/ folders made ordinary source, tests that only held the port pruned.
-- OTH-21 **Code a person can work on without Claude** (below, under More Ideas): every test and tool brought over to the
-  program's constants.
+- OTH-21 **Code a person can work on without Claude**: every test and tool brought over to the program's constants.
 - OTH-22 **Steps that must go together** made one function: rename and follow, copy and show it, delete and keep the cursor in range,
   add and go to it, swept across the pages.
 - OTH-23 **Hand-written caches** audited against the memoization rule.
@@ -163,46 +161,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## More Ideas
 
-- OTH-43 **General MIDI previews in git**: `sh user_scripts/demos_to_midi.sh`'s files, with `output/previews/DEMOS.md` describing
-  every demo, checked into git, so that people without a synth can hear the demos.
-- OTH-44 **Seeds and track names**: probability rolls and random directions are seeded from the song's seed, the scene and the
-  track's name, so renaming a track changes what a song with probability plays; seeding from the track's place would make
-  renames safe and reordering unsafe, and either change alters existing renders once. To decide.
-- OTH-45 **music_theory: llamatron's musicianship**: A refactor that grows, with later features stacked on it: the musical
-  knowledge now spread through the song wizard, the model's values, the munges, the Chords generator and the measuring tools
-  gathered into one package, extremely well organized, plain enough that reading it shows what llamatron understands about
-  music. The wizard becomes thin: it holds the panels, the person's choices and the plan that turns those choices into
-  calls, and writes the result into the set; every musical decision, judging and making alike (writing a melody, a hook, a
-  riff, a bass line, a drum part, choosing a voicing or a progression), is the package's. A maker in the package takes the
-  random source it is handed, so the wizard's seeds still decide a take, and takes no wizard object, so that the MIDI
-  import, generators and later features call the same makers. No explanations or book in the code for now: reasons,
-  certainty and worked examples stay in Claude's notes (.claude/notes/music_theory/, MUSICIANSHIP_MAP.md), and Claude reads
-  the package's chapter on a subject before answering from its own knowledge. Two tiers in one package:
-  music_theory/fundamentals, just above math and below the model (pitch classes, intervals, scale shapes and keys, chord
-  shapes and Roman numerals, meter and beat strength: pure values that model/values and the render use); the rest above the
-  model and below engine, understanding patterns, clips, scenes and songs, a rendered song reaching it as a neutral score so
-  that analysis never imports the render; generators may call it, wizards and pages sit above it, and the layer test treats
-  the tiers as two layers. The chapters, in reading order: harmony, voice_leading, transformations (today's munges as
-  named operations, with motif development), melody, hooks, rhythm_and_drums, comping, accompaniment, counterpoint (later
-  canon and fugue from a pattern), form (including how patterns evolve between scenes), arrangement, styles, analysis,
-  critique. A chapter is made only when real code moves into it or a feature needs it; no utils module; no shape exceptions;
-  new class names avoid those taken (ScaleShape, ChordShape, MusicalKey, TheoryScore and the like). What a musician does to
-  a pattern moves off Pattern, which keeps storage and editing (52, STYLE.md). Preferences are costs, never refusals, and a
-  style can turn any to nothing. The move, each step a commit with every export byte for byte identical, deleting its old
-  copy in the same commit: (1) fundamentals: the octave constant (now in about ten places), scale shapes, chord
-  shapes, Roman numerals, with the layer rule; (2) voice leading, timed on the render path; (3) the munges into
-  transformations; (4) the wizard's theory, one module per commit (hooks, chord-tone fitting, phrasing, feels, joins), then,
-  in a separate commit the user approves, chord_notes fixed to use the real chord quality instead of treating any chord with
-  a sharp or flat as major; (5) the neutral score and the wizard's note dictionaries, one melody engine per commit,
-  the riskiest step, since any change in the order of random draws changes every song; (6) the measuring tools' key finding
-  and chord matching into analysis; (7) the style templates into music_theory/styles with a schema the package owns,
-  separated into what is universal, what is style data and what is the wizard's own choices, the wizard keeping its choices
-  and reading the YAML. It comes before the MIDI import's refinement (the user's order): the import is to divide a
-  song into scenes smartly, sort its accompaniment into tracks, and offer to remove drums, add drums or add accompaniment,
-  all of which ask this package. To discuss later, each likely its own idea: a critique report finding problems with
-  a suggested repair for each; an accompaniment wizard (a lead in, a bass, pad or drums out); a counterpoint and fugue
-  generator from a pattern; comping and vamping generators; an analyze-and-recompose round trip; the tension curve driving a
-  controller ramp.
 - OTH-46 **Music videos from a Live set's audio, a helper script apart from the tracker**: A spin-off
   mode of the project, a helper script that works differently from the tracker and turns a finished song into a music video
   for YouTube, a `.mov` of a visualizer playing to the song's own audio. It takes two things: the audio that Ableton Live
@@ -220,12 +178,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   taken; how the MIDI files are given (the MIDI (Stems) export, the single file, or the set itself); which visualizer mode,
   or Cycle; the intro's look and length; the video's size and frame rate; and what is done when the audio and the MIDI
   disagree in length.
-- OTH-47 **Accents on beats: velocity in grooves**: the time signature used to add velocity on the beats, and, explored apart,
-  a per-track setting that fills the velocities in from the time signature on its own. This and "velocity shaping in grooves" are the same feature seen from two sides. A groove already repeats a row of cells
-  from the start of the scene, so a second row on a groove, a velocity amount per cell, gives accents on the beats per track
-  with no new concept, chosen the way grooves are now. Swing on the classic samplers, drum machines, grooveboxes and step
-  sequencers is timing only, and a velocity-only pattern is an accent row rather than a groove, which is why timing came
-  first.
 - OTH-48 **More ways to munge a pattern**: The user has tried the pattern editor's munge dialog (`M`: reverse after the cursor,
   reverse before it, reverse all, pivot around it, randomize) by hand, so the next step is to think about which other munges
   earn a place in it. Each is a `Pattern` method that rearranges or rewrites the steps in place, like the five there now,
@@ -236,26 +188,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   Which of them belong in the munge dialog, which are really pattern generators (see "Pattern generators on the Patterns
   page", which already has notes for pattern builders, and "Transforms that enrich a melody") and which want a key of their
   own is the thing to decide.
-- OTH-49 **A step that plays only when no other track plays a note then (working title Interleave)**: A new on-or-off row of a
-  pattern, working title Interleave, which needs a better name: a step marked in it plays only if no other track plays a
-  note at the same moment, drum tracks not counting, so that a bassline fills the gaps of a melody and never clobbers it.
-  First evaluate what it costs: the Realizer would have to know every other track's note times before playing the marked
-  track, which breaks the habit of playing each clip on its own and may mean a second pass over a scene, or playing the
-  marked tracks last against the others' notes; measure the render before and after. Undecided: what "the same moment" means
-  (the note's start alone, or any overlap while another note sounds, and a window around it), whether a held note of another
-  track blocks a later step, which tracks count (every melodic track, or chosen ones), how it meets generators that move
-  notes later in the chain, and its name. A mechanism already exists to build on: a grab step already plays from what
-  another track plays. The Realizer plays clips when they are first asked for, so a clip that grabs from a track asks for
-  that track's clip, which is played first, and a GrabSource (src/engine/src/grab_source.rs) keeps the finished clip's
-  notes by when they start; SongRealizer catches grabs that go round in a circle (_grab_circle). The new row could ask the
-  same way: before playing a marked track's clip, ask for every other melodic track's clip in the scene, and keep their
-  notes by start, and with their ends, for "is a note sounding at this time". Differences to weigh: a grab names one track,
-  while this would ask for every other track, so two tracks that both use the row would wait on each other, a circle the
-  rule must settle (such as: the row ignores other tracks that also use it); and the cost is every melodic clip of the scene
-  played before the marked one, which the render mostly does anyway, so the extra cost may be small. A side discussion at
-  the same time: other ways to make counterpoint easier for a bassline, such as moving toward the melody's gaps, contrary
-  motion against the melody, or avoiding the melody's note or its octave on a strong beat. Some may not make complete
-  musical sense, but they are the same idea of a bass that listens to the melody, and are to be discussed then.
 - OTH-50 **The JazzStandards collection in the corpus and the Public Domain Library**: The fetch script for the library gains
   https://github.com/mikeoliphant/JazzStandards, and the Import Wizard's library browser can import from it. Undecided: the
   collection's license and what it holds (chord charts of standards, many of them copyrighted songs, so that the chords may
@@ -295,21 +227,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   overlap or plays over them; whether it plays on every pass, on the last pass of the scene only, or on a chance; whether a
   scene can name a fill for every clip; how real-time playback knows the scene is about to end when a scene loops until a
   person moves on; and how Arrange shows that a clip has a fill.
-- OTH-55 **Chord types of your own**: A list page, reached like Scales and Grooves, where a person adds a chord type: a name of
-  their choosing and its notes as half steps above the root, such as 0 4 12. The chord types are kept in the set, like
-  scales, and the Chord dialog lists them after the built-in qualities, so a pattern's Chord row can play them. The MIDI
-  import would use one where a shape struck together is named by no built-in quality, interval chord or doubling, rather
-  than splitting its notes into tracks, and two songs imported into one set would share a type rather than each bring a
-  copy. To decide: how an imported type is named so its sound is plain; whether a type can be renamed or deleted while a
-  pattern plays it; how the Chord dialog marks the set's own types; and how an export names the chord. For the code: a
-  section of the set like scales, the chord symbols the Chord row accepts read from the built-ins and the set, the Chord
-  dialog's quality list, and the import's chord naming. A chord type need not be musically "right": it is a shape of
-  notes built from the step's note, such as three power chords stacked in octaves, an octave doubling with a note in
-  between, or a cluster, written as half steps above the note, as the named chords (`M`, `dom7`) are, or as scale steps,
-  as the numbered ones (`3`, `7`) are, so that it follows the scale. It would fix most of the problem with The
-  Entertainer: its right hand is mostly a melody note doubled an octave down with a note between, a shape no built-in
-  symbol has, so each hand is split across three tracks. A type's name must fit the pattern editor's five-character chord
-  cell and be told apart from the built-in symbols.
 - OTH-56 **A track's phrase pattern: each note plays a short pattern from that note**: A track names a pattern as its Phrase
   pattern (a setting of the track, not of the instrument), and every note the track's clips play starts
   that pattern in the note's place, the phrase's degree 1 landing on the note played: a pattern of 1 3 5 3 played from a
@@ -383,130 +300,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   step's offset would be one more term there.
 - OTH-65 **The program built by GitHub Actions**: llamatron built for each supported platform on each release
   and attached to it; setup.sh downloads the right ones and checks their checksums, so that no one needs Rust installed.
-- OTH-66 **Draws as decks: the professor's review of draws and ideas for them**: The professor's review, kept whole, set aside by
-  the user to discuss later. Nothing is decided; the questions at the end (54 to 58) are open. What works: few parts give
-  many results (a count-in, accents that turn over, melodies that change each pass, gates made by counting); a draw is
-  shared by the whole song, so two tracks drawing from AD pass one sequence between them, randomness the band holds in
-  common rather than kept inside each lane, the most original thing here; a step draws once and its Note+=, Vel+= and
-  conditions all see that one value, so one value can mean several things at once; resetting on a scene's first play makes
-  chance repeatable, so it can make a form; Serial reads as a shuffled deck and Any as a die. What is weak or confusing: (1)
-  tracks to the left draw first, so moving a track column changes the music, unseen; (2) "Conditions redraw" is a flag on
-  the draw, not the statement, so one statement cannot look while another draws; (3) a silenced step still draws, right but
-  hidden, a rest that moves the melody on; (4) a value reaches only pitch, loudness and on or off, never gate, octave,
-  probability, ratchet, CC, step size or which pattern plays; (5) the names collide: "draw" is the thing and the act, the
-  code says registers, the user says accumulators, Value Min and Max squeeze the slots but do not limit a running result,
-  and Note+= does not add up across passes despite its name; (6) the twelve-tone example leads the page; (7) only a scene or
-  a step's Reset row can reset, and nothing shuffles, reverses, rotates or changes a deck mid-song. Missing musically:
-  changing the form (which clip, which scene next, how many repeats); weighting other than repeating a value; memory (a
-  value coming back, a value avoided); coupling between draws; draws read once a bar or a section, where structure lives.
-  Ideas, ranked by musical payoff and novelty (cost S days, M a week or two, L more; * the professor would build first, in
-  the order 1, 2, 8, 4): *1. Action cards (M to L): a slot holds a verb, not a number: +3, Transpose +5, Invert, Double
-  time, Half time, Mute a track, Fill, Thin, Octave up, Ratchet 3, Hold. A step's new row, Play Card AD, beside Reset,
-  carries out the drawn card; the card's scope (a step, a pass, a scene) is part of the card. A bass riff with Play Card AD
-  on step 1 and a serial deck of plain, plain, octave up, half time, invert, plain comes back changed each bar, every change
-  heard once a round. A slot keeps its number or holds a card, so old files load; cards are picked with the existing picker;
-  an action wraps something that exists (transpose, Munge's reverse or invert, the step size). Builds on the Use Draws rows,
-  Serial, Munge. The foundation for most of the rest. *2. Deal, a discard pile and reshuffle (S to M): a direction that
-  deals without replacing; when the strip is empty the deck stops (the parts that read it go quiet) or waits for a
-  reshuffle, by a scene setting Reshuffle AD beside Reset Draws or a Reshuffle card in the deck; the Draws page dims used
-  slots so the pile shrinks as you watch. A lead deck of eight phrase variations runs out and the lead drops until the
-  chorus reshuffles it: the song breathes with the deck. Builds on Reset Draws, Mute When, Serial. *4. Readings with changing lines (M to L): in the spirit of hexagrams, not
-  literally: N lines drawn at once (say six), each a two-way choice, each wired to a part of the arrangement (bass plays or
-  rests, straight or swung, high register or low, dense or sparse, major or the relative mode, the lead plays or rests);
-  each line may be changing, flipping at the next scene or after N bars, so the reading moves into its second reading and
-  the music follows: verse one low, swung, without the lead, two lines changing, verse two climbs and the lead comes in. One
-  kind of draw, a Readings tab on the Scene page wiring each line to a setting, and a header glyph of six
-  short bars. The most original, the most llamatron-like. Builds on Conditional Execution and the scene's reset. *5. Meta
-  cards (M after 1): cards acting on decks: Reverse BD, Shuffle BD, BD goes random, Swap AD and BD, Remove this card, Add a
-  copy of this card, Rotate CD by 1, Freeze BD for a pass. One conductor deck read once a bar shapes the decks the players
-  use: the melody deck goes forward three bars, then Reverse BD runs the tune backward, then Shuffle BD scatters it, the
-  notes kept and the order developed, as a motif is. A change holds until a reset brings back the stored strip, so file and
-  export stay deterministic. 6. Suits (M): every card has a suit the user names (such as rhythm, harmony, melody, dynamics);
-  a track listens to a suit and ignores another suit's value while still using up the draw, so one deck speaks to the whole
-  band and each player answers its own suit, a conversation; a suit field per slot and a suit filter per track; answers
-  weakness 1 musically. 7. Hands dealt to the band (M): as a scene starts each track is dealt K cards from a shared deck,
-  played in order, unshared; with no duplicates, four players and twelve pitch cards give four disjoint motifs that fit like
-  a hocket, new each deal. A scene setting "Deal hands from AD, K each"; the Draws page shows each hand. Extends hocket and
-  serial. 8. Walk, the real accumulator (S): an Accumulate mode in which each value adds to a running total kept inside
-  Value Min and Max by bouncing, wrapping or folding; slots of +1, +1, -2 make a rising line, as in climbing verses. Makes
-  "accumulators" literally true. Builds on the range settings. 9. Fate cards (M): a card marked Fated is set aside when
-  first dealt and must return at a set later moment (the last scene, or N bars on): the strange chord heard early and again
-  at the climax becomes an earned motif. A flag per slot and a fate slot in the timeline. 10. Weights that change (S to M):
-  each slot has a weight; a wearing card loses weight each time it is dealt (a fill frequent early grows rare), a ripening
-  card gains it (dissonance creeps in toward the end): an arc without writing one. A weight row under the strip and a drift
-  amount. 11. Decks that read draws (M): a slot holds an expression (BD+1, -AD, CD*2, the last value AD gave), coupling
-  voices: a harmony always the melody's draw plus 2 follows the melody under chance. Reuses the Conditional Execution
-  grammar, which already parses AD + BD. 12. Decks that listen (L): a card's value from what has played (the last note's
-  degree, the notes this bar, whether the kick sounded), such as the bass answering the lead's highest note a fifth below;
-  an echo slot reading from the timeline; needs care, since draws are timed in the render. 13. A performer's hand in real
-  time (L): the player is dealt 3 to 5 action cards on screen and presses 1 to 5 to play one at the next bar, a new card
-  drawn to refill: a performance as a card game of limited means, the drums dropped only when that card is held. Care with
-  undo and saving; the cards played could be logged. 14. Wager cards (M): a card stakes something on a later draw ("if the
-  next CD is even, the chorus doubles, else it is skipped"), a statement with a deferred test. 15. A tension pool (M):
-  each dealt card adds or removes points from a song-wide pool; past a threshold the next scene gets a forced release card
-  (a drop, a breakdown, a key change); form from building tension; a counter statements can test (TENSION > 10). 16. Spreads
-  (M, after 3 and 4): positions dealt once a song (past, present, future, or intro, turn, ending), each wired to a section;
-  the future card dealt face down, shown as ? until its scene plays. 17. Cursed and blessed cards (M): a card that stays
-  with a track for N passes once dealt, a sticky detune for four bars, or a blessing protecting a track from mutes. Small
-  fixes to today's draws, whatever is chosen: draw or look chosen per statement; tracks drawing in column order shown on
-  screen, with a draw private to each track as an option; the Use Draws cells dimmed on silenced steps that still draw; the
-  documents leading with a rhythm or melody example rather than the twelve-tone row. Claude's assessment: the diagnosis is
-  sound, and weaknesses 1 and 2 are real usability problems worth fixing whatever else is chosen. Walk and Deal are cheap
-  and make "accumulator" and "deck" true. Action cards are the big decision: they turn draws from numbers into a way of
-  changing the arrangement, where the user's meta decks and the tarot and I Ching spirit need to go, but what a card may do
-  and over what span needs careful design, so that an export stays repeatable.
-  Readings are the most original and closest to the I Ching spirit. Suits partly overlap the simpler private draw per track.
-- OTH-67 **Code a person can work on without Claude**: A large task, to be considered before any of it is done: make the code as
-  readable as it can be for a person with less understanding of it than Claude has, while keeping it fast and easy to
-  change, for a future in which no Claude maintains it. The user's worries: there may be too many constants to keep in one's
-  head, and adding a feature means touching too many places. To discuss: one declaration of a generator from which the
-  tables, the page, the strings' places and the tests' tours are derived; a written walk-through for
-  each common change, such as adding a generator, a setting, a page or a key, kept true by a test; which constants earn
-  their names and which are noise; and a way to measure how many files a common change touches, so that progress shows.
-  Nothing of it is started.
-- OTH-68 **A knob on a MIDI CC that changes what plays**: A MIDI CC from a controller, turned while a song plays, changes something
-  in llamatron as a knob does in Live. Two lanes, by what the knob changes (agreed in the real-time redesign): what changes
-  no notes, an outgoing CC, a velocity scale, a transpose, a track's mute, is applied by the sender to each
-  event as it goes out, heard within about a millisecond with nothing rendered, through the knob message the sender's
-  protocol keeps room for; what changes the notes, a register's value, a generator's setting, a pattern's step, goes to the
-  render process, which keeps the latest value and renders the touched scene at most every few milliseconds. Undecided: how
-  a knob is mapped to what it changes, on which page, and whether a knob's turns are recorded into the set.
-- OTH-69 **A tempo offset for everything playing on Arrange, while playing live**: The user wants to bump the tempo of everything
-  playing on Arrange in live mode, up or down, as a tempo offset held on the song for the time being, not written into the
-  scenes' or the song's own tempos. To discuss: the keys that bump it and by how much, whether it is saved with the set or
-  forgotten when the set closes, how it is shown (beside the clock on the header, for example), how it meets a scene's own
-  tempo and a tempo ramp, and whether an export ever hears it. Underneath, the render process would change the clocks of the
-  score it holds and the player hand the sender the events from the change on at the new tempo, the way an edit heard at
-  once is handed over now.
-- OTH-70 **Global patterns: a song's own or the set's**: The user's idea: a pattern normally belongs to one song, and a pattern may
-  instead belong to the set, where every song can use it. Today every pattern belongs to the set and every song shares it,
-  so this changes the model and the file format; Claude is to discuss its concerns and ideas with the user, with a drawing
-  of the list of patterns and of the main screen, before anything is built. It has to be fitted to pattern groups, built
-  since, which the Patterns page now lists by. Settled so far for the Patterns page: it lists the global patterns and the
-  current song's own, narrowed by the search where one is typed; a column for global patterns is headed GLOBAL and holds a
-  solid circle where the pattern is global; the key that makes a pattern global or a song's own again is named for Global; a
-  new pattern is the current song's own. A file saved before the change opens with every pattern global, so nothing changes
-  in what it means, and every demo and homage with one song keeps its patterns global (`.claude/rules/PRINCIPLES.md`). The
-  main screen's Patterns cell counts the current song's own patterns, the global ones and the total, like `3+2=5`; when
-  either of the two is zero, the cell shows the one number alone. A pattern that stops being global: a dialog titled "Copy
-  Pattern to Songs" lists the songs, each with how many clips of it play the pattern, like `in 8 clips`, with no OK button;
-  several songs can be selected and each gets a copy of its own; it shows ten songs at most and scrolls, with a scroll bar
-  drawn at the right of the list, since a set may hold fifty songs. Once the copies are made the global pattern is removed,
-  and ENTER is refused while no song is marked. Names: each song has names of its own, so two songs may each have a pattern
-  of one name, but a global pattern's name and any song's own pattern's name never match; a copy made into a song keeps the
-  global pattern's name, which can't clash. Making a pattern global, or renaming one, where that rule would break opens a
-  dialog titled "New name required, conflict in N song(s)", holding only the tracker's standard text field, opened on a free
-  numbered name, and its keys, ENTER reading "rename/promote"; only a name free everywhere the pattern would be seen is
-  accepted. The user wants generators and chains to work exactly as patterns do in all of this, a song's own or global, once
-  Claude has shown it understands what that means; open there: a global chain that links a song's own generator, the order
-  of the Generators page, and what the pages' columns show.
-- OTH-71 **Importing patterns from another llamatron set**: The main screen's Import opens a dialog that chooses between two kinds
-  of import. The first is the MIDI import, as today. The second imports patterns from another llamatron set: a file is
-  picked, then a list of every pattern of that set is shown, perhaps in three columns, where the patterns wanted are marked.
-  The marked patterns all become global patterns of the set that is open, and a name that is taken is renamed by the naming
-  rule (`.claude/rules/UX_DRAWING.md`, "Names the tracker makes"). The mockups and what the import means for the rest, such as the
-  scales, grooves and generators a pattern leans on, are to be discussed with the user when this is reached. It depends on
-  global patterns.
 - OTH-72 **Time signatures, what's left**: - **Scenes.** A meter change mid-song would be an optional `time_signature` on a scene, meaning the song's when
   left out, written as a second meta event where the scene starts and into Live's scene settings. It's rare in this music,
   and it needs no migration, so it waits for a song that needs it. - **Bar lines and bar counts, low priority.** Beats have
@@ -551,12 +344,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   hardware trackers. Things to look for: how they handle long songs and many patterns (see above), effect columns and
   per-step commands, groove and swing, pattern chaining and song order, and how they keep everything reachable from the
   keyboard.
-- OTH-76 **Utility wizards for large changes**: Bigger tools for changes too large to make by hand comfortably: utility work like
-  renaming a set of patterns, copying a section to a new key, or splitting a long pattern into phrases. The key that opens
-  them needs thought. llamatron must not become an AI music generator, so a wizard never decides the music for you. Every
-  wizard asks plenty of questions and does only what the answers say, and what it makes is ordinary patterns, tracks and
-  scenes that can be edited afterwards. To be explored later. The wizard that makes a starter song in a style is the song
-  wizard (`.claude/planning/WIZARD_DESIGNS.md`).
 - OTH-77 **Live launching scenes in line with llamatron's**: In llamatron a scene finishes before the next
   starts, and the exported Arrangement View lays the scenes end to end at exactly those lengths. Session View is different:
   launching a scene fires its clips together at the next launch quantization boundary (a bar by default, counted by the time
@@ -566,22 +353,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   divide evenly; and writing Live's scene follow actions, which can advance to the next scene after a set time, so that
   Session View plays the set the way llamatron does. The second needs checking against the template and proving in Live, and
   it's the same auto-advance idea as the real-time playback design below, on Live's side.
-- OTH-78 **An analyzer that checks a set for problems and makes recommendations**: While designing the
-  Harmonizer, a generator that keys off a track it names: deleting that track would set the name to nothing and leave the
-  harmonizer doing nothing, which is fine for now, but a set can quietly stop doing what was meant. The idea is an analyzer
-  that reads a set and reports such things, with recommendations: a generator naming a track that is gone, a register bound
-  to a lane with no CC number, a condition comparing registers nothing changes, an add past a register's limit, a pattern no
-  clip plays, a scene that waits forever. What it needs: a list of checks, each a function of the set returning findings in
-  the tracker's words, run on demand from a page or the command line, and perhaps on save; some checks overlap the uses and
-  corrections the tracker already has (`src/model/src/file/corrections.rs`, `src/tracker/src/uses.rs`), which it would build on
-  rather than repeat. Undecided: where its report shows, whether it can fix what it finds, and which checks come first. The
-  user added, while designing Progression: it could flag things that don't make sense, like a progression on a drum track
-  (which does nothing), recommend features, and perhaps refactor a song. It also reports on a song and suggests things to
-  look at, without changing anything (once the idea of a Metrics Wizard): - how long each scene and the song are, and how
-  often each pattern is used, including unused patterns; - each track's range of notes, and notes that fall outside a
-  typical instrument's range; - how busy each scene is, in notes per bar for each track; - notes outside the scale, and
-  tracks that clash, such as a half step apart on a strong beat; - velocities that never change, or clips much shorter than
-  their scene; - how much repeats exactly, which hints at where an Optimizer Wizard could help.
 - OTH-79 **Real-time MIDI, what's left**: - **More follow actions, like
   Live's.** with the Advance field's "With Scene", "Next" and "Off": Live's "Previous", "First"
   and "Last" could follow, each a value of `FollowAction` that `Player._send_starts` turns into a scene other than the one
@@ -602,33 +373,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   What it would mean for the code: `uses_of` and the Patterns page's USED count already know which patterns are unused, so
   it's a question after the Songs page's delete and a key on the Patterns page, each one undo step. Undecided: the key's
   letter, and whether the question lists the patterns or only counts them.
-- OTH-82 **More ideas from Claude, noted for later**: These came from building the demos. The user chose which to keep. ### Song
-  order, given that scenes are already ordered Most trackers have an order list naming sections in the order they play, with
-  repeats, so that "A, A, B, B, A" is five short entries rather than twenty copied scenes. The Entertainer demo has 20
-  scenes because every repeat is written out. But llamatron's scenes already play in order, top to bottom, so how an order
-  list would fit needs thinking about first. It could be a separate list that refers to scenes, scenes could get a way to
-  say "play scene 3 again here", or a scene's `repeat` might already cover most of it. Live has its own idea of scenes,
-  which matters too. ### Pickups, if they can be intuitive in the pattern A way to write a pickup, the notes before the
-  first full bar, as the music has it. Simple Gifts starts with a two-note pickup, which had to be moved to the front of the
-  pattern so that it loops cleanly. Only worth doing if it reads naturally in the pattern editor, such as marking where bar
-  one starts within a pattern. A clip setting that starts it partway through is the other way. ### Grooves, what's left
-  - **Velocity in grooves**: See "Accents on beats: velocity in
-  grooves". - **Random timing jitter** in a groove, which would use the song's seed like probability does. -
-  **Polyrhythms**: Parts in different meters against each other, such as a track in 7 against 4, and what that means for
-  scene lengths. - **Notes off the grid.** A note between two cells, such as a 32nd in a 16th groove, takes the amount of
-  the cell it falls in. Live moves such notes towards the groove's positions instead; whether that's wanted can be decided
-  when a groove with short notes sounds wrong. - **The last note of a clip.** A note delayed past the end of its clip is cut
-  there, as every note is, so a swung last 16th is a little shorter. Letting it run into the next scene would mean clips
-  that overlap, which Live doesn't do. ### Sequencer inspiration from the classic samplers, to think about The user wants a
-  pass over the best-loved classic samplers (the late-1980s and 1990s models especially) for ideas, once grooves exist:
-  their groove and swing patterns and what made the feel famous, note repeat, the 16 levels mode, timing correct and shift
-  timing, and any other quirks of their sequencers that a step tracker could borrow, in the spirit of
-  `docs/WHY_LLAMATRON.md`. ### (Low priority) Named drum maps Drum patterns name hits by note letter and octave, so a kick
-  is "C, octave 1". A map on a drum track, like `kick: C1`, would make drum patterns easier to read. But the user uses a
-  separate instrument in Live for each drum track, so it would need testing in a way they don't usually work, and drum maps
-  differ between instruments in Live anyway. ### (Low priority) A library of patterns, chains and arps A file of reusable
-  parts that any song could copy from, and the base for song templates. The difficulty is keeping it from being confusing in
-  the text UI, alongside each song's own patterns and generators.
 - OTH-83 **Rendering a Live set, measured**: each track is a copy of the template's track and every shared id is renumbered by
   walking the whole tree; fine for a few tracks, but worth measuring for songs with many tracks and scenes, since the Live
   set is the slowest part of rendering a big song. A faster version goes in only where it is measurably needed, as clear as
