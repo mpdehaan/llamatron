@@ -7,7 +7,6 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit};
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -15,7 +14,8 @@ use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
-use crate::widgets::viewport::Window;
+use crate::widgets::picker::{Picker, PickerRow};
+use crate::widgets::toggle::Toggle;
 
 /// What a pick-many dialog does with the choices picked, in the options' order.
 pub type PickedThen = Box<dyn FnMut(&mut App, Vec<String>)>;
@@ -60,27 +60,29 @@ impl PickManyDialog {
 
     /// The rows around the cursor, each its mark of being picked and its name.
     fn lines(&self, width: usize) -> Vec<Text> {
-        let count = self.options.len();
-        Window::centered_on(count, self.cursor, SHOWN_PICKS)
-            .map(|place| {
-                let mark = if self.picked.contains(&self.options[place]) {
-                    marks::MSG_TOGGLE_ON
-                } else {
-                    marks::MSG_FIELD_TOGGLE_OFF
-                };
-                let text = named(
-                    marks::MSG_PICKED_CHOICE,
-                    &[
-                        (fill::MARK, mark.into()),
-                        (fill::NAME, self.names[place].as_str().into()),
-                    ],
-                );
-                Text::plain(&fit(
-                    &format!("{}{text}", cursor_mark(place == self.cursor)),
-                    width,
-                ))
-            })
-            .collect()
+        let rows = (0..self.options.len())
+            .map(|place| PickerRow::plain(self.pick_text(place)))
+            .collect();
+        let picker = Picker {
+            rows,
+            cursor: self.cursor,
+            room: SHOWN_PICKS,
+        };
+        picker.lines(width)
+    }
+
+    /// A choice's text: its toggle, on where picked, and its name.
+    fn pick_text(&self, place: usize) -> String {
+        let toggle = Toggle {
+            on: self.picked.contains(&self.options[place]),
+        };
+        named(
+            marks::MSG_PICKED_CHOICE,
+            &[
+                (fill::MARK, toggle.shown().into()),
+                (fill::NAME, self.names[place].as_str().into()),
+            ],
+        )
     }
 }
 

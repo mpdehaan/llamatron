@@ -3,12 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choice dialog: a list to pick from, searched as a person types.
 
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
-
 use super::{Answer, Then, SHOWN_CHOICES};
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style, SPACE};
+use crate::drawing::{Style, SPACE};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -17,7 +14,7 @@ use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
-use crate::widgets::viewport::Window;
+use crate::widgets::picker::{search_line, Picker, PickerRow};
 
 /// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.
 pub struct ChoiceDialog {
@@ -144,17 +141,7 @@ impl ChoiceDialog {
 
     /// The list's lines: what is typed while searching, then the choices around the cursor.
     pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
-        let mut lines = Vec::new();
-        if !self.typed.is_empty() {
-            let shown = named(
-                marks::MSG_SEARCH_SHOWN,
-                &[(fill::TEXT, self.typed.as_str().into())],
-            );
-            lines.push(Text::styled(
-                &fit(&format!("{SPACE}{shown}"), width),
-                Style::DIM,
-            ));
-        }
+        let mut lines: Vec<Text> = search_line(&self.typed, width).into_iter().collect();
         let shown = self.shown_places();
         let matches = self.matches();
         let at = if matches.contains(&self.current) {
@@ -165,23 +152,27 @@ impl ChoiceDialog {
         } else {
             0
         };
-        for place in &shown[Window::centered_on(shown.len(), at, SHOWN_CHOICES)] {
-            let text = fit(
-                &format!(
-                    "{}{}",
-                    cursor_mark(*place == self.current),
-                    self.options[*place]
-                ),
-                width,
-            );
-            let style = if self.headings.contains(place) {
-                Style::DIM
-            } else {
-                Style::PLAIN
-            };
-            lines.push(Text::styled(&text, style));
-        }
+        let rows = shown.iter().map(|place| self.picker_row(*place)).collect();
+        let picker = Picker {
+            rows,
+            cursor: at,
+            room: SHOWN_CHOICES,
+        };
+        lines.extend(picker.lines(width));
         lines
+    }
+
+    /// A choice's row, a heading among them dim, since it is never chosen.
+    fn picker_row(&self, place: usize) -> PickerRow {
+        let style = if self.headings.contains(&place) {
+            Style::DIM
+        } else {
+            Style::PLAIN
+        };
+        PickerRow {
+            text: self.options[place].clone(),
+            style,
+        }
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {

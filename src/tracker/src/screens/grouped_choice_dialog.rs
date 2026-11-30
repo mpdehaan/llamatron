@@ -9,7 +9,6 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -18,8 +17,8 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::picker::{Picker, PickerRow};
 use crate::widgets::tree_view::OpenHeadings;
-use crate::widgets::viewport::Window;
 
 /// How many rows the list shows around the cursor, as every picker does.
 const SHOWN_ROWS: usize = 12;
@@ -133,36 +132,39 @@ impl GroupedChoiceDialog {
         if self.searching() {
             return self.choices.lines(width);
         }
-        let rows = self.rows();
-        let mut lines = Vec::new();
-        for row in Window::centered_on(rows.len(), self.row, SHOWN_ROWS) {
-            let (number, place) = rows[row];
-            let shown = match place {
-                None => {
-                    let mark = if self.opened.is_open(&self.headings[number]) {
-                        marks::MSG_SECTION_OPEN_MARK
-                    } else {
-                        marks::MSG_SECTION_CLOSED_MARK
-                    };
-                    named(
-                        marks::MSG_GROUP_OF_CHOICES,
-                        &[
-                            (fill::MARK, mark.into()),
-                            (fill::NAME, self.headings[number].as_str().into()),
-                        ],
-                    )
-                }
-                Some(place) => named(
-                    marks::MSG_GROUPED_CHOICE,
-                    &[(fill::NAME, self.choices.options[place].as_str().into())],
-                ),
+        let rows = self
+            .rows()
+            .iter()
+            .map(|row| PickerRow::plain(self.row_text(*row)))
+            .collect();
+        let picker = Picker {
+            rows,
+            cursor: self.row,
+            room: SHOWN_ROWS,
+        };
+        picker.lines(width)
+    }
+
+    /// A row's text: a heading after its open or closed mark, or a choice under it.
+    fn row_text(&self, (number, place): GroupRow) -> String {
+        let Some(place) = place else {
+            let mark = if self.opened.is_open(&self.headings[number]) {
+                marks::MSG_SECTION_OPEN_MARK
+            } else {
+                marks::MSG_SECTION_CLOSED_MARK
             };
-            lines.push(Text::styled(
-                &fit(&format!("{}{shown}", cursor_mark(row == self.row)), width),
-                Style::PLAIN,
-            ));
-        }
-        lines
+            return named(
+                marks::MSG_GROUP_OF_CHOICES,
+                &[
+                    (fill::MARK, mark.into()),
+                    (fill::NAME, self.headings[number].as_str().into()),
+                ],
+            );
+        };
+        named(
+            marks::MSG_GROUPED_CHOICE,
+            &[(fill::NAME, self.choices.options[place].as_str().into())],
+        )
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
