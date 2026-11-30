@@ -67,13 +67,21 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
         width: WIDE_COLUMNS,
         height: WIDE_ROWS,
     };
-    let (walk, widened) = match (walked(&sets, &folder, small), walked(&sets, &folder, wide)) {
-        (Ok(walk), Ok(widened)) => (walk, widened.places),
+    let (walk, wide_walk) = match (walked(&sets, &folder, small), walked(&sets, &folder, wide)) {
+        (Ok(walk), Ok(wide_walk)) => (walk, wide_walk),
         (Err(problem), _) | (_, Err(problem)) => {
             eprintln!("{problem}");
             return ExitCode::from(1);
         }
     };
+    // A key counts as doing nothing only where it changed nothing at both sizes, since a change may fall outside what
+    // the small screen shows.
+    let inert: Vec<&String> = walk
+        .inert
+        .iter()
+        .filter(|found| wide_walk.inert.contains(found))
+        .collect();
+    let widened = wide_walk.places;
     let explored = walk.places;
     let mut pages: Vec<(String, usize)> = Vec::new();
     for place in &explored {
@@ -123,13 +131,14 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             }
         }
     }
-    // A binding offered that left the screen as it was where it is offered, which UX.md's G2 asks a legend to leave out
-    // unless the key rightly stops there, as an arrow at an edge does; listed for reading, failing nothing.
-    for inert in &walk.inert {
-        println!("{inert}");
+    // A binding offered that left the screen as it was where it is offered, whose job does not end at an edge or a
+    // limit, breaks UX.md's G2: a legend lists only keys that do something where the cursor is.
+    for found in &inert {
+        println!("{found}");
     }
-    // A layout problem fails the walk as a panic does (.claude/rules/UX_DRAWING.md, "Layout checks").
-    if panics.is_empty() && layout_problems == 0 {
+    // A layout problem or a key that does nothing fails the walk as a panic does (.claude/rules/UX_DRAWING.md, "Layout
+    // checks").
+    if panics.is_empty() && layout_problems == 0 && inert.is_empty() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
