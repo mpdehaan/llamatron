@@ -141,6 +141,14 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   first moment, its early reflections apart from its tail (7.2, 7.6). Its chapter is written first.
 - SYN-102 **MechaDrum's crash**: a crash cymbal among MechaDrum's machines, struck once to mark a section's first beat
   and ringing on for seconds, for the drops and section starts of electronic and band music on the built-in synths.
+- SYN-103 **A percussion kit view**: for a built-in drum kit, whose drums llamatron knows exactly, the pattern editor
+  shows a row for each drum of the kit in place of note names, the kick at the bottom, then the snare, and so on up.
+  Needs design first: velocity, conditions, accents and the other per-step rows differ per drum, so the view works
+  like a virtual track a drum, each drum's notes edited through one common view, and some of the pattern's rows (not
+  all) set per drum of the kit, with a way to reach that per-drum configuration. It also asks how each voice of the
+  kit is edited on its own, so it is one complex design across the pattern editor and the built-in synths' editors.
+  The same design asks which of a pattern's rows a drum pattern needs at all, such as whether `Note+=` means anything
+  there.
 - SYN-34 **A brass synth**, somewhat after Stringy, for the bright, stabbing synth brass of early-1980s rock and pop keyboard anthems,
   as simple as the vintage brass ensemble keyboards (research which to follow).
 - SYN-35 **Brass and wind** among the physical modeling ideas.
