@@ -402,9 +402,9 @@ pub mod SongsPage {
 }
 
 /// The Patterns page, which lists the patterns in a tab for each group, always sorted, so it neither moves nor sorts: the
-pub mod PatternsPage {
-    pub use super::ListPage::{ADD, ADD_HERE};
-    pub use super::Page::ABOUT;
+/// The tab bar widget: Left and Right, or [ and ], on the row of tabs go to the tab beside, and PgUp and PgDn go to the
+/// tab before or after from anywhere under it; every row of tabs answers them alike.
+pub mod TabBar {
     use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static ALONG_TABS: Binding = Binding {
         keys: Keys::Steps {
@@ -414,8 +414,30 @@ pub mod PatternsPage {
         name: KeyName::LEFT_RIGHT,
         what: What::MOVE,
     };
+    pub static TAB_PAGES: Binding = Binding {
+        keys: Keys::Steps {
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
+        },
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_TAB_WHAT,
+    };
+    pub static IN_HELP: &[&Binding] = &[&ALONG_TABS, &TAB_PAGES];
+    pub static IN_LEGEND: &[&Binding] = &[&ALONG_TABS, &TAB_PAGES];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "TabBar",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+pub mod PatternsPage {
+    pub use super::ListPage::{ADD, ADD_HERE};
     pub use super::ListPage::{CARRY, COPY, DELETE, DROP, EDIT};
+    pub use super::Page::ABOUT;
     pub use super::Page::{BACK, EXPORT};
+    pub use super::TabBar::{ALONG_TABS, TAB_PAGES};
+    use super::{keys, legends, Binding, KeyClass, KeyName};
     pub static GROUP: Binding = Binding::one(keys::G, KeyName::G, legends::MSG_GROUP_WHAT);
     pub use super::Page::HELP;
     pub static INTO_TAB: Binding =
@@ -433,14 +455,6 @@ pub mod PatternsPage {
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO, SAVE, SILENCE};
     pub static STOP_LISTENING: Binding =
         Binding::one(keys::L, KeyName::L, legends::MSG_STOP_LISTENING_WHAT);
-    pub static TAB_PAGES: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
-        name: KeyName::PAGE_UP_DOWN,
-        what: legends::MSG_NEXT_TAB_WHAT,
-    };
     pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub use super::Page::UNDO;
     pub static UNGROUP: Binding = Binding::one(
@@ -1000,19 +1014,12 @@ pub mod FieldPage {
         Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
     pub static ALONG_CELLS: Binding =
         Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
-    pub static ALONG_TABS: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::LEFT, keys::LEFT_BRACKET, keys::MINUS],
-            forward: &[keys::RIGHT, keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
-        },
-        name: KeyName::LEFT_RIGHT,
-        what: What::MOVE,
-    };
     pub use super::Page::BACK;
     pub use super::Page::{EXPORT, HELP};
     pub static INTO_TAB: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_TAB_WHAT);
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
+    pub use super::TabBar::{ALONG_TABS, TAB_PAGES};
     pub use super::ValueField::{CLEAR, ENTER, LESS, MORE, TOGGLE};
     pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
     pub use super::Page::SAVE;
@@ -1027,14 +1034,6 @@ pub mod FieldPage {
     pub static SELECT: Binding =
         Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub use super::Page::SILENCE;
-    pub static TAB_PAGES: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
-        name: KeyName::PAGE_UP_DOWN,
-        what: legends::MSG_NEXT_TAB_WHAT,
-    };
     pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[
