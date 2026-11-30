@@ -47,17 +47,12 @@ pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 
 /// What a message or a question shows: each message wrapped to the width, a blank line, and its answers as boxed buttons,
 /// each its name alone, the selected one double-lined.
-fn message_lines(
-    messages: &[String],
-    buttons: &[&str],
-    selected: usize,
-    width: usize,
-) -> Vec<Text> {
+fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> = messages
         .iter()
         .flat_map(|message| crate::drawing::wrapped(message, width))
         .collect();
     lines.push(Text::default());
-    lines.extend(ButtonRow::named(buttons, Some(selected)).boxed_lines());
+    lines.extend(buttons.boxed_lines());
     lines
 }

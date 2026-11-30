@@ -3118,14 +3118,28 @@ pub mod MessageDialog {
 }
 
 /// A Yes or No question: Left and Right move between the buttons, Enter presses the selected one, and Esc answers No. A
-pub mod ConfirmDialog {
+/// The button row widget: Left and Right move between the buttons and ENTER presses the selected one; every row of
+/// buttons answers them alike.
+pub mod ButtonRow {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static ANSWER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ANSWER);
-    pub use super::Dialog::CANCEL;
-    pub use super::MessageDialog::CLOSE;
-    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::NO);
     pub static SELECT: Binding =
         Binding::many(&[keys::LEFT, keys::RIGHT], KeyName::LEFT_RIGHT, What::MOVE);
+    pub static IN_HELP: &[&Binding] = &[&SELECT, &ANSWER];
+    pub static IN_LEGEND: &[&Binding] = &[&SELECT, &ANSWER];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "ButtonRow",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+pub mod ConfirmDialog {
+    pub use super::ButtonRow::{ANSWER, SELECT};
+    pub use super::Dialog::CANCEL;
+    pub use super::MessageDialog::CLOSE;
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::NO);
     pub static IN_HELP: &[&Binding] = &[&NO, &SELECT, &ANSWER];
     pub static IN_LEGEND: &[&Binding] = &[&NO, &SELECT, &ANSWER];
     pub static CLASS: KeyClass = KeyClass {

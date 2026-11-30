@@ -9,6 +9,9 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::drawing::{cursor_text, padded, SPACE};
+use crate::keybindings::ButtonRow as RowKeys;
+use crate::keys::KeyItem;
+use crate::stepping::{arrow_step, stepped_place};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::{Edge, Frame};
@@ -201,13 +204,33 @@ impl Widget for ButtonRow {
         }
     }
 
-    fn press(&mut self, _item: &crate::keys::KeyItem, _key: &str) -> Pressed {
+    /// Left and Right move between the buttons, stopping at both ends, and ENTER presses the selected one.
+    fn keys(&self) -> Vec<KeyItem> {
+        vec![
+            KeyItem::of(&RowKeys::CLASS, &RowKeys::SELECT).wanting_key(),
+            KeyItem::of(&RowKeys::CLASS, &RowKeys::ANSWER),
+        ]
+    }
+
+    fn press(&mut self, item: &KeyItem, key: &str) -> Pressed {
+        if item.is(&RowKeys::SELECT) {
+            let count = self.buttons.len();
+            self.selected = self
+                .selected
+                .map(|place| stepped_place(place, count, arrow_step(key)));
+            return Pressed::Moved;
+        }
+        if item.is(&RowKeys::ANSWER) {
+            return self.selected.map_or(Pressed::Passed, Pressed::Chose);
+        }
         Pressed::Passed
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::keys;
+
     use super::*;
     use crate::drawing::BoxCharacters as Box;
 
@@ -244,5 +267,20 @@ mod tests {
         assert_eq!(lines.len(), row.buttons.len());
         assert_eq!(row.measure(narrow).height, row.buttons.len());
         assert!(!row.stacks_in(row.boxed_width()));
+    }
+
+    #[test]
+    fn a_row_moves_between_its_buttons_stopping_at_the_ends_and_enter_presses_the_selected_one() {
+        let mut row = ok_and_cancel();
+        let moving = KeyItem::of(&RowKeys::CLASS, &RowKeys::SELECT);
+        let pressing = KeyItem::of(&RowKeys::CLASS, &RowKeys::ANSWER);
+        let ok = 0;
+        let cancel = 1;
+        assert_eq!(row.press(&pressing, keys::ENTER), Pressed::Chose(ok));
+        row.press(&moving, keys::RIGHT);
+        row.press(&moving, keys::RIGHT);
+        assert_eq!(row.press(&pressing, keys::ENTER), Pressed::Chose(cancel));
+        row.press(&moving, keys::LEFT);
+        assert_eq!(row.selected, Some(ok));
     }
 }
