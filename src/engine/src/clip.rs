@@ -65,6 +65,19 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// Where a note written at a start sounds: moved by the clip's groove, keeping its gate so that a delayed note ends
+    /// later too, then by its rushes and drags on top, never before the clip's start.
+    pub fn onset_at(&self, start: Rational) -> Rational {
+        let grooved = match &self.groove {
+            Some(groove) => groove.moved(start),
+            None => start,
+        };
+        match &self.nudge {
+            Some(nudge) => (grooved + nudge.moved(start)).max(Rational::ZERO),
+            None => grooved,
+        }
+    }
+
     /// A clip of sounds in a scale, of no length of its own.
     pub fn of(sounds: Vec<Sound>, scale: Option<Scale>) -> Clip {
         Clip {
