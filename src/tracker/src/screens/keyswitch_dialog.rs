@@ -12,20 +12,34 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style};
+use crate::drawing::{fit, Style};
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
+use crate::widgets::toggle::Toggle;
 
 /// The OK button, the one ENTER presses, so the one drawn selected.
 const OK: usize = 0;
+/// The slots' two columns: the name, taking the room left, and the note.
+const COLUMNS: [TableColumn<'static>; 2] = [
+    TableColumn {
+        heading: labels::Column::NAME,
+        width: None,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::Column::NOTE,
+        width: Some(KEYSWITCH_NOTE_WIDTH),
+        picks: false,
+    },
+];
 
 /// What takes the slots picked, in order, an empty list for none.
 pub type SlotsChosen = dyn Fn(&mut App, Vec<usize>);
@@ -73,37 +87,37 @@ impl KeyswitchDialog {
         }
     }
 
-    /// One slot's line: its cursor's mark, its number and whether it is on, bold when picked; its name, dim where it has no
-    /// note and is not picked; and its note, dim.
-    fn slot_line(&self, slot: usize, width: usize) -> Text {
+    /// One slot's row: its number and whether it is on, bold when picked; its name, dim where it has no note and is not
+    /// picked; and its note, dim.
+    fn slot_row(&self, slot: usize) -> TableRow {
         let picked = self.picked.contains(&slot);
-        let toggle = if picked {
-            marks::MSG_TOGGLE_ON
+        let toggle = Toggle { on: picked };
+        let lead = named(
+            marks::MSG_KEYSWITCH_SLOT_ROW,
+            &[
+                (fill::SLOT, slot.into()),
+                (fill::TOGGLE, toggle.shown().into()),
+            ],
+        );
+        let name_style = if self.notes[slot].is_empty() && !picked {
+            Style::DIM
         } else {
-            marks::MSG_FIELD_TOGGLE_OFF
+            Style::PLAIN
         };
-        let start = format!(
-            "{}{}",
-            cursor_mark(slot == self.cursor),
-            named(
-                marks::MSG_KEYSWITCH_SLOT_ROW,
-                &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())]
-            )
-        );
-        let room = width.saturating_sub(cell_width(&start) + KEYSWITCH_NOTE_WIDTH);
-        let name = fit(&self.names[slot], room);
-        let mut line = Text::default();
-        line.append(&start, if picked { Style::BOLD } else { Style::PLAIN });
-        line.append(
-            &name,
-            if self.notes[slot].is_empty() && !picked {
-                Style::DIM
-            } else {
-                Style::PLAIN
-            },
-        );
-        line.append(&fit(&self.notes[slot], KEYSWITCH_NOTE_WIDTH), Style::DIM);
-        line
+        TableRow {
+            lead,
+            lead_style: if picked { Style::BOLD } else { Style::PLAIN },
+            cells: vec![
+                TableCell {
+                    text: self.names[slot].clone(),
+                    style: name_style,
+                },
+                TableCell {
+                    text: self.notes[slot].clone(),
+                    style: Style::DIM,
+                },
+            ],
+        }
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
@@ -111,7 +125,14 @@ impl KeyswitchDialog {
             Text::styled(&fit(&self.said, width), Style::DIM),
             Text::default(),
         ];
-        lines.extend((0..self.names.len()).map(|slot| self.slot_line(slot, width)));
+        let table = Table {
+            columns: &COLUMNS,
+            rows: (0..self.names.len())
+                .map(|slot| self.slot_row(slot))
+                .collect(),
+            cursor: TableCursor::Row(Some(self.cursor)),
+        };
+        lines.extend(table.lines(width));
         lines.push(Text::default());
         lines.extend(ButtonRow::named(labels::MSG_OK_CANCEL_BUTTONS, Some(OK)).boxed_lines());
         lines

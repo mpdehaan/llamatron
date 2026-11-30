@@ -29,6 +29,7 @@ pub mod setting;
 pub mod status_line;
 pub mod tab_bar;
 pub mod tab_box;
+pub mod table;
 pub mod text_field;
 pub mod theme;
 pub mod toggle;

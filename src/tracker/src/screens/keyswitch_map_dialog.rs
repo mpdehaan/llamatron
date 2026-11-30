@@ -19,20 +19,20 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::components::keyboard::{keyboard_lines, one_octave_rows, KeyKind};
-use crate::drawing::{cursor_mark, fit, Style};
+use crate::drawing::Style;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::KeyItem;
 use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page::Page;
 use crate::screens::dialogs::{Answer, PromptDialog};
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
 use crate::widgets::legend::Legend;
+use crate::widgets::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
@@ -42,6 +42,19 @@ const OK: usize = 0;
 /// Where the cursor is along a slot's row: on the name, where ENTER renames, or on the note, where ENTER picks it.
 const NAME_CELL: usize = 0;
 const NOTE_CELL: usize = 1;
+/// The slots' two columns: the name, taking the room left, and the note, chosen from a picker.
+const COLUMNS: [TableColumn<'static>; 2] = [
+    TableColumn {
+        heading: labels::Column::NAME,
+        width: None,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::Column::NOTE,
+        width: Some(KEYSWITCH_NOTE_WIDTH),
+        picks: true,
+    },
+];
 
 /// What takes the ten slots, in order, on OK.
 pub type SlotsMapped = dyn Fn(&mut App, Vec<Keyswitch>);
@@ -174,83 +187,50 @@ impl KeyswitchMapDialog {
         })
     }
 
-    /// One slot's line: its number, the name's cursor mark and name, dim where it has none, then the note's cursor mark
-    /// and note, dim where it has none, and the picker's mark, each kept in its place so that nothing shifts.
-    fn slot_line(&self, app: &App, slot: usize, width: usize) -> Text {
+    /// One slot's row: its number, then its name and its note, each dim where it has none.
+    fn slot_row(&self, app: &App, slot: usize) -> TableRow {
         let keyswitch = self.keyswitches.borrow()[slot].clone();
-        let here = slot == self.cursor;
-        let start = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]);
-        let (name_mark, note_mark) = (
-            cursor_mark(here && self.cell == NAME_CELL),
-            cursor_mark(here && self.cell == NOTE_CELL),
-        );
-        let room = width.saturating_sub(
-            cell_width(&start)
-                + cell_width(name_mark)
-                + cell_width(note_mark)
-                + KEYSWITCH_NOTE_WIDTH,
-        );
         let shown_name = keyswitch
             .name
             .clone()
             .unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-        let note_cell = named(
+        let note_text = Self::note_text(app, keyswitch.note);
+        let note = named(
             marks::MSG_KEYSWITCH_NOTE_CELL,
-            &[(
-                fill::NOTE,
-                Self::note_text(app, keyswitch.note).as_str().into(),
-            )],
+            &[(fill::NOTE, note_text.as_str().into())],
         );
-        let note = fit(
-            &note_cell,
-            KEYSWITCH_NOTE_WIDTH - cell_width(marks::MSG_PICKER_MARK),
-        );
-        let mut line = Text::default();
-        line.append(&format!("{start}{name_mark}"), Style::PLAIN);
-        line.append(
-            &fit(&shown_name, room),
-            if keyswitch.name.is_none() {
-                Style::DIM
-            } else {
-                Style::PLAIN
-            },
-        );
-        line.append(note_mark, Style::PLAIN);
-        line.append(
-            &note,
-            if keyswitch.note.is_none() {
-                Style::DIM
-            } else {
-                Style::PLAIN
-            },
-        );
-        line.append(marks::MSG_PICKER_MARK, Style::DIM);
-        line
+        let dim_where = |missing: bool| if missing { Style::DIM } else { Style::PLAIN };
+        TableRow {
+            lead: named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]),
+            lead_style: Style::PLAIN,
+            cells: vec![
+                TableCell {
+                    text: shown_name,
+                    style: dim_where(keyswitch.name.is_none()),
+                },
+                TableCell {
+                    text: note,
+                    style: dim_where(keyswitch.note.is_none()),
+                },
+            ],
+        }
     }
 
-    /// The headings over the slots' two cells, each over the place its cell starts.
-    fn heading_line(width: usize) -> Text {
-        let mark = cursor_mark(false);
-        let row = named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, 0.into())]);
-        let gap = cell_width(&row) + cell_width(mark);
-        let room = width.saturating_sub(gap + cell_width(mark) + KEYSWITCH_NOTE_WIDTH);
-        let mut line = Text::default();
-        line.append(&" ".repeat(gap), Style::PLAIN);
-        line.append(
-            &format!(
-                "{}{}{}",
-                fit(labels::Column::NAME, room),
-                " ".repeat(cell_width(mark)),
-                labels::Column::NOTE
-            ),
-            Style::DIM,
-        );
-        line
+    /// The slots as a table, the cursor on the name or the note of its slot.
+    fn table(&self, app: &App) -> Table<'static> {
+        Table {
+            columns: &COLUMNS,
+            rows: (0..SLOT_COUNT)
+                .map(|slot| self.slot_row(app, slot))
+                .collect(),
+            cursor: TableCursor::Cell(Some((self.cursor, self.cell))),
+        }
     }
 
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let mut lines = vec![Self::heading_line(width)];
-        lines.extend((0..SLOT_COUNT).map(|slot| self.slot_line(app, slot, width)));
+        let table = self.table(app);
+        let mut lines = vec![table.heading_line(width)];
+        lines.extend(table.lines(width));
         lines.push(Text::default());
         let selected = self.on_buttons().then_some(self.button);
         lines.extend(ButtonRow::named(labels::MSG_OK_CANCEL_BUTTONS, selected).boxed_lines());
