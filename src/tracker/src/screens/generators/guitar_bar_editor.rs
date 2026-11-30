@@ -17,12 +17,13 @@ use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::generators::plugin_editor::caption_word;
-use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
+use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::settings::named_in;
 use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::row_grid::{GridLine, HeadingLook};
 
 const CELL_WIDTH: usize = 3;
 const MOST_CELLS: usize = 32;
@@ -293,7 +294,7 @@ impl OneRow for GuitarBarEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -313,8 +314,7 @@ impl OneRow for GuitarBarEditor {
                     messages::MSG_GUITAR_BAR_NOTE,
                     &[(fill::CELL, bar.cell.as_str().into())],
                 ),
-                true,
-                false,
+                HeadingLook::Dim,
             ),
             GridLine::Drawn(Text::plain(&named(
                 note,

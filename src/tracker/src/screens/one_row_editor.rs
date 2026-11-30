@@ -10,113 +10,20 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{fit, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
 use crate::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::text::Text;
 use crate::themes::Color;
-use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Edge;
-use crate::widgets::frame::Frame;
+use crate::widgets::map::Map;
+use crate::widgets::row_grid::{GridLine, HeadingLook, RowGrid, LABEL_WIDTH};
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
+use crate::widgets::Widget;
 
-/// How wide the grid's label column is, and the room kept beside the grid.
-const LABEL_WIDTH: usize = 8;
+/// The room kept beside the grid.
 const GRID_MARGIN: usize = 4;
-
-/// A line of the grid an editor draws.
-pub enum GridLine {
-    /// The line over the grid, drawn dim or bold, with which steps are on screen at its right.
-    Heading {
-        text: String,
-        dim: bool,
-        bold: bool,
-        steps_shown: String,
-    },
-    /// A rule along or across the grid: top, across or bottom, crossing so many steps' cells.
-    Rule { edge: Edge, count: usize },
-    /// A row: its label, a cell per step on screen, the selected step's cell, and whether it is bold.
-    Row {
-        label: String,
-        cells: Vec<(usize, String)>,
-        selected: Option<usize>,
-        bold: bool,
-    },
-    /// A line as it was drawn.
-    Drawn(Text),
-}
-
-/// A grid's lines drawn with a cell width at a width.
-pub fn grid_lines(lines: Vec<GridLine>, cell_width: usize, width: usize) -> Vec<Text> {
-    lines
-        .into_iter()
-        .map(|line| grid_line(line, cell_width, width))
-        .collect()
-}
-
-fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
-    match line {
-        GridLine::Drawn(text) => text,
-        GridLine::Rule { edge, count } => {
-            let mut cells = vec![LABEL_WIDTH];
-            cells.extend(vec![cell_width; count]);
-            Text::styled(&Frame::of(Weight::Light).rule(edge, &cells), Style::DIM)
-        }
-        GridLine::Row {
-            label,
-            cells,
-            selected,
-            bold,
-        } => {
-            let bar = Frame::of(Weight::Light).bar();
-            let mut line = Text::plain(&format!("{bar}{}{bar}", fit(&label, LABEL_WIDTH)));
-            for (place, text) in cells {
-                let style = if Some(place) == selected {
-                    Style::REVERSE
-                } else if bold {
-                    Style::BOLD
-                } else {
-                    Style::PLAIN
-                };
-                line.append(&fit_aligned(&text, cell_width, Align::Center), style);
-                line.append(bar, Style::PLAIN);
-            }
-            line
-        }
-        GridLine::Heading {
-            text,
-            dim,
-            bold,
-            steps_shown,
-        } => {
-            let style = if dim {
-                Style::DIM
-            } else if bold {
-                Style::BOLD
-            } else {
-                Style::PLAIN
-            };
-            if steps_shown.is_empty() {
-                return Text::styled(&text, style);
-            }
-            let mut line = Text::styled(
-                &format!(
-                    "{} ",
-                    fit(
-                        &text,
-                        width.saturating_sub(crate::text::cell_width(&steps_shown) + 1)
-                    )
-                ),
-                style,
-            );
-            line.append(&steps_shown, Style::DIM);
-            line
-        }
-    }
-}
 
 /// The part of a one-row editor's grid on screen: its first step and the step it ends before, the lines it has, and the
 /// step the cursor is on.
@@ -196,7 +103,7 @@ pub trait OneRow {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine>;
 }
@@ -415,26 +322,22 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             .max(1);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_shown = self.steps_shown_text(count, first, last);
-        let heading = |text: String, dim: bool, bold: bool| GridLine::Heading {
+        let heading = |text: String, look: HeadingLook| GridLine::Heading {
             text,
-            dim,
-            bold,
+            look,
             steps_shown: steps_shown.clone(),
         };
-        grid_lines(
-            self.row.lines(
-                app,
-                &heading,
-                RowWindow {
-                    first,
-                    last,
-                    height,
-                    step,
-                },
-            ),
-            self.row.cell_width(),
-            width,
-        )
+        let window = RowWindow {
+            first,
+            last,
+            height,
+            step,
+        };
+        let grid = RowGrid {
+            lines: self.row.lines(app, &heading, window),
+            cell_width: self.row.cell_width(),
+        };
+        grid.draw(width, &mut Map::default())
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

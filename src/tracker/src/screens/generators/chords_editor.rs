@@ -24,12 +24,13 @@ use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords,
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
-use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
+use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
 use crate::widgets::grid_picker::GridChoices;
+use crate::widgets::row_grid::{GridLine, HeadingLook};
 use crate::widgets::vertical_gauge::{gauge_cell, Resolution};
 
 const CELL_WIDTH: usize = 7;
@@ -718,7 +719,7 @@ impl OneRow for ChordsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -739,7 +740,7 @@ impl OneRow for ChordsEditor {
             (first..last).map(|place| (place, text(place))).collect()
         };
         let mut lines = vec![
-            heading(messages::MSG_CHORDS_NOTE.to_string(), true, false),
+            heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingLook::Dim),
             GridLine::Rule {
                 edge: Edge::Top,
                 count,
