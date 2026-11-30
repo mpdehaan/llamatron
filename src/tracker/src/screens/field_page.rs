@@ -822,19 +822,7 @@ impl<F: Form> FieldPage<F> {
                 return Some(field.adjusted(-1));
             }
         }
-        if item.is(&Keys::MORE) {
-            return Some(field.adjusted(1));
-        }
-        if item.is(&Keys::LESS) {
-            return Some(field.adjusted(-1));
-        }
-        if item.is(&Keys::TOGGLE) || item.is(&Keys::ENTER) {
-            return Some(field.entered());
-        }
-        if item.is(&Keys::CLEAR) {
-            return Some(field.cleared());
-        }
-        None
+        field.pressed(item)
     }
 }
 
