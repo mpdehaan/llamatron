@@ -22,7 +22,6 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::forms::drawing::{table_widths, TableColumn};
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::pages::field_page::{Form, Node};
@@ -38,6 +37,7 @@ use crate::ui::app::App;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
+use crate::widgets::panels::table::{widths, TableColumn};
 
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
 /// and a scale's third and fifth, two and four steps above a degree.
@@ -55,6 +55,16 @@ const NAME: usize = 0;
 const ENABLED: usize = NAME + 1;
 /// How many steps an arpeggiator's offsets start with when its Offsets field first opens them.
 const NEW_OFFSET_STEPS: usize = 8;
+
+/// A musician's table of the song's kinds of section as its view describes it: its caption, the setting saying whether
+/// it plays in a kind and its label, the setting saying how much and its label, and the choices of how much.
+#[derive(Clone, Copy)]
+struct SectionTable<'a> {
+    caption: &'a str,
+    plays: (&'a str, &'a str),
+    played: (&'a str, &'a str),
+    choices: &'a [Plain],
+}
 
 pub struct PluginEditor {
     pub kind: &'static str,
@@ -499,14 +509,14 @@ impl<'a> Made<'a> {
     }
 
     /// A musician's table of the song's kinds of section: whether it plays in each, and how much of it.
-    fn section_table(
-        &mut self,
-        caption: &str,
-        plays: (&str, &str),
-        played: (&str, &str),
-        choices: &[Plain],
-    ) -> Vec<Field> {
+    fn section_table(&mut self, table: SectionTable<'_>) -> Vec<Field> {
         use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
+        let SectionTable {
+            caption,
+            plays,
+            played,
+            choices,
+        } = table;
         let song = self.app.document.song();
         let used: Vec<String> = song
             .scenes()
@@ -536,17 +546,12 @@ impl<'a> Made<'a> {
             .copied()
             .collect();
         let toggle_marks = [marks::MSG_TOGGLE_ON, marks::MSG_FIELD_TOGGLE_OFF];
-        let widths = table_widths(&[
-            TableColumn {
-                heading: plays.1,
-                values: toggle_marks.map(str::to_string).to_vec(),
-                picker: false,
-            },
-            TableColumn {
-                heading: played.1,
-                values: choices.iter().map(plain_text).collect(),
-                picker: true,
-            },
+        let (toggle_picks, played_picks) = (false, true);
+        let toggle_values = toggle_marks.map(str::to_string).to_vec();
+        let played_values: Vec<String> = choices.iter().map(plain_text).collect();
+        let widths = widths(&[
+            TableColumn::fitting(plays.1, &toggle_values, toggle_picks),
+            TableColumn::fitting(played.1, &played_values, played_picks),
         ]);
         let mut rows = Vec::new();
         for (place, kind) in kinds.iter().enumerate() {
@@ -793,12 +798,12 @@ impl<'a> Made<'a> {
                 played_label,
                 played_choices,
                 defaults: _,
-            } => self.section_table(
+            } => self.section_table(SectionTable {
                 caption,
-                (plays, plays_label),
-                (played, played_label),
-                played_choices,
-            ),
+                plays: (plays, plays_label),
+                played: (played, played_label),
+                choices: played_choices,
+            }),
             SettingView::InheritedChoice(view) => self.inherited_choice_field(id, view),
             SettingView::GuitarBar { label } => {
                 vec![Field::custom(id, label, &self.bar_shown()).with_enter(legends::What::EDIT)]

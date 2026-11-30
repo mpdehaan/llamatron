@@ -11,7 +11,7 @@ use llamatron_strings::{legends, marks, named};
 use crate::forms::drawing::TABLE_CELL_GAP;
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::Field;
-use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
+use crate::forms::tab_box::{Tab, TabBox, TabColumn, TabPosition, ON_TAB_ROW, TOP_BAND};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
@@ -164,7 +164,12 @@ struct SpotPlace {
 
 /// Where each of a column's fields is drawn, in a box with so much room inside, and the fields beside them in the
 /// place after the column's own.
-fn column_spots(column: &TabColumn, looks: &Looks<'_>, inner: usize, at: SpotPlace) -> Vec<Spot> {
+fn column_spots(
+    column: &TabColumn,
+    looks: &Looks<'_>,
+    inner: usize,
+    at: SpotPlace,
+) -> Vec<TabPosition> {
     let mut spots = Vec::new();
     let mut line = usize::from(column.boxed) + usize::from(column.heading.is_some());
     let mut lines = Vec::new();
@@ -175,7 +180,7 @@ fn column_spots(column: &TabColumn, looks: &Looks<'_>, inner: usize, at: SpotPla
     };
     for field in &column.fields {
         lines.push(line);
-        spots.push(Spot {
+        spots.push(TabPosition {
             band: at.band,
             column: at.column,
             line: (line + field.selected_line()) as i64,
@@ -186,7 +191,7 @@ fn column_spots(column: &TabColumn, looks: &Looks<'_>, inner: usize, at: SpotPla
         return spots;
     }
     for beside in column.beside.iter().filter(|beside| beside.field.is_some()) {
-        spots.push(Spot {
+        spots.push(TabPosition {
             band: at.band,
             column: at.column + 1,
             line: lines.get(beside.of).copied().unwrap_or(line) as i64,
@@ -196,10 +201,10 @@ fn column_spots(column: &TabColumn, looks: &Looks<'_>, inner: usize, at: SpotPla
 }
 
 /// Where each of a tab's fields is drawn in a box of a width.
-pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
+pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<TabPosition> {
     let inner = inner_width(width);
-    let mut spots: Vec<Spot> = (0..tab.top.len())
-        .map(|place| Spot {
+    let mut spots: Vec<TabPosition> = (0..tab.top.len())
+        .map(|place| TabPosition {
             band: TOP_BAND,
             column: 0,
             line: place as i64,
@@ -661,7 +666,6 @@ mod tests {
     use llamatron_names::file_format;
 
     use super::*;
-    use crate::forms::drawing::{picker_suffix, table_widths, TableColumn};
     use crate::ui::drawing::BoxCharacters as Box;
 
     /// A tab box of many fields, each a toggle named by its number.
@@ -775,33 +779,6 @@ mod tests {
                 .iter()
                 .any(|segment| segment.text.contains(Box::BAR) && dimmed(segment)),
             "the box's bar is"
-        );
-    }
-
-    /// A table's column is as wide as its heading or its widest value, a picker's with room for its mark, every value
-    /// counted whichever one a cell shows now.
-    #[test]
-    fn a_table_column_is_as_wide_as_its_widest_value_or_heading() {
-        let (wide, narrow) = ("a long value", "x");
-        let heading = "Heading of a column";
-        let widths = table_widths(&[
-            TableColumn {
-                heading: narrow,
-                values: vec![wide.to_string(), narrow.to_string()],
-                picker: true,
-            },
-            TableColumn {
-                heading,
-                values: vec![narrow.to_string()],
-                picker: false,
-            },
-        ]);
-        assert_eq!(
-            widths,
-            [
-                cell_width(wide) + cell_width(&picker_suffix()),
-                cell_width(heading)
-            ]
         );
     }
 
