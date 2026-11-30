@@ -443,9 +443,8 @@ Each agreed with the user; each proved with every export byte for byte the same 
   the piano roll's `press_roll`.
 - OTH-98 **The realizer's caches as one type**: designed first, the five caches the realizer always uses together become
   one type with methods.
-- OTH-101 **The Live exporter's texts named, and the named-values check widened**: its 14 raised sentences into `errors.rs`
-  and its ~51 element paths into a names-crate module; the check reports any text with a space or a capital passed to
-  a call outside the places that define names.
+- OTH-101 **The named-values check widened**: the check reports any text with a space or a capital passed to a call
+  outside the places that define names.
 - OTH-102 **The shared screen reader**: `Screen::of(tracker)` in the test support, with `row_with(label)`,
   `value_beside(label)`, `move_cursor_to(label)`, `legend()`, `status()` and `dialog_title()`, replacing the tests'
   own press loops and screen reads. TESTING.md gains: a test that would draw the screen, look for a line or press a key

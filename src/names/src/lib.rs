@@ -11,6 +11,7 @@ pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;
 pub mod keys;
+pub mod live_xml;
 pub mod midi;
 pub mod name_templates;
 pub mod scenario;
