@@ -3667,12 +3667,26 @@ pub mod SoundDialog {
 }
 
 /// A list where several choices can be picked: Up and Down move, Space turns one on or off, Enter finishes and Esc cancels.
-pub mod PickManyDialog {
-    pub use super::Dialog::CANCEL;
+/// The pick-many widget: Up and Down move, Space turns the choice under the cursor over, and ENTER finishes; every list of
+/// several choices answers them alike.
+pub mod PickMany {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::DONE);
     pub static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, What::TOGGLE);
     pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
+    pub static IN_HELP: &[&Binding] = &[&MOVE, &FLIP, &DONE];
+    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &FLIP, &DONE];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "PickMany",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+pub mod PickManyDialog {
+    pub use super::Dialog::CANCEL;
+    pub use super::PickMany::{DONE, FLIP, MOVE};
+    use super::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &FLIP, &DONE];
     pub static CLASS: KeyClass = KeyClass {
