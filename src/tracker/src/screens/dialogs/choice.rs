@@ -60,6 +60,45 @@ impl ChoiceDialog {
         (0..self.options.len()).collect()
     }
 
+    /// Up or Down among the choices the search keeps, the first where the cursor is on none.
+    fn move_cursor(&mut self, key: &str) {
+        let matches = self.matches();
+        if matches.is_empty() {
+            return;
+        }
+        match matches.iter().position(|place| *place == self.current) {
+            None => self.current = matches[0],
+            Some(place) => {
+                let moved = stepped_place(place, matches.len(), arrow_step(key));
+                self.current = matches[moved];
+            }
+        }
+    }
+
+    /// ENTER on a choice the search keeps: the dialog closed and the choice handed back.
+    fn choose(&mut self, app: &mut App) {
+        if !self.matches().contains(&self.current) {
+            return;
+        }
+        app.go_back();
+        let answer = Answer::Chosen(self.current);
+        match self.then.as_mut() {
+            Some(then) => then(app, &answer),
+            None => app.answer(answer),
+        }
+    }
+
+    /// A character typed into the search, Space as a space.
+    fn type_key(&mut self, key: &str) {
+        let character = if key == llamatron_names::keys::SPACE {
+            SPACE
+        } else {
+            key
+        };
+        self.typed.push_str(character);
+        self.settle();
+    }
+
     /// Keep the cursor on a match, the first where it is on none.
     fn settle(&mut self) {
         let matches = self.matches();
@@ -179,33 +218,11 @@ impl Page for ChoiceDialog {
         if item.is(&ChoiceKeys::CANCEL) {
             app.go_back();
         } else if item.is(&ChoiceKeys::MOVE) {
-            let matches = self.matches();
-            if matches.is_empty() {
-                return;
-            }
-            match matches.iter().position(|place| *place == self.current) {
-                None => self.current = matches[0],
-                Some(place) => {
-                    let moved = stepped_place(place, matches.len(), arrow_step(key));
-                    self.current = matches[moved];
-                }
-            }
+            self.move_cursor(key);
         } else if item.is(&ChoiceKeys::CHOOSE) {
-            if self.matches().contains(&self.current) {
-                app.go_back();
-                let answer = Answer::Chosen(self.current);
-                match self.then.as_mut() {
-                    Some(then) => then(app, &answer),
-                    None => app.answer(answer),
-                }
-            }
+            self.choose(app);
         } else if item.is(&ChoiceKeys::SEARCH) {
-            self.typed.push_str(if key == llamatron_names::keys::SPACE {
-                SPACE
-            } else {
-                key
-            });
-            self.settle();
+            self.type_key(key);
         } else if item.is(&ChoiceKeys::ERASE) {
             self.typed.pop();
             self.settle();
