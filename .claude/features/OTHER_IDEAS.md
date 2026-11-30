@@ -49,8 +49,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Code
 
-- OTH-18 **The song wizard's screens comparison in Rust**, inside llamatron-compare, timed before and after, holding the wizard's
-  screens to the Python's frozen ones until its port is done, the one whole-screen comparison left.
 - OTH-19 **The Rust's shape**, discussions: ratatui for the UI (a crate needs the user's yes); directory depth and smaller files, the
   UI's implementation split from its presentation; testing (cargo-nextest, snapshots, properties, fakes behind traits, no
   allocation on the audio thread, benchmarks, cargo-deny); style (newtypes for units, enums over strings, invalid states

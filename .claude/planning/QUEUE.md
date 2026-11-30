@@ -37,7 +37,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - UX-1 New names without a dash.
 - SYN-26 The table oscillators' level and bands; SYN-27 SID closer to its chip; SYN-28 Pocket closer to its chip.
 - UX-15 Space on an empty drum Note step.
-- OTH-18 The song wizard's screens comparison in Rust.
 - DEM-1 Engines and effects under each synth demo.
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
@@ -53,7 +52,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 
 ## Then
 
-- WIZ-1 The wizard in Rust, with Electronic genres on the built-in synths, then The Players, then the rest of the page, then The Music, then Genres.
+- WIZ-1 The wizard in Rust, in its design's eight steps, the player types discussed first.
 - GEN-2 A generator as a self-contained plugin; OTH-8 A clip's list of
   patterns.
 - UX-6 The wording of everything shown, then the small ones in the file's order.
