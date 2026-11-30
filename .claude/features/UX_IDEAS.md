@@ -329,7 +329,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   +=`, would open a dialog with a gauge, the way ENTER on the Chord row opens the chord picker, so that a value can be
   picked by sight, with the arrows moving along the gauge and digits still typing. The register note and velocity rows are
   toggles, so they'd have no such dialog. The user wants example sketches first, drawn the way the pattern editor sketches
-  were, before deciding. What it would mean for the code: a dialog in `src/tracker/src/screens/dialogs.rs` drawn from the gauge
+  were, before deciding. What it would mean for the code: a dialog in `src/tracker/src/screens/dialogs/` drawn from the gauge
   pieces the Degree row and `SignedGauge` already have, and an ENTER key on `NumberRow`, `ControlRow`, `CcRow` and
   `OctaveRow`, which today only take digits and `+/-`.
 - **Reviewing every hotkey in the text UI**: Review the letter keys on every page of the text UI, to see whether any could

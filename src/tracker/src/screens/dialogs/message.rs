@@ -1,0 +1,72 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The message dialog: one thing said, waiting for OK.
+
+use llamatron_strings::labels;
+
+use super::{dialog_box, message_lines};
+use crate::app::App;
+use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
+use crate::keys::KeyItem;
+use crate::page::Page;
+use crate::text::Text;
+
+/// A dialog that says one thing and waits for OK.
+pub struct MessageDialog {
+    title: String,
+    messages: Vec<String>,
+}
+
+impl MessageDialog {
+    /// A message under a title.
+    pub fn new(title: &str, messages: Vec<String>) -> MessageDialog {
+        MessageDialog {
+            title: title.to_string(),
+            messages,
+        }
+    }
+}
+
+impl Page for MessageDialog {
+    fn name(&self) -> &'static str {
+        "MessageDialog"
+    }
+
+    fn is_dialog(&self) -> bool {
+        true
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &MessageKeys::CLASS
+    }
+
+    fn keys(&self, _app: &App) -> Vec<KeyItem> {
+        vec![KeyItem::of(&MessageKeys::CLASS, &MessageKeys::CLOSE)]
+    }
+
+    fn press(&mut self, app: &mut App, item: &KeyItem, _key: &str) {
+        if item.is(&MessageKeys::CLOSE) {
+            app.go_back();
+        }
+    }
+
+    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        dialog_box(
+            &self.title,
+            false,
+            &|inner| message_lines(&self.messages, &[labels::MSG_OK_BUTTON], 0, inner),
+            &keys,
+            width,
+        )
+    }
+
+    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
+        Vec::new()
+    }
+
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        Vec::new()
+    }
+}

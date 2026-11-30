@@ -1,0 +1,151 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The prompt: a line to type a name or a number on.
+
+use llamatron_strings::marks;
+
+use super::{dialog_box, Answer, Then};
+use crate::app::App;
+use crate::drawing::{Style, SPACE};
+use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
+use crate::keys::KeyItem;
+use crate::page::Page;
+use crate::stepping::{arrow_step, stepped_place};
+use crate::text::cell_width;
+use crate::text::Text;
+
+/// A line to type a name or a number on, the cursor moved by Left and Right.
+pub struct PromptDialog {
+    pub title: String,
+    pub label: String,
+    pub value: String,
+    pub cursor: usize,
+    pub max_length: Option<usize>,
+    pub then: Option<Then>,
+}
+
+impl PromptDialog {
+    /// The prompt running something with what was typed, in place of handing it back to the page that opened it.
+    pub fn then(mut self, then: Then) -> PromptDialog {
+        self.then = Some(then);
+        self
+    }
+
+    /// A prompt holding a value to change, the cursor after it.
+    pub fn new(title: &str, value: &str) -> PromptDialog {
+        PromptDialog {
+            title: title.to_string(),
+            label: String::new(),
+            value: value.to_string(),
+            cursor: cell_width(value),
+            max_length: None,
+            then: None,
+        }
+    }
+
+    /// The typed line: the mark, the label and the text around the cursor, the cursor's character reversed.
+    fn typed_line(&self, width: usize) -> Text {
+        let characters: Vec<char> = self.value.chars().collect();
+        let shown =
+            width.saturating_sub(cell_width(marks::MSG_PROMPT_MARK) + cell_width(&self.label) + 1);
+        let start = (self.cursor + 1).saturating_sub(shown);
+        let text: Vec<char> = characters.iter().skip(start).take(shown).copied().collect();
+        let at = self.cursor - start;
+        let before: String = text[..at.min(text.len())].iter().collect();
+        let mut line = Text::plain(&format!("{}{}{before}", marks::MSG_PROMPT_MARK, self.label));
+        let under: String = text
+            .get(at)
+            .map_or(SPACE.to_string(), |character| character.to_string());
+        line.append(&under, Style::REVERSE);
+        let after: String = text.iter().skip(at + 1).collect();
+        line.append(&after, Style::PLAIN);
+        line
+    }
+
+    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
+        KeyItem::of(&PromptKeys::CLASS, binding)
+    }
+}
+
+impl Page for PromptDialog {
+    fn name(&self) -> &'static str {
+        "PromptDialog"
+    }
+
+    fn is_dialog(&self) -> bool {
+        true
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &PromptKeys::CLASS
+    }
+
+    fn keys(&self, _app: &App) -> Vec<KeyItem> {
+        vec![
+            Self::bind(&PromptKeys::CANCEL),
+            Self::bind(&PromptKeys::MOVE).wanting_key(),
+            Self::bind(&PromptKeys::DONE),
+            Self::bind(&PromptKeys::ERASE),
+        ]
+    }
+
+    fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let length = cell_width(&self.value);
+        if item.is(&PromptKeys::CANCEL) {
+            app.go_back();
+        } else if item.is(&PromptKeys::MOVE) {
+            // The cursor stands before any character or after the last.
+            let places = length + 1;
+            self.cursor = stepped_place(self.cursor, places, arrow_step(key));
+        } else if item.is(&PromptKeys::DONE) {
+            app.go_back();
+            let answer = Answer::Typed(self.value.clone());
+            match self.then.as_mut() {
+                Some(then) => then(app, &answer),
+                None => app.answer(answer),
+            }
+        } else if item.is(&PromptKeys::ERASE) && self.cursor > 0 {
+            let mut characters: Vec<char> = self.value.chars().collect();
+            characters.remove(self.cursor - 1);
+            self.value = characters.into_iter().collect();
+            self.cursor -= 1;
+        }
+    }
+
+    fn type_text(&mut self, _app: &mut App, character: char) {
+        if self
+            .max_length
+            .is_some_and(|most| cell_width(&self.value) >= most)
+        {
+            return;
+        }
+        let mut characters: Vec<char> = self.value.chars().collect();
+        characters.insert(self.cursor, character);
+        self.value = characters.into_iter().collect();
+        self.cursor += 1;
+    }
+
+    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        dialog_box(
+            &self.title,
+            false,
+            &|inner| vec![self.typed_line(inner)],
+            &keys,
+            width,
+        )
+    }
+
+    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
+        Vec::new()
+    }
+
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn takes_text(&self) -> bool {
+        true
+    }
+}
