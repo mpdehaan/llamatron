@@ -10,6 +10,7 @@ pub mod boxes;
 pub mod button;
 pub mod choice_field;
 pub mod dialog;
+pub mod field_column;
 pub mod frame;
 pub mod from_above;
 pub mod geometry;
