@@ -152,6 +152,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
     use crate::keys::first_key;
+    use crate::screen_reader::Screen;
 
     /// What a frame hears while a bass note and a drum hit start, on two tracks.
     fn two_notes() -> Hearing {
@@ -209,21 +210,12 @@ mod tests {
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.press(first_key(&MainKeys::ARRANGE));
         let shown = ported_modes();
-        let shows_visualizer = |tracker: &Tracker| {
-            tracker
-                .top()
-                .keys(&tracker.app)
-                .iter()
-                .any(|key| key.is(&ArrangeKeys::TO_CLIPS))
-        };
+        let shows_visualizer =
+            |tracker: &Tracker| Screen::of(tracker).offers(&ArrangeKeys::TO_CLIPS);
         tracker.press(first_key(&ArrangeKeys::VISUALIZER));
         assert!(shows_visualizer(&tracker), "the first mode shows");
-        let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
         let first = crate::settings::mode_name(shown[0]);
-        assert!(
-            screen.iter().any(|line| line.text().contains(&first)),
-            "its name shows"
-        );
+        assert!(Screen::of(&tracker).shows(&first), "its name shows");
         tracker.press(first_key(&ArrangeKeys::TO_CLIPS));
         assert!(!shows_visualizer(&tracker), "the clips are back");
     }

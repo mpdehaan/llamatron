@@ -552,6 +552,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
+    use crate::screen_reader::Screen;
     use crate::screens::field_page::FieldPage;
 
     /// A song of one track and two scenes, intro and verse.
@@ -629,14 +630,14 @@ mod tests {
         tracker.settle();
         let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
         // The remarks stand under every setting, below the bottom of 80x24.
-        let screen: Vec<String> = tracker
-            .screen(crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
+        let screen = Screen::at(&tracker, crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT);
         assert!(
-            screen.iter().any(|line| line.starts_with(shown.trim_end())),
-            "{screen:#?}"
+            screen
+                .lines()
+                .iter()
+                .any(|line| line.starts_with(shown.trim_end())),
+            "{:#?}",
+            screen.lines()
         );
     }
 }

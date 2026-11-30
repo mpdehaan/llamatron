@@ -342,6 +342,7 @@ mod corrections_tests {
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::keys::first_key;
     use crate::preferences::TrackInstrumentDefault;
+    use crate::screen_reader::Screen;
 
     /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
     /// then opens unsaved.
@@ -361,17 +362,8 @@ mod corrections_tests {
             Tracker::new(Document::new_set(synth(false), synth(true)).expect("a new set"));
         offer_corrected(&mut tracker.app, opened);
         tracker.settle();
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
-        assert!(
-            screen
-                .iter()
-                .any(|line| line.contains(messages::MSG_CORRECTIONS_TITLE)),
-            "{screen:#?}"
-        );
+        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
+        assert!(title.contains(messages::MSG_CORRECTIONS_TITLE), "{title}");
         assert!(
             tracker.app.document.get_path().is_none(),
             "nothing opens before the answer"

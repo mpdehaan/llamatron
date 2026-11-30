@@ -28,6 +28,8 @@ pub mod patterns;
 pub mod preferences;
 pub mod realtime;
 pub mod scene_notes;
+#[cfg(test)]
+pub(crate) mod screen_reader;
 pub mod screens;
 pub mod settings;
 pub mod silent_instruments;

@@ -1130,6 +1130,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
+    use crate::screen_reader::{move_cursor_to, Screen};
     use crate::screens::field_page::FieldPage;
 
     /// A song of one track whose one scene plays the pattern tune.
@@ -1202,22 +1203,18 @@ mod tests {
         );
         tracker.settle();
         assert_eq!(tracker.depth(), pages + 1);
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
+        let screen = Screen::of(&tracker);
         let circle = [
             llamatron_names::scenario::LEAD,
             llamatron_names::scenario::BASS,
         ]
         .join(marks::MSG_CIRCLE_ARROW);
-        assert!(screen
-            .iter()
-            .any(|line| line.contains(errors::ERR_CIRCULAR_GRAB_TITLE)));
+        let title = screen.dialog_title().unwrap_or_default();
+        assert!(title.contains(errors::ERR_CIRCULAR_GRAB_TITLE), "{title}");
         assert!(
-            screen.iter().any(|line| line.contains(&circle)),
-            "the circle shown: {screen:#?}"
+            screen.shows(&circle),
+            "the circle shown: {:#?}",
+            screen.lines()
         );
         let song = tracker.app.document.song();
         let lead = song.scenes()[0]
@@ -1249,46 +1246,21 @@ mod tests {
             .get_pattern_names()
     }
 
-    /// The drawn line the cursor's mark is on.
-    fn cursor_line(tracker: &Tracker) -> String {
-        let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
-        let line = screen
-            .iter()
-            .map(|line| line.text())
-            .find(|line| line.contains(crate::drawing::SELECTED_MARK.trim()));
-        line.unwrap_or_default()
-    }
-
-    /// Press Up to the top, then Down, until the cursor is on the drawn row showing every one of some texts.
-    fn go_to(tracker: &mut Tracker, shown: &[&str]) {
-        let most_presses = 40;
-        let here = |tracker: &Tracker| {
-            let line = cursor_line(tracker);
-            shown.iter().all(|text| line.contains(text))
-        };
-        for _ in 0..most_presses {
-            tracker.press(llamatron_names::keys::UP);
-        }
-        for _ in 0..most_presses {
-            if here(tracker) {
-                return;
-            }
-            tracker.press(llamatron_names::keys::DOWN);
-        }
-        panic!("no row shows {shown:?}");
-    }
-
     /// Bksp on a pattern of the list takes it out of the clip; the last one stays, the status line saying why.
     #[test]
     fn bksp_takes_a_pattern_out_and_keeps_the_last() {
         let mut tracker = clip_of_two_patterns();
-        go_to(&mut tracker, &[words::HOOK]);
+        assert!(move_cursor_to(&mut tracker, &[words::HOOK]));
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
-        go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, spec::TUNE]);
+        let first_pattern = [labels::MSG_PATTERNS_LABEL, spec::TUNE];
+        assert!(move_cursor_to(&mut tracker, &first_pattern));
         tracker.press(first_key(&FieldKeys::CLEAR));
         assert_eq!(clip_patterns(&tracker), [spec::TUNE]);
-        assert_eq!(tracker.app.status.text(), errors::ERR_CLIP_NEEDS_A_PATTERN);
+        assert_eq!(
+            Screen::of(&tracker).status(),
+            errors::ERR_CLIP_NEEDS_A_PATTERN
+        );
     }
 
     /// M picks a pattern up, Down carries it after the next, the cursor going with it, ENTER drops it, and one undo puts
@@ -1296,13 +1268,20 @@ mod tests {
     #[test]
     fn move_carries_a_pattern_down_the_list_in_one_undo() {
         let mut tracker = clip_of_two_patterns();
-        go_to(&mut tracker, &[labels::MSG_PATTERNS_LABEL, spec::TUNE]);
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_PATTERNS_LABEL, spec::TUNE]
+        ));
         tracker.press(first_key(&Keys::MOVE_PATTERN));
         tracker.press(llamatron_names::keys::DOWN);
         tracker.press(first_key(&Keys::DROP));
         assert_eq!(clip_patterns(&tracker), [words::HOOK, spec::TUNE]);
+        let cursor = Screen::of(&tracker)
+            .cursor_row()
+            .unwrap_or_default()
+            .to_string();
         assert!(
-            cursor_line(&tracker).contains(spec::TUNE),
+            cursor.contains(spec::TUNE),
             "the cursor goes with the pattern"
         );
         tracker.press(first_key(&crate::keybindings::Page::UNDO));
@@ -1316,17 +1295,11 @@ mod tests {
         let mut tracker = clip_of_two_patterns();
         tracker.press(first_key(&Keys::ADD_PATTERN));
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
+        let screen = Screen::of(&tracker);
         assert!(
-            screen
-                .iter()
-                .any(|line| line.contains(file_format::SectionKind::BRIDGE))
-                && !screen.iter().any(|line| line.contains(words::BEAT)),
-            "{screen:#?}"
+            screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(words::BEAT),
+            "{:#?}",
+            screen.lines()
         );
         for letter in file_format::SectionKind::BRIDGE.chars() {
             tracker.press(&letter.to_string());
@@ -1357,16 +1330,7 @@ mod tests {
         let page = ClipPage::new(0, words::LEAD.to_string());
         page.write_edit(&mut tracker.app, GRAB_TRACK, &Edit::Enter);
         tracker.settle();
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
-        assert!(
-            screen
-                .iter()
-                .any(|line| line.contains(errors::ERR_NO_OTHER_TRACKS_TITLE)),
-            "{screen:#?}"
-        );
+        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
+        assert!(title.contains(errors::ERR_NO_OTHER_TRACKS_TITLE), "{title}");
     }
 }
