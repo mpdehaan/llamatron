@@ -1,88 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pick-many dialog: several choices toggled, then taken together.
-
-use llamatron_names::fill;
-use llamatron_strings::{marks, named};
+//! The pick-many dialog: several choices toggled, then taken together. The list is the pick-many widget, which answers
+//! its own keys; the dialog adds ESC and hands back the choices picked.
 
 use crate::app::App;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
-use crate::widgets::picker::{Picker, PickerRow};
-use crate::widgets::toggle::Toggle;
+use crate::widgets::pick_many::PickList;
+use crate::widgets::{Pressed, Widget};
 
 /// What a pick-many dialog does with the choices picked, in the options' order.
 pub type PickedThen = Box<dyn FnMut(&mut App, Vec<String>)>;
-
-/// How many options a pick-many dialog shows at once, the list scrolling to keep the cursor's in view.
-const SHOWN_PICKS: usize = 12;
 
 /// A list where several choices can be picked at once, each marked on or off, for a setting that
 /// holds a list: Up and Down move, Space turns the choice under the cursor on or off, ENTER finishes with the choices
 /// picked, and ESC cancels, changing nothing.
 pub struct PickManyDialog {
     title: String,
-    options: Vec<String>,
-    names: Vec<String>,
-    picked: Vec<String>,
-    cursor: usize,
+    list: PickList,
     then: PickedThen,
 }
 
 impl PickManyDialog {
-    /// The list of options, each shown by its name, the picked ones marked, handing what is picked to then on ENTER.
-    pub fn new(
-        title: &str,
-        options: Vec<String>,
-        names: Vec<String>,
-        picked: Vec<String>,
-        then: PickedThen,
-    ) -> PickManyDialog {
+    /// A list of choices under a title, the picked ones marked, handing what is picked to then on ENTER.
+    pub fn new(title: &str, list: PickList, then: PickedThen) -> PickManyDialog {
         PickManyDialog {
             title: title.to_string(),
-            options,
-            names,
-            picked,
-            cursor: 0,
+            list,
             then,
         }
-    }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&PickManyKeys::CLASS, binding)
-    }
-
-    /// The rows around the cursor, each its mark of being picked and its name.
-    fn lines(&self, width: usize) -> Vec<Text> {
-        let rows = (0..self.options.len())
-            .map(|place| PickerRow::plain(self.pick_text(place)))
-            .collect();
-        let picker = Picker {
-            rows,
-            cursor: self.cursor,
-            room: SHOWN_PICKS,
-        };
-        picker.lines(width)
-    }
-
-    /// A choice's text: its toggle, on where picked, and its name.
-    fn pick_text(&self, place: usize) -> String {
-        let toggle = Toggle {
-            on: self.picked.contains(&self.options[place]),
-        };
-        named(
-            marks::MSG_PICKED_CHOICE,
-            &[
-                (fill::MARK, toggle.shown().into()),
-                (fill::NAME, self.names[place].as_str().into()),
-            ],
-        )
     }
 }
 
@@ -100,35 +51,19 @@ impl Page for PickManyDialog {
     }
 
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        vec![
-            Self::bind(&PickManyKeys::CANCEL),
-            Self::bind(&PickManyKeys::MOVE).wanting_key(),
-            Self::bind(&PickManyKeys::FLIP),
-            Self::bind(&PickManyKeys::DONE),
-        ]
+        let mut keys = vec![KeyItem::of(&PickManyKeys::CLASS, &PickManyKeys::CANCEL)];
+        keys.extend(self.list.keys());
+        keys
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         if item.is(&PickManyKeys::CANCEL) {
             app.go_back();
-        } else if item.is(&PickManyKeys::MOVE) {
-            self.cursor = stepped_place(self.cursor, self.options.len(), arrow_step(key));
-        } else if item.is(&PickManyKeys::FLIP) {
-            let option = self.options[self.cursor].clone();
-            match self.picked.iter().position(|found| *found == option) {
-                Some(place) => {
-                    self.picked.remove(place);
-                }
-                None => self.picked.push(option),
-            }
-        } else if item.is(&PickManyKeys::DONE) {
+            return;
+        }
+        if self.list.press(item, key) == Pressed::Finished {
             app.go_back();
-            let picked: Vec<String> = self
-                .options
-                .iter()
-                .filter(|option| self.picked.contains(option))
-                .cloned()
-                .collect();
+            let picked = self.list.picked_in_order();
             (self.then)(app, picked);
         }
     }
@@ -138,7 +73,7 @@ impl Page for PickManyDialog {
         Dialog::titled(
             &self.title,
             Asks::ToConfirm,
-            &|inner| self.lines(inner),
+            &|inner| self.list.lines(inner),
             &keys,
         )
         .drawn(width)
