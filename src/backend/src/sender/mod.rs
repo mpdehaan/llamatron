@@ -29,6 +29,7 @@ const RECORD_BYTES: usize = 17;
 /// Where each field of a record starts: the seconds, a double of eight bytes, first; the tag, four bytes, after them;
 /// then a byte each for the port, the channel, the kind, the number and the value.
 const SECONDS_BYTES: usize = 8;
+/// The tag follows the seconds directly.
 const TAG_AT: usize = SECONDS_BYTES;
 const TAG_BYTES: usize = 4;
 const PORT_AT: usize = TAG_AT + TAG_BYTES;

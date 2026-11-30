@@ -62,6 +62,7 @@ pub const MAJOR_SEVENTH: i64 = 11;
 /// A chord's flattened and raised fifth: the tritone's and the minor sixth's half steps, under the names a chord's
 /// quality gives them.
 pub const DIMINISHED_FIFTH: i64 = TRITONE;
+/// A chord's raised fifth.
 pub const AUGMENTED_FIFTH: i64 = MINOR_SIXTH;
 
 /// The song's draws, AD to HD, and the kinds of statement a step holds.

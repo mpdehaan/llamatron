@@ -28,18 +28,22 @@ pub fn cursor_mark(selected: bool) -> &'static str {
 pub struct Style;
 
 impl Style {
+    /// Bold, for a label under the cursor and a heading.
     pub const BOLD: &'static str = words::BOLD;
+    /// Dim, for what only reports, such as the status line and a remark.
     pub const DIM: &'static str = words::DIM;
+    /// Reverse video, only for things that act.
     pub const REVERSE: &'static str = words::REVERSE;
     pub const PLAIN: &'static str = "";
     pub const SELECTED_EDGE: &'static str = "";
     pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
+    /// The pattern grid's ghost line.
     pub const CHORD_NOTE: &'static str = words::GREEN;
-    /// A chord's keys and a scale's on a dialog's keyboard, green and cyan by the terminal's palette numbers, as the
-    /// Python's dialogs come out of Rich.
+    /// A chord's keys and a scale's on a dialog's keyboard, green and cyan by the terminal's palette numbers.
     pub const CHORD_KEY: &'static str = "bold color(2)";
     pub const SCALE_KEY: &'static str = "color(6)";
+    /// The playing step's mark on the pattern grid.
     pub const READ_HEAD: &'static str = words::KHAKI1;
     pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
     pub const DRAW_LIGHT: &'static str = "bold #be5aff";
@@ -47,11 +51,13 @@ impl Style {
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     /// Red, by the terminal's palette number, which is its red.
     pub const DELETE_TITLE: &'static str = "bold color(1)";
+    /// The rules between Arrange's rows.
     pub const DETAILS_DIVIDER: &'static str = words::BLUE;
     /// Arrange's frame of its headings and the line between its main and drum tracks.
     pub const GRID_FRAME: &'static str = words::GREEN;
-    pub const PLAYING_SCENE: &'static str = words::BLUE;
+    /// The frame of Arrange's chosen cell while a clip is picked or cut.
     pub const DETAILS_LOCKED: &'static str = words::GREEN;
+    /// An Arrange cell's stock value.
     pub const DETAILS_STOCK: &'static str = words::RED;
     pub const KEY: &'static str = "bold reverse";
 }

@@ -522,7 +522,9 @@ fn typed_key(character: char) -> String {
 /// top folder, its keys pressed, and its screen written as an SVG named after the shot.
 /// The SVG suffix of a screenshot, the element that holds a line's text, and the attribute that places it down the screen.
 pub(super) const SHOT_SUFFIX: &str = ".svg";
+/// The element that holds a line's text.
 pub(super) const TEXT_ELEMENT: &str = words::TEXT;
+/// The attribute that places a line down the screen.
 pub(super) const LINE_PLACE: &str = words::Y;
 
 /// A screenshot's lines as a person reads them, top to bottom: the texts drawn at each height, joined, their trailing
