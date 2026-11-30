@@ -73,26 +73,15 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Documents and the Tools
 
-- OTH-29 **Page tests that read the page**, built on shared widgets and a layout map, in this order (the research for its
-  widgets, their kinds, the one layout pass, the junction function, the viewport and a migration, is in
-  `.claude/notes/ui/WIDGET_MODEL.md`, with its open questions, discussed before this is designed):
-  1. The widgets consolidated, needing no design decision: one cell-width measure, with `fit`, padding, slicing and the
-     canvas in cells and one way of centring; one search (typed text, matches, settle, complete, its keys and status) for the list pages, the
-     pickers, the sound dialog and the Patterns and Generators pages; one viewport with a centered and a least-scroll
-     policy for every scrolled list; a boxes module whose junction function works each box character out from the arms
-     that meet, and one frame for every rectangle; every box fitted to the space it is given by the same means rather
-     than each its own way: a box taller than its space keeps its edges drawn and scrolls inside through that one
-     viewport, as the settings pages' tab box does, with a layout check failing any box drawn without its closing edge; one step grid for the pattern grid, the one-row editors, the Draws
-     strip and the statement table; a button that changes its name (Listen and Stop listening) sized to its widest
-     state and acted on by id; table widths worked out by the drawing from each column's widest possible value, with no
-     padding in a field's value; a value from above (`(from scene)`) as one field kind giving its shown value, its
-     `Bksp` wording and its picker's first entry from one source, and one builder of the ramp fields; two-column choices
-     in the picker; one dialog of fields drawn as a settings page draws them, for New pattern, Import and the keyswitch
-     dialogs; and the Patterns and Generators pages as list pages, with tabs or groups.
-  2. After a design with drawings is agreed, which also settles which box edges are dim: styles as named roles mapped in
-     one theme table; and one layout pass returning the lines with a map of every label, value, button and cursor and
-     where each is drawn, which the keys read too, so that no page keeps what it drew, and the pattern editor lays out
-     in the area it is given.
+- OTH-29 **Every page built from standard widgets, and page tests that read the page**, in this order:
+  1. The low layer of `.claude/notes/ui/WIDGET_MODEL.md` (section 7.8): one measure of cells, the viewport with its two
+     ways of following the cursor, the canvas's arms and the junction function, the frame, the geometry, the widget
+     trait, the layout pass, the map and the theme table of roles.
+  2. The standard widgets of the note's section 7, each one type under the widget trait (`UX_DRAWING.md`, `DR11`), built
+     one by one in the order of its section 7.9, every page that has a copy of a widget moved onto it at once, until
+     every existing page is built only from widgets and anything that was not a widget is one; the decisions of its
+     section 6 decide where pages differ, the Instrument page the model; the piano roll, Arrange and the pattern editor
+     made of widgets but unchanged.
   3. One screen reader in a shared test-support module, which draws the tracker's screen
   at 80x24 and answers as a person reading it (the cursor's line, where a label is drawn, the value beside it, the legend,
   the status line, a dialog's title and choices, the tabs, Arrange's headings and boxed cell), with verbs that act as a

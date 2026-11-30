@@ -9,7 +9,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## Now: the synths (finish the outstanding synth work, then the other engines with their demos)
 
 - SYN-1 A synth component in one place (designed with the user first).
-- The widget model, its steps 1 to 3 (`.claude/notes/ui/WIDGET_MODEL.md`).
+- OTH-29 Every page built from standard widgets, its steps 1 and 2, then its page tests.
 - OTH-4 Constants of one meaning defined once (after the editing pass of the rules).
 - OTH-1 Each oscillator its own implementation; OTH-2 The settings pages' shared trait narrowed; OTH-3 The readers on
   their objects, and the Realizer by subject.
