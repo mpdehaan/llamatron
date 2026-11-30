@@ -5,6 +5,9 @@
 //! numeral and its name in the song's scale, and under them the rows that change it: its sharp or flat, its quality, its
 //! tensions, the scale it borrows and its inversion. Up and Down choose the row the keys edit.
 
+use llamatron_engine::units::AUGMENTED_FIFTH;
+use llamatron_engine::units::DIMINISHED_FIFTH;
+use llamatron_engine::units::MINOR_THIRD;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::schema::tables::limits::{
@@ -41,9 +44,6 @@ const EDITED_ROWS: usize = 6;
 const STOPPING_ROWS: [usize; 3] = [QUALITY_ROW, TENSION_ROW, SCALE_ROW];
 const GAUGE_LINES: i64 = (MAX_PROGRESSION_DEGREE + 1) / 2;
 const FIGURE_DEGREE: i64 = 1;
-const MINOR_THIRD: i64 = 3;
-const DIMINISHED_FIFTH: i64 = 6;
-const AUGMENTED_FIFTH: i64 = 8;
 const CELL_ROOM: usize = 5;
 /// The sharp and the flat a #/b cell steps through after none.
 const ACCIDENTAL_CYCLE: [&str; 2] = [

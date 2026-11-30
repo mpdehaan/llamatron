@@ -4,6 +4,11 @@
 //! A generator's page: its name,
 //! whether it is enabled, its mode where it has one, then each column of its plugin's view as fields.
 
+use llamatron_engine::units::AUGMENTED_FIFTH;
+use llamatron_engine::units::DIMINISHED_FIFTH;
+use llamatron_engine::units::MAJOR_THIRD;
+use llamatron_engine::units::MINOR_THIRD;
+use llamatron_engine::units::PERFECT_FIFTH;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     GENERATOR_ENABLED, GENERATOR_RESTART, RESTARTS, SHAPE_PARTS, SHAPE_THENS, TIME_CHOICES,
@@ -41,13 +46,6 @@ const FIFTH_STEPS: i64 = 4;
 /// The highest a shape's start or end may be, in percent, for Density and for Swell.
 const MOST_DENSITY_PERCENT: i64 = 100;
 const MOST_SWELL_PERCENT: i64 = 200;
-/// The intervals, in semitones above a chord's root, that tell its quality: a minor and a major third, and a
-/// diminished, perfect and augmented fifth.
-const MINOR_THIRD: i64 = 3;
-const MAJOR_THIRD: i64 = 4;
-const DIMINISHED_FIFTH: i64 = 6;
-const PERFECT_FIFTH: i64 = 7;
-const AUGMENTED_FIFTH: i64 = 8;
 
 const NAME: usize = 0;
 /// The id of the generator's Enabled toggle, the first field made after its name.

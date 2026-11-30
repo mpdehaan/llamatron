@@ -83,7 +83,6 @@ const SHORTEST_LONGEST_PATTERN: i64 = 8;
 const LONGEST_LONGEST_PATTERN: i64 = 128;
 const SIXTEENTH: i128 = 16;
 const QUARTER: i128 = 4;
-const MAJOR_THIRD: i64 = 4;
 /// A pattern's middle step, at half its steps, and the degree the edits set.
 const HALVES: usize = 2;
 const EDITED_DEGREE: i128 = 3;

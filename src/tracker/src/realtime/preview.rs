@@ -18,6 +18,7 @@ use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::midi::MIN_CHANNEL;
 #[cfg(test)]
@@ -43,9 +44,6 @@ const ONE_PASS: i64 = 1;
 const TRIAL_PASSES: i64 = 1;
 /// How loud the notes of a sound's trial are.
 const TRIAL_VELOCITY: i128 = 100;
-const SHARP_NAMES: [&str; 12] = [
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-];
 
 /// What the preview plays: a pattern of the set, a clip of the song through General MIDI, an instrument's preview
 /// pattern through the instrument, or a sound being tried, by what its picker tells it by.

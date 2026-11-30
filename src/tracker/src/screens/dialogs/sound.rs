@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound picker: General MIDI sounds by group, each heard as it is chosen.
 
+use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_names::fill;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
@@ -28,7 +29,6 @@ pub type Sound = (String, usize);
 
 /// A sound is tried with a run in eighth notes of the major scale from the C of the fourth octave, as half steps above C.
 const RUN_STEP: &str = "1/8";
-const MAJOR_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const USUAL_OCTAVE: i64 = 4;
 
 /// A sound chosen from groups, each a row drawn as a button that opens a flyout of its sounds. Its
@@ -123,7 +123,7 @@ impl SoundDialog {
             return;
         }
         let low = USUAL_OCTAVE * HALF_STEPS_PER_OCTAVE;
-        let mut run: Vec<i64> = MAJOR_STEPS.iter().map(|step| low + step).collect();
+        let mut run: Vec<i64> = MAJOR.iter().map(|step| low + step).collect();
         run.push(low + HALF_STEPS_PER_OCTAVE);
         let down: Vec<i64> = run[..run.len() - 1].iter().rev().copied().collect();
         run.extend(down);
