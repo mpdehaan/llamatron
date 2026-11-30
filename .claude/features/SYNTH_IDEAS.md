@@ -52,8 +52,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   with the ranges laid out, before anything is built.
 - SYN-14 **A one-voice instrument's note priority**: Lowest, highest or last, beside today's lowest-of-a-chord.
 - SYN-15 **The instrument on the Track page**: The assigned instrument's settings drawn below the track's own, editable there.
-- SYN-16 **The Instruments page as a rack**: A mockup of every instrument's tab rows in one column, each expanded or collapsed and
-  saved with the set; if built, the single Instrument page goes.
 - SYN-17 **Presets** for the built-in synths: a discussion.
 
 - SYN-18 **The oscillators' Mix from 0 to 100**: an oscillator's Mix on Asheville runs from 0 to 100 rather than 0 to 10;
