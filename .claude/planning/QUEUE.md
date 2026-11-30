@@ -58,7 +58,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 ## Then
 
 - WIZ-1 The wizard in Rust, with Electronic genres on the built-in synths, then The Players, then the rest of the page, then The Music, then Genres.
-- GEN-2 A generator as a self-contained plugin; OTH-7 CC ramps; OTH-8 A clip's list of
+- GEN-2 A generator as a self-contained plugin; OTH-8 A clip's list of
   patterns.
 - UX-6 The wording of everything shown, then the small ones in the file's order.
 - OTHER_IDEAS' sections Export, Import and Playback, then The Code.
