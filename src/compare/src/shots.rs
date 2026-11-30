@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The documents' screenshots: each shot's set, the keys that reach its screen, the SVG written, and the lines that changed.
 
+use llamatron_names::svg::SCREENSHOT_TITLE;
+
 use super::{
     characters, file_format, keys, spec, words, ExitCode, FIVE_TIMES, FOUR_TIMES, HOME_SHOWN,
-    HOME_VARIABLE, MISUSED, NO_BREAK_SPACE, SHOT_COLUMNS, SHOT_ROWS, SHOT_TITLE, SIX_TIMES,
+    HOME_VARIABLE, MISUSED, NO_BREAK_SPACE, SHOT_COLUMNS, SHOT_ROWS, SIX_TIMES,
     VERSION_PLACEHOLDER,
 };
 
@@ -645,11 +647,12 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
             SHOT_ROWS,
         ));
         let unique_id = format!("terminal-{}", shot.name);
-        let svg = llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SHOT_TITLE, &unique_id)
-            .replace(
-                llamatron_tracker::version::PROGRAM_VERSION,
-                VERSION_PLACEHOLDER,
-            );
+        let svg =
+            llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SCREENSHOT_TITLE, &unique_id)
+                .replace(
+                    llamatron_tracker::version::PROGRAM_VERSION,
+                    VERSION_PLACEHOLDER,
+                );
         let path = folder.join(format!("{}.svg", shot.name));
         if let Err(problem) = std::fs::write(&path, svg) {
             eprintln!("{}: {problem}", path.display());

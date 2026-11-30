@@ -21,11 +21,6 @@ use crate::document::Document;
 /// The cells of a new groove: one bar of sixteenths.
 const NEW_GROOVE_CELLS: usize = 16;
 
-const SONGS: &str = Section::SONGS;
-const GROOVES: &str = Section::GROOVES;
-const INSTRUMENTS: &str = Section::INSTRUMENTS;
-const CHAINS: &str = Section::CHAINS;
-const PATTERNS: &str = Section::PATTERNS;
 /// The cell length a factory groove's copy leaves out, its sixteenths.
 const SIXTEENTHS: (i128, i128) = (1, 16);
 /// What a new scale is: C major.
@@ -50,7 +45,7 @@ impl Document {
             .iter()
             .map(|(name, _)| name.clone())
             .collect();
-        if section != GROOVES {
+        if section != Section::GROOVES {
             return own;
         }
         let mut names: Vec<String> = FACTORY_GROOVES
@@ -68,7 +63,11 @@ impl Document {
             return self.names_of(section);
         }
         let mut names: Vec<String> = Vec::new();
-        for each in PLUGINS.iter().map(|plugin| plugin.section).chain([CHAINS]) {
+        for each in PLUGINS
+            .iter()
+            .map(|plugin| plugin.section)
+            .chain([Section::CHAINS])
+        {
             names.extend(self.names_of(each));
         }
         names
@@ -161,11 +160,16 @@ impl Document {
         instrument: Data,
     ) -> Result<String, String> {
         let song = self.get_current_song_name().to_string();
-        let taken = self.names_of(INSTRUMENTS);
+        let taken = self.names_of(Section::INSTRUMENTS);
         let instrument_name = llamatron_model::objects::naming::unique_name(track.name, &taken);
         self.edit_data(|data| {
             let with_track = edits::added_track(data, &song, track, Some(&instrument_name));
-            with_item(&with_track, INSTRUMENTS, &instrument_name, instrument)
+            with_item(
+                &with_track,
+                Section::INSTRUMENTS,
+                &instrument_name,
+                instrument,
+            )
         })?;
         Ok(instrument_name)
     }
@@ -185,12 +189,14 @@ impl Document {
         let Some(held) = self.get_setlist().get_instrument(&instrument).cloned() else {
             return Ok(());
         };
-        let copy =
-            llamatron_model::objects::naming::unique_name(track, &self.names_of(INSTRUMENTS));
+        let copy = llamatron_model::objects::naming::unique_name(
+            track,
+            &self.names_of(Section::INSTRUMENTS),
+        );
         let song = self.get_current_song_name().to_string();
         let track = track.to_string();
         self.change_set(|setlist| {
-            setlist.add_item(INSTRUMENTS, &copy, Item::Instrument(held));
+            setlist.add_item(Section::INSTRUMENTS, &copy, Item::Instrument(held));
             if let Some(song) = setlist.get_song_mut(&song) {
                 song.set_track_written(&track, TrackSetting::INSTRUMENT, Some(Data::text(&copy)));
             }
@@ -476,7 +482,7 @@ impl Document {
             return Ok(());
         }
         self.edit_data(|data| edits::renamed_in_set(data, section, old, new))?;
-        if section == SONGS && song == old {
+        if section == Section::SONGS && song == old {
             self.select_song(new);
         }
         Ok(())
@@ -489,7 +495,7 @@ impl Document {
         let song = self.get_current_song_name().to_string();
         if section == Section::TRACKS {
             self.edit_data(|data| edits::copied_track(data, &song, name, &new))?;
-        } else if let (GROOVES, Some((_, cells, length))) = (
+        } else if let (Section::GROOVES, Some((_, cells, length))) = (
             section,
             FACTORY_GROOVES.iter().find(|(each, ..)| *each == name),
         ) {
@@ -504,7 +510,7 @@ impl Document {
                 ));
             }
             let groove = Data::Map(groove);
-            self.edit_data(|data| with_item(data, GROOVES, &new, groove))?;
+            self.edit_data(|data| with_item(data, Section::GROOVES, &new, groove))?;
         } else {
             self.edit_data(|data| edits::copied_in_set(data, section, name, &new))?;
         }
@@ -520,17 +526,17 @@ impl Document {
             return self.edit_data(|data| edits::removed_track(data, &song, name));
         }
         let before = self.names_of(section);
-        if section == SONGS && before.len() <= 1 {
+        if section == Section::SONGS && before.len() <= 1 {
             return Err(errors::ERR_LAST_SONG.to_string());
         }
         self.edit_data(|data| edits::removed_from_set(data, section, name))?;
-        if section == SONGS && song == name {
+        if section == Section::SONGS && song == name {
             let place = before
                 .iter()
                 .position(|each| each == name)
                 .unwrap_or(0)
                 .saturating_sub(1);
-            let names = self.names_of(SONGS);
+            let names = self.names_of(Section::SONGS);
             if let Some(chosen) = names.get(place.min(names.len().saturating_sub(1))) {
                 let chosen = chosen.clone();
                 self.select_song(&chosen);
@@ -593,7 +599,7 @@ impl Document {
             first_of(names::MSG_NEW_MAIN_TRACK_WORD),
             first_of(names::MSG_NEW_DRUM_TRACK_WORD),
         );
-        let mut taken = self.names_of(INSTRUMENTS);
+        let mut taken = self.names_of(Section::INSTRUMENTS);
         let main_instrument_name = llamatron_model::objects::naming::unique_name(&main, &taken);
         taken.push(main_instrument_name.clone());
         let drum_instrument_name = llamatron_model::objects::naming::unique_name(&drum, &taken);
@@ -625,14 +631,19 @@ impl Document {
         ));
         let song = Data::Map(song);
         self.edit_data(|data| {
-            let with_main = with_item(data, INSTRUMENTS, &main_instrument_name, main_instrument);
+            let with_main = with_item(
+                data,
+                Section::INSTRUMENTS,
+                &main_instrument_name,
+                main_instrument,
+            );
             let with_drum = with_item(
                 &with_main,
-                INSTRUMENTS,
+                Section::INSTRUMENTS,
                 &drum_instrument_name,
                 drum_instrument,
             );
-            with_item(&with_drum, SONGS, name, song)
+            with_item(&with_drum, Section::SONGS, name, song)
         })?;
         self.select_song(name);
         Ok(())
@@ -670,13 +681,13 @@ impl Document {
             Data::text(file_format::GrooveSetting::CELLS),
             Data::List(vec![Data::Whole(0); NEW_GROOVE_CELLS]),
         )]);
-        self.edit_data(|data| with_item(data, GROOVES, name, groove))
+        self.edit_data(|data| with_item(data, Section::GROOVES, name, groove))
     }
 }
 
 /// Whether a section's items are generators or chains.
 fn is_generator_section(section: &str) -> bool {
-    section == CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
+    section == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
 }
 
 /// A set's data with an item added at the end of a section, the section made where it has none.
@@ -701,7 +712,7 @@ fn with_item(data: &Data, section: &str, name: &str, item: Data) -> Data {
 /// A section's items: the set's, or the current song's tracks.
 fn section_of(data: &Data, section: &str, song: &str) -> Data {
     let held = if section == Section::TRACKS {
-        data.get(SONGS)
+        data.get(Section::SONGS)
             .and_then(|songs| songs.get(song))
             .and_then(|song| song.get(Section::TRACKS))
     } else {
@@ -727,7 +738,7 @@ fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
     }
     if let Some((_, Data::Map(songs))) = pairs
         .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(SONGS))
+        .find(|(key, _)| key.as_str() == Some(Section::SONGS))
     {
         if let Some((_, Data::Map(settings))) =
             songs.iter_mut().find(|(key, _)| key.as_str() == Some(song))
@@ -740,7 +751,7 @@ fn with_section(data: &Data, section: &str, song: &str, items: Data) -> Data {
 
 /// The groups the set's patterns are in.
 fn pattern_groups(data: &Data) -> Vec<String> {
-    data.get(PATTERNS)
+    data.get(Section::PATTERNS)
         .and_then(Data::as_map)
         .map_or(Vec::new(), |patterns| {
             patterns
@@ -763,7 +774,7 @@ fn renamed_group(data: &Data, old: &str, new: &str) -> Data {
     };
     let found = pairs
         .iter_mut()
-        .find(|(key, _)| key.as_str() == Some(PATTERNS));
+        .find(|(key, _)| key.as_str() == Some(Section::PATTERNS));
     let Some((_, Data::Map(patterns))) = found else {
         return data;
     };

@@ -4,6 +4,8 @@
 //! The templates of the screenshots' SVG, each filled by name: written by hand rather than by a serializer, by the
 //! user's waiver.
 
+/// The title a screenshot's window carries: the program's name.
+pub const SCREENSHOT_TITLE: &str = "llamatron";
 /// A text style's fill color.
 pub const SVG_FILL_RULE: &str = "fill: {color}";
 

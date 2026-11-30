@@ -29,7 +29,7 @@ use llamatron_names::{file_format, fill, keys, spec, words};
 
 use self::edits::{
     edits_of, pattern_edits_of, rational_text, HOME_SHOWN, HOME_VARIABLE, SHOT_COLUMNS, SHOT_ROWS,
-    SHOT_TITLE, VERSION_PLACEHOLDER,
+    VERSION_PLACEHOLDER,
 };
 use self::explore::{explore, keymap};
 use self::import::imported;
