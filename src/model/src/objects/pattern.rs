@@ -8,6 +8,7 @@
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_math::Rational;
+use llamatron_names::units::PAIR;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named};
 
@@ -42,10 +43,8 @@ fn kind_of(row: &str) -> RowKind {
 
 /// The number a message gives the first step.
 const FIRST_STEP_NUMBER: i64 = 1;
-/// Interleaving doubles a pattern's steps; two given steps, between which smoothing draws a line; and the half a
-/// smoothed value is rounded by.
+/// Interleaving doubles a pattern's steps; and the half a smoothed value is rounded by.
 const INTERLEAVED: i128 = 2;
-const PAIR: usize = 2;
 const ROUNDING: f64 = 0.5;
 
 /// Whether a value is what Python takes as true.

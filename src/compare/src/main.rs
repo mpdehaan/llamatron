@@ -25,6 +25,7 @@ use std::process::ExitCode;
 
 use llamatron_model::file::data::{json_text, load, Data};
 use llamatron_names::characters;
+use llamatron_names::units::HALVES;
 use llamatron_names::{file_format, fill, keys, spec, words};
 
 use self::edits::{
@@ -83,8 +84,7 @@ const SHORTEST_LONGEST_PATTERN: i64 = 8;
 const LONGEST_LONGEST_PATTERN: i64 = 128;
 const SIXTEENTH: i128 = 16;
 const QUARTER: i128 = 4;
-/// A pattern's middle step, at half its steps, and the degree the edits set.
-const HALVES: usize = 2;
+/// The degree the edits set.
 const EDITED_DEGREE: i128 = 3;
 const FIVE_TIMES: usize = 5;
 const SIX_TIMES: usize = 6;
