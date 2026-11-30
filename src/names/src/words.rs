@@ -516,6 +516,8 @@ pub const TEMPO_SOURCE: &str = "tempo_source";
 pub const TENSIONS: &str = "tensions";
 pub const TEXT: &str = "text";
 pub const THINNED: &str = "thinned";
+/// The folder a program runs in, as a path names it.
+pub const THIS_FOLDER: &str = ".";
 pub const TIME: &str = "time";
 pub const TIMELINE: &str = "timeline";
 pub const TIMESTAMPED: &str = "timestamped";

@@ -15,12 +15,12 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::characters;
 use llamatron_names::fill;
-#[cfg(test)]
 use llamatron_names::words;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::Style;
+use crate::everywhere::shown_path;
 use crate::forms::nodes::{ChoiceField, Edit, Field};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
@@ -142,6 +142,28 @@ fn ask_hidden_visualizers(app: &mut App) {
 
 fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| value.to_string()).collect()
+}
+
+/// Where the set's exports go, as the File page says it: beside the set, named for it and its current song, or that the
+/// set is saved first.
+fn exports_note(document: &crate::document::Document) -> String {
+    let Some(path) = document.get_path() else {
+        return marks::MSG_EXPORTS_AFTER_SAVING.to_string();
+    };
+    let directory = path
+        .parent()
+        .map(|parent| shown_path(&parent.to_string_lossy()))
+        .filter(|parent| !parent.is_empty())
+        .unwrap_or_else(|| words::THIS_FOLDER.to_string());
+    let stem = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let prefix = format!("{directory}/{stem}_{}", document.get_current_song_name());
+    named(
+        marks::MSG_EXPORTS_BESIDE,
+        &[(fill::PREFIX, prefix.as_str().into())],
+    )
 }
 
 impl FilePage {
@@ -467,29 +489,11 @@ impl Form for FilePage {
         let path = document
             .get_path()
             .map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
-                path.to_string_lossy().to_string()
+                shown_path(&path.to_string_lossy())
             });
-        let exports = match document.get_path() {
-            None => marks::MSG_EXPORTS_AFTER_SAVING.to_string(),
-            Some(path) => {
-                let directory = path
-                    .parent()
-                    .map(|parent| parent.to_string_lossy().to_string())
-                    .filter(|parent| !parent.is_empty())
-                    .unwrap_or_else(|| ".".to_string());
-                let stem = path
-                    .file_stem()
-                    .map(|stem| stem.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let prefix = format!("{directory}/{stem}_{}", document.get_current_song_name());
-                named(
-                    marks::MSG_EXPORTS_BESIDE,
-                    &[(fill::PREFIX, prefix.as_str().into())],
-                )
-            }
-        };
+        let exports = exports_note(document);
         let config = crate::preferences::Preferences::config_path()
-            .map_or(String::new(), |path| path.to_string_lossy().to_string());
+            .map_or(String::new(), |path| shown_path(&path.to_string_lossy()));
         vec![
             Text::styled(
                 &named(

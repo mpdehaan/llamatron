@@ -194,6 +194,25 @@ fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
     app.show_page(Box::new(question));
 }
 
+/// A path as a person reads it, the home folder at its start written ~, as a terminal writes it.
+pub(crate) fn shown_path(path: &str) -> String {
+    match std::env::var(environment::HOME) {
+        Ok(home) => shown_under(path, &home),
+        Err(_) => path.to_string(),
+    }
+}
+
+/// A path with a home folder at its start written ~, where the path is the folder or inside it.
+fn shown_under(path: &str, home: &str) -> String {
+    let Some(rest) = path.strip_prefix(home).filter(|_| !home.is_empty()) else {
+        return path.to_string();
+    };
+    if !rest.is_empty() && !rest.starts_with(characters::PATH_SEPARATOR) {
+        return path.to_string();
+    }
+    format!("{}{rest}", characters::HOME_MARK)
+}
+
 /// A path typed with ~ for the home folder, as a terminal reads it.
 fn expanded(typed: &str) -> String {
     match (
@@ -206,5 +225,26 @@ fn expanded(typed: &str) -> String {
             format!("{home}{rest}")
         }
         _ => typed.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A made-up home folder, and a name that only starts like it.
+    const HOME: &str = "/Users/someone";
+    const LONGER_NAME: &str = "/Users/someone_else/set.yml";
+
+    /// A path in the home folder, or the folder itself, is shown from ~; any other path is shown as it is, a folder whose
+    /// name only starts like the home folder's among them.
+    #[test]
+    fn a_path_in_the_home_folder_is_shown_from_the_home_mark() {
+        let inside = format!("{HOME}/Devel/set.yml");
+        let shown = format!("{}/Devel/set.yml", characters::HOME_MARK);
+        assert_eq!(shown_under(&inside, HOME), shown);
+        assert_eq!(shown_under(HOME, HOME), characters::HOME_MARK.to_string());
+        assert_eq!(shown_under(LONGER_NAME, HOME), LONGER_NAME);
+        assert_eq!(shown_under(&inside, ""), inside);
     }
 }

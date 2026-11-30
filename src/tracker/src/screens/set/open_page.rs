@@ -28,7 +28,7 @@ use crate::themes::{self, Color};
 
 /// Where the picker starts: the examples folder where there is one, else the folder llamatron runs in.
 const EXAMPLES_FOLDER: &str = words::EXAMPLES;
-const HERE: &str = ".";
+const HERE: &str = words::THIS_FOLDER;
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";
 const HIDDEN_PREFIX: char = '.';
