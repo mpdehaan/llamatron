@@ -17,7 +17,6 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::forms::tab_box::Tab;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::pages::list_page::HEADING_LINES;
 use crate::pages::listening::listen_to_pattern;
@@ -37,6 +36,7 @@ use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::panels::picker::completed_from;
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::panels::tab_box::inner_width;
+use crate::widgets::panels::tab_box::Tab;
 use crate::widgets::panels::tab_box::TAB_ROW_LINES;
 use crate::widgets::viewport::Window;
 

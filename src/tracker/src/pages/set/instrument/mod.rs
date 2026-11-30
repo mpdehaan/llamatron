@@ -55,7 +55,6 @@ use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
-use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::ask_name_or_above;
 use crate::pages::arrange::arrange_tabs::chosen_name;
@@ -77,6 +76,7 @@ use crate::widgets::controls::horizontal_gauge::{
 };
 use crate::widgets::controls::number_field::{Strides, STEPS_OF_ONE};
 use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;

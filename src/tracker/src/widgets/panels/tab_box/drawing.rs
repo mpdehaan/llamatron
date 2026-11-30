@@ -8,10 +8,11 @@
 use llamatron_names::fill;
 use llamatron_strings::{legends, marks, named};
 
+use super::layout::{TabPosition, TOP_BAND};
+use super::{BoxCursor, Tab, TabBox, TabColumn};
 use crate::forms::drawing::TABLE_CELL_GAP;
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::Field;
-use crate::forms::tab_box::{Tab, TabBox, TabColumn, TabPosition, ON_TAB_ROW, TOP_BAND};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
@@ -57,14 +58,14 @@ pub fn box_rows(looks: &Looks<'_>, tab_box: &TabBox, width: usize) -> usize {
 }
 
 /// The lines a tab box draws over and under its rows: the row of tabs and the bottom edge.
-pub const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
+#[cfg(test)]
+const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 
-/// How a tab box is drawn: the tab chosen; where the cursor is, ON_TAB_ROW, the place of the field it is on among the
-/// chosen tab's, or None outside the box; the box's width; and a window, where given, showing only its most rows,
-/// scrolled to keep the cursor's row in sight.
+/// How a tab box is drawn: the tab chosen; where the cursor is in it, or None outside the box; the box's width; and a
+/// window, where given, showing only its most rows, scrolled to keep the cursor's row in sight.
 pub struct BoxView {
     pub chosen: usize,
-    pub cursor: Option<i64>,
+    pub cursor: Option<BoxCursor>,
     pub width: usize,
     pub window: Option<BoxWindow>,
 }
@@ -86,12 +87,14 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
     } = *view;
     let inner = inner_width(width);
     let height = box_rows(looks, tab_box, width);
+    let on_tabs = cursor == Some(BoxCursor::Tabs);
+    let field = cursor.and_then(BoxCursor::field);
     let Contents {
         mut lines,
         selected,
         hidden,
         said,
-    } = tab_contents(looks, &tab_box.tabs[chosen], inner, cursor);
+    } = tab_contents(looks, &tab_box.tabs[chosen], inner, field);
     if tab_box.tabs[chosen].not_ready {
         // A tab that does nothing now, such as the MIDI tab of a built-in instrument, is dim inside as well as by its name.
         dimmed(&mut lines);
@@ -103,7 +106,7 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
     let bar = TabBar {
         tabs: &tab_box.tabs,
         chosen,
-        here: cursor == Some(ON_TAB_ROW),
+        here: on_tabs,
     };
     let mut result = boxed_tabs(bar, width, &shown);
     // The columns hidden at either side are counted in the bottom edge, and what the cursor's row does is said there, so
@@ -112,7 +115,7 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
         result.pop();
         result.push(bottom_edge_saying(said.as_deref(), hidden, width));
     }
-    let cursor_line = if cursor == Some(ON_TAB_ROW) {
+    let cursor_line = if on_tabs {
         Some(NAME_LINE)
     } else {
         selected.map(|line| TAB_ROW_LINES + line - first_row)
@@ -254,12 +257,12 @@ impl Hidden {
     }
 }
 
-fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>) -> Contents {
+fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<usize>) -> Contents {
     let mut lines = vec![Text::default()];
     let top = FieldColumn {
         fields: &tab.top,
         gap: COLUMN_GAP,
-        cursor: cursor.and_then(|place| usize::try_from(place).ok()),
+        cursor,
         width: inner,
     }
     .drawn(looks);
@@ -268,9 +271,7 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
     if !tab.top.is_empty() && !tab.columns.is_empty() {
         lines.push(Text::default());
     }
-    let after_top = cursor
-        .filter(|place| *place >= tab.top.len() as i64)
-        .map(|place| place - tab.top.len() as i64);
+    let after_top = cursor.and_then(|place| place.checked_sub(tab.top.len()));
     let (bands, band_selected, hidden) = bands(looks, tab, inner, after_top);
     if let Some(line) = band_selected {
         selected = Some(lines.len() + line);
@@ -278,7 +279,7 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
     lines.extend(bands);
     // A row that says what it does says it in the box's bottom edge while the cursor is on it, taking no row.
     let said = cursor
-        .and_then(|place| tab.every_field().get(place as usize).copied())
+        .and_then(|place| tab.every_field().get(place).copied())
         .and_then(|field| field.remark.clone());
     if !tab.remarks.is_empty() {
         lines.push(Text::default());
@@ -298,7 +299,7 @@ fn bands(
     looks: &Looks<'_>,
     tab: &Tab,
     inner: usize,
-    cursor: Option<i64>,
+    cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>, Hidden) {
     let drawn = drawn_columns(looks, tab, inner, cursor);
     let widths: Vec<usize> = drawn.iter().map(|(lines, _)| column_width(lines)).collect();
@@ -373,15 +374,15 @@ fn drawn_columns(
     looks: &Looks<'_>,
     tab: &Tab,
     inner: usize,
-    cursor: Option<i64>,
+    cursor: Option<usize>,
 ) -> Vec<(Vec<Text>, Option<usize>)> {
     let mut drawn = Vec::new();
-    let mut first = 0i64;
+    let mut first = 0;
     for column in &tab.columns {
-        let count = column.field_count() as i64;
+        let count = column.field_count();
         let within = cursor
             .filter(|place| first <= *place && *place < first + count)
-            .map(|place| (place - first) as usize);
+            .map(|place| place - first);
         drawn.push(column_lines(looks, column, inner, within));
         first += count;
     }
@@ -699,7 +700,7 @@ mod tests {
             };
             let view = BoxView {
                 chosen: 0,
-                cursor: Some(field as i64),
+                cursor: Some(BoxCursor::Field(field)),
                 width: wide,
                 window: Some(window),
             };

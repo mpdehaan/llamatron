@@ -21,7 +21,6 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::dialogs::PickManyDialog;
 use crate::dialogs::PickedThen;
 use crate::forms::nodes::{ChoiceField, Edit, Field};
-use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::pages::set::notes_page::NotesPage;
@@ -35,6 +34,7 @@ use crate::ui::everywhere::shown_path;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::pick_many::PickList;
+use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 /// The fields, by id.
 const TITLE: usize = 0;
