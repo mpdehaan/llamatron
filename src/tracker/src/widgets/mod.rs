@@ -15,6 +15,8 @@ pub mod legend;
 pub mod map;
 pub mod setting;
 pub mod status_line;
+pub mod tab_bar;
+pub mod tab_box;
 pub mod theme;
 pub mod viewport;
 
