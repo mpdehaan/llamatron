@@ -101,7 +101,7 @@ Eighteen dialog types live in nine files:
 
 | File | Dialogs |
 | --- | --- |
-| `screens/dialogs.rs` | `ChoiceDialog`, `PromptDialog`, `GridChoiceDialog`, `SoundDialog`, `HelpDialog`, `MessageDialog`, `ConfirmDialog`, `QuitDialog`, `ExportDialog`, `PickManyDialog` |
+| `screens/dialogs/` | `ChoiceDialog`, `PromptDialog`, `GridChoiceDialog`, `SoundDialog`, `HelpDialog`, `MessageDialog`, `ConfirmDialog`, `QuitDialog`, `ExportDialog`, `PickManyDialog` |
 | `screens/chord_dialog.rs` | `ChordDialog` |
 | `screens/keyswitch_dialog.rs` | `KeyswitchDialog` |
 | `screens/keyswitch_map_dialog.rs` | `KeyswitchMapDialog` |
@@ -124,7 +124,7 @@ They reach their frame by four routes:
    over the page.
 
 Two different functions are both called `box_lines`: the tab box's in
-`forms/drawing.rs` and the heavy dialog box's in `screens/dialogs.rs`.
+`forms/drawing.rs` and the heavy dialog box's in `screens/dialogs/mod.rs`.
 
 The dialogs that hold fields each draw a setting line of their own rather
 than the settings page's: `NewPatternDialog::lines` (`{label:<width$}` and

@@ -715,8 +715,8 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - **Settings pages say what each field writes**: the clip, track and scene pages' hand-numbered field ids and id
   ranges give way to the instrument page's way, each field carrying what it writes, `write_edit` matching on that with
   the plain cases in one shared arm; designed with the user first, page by page.
-- **Key handling as a list of keys, and a file per dialog**: each key of a `press` function one line calling a method
-  named for what it does; `src/tracker/src/screens/dialogs.rs` split into a `dialogs/` folder, a file per dialog.
+- **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
+  does.
 - **Each filter's own rules in its own folder**: the 26 branches on a filter's type in `FilterPart::compiled` move into
   each filter's folder, behind a function or description the shared file asks, at patch-building time only, the
   per-sample code untouched; the synth-control tests and the headroom tool showing no change. RUST.md gains: a kind's
