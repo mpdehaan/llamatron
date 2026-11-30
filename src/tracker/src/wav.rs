@@ -14,6 +14,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_names::environment;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, wav, words};
 use llamatron_strings::{errors, named};
@@ -70,7 +71,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     {
         return Some(found);
     }
-    let path = std::env::var_os("PATH")?;
+    let path = std::env::var_os(environment::PATH)?;
     std::env::split_paths(&path)
         .map(|folder| folder.join(FLUIDSYNTH_COMMAND))
         .find(|path| path.is_file())
@@ -78,7 +79,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
 
 /// Where FluidSynth's SoundFont is.
 pub fn soundfont_path() -> PathBuf {
-    let home = std::env::var_os("HOME")
+    let home = std::env::var_os(environment::HOME)
         .map(PathBuf::from)
         .unwrap_or_default();
     home.join(SOUNDFONT)

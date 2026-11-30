@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::corrections::Correction;
+use llamatron_names::environment;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -68,7 +69,8 @@ impl OpenPage {
     pub fn for_midi(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
-            _ => std::env::var_os("HOME").map_or_else(|| PathBuf::from(HERE), PathBuf::from),
+            _ => std::env::var_os(environment::HOME)
+                .map_or_else(|| PathBuf::from(HERE), PathBuf::from),
         };
         ListPage::new(OpenPage { folder, midi: true })
     }

@@ -14,6 +14,7 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::errors;
 use llamatron_strings::named;
+use llamatron_strings::reprs;
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
@@ -188,7 +189,7 @@ impl Data {
                     .iter()
                     .map(Data::single_quoted)
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(reprs::REPR_ITEMS_JOIN)
             ),
             Data::Map(pairs) => format!(
                 "{{{}}}",
@@ -200,7 +201,7 @@ impl Data {
                         value.single_quoted()
                     ))
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(reprs::REPR_ITEMS_JOIN)
             ),
         }
     }
@@ -295,7 +296,10 @@ impl Builder {
             }
             Event::MappingStart(anchor, _) => self.open.push((Data::Map(Vec::new()), anchor, None)),
             Event::SequenceEnd | Event::MappingEnd => {
-                let (done, anchor, _) = self.open.pop().ok_or("an end with nothing open")?;
+                let (done, anchor, _) = self
+                    .open
+                    .pop()
+                    .ok_or(errors::ERR_YAML_END_WITH_NOTHING_OPEN)?;
                 self.add(done, anchor);
             }
             Event::Scalar(value, style, anchor, tag) => {
@@ -314,7 +318,7 @@ impl Builder {
                     .rev()
                     .find(|(id, _)| *id == anchor)
                     .map(|(_, value)| value.clone())
-                    .ok_or("an alias to no anchor")?;
+                    .ok_or(errors::ERR_YAML_ALIAS_TO_NO_ANCHOR)?;
                 self.add(found, 0);
             }
             _ => {}

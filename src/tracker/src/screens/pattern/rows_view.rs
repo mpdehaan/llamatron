@@ -25,7 +25,8 @@ use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill, words};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::spoken::{as_title, as_words};
+use llamatron_strings::{labels, legends, marks, named, reprs};
 
 use crate::drawing::BoxCharacters as Box;
 use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
@@ -135,7 +136,11 @@ fn data_text(value: &Data) -> String {
         Data::Bool(flag) => if *flag { "True" } else { "False" }.to_string(),
         Data::List(items) => format!(
             "[{}]",
-            items.iter().map(data_text).collect::<Vec<_>>().join(", ")
+            items
+                .iter()
+                .map(data_text)
+                .collect::<Vec<_>>()
+                .join(reprs::REPR_ITEMS_JOIN)
         ),
         _ => String::new(),
     }
@@ -1091,17 +1096,9 @@ fn scale_kind(setlist: &Setlist, name: &str) -> String {
     }
 }
 
+/// A name as a title, its words apart: `Harmonic Minor`.
 fn title_words(text: &str) -> String {
-    text.replace(characters::WORD_JOINER, " ")
-        .split(characters::SPACE)
-        .map(|word| {
-            let mut characters = word.chars();
-            characters.next().map_or(String::new(), |first| {
-                first.to_uppercase().collect::<String>() + &characters.as_str().to_lowercase()
-            })
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    as_title(&as_words(text))
 }
 
 /// What a key on a row of the rows view does to the pattern, which the editor makes as one change: values written on rows

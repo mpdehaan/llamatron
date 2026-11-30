@@ -10,7 +10,9 @@
 //! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only in the names crate, so a constant elsewhere that retypes one is reported.
 //! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
 //! makes, and is reported where it holds a word, which belongs in a template of the strings crate or the names crate;
-//! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program.
+//! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
+//! passed to a function or a method that holds a space or a capital, a sentence or a format's name, is reported too,
+//! outside the tests and the comparer, but for an `expect`'s, which is a bug's report.
 //!
 //! Run with no arguments, it reads the lines of `src/` the working tree adds to the last commit, and every line of a
 //! file git does not track yet, so that nothing new breaks the rule while older lines are cleaned; with `--everything`
@@ -69,6 +71,8 @@ const THIRD_PLACE: usize = 2;
 /// What the check prints when a file cannot be read or parsed, and when a literal is typed in place; its exits.
 const UNREADABLE: &str = "cannot be read";
 const UNPARSED: &str = "cannot be parsed";
+/// The comma between the literals one line types in place.
+const LITERALS_JOIN: &str = ", ";
 const TYPED_IN_PLACE: &str = "typed in place: name it (.claude/rules/STYLE.md)";
 const COUNTED: &str = "lines type a value in place";
 const REPORTED: u8 = 1;
@@ -118,7 +122,9 @@ const TEXT_MACROS: [&str; 7] = [
     words::WRITELN,
 ];
 /// The places whose formats are no text a person sees: the tests, and the comparer's printout of what a step made.
-const UNSEEN_PLACES: [&str; 2] = ["/tests/", "src/compare/"];
+const UNSEEN_PLACES: [&str; 3] = ["/tests/", "/tests.rs", "src/compare/"];
+/// The methods whose text is a bug's report, as a panic's is: what a value always holds, when it does not.
+const BUG_REPORTS: [&str; 2] = [words::EXPECT, words::EXPECT_ERR];
 /// The fewest letters in a row that make a word in a format, past its fields.
 const FEWEST_LETTERS: usize = 2;
 /// What the check prints for a format holding words.
@@ -412,6 +418,58 @@ impl<'tree> Visit<'tree> for Finder {
     fn visit_macro(&mut self, called: &'tree Macro) {
         self.read_macro(called);
     }
+
+    /// A function's arguments, each text among them read for a sentence or a name typed in place.
+    fn visit_expr_call(&mut self, call: &'tree syn::ExprCall) {
+        self.read_arguments(call.args.iter());
+        visit::visit_expr_call(self, call);
+    }
+
+    /// A method's arguments, read as a function's are, but for a bug's report.
+    fn visit_expr_method_call(&mut self, call: &'tree syn::ExprMethodCall) {
+        let method = call.method.to_string();
+        if !BUG_REPORTS.contains(&method.as_str()) {
+            self.read_arguments(call.args.iter());
+        }
+        visit::visit_expr_method_call(self, call);
+    }
+}
+
+impl Finder {
+    /// Note each text passed to a call that holds a space or a capital: a sentence a person may see, or a format's
+    /// name, which belongs in the strings crate or the names crate. A test's and the comparer's are passed over.
+    fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {
+        if !self.reads_formats {
+            return;
+        }
+        for argument in arguments {
+            if let Some(text) = passed_text(argument) {
+                let value = text.value();
+                if is_worded(&value) {
+                    self.found
+                        .push((text.span().start().line, format!("{value:?}")));
+                }
+            }
+        }
+    }
+}
+
+/// The text an argument passes, where it is a text literal or a reference to one.
+fn passed_text(argument: &Expr) -> Option<&syn::LitStr> {
+    match argument {
+        Expr::Lit(ExprLit {
+            lit: Lit::Str(text),
+            ..
+        }) => Some(text),
+        Expr::Reference(reference) => passed_text(&reference.expr),
+        _ => None,
+    }
+}
+
+/// Whether a text holds a space or a capital, as a sentence or a format's name does.
+fn is_worded(text: &str) -> bool {
+    text.chars()
+        .any(|character| character == characters::SPACE || character.is_uppercase())
 }
 
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.
@@ -518,7 +576,10 @@ fn main() -> ExitCode {
             Ok(by_line) => {
                 for (line, literals) in by_line {
                     if lines.as_ref().is_none_or(|lines| lines.contains(&line)) {
-                        println!("{path}:{line}: {} {TYPED_IN_PLACE}", literals.join(", "));
+                        println!(
+                            "{path}:{line}: {} {TYPED_IN_PLACE}",
+                            literals.join(LITERALS_JOIN)
+                        );
                         reported += 1;
                     }
                 }

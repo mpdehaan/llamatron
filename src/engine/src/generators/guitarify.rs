@@ -20,6 +20,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::scale::Scale;
 use llamatron_names::{file_format, words};
+use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -407,7 +408,7 @@ impl Guitarify {
                 note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)
                     == pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)
             }) else {
-                return refused("a voicing holds a note the chord has not");
+                return refused(errors::ERR_VOICING_NOTE_NOT_IN_CHORD);
             };
             voiced.push(moved(note, pitch)?);
         }

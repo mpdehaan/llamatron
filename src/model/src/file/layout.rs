@@ -7,7 +7,7 @@
 //! named things by name, each kind of generator apart, and the chains apart.
 
 use llamatron_names::{file_format, words};
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
@@ -355,7 +355,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
                 errors::ERR_NO_SUCH_KIND,
                 &[
                     (FileLayout::NAME, name.into()),
-                    (words::KINDS, choices.join(", ").into()),
+                    (words::KINDS, choices.join(messages::MSG_LIST_JOIN).into()),
                     (file_format::StatementPart::VALUE, (&kind).into()),
                 ],
             ));

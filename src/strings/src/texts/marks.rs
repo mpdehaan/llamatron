@@ -263,3 +263,7 @@ pub const MSG_NAME_CUT: &str = "…";
 pub static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(file_format::Row::DOUBLE, &[(file_format::Doubling::LOW_UP, "L+8"), (file_format::Doubling::ALL_UP, "A+8"), (file_format::Doubling::ALL_DOWN, "A-8"), (file_format::Doubling::TOP_DOWN, "T-8")])];
 pub const MSG_TICKED_PAGE: &str = "{mark} {page}";
 pub const MSG_ROWS_SHOWN: &str = "  {first}-{last} of {total}";
+pub const MSG_NAME_WORDS_GAP: &str = " ";
+pub const MSG_NUMBER_ROW_GAP: &str = " ";
+pub const MSG_CELLS_GAP: &str = "  ";
+pub const MSG_SCALE_NOTES_GAP: &str = " ";

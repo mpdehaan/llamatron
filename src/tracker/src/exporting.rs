@@ -86,7 +86,10 @@ fn export_chosen(app: &mut App, kind: &'static str) {
     if !silent.is_empty() && !crate::wav::fluidsynth_installed() {
         lines.push(named(
             messages::MSG_WAV_WITHOUT_FLUIDSYNTH,
-            &[(fill::TRACKS, silent.join(", ").as_str().into())],
+            &[(
+                fill::TRACKS,
+                silent.join(messages::MSG_LIST_JOIN).as_str().into(),
+            )],
         ));
     }
     let question = ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, false, false).then(

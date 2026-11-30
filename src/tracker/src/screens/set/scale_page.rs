@@ -7,14 +7,16 @@
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_names::characters;
+use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_names::{file_format, fill};
+use llamatron_strings::marks;
+use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, legends, messages, named};
 
 use crate::app::App;
 use crate::components::keyboard::Keyboard;
 use crate::drawing::{Style, INDENT};
-use crate::forms::nodes::{Edit, Field};
+use crate::forms::nodes::{Edit, Field, GridCell};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::screens::dialogs::grouped_grid;
 use crate::screens::field_page::{Form, Node};
@@ -39,7 +41,7 @@ pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
 pub fn scale_label(kind: &str) -> String {
     let short = named_in(labels::MSG_SHORT_SCALE_NAMES, kind);
     if short == kind {
-        kind.replace(characters::WORD_JOINER, " ")
+        as_words(kind)
     } else {
         short
     }
@@ -58,7 +60,7 @@ pub fn scale_notes(root: &str, kind: &str) -> String {
         .filter_map(|step| start.half_step(*step).ok())
         .map(|note| note.get_name())
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(marks::MSG_SCALE_NOTES_GAP)
 }
 
 pub struct ScalePage {
@@ -167,13 +169,9 @@ impl Form for ScalePage {
             Field::custom(ROOT, labels::MSG_ROOT_LABEL, &root)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE),
-            Field::custom(
-                KIND,
-                labels::MSG_KIND_LABEL,
-                &kind.replace(characters::WORD_JOINER, " "),
-            )
-            .with_adjust()
-            .with_enter(legends::What::CHOOSE),
+            Field::custom(KIND, labels::MSG_KIND_LABEL, &as_words(&kind))
+                .with_adjust()
+                .with_enter(legends::What::CHOOSE),
         ];
         fields
             .into_iter()
@@ -389,60 +387,36 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
     ),
 ];
 
-/// The roots as a keyboard: each flat under the sharp it shares a key with, a gap where a key has no flat.
-const ROOT_KEYBOARD: [[Option<&str>; 12]; 2] = [
-    [
-        Some("C"),
-        Some("C#"),
-        Some("D"),
-        Some("D#"),
-        Some("E"),
-        Some("F"),
-        Some("F#"),
-        Some("G"),
-        Some("G#"),
-        Some("A"),
-        Some("A#"),
-        Some("B"),
-    ],
-    [
-        None,
-        Some("Db"),
-        None,
-        Some("Eb"),
-        None,
-        None,
-        Some("Gb"),
-        None,
-        Some("Ab"),
-        None,
-        Some("Bb"),
-        None,
-    ],
-];
+/// A root's place in the list of every root, which the Root field's picker chooses from.
+fn root_place(name: &str) -> Option<usize> {
+    ROOT_NAMES.iter().position(|each| *each == name)
+}
+
+/// The roots as a keyboard: the sharps' names in a row, and under each the flat it shares a key with, a gap where the
+/// key has no flat.
+fn root_keyboard() -> Vec<Vec<GridCell>> {
+    let mut sharps = Vec::new();
+    let mut flats = Vec::new();
+    for (sharp, flat) in SHARP_NAMES.iter().zip(FLAT_NAMES) {
+        sharps.push(root_place(sharp).map_or(GridCell::Gap, GridCell::Choice));
+        let own_flat = if flat == sharp {
+            None
+        } else {
+            root_place(flat)
+        };
+        flats.push(own_flat.map_or(GridCell::Gap, GridCell::Choice));
+    }
+    vec![sharps, flats]
+}
 
 /// The Root field's picker: the roots laid out as a keyboard, opening on the scale's root.
 fn root_picker(root: &str) -> Edit {
-    use llamatron_model::values::tables::note::ROOT_NAMES;
-
-    use crate::forms::nodes::GridCell;
-    let place_of = |name: &str| ROOT_NAMES.iter().position(|each| *each == name);
-    let grid: Vec<Vec<GridCell>> = ROOT_KEYBOARD
-        .iter()
-        .map(|row| {
-            row.iter()
-                .map(|key| {
-                    key.and_then(place_of)
-                        .map_or(GridCell::Gap, GridCell::Choice)
-                })
-                .collect()
-        })
-        .collect();
     let names: Vec<String> = ROOT_NAMES.iter().map(|name| name.to_string()).collect();
+    let grid = root_keyboard();
     Edit::AskGrid {
         title: messages::MSG_ROOT_TITLE.to_string(),
         options: names.clone(),
-        current: place_of(root).unwrap_or(0),
+        current: root_place(root).unwrap_or(0),
         choices: names,
         pages: vec![(None, grid)],
         details: None,

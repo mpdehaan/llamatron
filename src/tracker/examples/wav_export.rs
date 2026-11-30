@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 /// Where the set, the WAV file and the song stand among the arguments, after the program's own name.
 const SET_PLACE: usize = 1;
+use llamatron_names::environment;
 use llamatron_strings::cli;
 use llamatron_strings::named;
 const OUT_PLACE: usize = 2;
@@ -30,7 +31,7 @@ fn main() -> ExitCode {
         })
         .and_then(|document| {
             // A seed in LLAMATRON_SEED renders the song's random parts from it, so that two programs' WAV files can compare.
-            let seed = std::env::var("LLAMATRON_SEED")
+            let seed = std::env::var(environment::LLAMATRON_SEED)
                 .ok()
                 .and_then(|seed| seed.parse::<i64>().ok());
             let grid = match seed {

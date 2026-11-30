@@ -979,7 +979,7 @@ impl<'a> Made<'a> {
                             })
                     })
                     .collect::<Vec<_>>()
-                    .join(" ")
+                    .join(marks::MSG_NUMBER_ROW_GAP)
             },
         );
         vec![Field::custom(id, label, &shown)

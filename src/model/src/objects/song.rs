@@ -4,7 +4,7 @@
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
 use llamatron_names::{file_format, fill, spec, words};
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
@@ -652,6 +652,7 @@ impl Song {
         }
     }
 
+    /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song.
     pub fn from_data(data: &Data, set: &dyn Context) -> Result<Song, InvalidValue> {
         let data = if data.is_null() {
             Data::Map(Vec::new())
@@ -687,35 +688,11 @@ impl Song {
         settings.put(SongSetting::VARIANT, variant.map(Data::text));
         let draws = match data.get(Section::DRAWS) {
             None => None,
-            Some(draws) => {
-                let mut read = Vec::new();
-                for (name, draw) in draws.as_map().unwrap_or(&[]) {
-                    if !name.as_str().is_some_and(|name| DRAW_NAMES.contains(&name)) {
-                        return Err(InvalidValue::new(named(
-                            errors::ERR_DRAWS_NOT_NAMED,
-                            &[(words::NAMES, DRAW_NAMES.join(", ").into())],
-                        )));
-                    }
-                    read.push((name.as_written(), Draw::from_data(draw)?));
-                }
-                Some(read)
-            }
+            Some(draws) => Some(draws_from_data(draws)?),
         };
         let tracks = match data.get(Section::TRACKS) {
             None => None,
-            Some(tracks) => {
-                names.tracks = tracks
-                    .as_map()
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|(name, _)| name.as_written())
-                    .collect();
-                let mut read = Vec::new();
-                for (name, track) in tracks.as_map().unwrap_or(&[]) {
-                    read.push((name.as_written(), Track::from_data(track, &names)?));
-                }
-                Some(read)
-            }
+            Some(tracks) => Some(tracks_from_data(tracks, &mut names)?),
         };
         let scenes = match data.get(Section::SCENES) {
             None => None,
@@ -818,4 +795,35 @@ impl Song {
         }
         Data::Map(pairs)
     }
+}
+
+/// A song's draws, each by its name, refusing a draw whose name is none of the draws'.
+fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, InvalidValue> {
+    let mut read = Vec::new();
+    for (name, draw) in draws.as_map().unwrap_or(&[]) {
+        let is_a_draw = name.as_str().is_some_and(|name| DRAW_NAMES.contains(&name));
+        if !is_a_draw {
+            let names = DRAW_NAMES.join(messages::MSG_LIST_JOIN);
+            return Err(InvalidValue::new(named(
+                errors::ERR_DRAWS_NOT_NAMED,
+                &[(words::NAMES, names.into())],
+            )));
+        }
+        read.push((name.as_written(), Draw::from_data(draw)?));
+    }
+    Ok(read)
+}
+
+/// A song's tracks, each by its name, the names kept first for what the tracks refer to.
+fn tracks_from_data(
+    tracks: &Data,
+    names: &mut Names<'_>,
+) -> Result<Vec<(String, Track)>, InvalidValue> {
+    let pairs = tracks.as_map().unwrap_or(&[]);
+    names.tracks = pairs.iter().map(|(name, _)| name.as_written()).collect();
+    let mut read = Vec::new();
+    for (name, track) in pairs {
+        read.push((name.as_written(), Track::from_data(track, names)?));
+    }
+    Ok(read)
 }

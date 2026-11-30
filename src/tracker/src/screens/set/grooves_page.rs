@@ -83,7 +83,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
             })
         })
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(marks::MSG_NUMBER_ROW_GAP)
 }
 
 pub struct GroovesPage;

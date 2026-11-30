@@ -57,3 +57,7 @@ pub const TICKS_PER_BEAT_PLACE: usize = 4;
 /// sets one, half a second a quarter note.
 pub const MICROSECONDS_A_SECOND: f64 = 1e6;
 pub const DEFAULT_TEMPO: i64 = 500_000;
+
+/// The names of the MIDI ports llamatron opens: FluidSynth's, and the built-in synths', each followed by its number.
+pub const FLUIDSYNTH_PORT_PREFIX: &str = "llamatron FluidSynth";
+pub const BUILT_IN_PORT_PREFIX: &str = "llamatron built-in";

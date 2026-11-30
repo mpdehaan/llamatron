@@ -18,7 +18,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-5 Documentation comments on every item.
 - OTH-95 Key handling as a list of keys.
 - OTH-98 The realizer's caches as one type (designed with the user first).
-- OTH-101 The named-values check widened.
 - OTH-102 The shared screen reader.
 - OTH-103 Test scenarios from named parts.
 - OTH-104 Named structs for three returned values.

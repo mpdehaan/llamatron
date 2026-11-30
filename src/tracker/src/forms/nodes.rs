@@ -412,7 +412,7 @@ impl Field {
             .iter()
             .map(|cell| cell.value.clone())
             .collect::<Vec<_>>()
-            .join("  ");
+            .join(marks::MSG_CELLS_GAP);
         let mut field = Field::plain(id, label, &value, Kind::Custom);
         field.drawn = Drawn::Cells;
         field.cells = cells;

@@ -28,6 +28,7 @@ use llamatron_names::spec;
 #[cfg(test)]
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
+use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, messages, named, names};
 
 use crate::app::App;
@@ -663,12 +664,7 @@ impl PatternEditor {
                     names::MSG_LEGACY_SCALE_NAME,
                     &[
                         (fill::ROOT, root.as_str().into()),
-                        (
-                            fill::KIND,
-                            title_case(&kind.replace(characters::WORD_JOINER, " "))
-                                .as_str()
-                                .into(),
-                        ),
+                        (fill::KIND, as_title(&as_words(&kind)).as_str().into()),
                     ],
                 );
                 if same_name(scale, &default) || same_name(scale, &legacy) {
@@ -681,10 +677,7 @@ impl PatternEditor {
                     marks::MSG_SCALE_NOTES_TEXT,
                     &[
                         (fill::ROOT, root.as_str().into()),
-                        (
-                            fill::KIND,
-                            kind.replace(characters::WORD_JOINER, " ").as_str().into(),
-                        ),
+                        (fill::KIND, as_words(&kind).as_str().into()),
                     ],
                 );
                 let shown = patterns::shown_scale_name(scale);
@@ -740,10 +733,10 @@ impl PatternEditor {
                 (fill::WHOSE, whose(PatternSetting::STEP_SIZE).into()),
             ],
         );
-        let direction = pattern
+        let direction_name = pattern
             .get_direction()
-            .unwrap_or_else(|| file_format::Direction::FORWARD.to_string())
-            .replace(characters::WORD_JOINER, " ");
+            .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+        let direction = as_words(&direction_name);
         let first_cells = vec![
             named(
                 marks::MSG_STEPS_HEADER,
@@ -1412,18 +1405,6 @@ fn data_text(value: &Data) -> String {
         Data::Whole(whole) => whole.to_string(),
         other => format!("{other:?}"),
     }
-}
-
-fn title_case(text: &str) -> String {
-    text.split(characters::SPACE)
-        .map(|word| {
-            let mut characters = word.chars();
-            characters.next().map_or(String::new(), |first| {
-                first.to_uppercase().collect::<String>() + &characters.as_str().to_lowercase()
-            })
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// The header lines laid out as columns of cells, each column as wide as its widest cell, a line's last cell as it is.

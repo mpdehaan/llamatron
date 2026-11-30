@@ -21,6 +21,8 @@ const ENTITY_START: char = '&';
 const ENTITY_END: char = ';';
 /// The slash that closes an XML tag with nothing inside.
 const SELF_CLOSING: char = '/';
+/// The end of an element with nothing inside it, written after its attributes.
+const EMPTY_TAG_END: &str = " />";
 /// The mark between an XML attribute's name and its value.
 const ATTRIBUTE_EQUALS: char = '=';
 
@@ -128,7 +130,7 @@ impl Element {
         }
         let text = self.text.as_deref().filter(|text| !text.is_empty());
         if text.is_none() && self.children.is_empty() {
-            out.push_str(" />");
+            out.push_str(EMPTY_TAG_END);
         } else {
             out.push(TAG_CLOSING);
             if let Some(text) = text {
