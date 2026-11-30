@@ -7,10 +7,10 @@
 use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
 use super::{
-    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, gauge_bar, lfo_speed, named,
-    names_in, rate_shown, spec, synths, text, Data, Field, Growth, HorizontalGauge, Ids,
-    InstrumentEditor, NumberField, Strides, Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT,
-    MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
+    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, lfo_speed, named, names_in,
+    rate_shown, synths, text, Bounded, Breadth, Data, Field, Growth, HorizontalGauge, Ids,
+    InstrumentEditor, NumberField, Strides, WordedGauge, Write, BLOCK_CELLS, HERTZ_STRIDES,
+    MAX_PERCENT, MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
 };
 
 /// Where a setting's field stands: the setting, the label it is shown under, its value, what it writes, and how many
@@ -64,7 +64,13 @@ impl InstrumentEditor {
                     synths::MSG_SOUND_PERCENT_SHOWN,
                     &[(fill::NUMBER, percent.into())],
                 );
-                bounded_gauge(ids.at(write), label, percent, (0, most), &shown)
+                let rate = Bounded {
+                    number: percent,
+                    lowest: 0,
+                    highest: most,
+                    value: &shown,
+                };
+                bounded_gauge(ids.at(write), label, &rate)
             }
             Control::Arpeggio => arpeggio_field(ids.at(write), value),
             // Never drawn as one field: its tab draws fields of its own for it.
@@ -100,7 +106,13 @@ impl InstrumentEditor {
             Some(zero) if number == 0 => zero.to_string(),
             _ => named(unit, &[(fill::NUMBER, number.into())]),
         };
-        bounded_gauge(id, label, number, (lowest, highest), &value_shown)
+        let bounded = Bounded {
+            number,
+            lowest,
+            highest,
+            value: &value_shown,
+        };
+        bounded_gauge(id, label, &bounded)
     }
 
     /// A rate of the SID chip's envelope, shown with the milliseconds it takes, a number of times the chip's attack.
@@ -195,14 +207,13 @@ impl InstrumentEditor {
             };
             return gauge(id, label, &time);
         }
-        let bar = gauge_bar(0.0, cells);
-        let shown = named(
-            synths::MSG_SOUND_GAUGE,
-            &[
-                (fill::GAUGE, bar.as_str().into()),
-                (fill::VALUE, off.into()),
-            ],
-        );
+        let none = WordedGauge {
+            share: 0.0,
+            cells,
+            value: off,
+            breadth: Breadth::Field,
+        };
+        let shown = none.shown();
         Field::number(NumberField {
             id,
             label,
@@ -226,14 +237,14 @@ impl InstrumentEditor {
             named(template, &[(fill::NUMBER, decibels.into())])
         };
         let share = (decibels + most) as f64 / (most + most) as f64;
-        let bar = gauge_bar(share, BLOCK_CELLS);
-        let value = named(
-            synths::MSG_SOUND_GAUGE,
-            &[
-                (spec::GAUGE, bar.as_str().into()),
-                (spec::VALUE, shown(decibels).as_str().into()),
-            ],
-        );
+        let level = shown(decibels);
+        let shelf = WordedGauge {
+            share,
+            cells: BLOCK_CELLS,
+            value: &level,
+            breadth: Breadth::Field,
+        };
+        let value = shelf.shown();
         Field::number(NumberField {
             id,
             label,
@@ -302,18 +313,17 @@ impl InstrumentEditor {
         let number = value.as_i64().unwrap_or(0);
         match place.setting.control {
             Control::NarrowPercent { cells } => {
-                let bar = gauge_bar(number as f64 / MAX_PERCENT as f64, cells);
                 let percent = named(
                     synths::MSG_SOUND_PERCENT_SHOWN,
                     &[(fill::NUMBER, number.into())],
                 );
-                let shown = named(
-                    synths::MSG_NARROW_GAUGE,
-                    &[
-                        (fill::GAUGE, bar.as_str().into()),
-                        (fill::VALUE, percent.as_str().into()),
-                    ],
-                );
+                let narrow = WordedGauge {
+                    share: number as f64 / MAX_PERCENT as f64,
+                    cells,
+                    value: &percent,
+                    breadth: Breadth::InARow,
+                };
+                let shown = narrow.shown();
                 Field::number(NumberField {
                     id: ids.at(write),
                     label,
