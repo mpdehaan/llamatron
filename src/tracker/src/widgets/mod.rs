@@ -30,6 +30,7 @@ pub mod number_field;
 pub mod pick_many;
 pub mod picker;
 pub mod roll_grid;
+pub mod scene_roll;
 pub mod section_heading;
 pub mod setting;
 pub mod status_line;
