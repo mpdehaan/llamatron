@@ -7,8 +7,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - UX-1 **New names without a dash**: every kind of object the tracker names counts its new ones with no dash, as tracks do
   (`main1`, `drum1`): `pattern1`, `scene1`, `scale1` and the rest, to save room on screen; the naming rule, the new set
   and every place a name is made follow.
-- UX-2 **The open circle**: Everywhere a toggle is shown, an unset one shows `○` where today it is blank, a set one `●`, on every
-  page, the pattern editor's toggle rows and the tabs' marks included; built with the tab box.
 - UX-3 **A line at the foot of every major editor** saying what the tab or section under the cursor does.
 - UX-4 **Holding `[` or `]`** on a stepped field, such as the synths' gauges, speeds up as it is held.
 - UX-5 **Muted scenes** change color on Arrange (which color and where, asked first: a new allowance of color).
@@ -425,4 +423,3 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   goes to it, and ESC comes back to the sidebar. The pattern groups are kept; how the sidebar shows them is still to
   be designed.
 
-- UX-66 **Copy an instrument**: an instrument can be copied, as other named things are.

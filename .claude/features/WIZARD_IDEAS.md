@@ -14,13 +14,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   instruments are made on the built-in synths by default, each part given a well-chosen engine of the existing ones
   (a new behavior of the port, not the Python's); FluidSynth's General MIDI sounds only where FluidSynth is installed
   and the person opts in. Every other genre keeps its instruments as before.
-- WIZ-3 **Speed**: Moving between panels lags; every panel and field visited, changed and timed, the cause found, timings before
-  and after.
 - WIZ-4 **Listen turns to Stop** while its sound plays, at the same width.
 - WIZ-5 **The hook's own Notes row** on the Hook panel, so that the hook, verse and chorus are each editable by hand; then, while
   such notes are edited and Listen pressed, the editor shows the read head as the piano roll does.
 - WIZ-6 **Riff Assign's FOR column** as wide as its widest value.
-- WIZ-7 **Drawing changes nothing**: Showing a player's panel writes an empty song plan into the choices; find the field and fix it.
 - WIZ-8 **The Melodies group's names and layout**: Whether Hook becomes Chorus, whether Melody moves inside the group, whether
   Melodies is the right name. Mockup first.
 - WIZ-9 **Later verses**: Widgets for how a later verse varies, perhaps its own row to edit its notes by hand.
