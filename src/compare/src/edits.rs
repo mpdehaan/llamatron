@@ -185,8 +185,7 @@ pub(super) fn song_edits(
     song: &str,
 ) -> Vec<Data> {
     use llamatron_model::objects::edits::{
-        added_track, copied_track, fractured, moved_in_section, removed_track, renamed_track,
-        sorted_section,
+        copied_track, fractured, moved_in_section, removed_track, renamed_track, sorted_section,
     };
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
@@ -256,21 +255,33 @@ pub(super) fn song_edits(
             Some(sorted_section(&tracks)),
         ),
     ));
-    results.push(edit_of(
-        words::ADD_TRACK,
-        song,
-        ADDED,
-        added_track(data, song, ADDED, None, false, None),
-    ));
-    results.push(edit_of(
-        words::ADD_TRACK,
-        song,
-        ADDED,
-        added_track(data, song, ADDED, Some(0), false, None),
-    ));
+    results.extend(track_additions(data, song));
     results.push(edit_of(words::FRACTURE, song, "", fractured(data, song).0));
     results.extend(scene_edits(setlist, data, song));
     results
+}
+
+/// A song's data with a track added at the end, and with one added first.
+fn track_additions(data: &Data, song: &str) -> Vec<Data> {
+    use llamatron_model::objects::edits::{added_track, NewTrack};
+    let at_the_end = NewTrack {
+        name: ADDED,
+        place: None,
+        drum: false,
+    };
+    let at_the_start = NewTrack {
+        place: Some(0),
+        ..at_the_end
+    };
+    let added = |track: NewTrack<'_>| {
+        edit_of(
+            words::ADD_TRACK,
+            song,
+            ADDED,
+            added_track(data, song, &track, None),
+        )
+    };
+    vec![added(at_the_end), added(at_the_start)]
 }
 
 /// The name the edits step gives a scene or a track it adds.

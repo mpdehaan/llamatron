@@ -5,49 +5,38 @@
 //! objects hold it: a rename follows every setting that names
 //! the item, so that nothing is left naming a name that has gone.
 
-use llamatron_names::{file_format, spec, words};
+use llamatron_names::file_format::{
+    ClipSlotSetting, FileLayout, PatternSetting, SceneSetting, Section, SetlistSetting, SongSetting,
+};
+use llamatron_names::{spec, words};
 
 use crate::file::data::Data;
-use crate::objects::naming::name_order;
+use crate::objects::naming::{copy_name, name_order};
 use crate::schema::tables::file_format::TrackSetting;
 use crate::schema::tables::plugins::PLUGINS;
-
-/// The sections whose items a list of generators names: every plugin's, and the chains.
-const CHAINS: &str = file_format::Section::CHAINS;
-const CHAIN_KIND: &str = file_format::FileLayout::CHAIN;
-const TRACKS: &str = file_format::Section::TRACKS;
-const SCENES: &str = file_format::Section::SCENES;
-const SONGS: &str = file_format::Section::SONGS;
-const PATTERNS: &str = file_format::Section::PATTERNS;
-const GENERATOR_ORDER: &str = file_format::SetlistSetting::GENERATOR_ORDER;
-const BUILT_IN: &str = TrackSetting::BUILT_IN;
 
 /// Each kind of object's settings that name an item of a section, by the section; the settings that list generators are
 /// the generators' own, below.
 const SONG_REFERENCES: [(&str, &str); 3] = [
-    (SCALES, file_format::SongSetting::SCALE),
-    (GROOVES, file_format::SongSetting::GROOVE),
-    (INSTRUMENTS, file_format::SongSetting::PREVIEW_INSTRUMENT),
+    (Section::SCALES, SongSetting::SCALE),
+    (Section::GROOVES, SongSetting::GROOVE),
+    (Section::INSTRUMENTS, SongSetting::PREVIEW_INSTRUMENT),
 ];
 const TRACK_REFERENCES: [(&str, &str); 2] = [
-    (GROOVES, TrackSetting::GROOVE),
-    (INSTRUMENTS, TrackSetting::INSTRUMENT),
+    (Section::GROOVES, TrackSetting::GROOVE),
+    (Section::INSTRUMENTS, TrackSetting::INSTRUMENT),
 ];
 const SCENE_REFERENCES: [(&str, &str); 2] = [
-    (SCALES, file_format::SceneSetting::SCALE),
-    (GROOVES, file_format::SceneSetting::GROOVE),
+    (Section::SCALES, SceneSetting::SCALE),
+    (Section::GROOVES, SceneSetting::GROOVE),
 ];
 const CLIP_REFERENCES: [(&str, &str); 5] = [
-    (PATTERNS, file_format::ClipSlotSetting::PATTERN),
-    (PATTERNS, file_format::ClipSlotSetting::PATTERNS),
-    (PATTERNS, file_format::ClipSlotSetting::MORPH_TO),
-    (TRACKS, file_format::ClipSlotSetting::GRAB_TRACK),
-    (SCALES, file_format::ClipSlotSetting::SCALE),
+    (Section::PATTERNS, ClipSlotSetting::PATTERN),
+    (Section::PATTERNS, ClipSlotSetting::PATTERNS),
+    (Section::PATTERNS, ClipSlotSetting::MORPH_TO),
+    (Section::TRACKS, ClipSlotSetting::GRAB_TRACK),
+    (Section::SCALES, ClipSlotSetting::SCALE),
 ];
-/// The sections a reference names besides the tracks and the patterns.
-const SCALES: &str = file_format::Section::SCALES;
-const GROOVES: &str = file_format::Section::GROOVES;
-const INSTRUMENTS: &str = file_format::Section::INSTRUMENTS;
 /// The settings of the generators that name a track, by the generator's kind.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
     (words::CHORDS, &[words::CHORDS_FROM]),
@@ -55,15 +44,22 @@ const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
     (words::MUSICIAN, &[words::CHORDS_FROM, words::TUNE_FROM]),
 ];
 
+/// A rename followed through a set: the section of the item renamed, and its old and new names.
+struct Rename<'r> {
+    section: &'r str,
+    old: &'r str,
+    new: &'r str,
+}
+
 /// Whether a section's items are generators or chains, which lists of generators name.
 fn is_generator_section(section: &str) -> bool {
-    section == CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
+    section == Section::CHAINS || PLUGINS.iter().any(|plugin| plugin.section == section)
 }
 
 /// The kind a chain's step names a section's item by: the plugin's name, or chain.
 fn step_kind(section: &str) -> Option<&'static str> {
-    if section == CHAINS {
-        return Some(CHAIN_KIND);
+    if section == Section::CHAINS {
+        return Some(FileLayout::CHAIN);
     }
     PLUGINS
         .iter()
@@ -77,34 +73,27 @@ pub fn renamed_in_set(set: &Data, section: &str, old: &str, new: &str) -> Data {
     if let Some(items) = entry_mut(&mut set, section) {
         rename_key(items, old, new);
     }
+    let rename = Rename { section, old, new };
     if let Some(kind) = step_kind(section) {
-        if let Some(Data::List(order)) = entry_mut(&mut set, GENERATOR_ORDER) {
-            for step in order.iter_mut() {
-                rename_step(step, kind, old, new);
-            }
-        }
-        if let Some(Data::Map(chains)) = entry_mut(&mut set, CHAINS) {
-            for (_, chain) in chains.iter_mut() {
-                let steps = match chain {
-                    Data::List(steps) => Some(steps),
-                    Data::Map(_) => match entry_mut(chain, file_format::PatternSetting::STEPS) {
-                        Some(Data::List(steps)) => Some(steps),
-                        _ => None,
-                    },
-                    _ => None,
-                };
-                for step in steps.into_iter().flatten() {
-                    rename_step(step, kind, old, new);
-                }
-            }
-        }
+        rename_steps(&mut set, kind, &rename);
     }
-    if let Some(Data::Map(songs)) = entry_mut(&mut set, SONGS) {
-        for (_, song) in songs.iter_mut() {
-            rename_in_song(song, section, old, new);
-        }
+    for song in values_mut(&mut set, Section::SONGS) {
+        rename_in_song(song, &rename);
     }
     set
+}
+
+/// Follow the rename of a generator or a chain, named by a kind, through the Generators page's order and every chain's
+/// steps.
+fn rename_steps(set: &mut Data, kind: &str, rename: &Rename<'_>) {
+    for step in items_mut(set, SetlistSetting::GENERATOR_ORDER) {
+        rename_step(step, kind, rename.old, rename.new);
+    }
+    for chain in values_mut(set, Section::CHAINS) {
+        for step in chain_steps_mut(chain).into_iter().flatten() {
+            rename_step(step, kind, rename.old, rename.new);
+        }
+    }
 }
 
 /// A set's data with a track of one of its songs renamed: its clips in every scene keep their places under the new name,
@@ -122,11 +111,9 @@ pub fn renamed_track(set: &Data, song: &str, old: &str, new: &str) -> Data {
         else {
             continue;
         };
-        if let Some(Data::Map(generators)) = entry_mut(&mut set, section) {
-            for (_, generator) in generators.iter_mut() {
-                for setting in settings {
-                    rename_value(generator, setting, old, new);
-                }
+        for generator in values_mut(&mut set, section) {
+            for setting in settings {
+                rename_value(generator, setting, old, new);
             }
         }
     }
@@ -134,63 +121,52 @@ pub fn renamed_track(set: &Data, song: &str, old: &str, new: &str) -> Data {
 }
 
 /// Follow a rename through a song: its own settings, its tracks', its scenes' and their clips'.
-fn rename_in_song(song: &mut Data, section: &str, old: &str, new: &str) {
-    rename_references(song, &SONG_REFERENCES, section, old, new);
-    if let Some(Data::Map(tracks)) = entry_mut(song, TRACKS) {
-        for (_, track) in tracks.iter_mut() {
-            rename_references(track, &TRACK_REFERENCES, section, old, new);
-            rename_holder(track, section, old, new);
-        }
+fn rename_in_song(song: &mut Data, rename: &Rename<'_>) {
+    rename_references(song, &SONG_REFERENCES, rename);
+    for track in values_mut(song, Section::TRACKS) {
+        rename_references(track, &TRACK_REFERENCES, rename);
+        rename_holder(track, rename);
     }
-    if let Some(Data::List(scenes)) = entry_mut(song, SCENES) {
-        for scene in scenes.iter_mut() {
-            rename_references(scene, &SCENE_REFERENCES, section, old, new);
-            rename_holder(scene, section, old, new);
-            if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                for (_, clip) in clips.iter_mut() {
-                    rename_references(clip, &CLIP_REFERENCES, section, old, new);
-                    rename_holder(clip, section, old, new);
-                }
-            }
+    for scene in items_mut(song, Section::SCENES) {
+        rename_references(scene, &SCENE_REFERENCES, rename);
+        rename_holder(scene, rename);
+        for clip in values_mut(scene, Section::TRACKS) {
+            rename_references(clip, &CLIP_REFERENCES, rename);
+            rename_holder(clip, rename);
         }
     }
 }
 
 /// Follow a rename through what a track, a scene or a clip runs: its list of generators, and its built-in generators'
 /// settings that name a track.
-fn rename_holder(holder: &mut Data, section: &str, old: &str, new: &str) {
-    if is_generator_section(section) {
-        rename_value(holder, CHAINS, old, new);
+fn rename_holder(holder: &mut Data, rename: &Rename<'_>) {
+    if is_generator_section(rename.section) {
+        rename_value(holder, Section::CHAINS, rename.old, rename.new);
     }
-    if section != TRACKS {
+    if rename.section != Section::TRACKS {
         return;
     }
-    if let Some(Data::Map(built_ins)) = entry_mut(holder, BUILT_IN) {
-        for (kind, settings) in built_ins.iter_mut() {
-            let Some((_, names)) = TRACK_NAMING_SETTINGS
-                .iter()
-                .find(|(each, _)| kind.as_str() == Some(each))
-            else {
-                continue;
-            };
-            for setting in names.iter() {
-                rename_value(settings, setting, old, new);
-            }
+    let Some(Data::Map(built_ins)) = entry_mut(holder, TrackSetting::BUILT_IN) else {
+        return;
+    };
+    for (kind, settings) in built_ins.iter_mut() {
+        let Some((_, names)) = TRACK_NAMING_SETTINGS
+            .iter()
+            .find(|(each, _)| kind.as_str() == Some(each))
+        else {
+            continue;
+        };
+        for setting in names.iter() {
+            rename_value(settings, setting, rename.old, rename.new);
         }
     }
 }
 
 /// Follow a rename through an object's own settings that name an item of the section.
-fn rename_references(
-    object: &mut Data,
-    references: &[(&str, &str)],
-    section: &str,
-    old: &str,
-    new: &str,
-) {
+fn rename_references(object: &mut Data, references: &[(&str, &str)], rename: &Rename<'_>) {
     for (named, setting) in references {
-        if *named == section {
-            rename_value(object, setting, old, new);
+        if *named == rename.section {
+            rename_value(object, setting, rename.old, rename.new);
         }
     }
 }
@@ -244,6 +220,36 @@ fn entry_mut<'a>(data: &'a mut Data, name: &str) -> Option<&'a mut Data> {
     }
 }
 
+/// The values of the mapping under a name, to change; none where the name holds no mapping.
+fn values_mut<'a>(data: &'a mut Data, name: &str) -> impl Iterator<Item = &'a mut Data> {
+    let pairs: &mut [(Data, Data)] = match entry_mut(data, name) {
+        Some(Data::Map(pairs)) => pairs,
+        _ => &mut [],
+    };
+    pairs.iter_mut().map(|(_, value)| value)
+}
+
+/// The items of the list under a name, to change; none where the name holds no list.
+fn items_mut<'a>(data: &'a mut Data, name: &str) -> impl Iterator<Item = &'a mut Data> {
+    let items: &mut [Data] = match entry_mut(data, name) {
+        Some(Data::List(items)) => items,
+        _ => &mut [],
+    };
+    items.iter_mut()
+}
+
+/// A chain's steps, to change: the chain itself where it is written as a list, or its Steps where it is a mapping.
+fn chain_steps_mut(chain: &mut Data) -> Option<&mut Vec<Data>> {
+    match chain {
+        Data::List(steps) => Some(steps),
+        Data::Map(_) => match entry_mut(chain, PatternSetting::STEPS) {
+            Some(Data::List(steps)) => Some(steps),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// A set's data with an item of a section moved up or down its section, or None where that would pass either end.
 pub fn moved_in_section(items: &Data, place: usize, offset: i64) -> Option<Data> {
     let Data::Map(pairs) = items else { return None };
@@ -280,9 +286,10 @@ pub fn copied_in_set(set: &Data, section: &str, name: &str, new: &str) -> Data {
             items.push((Data::text(new), item));
         }
     }
-    if let (Some(kind), Some(Data::List(order))) =
-        (step_kind(section), entry_mut(&mut set, GENERATOR_ORDER))
-    {
+    let Some(kind) = step_kind(section) else {
+        return set;
+    };
+    if let Some(Data::List(order)) = entry_mut(&mut set, SetlistSetting::GENERATOR_ORDER) {
         let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
         order.retain(|each| *each != step(new));
         if let Some(place) = order.iter().position(|each| *each == step(name)) {
@@ -303,56 +310,41 @@ pub fn removed_from_set(set: &Data, section: &str, name: &str) -> Data {
         return set;
     };
     let step = Data::Map(vec![(Data::text(kind), Data::text(name))]);
-    if let Some(Data::Map(chains)) = entry_mut(&mut set, CHAINS) {
-        for (_, chain) in chains.iter_mut() {
-            match chain {
-                Data::List(steps) => steps.retain(|each| *each != step),
-                Data::Map(_) => {
-                    if let Some(Data::List(steps)) =
-                        entry_mut(chain, file_format::PatternSetting::STEPS)
-                    {
-                        steps.retain(|each| *each != step);
-                    }
-                }
-                _ => {}
-            }
+    for chain in values_mut(&mut set, Section::CHAINS) {
+        if let Some(steps) = chain_steps_mut(chain) {
+            steps.retain(|each| *each != step);
         }
     }
-    if let Some(Data::Map(songs)) = entry_mut(&mut set, SONGS) {
-        for (_, song) in songs.iter_mut() {
-            forget_generator(song, name);
-        }
+    for song in values_mut(&mut set, Section::SONGS) {
+        forget_generator(song, name);
     }
     set
 }
 
 /// Take a generator out of every list of generators of a song: its tracks', its scenes' and its clips'.
 fn forget_generator(song: &mut Data, name: &str) {
-    // A list left empty is left out, as a holder with no generators writes none.
-    let forget = |holder: &mut Data| {
-        if let Some(Data::List(names)) = entry_mut(holder, CHAINS) {
-            names.retain(|each| each.as_str() != Some(name));
-        }
-        if let Data::Map(settings) = holder {
-            settings.retain(|(key, value)| {
-                !(key.as_str() == Some(CHAINS) && value.as_list().is_some_and(<[Data]>::is_empty))
-            });
-        }
-    };
-    if let Some(Data::Map(tracks)) = entry_mut(song, TRACKS) {
-        for (_, track) in tracks.iter_mut() {
-            forget(track);
+    for track in values_mut(song, Section::TRACKS) {
+        forget_in(track, name);
+    }
+    for scene in items_mut(song, Section::SCENES) {
+        forget_in(scene, name);
+        for clip in values_mut(scene, Section::TRACKS) {
+            forget_in(clip, name);
         }
     }
-    if let Some(Data::List(scenes)) = entry_mut(song, SCENES) {
-        for scene in scenes.iter_mut() {
-            forget(scene);
-            if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                for (_, clip) in clips.iter_mut() {
-                    forget(clip);
-                }
-            }
-        }
+}
+
+/// Take a generator out of a track's, a scene's or a clip's list of generators, a list left empty left out, as a holder
+/// with no generators writes none.
+fn forget_in(holder: &mut Data, name: &str) {
+    if let Some(Data::List(names)) = entry_mut(holder, Section::CHAINS) {
+        names.retain(|each| each.as_str() != Some(name));
+    }
+    if let Data::Map(settings) = holder {
+        settings.retain(|(key, value)| {
+            !(key.as_str() == Some(Section::CHAINS)
+                && value.as_list().is_some_and(<[Data]>::is_empty))
+        });
     }
 }
 
@@ -362,7 +354,7 @@ pub fn copied_track(set: &Data, song: &str, name: &str, new: &str) -> Data {
     let Some(held) = song_mut(&mut set, song) else {
         return set;
     };
-    if let Some(Data::Map(tracks)) = entry_mut(held, TRACKS) {
+    if let Some(Data::Map(tracks)) = entry_mut(held, Section::TRACKS) {
         if let Some(place) = tracks
             .iter()
             .position(|(each, _)| each.as_str() == Some(name))
@@ -371,20 +363,20 @@ pub fn copied_track(set: &Data, song: &str, name: &str, new: &str) -> Data {
             tracks.insert(place + 1, (Data::text(new), track));
         }
     }
-    if let Some(Data::List(scenes)) = entry_mut(held, SCENES) {
-        for scene in scenes.iter_mut() {
-            if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                if let Some((_, clip)) = clips
-                    .iter()
-                    .find(|(each, _)| each.as_str() == Some(name))
-                    .cloned()
-                {
-                    clips.push((Data::text(new), clip));
-                }
-            }
+    for scene in items_mut(held, Section::SCENES) {
+        if let Some(Data::Map(clips)) = entry_mut(scene, Section::TRACKS) {
+            copy_clip(clips, name, new);
         }
     }
     set
+}
+
+/// A scene's clips with a copy of a track's clip added for another track, where the track has one.
+fn copy_clip(clips: &mut Vec<(Data, Data)>, name: &str, new: &str) {
+    let found = clips.iter().find(|(each, _)| each.as_str() == Some(name));
+    if let Some((_, clip)) = found.cloned() {
+        clips.push((Data::text(new), clip));
+    }
 }
 
 /// A set's data with a track of a song taken out, with its clips, and every clip that grabbed from it grabbing no more.
@@ -393,14 +385,12 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
     let Some(held) = song_mut(&mut set, song) else {
         return set;
     };
-    if let Some(Data::Map(tracks)) = entry_mut(held, TRACKS) {
+    if let Some(Data::Map(tracks)) = entry_mut(held, Section::TRACKS) {
         tracks.retain(|(each, _)| each.as_str() != Some(name));
     }
-    if let Some(Data::List(scenes)) = entry_mut(held, SCENES) {
-        for scene in scenes.iter_mut() {
-            if let Some(Data::Map(clips)) = entry_mut(scene, TRACKS) {
-                remove_track_from_clips(clips, name);
-            }
+    for scene in items_mut(held, Section::SCENES) {
+        if let Some(Data::Map(clips)) = entry_mut(scene, Section::TRACKS) {
+            remove_track_from_clips(clips, name);
         }
     }
     set
@@ -408,17 +398,20 @@ pub fn removed_track(set: &Data, song: &str, name: &str) -> Data {
 
 /// A song's data with a track renamed: the track, its clips in every scene, and every grab from it.
 fn rename_track_in_song(song: &mut Data, old: &str, new: &str) {
-    if let Some(tracks) = entry_mut(song, TRACKS) {
+    if let Some(tracks) = entry_mut(song, Section::TRACKS) {
         rename_key(tracks, old, new);
     }
-    if let Some(Data::List(scenes)) = entry_mut(song, SCENES) {
-        for scene in scenes.iter_mut() {
-            if let Some(clips) = entry_mut(scene, TRACKS) {
-                rename_key(clips, old, new);
-            }
+    for scene in items_mut(song, Section::SCENES) {
+        if let Some(clips) = entry_mut(scene, Section::TRACKS) {
+            rename_key(clips, old, new);
         }
     }
-    rename_in_song(song, TRACKS, old, new);
+    let rename = Rename {
+        section: Section::TRACKS,
+        old,
+        new,
+    };
+    rename_in_song(song, &rename);
 }
 
 /// A scene's clips with a track's taken out, and every clip that grabbed from the track grabbing no more.
@@ -427,8 +420,7 @@ fn remove_track_from_clips(clips: &mut Vec<(Data, Data)>, name: &str) {
     for (_, clip) in clips.iter_mut() {
         if let Data::Map(settings) = clip {
             settings.retain(|(key, value)| {
-                !(key.as_str() == Some(file_format::ClipSlotSetting::GRAB_TRACK)
-                    && value.as_str() == Some(name))
+                !(key.as_str() == Some(ClipSlotSetting::GRAB_TRACK) && value.as_str() == Some(name))
             });
         }
     }
@@ -436,7 +428,7 @@ fn remove_track_from_clips(clips: &mut Vec<(Data, Data)>, name: &str) {
 
 /// A song's data in a set's, to change.
 fn song_mut<'a>(set: &'a mut Data, song: &str) -> Option<&'a mut Data> {
-    match entry_mut(set, SONGS)? {
+    match entry_mut(set, Section::SONGS)? {
         Data::Map(songs) => songs
             .iter_mut()
             .find(|(name, _)| name.as_str() == Some(song))
@@ -447,14 +439,9 @@ fn song_mut<'a>(set: &'a mut Data, song: &str) -> Option<&'a mut Data> {
 
 // Arrange's edits of a song's scenes, tracks and clips.
 
-/// The setting that names a scene, and those that name a clip's one pattern or its several.
-const SCENE_NAME: &str = file_format::FileLayout::NAME;
-const CLIP_PATTERN: &str = file_format::ClipSlotSetting::PATTERN;
-const CLIP_PATTERNS: &str = file_format::Section::PATTERNS;
-
 /// The scenes of a song in a set's data, to change.
 fn scenes_mut<'a>(set: &'a mut Data, song: &str) -> Option<&'a mut Vec<Data>> {
-    match entry_mut(song_mut(set, song)?, SCENES)? {
+    match entry_mut(song_mut(set, song)?, Section::SCENES)? {
         Data::List(scenes) => Some(scenes),
         _ => None,
     }
@@ -463,10 +450,10 @@ fn scenes_mut<'a>(set: &'a mut Data, song: &str) -> Option<&'a mut Vec<Data>> {
 /// The clips of a scene of a song, by track, to change; a scene without any is given an empty map of them.
 fn clips_mut<'a>(set: &'a mut Data, song: &str, index: usize) -> Option<&'a mut Vec<(Data, Data)>> {
     let scene = scenes_mut(set, song)?.get_mut(index)?;
-    if scene.get(TRACKS).is_none() {
-        scene.set(TRACKS, Data::Map(Vec::new()));
+    if scene.get(Section::TRACKS).is_none() {
+        scene.set(Section::TRACKS, Data::Map(Vec::new()));
     }
-    match entry_mut(scene, TRACKS)? {
+    match entry_mut(scene, Section::TRACKS)? {
         Data::Map(clips) => Some(clips),
         _ => None,
     }
@@ -477,8 +464,8 @@ pub fn added_scene(set: &Data, song: &str, index: usize, name: &str) -> Data {
     let mut set = set.clone();
     if let Some(scenes) = scenes_mut(&mut set, song) {
         let scene = Data::Map(vec![
-            (Data::text(SCENE_NAME), Data::text(name)),
-            (Data::text(TRACKS), Data::Map(Vec::new())),
+            (Data::text(FileLayout::NAME), Data::text(name)),
+            (Data::text(Section::TRACKS), Data::Map(Vec::new())),
         ]);
         scenes.insert(index.min(scenes.len()), scene);
     }
@@ -490,7 +477,7 @@ pub fn copied_scene(set: &Data, song: &str, index: usize, name: &str) -> Data {
     let mut set = set.clone();
     if let Some(scenes) = scenes_mut(&mut set, song) {
         if let Some(mut scene) = scenes.get(index).cloned() {
-            scene.set(SCENE_NAME, Data::text(name));
+            scene.set(FileLayout::NAME, Data::text(name));
             scenes.insert(index + 1, scene);
         }
     }
@@ -508,48 +495,56 @@ pub fn removed_scene(set: &Data, song: &str, index: usize) -> Data {
     set
 }
 
-/// A set's data with a new track of no clips added to a song, a drum track or a melodic one, playing an instrument where
-/// one is named, at a place among its tracks in the file's order or at the end.
-pub fn added_track(
-    set: &Data,
-    song: &str,
-    name: &str,
-    place: Option<usize>,
-    drum: bool,
-    instrument: Option<&str>,
-) -> Data {
+/// A track to add to a song: its name, its place among the tracks in the file's order (the end where None), and whether
+/// it is a drum track.
+pub struct NewTrack<'n> {
+    pub name: &'n str,
+    pub place: Option<usize>,
+    pub drum: bool,
+}
+
+/// A set's data with a new track of no clips added to a song, playing an instrument where one is named.
+pub fn added_track(set: &Data, song: &str, track: &NewTrack<'_>, instrument: Option<&str>) -> Data {
     let mut set = set.clone();
     let Some(held) = song_mut(&mut set, song) else {
         return set;
     };
-    if held.get(TRACKS).is_none() {
-        held.set(TRACKS, Data::Map(Vec::new()));
+    if held.get(Section::TRACKS).is_none() {
+        held.set(Section::TRACKS, Data::Map(Vec::new()));
     }
-    if let Some(Data::Map(tracks)) = entry_mut(held, TRACKS) {
-        let at = place.unwrap_or(tracks.len()).min(tracks.len());
-        let mut settings = if drum {
-            vec![(Data::text(TrackSetting::DRUM), Data::Bool(true))]
-        } else {
-            Vec::new()
-        };
-        if let Some(instrument) = instrument {
-            settings.push((Data::text(TrackSetting::INSTRUMENT), Data::text(instrument)));
-        }
-        tracks.insert(at, (Data::text(name), Data::Map(settings)));
+    let Some(Data::Map(tracks)) = entry_mut(held, Section::TRACKS) else {
+        return set;
+    };
+    let at = track.place.unwrap_or(tracks.len()).min(tracks.len());
+    let mut settings = if track.drum {
+        vec![(Data::text(TrackSetting::DRUM), Data::Bool(true))]
+    } else {
+        Vec::new()
+    };
+    if let Some(instrument) = instrument {
+        settings.push((Data::text(TrackSetting::INSTRUMENT), Data::text(instrument)));
     }
+    tracks.insert(at, (Data::text(track.name), Data::Map(settings)));
     set
 }
 
+/// Where a clip stands: the song, the place of its scene among the song's scenes, and its track.
+pub struct ClipSpot<'s> {
+    pub song: &'s str,
+    pub index: usize,
+    pub track: &'s str,
+}
+
 /// A set's data with a clip put on a track in a scene of a song, in place of any there, a new one after the scene's others.
-pub fn put_clip(set: &Data, song: &str, index: usize, track: &str, clip: &Data) -> Data {
+pub fn put_clip(set: &Data, spot: &ClipSpot<'_>, clip: &Data) -> Data {
     let mut set = set.clone();
-    if let Some(clips) = clips_mut(&mut set, song, index) {
+    if let Some(clips) = clips_mut(&mut set, spot.song, spot.index) {
         match clips
             .iter_mut()
-            .find(|(each, _)| each.as_str() == Some(track))
+            .find(|(each, _)| each.as_str() == Some(spot.track))
         {
             Some((_, held)) => *held = clip.clone(),
-            None => clips.push((Data::text(track), clip.clone())),
+            None => clips.push((Data::text(spot.track), clip.clone())),
         }
     }
     set
@@ -557,7 +552,10 @@ pub fn put_clip(set: &Data, song: &str, index: usize, track: &str, clip: &Data) 
 
 /// A new clip's data, playing a pattern once.
 pub fn new_clip(pattern: &str) -> Data {
-    Data::Map(vec![(Data::text(CLIP_PATTERN), Data::text(pattern))])
+    Data::Map(vec![(
+        Data::text(ClipSlotSetting::PATTERN),
+        Data::text(pattern),
+    )])
 }
 
 /// A set's data with the clip on a track in a scene of a song taken out.
@@ -572,10 +570,10 @@ pub fn removed_clip(set: &Data, song: &str, index: usize, track: &str) -> Data {
 /// A clip's data playing other patterns in place of its own, each name its new one, as written: one pattern or several.
 pub fn clip_playing(clip: &Data, renamed: &dyn Fn(&str) -> String) -> Data {
     let mut clip = clip.clone();
-    if let Some(Data::Text(name)) = clip.get(CLIP_PATTERN).cloned() {
-        clip.set(CLIP_PATTERN, Data::text(&renamed(&name)));
+    if let Some(Data::Text(name)) = clip.get(ClipSlotSetting::PATTERN).cloned() {
+        clip.set(ClipSlotSetting::PATTERN, Data::text(&renamed(&name)));
     }
-    if let Some(Data::List(names)) = clip.get(CLIP_PATTERNS).cloned() {
+    if let Some(Data::List(names)) = clip.get(Section::PATTERNS).cloned() {
         let names = names
             .iter()
             .map(|name| {
@@ -583,17 +581,17 @@ pub fn clip_playing(clip: &Data, renamed: &dyn Fn(&str) -> String) -> Data {
                     .map_or(name.clone(), |name| Data::text(&renamed(name)))
             })
             .collect();
-        clip.set(CLIP_PATTERNS, Data::List(names));
+        clip.set(Section::PATTERNS, Data::List(names));
     }
     clip
 }
 
 /// The names of the patterns a clip's data plays, in order.
 pub fn clip_patterns(clip: &Data) -> Vec<String> {
-    if let Some(name) = clip.get(CLIP_PATTERN).and_then(Data::as_str) {
+    if let Some(name) = clip.get(ClipSlotSetting::PATTERN).and_then(Data::as_str) {
         return vec![name.to_string()];
     }
-    clip.get(CLIP_PATTERNS)
+    clip.get(Section::PATTERNS)
         .and_then(Data::as_list)
         .map_or(Vec::new(), |names| {
             names
@@ -611,25 +609,68 @@ pub fn blank_pattern(
     drum: bool,
     scale_length: Option<i64>,
 ) -> Data {
-    let mut pairs = vec![(
-        Data::text(file_format::PatternSetting::STEPS),
-        Data::whole(steps),
-    )];
+    let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::whole(steps))];
     if let Some(group) = group {
-        pairs.push((
-            Data::text(file_format::PatternSetting::GROUP),
-            Data::text(group),
-        ));
+        pairs.push((Data::text(PatternSetting::GROUP), Data::text(group)));
     }
     if drum {
         pairs.push((Data::text(TrackSetting::DRUM), Data::Bool(true)));
     } else if let Some(length) = scale_length {
         pairs.push((
-            Data::text(file_format::PatternSetting::SCALE_LENGTH),
+            Data::text(PatternSetting::SCALE_LENGTH),
             Data::whole(length),
         ));
     }
     Data::Map(pairs)
+}
+
+/// The fracturing of a song's patterns as it goes: every pattern name taken, the patterns a clip has played so far, and
+/// each copy made, by the pattern it copies.
+struct Fracturing {
+    taken: Vec<String>,
+    seen: Vec<String>,
+    copies: Vec<(String, String)>,
+}
+
+impl Fracturing {
+    /// A clip given patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
+    /// in its own list staying one.
+    fn give_own_patterns(&mut self, clip: &mut Data) {
+        let mut own: Vec<(String, String)> = Vec::new();
+        for name in clip_patterns(clip) {
+            if own.iter().any(|(old, _)| *old == name) {
+                continue;
+            }
+            let new = self.own_name(&name);
+            own.push((name, new));
+        }
+        self.seen.extend(own.iter().map(|(_, new)| new.clone()));
+        let renamed = |name: &str| {
+            own.iter()
+                .find(|(old, _)| old == name)
+                .map_or(name.to_string(), |(_, new)| new.clone())
+        };
+        *clip = clip_playing(clip, &renamed);
+    }
+
+    /// The pattern a clip plays for one it names: the pattern itself the first time it is played, else a new copy.
+    fn own_name(&mut self, name: &str) -> String {
+        if !self.seen.iter().any(|each| each == name) {
+            return name.to_string();
+        }
+        let new = copy_name(name, &self.taken);
+        self.taken.push(new.clone());
+        self.copies.push((name.to_string(), new.clone()));
+        new
+    }
+}
+
+/// The names of a mapping's keys, in order.
+fn key_names(pairs: &[(Data, Data)]) -> Vec<String> {
+    pairs
+        .iter()
+        .filter_map(|(name, _)| name.as_str().map(str::to_string))
+        .collect()
 }
 
 /// A set's data with every clip of a song given a pattern of its own, and the names of the copies made: the first clip to
@@ -638,69 +679,50 @@ pub fn blank_pattern(
 /// own list stays one pattern there.
 pub fn fractured(set: &Data, song: &str) -> (Data, Vec<String>) {
     let mut set = set.clone();
-    let mut taken: Vec<String> = match set.get(PATTERNS) {
-        Some(Data::Map(patterns)) => patterns
-            .iter()
-            .filter_map(|(name, _)| name.as_str().map(str::to_string))
-            .collect(),
-        _ => Vec::new(),
-    };
+    let taken = set
+        .get(Section::PATTERNS)
+        .and_then(Data::as_map)
+        .map(key_names)
+        .unwrap_or_default();
     let tracks: Vec<String> = song_mut(&mut set, song)
         .and_then(|held| {
-            held.get(TRACKS).and_then(Data::as_map).map(|tracks| {
-                tracks
-                    .iter()
-                    .filter_map(|(name, _)| name.as_str().map(str::to_string))
-                    .collect()
-            })
+            held.get(Section::TRACKS)
+                .and_then(Data::as_map)
+                .map(key_names)
         })
         .unwrap_or_default();
     let scene_count = scenes_mut(&mut set, song).map_or(0, |scenes| scenes.len());
-    let mut seen: Vec<String> = Vec::new();
-    let mut copies: Vec<(String, String)> = Vec::new();
+    let mut fracturing = Fracturing {
+        taken,
+        seen: Vec::new(),
+        copies: Vec::new(),
+    };
     for index in 0..scene_count {
         for track in &tracks {
             let Some(clips) = clips_mut(&mut set, song, index) else {
                 continue;
             };
-            let Some((_, clip)) = clips
+            let found = clips
                 .iter_mut()
-                .find(|(each, _)| each.as_str() == Some(track.as_str()))
-            else {
-                continue;
-            };
-            let mut own: Vec<(String, String)> = Vec::new();
-            for name in clip_patterns(clip) {
-                if own.iter().any(|(old, _)| *old == name) {
-                    continue;
-                }
-                let mut new = name.clone();
-                if seen.contains(&name) {
-                    new = crate::objects::naming::copy_name(&name, &taken);
-                    taken.push(new.clone());
-                    copies.push((name.clone(), new.clone()));
-                }
-                own.push((name, new));
+                .find(|(each, _)| each.as_str() == Some(track.as_str()));
+            if let Some((_, clip)) = found {
+                fracturing.give_own_patterns(clip);
             }
-            seen.extend(own.iter().map(|(_, new)| new.clone()));
-            let renamed = |name: &str| {
-                own.iter()
-                    .find(|(old, _)| old == name)
-                    .map_or(name.to_string(), |(_, new)| new.clone())
-            };
-            *clip = clip_playing(clip, &renamed);
         }
     }
-    if let Some(Data::Map(patterns)) = entry_mut(&mut set, PATTERNS) {
+    let copies = fracturing.copies;
+    if let Some(Data::Map(patterns)) = entry_mut(&mut set, Section::PATTERNS) {
         for (old, new) in &copies {
-            if let Some((_, pattern)) = patterns
-                .iter()
-                .find(|(each, _)| each.as_str() == Some(old.as_str()))
-                .cloned()
-            {
-                patterns.push((Data::text(new), pattern));
-            }
+            copy_pattern(patterns, old, new);
         }
     }
     (set, copies.into_iter().map(|(_, new)| new).collect())
+}
+
+/// A set's patterns with a copy of one added under a new name.
+fn copy_pattern(patterns: &mut Vec<(Data, Data)>, old: &str, new: &str) {
+    let found = patterns.iter().find(|(each, _)| each.as_str() == Some(old));
+    if let Some((_, pattern)) = found.cloned() {
+        patterns.push((Data::text(new), pattern));
+    }
 }
