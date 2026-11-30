@@ -6,7 +6,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::{Answer, Then, CHOICE_ROOM, CHOICE_SPACES, TITLE_GAP};
+use super::{Answer, Then, TITLE_GAP};
 use crate::app::App;
 use crate::drawing::{fit, Style, SPACE};
 use crate::forms::nodes::GridCell;
@@ -14,14 +14,11 @@ use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_direction, Step};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::Heading;
 use crate::widgets::dialog::DIALOG_WIDTH;
-
-/// A page of a grid picker: its name on the top line, or none where the grid is all one page, and its rows of cells.
-pub type GridPage = (Option<String>, Vec<Vec<GridCell>>);
+use crate::widgets::grid_picker::{GridPage, GridPicker};
 
 /// Choices laid out in a grid, with a line under it saying what the chosen one is. Up and Down
 /// keep to a column; Left and Right go to the next column across, landing on the choice nearest the row the cursor was on.
@@ -208,30 +205,6 @@ impl GridChoiceDialog {
         }
     }
 
-    /// Each column's width: as wide as what it holds on any page, and three more.
-    fn column_widths(&self) -> Vec<usize> {
-        let columns = self
-            .page_cells
-            .iter()
-            .map(|cells| cells.first().map_or(0, Vec::len))
-            .max()
-            .unwrap_or(0);
-        let mut sizes = vec![0; columns];
-        for (_, grid) in &self.pages {
-            for cells in grid {
-                for (column, cell) in cells.iter().enumerate() {
-                    let size = match cell {
-                        GridCell::Choice(place) => cell_width(&self.options[*place]),
-                        GridCell::Heading(text) => cell_width(text),
-                        GridCell::Gap => 0,
-                    };
-                    sizes[column] = sizes[column].max(size);
-                }
-            }
-        }
-        sizes.into_iter().map(|size| size + CHOICE_ROOM).collect()
-    }
-
     /// The top line: the title, and where there are pages, each page's name, the current one reversed, with the keys that
     /// reach the others.
     fn heading(&self, width: usize) -> Vec<Text> {
@@ -278,21 +251,13 @@ impl GridChoiceDialog {
 
     /// The grid's lines for the current page, made up to the tallest page's height, then what the chosen one is.
     fn lines(&self, width: usize) -> Vec<Text> {
-        let sizes = self.column_widths();
-        let mut lines: Vec<Text> = self.pages[self.page]
-            .1
-            .iter()
-            .map(|cells| self.grid_line(cells, &sizes))
-            .collect();
-        let tallest = self
-            .pages
-            .iter()
-            .map(|(_, grid)| grid.len())
-            .max()
-            .unwrap_or(0);
-        while lines.len() < tallest {
-            lines.push(Text::default());
-        }
+        let grid = GridPicker {
+            options: &self.options,
+            pages: &self.pages,
+            page: self.page,
+            current: self.current,
+        };
+        let mut lines = grid.lines();
         if let Some(details) = &self.details {
             lines.push(Text::default());
             lines.push(Text::plain(&fit(
@@ -301,37 +266,6 @@ impl GridChoiceDialog {
             )));
         }
         lines
-    }
-
-    /// One line of the grid: each choice padded like a key label, reversed under the cursor and out to its column's width,
-    /// each heading bold in its column, and each gap blank across its column.
-    fn grid_line(&self, cells: &[GridCell], sizes: &[usize]) -> Text {
-        let mut line = Text::default();
-        for (column, cell) in cells.iter().enumerate() {
-            let size = sizes[column];
-            match cell {
-                GridCell::Gap => {
-                    line.append(&SPACE.repeat(size), Style::PLAIN);
-                }
-                GridCell::Heading(text) => {
-                    line.append(&fit(&format!("{SPACE}{text}"), size), Style::BOLD);
-                }
-                GridCell::Choice(place) => {
-                    let text = &self.options[*place];
-                    let style = if *place == self.current {
-                        Style::REVERSE
-                    } else {
-                        Style::PLAIN
-                    };
-                    line.append(&format!("{SPACE}{text}{SPACE}"), style);
-                    line.append(
-                        &SPACE.repeat(size.saturating_sub(cell_width(text) + CHOICE_SPACES)),
-                        Style::PLAIN,
-                    );
-                }
-            }
-        }
-        line
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
