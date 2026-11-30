@@ -29,6 +29,7 @@ use crate::realtime::timeline::{
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
 pub const LOOKAHEAD_SECONDS: f64 = 0.5;
+/// How far ahead of now each tick hands moments to the sender: the lookahead itself.
 const WINDOW_SECONDS: f64 = LOOKAHEAD_SECONDS;
 /// How soon after now an edit made while playing is heard at its quickest.
 const LIVE_LATENCY_SECONDS: f64 = 0.05;

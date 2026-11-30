@@ -29,6 +29,7 @@ use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
 use super::{Hearing, MAX_VELOCITY};
 
+/// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::LAVA_LAMP;
 
 /// How much finer the simulation is than the big pixels, each way, and the color steps the big pixels are rounded to.
@@ -267,6 +268,7 @@ impl Default for LavaLamp {
 }
 
 impl Painter for LavaLamp {
+    /// The Visualizer setting's choice that shows it.
     const OPTION: &'static str = OPTION;
 
     /// Start the water and the color afresh for an area of this many big pixels.

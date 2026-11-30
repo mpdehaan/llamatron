@@ -215,6 +215,8 @@ pub const FORGET: &str = "forget";
 pub const FORMAT: &str = "format";
 /// The attribute that marks code built only for the tests, and its argument.
 pub const CFG: &str = "cfg";
+/// The attribute a documentation comment is written as.
+pub const DOC: &str = "doc";
 /// The folder of the retired program, kept frozen beside its answers.
 pub const FROZEN_TREE: &str = "py_legacy";
 /// The word for the language the retired program was written in, which no name in the Rust holds.

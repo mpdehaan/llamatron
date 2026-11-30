@@ -22,6 +22,7 @@ use crate::style::Style;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
 
+/// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::PIANO_ROLL;
 
 /// How fast the notes roll, in columns a beat, so a sixteenth is one column.

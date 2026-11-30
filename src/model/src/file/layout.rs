@@ -14,8 +14,11 @@ use crate::schema::checking::InvalidValue;
 use crate::schema::tables::file_format::{FileLayout, Section};
 use crate::schema::tables::plugins::PLUGINS;
 
+/// The key under which a set written by objects holds its chains.
 pub const OBJECT_CHAINS: &str = Section::CHAINS;
+/// The key under which a scene written by objects holds its tracks' clips.
 pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;
+/// The key under which a chain written by objects holds its steps.
 pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
 pub const GENERATORS_WITHOUT_PLUGIN: &str = "generators without a plugin";
 

@@ -257,6 +257,7 @@ pub(super) fn live_edit_lines(
 }
 
 pub(super) const LIVE_EDIT_TEMPO: i128 = 150;
+/// The scene the live edit step plays and edits.
 pub(super) const LIVE_EDIT_SCENE: &str = words::LIVE_EDIT;
 pub(super) const LIVE_EDIT_FIRST_SECONDS: f64 = 2.0;
 pub(super) const LIVE_EDIT_GAP_SECONDS: f64 = 1.0;

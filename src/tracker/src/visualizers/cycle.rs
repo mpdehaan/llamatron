@@ -16,6 +16,7 @@ use super::{made, Hearing, Mode};
 use crate::text::Text;
 use crate::widgets::geometry::Size;
 
+/// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::CYCLE;
 
 /// How long each mode shows before the next.

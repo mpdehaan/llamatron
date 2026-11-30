@@ -36,6 +36,7 @@ use crate::widgets::legend::Legend;
 
 /// The place of the row of buttons, under the last slot, and the buttons' places in MSG_OK_CANCEL_BUTTONS.
 const SLOT_COUNT: usize = 10;
+/// The row of buttons, under the last slot.
 const BUTTONS_PLACE: usize = SLOT_COUNT;
 const OK: usize = 0;
 /// Where the cursor is along a slot's row: on the name, where ENTER renames, or on the note, where ENTER picks it.

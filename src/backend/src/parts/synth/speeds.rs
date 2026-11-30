@@ -19,6 +19,7 @@ pub const SPEED_NAMES: &[&str] = &[spec::LOW, spec::MEDIUM, spec::HIGH, spec::VE
 pub const DEFAULT_SPEED: &str = spec::MEDIUM;
 /// The default Speed's lowest and highest rate in hertz, which a name the Speeds do not know takes too.
 const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
+/// The Speed at which an LFO runs at audio rate, as a modulator rather than a slow sweep.
 pub const AUDIO_SPEED: &str = words::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
