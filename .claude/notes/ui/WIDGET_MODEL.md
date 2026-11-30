@@ -87,7 +87,7 @@ The pages draw more of their own:
 - `screens/list_page.rs` draws list rows and scrolls with `shown_around`.
 - `screens/one_row_editor.rs`, `screens/pattern/rows_view.rs`,
   `screens/pattern/pattern_editor.rs`, `forms/pattern_grid.rs`,
-  `screens/arrange/grid.rs`, `screens/arrange/arrange_page/mod.rs`,
+  `widgets/arrange_grid.rs`, `screens/arrange/arrange_page/mod.rs`,
   `screens/arrange/scene_view.rs` and `screens/main_page.rs` draw grids and
   frames by hand on the canvas. These are the bespoke layouts `UX.md`
   allows; they keep the right to lay out their bodies, but each also builds
@@ -135,7 +135,7 @@ shows `127`. These are near-copies that already drift.
 
 | Shape | Places that draw it | Count |
 | --- | --- | --- |
-| A rectangle's corners and edges | `button_row`, `in_a_box`, `boxed_tabs`, `tab_row`, `statement_rule`, `strip_lines`, `dialogs::box_lines`, `pattern_grid::rule_line` and `append_edge`, `rows_view` `rule` and `rule_between`, `pattern_editor::rule`, `arrange_page::grid_rule` and `frame`, `arrange/grid.rs`, `main_page` cells, `one_row_editor` edges, `scene_view` | 17 builders, no junction function |
+| A rectangle's corners and edges | `button_row`, `in_a_box`, `boxed_tabs`, `tab_row`, `statement_rule`, `strip_lines`, `dialogs::box_lines`, `pattern_grid::rule_line` and `append_edge`, `rows_view` `rule` and `rule_between`, `pattern_editor::rule`, `arrange_page::grid_rule` and `frame`, `widgets/arrange_grid.rs`, `main_page` cells, `one_row_editor` edges, `scene_view` | 17 builders, no junction function |
 | A box double-lined when selected | `button_row`, `main_page` cells, Arrange's cell frame | 3 |
 | A centered scrolling window | `dialogs.rs` 936 and 1788, `list_page.rs` 416 (`shown_around`) and 550, `chord_dialog.rs` 273, `strip_lines` 168 | 6, one named |
 | A least-scroll window | `one_row_editor::window_of_steps` and `pattern_editor::window_of_steps` (identical), `field_page::window_of_lines`, `windowed_rows`, `rows_view::scrolled_shown`, `PromptDialog::typed_line` | 6 |

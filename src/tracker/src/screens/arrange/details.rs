@@ -30,10 +30,10 @@ use crate::app::App;
 use crate::drawing::fit;
 use crate::screens::arrange::arrange_page::shown_name;
 use crate::screens::arrange::arrange_tabs::chain_names;
-use crate::screens::arrange::grid::Kind;
 use crate::settings::named_in;
 use crate::text::cell_width;
 use crate::themes::{self, Color};
+use crate::widgets::arrange_grid::Kind;
 
 /// How wide a line of details may be.
 pub const DETAIL_WIDTH: usize = 24;
