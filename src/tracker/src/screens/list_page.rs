@@ -237,6 +237,47 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
+    /// `/`: start a search from the row the cursor is on.
+    fn start_search(&mut self, app: &mut App) {
+        self.searching = true;
+        self.typed.clear();
+        self.place_before_search = self.cursor.get();
+        self.show_search(app);
+    }
+
+    /// ESC in a search: the cursor back where the search started.
+    fn cancel_search(&mut self, app: &mut App) {
+        self.searching = false;
+        self.cursor.set(self.place_before_search);
+        self.place(app);
+    }
+
+    /// Tab in a search: what was typed grows as far as every row the search keeps agrees from its start, as a shell
+    /// completes.
+    fn complete_search(&mut self, app: &mut App) {
+        let rows = self.listing.rows(app);
+        let found: Vec<String> = self
+            .matches(app)
+            .iter()
+            .filter_map(|place| rows.get(*place))
+            .map(|(_, cells)| cells[0].clone())
+            .collect();
+        self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
+        self.settle(app);
+    }
+
+    /// A key of the listing's own, the cursor following the row it names afterwards.
+    fn press_listing_key(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        let current = self.current(app);
+        let Some(row) = self.listing.press_row(app, item, key, current.as_deref()) else {
+            return;
+        };
+        let rows = self.listing.rows(app);
+        if let Some(place) = rows.iter().position(|(found, _)| *found == row) {
+            self.cursor.set(place);
+        }
+    }
+
     fn show_search(&self, app: &mut App) {
         app.say(&named(
             messages::MSG_SEARCH_STATUS,
@@ -584,42 +625,18 @@ impl<L: Listing> Page for ListPage<L> {
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, key);
         } else if item.is(&Keys::SEARCH) {
-            self.searching = true;
-            self.typed.clear();
-            self.place_before_search = self.cursor.get();
-            self.show_search(app);
+            self.start_search(app);
         } else if item.is(&Keys::SEARCH_CANCEL) {
-            self.searching = false;
-            self.cursor.set(self.place_before_search);
-            self.place(app);
+            self.cancel_search(app);
         } else if item.is(&Keys::SEARCH_KEEP) {
             self.searching = false;
         } else if item.is(&Keys::SEARCH_ERASE) {
             self.typed.pop();
             self.settle(app);
         } else if item.is(&Keys::SEARCH_COMPLETE) {
-            // What was typed grows as far as every row the search keeps agrees from its start, as a shell completes.
-            let rows = self.listing.rows(app);
-            let found: Vec<String> = self
-                .matches(app)
-                .iter()
-                .filter_map(|place| rows.get(*place))
-                .map(|(_, cells)| cells[0].clone())
-                .collect();
-            self.typed = crate::screens::dialogs::completed_from(&found, &self.typed);
-            self.settle(app);
+            self.complete_search(app);
         } else {
-            let current = self.current(app);
-            if let Some(row) = self.listing.press_row(app, item, key, current.as_deref()) {
-                if let Some(place) = self
-                    .listing
-                    .rows(app)
-                    .iter()
-                    .position(|(found, _)| *found == row)
-                {
-                    self.cursor.set(place);
-                }
-            }
+            self.press_listing_key(app, item, key);
         }
     }
 
