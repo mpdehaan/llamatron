@@ -77,10 +77,10 @@ impl ExportDialog {
 
     /// ENTER on a kind: the MIDI category opens its flyout, every other kind is exported.
     fn choose(&mut self, app: &mut App) {
-        let place = self.list.current;
-        if !self.list.matches().contains(&place) {
+        if !self.list.list.can_choose() {
             return;
         }
+        let place = self.list.list.current;
         match CATEGORIES[place] {
             None => {
                 self.flyout_open = true;

@@ -16,7 +16,6 @@ use crate::drawing::Style;
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
-use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::MessageDialog;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
@@ -26,6 +25,7 @@ use crate::text::Text;
 use crate::themes::Color;
 use crate::widgets::dialog::Asks;
 use crate::widgets::list::{ListColumn, ListTable};
+use crate::widgets::picker::completed_from;
 use crate::widgets::viewport::Window;
 
 /// The lines over the list, its headings and the blank line under them.

@@ -20,7 +20,6 @@ use crate::drawing::{Align, Style};
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::keys::{in_order, KeyItem};
 use crate::page::Page;
-use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
@@ -37,6 +36,7 @@ use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::dialog::Asks;
 use crate::widgets::list::{ListColumn, ListTable};
+use crate::widgets::picker::completed_from;
 use crate::widgets::viewport::Window;
 
 /// The KIND column's width: the longest kind's label and a space.
