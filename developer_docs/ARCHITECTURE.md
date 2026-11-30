@@ -143,7 +143,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `document`, `forms`, `history`, `music`, `named_edits`, `new_set`, `playback`, `preferences`, `screens`, `settings`, `tables`, `testing`, `track_instrument`, `ui`, `uses`, `version`, `visualizers`, `widgets` |
+| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `dialogs`, `document`, `forms`, `history`, `music`, `named_edits`, `new_set`, `pages`, `playback`, `preferences`, `settings`, `tables`, `testing`, `track_instrument`, `ui`, `uses`, `version`, `visualizers`, `widgets` |
 | compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `json`, `players`, `renders`, `shots`, `steps`, `tour` |
 <!-- end of the generated diagram -->
 
@@ -233,10 +233,10 @@ The tracker crate is what a person sees and uses. The app
 document they edit. A page (`src/tracker/src/ui/page.rs`) draws itself as lines
 of styled text, a header, its body, the status line and the legend of its
 keys, and says what each key does. The pages are in folders by what they edit
-(`src/tracker/src/screens/`): the set's own pages, Arrange and its clip, scene
+(`src/tracker/src/pages/`): the set's own pages, Arrange and its clip, scene
 and track pages, the pattern editor, and the generators. A settings page says
 only its fields, tabs and buttons and what each edit stores; the settings page
-(`src/tracker/src/screens/field_page.rs`) draws it and moves its cursor, so
+(`src/tracker/src/pages/field_page.rs`) draws it and moves its cursor, so
 every settings page behaves alike.
 
 The document (`src/tracker/src/document.rs`) holds the set, the file it came

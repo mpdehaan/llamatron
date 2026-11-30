@@ -14,7 +14,7 @@ use llamatron_names::fill;
 use llamatron_names::words;
 use llamatron_strings::{errors, named};
 
-use crate::screens::dialogs::MessageDialog;
+use crate::dialogs::MessageDialog;
 use crate::ui::app::App;
 
 /// The names of the instruments some track of some song plays through, in the set's order.

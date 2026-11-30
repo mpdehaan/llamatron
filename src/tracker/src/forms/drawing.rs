@@ -116,7 +116,7 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
 /// Each column's width in a table of statements: its widest value, padded, with room for the picker's mark.
 fn statement_cell_widths() -> Vec<usize> {
     let room = cell_width(&padded("")) + cell_width(&padded(marks::MSG_PICKER_MARK)) - 1;
-    crate::forms::statements::part_widths()
+    crate::pages::pattern::statements::part_widths()
         .iter()
         .map(|width| room + width)
         .collect()

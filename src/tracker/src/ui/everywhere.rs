@@ -11,7 +11,7 @@ use llamatron_names::environment;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
-use crate::screens::dialogs::{
+use crate::dialogs::{
     Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
 };
 use crate::ui::app::App;
