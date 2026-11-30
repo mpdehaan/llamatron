@@ -23,7 +23,7 @@ use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{fit, Style as Styles};
+use crate::drawing::Style as Styles;
 use crate::heard_chords::{beat_chords, HeardNote};
 use crate::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
@@ -33,12 +33,8 @@ use crate::stepping::{stepped_place, Direction, Step};
 use crate::style::Style;
 use crate::text::cell_width;
 use crate::text::Text;
-use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Edge;
-use crate::widgets::frame::Frame;
-use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::geometry::Size;
-use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::inset_window::{cut, InsetWindow};
 
 /// What a cell shows where more tracks share it than one digit counts.
 const MANY_TRACKS_MARK: char = '+';
@@ -139,13 +135,6 @@ const DRUM_LANES: [(i64, usize); 22] = [
     (59, 4),
 ];
 const OTHER_LANE: usize = 5;
-/// The Inset Window: how far in from every edge of the screen its band is, the band's thickness, the space inside it,
-/// the title's line, and how far in from the band's corner the closing key's name sits.
-const INSET: usize = 4;
-const BORDER: usize = 1;
-const PADDING: usize = 1;
-const TITLE_LINES: usize = 1;
-const OUTLINE: &str = "#ffffff";
 
 /// A row of the roll: a key by its MIDI pitch, or a drum lane by its place from the bottom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -224,18 +213,6 @@ fn track_label(name: &str, place: usize) -> String {
             (fill::NUMBER, (place + 1).into()),
         ],
     )
-}
-
-/// A line cut to a width, as Rich's truncate cuts without an ellipsis, padded with spaces where pad says.
-fn cut(line: &Text, width: usize, pad: bool) -> Text {
-    let mut result = line.slice_cells(width);
-    if pad && result.cell_len() < width {
-        result.append(
-            &SPACE.to_string().repeat(width - result.cell_len()),
-            Styles::PLAIN,
-        );
-    }
-    result
 }
 
 /// A scene's notes worked out, or why the scene cannot be played.
@@ -991,70 +968,17 @@ impl SceneView {
     /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
     /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
     pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetDrawn<'_>) -> Vec<Text> {
-        let InsetDrawn {
-            size: Size { width, height },
-            title,
-            closing,
-        } = *inset;
-        let padded_out = true;
-        let edge = INSET + BORDER + PADDING;
-        let view_width = width.saturating_sub(BOX_SIDES * edge);
-        let view_height = height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
-        if view_width == 0 || view_height == 0 {
+        let window = InsetWindow {
+            size: inset.size,
+            title: inset.title,
+            closing: inset.closing,
+            band: self.border_color(),
+        };
+        let Some(view) = window.view_size() else {
             return screen;
-        }
-        let mut lines = screen;
-        while lines.len() < height {
-            lines.push(Text::default());
-        }
-        let band = Style::parse(&Style::words_of(&[
-            words::ON,
-            &Style::rgb(self.border_color()),
-        ]));
-        let band_width = width - BOX_SIDES * INSET;
-        let band_height = height - BOX_SIDES * INSET;
-        let top = INSET;
-        let bottom = top + band_height - 1;
-        let inner_width = band_width - BOX_SIDES * BORDER;
-        let frame = Frame::of(Weight::Light);
-        let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
-        let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);
-        lines[top - 1] = laid_over(&lines[top - 1], INSET - 1, &top_edge);
-        lines[bottom + 1] = laid_over(&lines[bottom + 1], INSET - 1, &bottom_edge);
-        let mut contents = vec![Text::default(); PADDING];
-        contents.push(Text::styled(
-            fit(title, view_width).trim_end(),
-            Styles::REVERSE,
-        ));
-        contents.extend(
-            self.lines(app, view_width, view_height)
-                .into_iter()
-                .take(view_height),
-        );
-        for (row, line) in lines.iter_mut().enumerate().take(bottom + 1).skip(top) {
-            let mut piece = Text::default();
-            piece.append(frame.bar(), OUTLINE);
-            if row == top || row == bottom {
-                piece.append_style(&SPACE.to_string().repeat(band_width), band.clone());
-            } else {
-                piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
-                let mut body = Text::plain(&SPACE.to_string().repeat(PADDING));
-                if let Some(line) = contents.get(row - top - BORDER) {
-                    body.append_text(&cut(line, view_width, padded_out));
-                }
-                piece.append_text(&cut(&body, inner_width, padded_out));
-                piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
-            }
-            piece.append(frame.bar(), OUTLINE);
-            *line = laid_over(line, INSET - 1, &piece);
-        }
-        let closing_start = INSET + band_width - LABEL_GAP - cell_width(closing);
-        lines[bottom] = laid_over(
-            &lines[bottom],
-            closing_start,
-            &Text::styled(closing, Styles::REVERSE),
-        );
-        lines
+        };
+        let held = self.lines(app, view.width, view.height);
+        window.drawn_over(screen, held)
     }
 }
 
@@ -1070,20 +994,4 @@ fn length_text(length: Rational) -> String {
     } else {
         format!("{}/{}", length.numerator(), length.denominator())
     }
-}
-
-/// A screen line with a piece laid over it from a column, the line's text either side kept.
-pub fn laid_over(line: &Text, start: usize, piece: &Text) -> Text {
-    let mut under = line.clone();
-    let end = start + piece.cell_len();
-    if under.cell_len() < end {
-        under.append(
-            &SPACE.to_string().repeat(end - under.cell_len()),
-            Styles::PLAIN,
-        );
-    }
-    let mut result = under.slice(0, start);
-    result.append_text(piece);
-    result.append_text(&under.slice(end, under.cell_len()));
-    result
 }
