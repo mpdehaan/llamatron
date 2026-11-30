@@ -6,11 +6,11 @@
 use llamatron_strings::labels;
 
 use super::{message_lines, Answer, Then};
-use crate::app::App;
 use crate::keybindings::{ConfirmDialog as ConfirmKeys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
@@ -105,7 +105,7 @@ impl Page for ConfirmDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let lines = |inner: usize| message_lines(&self.messages, &self.buttons, inner);
         Dialog::titled(&self.title, self.asks, &lines, &keys).drawn(width)
     }

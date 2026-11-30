@@ -21,7 +21,6 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
-use crate::app::App;
 use crate::screens::dialogs::{
     typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn,
     PromptDialog,
@@ -29,7 +28,8 @@ use crate::screens::dialogs::{
 use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
 use crate::screens::rename::ask_rename;
 use crate::settings::sorted_names;
-use crate::text::{cell_width, padded};
+use crate::ui::app::App;
+use crate::ui::text::{cell_width, padded};
 use crate::widgets::dialog::Asks;
 
 /// The fewest steps a pattern is rolled or split into.
@@ -416,7 +416,7 @@ fn load_over(app: &mut App, place: &Place) {
         return;
     }
     let name = place.name.clone();
-    let shown = crate::patterns::shown_pattern_name(&name);
+    let shown = crate::music::patterns::shown_pattern_name(&name);
     let title = named(
         messages::MSG_LOAD_OVER_CHOICE_TITLE,
         &[(fill::NAME, shown.as_str().into())],
@@ -759,7 +759,7 @@ fn munge_as(app: &mut App, place: &Place, choice: usize) {
                 .document
                 .get_setlist()
                 .get_pattern(name)
-                .map(|pattern| crate::patterns::covering_notes(pattern, place.step_size))
+                .map(|pattern| crate::music::patterns::covering_notes(pattern, place.step_size))
                 .unwrap_or_default();
             munged_by(app, name, |pattern| pattern.divide_long_notes(&covering));
         }
@@ -988,8 +988,10 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         .map_or(0, |pattern| {
             (0..place.steps)
                 .filter(|step| {
-                    crate::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
-                        && crate::patterns::value(pattern, file_format::Row::CHORD, *step).is_some()
+                    crate::music::patterns::value(pattern, file_format::Row::DEGREE, *step)
+                        .is_some()
+                        && crate::music::patterns::value(pattern, file_format::Row::CHORD, *step)
+                            .is_some()
                 })
                 .count()
         });
@@ -998,21 +1000,22 @@ fn lead_voices(app: &mut App, place: &Place, choice: usize) {
         return;
     }
     let setlist = app.document.get_setlist();
-    let Some(scale) = crate::patterns::scales_of_pattern(setlist, app.document.song(), &place.name)
-        .first()
-        .and_then(|name| {
-            let held = setlist.get_named_scale(name)?;
-            crate::chord_text::ChordScale::new(
-                &crate::patterns::scale_root(setlist, name),
-                held.get_kind().as_str()?,
-            )
-        })
+    let Some(scale) =
+        crate::music::patterns::scales_of_pattern(setlist, app.document.song(), &place.name)
+            .first()
+            .and_then(|name| {
+                let held = setlist.get_named_scale(name)?;
+                crate::music::chord_text::ChordScale::new(
+                    &crate::music::patterns::scale_root(setlist, name),
+                    held.get_kind().as_str()?,
+                )
+            })
     else {
         return;
     };
     let (octave, octaves) = (place.default_octave, choice == munge::VOICE_LEADING_OCTAVES);
     munged(app, &place.name, |pattern| {
-        crate::voice_leading::apply_voice_leading(pattern, &scale, octave, octaves)
+        crate::music::voice_leading::apply_voice_leading(pattern, &scale, octave, octaves)
     });
 }
 

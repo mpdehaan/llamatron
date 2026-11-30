@@ -143,7 +143,7 @@ flowchart TD
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
-| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `app`, `chord_text`, `chord_tones`, `document`, `drawing`, `everywhere`, `exporting`, `forms`, `heard_chords`, `history`, `instrument_sound`, `keys`, `keyswitches`, `launch`, `layout_checks`, `lengths`, `msgpack`, `named_edits`, `new_set`, `page`, `page_stack`, `patterns`, `preferences`, `realtime`, `scene_notes`, `screens`, `settings`, `silent_instruments`, `sound_spec`, `startup`, `stepping`, `style`, `svg`, `tables`, `terminal`, `text`, `themes`, `tour`, `track_instrument`, `uses`, `version`, `visualizers`, `voice_leading`, `wav`, `widgets` |
+| tracker | `src/tracker/` | llamatron's tracker: the text UI's pages, dialogs and keys, the document it edits with undo, and real-time playback. | `document`, `forms`, `history`, `music`, `named_edits`, `new_set`, `playback`, `preferences`, `screens`, `settings`, `tables`, `testing`, `track_instrument`, `ui`, `uses`, `version`, `visualizers`, `widgets` |
 | compare | `src/compare/` | llamatron-compare: what llamatron makes of a set, printed for internal_tools/compare_llamatron.py to hold against the retired Python program's answers, and the walks, screenshots and key map built on llamatron's own pages. | `edits`, `explore`, `fresh`, `headroom`, `import`, `json`, `players`, `renders`, `shots`, `steps`, `tour` |
 <!-- end of the generated diagram -->
 
@@ -195,7 +195,7 @@ clip for other DAWs, or a General MIDI file (`src/exporters/src/midi.rs`).
 They know only the grid, which is why every kind lays the scenes out the same
 way. The grid carries the time signature, and the writers put it in each file,
 so a DAW draws its bars where the song's beats are. The WAV export plays the
-song through the built-in synths and FluidSynth (`src/tracker/src/wav.rs`).
+song through the built-in synths and FluidSynth (`src/tracker/src/playback/wav.rs`).
 
 The MIDI import (`src/importers/src/import.rs`) reads a MIDI file, finds its
 keys and chords, cuts it into patterns and writes a song of tracks, patterns
@@ -203,15 +203,15 @@ and scenes.
 
 ### Real Time
 
-The tracker's transport (`src/tracker/src/realtime/transport.rs`) is real
+The tracker's transport (`src/tracker/src/playback/realtime/transport.rs`) is real
 time's one door: it works out where each track plays, renders the song into a
-score (`src/tracker/src/realtime/score.rs`), and hands it to the player
-(`src/tracker/src/realtime/player.rs`), which launches scenes and clips as
+score (`src/tracker/src/playback/realtime/score.rs`), and hands it to the player
+(`src/tracker/src/playback/realtime/player.rs`), which launches scenes and clips as
 each clip's Follow action and each scene's Launch together say. An edit made
 while a song plays is rendered again with the same seed once the keys settle,
 and taken from the moment the song's live response says. The pattern preview,
 which plays Listen, has its own transport
-(`src/tracker/src/realtime/preview.rs`), so it plays beside the song.
+(`src/tracker/src/playback/realtime/preview.rs`), so it plays beside the song.
 
 The backend sends each event at its moment (`src/backend/`, described in
 [Backend](../docs/BACKEND.md)), on threads of its own, so drawing a page never
@@ -229,8 +229,8 @@ being brought to llamatron's Rust, and its guide pages describe it as it was.
 ### The Interface
 
 The tracker crate is what a person sees and uses. The app
-(`src/tracker/src/app.rs`) holds the open pages, one over another, and the
-document they edit. A page (`src/tracker/src/page.rs`) draws itself as lines
+(`src/tracker/src/ui/app.rs`) holds the open pages, one over another, and the
+document they edit. A page (`src/tracker/src/ui/page.rs`) draws itself as lines
 of styled text, a header, its body, the status line and the legend of its
 keys, and says what each key does. The pages are in folders by what they edit
 (`src/tracker/src/screens/`): the set's own pages, Arrange and its clip, scene

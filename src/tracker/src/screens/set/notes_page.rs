@@ -13,17 +13,17 @@ use llamatron_names::characters;
 use llamatron_names::words;
 use llamatron_strings::{labels, messages};
 
-use crate::app::App;
-use crate::drawing::{wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
-use crate::keys::KeyItem;
-use crate::page::Page;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
-use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
-use crate::text::cell_width;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::{wrapped, Style, INDENT};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 
@@ -393,10 +393,10 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::keys::first_key;
-    use crate::screen_reader::Screen;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
     #[test]

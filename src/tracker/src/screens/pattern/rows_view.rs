@@ -35,11 +35,11 @@ use llamatron_strings::{labels, legends, marks, named, reprs};
 use crate::forms::pattern_grid::StepSpan;
 use crate::forms::pattern_grid::{LabelKind, RowLines, Rule, RuleKind};
 use crate::keybindings::{self as bindings, KeyClass};
-use crate::keys::KeyItem;
-use crate::patterns::{self, value};
+use crate::music::patterns::{self, value};
 use crate::screens::set::scale_page::scale_notes;
 use crate::settings::{named_in, shown_octave};
-use crate::text::cell_width;
+use crate::ui::keys::KeyItem;
+use crate::ui::text::cell_width;
 use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::step_grid::{GridPart, StepGrid};
 use crate::widgets::tree_view::OpenHeadings;
@@ -102,7 +102,7 @@ pub struct Rows<'a> {
 )]
 fn described(row: &str) -> &'static RowDescription {
     // A keyswitch slot's row reads and writes the one Keyswitch row, and is described by it.
-    let row = if crate::keyswitches::slot_of_row(row).is_some() {
+    let row = if crate::music::keyswitches::slot_of_row(row).is_some() {
         Row::KEYSWITCH
     } else {
         row
@@ -206,7 +206,7 @@ impl<'a> Rows<'a> {
             return self
                 .keyswitch_slots
                 .iter()
-                .map(|slot| crate::keyswitches::SLOT_ROWS[*slot])
+                .map(|slot| crate::music::keyswitches::SLOT_ROWS[*slot])
                 .collect();
         }
         let mut names = section_rows_of(section);
@@ -377,8 +377,8 @@ impl<'a> Rows<'a> {
                 lines.push(label);
                 lines
             }
-            RowName::Row(name) if crate::keyswitches::slot_of_row(name).is_some() => {
-                let slot = crate::keyswitches::slot_of_row(name).unwrap_or(0);
+            RowName::Row(name) if crate::music::keyswitches::slot_of_row(name).is_some() => {
+                let slot = crate::music::keyswitches::slot_of_row(name).unwrap_or(0);
                 vec![self.slot_names.get(slot).cloned().unwrap_or_default()]
             }
             RowName::Row(name) if CC_ROWS.contains(name) => vec![self.cc_label(name)],
@@ -563,7 +563,7 @@ impl<'a> Rows<'a> {
     }
 
     fn cell_text(&self, name: &str, step: usize) -> String {
-        if let Some(slot) = crate::keyswitches::slot_of_row(name) {
+        if let Some(slot) = crate::music::keyswitches::slot_of_row(name) {
             if !self.is_note(step) && !self.on_rests(name) {
                 return String::new();
             }
@@ -697,7 +697,7 @@ impl<'a> Rows<'a> {
             _ if name == Row::DEGREE => RowKind::Degree,
             _ if name == Row::OCTAVE => RowKind::Octave,
             _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
-            _ if crate::keyswitches::slot_of_row(name).is_some() => RowKind::Toggle,
+            _ if crate::music::keyswitches::slot_of_row(name).is_some() => RowKind::Toggle,
             _ if toggled.contains(&name) => RowKind::Toggle,
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
@@ -731,7 +731,7 @@ impl<'a> Rows<'a> {
         };
         let owner = keys.first().map(|item| item.owner);
         match owner {
-            Some(owner) => crate::keys::in_order(owner, keys),
+            Some(owner) => crate::ui::keys::in_order(owner, keys),
             None => keys,
         }
     }
@@ -758,7 +758,7 @@ impl<'a> Rows<'a> {
         } else {
             let limit = self.degree_limit();
             let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
-                crate::keys::keys_of(&DegreeRow::DEGREE.keys)
+                crate::ui::keys::keys_of(&DegreeRow::DEGREE.keys)
             } else {
                 DIGIT_KEYS[..limit].to_vec()
             };
@@ -1236,7 +1236,7 @@ fn toggle_class(name: &str) -> &'static KeyClass {
         AccentRow, DrawResetRow, GlideRow, GrabRow, KeyswitchSlotRow, SlideRow, TieRow, ToggleRow,
     };
     match name {
-        _ if crate::keyswitches::slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
+        _ if crate::music::keyswitches::slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
         _ if name == Row::ACCENT => &AccentRow::CLASS,
         _ if name == Row::GLIDE => &GlideRow::CLASS,
         _ if name == Row::TIE => &TieRow::CLASS,
@@ -1279,7 +1279,7 @@ impl<'a> Rows<'a> {
     pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
         use bindings::PatternRow;
         let item = pressed.item;
-        if let Some(slot) = crate::keyswitches::slot_of_row(row) {
+        if let Some(slot) = crate::music::keyswitches::slot_of_row(row) {
             return self.slot_edit(slot, step, item);
         }
         if item.is(&PatternRow::LESS) || item.is(&PatternRow::MORE) {

@@ -10,8 +10,8 @@ use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
 use crate::keybindings::ValueField as ValueKeys;
-use crate::keys::KeyItem;
-use crate::text::{cell_width, centered_start};
+use crate::ui::keys::KeyItem;
+use crate::ui::text::{cell_width, centered_start};
 use crate::widgets::choice_field::Choice;
 use crate::widgets::number_field::{Number, Strides, STEPS_OF_ONE};
 use crate::widgets::section_heading::{InsideSet, SectionHeading, StartsOpen};

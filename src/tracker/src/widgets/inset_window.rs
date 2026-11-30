@@ -6,9 +6,9 @@
 
 use llamatron_names::words;
 
-use crate::drawing::{fit, Style as Styles, SPACE};
-use crate::style::Style;
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{fit, Style as Styles, SPACE};
+use crate::ui::style::Style;
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::{Edge, Frame, BOX_SIDES};
 use crate::widgets::geometry::Size;
@@ -157,7 +157,7 @@ impl InsetWindow<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::{SMALL_HEIGHT, SMALL_WIDTH};
+    use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
     #[test]
     fn an_inset_window_keeps_the_screens_size_and_shows_its_title() {

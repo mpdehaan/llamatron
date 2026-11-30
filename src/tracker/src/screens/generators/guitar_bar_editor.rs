@@ -10,10 +10,8 @@ use llamatron_names::file_format::Stroke;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
 use crate::forms::nodes::stepped;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::generators::generator_home::GeneratorHome;
@@ -21,8 +19,10 @@ use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::settings::named_in;
 use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::frame::Edge;
 use crate::widgets::row_grid::{GridLine, HeadingLook};
 

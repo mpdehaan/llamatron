@@ -34,17 +34,13 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{errors, labels, marks, messages, named, names};
 
-use crate::app::App;
-use crate::drawing::{fit, Style, SPACE};
 use crate::forms::pattern_grid::{
     self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
 };
 use crate::keybindings::{
     KeyClass, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
-use crate::keys::{in_order, KeyItem};
-use crate::page::{clock_exact, Drawn, Duration, Page};
-use crate::patterns::{
+use crate::music::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
     scale_half_steps, scale_root, scales_of_pattern, value,
 };
@@ -61,10 +57,14 @@ use crate::screens::pattern::rows_view::{GridView, RowEdit, RowKey};
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::screens::set::scale_page::SPELLING_OCTAVE;
 use crate::settings::{named_in, octave_labels, shown_octave};
-use crate::stepping::{stepped_place, Direction, Step};
-use crate::text::cell_width;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::{fit, Style, SPACE};
+use crate::ui::keys::{in_order, KeyItem};
+use crate::ui::page::{clock_exact, Drawn, Duration, Page};
+use crate::ui::stepping::{stepped_place, Direction, Step};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::map::Map;
 use crate::widgets::roll_grid::{RollGrid, RollPart};
 use crate::widgets::setting::LABEL_GAP;
@@ -180,12 +180,12 @@ impl<'a> Roll<'a> {
         }
         let scale = self.scale.as_ref().and_then(|name| {
             let held = self.setlist.get_named_scale(name)?;
-            crate::chord_text::ChordScale::new(
+            crate::music::chord_text::ChordScale::new(
                 &scale_root(self.setlist, name),
                 held.get_kind().as_str()?,
             )
         });
-        for (degree, octave, accidental) in crate::chord_tones::chord_tones(
+        for (degree, octave, accidental) in crate::music::chord_tones::chord_tones(
             self.pattern,
             start,
             self.step_octave(start),
@@ -522,12 +522,15 @@ impl PatternEditor {
             setlist.get_default_octave()
         };
         let (keyswitch_slots, keyswitch_hint) =
-            crate::keyswitches::slot_rows(app, &self.name, self.opened_track.as_deref());
-        let (instrument, _) =
-            crate::keyswitches::keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = crate::keyswitches::keyswitches_of(app, instrument.as_deref());
+            crate::music::keyswitches::slot_rows(app, &self.name, self.opened_track.as_deref());
+        let (instrument, _) = crate::music::keyswitches::keyswitch_instrument(
+            app,
+            &self.name,
+            self.opened_track.as_deref(),
+        );
+        let keyswitches = crate::music::keyswitches::keyswitches_of(app, instrument.as_deref());
         let slot_names = (0..keyswitches.len())
-            .map(|slot| crate::keyswitches::slot_name(&keyswitches, slot))
+            .map(|slot| crate::music::keyswitches::slot_name(&keyswitches, slot))
             .collect();
         Rows {
             setlist,
@@ -1222,7 +1225,7 @@ impl PatternEditor {
         let screen_height = app.screen_height.get();
         rows.fit_gauge(
             screen_height,
-            crate::page::header_lines(self, screen_height),
+            crate::ui::page::header_lines(self, screen_height),
             LEGEND_LINES,
         );
         self.gauge_rows.set(rows.gauge_rows);
@@ -1458,14 +1461,14 @@ impl Page for PatternEditor {
 
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::PATTERNS;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
         if instrument_previews::is_preview(&self.name) {
             return app.document.get_setlist().get_pattern(&self.name).is_some();
         }
-        crate::page::named_exists(app, Section::PATTERNS, &self.name)
+        crate::ui::page::named_exists(app, Section::PATTERNS, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -1507,7 +1510,7 @@ impl Page for PatternEditor {
             .first()
             .and_then(|name| {
                 let held = setlist.get_named_scale(name)?;
-                crate::chord_text::ChordScale::new(
+                crate::music::chord_text::ChordScale::new(
                     &scale_root(setlist, name),
                     held.get_kind().as_str()?,
                 )
@@ -1521,7 +1524,7 @@ impl Page for PatternEditor {
                     .collect()
             })
             .unwrap_or_default();
-        let chord = crate::chord_text::ChordInWords {
+        let chord = crate::music::chord_text::ChordInWords {
             scale,
             degree: *degree as i64,
             accidental: text(Row::ACCIDENTAL),
@@ -2253,10 +2256,9 @@ impl PatternEditor {
                 (fill::PATTERN, self.name.as_str().into()),
             ],
         );
-        let (name, opened) = (self.name.clone(), self.opened_track.clone());
-        let in_words = move |app: &App, choice: &ChordChoice| {
-            chord_in_words(app, &name, opened.as_deref(), step, choice)
-        };
+        let name = self.name.clone();
+        let in_words =
+            move |app: &App, choice: &ChordChoice| chord_in_words(app, &name, step, choice);
         let said_words = in_words.clone();
         let keyboard_words = in_words;
         let name = self.name.clone();
@@ -2290,9 +2292,12 @@ impl PatternEditor {
     /// Open the dialog that picks the keyswitches of the note starting on a step, and store what it answers on the step's
     /// Keyswitch row.
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
-        let (instrument, said) =
-            crate::keyswitches::keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = crate::keyswitches::keyswitches_of(app, instrument.as_deref());
+        let (instrument, said) = crate::music::keyswitches::keyswitch_instrument(
+            app,
+            &self.name,
+            self.opened_track.as_deref(),
+        );
+        let keyswitches = crate::music::keyswitches::keyswitches_of(app, instrument.as_deref());
         let names = keyswitches
             .iter()
             .map(|keyswitch| {
@@ -2306,7 +2311,7 @@ impl PatternEditor {
             .iter()
             .map(|keyswitch| {
                 keyswitch.note.map_or(String::new(), |note| {
-                    crate::keyswitches::note_text(app, note)
+                    crate::music::keyswitches::note_text(app, note)
                 })
             })
             .collect();
@@ -2427,10 +2432,9 @@ impl PatternEditor {
 fn chord_in_words(
     app: &App,
     name: &str,
-    _opened: Option<&str>,
     step: usize,
     choice: &crate::screens::chord_dialog::ChordChoice,
-) -> crate::chord_text::ChordInWords {
+) -> crate::music::chord_text::ChordInWords {
     let setlist = app.document.get_setlist();
     let pattern = setlist.get_pattern(name);
     let degree = pattern
@@ -2441,7 +2445,7 @@ fn chord_in_words(
         .and_then(Data::as_str)
         .map(str::to_string);
     let known = known_scale(app, name).filter(|_| degree.is_some());
-    crate::chord_text::ChordInWords {
+    crate::music::chord_text::ChordInWords {
         scale: known,
         degree: degree.unwrap_or(1) as i64,
         accidental,
@@ -2455,7 +2459,7 @@ fn chord_in_words(
 }
 
 /// The scale the pattern is known to play under, the first of its uses' scales, or None for a drum pattern or none.
-fn known_scale(app: &App, name: &str) -> Option<crate::chord_text::ChordScale> {
+fn known_scale(app: &App, name: &str) -> Option<crate::music::chord_text::ChordScale> {
     let setlist = app.document.get_setlist();
     if setlist.get_pattern(name).is_none_or(Pattern::is_drum) {
         return None;
@@ -2464,7 +2468,10 @@ fn known_scale(app: &App, name: &str) -> Option<crate::chord_text::ChordScale> {
         .first()
         .cloned()?;
     let held = setlist.get_named_scale(&scale)?;
-    crate::chord_text::ChordScale::new(&scale_root(setlist, &scale), held.get_kind().as_str()?)
+    crate::music::chord_text::ChordScale::new(
+        &scale_root(setlist, &scale),
+        held.get_kind().as_str()?,
+    )
 }
 
 /// The lines of a keyboard showing a step's chord in the pattern's scale, for the Chord dialog: the scale's keys in an
@@ -2472,7 +2479,7 @@ fn known_scale(app: &App, name: &str) -> Option<crate::chord_text::ChordScale> {
 fn step_keyboard(
     app: &App,
     name: &str,
-    words: &crate::chord_text::ChordInWords,
+    words: &crate::music::chord_text::ChordInWords,
     choice: &crate::screens::chord_dialog::ChordChoice,
 ) -> Option<Vec<Text>> {
     use crate::widgets::keyboard::{chord_keys, Keyboard, KeyboardView};
@@ -2553,8 +2560,8 @@ fn write_chord(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::screen_reader::Screen;
     use crate::screens::pattern::open_clip_pattern;
+    use crate::testing::screen_reader::Screen;
 
     /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
     #[test]
@@ -2563,7 +2570,8 @@ mod tests {
             .join("tests/data/pentatonic_pattern_under_major.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-        let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
+        let mut tracker =
+            crate::ui::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker
             .app
             .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
@@ -2591,7 +2599,8 @@ mod tests {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_clip_set.yml");
         let text = std::fs::read_to_string(path).expect("the scenario's set is there");
         let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
-        let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
+        let mut tracker =
+            crate::ui::app::Tracker::new(crate::document::Document::new(setlist, None));
         tracker
             .app
             .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));

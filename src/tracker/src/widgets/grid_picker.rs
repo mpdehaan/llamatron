@@ -5,12 +5,12 @@
 //! changing never moves a column, each choice padded like a key's label and reversed under the cursor, each heading
 //! bold, each gap blank, and every page drawn to the tallest page's height.
 
-use crate::drawing::{fit, Style, SPACE};
 use crate::forms::nodes::GridCell;
 use crate::keybindings::GridPicker as GridKeys;
-use crate::keys::KeyItem;
-use crate::stepping::{arrow_direction, Step};
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{fit, Style, SPACE};
+use crate::ui::keys::KeyItem;
+use crate::ui::stepping::{arrow_direction, Step};
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{Pressed, Widget};

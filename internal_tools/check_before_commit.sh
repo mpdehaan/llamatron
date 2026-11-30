@@ -90,7 +90,7 @@ if [ -n "$changed" ]; then
         esac
         # The built-in synths' sound, held by the WAV of each song played on them alone, besides any step above.
         case "$path" in
-            src/backend/*|src/exporters/*|src/tracker/src/wav.rs|src/tracker/src/sound_spec.rs|src/tracker/src/instrument_sound.rs) add wav ;;
+            src/backend/*|src/exporters/*|src/tracker/src/playback/wav.rs|src/tracker/src/playback/sound_spec.rs|src/tracker/src/playback/instrument_sound.rs) add wav ;;
         esac
     done
     # llamatron held to the Python program's frozen answers and its own committed ones, by the check's build, the steps

@@ -28,7 +28,7 @@ use syn::Ident;
 /// this check, which names what it looks for.
 const EXEMPT: [&str; 3] = [
     "src/compare/",
-    "src/tracker/src/tour.rs",
+    "src/tracker/src/testing/tour.rs",
     "src/checks/src/retired_names.rs",
 ];
 /// The words of a comment that speak of the retired program rather than of the language.

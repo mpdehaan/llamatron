@@ -4,7 +4,7 @@
 //! Arrange's visualizers: the modes it can show, and stepping and showing one.
 
 use super::{messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT};
-use crate::stepping::Step;
+use crate::ui::stepping::Step;
 use crate::widgets::inset_window::laid_over;
 use crate::widgets::map::Map;
 use crate::widgets::visualizer_area::VisualizerArea;

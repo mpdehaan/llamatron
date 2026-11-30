@@ -17,15 +17,15 @@ use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
-use crate::keys::KeyItem;
-use crate::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
-use crate::page::Page;
+use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::screens::dialogs::{Answer, PromptDialog};
-use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
@@ -185,7 +185,7 @@ impl KeyswitchMapDialog {
     /// A note as the map writes it, (none) for none.
     fn note_text(app: &App, note: Option<i64>) -> String {
         note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| {
-            crate::keyswitches::note_text(app, note)
+            crate::music::keyswitches::note_text(app, note)
         })
     }
 
@@ -369,7 +369,7 @@ impl Page for KeyswitchMapDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let title = self.title.clone();
         let lines = |inner: usize| self.lines(app, inner);
         let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);

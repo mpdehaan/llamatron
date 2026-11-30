@@ -7,10 +7,10 @@
 use llamatron_names::units::HALVES;
 use llamatron_names::{characters, file_format, words};
 
-use crate::drawing::{fit, Style};
-use crate::style::Style as RichStyle;
-use crate::text::{cell_width, Text};
-use crate::themes::{self, Color};
+use crate::ui::drawing::{fit, Style};
+use crate::ui::style::Style as RichStyle;
+use crate::ui::text::{cell_width, Text};
+use crate::ui::themes::{self, Color};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Frame;
 use crate::widgets::geometry::Size;
@@ -152,7 +152,7 @@ fn stripe_line(stripe: &Stripe<'_>, width: usize) -> Text {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::{SMALL_HEIGHT, SMALL_WIDTH};
+    use crate::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
     #[test]
     fn a_header_holds_its_crumbs_names_and_marks_within_the_screen() {

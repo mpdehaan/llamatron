@@ -25,7 +25,7 @@ use llamatron_names::file_format::{
 };
 use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_names::{scenario, spec, words};
-use llamatron_tracker::instrument_sound::Sound;
+use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
 /// The rates tried: CD audio's and the usual sound card's.
@@ -240,9 +240,10 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
         (InstrumentSetting::SOUND, sound.clone()),
     ]);
     let instrument = Instrument::from_data(&instrument).map_err(|problem| problem.message)?;
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
     Ok(Patch::compiled(
-        &llamatron_tracker::msgpack::value_of(&spec),
+        &llamatron_tracker::playback::msgpack::value_of(&spec),
         rate,
     ))
 }

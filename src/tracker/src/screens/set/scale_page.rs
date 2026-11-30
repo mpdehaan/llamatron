@@ -13,16 +13,16 @@ use llamatron_strings::marks;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::app::App;
-use crate::drawing::{Style, INDENT};
 use crate::forms::nodes::{Edit, Field, GridCell};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::screens::dialogs::grouped_grid;
 use crate::screens::field_page::{Form, Node};
 use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::{Style, INDENT};
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
 use crate::widgets::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
@@ -124,11 +124,11 @@ impl Form for ScalePage {
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::SCALES;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, Section::SCALES, &self.name)
+        crate::ui::page::named_exists(app, Section::SCALES, &self.name)
     }
 
     fn name(&self) -> &'static str {

@@ -4,11 +4,11 @@
 //! A page the Rust tracker has not ported yet: it shows its name and takes no keys, so that the screen tour, following the
 //! Python's pages past it, goes on to the pages after it, counting its stops apart from real differences.
 
-use crate::app::App;
 use crate::keybindings::Page as PageKeys;
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::Text;
 
 pub struct NotPorted {
     /// The page's name, as the frozen screens' tour records it.

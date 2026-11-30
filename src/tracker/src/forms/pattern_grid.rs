@@ -8,8 +8,8 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::{fit, fit_aligned, Align, Style, FULL_BLOCK, SPACE};
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{fit, fit_aligned, Align, Style, FULL_BLOCK, SPACE};
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::junction;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;

@@ -8,14 +8,14 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use llamatron_strings::{labels, marks};
 
-use crate::app::App;
 use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
-use crate::keys::KeyItem;
 use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::widgets::frame::Edge;
 use crate::widgets::row_grid::{GridLine, HeadingLook};
 
@@ -148,7 +148,7 @@ impl OneRow for StepRowEditor {
         let count = last - first;
         vec![
             heading(self.note.to_string(), HeadingLook::Dim),
-            GridLine::Drawn(crate::text::Text::default()),
+            GridLine::Drawn(crate::ui::text::Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,
                 count,

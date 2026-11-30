@@ -8,12 +8,12 @@
 use llamatron_names::fill;
 use llamatron_strings::{legends, marks, named};
 
-use crate::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::forms::drawing::TABLE_CELL_GAP;
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::Field;
 use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::choice_field::Choice;
 use crate::widgets::field_column::FieldColumn;
@@ -628,7 +628,7 @@ fn beside_lines(
         match &beside.field {
             Some(field) => {
                 line.append(
-                    &crate::text::padded(&beside.label, beside_label),
+                    &crate::ui::text::padded(&beside.label, beside_label),
                     label_style,
                 );
                 line.append(&padded(field.value()), Style::PLAIN);
@@ -639,7 +639,7 @@ fn beside_lines(
             }
             None => {
                 line.append(
-                    &crate::text::padded(&beside.label, beside_label),
+                    &crate::ui::text::padded(&beside.label, beside_label),
                     Style::DIM,
                 );
                 line.append(
@@ -661,8 +661,8 @@ mod tests {
     use llamatron_names::file_format;
 
     use super::*;
-    use crate::drawing::BoxCharacters as Box;
     use crate::forms::drawing::{picker_suffix, table_widths, TableColumn};
+    use crate::ui::drawing::BoxCharacters as Box;
 
     /// A tab box of many fields, each a toggle named by its number.
     fn tall_box(fields: usize) -> TabBox {
@@ -759,7 +759,7 @@ mod tests {
             .iter()
             .find(|line| line.text().contains(label))
             .expect("the field's line");
-        let dimmed = |segment: &crate::text::Segment| {
+        let dimmed = |segment: &crate::ui::text::Segment| {
             segment.style.is_on(file_format::ChordSymbol::DIMINISHED)
         };
         let segments = line.segments();

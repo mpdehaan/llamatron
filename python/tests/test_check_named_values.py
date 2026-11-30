@@ -39,7 +39,7 @@ class NamedValuesTest(unittest.TestCase):
 
     def test_the_places_that_define_names_are_passed_over(self):
         self.assertTrue(CHECK.passed_over("src/names/src/lib.rs"))
-        self.assertFalse(CHECK.passed_over("src/tracker/src/sound_spec.rs"))
+        self.assertFalse(CHECK.passed_over("src/tracker/src/playback/sound_spec.rs"))
 
 
 if __name__ == "__main__":

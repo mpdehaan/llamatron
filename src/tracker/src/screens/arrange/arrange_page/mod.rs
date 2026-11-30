@@ -24,12 +24,8 @@ use llamatron_names::characters;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
-use crate::app::App;
-use crate::drawing::{fit, fit_aligned, Align, Style};
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::lengths::Lengths;
-use crate::page::{clock, Duration, Page};
+use crate::music::lengths::Lengths;
 use crate::screens::arrange::clip_page::ClipPage;
 use crate::screens::arrange::details::{
     detailed_clip_text, details_layout, CellPlace, DetailLine, DetailsLayout, Rooms, Target,
@@ -42,10 +38,14 @@ use crate::screens::arrange::track_editor::TrackEditor;
 use crate::screens::dialogs::MessageDialog;
 use crate::screens::field_page::FieldPage;
 use crate::screens::listening::stop_every_preview;
-use crate::stepping::{arrow_direction, arrow_step, stepped_place};
-use crate::text::cell_width;
-use crate::text::Text;
-use crate::themes::Color;
+use crate::ui::app::App;
+use crate::ui::drawing::{fit, fit_aligned, Align, Style};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::{clock, Duration, Page};
+use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
+use crate::ui::themes::Color;
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
 use crate::widgets::arrange_grid::{ArrangeGrid, CellFrame, Kind, LengthBar, Piece};
@@ -116,6 +116,42 @@ struct Cut {
     what: Moving,
     row: usize,
     track: String,
+}
+
+/// What every part of Arrange's grid is drawn from: the app, the details' layout where any show, the song's lengths,
+/// and the first and the last place of the columns in sight.
+#[derive(Clone, Copy)]
+struct GridDrawing<'a> {
+    app: &'a App,
+    layout: Option<&'a DetailsLayout>,
+    lengths: &'a Lengths,
+    window: (usize, usize),
+}
+
+/// A track's heading as drawn: its column's place and its name.
+#[derive(Clone, Copy)]
+struct TrackAt<'a> {
+    place: usize,
+    name: &'a String,
+}
+
+/// A clip's cell as drawn: its scene's index, its column's place, its track, and the clip.
+#[derive(Clone, Copy)]
+struct ClipAt<'a> {
+    index: usize,
+    place: usize,
+    track: &'a String,
+    clip: &'a ClipSlot,
+}
+
+/// A cell's lines of details as drawn: the lines, the column they start at, whether the cursor is on the cell, which
+/// brackets the picked line, and the room each is cut to, where they have one.
+#[derive(Clone, Copy)]
+struct DetailsDrawn<'a> {
+    details: &'a [DetailLine],
+    column: usize,
+    cursor_here: bool,
+    room: Option<usize>,
 }
 
 pub struct ArrangePage {
@@ -826,21 +862,24 @@ impl ArrangePage {
         (first < place && place <= last).then(|| self.cell_column(app, layout, place))
     }
 
-    /// Lay lines of details from a column, each cut to room when given, the picked one in brackets when here is true.
-    fn draw_details(
-        &self,
-        app: &App,
-        lines: &mut [Vec<Piece>],
-        details: &[DetailLine],
-        column: usize,
-        here: bool,
-        room: Option<usize>,
-    ) {
-        let picked = if here { self.picked_line(app) } else { None };
+    /// Lay a cell's lines of details from its column, each cut to its room when given, the picked one in brackets where
+    /// the cursor is on the cell.
+    fn draw_details(&self, app: &App, lines: &mut [Vec<Piece>], drawn: DetailsDrawn<'_>) {
+        let DetailsDrawn {
+            details,
+            column,
+            cursor_here,
+            room,
+        } = drawn;
+        let picked = if cursor_here {
+            self.picked_line(app)
+        } else {
+            None
+        };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
             let style = detail.color().map_or_else(
                 || detail.kind.style().to_string(),
-                crate::themes::text_style,
+                crate::ui::themes::text_style,
             );
             line.push(Piece::Detail {
                 column,
@@ -883,16 +922,87 @@ impl ArrangePage {
         )
     }
 
-    fn draw_header(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        lines: &mut [Vec<Piece>],
-        first: usize,
-        last: usize,
-    ) {
-        let places = Self::places(app);
+    /// A track's heading: its name, dim where it is silenced and cut to its room, its solo or mute mark, its sounding
+    /// mark while it sounds in real time, and its details where its cell is open.
+    fn draw_track_heading(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], at: TrackAt<'_>) {
+        let GridDrawing { app, layout, .. } = grid;
+        let TrackAt { place, name } = at;
+        let count = lines.len();
+        let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+        let width = self.track_width(app, layout, place);
+        let shown = if layout.is_some() && cell_width(name) > DETAIL_WIDTH {
+            fit(name, DETAIL_WIDTH).trim_end().to_string()
+        } else {
+            name.clone()
+        };
+        let mut room = if Self::real_time_on(app) {
+            width - SOUNDING_MARK_WIDTH
+        } else {
+            width
+        };
+        // A muted or soloed track says so with an M or an S at the end of its heading, and a silent track's heading is
+        // dim.
+        let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
+            Some((marks::MSG_SOLOED_MARK, Kind::Soloed))
+        } else if Self::track_flag(app, name, TrackSetting::MUTE) {
+            Some((marks::MSG_MUTED_MARK, Kind::Muted))
+        } else {
+            None
+        };
+        if let Some((text, kind)) = mark {
+            room -= MARK_ROOM;
+            lines[1].push(Piece::Text {
+                column: column + room,
+                text: text.to_string(),
+                kind,
+            });
+        }
+        lines[1].push(Piece::Text {
+            column,
+            text: fit(&format!(" {shown}"), room),
+            kind: if Self::is_silenced(app, name) {
+                Kind::Faint
+            } else {
+                Kind::Name
+            },
+        });
+        if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
+            lines[1].push(Piece::Text {
+                column: column + width - 1,
+                text: marks::MSG_SOUNDING_MARK.to_string(),
+                kind: Kind::Sounding,
+            });
+        }
+        let open = self.cell_open(app, &CellPlace::Track(name.clone()));
+        let Some(layout) = layout.filter(|_| open) else {
+            return;
+        };
+        let here = self.on_header() && !self.on_corner() && self.track_place() == place;
+        let end = count - LINES_UNDER_A_TRACK;
         let shown_tracks = Self::tracks(app);
+        let shown = shown_tracks
+            .iter()
+            .position(|track| track == name)
+            .unwrap_or(0);
+        let drawn = DetailsDrawn {
+            details: &layout.track_details[shown],
+            column: column + TRACK_DETAIL_INDENT,
+            cursor_here: here,
+            room: None,
+        };
+        self.draw_details(app, &mut lines[FIRST_TRACK_DETAIL_LINE..end], drawn);
+    }
+
+    /// The header's lines: the play button over the scenes where the song plays in real time, each track's heading with
+    /// its mute, solo and sounding marks, its details where its cell is open, and the + column.
+    fn draw_header(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>]) {
+        let GridDrawing {
+            app,
+            layout,
+            window: (first, last),
+            ..
+        } = grid;
+        let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(app, layout, first, last);
         for line in lines[..count - 1].iter_mut() {
@@ -913,70 +1023,11 @@ impl ArrangePage {
             });
         }
         for place in first..last {
-            let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
-            let width = self.track_width(app, layout, place);
             if let Some(Place::Track(name)) = places.get(place) {
-                let shown = if layout.is_some() && cell_width(name) > DETAIL_WIDTH {
-                    fit(name, DETAIL_WIDTH).trim_end().to_string()
-                } else {
-                    name.clone()
-                };
-                let mut room = if Self::real_time_on(app) {
-                    width - SOUNDING_MARK_WIDTH
-                } else {
-                    width
-                };
-                // A muted or soloed track says so with an M or an S at the end of its heading, and a silent track's
-                // heading is dim.
-                let mark = if Self::track_flag(app, name, TrackSetting::SOLO) {
-                    Some((marks::MSG_SOLOED_MARK, Kind::Soloed))
-                } else if Self::track_flag(app, name, TrackSetting::MUTE) {
-                    Some((marks::MSG_MUTED_MARK, Kind::Muted))
-                } else {
-                    None
-                };
-                if let Some((text, kind)) = mark {
-                    room -= MARK_ROOM;
-                    lines[1].push(Piece::Text {
-                        column: column + room,
-                        text: text.to_string(),
-                        kind,
-                    });
-                }
-                lines[1].push(Piece::Text {
-                    column,
-                    text: fit(&format!(" {shown}"), room),
-                    kind: if Self::is_silenced(app, name) {
-                        Kind::Faint
-                    } else {
-                        Kind::Name
-                    },
-                });
-                if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
-                    lines[1].push(Piece::Text {
-                        column: column + width - 1,
-                        text: marks::MSG_SOUNDING_MARK.to_string(),
-                        kind: Kind::Sounding,
-                    });
-                }
-                let cell = CellPlace::Track(name.clone());
-                if let (Some(layout), true) = (layout, self.cell_open(app, &cell)) {
-                    let here = self.on_header() && !self.on_corner() && self.track_place() == place;
-                    let end = count - LINES_UNDER_A_TRACK;
-                    let shown = shown_tracks
-                        .iter()
-                        .position(|track| track == name)
-                        .unwrap_or(0);
-                    self.draw_details(
-                        app,
-                        &mut lines[FIRST_TRACK_DETAIL_LINE..end],
-                        &layout.track_details[shown],
-                        column + TRACK_DETAIL_INDENT,
-                        here,
-                        None,
-                    );
-                }
+                self.draw_track_heading(grid, lines, TrackAt { place, name });
             } else {
+                let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
+                let width = self.track_width(app, layout, place);
                 lines[1].push(Piece::Text {
                     column,
                     text: fit_aligned(marks::MSG_ADD_ROW_MARK, width, Align::Center),
@@ -989,33 +1040,41 @@ impl ArrangePage {
                 column: self.cell_column(app, layout, last),
             });
         }
-        lines[count - 1].push(self.grid_rule(app, layout, first, last, true));
+        // The rule under the headings is the frame's.
+        let framing = true;
+        lines[count - 1].push(self.grid_rule(app, layout, first, last, framing));
     }
 
-    fn draw_scene(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        lengths: &Lengths,
-        lines: &mut [Vec<Piece>],
-        index: usize,
-        window: (usize, usize),
-    ) {
-        let (first, last) = window;
+    /// A scene's lines: the dividers, the rule under it, its heading, and each track's clip, or the + mark where the
+    /// cursor stands on an empty cell.
+    fn draw_scene(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
+        let GridDrawing {
+            app,
+            layout,
+            window: (first, last),
+            ..
+        } = grid;
         let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(app, layout, first, last);
         for line in lines[..count - 1].iter_mut() {
             line.push(dividers.clone());
         }
-        lines[count - 1].push(self.grid_rule(app, layout, first, last, false));
-        self.draw_scene_heading(app, layout, lengths, lines, index);
+        let framing = false;
+        lines[count - 1].push(self.grid_rule(app, layout, first, last, framing));
+        self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
             // A + column holds nothing under the header.
             let Place::Track(track) = held else { continue };
             match Self::clip(app, index, track) {
                 Some(clip) => {
-                    self.draw_clip(app, layout, lengths, lines, (index, place, track), clip);
+                    let at = ClipAt {
+                        index,
+                        place,
+                        track,
+                        clip,
+                    };
+                    self.draw_clip(grid, lines, at);
                 }
                 None if self.row.get() == index as i64
                     && self.in_a_track_column()
@@ -1032,31 +1091,30 @@ impl ArrangePage {
 
     /// A scene's heading: its name, its length bar, and its play button while the song plays in real time; and its
     /// details, where its cell is open.
-    fn draw_scene_heading(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        lengths: &Lengths,
-        lines: &mut [Vec<Piece>],
-        index: usize,
-    ) {
+    fn draw_scene_heading(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
+        let GridDrawing {
+            app,
+            layout,
+            lengths,
+            ..
+        } = grid;
         let count = lines.len();
         lines[1].push(Piece::Text {
             column: SCENE_LABEL_COLUMN,
             text: self.scene_label(app, lengths, index),
             kind: Kind::Name,
         });
-        if let (Some(layout), true) = (layout, self.cell_open(app, &CellPlace::Scene(index))) {
+        let open = self.cell_open(app, &CellPlace::Scene(index));
+        if let Some(layout) = layout.filter(|_| open) {
             let here = self.on_scene_name() && self.row.get() == index as i64;
             let end = count - LINES_UNDER_A_SCENE;
-            self.draw_details(
-                app,
-                &mut lines[FIRST_DETAIL_LINE..end],
-                &layout.scene_details[index],
-                SCENE_BAR_COLUMN,
-                here,
-                Some(SCENE_DETAIL_ROOM),
-            );
+            let drawn = DetailsDrawn {
+                details: &layout.scene_details[index],
+                column: SCENE_BAR_COLUMN,
+                cursor_here: here,
+                room: Some(SCENE_DETAIL_ROOM),
+            };
+            self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }
         let scene_bar = LengthBar {
             width: SCENE_WIDTH - SCENE_BAR_COLUMN - FRAME_SIDES,
@@ -1085,15 +1143,19 @@ impl ArrangePage {
 
     /// A clip's cell: its name, dim where its track is silenced, its length bar filling as it plays, its play button
     /// while the song plays in real time, and its details where its cell is open.
-    fn draw_clip(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        lengths: &Lengths,
-        lines: &mut [Vec<Piece>],
-        (index, place, track): (usize, usize, &String),
-        clip: &ClipSlot,
-    ) {
+    fn draw_clip(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], at: ClipAt<'_>) {
+        let GridDrawing {
+            app,
+            layout,
+            lengths,
+            ..
+        } = grid;
+        let ClipAt {
+            index,
+            place,
+            track,
+            clip,
+        } = at;
         let count = lines.len();
         let real_time = Self::real_time_on(app);
         let column = self.cell_column(app, layout, place) + FRAME_ROOM + 1;
@@ -1159,7 +1221,7 @@ impl ArrangePage {
             text,
             kind: ink,
         });
-        if let (Some(layout), true) = (layout, open) {
+        if let Some(layout) = layout.filter(|_| open) {
             let indent = if real_time { DETAIL_INDENT } else { 1 };
             let here = !self.on_header()
                 && !self.on_scene_name()
@@ -1171,14 +1233,13 @@ impl ArrangePage {
                 .cloned()
                 .unwrap_or_default();
             let end = count - LINES_UNDER_A_SCENE;
-            self.draw_details(
-                app,
-                &mut lines[FIRST_DETAIL_LINE..end],
-                &details,
-                column + indent,
-                here,
-                None,
-            );
+            let drawn = DetailsDrawn {
+                details: &details,
+                column: column + indent,
+                cursor_here: here,
+                room: None,
+            };
+            self.draw_details(app, &mut lines[FIRST_DETAIL_LINE..end], drawn);
         }
     }
 
@@ -1409,18 +1470,17 @@ impl Page for ArrangePage {
             .sum();
         let total = header + scenes;
         let mut lines: Vec<Vec<Piece>> = (0..total).map(|_| Vec::new()).collect();
-        self.draw_header(app, layout, &mut lines[..header], window.0, window.1);
+        let grid_drawing = GridDrawing {
+            app,
+            layout,
+            lengths: &lengths,
+            window,
+        };
+        self.draw_header(grid_drawing, &mut lines[..header]);
         let mut start = header;
         for index in shown.clone() {
             let rows = self.scene_lines(app, layout, index);
-            self.draw_scene(
-                app,
-                layout,
-                &lengths,
-                &mut lines[start..start + rows],
-                index,
-                window,
-            );
+            self.draw_scene(grid_drawing, &mut lines[start..start + rows], index);
             start += rows;
         }
         // Under a visualizer the cursor has no frame, since the clips it would box are covered.
@@ -1570,10 +1630,10 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::MainPage as MainKeys;
-    use crate::keys::first_key;
-    use crate::screen_reader::{move_box_to, move_down_until_offered, Screen};
+    use crate::testing::screen_reader::{move_box_to, move_down_until_offered, Screen};
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
     const TWO_BY_TWO_SET: &str = include_str!("../../../../tests/data/two_by_two_set.yml");

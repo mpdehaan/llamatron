@@ -23,14 +23,10 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::lengths::Lengths;
-use crate::page::{clock, Duration};
+use crate::music::lengths::Lengths;
 use crate::screens::arrange::arrange_page::new_pattern_steps;
 use crate::screens::arrange::arrange_page::ArrangePage;
 use crate::screens::arrange::arrange_tabs::{
@@ -49,10 +45,14 @@ use crate::screens::listening::ListenKey;
 use crate::screens::pattern::open_clip_pattern;
 use crate::screens::rename::ask_song_name;
 use crate::settings::named_in;
-use crate::stepping::Step;
-use crate::text::Text;
-use crate::text::{cell_width, padded};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::{clock, Duration};
+use crate::ui::stepping::Step;
+use crate::ui::text::Text;
+use crate::ui::text::{cell_width, padded};
+use crate::ui::themes::{self, Color};
 use crate::widgets::from_above::{Above, FromAbove};
 
 /// The fewest plays a clip morphs across, two.
@@ -779,7 +779,7 @@ impl Form for ClipPage {
         Some(())
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        crate::page::follow_name(&mut self.track, Section::TRACKS, renames);
+        crate::ui::page::follow_name(&mut self.track, Section::TRACKS, renames);
     }
 
     /// The clip is gone when its scene or its track is, or the cell no longer holds a clip.
@@ -923,7 +923,9 @@ impl Form for ClipPage {
                 lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Style::DIM));
             }
         }
-        lines.extend(crate::lengths::problem_line(&lengths, self.index, width));
+        lines.extend(crate::music::lengths::problem_line(
+            &lengths, self.index, width,
+        ));
         lines
     }
 
@@ -1211,11 +1213,11 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
-    use crate::keys::first_key;
-    use crate::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
     use crate::screens::field_page::FieldPage;
+    use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A song of one track whose one scene plays the pattern tune.
     const ONE_CLIP_SET: &str = include_str!("../../../tests/data/one_clip_set.yml");

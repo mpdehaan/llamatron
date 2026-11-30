@@ -9,10 +9,7 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
-use crate::drawing::Align;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::dialogs::{Answer, ChoiceDialog};
 use crate::screens::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
@@ -20,8 +17,11 @@ use crate::screens::generators::generators_page::{
 use crate::screens::list_page::{Listing, Row};
 use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
-use crate::stepping::Step;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::stepping::Step;
+use crate::ui::themes::{self, Color};
 use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {
@@ -167,11 +167,11 @@ fn step_shown(kind: &str, name: &str, count: Option<usize>) -> String {
 impl Listing for ChainEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::CHAINS;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, Section::CHAINS, &self.name)
+        crate::ui::page::named_exists(app, Section::CHAINS, &self.name)
     }
 
     fn name(&self) -> &'static str {

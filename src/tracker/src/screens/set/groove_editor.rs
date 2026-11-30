@@ -14,17 +14,17 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::keys::KeyItem;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::frame::Edge;
 use crate::widgets::row_grid::{GridLine, HeadingLook};
 
@@ -115,11 +115,11 @@ impl GrooveEditor {
 impl OneRow for GrooveEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::GROOVES;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, Section::GROOVES, &self.name)
+        crate::ui::page::named_exists(app, Section::GROOVES, &self.name)
     }
 
     fn name(&self) -> &'static str {

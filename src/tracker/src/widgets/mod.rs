@@ -49,8 +49,8 @@ pub mod vertical_gauge;
 pub mod viewport;
 pub mod visualizer_area;
 
-use crate::keys::KeyItem;
-use crate::text::Text;
+use crate::ui::keys::KeyItem;
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 

@@ -21,7 +21,6 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::app::App;
 use crate::forms::drawing::{table_widths, TableColumn};
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
@@ -35,8 +34,9 @@ use crate::tables::generator_views::{
     ChoiceView, GaugeView, GeneratorView, InheritedChoiceView, NumberView, SettingView, ToggleView,
     VIEWS,
 };
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::horizontal_gauge::{Breadth, WordedGauge};
 
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
@@ -1043,7 +1043,9 @@ impl<'a> Made<'a> {
         let song = self.app.document.song();
         let shape = song
             .get_scale_name()
-            .map(|scale| crate::patterns::scale_half_steps(self.app.document.get_setlist(), &scale))
+            .map(|scale| {
+                crate::music::patterns::scale_half_steps(self.app.document.get_setlist(), &scale)
+            })
             .filter(|shape| !shape.is_empty())
             .unwrap_or_else(|| MAJOR_SHAPE.to_vec());
         let chords: Vec<i64> =
@@ -1250,11 +1252,11 @@ impl Form for PluginEditor {
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = self.section();
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, self.section(), &self.name)
+        crate::ui::page::named_exists(app, self.section(), &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -1380,7 +1382,7 @@ pub fn open_row_editor(
         offsets_editor::OffsetsEditor, step_row_editor::StepRowEditor,
     };
     use crate::screens::one_row_editor::OneRowEditor;
-    let page: Box<dyn crate::page::Page> = match *view {
+    let page: Box<dyn crate::ui::page::Page> = match *view {
         SettingView::Offsets { setting, .. } => {
             give_offsets(app, &home, setting);
             Box::new(OneRowEditor::new(OffsetsEditor { home }))

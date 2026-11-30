@@ -8,13 +8,13 @@ use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::app::App;
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
 use crate::screens::dialogs::{Answer, ChoiceDialog, Then};
-use crate::stepping::{arrow_step, stepped_place, Step};
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place, Step};
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::picker::{Picker, PickerRow};
@@ -242,7 +242,7 @@ impl Page for GroupedChoiceDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         Dialog::titled(
             &self.choices.title,
             Asks::ToConfirm,

@@ -25,13 +25,13 @@ use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, named};
 
-use crate::app::App;
-use crate::drawing::fit;
 use crate::screens::arrange::arrange_page::shown_name;
 use crate::screens::arrange::arrange_tabs::chain_names;
 use crate::settings::named_in;
-use crate::text::cell_width;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::fit;
+use crate::ui::text::cell_width;
+use crate::ui::themes::{self, Color};
 use crate::widgets::arrange_grid::Kind;
 
 /// How wide a line of details may be.

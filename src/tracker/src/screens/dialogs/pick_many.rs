@@ -4,11 +4,11 @@
 //! The pick-many dialog: several choices toggled, then taken together. The list is the pick-many widget, which answers
 //! its own keys; the dialog adds ESC and hands back the choices picked.
 
-use crate::app::App;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::pick_many::PickList;
@@ -69,7 +69,7 @@ impl Page for PickManyDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         Dialog::titled(
             &self.title,
             Asks::ToConfirm,

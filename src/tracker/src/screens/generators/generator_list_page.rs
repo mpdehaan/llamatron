@@ -13,16 +13,16 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_strings::{errors, labels, messages};
 
-use crate::app::App;
-use crate::drawing::Align;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::screens::dialogs::{Answer, ChoiceDialog, MessageDialog};
 use crate::screens::generators::generators_page::label_of;
 use crate::screens::list_page::{Listing, Row};
-use crate::stepping::Step;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::stepping::Step;
+use crate::ui::themes::{self, Color};
 use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 1] = [ListColumn {

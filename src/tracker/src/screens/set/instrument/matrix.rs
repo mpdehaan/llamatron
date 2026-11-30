@@ -15,7 +15,7 @@ use super::{
     MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
 use crate::forms::drawing::{table_widths, TableColumn};
-use crate::instrument_sound::ENVELOPE_PARTS;
+use crate::playback::instrument_sound::ENVELOPE_PARTS;
 
 /// What one kind of part gives the Mod Matrix: every name some type of it gives, and of those the ones the types the
 /// instrument holds give.

@@ -7,13 +7,13 @@ use llamatron_names::words;
 use llamatron_strings::labels;
 
 use super::{Answer, ChoiceDialog, Then};
-use crate::app::App;
-use crate::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
@@ -151,7 +151,7 @@ impl Page for ExportDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let title = self.list.title.clone();
         let lines = |inner: usize| self.list.lines(inner);
         let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);

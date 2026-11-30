@@ -18,15 +18,15 @@ use llamatron_names::characters;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::app::App;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, SongPage as Keys};
-use crate::page::Duration;
 use crate::screens::field_page::{Form, Node};
 use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::groove_names;
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::page::Duration;
+use crate::ui::themes::{self, Color};
 
 const NAME: usize = 0;
 const TEMPO: usize = 1;
@@ -99,7 +99,8 @@ impl Form for SongPage {
     fn duration(&self, app: &App) -> Duration {
         let document = &app.document;
         Duration::Seconds(
-            crate::lengths::Lengths::of(document.get_setlist(), document.song()).song_seconds(),
+            crate::music::lengths::Lengths::of(document.get_setlist(), document.song())
+                .song_seconds(),
         )
     }
 
@@ -456,7 +457,7 @@ fn ask(app: &mut App, id: usize) {
             );
         }
         // The button does what its key, Ctrl+X, does everywhere: export the current song, the one the page edits.
-        EXPORT => crate::exporting::export(app),
+        EXPORT => crate::playback::exporting::export(app),
         _ => {}
     }
 }
@@ -545,11 +546,11 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::FieldPage as FieldKeys;
-    use crate::keys::first_key;
-    use crate::screen_reader::{move_cursor_to, Screen};
     use crate::screens::field_page::FieldPage;
+    use crate::testing::screen_reader::{move_cursor_to, Screen};
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A song of two tracks, bass and lead, and one scene, never saved.
     const TWO_TRACK_SET: &str = include_str!("../../../tests/data/two_track_set.yml");

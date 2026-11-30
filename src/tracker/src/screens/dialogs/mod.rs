@@ -28,8 +28,8 @@ pub(crate) use prompt::{typed_integer, typed_length};
 pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
 pub use sound::{Sound, SoundDialog};
 
-use crate::app::App;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 
 /// The gap between a grid picker's title and its page names.
@@ -50,7 +50,7 @@ pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> = messages
         .iter()
-        .flat_map(|message| crate::drawing::wrapped(message, width))
+        .flat_map(|message| crate::ui::drawing::wrapped(message, width))
         .collect();
     lines.push(Text::default());
     lines.extend(buttons.boxed_lines());

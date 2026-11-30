@@ -12,20 +12,20 @@ use llamatron_names::environment;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
-use crate::app::App;
 use crate::document::Document;
-use crate::drawing::{Align, Style, INDENT};
-use crate::everywhere::SET_SUFFIXES;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
-use crate::keys::KeyItem;
-use crate::page::Duration;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::MessageDialog;
 use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::import_dialog::ImportDialog;
 use crate::screens::list_page::{ListPage, Listing, Row};
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::{Align, Style, INDENT};
+use crate::ui::everywhere::SET_SUFFIXES;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Duration;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::dialog::Asks;
 use crate::widgets::list::ListColumn;
 
@@ -187,7 +187,7 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     app.say(
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
     );
-    crate::silent_instruments::warn_of_silent_instruments(app);
+    crate::playback::silent_instruments::warn_of_silent_instruments(app);
 }
 
 /// Ask whether to open a set whose file's values had to be corrected, listing the corrections, and open it on YES; on NO
@@ -340,11 +340,11 @@ impl Listing for OpenPage {
 #[cfg(test)]
 mod corrections_tests {
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
-    use crate::keys::first_key;
     use crate::preferences::TrackInstrumentDefault;
-    use crate::screen_reader::Screen;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A set whose file needed corrections opens only after the Corrections dialog, listing them, is answered YES, and
     /// then opens unsaved.

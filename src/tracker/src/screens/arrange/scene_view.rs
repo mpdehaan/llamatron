@@ -24,18 +24,18 @@ use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
-use crate::app::App;
-use crate::drawing::Style as Styles;
-use crate::drawing::{fit, BoxCharacters, DASHED_BAR, LINE_CHARACTER};
-use crate::heard_chords::{beat_chords, HeardNote};
-use crate::scene_notes::{
+use crate::music::heard_chords::{beat_chords, HeardNote};
+use crate::music::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
 };
 use crate::screens::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
-use crate::stepping::{stepped_place, Direction, Step};
-use crate::style::Style;
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::Style as Styles;
+use crate::ui::drawing::{fit, BoxCharacters, DASHED_BAR, LINE_CHARACTER};
+use crate::ui::stepping::{stepped_place, Direction, Step};
+use crate::ui::style::Style;
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::inset_window::{cut, InsetWindow};
 use crate::widgets::map::Map;
@@ -614,7 +614,7 @@ impl SceneView {
     fn chord_lines(
         &self,
         notes: &SceneNotes,
-        scale: Option<&crate::chord_text::ChordScale>,
+        scale: Option<&crate::music::chord_text::ChordScale>,
         sixteenths: i64,
     ) -> Vec<Text> {
         let cells = sixteenths as usize * self.zoom;
@@ -880,7 +880,7 @@ impl SceneView {
             for detail in details {
                 let style = detail.color().map_or_else(
                     || detail.kind.style().to_string(),
-                    crate::themes::text_style,
+                    crate::ui::themes::text_style,
                 );
                 lines.push(Text::styled(&format!("{SPACE}{}", detail.text), &style));
             }

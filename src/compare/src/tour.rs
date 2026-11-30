@@ -13,7 +13,7 @@ pub(super) fn folder_of(path: &str) -> std::path::PathBuf {
 }
 /// A stop of the key tour, read from its line: the pages open, the set it opens on, whether that is unsaved, its song,
 /// the kinds of page open, and the keys pressed there.
-pub(super) fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::TourStop {
+pub(super) fn tour_stop(line: &str, path: &str) -> llamatron_tracker::testing::tour::TourStop {
     let mut parts = line.split(characters::TAB);
     let stack = parts
         .next()
@@ -39,7 +39,7 @@ pub(super) fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::Tour
         .filter(|key| !key.is_empty())
         .map(|key| tour_key(key, path))
         .collect();
-    llamatron_tracker::tour::TourStop {
+    llamatron_tracker::testing::tour::TourStop {
         stack,
         set,
         dirty,
@@ -51,7 +51,7 @@ pub(super) fn tour_stop(line: &str, path: &str) -> llamatron_tracker::tour::Tour
 
 /// A key of a tour stop, read from its field: the key, the pages it leaves open, and the set it leaves, where it
 /// changes it.
-pub(super) fn tour_key(key: &str, path: &str) -> llamatron_tracker::tour::TourKey {
+pub(super) fn tour_key(key: &str, path: &str) -> llamatron_tracker::testing::tour::TourKey {
     let mut parts = key.split(UNIT_SEPARATOR);
     let name = parts.next().unwrap_or("").to_string();
     let stack = parts
@@ -69,7 +69,7 @@ pub(super) fn tour_key(key: &str, path: &str) -> llamatron_tracker::tour::TourKe
         )),
         _ => None,
     };
-    llamatron_tracker::tour::TourKey {
+    llamatron_tracker::testing::tour::TourKey {
         key: name,
         stack,
         set,
@@ -86,9 +86,9 @@ pub(super) fn toured(
 ) -> Result<String, String> {
     let document = llamatron_tracker::document::Document::open(std::path::Path::new(path))?;
     let text = std::fs::read_to_string(keys).map_err(|problem| problem.to_string())?;
-    let stops: Vec<llamatron_tracker::tour::TourStop> =
+    let stops: Vec<llamatron_tracker::testing::tour::TourStop> =
         text.lines().map(|line| tour_stop(line, path)).collect();
-    let mut tracker = llamatron_tracker::app::Tracker::new(document);
+    let mut tracker = llamatron_tracker::ui::app::Tracker::new(document);
     // The folder by every name it goes by, the longer first, so that a resolved name such as /private/tmp is not left half
     // written.
     let parent = std::path::Path::new(path)
@@ -102,7 +102,7 @@ pub(super) fn toured(
     folders.retain(|folder| !folder.is_empty());
     folders.sort_by_key(|folder| std::cmp::Reverse(folder.len()));
     let mut out = String::from("[");
-    let recorded = llamatron_tracker::tour::tour(&mut tracker, width, height, &stops)?;
+    let recorded = llamatron_tracker::testing::tour::tour(&mut tracker, width, height, &stops)?;
     for (number, stop) in recorded.into_iter().enumerate() {
         if number > 0 {
             out.push(characters::LIST_SEPARATOR);
@@ -114,26 +114,31 @@ pub(super) fn toured(
             if line_number > 0 {
                 out.push(characters::LIST_SEPARATOR);
             }
-            out.push(characters::OPENING_BRACKET);
-            for (piece_number, (text, style)) in line.iter().enumerate() {
-                if piece_number > 0 {
-                    out.push(characters::LIST_SEPARATOR);
-                }
-                out.push(characters::OPENING_BRACKET);
-                let shown = folders.iter().fold(text.clone(), |shown, folder| {
-                    shown.replace(folder.as_str(), "FOLDER")
-                });
-                json_written(&Data::Text(shown), &mut out);
-                out.push(characters::LIST_SEPARATOR);
-                json_written(&Data::Text(style.clone()), &mut out);
-                out.push(characters::CLOSING_BRACKET);
-            }
-            out.push(characters::CLOSING_BRACKET);
+            line_written(line, &folders, &mut out);
         }
         out.push_str("]}");
     }
     out.push(characters::CLOSING_BRACKET);
     Ok(out)
+}
+
+/// One line of a stop's screen as JSON, each piece its text and style, the set's folder written as FOLDER.
+fn line_written(line: &[(String, String)], folders: &[String], out: &mut String) {
+    out.push(characters::OPENING_BRACKET);
+    for (piece_number, (text, style)) in line.iter().enumerate() {
+        if piece_number > 0 {
+            out.push(characters::LIST_SEPARATOR);
+        }
+        out.push(characters::OPENING_BRACKET);
+        let shown = folders.iter().fold(text.clone(), |shown, folder| {
+            shown.replace(folder.as_str(), "FOLDER")
+        });
+        json_written(&Data::Text(shown), out);
+        out.push(characters::LIST_SEPARATOR);
+        json_written(&Data::Text(style.clone()), out);
+        out.push(characters::CLOSING_BRACKET);
+    }
+    out.push(characters::CLOSING_BRACKET);
 }
 
 /// What the note munges of the pattern_edits step are given, as the Python's: the step length long notes are divided by, how

@@ -6,12 +6,12 @@
 use llamatron_strings::{labels, messages};
 
 use super::{Answer, Then};
-use crate::app::App;
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::ui::text::Text;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
@@ -91,7 +91,7 @@ impl Page for QuitDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys: Vec<KeyItem> = crate::keys::in_order(self.class(), self.keys(app));
+        let keys: Vec<KeyItem> = crate::ui::keys::in_order(self.class(), self.keys(app));
         let buttons: Vec<Button> = [
             QuitKeys::QUIT.name,
             QuitKeys::SAVE.name,
@@ -103,7 +103,7 @@ impl Page for QuitDialog {
         .collect();
         let lines = |inner: usize| {
             let mut lines: Vec<Text> =
-                crate::drawing::wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
+                crate::ui::drawing::wrapped(messages::MSG_QUIT_UNSAVED_QUESTION, inner);
             lines.push(Text::default());
             let row = ButtonRow::new(buttons.clone(), Some(self.choice));
             lines.extend(row.boxed_lines());

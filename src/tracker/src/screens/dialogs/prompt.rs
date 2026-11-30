@@ -9,14 +9,14 @@ use llamatron_names::fill;
 use llamatron_strings::{errors, marks, named};
 
 use super::{Answer, Then};
-use crate::app::App;
-use crate::drawing::{Style, SPACE};
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place};
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::{Style, SPACE};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 
@@ -132,7 +132,7 @@ impl Page for PromptDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         Dialog::titled(
             &self.title,
             Asks::ToConfirm,

@@ -13,7 +13,7 @@ use llamatron_model::file::data::{load, Data};
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_names::{file_format, scenario, spec};
-use llamatron_tracker::instrument_sound::Sound;
+use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::{
     modded_only, offered_types, setting_control, type_settings, Control, VOICE_PARTS,
 };
@@ -151,8 +151,9 @@ fn played(instrument: &Instrument) -> Vec<f32> {
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
 fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let value = llamatron_tracker::msgpack::value_of(&spec);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
     let mut patch = Patch::compiled(&value, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
     let held = (HELD_SECONDS * RATE) as i64;
@@ -181,8 +182,9 @@ fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
 /// A note of an instrument overlapped by a second, as a glided step runs into the next, played through the engine so
 /// that the instrument slides or strikes the second afresh as its Glide switch says.
 fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let value = llamatron_tracker::msgpack::value_of(&spec);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
     let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&value, RATE)));
     let held = (HELD_SECONDS * RATE) as i64;
@@ -683,15 +685,16 @@ fn unheard_voice_controls() -> Vec<String> {
         ]);
         slid(&instrument(acid), PITCH, PITCH + a_fifth)
     };
+    let (glide_on, glide_off) = (true, false);
     if !differs(
-        &sliding(quick_glide_ms, true),
-        &sliding(slow_glide_ms, true),
+        &sliding(quick_glide_ms, glide_on),
+        &sliding(slow_glide_ms, glide_on),
     ) {
         unwired.push("voice glide".to_string());
     }
     if !differs(
-        &sliding(slow_glide_ms, true),
-        &sliding(slow_glide_ms, false),
+        &sliding(slow_glide_ms, glide_on),
+        &sliding(slow_glide_ms, glide_off),
     ) {
         unwired.push("voice glides".to_string());
     }
@@ -702,8 +705,8 @@ fn unheard_voice_controls() -> Vec<String> {
             basic.clone(),
             (spec::VOLUME, whole(percent)),
         ])));
-        let value = llamatron_tracker::msgpack::value_of(
-            &llamatron_tracker::sound_spec::synth_spec(&played_sound, DRUMS_FROM),
+        let value = llamatron_tracker::playback::msgpack::value_of(
+            &llamatron_tracker::playback::sound_spec::synth_spec(&played_sound, DRUMS_FROM),
         );
         Patch::compiled(&value, RATE).volume
     };
@@ -816,8 +819,9 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
             list(vec![route(&control, spec::CUTOFF, amount)]),
         ),
     ]));
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
-    let value = llamatron_tracker::msgpack::value_of(&spec);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
+    let value = llamatron_tracker::playback::msgpack::value_of(&spec);
     let at = |number: usize, control: f64| {
         let mut patch = Patch::compiled(&value, RATE);
         patch.set_control(number, control);
@@ -863,8 +867,11 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             (spec::GLIDE, whole(glide_ms)),
         ]);
         let instrument = instrument(one_voice_gliding);
-        let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
-        let value = llamatron_tracker::msgpack::value_of(&spec);
+        let spec = llamatron_tracker::playback::sound_spec::synth_spec(
+            &Sound::of(&instrument),
+            DRUMS_FROM,
+        );
+        let value = llamatron_tracker::playback::msgpack::value_of(&spec);
         let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
         engine.set_instrument(0, Box::new(Patch::compiled(&value, RATE)));
         let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::Event {
@@ -1097,8 +1104,9 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
 fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let heard_seconds = 60.0;
     let (frames, slow_y) = (llamatron_backend::engine::MOST_FRAMES, 1);
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&llamatron_tracker::msgpack::value_of(&spec), RATE);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
     let mut path = Vec::new();
     for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
         patch.ready(frames);
@@ -1112,8 +1120,9 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
 fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
     let heard_seconds = 5.0;
     let (frames, slow_y, highest) = (llamatron_backend::engine::MOST_FRAMES, 1, 127.0);
-    let spec = llamatron_tracker::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut patch = Patch::compiled(&llamatron_tracker::msgpack::value_of(&spec), RATE);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let mut patch = Patch::compiled(&llamatron_tracker::playback::msgpack::value_of(&spec), RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(1, 0, PITCH, 0, VELOCITY, None);
     patch.begin(&mut voice);
