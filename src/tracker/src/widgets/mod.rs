@@ -27,6 +27,7 @@ pub mod tab_box;
 pub mod text_field;
 pub mod theme;
 pub mod toggle;
+pub mod tree_view;
 pub mod vertical_gauge;
 pub mod viewport;
 

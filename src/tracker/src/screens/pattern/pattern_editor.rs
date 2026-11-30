@@ -66,6 +66,7 @@ use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
 
 /// The notes of a scale where none is known; the longest gate, in whole notes; halves, of a
@@ -1355,25 +1356,9 @@ impl PatternEditor {
             .filter(|(_, row)| matches!(row, RowName::Section(_)))
             .map(|(place, _)| place)
             .collect();
-        let Some((&first, &last)) = headings.first().zip(headings.last()) else {
-            return;
-        };
-        let row = self.row.get();
-        let found = if step == Step::Back {
-            headings
-                .iter()
-                .rev()
-                .find(|place| **place < row)
-                .copied()
-                .unwrap_or(if row < first { row } else { first })
-        } else {
-            headings
-                .iter()
-                .find(|place| **place > row)
-                .copied()
-                .unwrap_or(if row > last { row } else { last })
-        };
-        self.row.set(found);
+        if let Some(found) = heading_from(&headings, self.row.get(), step) {
+            self.row.set(found);
+        }
     }
 
     /// An arrow on the piano roll: Up and Down to the pitch above or below, Left and Right to the step beside.
@@ -1677,9 +1662,7 @@ impl Page for PatternEditor {
         {
             let rows = self.rows(app);
             if let (_, RowName::Section(section)) = self.row_cursor(&rows) {
-                if !app.session.open_sections.remove(section) {
-                    app.session.open_sections.insert(section.to_string());
-                }
+                app.session.open_sections.toggle(section);
             }
         }
         if self.on_roll(app) {
