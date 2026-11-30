@@ -284,6 +284,9 @@ pub const ERR_TRACK_PLAYING_SHOWN: &str = "A track with clips cannot be deleted 
 pub const ERR_NO_OTHER_TRACKS_TITLE: &str = "No other tracks";
 pub const ERR_ADD_ANOTHER_TRACK: &str = "Add another track to grab notes from, on Arrange.";
 pub const ERR_NO_OTHER_PATTERNS_TITLE: &str = "No other patterns";
+/// A development tool run after a change to the code it is built from, before it was rebuilt.
+pub const ERR_TOOL_BUILT_BEFORE_CHANGE: &str =
+    "built before the latest change, to {file}: run sh build.sh";
 pub const ERR_ADD_ANOTHER_PATTERN: &str = "Add another pattern of the same kind to morph to, on the Patterns page.";
 pub const ERR_NO_INSTRUMENTS_TITLE: &str = "No instruments";
 pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Add an instrument first, on the Instruments page, and give a track it.";
