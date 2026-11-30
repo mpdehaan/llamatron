@@ -422,6 +422,20 @@ Each designed in its section of `WIZARD_DESIGNS.md`.
 - WIZ-40 **How a song is written into llamatron's objects**: guide tracks, a scene a section, a pattern a player's state,
   and the generators that play them.
 - WIZ-60 **The musical checks**, and listening.
+- WIZ-62 **Variety**: two songs of one subgenre are two songs, differing first in melody, harmony, form and groove, never
+  only in fills.
+- WIZ-63 **Researching and filling each subgenre**: a dossier for each subgenre, and the style templates rebuilt as data
+  from it.
+- WIZ-64 **Moods**: eight, each a lean on everything, never the scale alone.
+- WIZ-65 **The corpus digest**: tables measured once from the public-domain corpus.
+- WIZ-66 **Movements**: classical as a genre of the one wizard, its forms about nine minutes long where they suit it.
+- WIZ-67 **The motif ledger**, and development by named operations.
+- WIZ-68 **Phrases**: a skeleton and a cadence, then the motif.
+- WIZ-69 **Counterpoint**: a checker, a writer of voices, and the imitative forms.
+- WIZ-70 **Scoring**: from a keyboard sketch to an ensemble.
+
+The research behind these, Claude's answer, and the revision's summary, questions and further drawings, are in
+`.claude/notes/wizard/`.
 
 ## Beyond the Design
 
@@ -437,7 +451,6 @@ Each designed in its section of `WIZARD_DESIGNS.md`.
   people until the user says it is ready.
 - WIZ-23 **Twin leads and trading**: harmonized hooks and two leads at once; trading the tune, and Interplay in the solo.
 - WIZ-25 **A stronger Humanize generator** for the wizard to use.
-- WIZ-37 **The hook in classical**, where it is a motif with another name and options of its own.
 - WIZ-46 **A section's place on the line of fifths**: each section moved up to two places either way, chords and tune
   together, such as a verse in major with a mixolydian chorus.
 - WIZ-53 **More than two guitarists**: a third guitarist doubling the chords an octave apart or in another voicing,
