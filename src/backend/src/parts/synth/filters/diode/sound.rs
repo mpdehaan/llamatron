@@ -18,7 +18,7 @@ use std::f64::consts::TAU;
 
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
 use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HIGHEST_SHARE, OCTAVE};
+use crate::dsp::{flushed, Biquad, BUTTERWORTH_Q, HALF, HIGHEST_SHARE, OCTAVE, TWICE};
 
 /// How many times the sample rate the filter runs at.
 pub const OVERSAMPLING: usize = 4;
@@ -26,10 +26,6 @@ pub const OVERSAMPLING: usize = 4;
 const STAGES: usize = 4;
 const LAST_STAGE: usize = STAGES - 1;
 const DECIMATION_SECTIONS: usize = 2;
-/// Twice, as the first stage and the stages' own taps weigh in the ladder's step, the output is lifted, and a biquad's
-/// cosine is doubled; and half, as Open303's notch halves its width's angle.
-const TWICE: f64 = 2.0;
-const HALF: f64 = 0.5;
 /// Open303's fit of the stages' gain to the cutoff, (c0 + c1 fx) / (1 + c2 fx + c3 fx²), and of the loop's gain at full
 /// resonance, a polynomial of the sixth degree whose leading coefficient is one, the rest from the top down; and the
 /// gain it is divided by to give the output's makeup.

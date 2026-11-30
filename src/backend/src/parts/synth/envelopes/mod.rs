@@ -407,9 +407,8 @@ mod tests {
     use rmpv::Value;
 
     use super::*;
-    use crate::dsp::MILLISECONDS_A_SECOND;
+    use crate::dsp::{HALF, MILLISECONDS_A_SECOND};
 
-    const HALF: f64 = 0.5;
     const CHIP_TOP_LEVEL: f64 = 15.0;
 
     /// Every envelope type at its snappiest settings is tight, at its top within a millisecond and silent within a few

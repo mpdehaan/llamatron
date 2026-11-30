@@ -4,15 +4,14 @@
 //! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
 
 use llamatron_names::spec;
+use llamatron_names::units::PAIR;
 
 use crate::parts::synth::envelopes::{
     number, EnvelopePart, EnvelopeState, NoteTime, Value, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
     SID_SUSTAIN_STEP, SID_TOP,
 };
 
-/// Two points at a time, a span of the envelope's line; and the shortest span divided by, so that two points at one time
-/// divide by nothing.
-const PAIR: usize = 2;
+/// The shortest span divided by, so that two points at one time divide by nothing.
 const SHORTEST_SPAN: f64 = 1e-12;
 
 /// What the chip's envelope takes where its spec names none: its sustain, of its sixteen steps, the top of them, and the

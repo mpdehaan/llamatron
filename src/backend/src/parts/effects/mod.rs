@@ -235,6 +235,8 @@ impl Effect {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::units::PAIR;
+
     use super::*;
     use crate::dsp::testing::{self, SECOND, TENTH_SECOND};
     use crate::dsp::SECONDS_A_MINUTE;
@@ -246,8 +248,6 @@ mod tests {
     const TONE_HERTZ: f64 = 220.0;
     const ECHO_QUARTERS: f64 = 0.5;
     const EXACT: f64 = 1e-6;
-    /// Two neighboring samples, a rise read from.
-    const PAIR: usize = 2;
 
     fn effect(pairs: &[(&str, Value)]) -> Effect {
         let spec = Value::Map(
