@@ -11,12 +11,13 @@ use llamatron_names::words;
 use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 
-/// A blank cell as text; a page's indent; and the two drawing characters several bespoke bodies draw with, a solid
-/// block and a light horizontal line.
+/// A blank cell as text; a page's indent; and the drawing characters several grids draw with, a solid block, a light
+/// horizontal line and a dashed vertical one, a bar's line in a roll.
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
 pub const FULL_BLOCK: char = '█';
 pub const LINE_CHARACTER: char = '─';
+pub const DASHED_BAR: char = '┊';
 /// The cursor's mark, drawn in the cursor's color; and the mark of a list's chosen value where the cursor is in another
 /// list beside it, as on the Chord dialog.
 pub const SELECTED_MARK: &str = "❯ ";

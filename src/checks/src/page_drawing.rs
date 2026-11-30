@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check of how pages draw (.claude/rules/UX_DRAWING.md, "Drawing"): a page says what to show and the shared widgets how,
-//! so outside the bespoke layouts the user agreed to, no page counts a text's characters (a width is in terminal
+//! so no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
 //! its own. It reads the pages of `src/tracker/src/screens/` by their syntax trees, and the widgets of
 //! `src/tracker/src/forms/` for character counts alone, since padding text and drawing boxes are a widget's own work.
@@ -31,17 +31,6 @@ const PAGES_FOLDER: &str = "src/tracker/src/screens";
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
 const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
 const WIDGETS_FLAG: &str = "--widgets";
-/// The bespoke layouts, which draw their bodies by hand on the canvas: Arrange's page, its details and Scene View, and
-/// the pattern editor; a path ending in a slash is a folder, every file in it bespoke.
-const BESPOKE: [&str; 5] = [
-    "src/tracker/src/screens/arrange/arrange_page/",
-    "src/tracker/src/screens/arrange/details.rs",
-    "src/tracker/src/screens/arrange/scene_view.rs",
-    "src/tracker/src/screens/pattern/pattern_editor.rs",
-    "src/tracker/src/screens/pattern/rows_view.rs",
-];
-/// What ends a path that names a folder.
-const FOLDER_MARK: char = '/';
 /// The macros whose first text is a format, and the marks of a format's alignment.
 const FORMAT_MACROS: [&str; 4] = [words::FORMAT, words::WRITE, words::WRITELN, words::PRINT];
 const ALIGNMENTS: [char; 3] = ['<', '^', '>'];
@@ -177,12 +166,9 @@ fn places_of(path: &str, reading: Reading) -> Result<Vec<(usize, &'static str)>,
     Ok(finder.found)
 }
 
-/// Whether the check reads a file: a Rust page, neither bespoke nor a sample.
+/// Whether the check reads a file: a Rust file that is not one of the check's samples.
 fn is_read(path: &str) -> bool {
-    let bespoke = BESPOKE
-        .iter()
-        .any(|place| path == *place || (place.ends_with(FOLDER_MARK) && path.starts_with(place)));
-    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES) && !bespoke
+    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES)
 }
 
 /// Report every place a page draws for itself, and fail where there is one or a file cannot be read.

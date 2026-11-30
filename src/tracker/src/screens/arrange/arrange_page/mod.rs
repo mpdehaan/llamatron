@@ -5,8 +5,7 @@
 //! across, each clip with its pattern and a bar as long as it plays, the cursor's cell in a double-lined frame, and the
 //! keys of what the cursor is on; its details view, Move mode, and Scene View (scene_view.rs) over the page.
 //!
-//! Arrange's grid is a bespoke layout, drawn by hand on the canvas, since no widget lays out
-//! columns of clips with bars as long as they play.
+//! The Arrange grid widget draws the grid; the page says what each line's pieces hold.
 
 mod clipboard;
 mod cursor;

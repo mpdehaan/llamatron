@@ -50,7 +50,7 @@ if [ -n "$changed" ]; then
     "$built/check-named-values" --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (.claude/rules/RUST.md).
     "$built/check-import-groups"
-    # No page outside the bespoke layouts counts characters, aligns text with a format or writes a box character: the
+    # No page counts characters, aligns text with a format or writes a box character: the
     # widgets draw (.claude/rules/UX_DRAWING.md, "Drawing").
     "$built/check-page-drawing"
     # No name holds the word python and no comment speaks of the retired program (.claude/rules/RUST.md).
