@@ -18,6 +18,7 @@ use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 use llamatron_names::midi::MIDDLE_C;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::units::{HALVES, PAIR};
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
@@ -58,12 +59,10 @@ const SIDEBAR_SCROLL: i64 = 6;
 const MARGIN_KEYS: i64 = 2;
 const FEWEST_KEYS: i64 = 24;
 const LOWEST_PITCH: i64 = 0;
-/// The views a scene is shown in, as written and as played; the cells a note's two ends take; halves; two tracks on a
-/// cell, an overlap; the base a count is drawn in.
+/// The views a scene is shown in, as written and as played; the cells a note's two ends take; the base a count is
+/// drawn in.
 const VIEWS: usize = 2;
 const NOTE_ENDS: usize = 2;
-const HALVES: usize = 2;
-const PAIR: usize = 2;
 const DECIMAL: u32 = 10;
 /// What the cells are drawn with.
 const NOTE_CHARACTER: char = '█';

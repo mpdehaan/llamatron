@@ -9,6 +9,7 @@
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::data::Data;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::units::PAIR;
 use llamatron_names::{file_format, spec, words};
 
 use crate::chord_source::ChordSource;
@@ -19,6 +20,7 @@ use crate::generators::parts::{parts_of, Part};
 use crate::generators::GeneratorPlace;
 use crate::sound::{scale_sound, Sound};
 use crate::tune_source::TuneSource;
+use crate::units::HALVES;
 
 /// The bassist's range, in MIDI numbers; how much softer a softer form plays, in velocity; every second beat being a
 /// backbeat; and an octave's semitones, by which a part moves lower or higher.
@@ -94,10 +96,8 @@ const STRIKE_DIVISOR: i128 = 8;
 const LEANED_LOUDER: i64 = 12;
 const LOOSE_REACH: i64 = 4;
 const LOUDNESS_STEP: i64 = 7;
-/// Every other bar, which head-only plays; halves of a bar; and two neighboring notes.
+/// Every other bar, which head-only plays.
 const EVERY_OTHER: i128 = 2;
-const HALVES: i128 = 2;
-const PAIR: usize = 2;
 /// The stages a part is played through, in order.
 const STAGES: usize = 7;
 

@@ -6,6 +6,8 @@
 
 use std::ops::Range;
 
+use llamatron_names::units::HALVES;
+
 /// How a window follows the place that must be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Follow {
@@ -43,7 +45,7 @@ impl Window {
         match follow {
             Follow::Centered => self
                 .important
-                .saturating_sub(self.room / crate::text::HALVES)
+                .saturating_sub(self.room / HALVES)
                 .min(last_start),
             Follow::LeastScroll => self.least_scroll_start(last_start),
         }
@@ -136,7 +138,7 @@ mod tests {
     fn centered_keeps_the_place_nearest_the_middle_the_run_allows() {
         for window in every_window() {
             let first = window.first_shown(Follow::Centered);
-            let middle = window.room / crate::text::HALVES;
+            let middle = window.room / HALVES;
             let room_after = window.count.saturating_sub(window.room);
             let wanted = window.important.saturating_sub(middle);
             assert_eq!(first, wanted.min(room_after), "{window:?}");

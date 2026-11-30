@@ -28,8 +28,8 @@ use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::sound::{triad_above, NoteSound, Sound};
 use crate::units::{
-    milliseconds_as_whole_notes, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT, PERFECT_FIFTH,
-    PERFECT_FOURTH,
+    milliseconds_as_whole_notes, HALVES, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT,
+    PERFECT_FIFTH, PERFECT_FOURTH,
 };
 
 const REACH: i64 = 4;
@@ -62,7 +62,6 @@ const DEFAULT_LOOSE_TIMING: i64 = 10;
 const MUTE_RING_DIVISOR: i128 = 4;
 const STAB_RING_DIVISOR: i128 = 2;
 const APPROACH_DIVISOR: i128 = 16;
-const HALVES: i128 = 2;
 const FEWEST_SPREAD: usize = 2;
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);

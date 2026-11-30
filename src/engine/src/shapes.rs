@@ -18,6 +18,7 @@ use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
 
 use crate::sound::{NoteSound, Sound};
+use crate::units::HALVES;
 use crate::units::QUARTERS_A_WHOLE_NOTE;
 use crate::units::UNCHANGED_PERCENT;
 
@@ -30,10 +31,9 @@ const ON_A_SIXTEENTH: i64 = 4;
 const FINER: i64 = 5;
 /// The weakest place a step is accented at: on a beat.
 const ACCENTED: i64 = ON_A_BEAT;
-/// A bounce's lap there and back, two lengths; the halves and quarters of a bar or a beat; and the density, in percent,
-/// from which the beats' eighths play, each stronger place playing from a fraction of it.
+/// A bounce's lap there and back, two lengths; and the density, in percent, from which the beats' eighths play, each
+/// stronger place playing from a fraction of it.
 const THERE_AND_BACK: i128 = 2;
-const HALVES: i128 = 2;
 const DENSITY_STEP: i128 = 25;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
 pub const SHAPES: &[&str] = &[Shape::DENSITY, Shape::SWELL, Shape::ARTICULATE];

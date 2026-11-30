@@ -9,6 +9,7 @@
 use std::fmt::Write;
 
 use llamatron_names::characters;
+use llamatron_names::units::HALVES;
 use llamatron_names::words;
 
 /// The brace that opens a template's field, doubled where it stands for itself.
@@ -40,9 +41,8 @@ const QUOTES: usize = 2;
 const FIRST_PRINTABLE: u32 = 0x20;
 const DELETE: u32 = 0x7F;
 const ROOM_FOR_VALUES: usize = 16;
-/// A format spec's fill character and alignment, two characters; and the halves a centered value's padding falls into.
+/// A format spec's fill character and alignment, two characters.
 const FILL_AND_ALIGN: usize = 2;
-const HALVES: usize = 2;
 
 /// A value a template is filled with.
 #[derive(Clone, Debug, PartialEq)]

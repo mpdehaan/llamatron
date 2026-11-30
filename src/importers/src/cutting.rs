@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
+use llamatron_names::units::PAIR;
 
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, Change, MidiPart, PartNote};
@@ -21,12 +22,11 @@ use crate::steps::{
 use crate::voices::Voice;
 
 /// The step sizes the import tries, as parts of a whole note, coarsest first, and the finest; how near a time must be to
-/// a step, a share of it, and the percent of times that must be so near for a size to fit; and two neighbors, a span.
+/// a step, a share of it, and the percent of times that must be so near for a size to fit.
 const AUTO_STEP_DENOMINATORS: [i128; 10] = [4, 8, 12, 16, 24, 32, 48, 64, 96, 192];
 const FINEST_DENOMINATOR: i128 = 64;
 const NEAR_SHARE: i128 = 8;
 const ON_THE_GRID_PERCENT: i128 = 98;
-const PAIR: usize = 2;
 
 pub fn auto_step_sizes() -> Vec<Rational> {
     AUTO_STEP_DENOMINATORS

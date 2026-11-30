@@ -29,6 +29,7 @@ use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_names::units::{HALVES, PAIR};
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -70,11 +71,8 @@ use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
 
-/// The notes of a scale where none is known; the longest gate, in whole notes; halves, of a
-/// window and of a column; and two neighboring pitches.
+/// The notes of a scale where none is known.
 const DIATONIC_NOTES: usize = 7;
-const HALVES: usize = 2;
-const PAIR: usize = 2;
 
 /// The lines the roll's header, rules, numbers and description take around its rows, and the fewest rows it shows.
 const LINES_AROUND_ROWS: usize = 7;

@@ -4,11 +4,12 @@
 //! The header over every page: the crumbs, llamatron centered, the set and the save mark; the song and its length;
 //! then a heavy rule, or the page's theme stripe with its caption and a blank line under it where the screen has room.
 
+use llamatron_names::units::HALVES;
 use llamatron_names::{characters, file_format, words};
 
 use crate::drawing::{fit, Style};
 use crate::style::Style as RichStyle;
-use crate::text::{cell_width, Text, HALVES};
+use crate::text::{cell_width, Text};
 use crate::themes::{self, Color};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Frame;
