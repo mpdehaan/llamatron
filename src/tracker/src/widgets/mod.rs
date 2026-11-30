@@ -22,6 +22,7 @@ pub mod legend;
 pub mod list;
 pub mod map;
 pub mod number_field;
+pub mod picker;
 pub mod section_heading;
 pub mod setting;
 pub mod status_line;
