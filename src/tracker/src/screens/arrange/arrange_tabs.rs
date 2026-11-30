@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::forms::nodes::{Edit, Field, NumberField};
@@ -260,7 +260,7 @@ pub fn generators_tab(app: &App, chains: Option<&Data>) -> Tab {
     let shown = if listed.is_empty() {
         marks::MSG_NONE_SHOWN.to_string()
     } else {
-        listed.join(marks::MSG_CHAIN_JOIN)
+        listed.join(messages::MSG_LIST_JOIN)
     };
     let field = Field::custom(GENERATORS, labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_enter(legends::What::EDIT)

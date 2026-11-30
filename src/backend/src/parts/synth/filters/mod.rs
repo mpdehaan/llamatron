@@ -25,6 +25,8 @@ pub mod sallen_key;
 pub mod texts;
 
 use llamatron_names::spec;
+use llamatron_strings::marks;
+use llamatron_strings::synths;
 use rmpv::Value;
 
 use self::diode::AcidFilterState;
@@ -101,7 +103,7 @@ pub static ENV_AMOUNT: Setting = Setting {
     control: Control::Bounded {
         lowest: -100,
         highest: 100,
-        unit: texts::MSG_SIGNED_PERCENT,
+        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
         zero: None,
     },
     default: Preset::Whole(50),
@@ -141,7 +143,7 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
         .map(|entry| {
             let shown = entry
                 .part
-                .map_or(texts::MSG_NO_FILTER_NAME, |part| part.shown_name);
+                .map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name);
             (entry.name, shown)
         })
         .collect()

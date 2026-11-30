@@ -69,7 +69,6 @@ pub const MSG_SLOW: &str = "LFO {number} slow";
 pub const MSG_SHORT_SLOW: &str = "A";
 pub const MSG_SLOWER: &str = "LFO {number} slower";
 pub const MSG_SHORT_SLOWER: &str = "B";
-pub const MSG_SIGNED_PERCENT: &str = "{number:+}%";
 pub const MSG_SLOW_SPEED: &str = "LFO {number} slow speed";
 pub const MSG_SHORT_SLOW_SPEED: &str = "Slow speed";
 pub const MSG_SLOWER_SPEED: &str = "LFO {number} slower speed";

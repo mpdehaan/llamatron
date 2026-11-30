@@ -7,6 +7,7 @@
 mod sound;
 
 use llamatron_names::spec;
+use llamatron_strings::synths;
 
 pub use self::sound::*;
 use super::ON;
@@ -23,7 +24,7 @@ pub static SLOW: Setting = Setting {
     control: Control::Scaled {
         lowest: -WEIGHTING_REACH,
         highest: WEIGHTING_REACH,
-        unit: texts::MSG_SIGNED_PERCENT,
+        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
         divisor: 1,
     },
     default: Preset::Whole(0),
@@ -36,7 +37,7 @@ pub static SLOWER: Setting = Setting {
     control: Control::Scaled {
         lowest: -WEIGHTING_REACH,
         highest: WEIGHTING_REACH,
-        unit: texts::MSG_SIGNED_PERCENT,
+        unit: synths::MSG_SIGNED_PERCENT_SHOWN,
         divisor: 1,
     },
     default: Preset::Whole(0),

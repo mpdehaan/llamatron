@@ -4,7 +4,6 @@
 //! The texts the envelopes show: each setting's name, the names of the choices, the units and each type's name.
 
 pub const MSG_ATTACK_CURVE: &str = "Curve";
-pub const MSG_ATTACK_CURVE_UNIT: &str = "{number:+d}";
 pub const MSG_ATTACK: &str = "Attack";
 pub const MSG_HOLD: &str = "Hold";
 pub const MSG_DECAY: &str = "Decay";
@@ -14,7 +13,6 @@ pub const MSG_RELEASE: &str = "Release";
 pub const MSG_ADSR_NAME: &str = "ADSR";
 pub const MSG_AR_NAME: &str = "AR";
 pub const MSG_ASR_NAME: &str = "ASR";
-pub const MSG_SID_ADSR_SUSTAIN_UNIT: &str = "{number}/15";
 pub const MSG_SID_ADSR_NAME: &str = "SID ADSR";
 pub const MSG_TRIGGER: &str = "Trigger";
 pub const MSG_VACTROL_TRIGGER_NAMES: [&str; 2] = ["Trigger", "Gate"];
@@ -35,9 +33,7 @@ pub const MSG_AMP_DECAY: &str = "Amp decay";
 pub const MSG_SOFT_ATTACK: &str = "Soft attack";
 pub const MSG_ACID_GATE_NAME: &str = "Acid gate";
 pub const MSG_START_LEVEL: &str = "Start level";
-pub const MSG_CHIP_STEPS_START_LEVEL_UNIT: &str = "{number}/15";
 pub const MSG_LEVEL_PACE: &str = "Level pace";
-pub const MSG_CHIP_STEPS_LEVEL_PACE_UNIT: &str = "every {number}";
 pub const MSG_LEVEL_DIRECTION: &str = "Level goes";
 pub const MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES: [&str; 2] = ["Down", "Up"];
 pub const MSG_CHIP_STEPS_NAME: &str = "Chip steps";

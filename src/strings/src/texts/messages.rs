@@ -78,7 +78,6 @@ pub const MSG_REPLACE_EXPORT_QUESTION: &str = "{path} is there already.";
 pub const MSG_EXPORT_REPLACES_LIVE_WORK: &str = "Anything saved over it in Live is lost. Save your own work under another name.";
 pub const MSG_EXPORTED: &str = "exported the {name} to {path}";
 pub const MSG_EXPORTED_PDFS: &str = "exported {count} PDF to {paths}";
-pub const MSG_PATHS_JOIN: &str = ", ";
 pub const MSG_PDF_NO_DRUMS: &str = "{track} is a drums track: its notes have no pitches to print";
 pub const MSG_UNDONE: &str = "undone: {what}";
 pub const MSG_RESTORED: &str = "restored: {what}";

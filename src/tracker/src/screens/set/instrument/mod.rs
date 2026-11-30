@@ -520,7 +520,7 @@ impl InstrumentEditor {
                 ask_name_or_above(
                     app,
                     messages::MSG_DEVICE_TITLE,
-                    synths::MSG_NO_DEVICE_SHOWN,
+                    marks::MSG_NONE_SHOWN,
                     devices,
                     device.as_deref(),
                 );
@@ -977,13 +977,13 @@ fn arpeggio_field(id: usize, value: &Data) -> Field {
             .collect()
     });
     let shown = if steps.is_empty() {
-        synths::MSG_ARPEGGIO_NONE_SHOWN.to_string()
+        marks::MSG_NONE_SHOWN.to_string()
     } else {
         steps.join(synths::MSG_ARPEGGIO_SEPARATOR)
     };
     Field::custom(id, synths::MSG_ARPEGGIO_LABEL, &shown)
         .with_enter(legends::What::EDIT)
-        .with_clear(synths::MSG_ARPEGGIO_NONE_SHOWN)
+        .with_clear(marks::MSG_NONE_SHOWN)
 }
 
 /// The field at an id, wherever it stands, in a tab box or not.

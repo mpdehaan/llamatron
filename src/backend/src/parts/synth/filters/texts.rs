@@ -15,7 +15,6 @@ pub const MSG_MODE: &str = "Mode";
 pub const MSG_FILTER_FM: &str = "Filter FM";
 pub const MSG_CIRCUIT: &str = "Circuit";
 /// A signed share in percent, as Env amount shows it.
-pub const MSG_SIGNED_PERCENT: &str = "{number:+}%";
 /// The names of the choices.
 pub const MSG_SLOPES: [&str; 4] = ["6 dB", "12 dB", "18 dB", "24 dB"];
 pub const MSG_MULTIMODE_MODES: [&str; 4] = ["Low-pass", "Band-pass", "High-pass", "Notch"];
@@ -27,4 +26,3 @@ pub const MSG_DIODE_NAME: &str = "Diode";
 pub const MSG_MULTIMODE_NAME: &str = "Multimode";
 pub const MSG_OTA_NAME: &str = "OTA";
 pub const MSG_SALLEN_KEY_NAME: &str = "Sallen-Key";
-pub const MSG_NO_FILTER_NAME: &str = "(none)";

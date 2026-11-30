@@ -7,6 +7,7 @@
 mod sound;
 
 use llamatron_names::{spec, words};
+use llamatron_strings::synths;
 
 pub use self::sound::*;
 use super::{names, texts};
@@ -136,7 +137,7 @@ pub static OSC1_MIX: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_OSC1_MIX_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(8),
@@ -261,7 +262,7 @@ pub static OSC2_MIX: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_OSC2_MIX_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(6),
@@ -387,7 +388,7 @@ pub static OSC3_MIX: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_OSC3_MIX_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(5),
@@ -419,7 +420,7 @@ pub static NOISE_LEVEL: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_NOISE_LEVEL_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(0),
@@ -432,7 +433,7 @@ pub static RING: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_RING_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(0),
@@ -453,7 +454,7 @@ pub static DRIFT: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_DRIFT_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(3),
@@ -474,7 +475,7 @@ pub static FEEDBACK: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 10,
-        unit: texts::MSG_ASHEVILLE_FEEDBACK_UNIT,
+        unit: synths::MSG_NUMBER_SHOWN,
         zero: None,
     },
     default: Preset::Whole(0),

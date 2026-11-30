@@ -6,6 +6,7 @@
 mod sound;
 
 use llamatron_names::spec;
+use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
@@ -30,7 +31,7 @@ pub static TUNING: Setting = Setting {
     control: Control::Bounded {
         lowest: -12,
         highest: 12,
-        unit: texts::MSG_ACID_TUNING_UNIT,
+        unit: marks::MSG_SEMITONES_SHOWN,
         zero: None,
     },
     default: Preset::Whole(0),
