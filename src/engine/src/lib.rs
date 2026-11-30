@@ -13,6 +13,7 @@ pub mod generators;
 pub mod grab_source;
 pub mod groove;
 pub mod keyswitch;
+pub(crate) mod memory;
 pub mod morph;
 pub mod order;
 pub mod pattern_player;
