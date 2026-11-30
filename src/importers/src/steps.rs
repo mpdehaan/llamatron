@@ -9,6 +9,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::schema::tables::file_format::BASS_NOTES;
+use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_names::file_format;
 
 use crate::keys::{degree_of, drum_note_of, MusicalKey};
@@ -17,7 +18,6 @@ use crate::voices::{Played, Voice};
 const SCALE_DEGREES: i64 = 7;
 const ROUNDING: f64 = 0.5;
 const SLOPE_MARGIN: f64 = 1e-9;
-const MAX_GATE: i128 = 4;
 /// Every second whole number, to which a half rounds.
 const EVEN: i64 = 2;
 
@@ -75,14 +75,21 @@ fn rational_floor(value: Rational) -> i64 {
     value.floor() as i64
 }
 
-/// A voice's steps from start to end, which a scene plays.
-pub fn scene_steps(
-    voice: &Voice,
-    start: i64,
-    end: i64,
-    key: &MusicalKey,
-    step_size: Rational,
-) -> SceneSteps {
+/// The steps a scene plays of a voice: from its first step to the step it ends before, each so long.
+#[derive(Clone, Copy)]
+pub struct SceneSpan {
+    pub start: i64,
+    pub end: i64,
+    pub step_size: Rational,
+}
+
+/// A voice's steps over a scene's span, in a key.
+pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
+    let SceneSpan {
+        start,
+        end,
+        step_size,
+    } = span;
     let mut steps = held_on_steps(voice, start, end, step_size);
     let mut gated = Vec::new();
     let (mut lengths_changed, mut too_low) = (0, 0);
@@ -105,7 +112,7 @@ pub fn scene_steps(
         let length = (played.end - played.start) / step_size;
         let mut gate = None;
         if !length.is_whole() || played.rings {
-            if played.end - played.start <= Rational::whole(MAX_GATE) {
+            if played.end - played.start <= Rational::whole(i128::from(MAX_GATE)) {
                 gate = Some(played.end - played.start);
                 gated.push((place, Rational::whole(place as i128) + length));
             } else {
@@ -125,8 +132,9 @@ pub fn scene_steps(
         .iter()
         .map(|number| lane_values(voice, *number, start, end, step_size))
         .collect();
+    let before_it = true;
     let changes = voice.lanes.iter().zip(&lanes).any(|(number, values)| {
-        lane_changes(values, value_in_force(voice, *number, at(start), true))
+        lane_changes(values, value_in_force(voice, *number, at(start), before_it))
     });
     SceneSteps {
         steps,

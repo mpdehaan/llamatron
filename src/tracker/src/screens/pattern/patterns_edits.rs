@@ -8,6 +8,7 @@
 //! it. A dialog's answer puts the cursor through the cursor request, as a pattern's name or a group's + (New) row.
 
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
+use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{file_format, fill};
@@ -28,8 +29,6 @@ const PATTERN_ROW: &str = "pattern:";
 const NEW_PATTERN_ROW: &str = "new:";
 /// The key the page's chosen tab is kept under for the session.
 const PAGE: &str = "PatternsPage";
-/// How many steps a new pattern has where a bar of the song is not whole steps.
-const NEW_PATTERN_STEPS: i64 = 16;
 
 /// Choose the tab a pattern is in: its group's, or Ungrouped.
 fn choose_tab_of(app: &mut App, name: &str) {

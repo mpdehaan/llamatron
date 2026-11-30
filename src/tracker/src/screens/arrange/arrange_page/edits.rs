@@ -6,6 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::new_name;
+use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section};
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_names::{file_format, fill};
@@ -23,8 +24,6 @@ use crate::settings::sorted_names;
 /// The colon between a scene and a column in a cursor row cursor_row writes.
 const CURSOR_ROW_SEPARATOR: char = ':';
 
-/// How many steps a new pattern has where a bar of the song is not whole steps.
-const NEW_PATTERN_STEPS: i64 = 16;
 /// Where the picker of a clip's pattern offers a new blank pattern.
 const NEW_PATTERN_PLACE: usize = 0;
 /// What the picker of how a copy's patterns go answers: sharing them, or copies of them.

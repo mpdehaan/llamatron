@@ -28,6 +28,7 @@ use crate::screens::field_page::FieldPage;
 use crate::screens::generators::chain_editor::ChainEditor;
 use crate::screens::generators::plugin_editor::PluginEditor;
 use crate::screens::list_page::ListPage;
+use crate::screens::list_page::MOST_USES_SHOWN;
 use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place};
@@ -438,9 +439,6 @@ impl GeneratorsPage {
         }
     }
 }
-
-/// How many of the chains and lists a deleted generator is taken out of its question lists.
-const MOST_USES_SHOWN: usize = 5;
 
 impl Page for GeneratorsPage {
     /// The + row, or a generator by its kind, so that each kind's editor is reached.

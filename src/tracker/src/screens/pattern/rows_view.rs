@@ -18,6 +18,8 @@ use llamatron_model::schema::tables::file_format::{
     DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, GATE_LENGTH_CHOICES,
     OPERATORS, RESULT_COMPARISONS, STATEMENT_ROWS, VALUE_NAMES,
 };
+use llamatron_model::schema::tables::limits::MAX_GATE;
+use llamatron_model::schema::tables::limits::MAX_OCTAVE;
 use llamatron_model::schema::tables::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
@@ -65,8 +67,6 @@ const STATUS_AND_RULE: usize = 2;
 const LABEL_GAP: usize = 2;
 const CELL_TEXT_WIDTH: usize = 5;
 const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-const HIGHEST_OCTAVE: i64 = 10;
-const MOST_GATE: i128 = 4;
 const DEFAULT_STEP_DIVISOR: i128 = 16;
 
 /// A row of the rows view: a pattern row by its name, or a section's heading.
@@ -817,7 +817,7 @@ impl<'a> Rows<'a> {
     fn octave_keys(&self) -> Vec<KeyItem> {
         use bindings::{Binding, OctaveRow, PatternRow};
         let of = |binding: &'static Binding| KeyItem::of(&OctaveRow::CLASS, binding);
-        let highest = described(Row::OCTAVE).highest.unwrap_or(HIGHEST_OCTAVE);
+        let highest = described(Row::OCTAVE).highest.unwrap_or(MAX_OCTAVE);
         let label = named(
             legends::MSG_DIGITS_RANGE_LABEL,
             &[
@@ -1134,13 +1134,21 @@ impl RowEdit {
     }
 }
 
+/// A key pressed on a row: its binding, the key as typed, and the digits typed into the cell so far.
+pub struct RowKey<'a> {
+    pub item: &'a KeyItem,
+    pub key: &'a str,
+    pub typed: &'a str,
+}
+
 impl<'a> Rows<'a> {
-    /// What a key on a row does at a step, typed being the digits typed into the cell so far.
-    pub fn edit(&self, row: &str, step: usize, item: &KeyItem, key: &str, typed: &str) -> RowEdit {
+    /// What a key on a row does at a step.
+    pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
         use bindings::{
             ChordRow, CycleRow, DegreeRow, GateRow, NumberRow, OctaveRow, PatternRow, StatementRow,
             ToggleRow,
         };
+        let RowKey { item, key, typed } = *pressed;
         if let Some(slot) = crate::keyswitches::slot_of_row(row) {
             return self.slot_edit(slot, step, item);
         }
@@ -1203,7 +1211,7 @@ impl<'a> Rows<'a> {
             let described = described(Row::OCTAVE);
             let (lowest, highest) = (
                 described.lowest.unwrap_or(0),
-                described.highest.unwrap_or(HIGHEST_OCTAVE),
+                described.highest.unwrap_or(MAX_OCTAVE),
             );
             let digits = typed_number(
                 typed,
@@ -1276,7 +1284,7 @@ impl<'a> Rows<'a> {
         if item.is(&GateRow::TYPE) {
             let most = described(row)
                 .most
-                .map_or(Rational::whole(MOST_GATE), |most| {
+                .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
                     Rational::whole(most as i128)
                 });
             let shown = value_here
@@ -1352,7 +1360,7 @@ impl<'a> Rows<'a> {
                 .map_or(self.default_octave, |whole| whole as i64);
             let moved = (now + offset).clamp(
                 described.lowest.unwrap_or(0),
-                described.highest.unwrap_or(HIGHEST_OCTAVE),
+                described.highest.unwrap_or(MAX_OCTAVE),
             );
             return RowEdit::write(row, Some(Data::whole(moved)));
         }

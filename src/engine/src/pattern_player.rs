@@ -22,9 +22,12 @@ use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RAT
 use llamatron_model::schema::tables::file_format::{
     Direction, Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
+use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_model::schema::tables::limits::MAX_OCTAVE;
+use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_model::values::tables::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
+use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::characters;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
@@ -244,9 +247,6 @@ struct StepValues {
     resets: [bool; DRAW_COUNT],
     statements: [Option<Statement>; STATEMENT_KINDS],
 }
-
-/// The CC lanes a step holds.
-const CC_LANES: usize = 4;
 
 /// The kinds of a draw's rows in a pattern: what a step adds of the draw to its note and its velocity, and whether it
 /// resets it.

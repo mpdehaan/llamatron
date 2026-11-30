@@ -15,6 +15,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::app::App;
 use crate::document::Document;
 use crate::drawing::{Align, Style, INDENT};
+use crate::everywhere::SET_SUFFIXES;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Duration;
@@ -29,8 +30,6 @@ use crate::themes::{self, Color};
 /// The row of the folder above, and what starts a hidden folder's name.
 const PARENT: &str = "..";
 const HIDDEN_PREFIX: char = '.';
-/// The endings of the files a set is kept in, and of the MIDI files the import reads.
-const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 const MIDI_SUFFIXES: [&str; 2] = [".mid", ".midi"];
 
 static COLUMNS: [ListColumn; 1] = [ListColumn {

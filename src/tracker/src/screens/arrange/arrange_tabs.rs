@@ -8,6 +8,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::file_format::{
     DrawSetting, DRAW_NAMES, GENERATOR_ENABLED, PLACED_SHAPES, RAMP_WAYS, VELOCITY_RAMP_SETTINGS,
 };
+use llamatron_model::schema::tables::limits::MIN_RAMP_BARS;
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT,
 };
@@ -28,7 +29,6 @@ const OVER_PLACE: usize = 2;
 
 /// A velocity as written, which a level or a ramp leaves alone.
 pub const AS_WRITTEN: i64 = 100;
-const MIN_RAMP_BARS: i64 = 1;
 
 /// Where each tab's fields take their ids from, so that no two tabs' fields share one.
 pub const VELOCITY_IDS: usize = 100;

@@ -14,7 +14,10 @@ use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::file_format::Section;
+use llamatron_model::schema::tables::limits::MAX_TEMPO_PERCENT;
+use llamatron_model::schema::tables::limits::MIN_TEMPO_PERCENT;
 use llamatron_names::characters;
+use llamatron_names::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_names::{file_format, fill, midi, spec};
 use llamatron_strings::importing;
 use llamatron_strings::named;
@@ -50,10 +53,7 @@ const CC_ROWS: [&str; 4] = [
     file_format::Row::CC3,
     file_format::Row::CC4,
 ];
-const MIN_TEMPO_PERCENT: i128 = 10;
-const MAX_TEMPO_PERCENT: i128 = 400;
 const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;
-const FLUIDSYNTH_DEVICE: &str = "*FluidSynth";
 
 /// Things a song needs, each with its name.
 type Named = Vec<(String, Data)>;
@@ -220,8 +220,8 @@ fn tempo_percent_of(microseconds: i64, song_microseconds: i64) -> Data {
     let percent = Rational::new(song_microseconds as i128 * PERCENT, microseconds as i128);
     fraction_text(
         percent
-            .max(Rational::whole(MIN_TEMPO_PERCENT))
-            .min(Rational::whole(MAX_TEMPO_PERCENT)),
+            .max(Rational::whole(i128::from(MIN_TEMPO_PERCENT)))
+            .min(Rational::whole(i128::from(MAX_TEMPO_PERCENT))),
     )
 }
 
@@ -521,7 +521,7 @@ impl SongWriter<'_> {
     fn song_microseconds(&self) -> i64 {
         let tempos: Vec<i64> = self.cut.scenes.iter().map(|scene| scene.tempo).collect();
         let lowest = *tempos.iter().min().unwrap_or(&midi::DEFAULT_TEMPO);
-        tempos[0].min(lowest * MAX_TEMPO_PERCENT as i64 / PERCENT as i64)
+        tempos[0].min(lowest * i128::from(MAX_TEMPO_PERCENT) as i64 / PERCENT as i64)
     }
 
     fn scene_data(

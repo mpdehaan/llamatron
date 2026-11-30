@@ -22,7 +22,5 @@ pub static KNOWN_NOTE_NAMES: &[&str] = &["A#", "A", "Ab", "B#", "B", "Bb", "C#",
 pub static SHARP_NAMES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 pub static FLAT_NAMES: &[&str] = &["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 pub static ROOT_NAMES: &[&str] = &["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
-pub const MIN_OCTAVE: i64 = 0;
-pub const MAX_OCTAVE: i64 = 10;
 pub const FIRST_DEGREE: i64 = 1;
 pub const FLAT_SIGN: &str = "b";

@@ -15,8 +15,8 @@ use llamatron_math::Rational;
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, Change, MidiPart, PartNote};
 use crate::steps::{
-    control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps, SceneSteps,
-    Step, Steps,
+    control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps, SceneSpan,
+    SceneSteps, Step, Steps,
 };
 use crate::voices::Voice;
 
@@ -73,6 +73,15 @@ pub struct CutScene {
     pub tempo: i64,
     pub clips: Vec<SceneClip>,
     pub repeat: i64,
+}
+
+/// A voice's part of a scene: the voice, the scene's start and end in the cut's steps, and the key.
+#[derive(Clone, Copy)]
+struct VoiceScene<'a> {
+    voice: usize,
+    start: i64,
+    end: i64,
+    key: &'a MusicalKey,
 }
 
 impl CutScene {
@@ -407,13 +416,16 @@ impl<'v> Cutter<'v> {
 
     /// A voice's clip from start to end at the longest step size that sends its CC messages as the file does, or keeps them
     /// near, or strays least.
-    fn voice_clip(&self, voice: usize, start: i64, end: i64, key: &MusicalKey) -> VoiceClip {
+    fn voice_clip(&self, scene: VoiceScene<'_>) -> VoiceClip {
+        let VoiceScene {
+            voice, start, end, ..
+        } = scene;
         if let Some(found) = self.clips.borrow().get(&(voice, start, end)) {
             return found.clone();
         }
         let mut clips: Vec<VoiceClip> = Vec::new();
         for size in self.voice_step_sizes(voice, start, end) {
-            let clip = self.clip_at(voice, start, end, key, size);
+            let clip = self.clip_at(scene, size);
             let exact = clip.controls_moved == 0;
             clips.push(clip);
             if exact {
@@ -426,25 +438,30 @@ impl<'v> Cutter<'v> {
             .or_else(|| clips.iter().find(|clip| clip.error <= CONTROL_TOLERANCE))
             .cloned()
             .or_else(|| clips.iter().min_by_key(|clip| clip.error).cloned())
-            .unwrap_or_else(|| self.clip_at(voice, start, end, key, self.step_size));
+            .unwrap_or_else(|| self.clip_at(scene, self.step_size));
         self.clips
             .borrow_mut()
             .insert((voice, start, end), chosen.clone());
         chosen
     }
 
-    fn clip_at(
-        &self,
-        voice: usize,
-        start: i64,
-        end: i64,
-        key: &MusicalKey,
-        size: Rational,
-    ) -> VoiceClip {
+    /// A voice's clip from start to end, in the cut's steps, at one step size.
+    fn clip_at(&self, scene: VoiceScene<'_>, size: Rational) -> VoiceClip {
+        let VoiceScene {
+            voice,
+            start,
+            end,
+            key,
+        } = scene;
         let ratio = size / self.step_size;
         let first = (Rational::whole(start as i128) / ratio).floor() as i64;
         let last = (Rational::whole(end as i128) / ratio).floor() as i64;
-        let found = scene_steps(&self.voices[voice], first, last, key, size);
+        let span = SceneSpan {
+            start: first,
+            end: last,
+            step_size: size,
+        };
+        let found = scene_steps(&self.voices[voice], span, key);
         let (pattern, repeats) = repeated_pattern(&found.steps, &found.gated, &found.lanes);
         let moved = controls_between_steps(&self.voices[voice], first, last, size, &pattern.1);
         let error = if moved != 0 {
@@ -501,7 +518,12 @@ impl<'v> Cutter<'v> {
             let key = value_at(&self.keys, self.time_of(start));
             let mut clips = Vec::new();
             for voice in 0..self.voices.len() {
-                let clip = self.voice_clip(voice, start, end, &key);
+                let clip = self.voice_clip(VoiceScene {
+                    voice,
+                    start,
+                    end,
+                    key: &key,
+                });
                 lengths_changed += clip.found.lengths_changed;
                 too_low += clip.found.too_low;
                 if clip.found.changes

@@ -35,6 +35,7 @@ use crate::themes::{self, Color};
 const MOST_TRACK_ACCENT: i64 = 127;
 const CC_FIELDS_FROM: usize = 100;
 const MOST_CLIPS_LISTED: usize = 3;
+use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_names::units::UNCHANGED_PERCENT;
 #[cfg(test)]
 use llamatron_names::words;
@@ -61,7 +62,6 @@ const DEFAULT_VELOCITY: usize = FIRST_OWN + 8;
 const ACCENT: usize = FIRST_OWN + 9;
 const VELOCITY: usize = FIRST_OWN + 10;
 const FIRST_CC: usize = FIRST_OWN + 100;
-const CC_LANES: usize = 4;
 
 impl TrackEditor {
     /// Write one of the track's settings, or take it out of the file with None.
