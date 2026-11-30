@@ -19,6 +19,7 @@ use crate::drawing::Style;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::text::Text;
@@ -223,7 +224,7 @@ impl OneRow for GrooveEditor {
     fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, _step: usize) {
         if item.is(&Keys::RENAME) {
             let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
-            crate::screens::rename::ask_rename(app, Section::GROOVES, &self.name, prompt);
+            ask_rename(app, Section::GROOVES, &self.name, prompt);
         } else if item.is(&Keys::CELL_LENGTH) {
             self.next_cell_length(app);
         }

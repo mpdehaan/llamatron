@@ -1,9 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The prompt: a line to type a name or a number on.
+//! The prompt: a line to type a name or a number on, and the reading of a typed integer or length that every prompt
+//! asking for one shares.
 
-use llamatron_strings::marks;
+use llamatron_math::Rational;
+use llamatron_names::fill;
+use llamatron_strings::{errors, marks, named};
 
 use super::{dialog_box, Answer, Then};
 use crate::app::App;
@@ -148,4 +151,36 @@ impl Page for PromptDialog {
     fn takes_text(&self) -> bool {
         true
     }
+}
+
+/// A typed integer, or None with the status line saying why the text is not one.
+pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
+    let Ok(number) = text.trim().parse::<i64>() else {
+        app.refuse(&named(
+            errors::ERR_TYPED_NOT_AN_INTEGER,
+            &[(fill::TEXT, text.into())],
+        ));
+        return None;
+    };
+    Some(number)
+}
+
+/// A typed length of more than nothing and at most the longest, or None with the status line saying why not.
+pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
+    let text = text.trim();
+    let Ok(length) = Rational::parse(text) else {
+        app.refuse(&named(
+            errors::ERR_NOT_A_LENGTH,
+            &[(fill::TEXT, text.into())],
+        ));
+        return None;
+    };
+    if length <= Rational::ZERO || length > longest {
+        app.refuse(&named(
+            errors::ERR_LENGTH_OUT_OF_RANGE,
+            &[(fill::MOST, longest.to_string().as_str().into())],
+        ));
+        return None;
+    }
+    Some(length)
 }

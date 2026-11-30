@@ -15,6 +15,7 @@ use llamatron_names::words;
 use llamatron_strings::{errors, named};
 
 use crate::app::App;
+use crate::screens::dialogs::MessageDialog;
 
 /// The names of the instruments some track of some song plays through, in the set's order.
 fn instruments_played(setlist: &Setlist) -> Vec<String> {
@@ -86,7 +87,7 @@ pub fn warn_of_silent_instruments(app: &mut App) {
         &connected,
     );
     if !lines.is_empty() {
-        app.show_page(Box::new(crate::screens::dialogs::MessageDialog::new(
+        app.show_page(Box::new(MessageDialog::new(
             errors::ERR_SILENT_INSTRUMENTS_TITLE,
             lines,
         )));

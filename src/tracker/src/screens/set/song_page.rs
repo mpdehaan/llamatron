@@ -23,6 +23,8 @@ use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::page::Duration;
 use crate::screens::field_page::{Form, Node};
+use crate::screens::rename::ask_rename;
+use crate::screens::set::grooves_page::groove_names;
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::themes::{self, Color};
 
@@ -61,12 +63,7 @@ impl Form for SongPage {
     /// ENTER on the Name field and F2 ask for a new name for the current song, refusing an empty one or one already taken.
     fn rename(&self, app: &mut App) -> Option<()> {
         let song = app.document.get_current_song_name().to_string();
-        crate::screens::rename::ask_rename(
-            app,
-            Section::SONGS,
-            &song,
-            messages::MSG_RENAME_SONG_PROMPT,
-        );
+        ask_rename(app, Section::SONGS, &song, messages::MSG_RENAME_SONG_PROMPT);
         Some(())
     }
     fn name(&self) -> &'static str {
@@ -351,7 +348,7 @@ fn stepped(app: &App, id: usize, offset: i64) -> Written {
             step(SongSetting::SCALE, &names, &song.get_scale_name())
         }
         GROOVE => {
-            let names = sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+            let names = sorted_names(&groove_names(app));
             let current = song_text(song, SongSetting::GROOVE)
                 .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string());
             let chosen = crate::forms::nodes::stepped(&names, &current, offset);
@@ -431,7 +428,7 @@ fn ask(app: &mut App, id: usize) {
             );
         }
         GROOVE => {
-            let names = sorted_names(&crate::screens::set::grooves_page::groove_names(app));
+            let names = sorted_names(&groove_names(app));
             let current = song_text(song, SongSetting::GROOVE)
                 .unwrap_or_else(|| defaults::DEFAULT_GROOVE.to_string());
             ask_choice(

@@ -12,6 +12,8 @@ use crate::app::App;
 use crate::drawing::Align;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::keys::KeyItem;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::PromptDialog;
 use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
 use crate::screens::set::song_page::SongPage;
@@ -147,41 +149,32 @@ impl Listing for SongsPage {
 /// Ask for a new song's name, which cannot be empty or another's, and add the song, making it current.
 fn ask_new_song(app: &mut App) {
     let taken = app.document.names_of(file_format::Section::SONGS);
-    let mut prompt = crate::screens::dialogs::PromptDialog::new(
-        llamatron_strings::messages::MSG_NEW_SONG_PROMPT,
-        "",
-    );
+    let mut prompt = PromptDialog::new(llamatron_strings::messages::MSG_NEW_SONG_PROMPT, "");
     prompt.max_length = Some(llamatron_model::schema::tables::limits::MAX_NAME_LENGTH as usize);
-    let prompt = prompt.then(Box::new(
-        move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-            let crate::screens::dialogs::Answer::Typed(typed) = answer else {
-                return;
-            };
-            let text = typed.trim();
-            if text.is_empty() {
-                app.refuse(llamatron_strings::errors::ERR_EMPTY_NAME);
-                return;
-            }
-            if llamatron_model::objects::naming::is_taken(text, &taken) {
-                app.refuse(&llamatron_strings::named(
-                    llamatron_strings::errors::ERR_NAME_IN_USE,
-                    &[(fill::NAME, text.into())],
-                ));
-                return;
-            }
-            // The song's main and drum tracks each get an instrument of their own, as a track made on Arrange does.
-            let instrument = |drum: bool| {
-                crate::track_instrument::for_new_track(
-                    &app.preferences,
-                    app.fluidsynth_installed,
-                    drum,
-                )
-            };
-            let (main, drum) = (instrument(false), instrument(true));
-            if let Err(problem) = app.document.add_song(text, main, drum) {
-                app.refuse(&problem);
-            }
-        },
-    ));
+    let prompt = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
+        let Answer::Typed(typed) = answer else {
+            return;
+        };
+        let text = typed.trim();
+        if text.is_empty() {
+            app.refuse(llamatron_strings::errors::ERR_EMPTY_NAME);
+            return;
+        }
+        if llamatron_model::objects::naming::is_taken(text, &taken) {
+            app.refuse(&llamatron_strings::named(
+                llamatron_strings::errors::ERR_NAME_IN_USE,
+                &[(fill::NAME, text.into())],
+            ));
+            return;
+        }
+        // The song's main and drum tracks each get an instrument of their own, as a track made on Arrange does.
+        let instrument = |drum: bool| {
+            crate::track_instrument::for_new_track(&app.preferences, app.fluidsynth_installed, drum)
+        };
+        let (main, drum) = (instrument(false), instrument(true));
+        if let Err(problem) = app.document.add_song(text, main, drum) {
+            app.refuse(&problem);
+        }
+    }));
     app.show_page(Box::new(prompt));
 }

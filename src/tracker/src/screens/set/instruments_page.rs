@@ -17,7 +17,11 @@ use crate::drawing::Align;
 use crate::instrument_sound::Sound;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
 use crate::keys::KeyItem;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ChoiceDialog;
+use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, ListColumn, Listing, NamedWords, Row};
+use crate::screens::set::instrument::InstrumentEditor;
 use crate::settings::named_in;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
@@ -166,12 +170,12 @@ fn ask_new_instrument(app: &mut App) {
         .iter()
         .map(|role| named_in(labels::MSG_ROLE_NAMES, role))
         .collect();
-    let then = Box::new(|app: &mut App, answer: &crate::screens::dialogs::Answer| {
-        if let crate::screens::dialogs::Answer::Chosen(place) = answer {
+    let then = Box::new(|app: &mut App, answer: &Answer| {
+        if let Answer::Chosen(place) = answer {
             add_instrument(app, INSTRUMENT_ROLES[*place]);
         }
     });
-    let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
+    let mut dialog = ChoiceDialog::new(
         llamatron_strings::messages::MSG_NEW_INSTRUMENT_TITLE,
         options,
         0,
@@ -208,8 +212,8 @@ fn add_instrument(app: &mut App, role: &str) {
 
 /// Open an instrument's page.
 fn open_instrument(app: &mut App, name: &str) {
-    let page = crate::screens::set::instrument::InstrumentEditor {
+    let page = InstrumentEditor {
         name: name.to_string(),
     };
-    app.show_page(Box::new(crate::screens::field_page::FieldPage::new(page)));
+    app.show_page(Box::new(FieldPage::new(page)));
 }

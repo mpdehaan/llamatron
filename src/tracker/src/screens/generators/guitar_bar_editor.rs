@@ -13,6 +13,8 @@ use crate::app::App;
 use crate::forms::nodes::stepped;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
+use crate::screens::dialogs::Answer;
+use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
 use crate::settings::named_in;
@@ -145,25 +147,19 @@ impl GuitarBarEditor {
         let page = GuitarBarEditor {
             name: self.name.clone(),
         };
-        let mut dialog = crate::screens::dialogs::ChoiceDialog::new(
-            labels::MSG_READY_BARS_TITLE,
-            options,
-            current,
-        );
-        dialog.then = Some(Box::new(
-            move |app: &mut App, answer: &crate::screens::dialogs::Answer| {
-                let crate::screens::dialogs::Answer::Chosen(place) = answer else {
-                    return;
-                };
-                let (_, cell, strokes, accents) = READY_BARS[*place];
-                let ready = GuitarBar {
-                    strokes: strokes.iter().map(|stroke| stroke.to_string()).collect(),
-                    accents: accents.to_vec(),
-                    cell: cell.to_string(),
-                };
-                page.store(app, ready);
-            },
-        ));
+        let mut dialog = ChoiceDialog::new(labels::MSG_READY_BARS_TITLE, options, current);
+        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
+            let Answer::Chosen(place) = answer else {
+                return;
+            };
+            let (_, cell, strokes, accents) = READY_BARS[*place];
+            let ready = GuitarBar {
+                strokes: strokes.iter().map(|stroke| stroke.to_string()).collect(),
+                accents: accents.to_vec(),
+                cell: cell.to_string(),
+            };
+            page.store(app, ready);
+        }));
         app.show_page(Box::new(dialog));
     }
 

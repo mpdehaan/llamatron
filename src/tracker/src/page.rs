@@ -12,6 +12,8 @@ use crate::app::App;
 use crate::drawing::{self, fit, legend, BoxCharacters, Style};
 use crate::keybindings::KeyClass;
 use crate::keys::{arrows_joined, in_order, KeyItem};
+use crate::screens::dialogs::Answer;
+use crate::screens::set::grooves_page::is_factory;
 use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 use crate::themes::{self, Color};
@@ -170,7 +172,7 @@ pub trait Page {
     }
 
     /// Take a dialog's answer, which the dialog the page opened hands back as it closes.
-    fn answered(&mut self, _app: &mut App, _answer: crate::screens::dialogs::Answer) {}
+    fn answered(&mut self, _app: &mut App, _answer: Answer) {}
 }
 
 /// Seconds as minutes and seconds, like 3:05, or dashes if they aren't known.
@@ -408,7 +410,7 @@ pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
     if section == Section::TRACKS {
         return app.document.song().get_track(name).is_some();
     }
-    if section == Section::GROOVES && crate::screens::set::grooves_page::is_factory(name) {
+    if section == Section::GROOVES && is_factory(name) {
         return true;
     }
     app.document.get_setlist().get_item(section, name).is_some()

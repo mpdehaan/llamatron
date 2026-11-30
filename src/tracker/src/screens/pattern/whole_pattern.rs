@@ -22,8 +22,11 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::app::App;
-use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog};
+use crate::screens::dialogs::{
+    typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, PromptDialog,
+};
 use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
+use crate::screens::rename::ask_rename;
 use crate::settings::sorted_names;
 use crate::text::{cell_width, padded};
 
@@ -227,20 +230,6 @@ fn munged_by(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern)) {
     });
 }
 
-/// Parse a typed whole number, saying on the status line why where it is not one.
-fn typed_whole(app: &mut App, text: &str) -> Option<i64> {
-    match text.trim().parse::<i64>() {
-        Ok(number) => Some(number),
-        Err(_) => {
-            app.refuse(&named(
-                errors::ERR_TYPED_NOT_AN_INTEGER,
-                &[(fill::TEXT, text.into())],
-            ));
-            None
-        }
-    }
-}
-
 /// Ask for a line of text and hand on what was typed.
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
     let dialog =
@@ -284,7 +273,7 @@ pub fn ask_steps(app: &mut App, place: &Place) {
         messages::MSG_STEPS_PROMPT,
         &place.steps.to_string(),
         move |app, text| {
-            let Some(steps) = typed_whole(app, text) else {
+            let Some(steps) = typed_integer(app, text) else {
                 return;
             };
             if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
@@ -328,7 +317,7 @@ pub fn ask_steps(app: &mut App, place: &Place) {
 
 /// N, and Reconfigure's rename: ask for the pattern's new name, which every clip and chain naming it follows.
 pub fn rename(app: &mut App, name: &str) {
-    crate::screens::rename::ask_rename(
+    ask_rename(
         app,
         Section::PATTERNS,
         name,
@@ -468,26 +457,13 @@ fn ask_length(
     then: impl Fn(&mut App, Option<String>) + 'static,
 ) {
     ask_text(app, title, current, move |app, text| {
-        let text = text.trim();
-        if text.is_empty() {
+        if text.trim().is_empty() {
             then(app, None);
             return;
         }
-        let Ok(length) = Rational::parse(text) else {
-            app.refuse(&named(
-                errors::ERR_NOT_A_LENGTH,
-                &[(fill::TEXT, text.into())],
-            ));
-            return;
-        };
-        if length <= Rational::ZERO || length > most {
-            app.refuse(&named(
-                errors::ERR_LENGTH_OUT_OF_RANGE,
-                &[(fill::MOST, most.to_string().as_str().into())],
-            ));
-            return;
+        if let Some(length) = typed_length(app, text, most) {
+            then(app, Some(length.to_string()));
         }
-        then(app, Some(length.to_string()));
     });
 }
 
@@ -936,7 +912,7 @@ fn ask_split(app: &mut App, place: &Place) {
         messages::MSG_SPLIT_PROMPT,
         &SPLIT_STEPS.min(most).to_string(),
         move |app, text| {
-            let Some(steps) = typed_whole(app, text) else {
+            let Some(steps) = typed_integer(app, text) else {
                 return;
             };
             if !(FIRST_ROLL as i64..=most as i64).contains(&steps) {
@@ -1053,7 +1029,7 @@ fn ask_number(
 ) {
     let name = name.to_string();
     ask_text(app, title, "", move |app, text| {
-        let Some(number) = typed_whole(app, text) else {
+        let Some(number) = typed_integer(app, text) else {
             return;
         };
         if !(low..=high).contains(&number) {
@@ -1076,7 +1052,7 @@ fn ask_roll(app: &mut App, place: &Place, left: bool) {
         messages::MSG_ROLL_RIGHT_PROMPT
     };
     ask_text(app, title, "", move |app, text| {
-        let Some(count) = typed_whole(app, text) else {
+        let Some(count) = typed_integer(app, text) else {
             return;
         };
         if !(FIRST_ROLL as i64..=steps as i64).contains(&count) {

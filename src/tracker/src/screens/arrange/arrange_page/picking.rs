@@ -7,6 +7,14 @@ use super::{
     details_layout, App, ArrangePage, CellPlace, ClipSlotSetting, Data, DetailLine, DetailsLayout,
     SceneSetting, Target, ROOMS,
 };
+use crate::screens::arrange::arrange_tabs::chain_names;
+use crate::screens::field_page::FieldPage;
+use crate::screens::generators::chain_editor::ChainEditor;
+use crate::screens::list_page::ListPage;
+use crate::screens::one_row_editor::OneRowEditor;
+use crate::screens::set::groove_editor::GrooveEditor;
+use crate::screens::set::instrument::InstrumentEditor;
+use crate::screens::set::scale_page::ScalePage;
 
 impl ArrangePage {
     /// Whether a clip on a track of a scene grabbing from another track would go round in a circle: the other's clip there
@@ -55,21 +63,21 @@ impl ArrangePage {
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
         use llamatron_model::schema::tables::file_format::Section;
         match target.kind {
-            Section::CHAINS => app.show_page(Box::new(crate::screens::list_page::ListPage::new(
-                crate::screens::generators::chain_editor::ChainEditor { name: target.name },
-            ))),
-            Section::SCALES => app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                crate::screens::set::scale_page::ScalePage { name: target.name },
-            ))),
+            Section::CHAINS => {
+                app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
+            }
+            Section::SCALES => {
+                app.show_page(Box::new(FieldPage::new(ScalePage { name: target.name })));
+            }
             Section::GROOVES => {
-                app.show_page(Box::new(crate::screens::one_row_editor::OneRowEditor::new(
-                    crate::screens::set::groove_editor::GrooveEditor { name: target.name },
-                )));
+                app.show_page(Box::new(OneRowEditor::new(GrooveEditor {
+                    name: target.name,
+                })));
             }
             Section::INSTRUMENTS => {
-                app.show_page(Box::new(crate::screens::field_page::FieldPage::new(
-                    crate::screens::set::instrument::InstrumentEditor { name: target.name },
-                )));
+                app.show_page(Box::new(FieldPage::new(InstrumentEditor {
+                    name: target.name,
+                })));
             }
             // The Add chain line is answered by its own key, so no other kind of line comes here.
             _ => {}
@@ -115,7 +123,7 @@ impl ArrangePage {
                 Self::clip(app, *index, track).and_then(|clip| clip.get_written(setting))
             }
         };
-        let mut names = crate::screens::arrange::arrange_tabs::chain_names(written);
+        let mut names = chain_names(written);
         if place >= names.len() {
             return;
         }
