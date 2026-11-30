@@ -14,6 +14,7 @@ pub mod field_column;
 pub mod frame;
 pub mod from_above;
 pub mod geometry;
+pub mod header;
 pub mod horizontal_gauge;
 pub mod inset_window;
 pub mod label;
