@@ -954,6 +954,36 @@ pub mod GeneratorListPage {
     };
 }
 
+/// A value field, the value widgets' keys: [ and ] step the value, ENTER types or chooses it, Space or ENTER turns a
+/// toggle over, and Bksp gives it back; every value field answers them alike.
+pub mod ValueField {
+    use super::{keys, Binding, KeyClass, KeyName, What};
+    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
+    pub static ENTER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
+    pub static LESS: Binding = Binding::many(
+        &[keys::LEFT_BRACKET, keys::MINUS],
+        KeyName::LEFT_BRACKET,
+        What::LESS,
+    );
+    pub static MORE: Binding = Binding::many(
+        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
+        KeyName::RIGHT_BRACKET,
+        What::MORE,
+    );
+    pub static TOGGLE: Binding = Binding::many(
+        &[keys::SPACE, keys::ENTER],
+        KeyName::SPACE_ENTER,
+        What::TOGGLE,
+    );
+    pub static IN_HELP: &[&Binding] = &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR];
+    pub static IN_LEGEND: &[&Binding] = &[&LESS, &MORE, &TOGGLE, &ENTER, &CLEAR];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "ValueField",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
 /// A page of settings: Up and Down pick a field, [ and ] change its value, Left and Right only ever move, and what Enter and
 pub mod FieldPage {
     pub use super::Page::ABOUT;
@@ -979,22 +1009,11 @@ pub mod FieldPage {
         what: What::MOVE,
     };
     pub use super::Page::BACK;
-    pub static CLEAR: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::CLEAR);
-    pub static ENTER: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::EDIT);
     pub use super::Page::{EXPORT, HELP};
     pub static INTO_TAB: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_TAB_WHAT);
-    pub static LESS: Binding = Binding::many(
-        &[keys::LEFT_BRACKET, keys::MINUS],
-        KeyName::LEFT_BRACKET,
-        What::LESS,
-    );
-    pub static MORE: Binding = Binding::many(
-        &[keys::RIGHT_BRACKET, keys::PLUS, keys::EQUALS],
-        KeyName::RIGHT_BRACKET,
-        What::MORE,
-    );
     pub use super::Page::{OPEN_SET, QUIT_NOW, REDO};
+    pub use super::ValueField::{CLEAR, ENTER, LESS, MORE, TOGGLE};
     pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
     pub use super::Page::SAVE;
     pub static SECTION: Binding = Binding {
@@ -1016,11 +1035,6 @@ pub mod FieldPage {
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_NEXT_TAB_WHAT,
     };
-    pub static TOGGLE: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::TOGGLE,
-    );
     pub static TO_TABS: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TABS_WHAT);
     pub use super::Page::UNDO;
     pub static EVERYWHERE: &[&Binding] = &[

@@ -8,6 +8,8 @@
 use llamatron_names::characters;
 use llamatron_strings::{labels, legends, marks};
 
+use crate::keybindings::ValueField as ValueKeys;
+use crate::keys::KeyItem;
 use crate::text::{cell_width, centered_start};
 use crate::widgets::choice_field::Choice;
 use crate::widgets::number_field::{Number, Strides, STEPS_OF_ONE};
@@ -561,6 +563,26 @@ impl Field {
             Kind::Text(typed) => typed.cleared(),
             _ => Edit::Clear,
         }
+    }
+
+    /// What a value field's key makes of the field, by its binding: [ and ] step it, ENTER, or Space on a toggle, types,
+    /// chooses or turns it over, and Bksp gives it back; any other key is none of the field's.
+    pub fn pressed(&self, item: &KeyItem) -> Option<Edit> {
+        let step_up = 1;
+        let step_down = -1;
+        if item.is(&ValueKeys::MORE) {
+            return Some(self.adjusted(step_up));
+        }
+        if item.is(&ValueKeys::LESS) {
+            return Some(self.adjusted(step_down));
+        }
+        if item.is(&ValueKeys::TOGGLE) || item.is(&ValueKeys::ENTER) {
+            return Some(self.entered());
+        }
+        if item.is(&ValueKeys::CLEAR) {
+            return Some(self.cleared());
+        }
+        None
     }
 }
 
