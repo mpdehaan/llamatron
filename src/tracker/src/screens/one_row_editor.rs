@@ -12,7 +12,7 @@ use llamatron_strings::{marks, named};
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::KeyItem;
-use crate::page::{Duration, Page};
+use crate::page::{Drawn, Duration, Page};
 use crate::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::text::Text;
 use crate::themes::Color;
@@ -315,6 +315,11 @@ impl<R: OneRow> Page for OneRowEditor<R> {
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+        self.drawn(app, width, height).lines
+    }
+
+    /// The row's grid, with the map of it, the cursor's cell among it.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         let step = self.keep_step(app);
         let count = self.row.values(app).len();
         let shown = ((width.saturating_sub(LABEL_WIDTH + GRID_MARGIN))
@@ -337,7 +342,9 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             lines: self.row.lines(app, &heading, window),
             cell_width: self.row.cell_width(),
         };
-        grid.draw(width, &mut Map::default())
+        let mut map = Map::default();
+        let lines = grid.draw(width, &mut map);
+        Drawn { lines, map }
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

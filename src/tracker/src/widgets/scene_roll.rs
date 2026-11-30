@@ -16,8 +16,6 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
-/// The id the cursor's cell is reported by in the map.
-pub const CURSOR_CELL: usize = 0;
 /// The cells a note's two ends take: its body and the blank that parts it from the next.
 const NOTE_ENDS: usize = 2;
 
@@ -119,7 +117,7 @@ impl Widget for SceneRoll {
 
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         if let Some(area) = self.cursor_cell() {
-            map.add(CURSOR_CELL, area);
+            map.mark_cursor(area);
         }
         self.lines.iter().map(|row| self.row_line(row)).collect()
     }
@@ -164,9 +162,7 @@ mod tests {
         let lines = roll.draw(0, &mut map);
         let expected = format!("{label}{note}{note}{SPACE}{bar}{SPACE}{SPACE}");
         assert_eq!(lines[0].text(), expected);
-        let cell = map
-            .area_of(CURSOR_CELL)
-            .expect("the cursor's cell is reported");
+        let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.left, label.len() + cursor_column * zoom);
         assert_eq!(roll.measure(0).width, lines[0].cell_len());
     }
