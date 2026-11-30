@@ -9,6 +9,8 @@ pub const RIFF_CHUNK: &[u8] = b"RIFF";
 pub const WAVE_AND_FORMAT_CHUNK: &[u8] = b"WAVEfmt ";
 pub const FORMAT_CHUNK: &[u8] = b"fmt ";
 pub const DATA_CHUNK: &[u8] = b"data";
+/// The channels of a stereo file, left and right, interleaved.
+pub const STEREO: usize = 2;
 /// A chunk's id, four bytes, and the eight a chunk's id and size take before its body.
 pub const CHUNK_ID_BYTES: usize = 4;
 pub const CHUNK_HEADER_BYTES: usize = 8;

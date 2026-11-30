@@ -14,7 +14,7 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex};
 
-use llamatron_names::wire;
+use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use rmpv::Value;
 
 use crate::audio::player::{Command, Player};
@@ -26,7 +26,7 @@ use crate::instrument::patch::Patch;
 use crate::protocol::values::{as_number, field, list, truth, word};
 use crate::protocol::{self, message};
 use crate::sender::engine::{SenderEngine, NOTE_ON};
-use crate::sender::outputs::{Output, Shared, INSTRUMENTS_PER_PORT};
+use crate::sender::outputs::{Output, Shared};
 use crate::sender::{self, Closed, SenderCommand};
 
 /// Where each field stands in the tracker's lists: a port's group after its name and kind, FluidSynth's gain after its
@@ -36,19 +36,6 @@ const FLUID_GAIN_PLACE: usize = 2;
 const FORGET_AFTER_PLACE: usize = 2;
 const SOUND_PLACE: usize = 2;
 
-pub const OPEN: &str = wire::OPEN;
-pub const START: &str = wire::START;
-pub const ADD: &str = wire::ADD;
-pub const FORGET: &str = wire::FORGET;
-pub const STOP_TAG: &str = wire::STOP_TAG;
-pub const STOP_ALL: &str = wire::STOP_ALL;
-pub const SILENCE: &str = wire::SILENCE;
-pub const SOUNDS: &str = wire::SOUNDS;
-pub const CLOSED: &str = wire::CLOSED;
-const MIDI: &str = wire::MIDI;
-const BUILT_IN: &str = wire::BUILT_IN;
-const FLUIDSYNTH: &str = wire::FLUIDSYNTH;
-const IMMEDIATE: &str = wire::IMMEDIATE;
 const DEFAULT_BLOCK: f64 = 128.0;
 
 /// A port as the tracker names it: its name, its kind, and a built-in port's group.
@@ -67,7 +54,7 @@ fn ports_of(opened: &Value) -> Vec<Port> {
             let kind = items
                 .get(1)
                 .and_then(Value::as_str)
-                .unwrap_or(MIDI)
+                .unwrap_or(wire::MIDI)
                 .to_string();
             let group = items
                 .get(PORT_GROUP_PLACE)
@@ -92,13 +79,14 @@ struct Failed(&'static str, String);
 
 fn open(opened: &Value) -> Result<Opened, Failed> {
     let ports = ports_of(opened);
-    let recording = truth(opened, wire::RECORDING, false);
+    let recording_unless_asked = false;
+    let recording = truth(opened, wire::RECORDING, recording_unless_asked);
     // The tracker chooses the driver, as before: timestamped where CoreMIDI is, immediate elsewhere.
-    let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != IMMEDIATE;
+    let scheduled = word(opened, wire::DRIVER, wire::TIMESTAMPED) != wire::IMMEDIATE;
     let wants_sound = !recording
         && ports
             .iter()
-            .any(|port| port.kind == BUILT_IN || port.kind == FLUIDSYNTH);
+            .any(|port| port.kind == wire::BUILT_IN || port.kind == wire::FLUIDSYNTH);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = None;
     let (mut rate, mut delay) = (0.0, 0.0);
@@ -111,10 +99,8 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
         delay = started.delay;
         player = Some(started);
     }
-    if let (Some(player), true) = (
-        &mut player,
-        ports.iter().any(|port| port.kind == FLUIDSYNTH),
-    ) {
+    let plays_fluidsynth = ports.iter().any(|port| port.kind == wire::FLUIDSYNTH);
+    if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
         load_fluid(opened, player, rate)?;
     }
     let shared = player.as_ref().map(|player| Shared {
@@ -132,11 +118,11 @@ fn open(opened: &Value) -> Result<Opened, Failed> {
                 sent: Vec::new(),
                 scheduled,
             },
-            (false, BUILT_IN, Some(shared)) => Output::BuiltIn {
+            (false, wire::BUILT_IN, Some(shared)) => Output::BuiltIn {
                 first: port.group * INSTRUMENTS_PER_PORT,
                 shared: shared.clone(),
             },
-            (false, FLUIDSYNTH, Some(shared)) => Output::Fluid {
+            (false, wire::FLUIDSYNTH, Some(shared)) => Output::Fluid {
                 shared: shared.clone(),
             },
             #[cfg(target_os = "macos")]
@@ -214,7 +200,7 @@ fn load_fluid(opened: &Value, player: &mut Player, rate: f64) -> Result<(), Fail
 /// Serve as the sender until told to close or the input ends.
 pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     let first = match input.next_message() {
-        Ok(Some(first)) if kind_of(&first) == OPEN => first,
+        Ok(Some(first)) if kind_of(&first) == wire::OPEN => first,
         _ => {
             log::error!("the sender was not opened");
             return 1;
@@ -227,7 +213,7 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
             log::error!("the sender could not open: {detail}");
             tell(
                 answer,
-                &message(protocol::FAILED, vec![problem.into(), detail.into()]),
+                &message(wire::FAILED, vec![problem.into(), detail.into()]),
             );
             return 1;
         }
@@ -239,10 +225,7 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     );
     tell(
         answer,
-        &message(
-            protocol::READY,
-            vec![opened.rate.into(), opened.delay.into()],
-        ),
+        &message(wire::READY, vec![opened.rate.into(), opened.delay.into()]),
     );
     let Opened {
         mut player,
@@ -258,6 +241,12 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
+    let mut sender = OpenSender {
+        ports: &ports,
+        player: &mut player,
+        hits: &hits,
+        rate,
+    };
     loop {
         let received = match input.next_message() {
             Ok(Some(received)) => received,
@@ -267,13 +256,13 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
                 break;
             }
         };
-        if kind_of(&received) == protocol::CLOSE {
+        if kind_of(&received) == wire::CLOSE {
             let (answered, answer_inbox) = mpsc::channel();
             let _ = commands.send(SenderCommand::Close(answered));
             closed = answer_inbox.recv().ok();
             break;
         }
-        take(&received, &commands, &ports, &mut player, &hits, rate);
+        take(&received, &commands, &mut sender);
     }
     drop(commands);
     let _ = thread.join();
@@ -293,32 +282,34 @@ pub fn serve(answer: &Answer, input: &mut dyn protocol::Inbox) -> i32 {
     0
 }
 
-fn take(
-    received: &Value,
-    commands: &mpsc::Sender<SenderCommand>,
-    ports: &[Port],
-    player: &mut Option<Player>,
-    hits: &Arc<Mutex<HitStore>>,
+/// What the daemon's reader keeps of an open sender: its ports, its player, the drums' hits and the sample rate.
+struct OpenSender<'a> {
+    ports: &'a [Port],
+    player: &'a mut Option<Player>,
+    hits: &'a Arc<Mutex<HitStore>>,
     rate: f64,
-) {
+}
+
+/// Act on one message from the tracker to an open sender, handing its thread what it is to do.
+fn take(received: &Value, commands: &mpsc::Sender<SenderCommand>, sender: &mut OpenSender<'_>) {
     let number = |place: usize| item(received, place).and_then(as_number);
     let command = match kind_of(received) {
-        START => SenderCommand::Start(number(1)),
-        ADD => {
+        wire::START => SenderCommand::Start(number(1)),
+        wire::ADD => {
             let events =
                 sender::events_of(item(received, 1).and_then(Value::as_slice).unwrap_or(&[]));
-            warm_hits(&events, ports, hits, rate);
+            warm_hits(&events, sender.ports, sender.hits, sender.rate);
             SenderCommand::Add(events)
         }
-        FORGET => SenderCommand::Forget {
+        wire::FORGET => SenderCommand::Forget {
             tag: number(1).unwrap_or(0.0) as u32,
             after: number(FORGET_AFTER_PLACE).unwrap_or(0.0),
         },
-        STOP_TAG => SenderCommand::StopTag(number(1).unwrap_or(0.0) as u32),
-        STOP_ALL => SenderCommand::StopAll,
-        SILENCE => SenderCommand::Silence(pairs_of(item(received, 1))),
-        SOUNDS => {
-            set_sounds(item(received, 1), ports, player, hits, rate);
+        wire::STOP_TAG => SenderCommand::StopTag(number(1).unwrap_or(0.0) as u32),
+        wire::STOP_ALL => SenderCommand::StopAll,
+        wire::SILENCE => SenderCommand::Silence(pairs_of(item(received, 1))),
+        wire::SOUNDS => {
+            set_sounds(item(received, 1), sender);
             return;
         }
         other => {
@@ -342,7 +333,7 @@ fn warm_hits(
         let Some(port) = ports.get(event.port) else {
             continue;
         };
-        if port.kind == BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
+        if port.kind == wire::BUILT_IN && event.kind == NOTE_ON && event.value > 0 {
             let instrument = port.group * INSTRUMENTS_PER_PORT + event.channel as usize;
             let struck = Struck {
                 instrument,
@@ -355,14 +346,16 @@ fn warm_hits(
 }
 
 /// Give built-in ports' channels their sounds, each (port's place, channel, spec), compiled here and handed to the player.
-fn set_sounds(
-    given: Option<&Value>,
-    ports: &[Port],
-    player: &mut Option<Player>,
-    hits: &Arc<Mutex<HitStore>>,
-    rate: f64,
-) {
-    let Some(player) = player else { return };
+fn set_sounds(given: Option<&Value>, sender: &mut OpenSender<'_>) {
+    let OpenSender {
+        ports,
+        player,
+        hits,
+        rate,
+    } = sender;
+    let Some(player) = player.as_mut() else {
+        return;
+    };
     for sound in given
         .and_then(Value::as_array)
         .map(Vec::as_slice)
@@ -375,14 +368,14 @@ fn set_sounds(
         let channel = items.get(1).and_then(as_number).unwrap_or(0.0) as usize;
         let Some(port) = ports
             .get(place as usize)
-            .filter(|port| port.kind == BUILT_IN && place >= 0.0)
+            .filter(|port| port.kind == wire::BUILT_IN && place >= 0.0)
         else {
             continue;
         };
         let number = port.group * INSTRUMENTS_PER_PORT + channel;
         let patch = Box::new(Patch::compiled(
             items.get(SOUND_PLACE).unwrap_or(&Value::Nil),
-            rate,
+            *rate,
         ));
         if let Ok(mut hits) = hits.lock() {
             hits.set_instrument(number, &patch);
@@ -425,5 +418,8 @@ fn closed_message(closed: &Closed, ports: &[Port], statistics: Value) -> Value {
             (Value::from(port.name.as_str()), Value::Array(items))
         })
         .collect();
-    message(CLOSED, vec![started, Value::Map(recordings), statistics])
+    message(
+        wire::CLOSED,
+        vec![started, Value::Map(recordings), statistics],
+    )
 }

@@ -9,6 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use llamatron_backend::dsp::DECIBELS_A_DECADE;
+use llamatron_backend::dsp::DECIBEL_BASE;
 use llamatron_engine::realizer::Grid;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
@@ -16,6 +18,15 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_names::environment;
 use llamatron_names::name_templates;
+use llamatron_names::wav::STEREO;
+use llamatron_names::wire::event::ALL_OFF;
+use llamatron_names::wire::event::CONTROL;
+use llamatron_names::wire::event::NOTE_OFF;
+use llamatron_names::wire::event::NOTE_ON;
+use llamatron_names::wire::event::PLAY_STARTED;
+use llamatron_names::wire::event::SCENE_STARTED;
+use llamatron_names::wire::event::TEMPO_COARSE;
+use llamatron_names::wire::event::TEMPO_FINE;
 use llamatron_names::{file_format, fill, wav, words};
 use llamatron_strings::{errors, named};
 
@@ -35,31 +46,16 @@ const SAMPLE_RATE: u32 = 44100;
 const RENDER_OPTIONS: [&str; 6] = ["-n", "-i", "-q", "-r", "44100", "-F"];
 /// How long the built-in tracks ring on after the song's end.
 const TAIL_SECONDS: f64 = 3.0;
-/// What the backend's notes are, by their kind, and the instrument kind that is built in.
-const NOTE_ON: i64 = 0;
-const NOTE_OFF: i64 = 1;
-const ALL_OFF: i64 = 2;
-const SCENE_STARTED: i64 = 4;
-const CONTROL: i64 = 5;
-/// The song's tempo in two parts, coarse then fine, for a built-in instrument's LFOs that follow it (the backend's
-/// engine/mod.rs).
-const TEMPO_COARSE: i64 = 6;
-const TEMPO_FINE: i64 = 7;
-/// Playback starting, at the export's start, so that a built-in instrument's modulators run (the backend's PLAY_STARTED).
-const PLAY_STARTED: i64 = 8;
 const BUILT_IN: &str = TrackSetting::BUILT_IN;
 /// A 16-bit sample's most, and the level a normalized file peaks at, 1 dB below full scale.
 const HIGHEST_SAMPLE: f64 = 32767.0;
 const LOWEST_SAMPLE: f64 = -32768.0;
 const PEAK_DECIBELS: f64 = -1.0;
-const CHANNELS: usize = 2;
 /// The bytes of a 16-bit sample, a 32-bit float sample and a rate; and decibels as an amplitude, ten to the power of a
 /// twentieth of them.
 const PCM_BYTES: usize = 2;
 const FLOAT_BYTES: usize = 4;
 const RATE_BYTES: usize = 4;
-const DECIBEL_BASE: f64 = 10.0;
-const DECIBELS_A_DECADE: f64 = 20.0;
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
 pub fn fluidsynth_path() -> Option<PathBuf> {
@@ -460,7 +456,7 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
         .map(|(_, samples)| samples.len())
         .max()
         .unwrap_or(0);
-    let mut mix = vec![0.0; length - length % CHANNELS];
+    let mut mix = vec![0.0; length - length % STEREO];
     for (_, samples) in parts {
         for (place, sample) in samples.iter().enumerate().take(mix.len()) {
             mix[place] += sample;
@@ -504,10 +500,10 @@ fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
     bytes.extend(wav::WAVE_AND_FORMAT_CHUNK);
     bytes.extend(wav::FORMAT_CHUNK_SIZE.to_le_bytes());
     bytes.extend(wav::PCM_FORMAT.to_le_bytes());
-    bytes.extend((CHANNELS as u16).to_le_bytes());
+    bytes.extend((STEREO as u16).to_le_bytes());
     bytes.extend(rate.to_le_bytes());
-    bytes.extend((rate * CHANNELS as u32 * PCM_BYTES as u32).to_le_bytes());
-    bytes.extend((CHANNELS as u16 * PCM_BYTES as u16).to_le_bytes());
+    bytes.extend((rate * STEREO as u32 * PCM_BYTES as u32).to_le_bytes());
+    bytes.extend((STEREO as u16 * PCM_BYTES as u16).to_le_bytes());
     bytes.extend(wav::PCM_BITS.to_le_bytes());
     bytes.extend(wav::DATA_CHUNK);
     bytes.extend(body.to_le_bytes());

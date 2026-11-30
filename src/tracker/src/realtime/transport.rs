@@ -23,21 +23,18 @@ use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::midi::MELODIC_CHANNELS;
 use llamatron_names::midi::MIN_CHANNEL;
 use llamatron_names::midi::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
+use llamatron_names::wire::{self, INSTRUMENTS_PER_PORT};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
 use crate::document::Document;
-use crate::realtime::backend::{
-    output_port_names, BackendSender, OpenedPort, BUILT_IN, FLUIDSYNTH, MIDI,
-};
+use crate::realtime::backend::{output_port_names, BackendSender, OpenedPort};
 use crate::realtime::player::Player;
 use crate::realtime::score::Score;
 use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
-/// The built-in ports' instruments, sixteen a port.
-const INSTRUMENTS_PER_PORT: usize = 16;
 /// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
 /// FluidSynth's tracks take: the drums' and the melodic ones in turn.
 const BUILT_IN_KIND: &str = TrackSetting::BUILT_IN;
@@ -686,20 +683,20 @@ pub fn opened_port(name: &str) -> OpenedPort {
     if let Some(group) = name.strip_prefix(BUILT_IN_PORT_PREFIX) {
         return OpenedPort {
             name: name.to_string(),
-            kind: BUILT_IN,
+            kind: wire::BUILT_IN,
             group: group.trim().parse().unwrap_or(0),
         };
     }
     if name.starts_with(FLUIDSYNTH_PORT_PREFIX) {
         return OpenedPort {
             name: name.to_string(),
-            kind: FLUIDSYNTH,
+            kind: wire::FLUIDSYNTH,
             group: 0,
         };
     }
     OpenedPort {
         name: name.to_string(),
-        kind: MIDI,
+        kind: wire::MIDI,
         group: 0,
     }
 }

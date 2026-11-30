@@ -18,6 +18,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 pub use llamatron_names::midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
+use llamatron_names::wire::NO_VELOCITY;
 
 use crate::audio::clock;
 use crate::dsp::HIGHEST_NOTE;
@@ -25,7 +26,6 @@ use crate::sender::outputs::Output;
 pub const ALL_NOTES_OFF: u8 = 123;
 pub const ALL_SOUND_OFF: u8 = 120;
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
-const NO_VELOCITY: u8 = 0;
 pub const HORIZON_SECONDS: f64 = 0.1;
 const GUARD_SECONDS: f64 = 0.001;
 /// Note offs and program changes go before note ons at one instant, so that a repeated pitch is never cut by the off of the

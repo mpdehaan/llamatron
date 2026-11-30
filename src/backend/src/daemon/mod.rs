@@ -18,12 +18,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use llamatron_names::wire;
+use llamatron_names::wire::{self, event};
 use rmpv::Value;
 
 use crate::drums::{self, DrumNote, Hit};
 use crate::dsp::{MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND};
-use crate::engine::{Engine, Event, MidiEvent, NOTE_ON};
+use crate::engine::{Engine, Event, MidiEvent};
 use crate::fluid::{Fluid, FluidProblem};
 use crate::instrument::patch::{Drum, Patch, VELOCITY_STEP};
 use crate::protocol::values::as_number;
@@ -195,7 +195,7 @@ fn fluid_of(received: &Value, rate: f64) -> Result<Box<Fluid>, FluidProblem> {
 fn failed_fluid(problem: &FluidProblem) -> Value {
     log::error!("{problem}");
     message(
-        protocol::FAILED,
+        wire::FAILED,
         vec![wire::FLUIDSYNTH.into(), problem.to_string().into()],
     )
 }
@@ -241,7 +241,7 @@ pub(crate) fn start_reporter(
                 ),
                 (wire::MUTED, statistics.muted.load(Ordering::Relaxed).into()),
             ]);
-            tell(&output, &message(protocol::LOAD, vec![report]));
+            tell(&output, &message(wire::LOAD, vec![report]));
         }
     })
 }
@@ -295,12 +295,12 @@ pub fn render(rate: f64, output: &Output, input: &mut dyn protocol::Inbox) -> i3
             }
         };
         match kind_of(&received) {
-            protocol::CLOSE => return 0,
-            protocol::INSTRUMENT => renderer.set_instrument(&received),
-            protocol::NOTES => renderer.schedule_notes(&received),
-            protocol::SOUNDFONT => tell(output, &renderer.set_soundfont(&received)),
-            protocol::MIDI => renderer.schedule_midi(&received),
-            protocol::RENDER => tell(output, &renderer.render_wav(&received)),
+            wire::CLOSE => return 0,
+            wire::INSTRUMENT => renderer.set_instrument(&received),
+            wire::NOTES => renderer.schedule_notes(&received),
+            wire::SOUNDFONT => tell(output, &renderer.set_soundfont(&received)),
+            wire::MIDI => renderer.schedule_midi(&received),
+            wire::RENDER => tell(output, &renderer.render_wav(&received)),
             other => log::warn!("a message of a kind the daemon does not know: {other}"),
         }
     }
@@ -329,7 +329,7 @@ impl OfflineRenderer {
     /// Notes timed from zero, each a drum's hit rendered where it strikes one.
     fn schedule_notes(&mut self, received: &Value) {
         for note in notes_of(item(received, 1)) {
-            let hit = if note.kind == NOTE_ON {
+            let hit = if note.kind == event::NOTE_ON {
                 let struck = Struck {
                     instrument: note.instrument,
                     pitch: note.pitch,
@@ -356,7 +356,7 @@ impl OfflineRenderer {
         match fluid_of(received, self.rate) {
             Ok(fluid) => {
                 self.engine.set_fluid(fluid);
-                message(protocol::SOUNDFONT_READY, vec![])
+                message(wire::SOUNDFONT_READY, vec![])
             }
             Err(problem) => failed_fluid(&problem),
         }
@@ -409,13 +409,13 @@ fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> Value {
     if let Err(problem) = wav::write_stereo(path, engine.rate as u32, &left, &right) {
         log::error!("could not write the rendered file: {problem}");
         return message(
-            protocol::FAILED,
+            wire::FAILED,
             vec![wire::WRITE.into(), problem.to_string().into()],
         );
     }
     let counts = engine.counts;
     message(
-        protocol::RENDERED,
+        wire::RENDERED,
         vec![mapping(vec![
             (wire::FRAMES, (frames as u64).into()),
             (wire::PEAK, (peak as f64).into()),

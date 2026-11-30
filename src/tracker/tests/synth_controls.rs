@@ -196,16 +196,16 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
     };
-    engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));
-    engine.schedule(note(held, llamatron_backend::engine::NOTE_ON, second));
+    engine.schedule(note(0, llamatron_names::wire::event::NOTE_ON, first));
+    engine.schedule(note(held, llamatron_names::wire::event::NOTE_ON, second));
     engine.schedule(note(
         held + overlap,
-        llamatron_backend::engine::NOTE_OFF,
+        llamatron_names::wire::event::NOTE_OFF,
         first,
     ));
     engine.schedule(note(
         NOTES_HELD * held,
-        llamatron_backend::engine::NOTE_OFF,
+        llamatron_names::wire::event::NOTE_OFF,
         second,
     ));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
@@ -876,11 +876,11 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
         };
-        engine.schedule(note(0, llamatron_backend::engine::NOTE_ON, first));
-        engine.schedule(note(held, llamatron_backend::engine::NOTE_ON, second));
+        engine.schedule(note(0, llamatron_names::wire::event::NOTE_ON, first));
+        engine.schedule(note(held, llamatron_names::wire::event::NOTE_ON, second));
         engine.schedule(note(
             held + overlap,
-            llamatron_backend::engine::NOTE_OFF,
+            llamatron_names::wire::event::NOTE_OFF,
             first,
         ));
         let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);

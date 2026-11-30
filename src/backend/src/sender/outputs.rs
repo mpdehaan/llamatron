@@ -17,27 +17,13 @@
 use std::sync::{Arc, Mutex};
 
 use llamatron_names::midi::{CHANNEL_MASK, KIND_MASK};
+use llamatron_names::wire::{control, event, INSTRUMENTS_PER_PORT};
 
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
 use crate::daemon::{HitStore, Struck};
-use crate::engine::{
-    ALL_OFF, CONTROL as ENGINE_CONTROL, NOTE_OFF as ENGINE_NOTE_OFF, NOTE_ON as ENGINE_NOTE_ON,
-    PLAY_STARTED as ENGINE_PLAY_STARTED, PLAY_STOPPED as ENGINE_PLAY_STOPPED,
-    SCENE_STARTED as ENGINE_SCENE_STARTED, TEMPO_COARSE as ENGINE_TEMPO_COARSE,
-    TEMPO_FINE as ENGINE_TEMPO_FINE,
-};
 use crate::sender::engine::{ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 
-/// The controller the timeline marks a clip's start with for a built-in instrument, which restarts its LFOs.
-const SCENE_STARTED: u8 = 102;
-/// The controllers the timeline sends the song's tempo on for a built-in instrument, coarse then fine (engine/mod.rs).
-const TEMPO_COARSE: u8 = 103;
-const TEMPO_FINE: u8 = 104;
-/// The controllers the player marks playback starting from silence and stopping with, for a built-in instrument's LFOs.
-const PLAY_STARTED: u8 = 105;
-const PLAY_STOPPED: u8 = 106;
-pub const INSTRUMENTS_PER_PORT: usize = 16;
 const MIDI_BYTES: usize = 3;
 
 /// What a built-in or FluidSynth port shares with the rest of the daemon: the player and the drums' hits.
@@ -177,20 +163,24 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let instrument = first + (status & CHANNEL_MASK) as usize;
     let when = at - shared.delay;
     let (engine_kind, pitch, velocity) = match kind {
-        NOTE_ON if value > 0 => (ENGINE_NOTE_ON, number as f64, value as f64),
-        NOTE_ON | NOTE_OFF => (ENGINE_NOTE_OFF, number as f64, 0.0),
-        CONTROL_CHANGE if number == ALL_NOTES_OFF || number == ALL_SOUND_OFF => (ALL_OFF, 0.0, 0.0),
-        CONTROL_CHANGE if number == SCENE_STARTED => (ENGINE_SCENE_STARTED, 0.0, 0.0),
-        CONTROL_CHANGE if number == TEMPO_COARSE => (ENGINE_TEMPO_COARSE, 0.0, value as f64),
-        CONTROL_CHANGE if number == TEMPO_FINE => (ENGINE_TEMPO_FINE, 0.0, value as f64),
-        CONTROL_CHANGE if number == PLAY_STARTED => (ENGINE_PLAY_STARTED, 0.0, 0.0),
-        CONTROL_CHANGE if number == PLAY_STOPPED => (ENGINE_PLAY_STOPPED, 0.0, 0.0),
+        NOTE_ON if value > 0 => (event::NOTE_ON, number as f64, value as f64),
+        NOTE_ON | NOTE_OFF => (event::NOTE_OFF, number as f64, 0.0),
+        CONTROL_CHANGE if number == ALL_NOTES_OFF || number == ALL_SOUND_OFF => {
+            (event::ALL_OFF, 0.0, 0.0)
+        }
+        CONTROL_CHANGE if number == control::SCENE_STARTED => (event::SCENE_STARTED, 0.0, 0.0),
+        CONTROL_CHANGE if number == control::TEMPO_COARSE => {
+            (event::TEMPO_COARSE, 0.0, value as f64)
+        }
+        CONTROL_CHANGE if number == control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value as f64),
+        CONTROL_CHANGE if number == control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
+        CONTROL_CHANGE if number == control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
         // Any other CC is a value the Mod Matrix's CC sources may read.
-        CONTROL_CHANGE => (ENGINE_CONTROL, number as f64, value as f64),
+        CONTROL_CHANGE => (event::CONTROL, number as f64, value as f64),
         _ => return,
     };
     let mut hit = None;
-    if engine_kind == ENGINE_NOTE_ON {
+    if engine_kind == event::NOTE_ON {
         if let Ok(mut hits) = shared.hits.lock() {
             let struck = Struck {
                 instrument,

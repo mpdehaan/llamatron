@@ -57,3 +57,42 @@ pub const TIMESTAMPED: &str = "timestamped";
 pub const UNDERFLOWS: &str = "underflows";
 pub const VOICES: &str = "voices";
 pub const WRITE: &str = "write";
+
+/// The kinds of event the built-in engine plays: what the WAV export sends it and what the sender makes of MIDI.
+pub mod event {
+    pub const NOTE_ON: i64 = 0;
+    pub const NOTE_OFF: i64 = 1;
+    pub const ALL_OFF: i64 = 2;
+    pub const SCENE_STARTED: i64 = 4;
+    /// A MIDI CC for an instrument: its number in the pitch's place, its value, 0 to 127, in the velocity's.
+    pub const CONTROL: i64 = 5;
+    /// The song's tempo for an instrument's LFOs that follow it, sent in two parts as two MIDI values can carry it: its
+    /// tenths of a quarter note a minute, the coarse part (the tenths over TEMPO_PART) first, then the fine (the rest),
+    /// each in the velocity's place.
+    pub const TEMPO_COARSE: i64 = 6;
+    pub const TEMPO_FINE: i64 = 7;
+    /// Playback of an instrument starting from silence, and stopping: its LFOs run only between, and On play ones start
+    /// from zero.
+    pub const PLAY_STARTED: i64 = 8;
+    pub const PLAY_STOPPED: i64 = 9;
+}
+
+/// The controllers no MIDI device is sent, by which the timeline tells a built-in instrument its clip starting, the
+/// song's tempo in two parts, and playback starting from silence and stopping.
+pub mod control {
+    pub const SCENE_STARTED: u8 = 102;
+    pub const TEMPO_COARSE: u8 = 103;
+    pub const TEMPO_FINE: u8 = 104;
+    pub const PLAY_STARTED: u8 = 105;
+    pub const PLAY_STOPPED: u8 = 106;
+}
+
+/// What a tempo's two parts are counted in: fine steps to a coarse one, and tenths of a quarter note a minute.
+pub const TEMPO_PART: i64 = 128;
+pub const TEMPO_TENTHS: i64 = 10;
+/// The version of the timed records the tracker sends the sender, its first byte.
+pub const RECORDS_VERSION: u8 = 1;
+/// The built-in instruments a port plays, one a channel.
+pub const INSTRUMENTS_PER_PORT: usize = 16;
+/// The velocity a note's end is sent with.
+pub const NO_VELOCITY: u8 = 0;

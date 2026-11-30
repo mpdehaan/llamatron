@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use llamatron_model::file::data::Data;
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
+use llamatron_names::wire::{self, RECORDS_VERSION};
 use llamatron_names::{file_format, words};
 use llamatron_strings::errors;
 use rmpv::Value;
@@ -21,12 +22,6 @@ use rmpv::Value;
 use crate::realtime::player::Sender;
 use crate::realtime::timeline::{ClipTag, Playing};
 
-/// The kinds of port the sender opens, and the drivers.
-pub const MIDI: &str = file_format::InstrumentKind::MIDI;
-pub const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
-pub const FLUIDSYNTH: &str = words::FLUIDSYNTH;
-/// The records' version; how long the sender has to open its ports and sound card, and to end once closed.
-const RECORDS_VERSION: u8 = 1;
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const WAIT_STEP: Duration = Duration::from_millis(10);
@@ -310,7 +305,7 @@ impl BackendSender {
             })
             .collect();
         let fluid = match fluidsynth_library()
-            .filter(|_| ports.iter().any(|port| port.kind == FLUIDSYNTH))
+            .filter(|_| ports.iter().any(|port| port.kind == wire::FLUIDSYNTH))
         {
             Some(library) => Value::Array(vec![
                 library.display().to_string().into(),
@@ -411,7 +406,7 @@ const AUDIO_DEVICE_VARIABLE: &str = "LLAMATRON_AUDIO_DEVICE";
 /// The load report a message of the sender's carries, or None for any other message.
 fn load_report(message: &Value) -> Option<&Value> {
     let items = message.as_array()?;
-    let is_load = items.first().and_then(Value::as_str) == Some(llamatron_backend::protocol::LOAD);
+    let is_load = items.first().and_then(Value::as_str) == Some(wire::LOAD);
     if !is_load {
         return None;
     }

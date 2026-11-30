@@ -12,7 +12,7 @@ use std::time::Instant;
 
 use llamatron_backend::dsp::MILLISECONDS_A_SECOND;
 use llamatron_backend::dsp::PERCENT;
-use llamatron_backend::engine::{Engine, Event, NOTE_OFF, NOTE_ON};
+use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_backend::parts::effects::EFFECT_BLOCKS;
 use llamatron_engine::units;
@@ -23,6 +23,7 @@ use llamatron_names::file_format::SoundSetting;
 use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, LfoSetting,
 };
+use llamatron_names::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_names::{scenario, spec, words};
 use llamatron_tracker::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
