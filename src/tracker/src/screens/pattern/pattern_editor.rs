@@ -39,7 +39,6 @@ use crate::app::App;
 use crate::drawing::{fit, Style, SPACE};
 use crate::forms::pattern_grid::{
     self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
-    EDGE_WIDTH, MARK_COLUMN,
 };
 use crate::keybindings::{
     KeyClass, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
@@ -68,6 +67,7 @@ use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::widgets::map::Map;
+use crate::widgets::roll_grid::{RollGrid, RollPart};
 use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
@@ -81,16 +81,15 @@ const LINES_AROUND_ROWS: usize = 7;
 const LINES_AFTER_GRID: usize = 2;
 /// The legend's usual height, which the Degree gauge is fitted to, so that it keeps one height as the cursor moves.
 const LEGEND_LINES: usize = 4;
-const TOP_PITCH_LINE: usize = 3;
 const REFERENCE_OCTAVE: i64 = 5;
 
-/// The part of the grid on screen: its first and last steps (the last excluded), the steps that start a beat, and how wide
-/// the label column is.
+/// The part of the roll on screen: its first and last steps (the last excluded), the steps that start a beat, and the
+/// pitch the cursor is on.
 struct Window {
     first: usize,
     last: usize,
     beats: Vec<usize>,
-    label_width: usize,
+    cursor_pitch: i64,
 }
 
 pub struct PatternEditor {
@@ -843,22 +842,23 @@ impl PatternEditor {
         shown
     }
 
-    fn rule(&self, kind: RuleKind, window: &Window, boxed: Option<usize>) -> Text {
-        let rule = Rule {
+    /// A rule across the roll of a kind, boxing the cursor's step where the cursor's pitch stands beside it.
+    fn rule(&self, kind: RuleKind, window: &Window, boxed: Option<usize>) -> RollPart {
+        RollPart::Rule(Rule {
             kind,
             first: window.first,
             last: window.last,
             beats: window.beats.clone(),
             boxed,
             joints: true,
-        };
-        grid::rule_line(&rule, window.label_width)
+        })
     }
 
-    fn pitch_line(&self, roll: &Roll<'_>, pitch: i64, cursor_pitch: i64, window: &Window) -> Text {
-        let (first, last, beats, label_width) =
-            (window.first, window.last, &window.beats, window.label_width);
-        let on_row = pitch == cursor_pitch;
+    /// A pitch's row of the roll: its label, bold on the cursor's pitch and dim out of the scale or the range, and each
+    /// step's edge and cell.
+    fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &Window) -> RollPart {
+        let (first, last, beats) = (window.first, window.last, &window.beats);
+        let on_row = pitch == window.cursor_pitch;
         let in_range = roll.in_range(pitch);
         let step = self.step.get();
         let label_kind = if on_row {
@@ -879,16 +879,13 @@ impl PatternEditor {
         } else {
             Edge::Divider
         };
-        grid::roll_row_line(
-            &RollRow {
-                label: roll.row_label(pitch),
-                label_kind,
-                steps,
-                beats: beats.to_vec(),
-                last_edge,
-            },
-            label_width,
-        )
+        RollPart::Pitch(RollRow {
+            label: roll.row_label(pitch),
+            label_kind,
+            steps,
+            beats: beats.to_vec(),
+            last_edge,
+        })
     }
 
     fn step_shown(
@@ -1156,71 +1153,35 @@ impl PatternEditor {
             first,
             last,
             beats: beats.clone(),
-            label_width,
+            cursor_pitch: pitch,
         };
-        let sounding = sounding_step(app, &self.name);
-        // The read head stands down the sounding step's column on the pitch lines, beside the step's number lit above.
-        let head_column = sounding
-            .filter(|step| (first..last).contains(step))
-            .map(|step| {
-                EDGE_WIDTH
-                    + label_width
-                    + (step - first) * (CELL_WIDTH + EDGE_WIDTH)
-                    + EDGE_WIDTH
-                    + MARK_COLUMN
-            });
-        let mut grid_lines = vec![
+        let mut parts = vec![
             self.rule(RuleKind::Top, &window, None),
-            grid::step_numbers_line(
-                grid::StepSpan {
-                    first,
-                    last,
-                    beats: &beats,
-                },
-                sounding,
-                label_width,
-            ),
+            RollPart::StepNumbers,
             self.rule(RuleKind::Heading, &window, boxed_beside(&pitches[..1])),
         ];
         for (place, each) in pitches.iter().enumerate() {
-            let line = self.pitch_line(&roll, *each, pitch, &window);
-            let line = match head_column {
-                Some(column) => grid::with_read_head(vec![line], column).remove(0),
-                None => line,
-            };
-            grid_lines.push(line);
+            parts.push(self.pitch_row(&roll, *each, &window));
             if roll.starts_an_octave(*each) && place + 1 < pitches.len() {
-                grid_lines.push(self.rule(
-                    RuleKind::Inner,
-                    &window,
-                    boxed_beside(&pitches[place..place + PAIR]),
-                ));
+                let beside = boxed_beside(&pitches[place..place + PAIR]);
+                parts.push(self.rule(RuleKind::Inner, &window, beside));
             }
         }
-        grid_lines.push(self.rule(
-            RuleKind::Bottom,
-            &window,
-            boxed_beside(&pitches[pitches.len() - 1..]),
-        ));
-        let keyswitched: Vec<usize> = (first..last)
-            .filter(|step| {
-                value(roll.pattern, Row::KEYSWITCH, *step)
-                    .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()))
-                    && patterns::has_sound(roll.pattern, *step)
-            })
-            .map(|step| {
-                EDGE_WIDTH
-                    + label_width
-                    + (step - first) * (CELL_WIDTH + EDGE_WIDTH)
-                    + EDGE_WIDTH
-                    + MARK_COLUMN
-            })
+        let beside_last = boxed_beside(&pitches[pitches.len() - 1..]);
+        parts.push(self.rule(RuleKind::Bottom, &window, beside_last));
+        let keyswitched = (first..last)
+            .filter(|step| switches_keys(&roll, *step))
             .collect();
-        if !keyswitched.is_empty() {
-            grid_lines[TOP_PITCH_LINE] =
-                grid::with_keyswitch_lights(&grid_lines[TOP_PITCH_LINE], &keyswitched);
-        }
-        lines.extend(grid_lines);
+        let grid = RollGrid {
+            parts,
+            first,
+            last,
+            beats,
+            sounding: sounding_step(app, &self.name),
+            keyswitched,
+            label_width,
+        };
+        lines.extend(grid.draw(width, &mut Map::default()));
         self.with_description(app, &roll, lines, width, height)
     }
 
@@ -1974,6 +1935,13 @@ fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
     if let Some(refusal) = refusal {
         app.refuse(&refusal);
     }
+}
+
+/// Whether a step switches keys: it sounds, and its Keyswitch row holds a slot.
+fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
+    let holds_slot = value(roll.pattern, Row::KEYSWITCH, step)
+        .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
+    holds_slot && patterns::has_sound(roll.pattern, step)
 }
 
 /// Write one value of a pattern's step, as one change, saying why where the pattern refused it.
