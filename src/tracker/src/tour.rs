@@ -5,6 +5,7 @@
 //! its stops pressed into the tracker, and the screen at each stop recorded as Textual composes it, every line's pieces of
 //! text with the style each is drawn in, so that the two programs' screens compare.
 
+use llamatron_names::characters;
 use llamatron_names::environment;
 use llamatron_names::fill;
 use llamatron_names::keys;
@@ -15,6 +16,7 @@ use llamatron_strings::named;
 
 use crate::app::Tracker;
 use crate::keys::pressed_key;
+use crate::keys::KeyItem;
 use crate::style::Style;
 use crate::text::Text;
 use crate::widgets::geometry::Size;
@@ -163,10 +165,63 @@ pub struct Explored {
     /// The keys the page offered there, each the name its legend shows and what it does, where this place was the first of
     /// its kind; none for the places after.
     pub offered: Vec<(String, String)>,
+    /// The page's own bindings offered there, each as its legend shows it with the keys of it the walk pressed, where this
+    /// place was the first of its kind; none for the places after.
+    pub bindings: Vec<(String, Vec<String>)>,
     pub screen: Vec<Vec<(String, String)>>,
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
     pub layer: Vec<String>,
     pub panic: Option<String>,
+}
+
+/// Every binding a place offered that did nothing there, each a line saying where: every key of it pressed left the
+/// screen as it was, status line and unsaved mark included, so that the legend offered a key that does nothing where the
+/// cursor is (`UX.md`'s `G2`).
+pub fn inert_bindings(explored: &[Explored]) -> Vec<String> {
+    let screens: ScreensByPath<'_> = explored
+        .iter()
+        .filter(|place| place.panic.is_none())
+        .map(|place| (place.keys.as_slice(), &place.screen))
+        .collect();
+    let mut found = Vec::new();
+    for place in explored {
+        for (shown, keys) in &place.bindings {
+            if does_nothing(&screens, &place.keys, keys) {
+                let path = place.keys.join(characters::SPACE.to_string().as_str());
+                found.push(named(
+                    name_templates::TOUR_INERT_BINDING,
+                    &[
+                        (fill::PAGE, place.page.as_str().into()),
+                        (fill::KEYS, path.as_str().into()),
+                        (fill::NAME, shown.as_str().into()),
+                    ],
+                ));
+            }
+        }
+    }
+    found
+}
+
+/// A drawn screen: its lines, each a run of segments of text and style.
+type DrawnScreen = Vec<Vec<(String, String)>>;
+/// Each place's screen by the keys that reach it.
+type ScreensByPath<'a> = std::collections::HashMap<&'a [String], &'a DrawnScreen>;
+
+/// Whether every key of a binding, pressed at a place, left the screen as it was there; false where a key's place was
+/// not walked, as a key that panicked is not.
+fn does_nothing(screens: &ScreensByPath<'_>, path: &[String], keys: &[String]) -> bool {
+    let Some(before) = screens.get(path) else {
+        return false;
+    };
+    keys.iter()
+        .all(|key| screens.get(path_with(path, key).as_slice()) == Some(before))
+}
+
+/// A path one key further.
+fn path_with(path: &[String], key: &str) -> Vec<String> {
+    let mut further = path.to_vec();
+    further.push(key.to_string());
+    further
 }
 
 /// The keys that work on every page, which a page's own table leaves to the tracker.
@@ -280,6 +335,7 @@ impl Walked {
                     page: String::new(),
                     kind: String::new(),
                     offered: Vec::new(),
+                    bindings: Vec::new(),
                     screen: Vec::new(),
                     layer: Vec::new(),
                     panic: Some(said),
@@ -294,6 +350,7 @@ impl Walked {
             page: place.page,
             kind: place.kind[1].clone(),
             offered: if is_new { place.shown } else { Vec::new() },
+            bindings: if is_new { place.bindings } else { Vec::new() },
             screen: place.screen,
             layer: place.layer,
             panic: None,
@@ -344,6 +401,7 @@ struct PlaceSeen {
     kind: Vec<String>,
     offered: Vec<String>,
     shown: Vec<(String, String)>,
+    bindings: Vec<(String, Vec<String>)>,
 }
 
 /// Rebuild a place at a screen's size: the set written afresh to its copy, opened, and the keys pressed from the main
@@ -381,6 +439,11 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
                 }
             }
             let layer = top_layer(&tracker, &screen, width);
+            let bindings = if tracker.app.quitting {
+                Vec::new()
+            } else {
+                page_bindings(&tracker)
+            };
             Ok(Reached::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
@@ -388,6 +451,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
                 kind,
                 offered,
                 shown,
+                bindings,
             }))
         },
     ));
@@ -404,17 +468,40 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
     }
 }
 
+/// The keys of a binding the walk presses: each of a binding of a few, the first of a binding of many.
+fn pressed_of(item: &KeyItem) -> Vec<&'static str> {
+    if item.keys.len() <= KEYS_EACH_PRESSED {
+        item.keys.clone()
+    } else {
+        item.keys.iter().take(1).copied().collect()
+    }
+}
+
+/// The top page's bindings, each as its legend shows it with the keys of it the walk presses, each once.
+fn page_bindings(tracker: &Tracker) -> Vec<(String, Vec<String>)> {
+    let mut found: Vec<(String, Vec<String>)> = Vec::new();
+    for item in tracker.offered_keys() {
+        let shown = named(
+            name_templates::TOUR_BINDING,
+            &[
+                (fill::KEY, item.label.as_str().into()),
+                (fill::WHAT, item.what.as_str().into()),
+            ],
+        );
+        if !found.iter().any(|(known, _)| *known == shown) {
+            let keys = pressed_of(&item).into_iter().map(str::to_string).collect();
+            found.push((shown, keys));
+        }
+    }
+    found
+}
+
 /// The keys to try where the tracker is now: each key of each binding the top page offers, or the first of a binding of many,
 /// and on a page, not a dialog, the keys that work everywhere.
 fn keys_to_press(tracker: &Tracker) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     for item in tracker.offered_keys() {
-        let pressed: Vec<&str> = if item.keys.len() <= KEYS_EACH_PRESSED {
-            item.keys.clone()
-        } else {
-            item.keys.iter().take(1).copied().collect()
-        };
-        for key in pressed {
+        for key in pressed_of(&item) {
             if !keys.iter().any(|known| known == key) {
                 keys.push(key.to_string());
             }

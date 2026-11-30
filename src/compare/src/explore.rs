@@ -21,19 +21,25 @@ struct Size {
 }
 
 /// Every place a walk of the program reaches on each set named, at a size, or why a set could not be walked.
-fn walked(
-    sets: &[&str],
-    folder: &std::path::Path,
-    size: Size,
-) -> Result<Vec<llamatron_tracker::tour::Explored>, String> {
-    let mut explored = Vec::new();
+fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, String> {
+    let mut walk = Walk::default();
     for set in sets {
         let path = std::path::Path::new(set);
         let places = llamatron_tracker::tour::explore(path, folder, size.width, size.height)
             .map_err(|problem| format!("{set}: {problem}"))?;
-        explored.extend(places);
+        // Each set's walk is its own: a path of keys means another place on another set.
+        walk.inert
+            .extend(llamatron_tracker::tour::inert_bindings(&places));
+        walk.places.extend(places);
     }
-    Ok(explored)
+    Ok(walk)
+}
+
+/// What a walk of the sets found: every place, and each binding a place offered that did nothing there.
+#[derive(Default)]
+struct Walk {
+    places: Vec<llamatron_tracker::tour::Explored>,
+    inert: Vec<String>,
 }
 
 /// Walk the program on a set from the main screen, pressing every key every page offers at each kind of place, and say how
@@ -61,13 +67,14 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
         width: WIDE_COLUMNS,
         height: WIDE_ROWS,
     };
-    let (explored, widened) = match (walked(&sets, &folder, small), walked(&sets, &folder, wide)) {
-        (Ok(explored), Ok(widened)) => (explored, widened),
+    let (walk, widened) = match (walked(&sets, &folder, small), walked(&sets, &folder, wide)) {
+        (Ok(walk), Ok(widened)) => (walk, widened.places),
         (Err(problem), _) | (_, Err(problem)) => {
             eprintln!("{problem}");
             return ExitCode::from(1);
         }
     };
+    let explored = walk.places;
     let mut pages: Vec<(String, usize)> = Vec::new();
     for place in &explored {
         match pages.iter_mut().find(|(page, _)| *page == place.page) {
@@ -115,6 +122,11 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
                 println!("|{line}|");
             }
         }
+    }
+    // A binding offered that left the screen as it was where it is offered, which UX.md's G2 asks a legend to leave out
+    // unless the key rightly stops there, as an arrow at an edge does; listed for reading, failing nothing.
+    for inert in &walk.inert {
+        println!("{inert}");
     }
     // A layout problem fails the walk as a panic does (.claude/rules/UX_DRAWING.md, "Layout checks").
     if panics.is_empty() && layout_problems == 0 {
