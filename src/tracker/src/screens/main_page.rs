@@ -569,6 +569,7 @@ impl Page for MainPage {
 mod tests {
     use super::*;
     use crate::preferences::TrackInstrumentDefault;
+    use crate::screen_reader::Screen;
 
     /// The main screen as a person reads it: every page it opens is named in exactly one cell, at the smallest size and
     /// a large one, so that no cell is drawn twice and none is missing.
@@ -599,18 +600,20 @@ mod tests {
             (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT),
             (crate::app::LARGE_WIDTH, crate::app::LARGE_HEIGHT),
         ] {
-            let screen: String = tracker
-                .screen(width, height)
-                .iter()
-                .map(|line| line.text() + "\n")
-                .collect();
+            let screen = Screen::at(&tracker, width, height);
             for page in pages {
                 let cell = format!(" {page} ");
                 let count = screen
                     .lines()
+                    .iter()
                     .map(|line| line.matches(&cell).count())
                     .sum::<usize>();
-                assert_eq!(count, 1, "{page} at {width}x{height}:\n{screen}");
+                assert_eq!(
+                    count,
+                    1,
+                    "{page} at {width}x{height}:\n{:#?}",
+                    screen.lines()
+                );
             }
         }
     }

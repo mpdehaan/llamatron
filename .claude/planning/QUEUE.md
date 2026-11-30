@@ -17,7 +17,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-93 No bare yes or no, and no tuple parameters.
 - OTH-5 Documentation comments on every item.
 - OTH-95 Key handling as a list of keys.
-- OTH-102 The shared screen reader.
 - OTH-103 Test scenarios from named parts.
 - OTH-104 Named structs for three returned values.
 - OTH-105 The tools' longest functions broken up.

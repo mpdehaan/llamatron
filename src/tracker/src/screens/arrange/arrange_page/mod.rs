@@ -1558,6 +1558,7 @@ mod tests {
 
     use super::*;
     use crate::page::Page;
+    use crate::screen_reader::{move_down_until_offered, Screen};
 
     /// A song of two tracks, lead and bass, and two scenes, verse and chorus, with tune on lead in the verse alone.
     const TWO_BY_TWO_SET: &str = include_str!("../../../../tests/data/two_by_two_set.yml");
@@ -2086,29 +2087,15 @@ mod tests {
         tracker.press(first_key(&crate::keybindings::MainPage::ARRANGE));
         // Arrange opens on the scene's name; the clip is the cell to its right.
         tracker.press(llamatron_names::keys::RIGHT);
-        let most_presses = 10;
         tracker.press(first_key(&Keys::SHOW_DETAILS));
         tracker.press(first_key(&Keys::INTO_DETAILS));
-        for _ in 0..most_presses {
-            if tracker
-                .top()
-                .keys(&tracker.app)
-                .iter()
-                .any(|key| key.is(&Keys::ADD_CHAIN))
-            {
-                break;
-            }
-            tracker.press(llamatron_names::keys::DOWN);
-        }
+        assert!(move_down_until_offered(&mut tracker, &Keys::ADD_CHAIN));
         tracker.press(first_key(&Keys::ADD_CHAIN));
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
+        let screen = Screen::of(&tracker);
         assert!(
-            screen.iter().any(|line| line.contains(words::LIFT)),
-            "the picker lists the set's generator: {screen:#?}"
+            screen.shows(words::LIFT),
+            "the picker lists the set's generator: {:#?}",
+            screen.lines()
         );
         tracker.press(first_key(&crate::keybindings::ChoiceDialog::CHOOSE));
         let clip = tracker.app.document.song().scenes()[0]

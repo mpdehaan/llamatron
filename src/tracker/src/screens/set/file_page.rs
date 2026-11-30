@@ -622,6 +622,7 @@ mod tests {
     fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
         use crate::keybindings::{ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys};
         use crate::keys::first_key;
+        use crate::screen_reader::{move_cursor_to, Screen};
         use crate::screens::field_page::FieldPage;
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/data/clip_of_two_patterns.yml");
@@ -633,34 +634,10 @@ mod tests {
         let mut tracker = crate::app::Tracker::new(document);
         tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
         tracker.settle();
-        let most_presses = 40;
-        for _ in 0..most_presses {
-            let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
-            let on_new = screen.iter().map(|line| line.text()).any(|line| {
-                line.contains(crate::drawing::SELECTED_MARK.trim())
-                    && line.contains(labels::MSG_NEW_SET_BUTTON)
-            });
-            let boxed_new = tracker
-                .top()
-                .place_kind(&tracker.app)
-                .contains(labels::MSG_NEW_SET_BUTTON);
-            if on_new || boxed_new {
-                break;
-            }
-            tracker.press(llamatron_names::keys::DOWN);
-        }
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_NEW_SET_BUTTON]));
         tracker.press(first_key(&FieldKeys::ENTER));
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
-        assert!(
-            screen
-                .iter()
-                .any(|line| line.contains(messages::MSG_UNSAVED_TITLE)),
-            "{screen:#?}"
-        );
+        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
+        assert!(title.contains(messages::MSG_UNSAVED_TITLE), "{title}");
         assert_eq!(
             tracker.app.document.get_path(),
             Some(path.as_path()),

@@ -333,6 +333,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::FieldPage as FieldKeys;
     use crate::keys::first_key;
+    use crate::screen_reader::Screen;
     use crate::screens::field_page::FieldPage;
 
     /// On a slot of the strip, Space opens the typing prompt as ENTER does.
@@ -345,24 +346,18 @@ mod tests {
         let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
         tracker.app.show_page(Box::new(FieldPage::new(DrawsPage)));
         tracker.settle();
-        let on_strip = |tracker: &Tracker| {
-            tracker
-                .top()
-                .keys(&tracker.app)
-                .iter()
-                .any(|key| key.is(&Keys::TYPE_SLOT))
-        };
+        let on_strip = |tracker: &Tracker| Screen::of(tracker).offers(&Keys::TYPE_SLOT);
         let most_presses = 60;
         for _ in 0..most_presses {
             if on_strip(&tracker) {
                 break;
             }
             // A closed section's heading is opened, as a person opens it to reach its fields.
-            let screen = tracker.screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
+            let closed_heading = format!("{}+", crate::drawing::SELECTED_MARK);
+            let screen = Screen::of(&tracker);
             let heading = screen
-                .iter()
-                .map(|line| line.text())
-                .any(|line| line.starts_with(&format!("{}+", crate::drawing::SELECTED_MARK)));
+                .cursor_row()
+                .is_some_and(|row| row.starts_with(&closed_heading));
             tracker.press(if heading {
                 first_key(&FieldKeys::ENTER)
             } else {
