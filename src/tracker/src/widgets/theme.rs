@@ -33,6 +33,10 @@ pub enum Role {
     Refusal,
     /// The cursor's mark, and a list's chosen value and its mark.
     Cursor,
+    /// A keyboard's key of the chord drawn on it, a key of its scale, and a key outside the scale.
+    ChordKey,
+    ScaleKey,
+    OutsideKey,
 }
 
 /// The style a role is drawn in.
@@ -40,7 +44,9 @@ pub fn style_of(role: Role) -> &'static str {
     match role {
         Role::Plain | Role::Label | Role::Value | Role::Edge => Style::PLAIN,
         Role::Chosen | Role::Heading => Style::BOLD,
-        Role::Remark | Role::DimEdge => Style::DIM,
+        Role::Remark | Role::DimEdge | Role::OutsideKey => Style::DIM,
+        Role::ChordKey => Style::CHORD_KEY,
+        Role::ScaleKey => Style::SCALE_KEY,
         Role::Key => Style::REVERSE,
         Role::ChosenEdge => Style::SELECTED_EDGE,
         Role::Refusal => Style::REFUSAL,

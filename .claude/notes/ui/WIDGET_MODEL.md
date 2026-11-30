@@ -118,7 +118,7 @@ They reach their frame by four routes:
    flyout (`SoundDialog`, `PickManyDialog`, `ChordDialog`,
    `KeyswitchMapDialog`), which lay a second box `FLYOUT_SHIFT` down and to
    the right.
-4. `laid_over`, which every dialog goes through at the end, centring the box
+4. `laid_over`, which every dialog goes through at the end, centering the box
    over the page.
 
 Two different functions are both called `box_lines`: the tab box's in
@@ -143,7 +143,7 @@ shows `127`. These are near-copies that already drift.
 | A setting line (mark, label, value) | `field_lines`, `NewPatternDialog`, `ImportDialog`, `KeyswitchDialog`, `KeyswitchMapDialog` | 5 |
 | A row of buttons | `button_row`, `field_page::row_of_buttons` (stacked), `notes_page::button_line`, `dialogs::message_lines` | 4 |
 | A table of cells in columns | `cells_line`, `table_row_line`, captioned rows, statement rows, the strip, `GridChoiceDialog::grid_line`, `HelpDialog`'s `key_columns` | 7 |
-| A padding or centring helper | `drawing::padded`, `drawing::fit_aligned`, `forms/drawing::ljust`, `components/keyboard::centered`, `title_card::centered_text`, `Field::padded_to`, `SoundDialog::padded` | 7 |
+| A padding or centering helper | `drawing::padded`, `drawing::fit_aligned`, `forms/drawing::ljust`, `widgets/keyboard::centered`, `title_card::centered_text`, `Field::padded_to`, `SoundDialog::padded` | 7 |
 
 ### 2.5 Measuring: Characters and Cells
 
@@ -323,10 +323,10 @@ pub fn width_of(text: &str) -> usize;
 pub fn fitted(text: &str, cells: usize, align: Align) -> String;
 ```
 
-`fitted` keeps `fit_aligned`'s rule for an odd space when centring, so
+`fitted` keeps `fit_aligned`'s rule for an odd space when centering, so
 every centered title stays where it is. `Text::slice_cells` is made to
 slice by cells; `ljust`, `padded_to`, the format-width paddings,
-`components/keyboard::centered` and `title_card::centered_text` all call
+`widgets/keyboard::centered` and `title_card::centered_text` all call
 `fitted`. `svg.rs` places text by `width_of`. A layout check (section 4.12)
 fails any line whose cell width is not its rectangle's.
 
@@ -628,7 +628,7 @@ Unit tests, one file per node kind, each small:
 
 - `cells`: `width_of` of plain, wide and combining characters; `fitted`
   cutting and padding to exact cells for each alignment, including the odd
-  centring rule.
+  centering rule.
 - `junction`: every character of the table from its arms and back; two
   crossing frames meet in `┼`; a light rule meeting a double edge gives
   `╫` or `╪`; an unknown mix is refused.
@@ -665,7 +665,7 @@ key tour compared as text before and after in a scratch test. No step
 changes what a person sees; where a step would, it stops and asks.
 
 1. **Cells.** Add `width_of` and `fitted`; route `fit`, `fit_aligned`,
-   `ljust`, `padded_to`, the format-width paddings, the two centring
+   `ljust`, `padded_to`, the format-width paddings, the two centering
    helpers, `Text::slice_cells` and `svg.rs` through them. Add the check
    that no line's width differs from what it was padded to.
 2. **Viewport policy.** Add `first_shown` with both policies and its tests;

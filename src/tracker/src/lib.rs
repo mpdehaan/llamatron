@@ -6,7 +6,6 @@
 pub mod app;
 pub mod chord_text;
 pub mod chord_tones;
-pub mod components;
 pub mod document;
 pub mod drawing;
 pub mod everywhere;
