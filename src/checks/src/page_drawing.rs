@@ -33,9 +33,8 @@ const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
 const WIDGETS_FLAG: &str = "--widgets";
 /// The bespoke layouts, which draw their bodies by hand on the canvas: Arrange's grid, its details and Scene View, the
 /// pattern editor's grids and the main screen's cells; a path ending in a slash is a folder, every file in it bespoke.
-const BESPOKE: [&str; 7] = [
+const BESPOKE: [&str; 6] = [
     "src/tracker/src/screens/arrange/arrange_page/",
-    "src/tracker/src/screens/arrange/grid.rs",
     "src/tracker/src/screens/arrange/details.rs",
     "src/tracker/src/screens/arrange/scene_view.rs",
     "src/tracker/src/screens/pattern/pattern_editor.rs",

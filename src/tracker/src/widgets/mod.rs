@@ -6,6 +6,7 @@
 //! the frame, the one viewport every scrolled thing follows its cursor by, the map of what was drawn where, and the
 //! theme table of roles.
 
+pub mod arrange_grid;
 pub mod boxes;
 pub mod button;
 pub mod choice_field;

@@ -1,16 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Arrange's grid is drawn with: pieces of text laid on a line's canvas at their columns, the dividers and rules of the grid, the play marks,
-//! the bars as long as a scene or a clip plays, and the double-lined frame around what the cursor is on.
-//!
-//! Part of Arrange's bespoke grid, drawn by hand on the canvas,: no widget lays out its bars and
-//! frames.
+//! The Arrange grid widget: pieces of text laid on a line's canvas at their columns, the dividers and rules of the
+//! grid, the play marks, the bars as long as a scene or a clip plays, and the double-lined frame around what the cursor
+//! is on, which it reports in the map. Arrange says what each line holds, and the grid draws it.
 
 use llamatron_names::characters;
 use llamatron_strings::marks;
 
-use crate::drawing::{BoxCharacters as Box, Canvas, Style, FULL_BLOCK};
+use crate::drawing::{BoxCharacters as Box, Canvas, FULL_BLOCK};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::boxes::junction;
@@ -18,6 +16,10 @@ use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Edge;
 use crate::widgets::frame::Frame;
+use crate::widgets::geometry::{Area, Size};
+use crate::widgets::map::Map;
+use crate::widgets::theme::{style_of, Role};
+use crate::widgets::Widget;
 
 /// How a piece of text is drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,16 +37,21 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// The style a piece of this kind is drawn in, by its role in the theme table.
     pub fn style(self) -> &'static str {
+        style_of(self.role())
+    }
+
+    /// The role a piece of this kind plays: a name is a heading, faint text a remark, a muted track's M a refusal.
+    fn role(self) -> Role {
         match self {
-            Kind::Plain => Style::PLAIN,
-            Kind::Name => Style::BOLD,
-            Kind::Faint => Style::DIM,
-            Kind::Playing => Style::PLAYING,
-            Kind::Sounding => Style::SOUNDING,
-            Kind::Muted => Style::REFUSAL,
-            Kind::Soloed => Style::SOUNDING,
-            Kind::Stock => Style::DETAILS_STOCK,
+            Kind::Plain => Role::Plain,
+            Kind::Name => Role::Heading,
+            Kind::Faint => Role::Remark,
+            Kind::Playing => Role::Playing,
+            Kind::Sounding | Kind::Soloed => Role::Sounding,
+            Kind::Muted => Role::Refusal,
+            Kind::Stock => Role::Stock,
         }
     }
 }
@@ -101,22 +108,58 @@ pub struct CellFrame {
     pub style: &'static str,
 }
 
-/// The grid's lines drawn at a width, each piece where it goes and the frames over them.
-pub fn arrange_lines(lines: &[Vec<Piece>], width: usize, frames: &[CellFrame]) -> Vec<Text> {
-    let mut canvases: Vec<Canvas> = lines
-        .iter()
-        .map(|pieces| {
-            let mut canvas = Canvas::new(width);
-            for piece in pieces {
-                draw_piece(&mut canvas, piece);
-            }
-            canvas
-        })
-        .collect();
-    for frame in frames {
-        draw_frame(&mut canvases, frame);
+impl CellFrame {
+    /// The area the frame stands in, its edges included.
+    fn area(&self) -> Area {
+        let edges = 2;
+        Area {
+            left: self.left,
+            top: self.top,
+            size: Size {
+                width: self.right + 1 - self.left,
+                height: self.inside + edges,
+            },
+        }
     }
-    canvases.iter().map(Canvas::text).collect()
+}
+
+/// The Arrange grid: its lines, each the pieces it holds, and the frames drawn over them, each reported in the map by
+/// its place among them.
+pub struct ArrangeGrid<'a> {
+    pub lines: &'a [Vec<Piece>],
+    pub frames: &'a [CellFrame],
+}
+
+impl Widget for ArrangeGrid<'_> {
+    fn measure(&self, width: usize) -> Size {
+        Size {
+            width,
+            height: self.lines.len(),
+        }
+    }
+
+    /// Each line's pieces where they go, then the frames over them.
+    fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
+        let mut canvases: Vec<Canvas> = self
+            .lines
+            .iter()
+            .map(|pieces| line_canvas(pieces, width))
+            .collect();
+        for (place, frame) in self.frames.iter().enumerate() {
+            draw_frame(&mut canvases, frame);
+            map.add(place, frame.area());
+        }
+        canvases.iter().map(Canvas::text).collect()
+    }
+}
+
+/// One line's canvas at a width, each of its pieces drawn where it goes.
+fn line_canvas(pieces: &[Piece], width: usize) -> Canvas {
+    let mut canvas = Canvas::new(width);
+    for piece in pieces {
+        draw_piece(&mut canvas, piece);
+    }
+    canvas
 }
 
 fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
@@ -129,9 +172,9 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             faint,
         } => {
             let (style, frame) = if *faint {
-                (Style::DIM, Style::DIM)
+                (style_of(Role::Remark), style_of(Role::Remark))
             } else {
-                (Style::DETAILS_DIVIDER, Style::GRID_FRAME)
+                (style_of(Role::GridLine), style_of(Role::GridFrame))
             };
             let (light, double) = (
                 Frame::of(Weight::Light).bar(),
@@ -151,7 +194,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             }
         }
         Piece::Rule { .. } => draw_rule(canvas, piece),
-        Piece::More { column } => canvas.write(*column as i64, Box::MORE, Style::DIM),
+        Piece::More { column } => canvas.write(*column as i64, Box::MORE, style_of(Role::Remark)),
         Piece::Detail {
             column,
             text,
@@ -167,19 +210,27 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             };
             canvas.write(*column as i64, &text, style);
             if *picked {
-                canvas.write(*column as i64 - 1, marks::MSG_PICKED_OPEN, Style::BOLD);
+                canvas.write(
+                    *column as i64 - 1,
+                    marks::MSG_PICKED_OPEN,
+                    style_of(Role::Chosen),
+                );
                 canvas.write(
                     (*column + cell_width(&text)) as i64,
                     marks::MSG_PICKED_CLOSE,
-                    Style::BOLD,
+                    style_of(Role::Chosen),
                 );
             }
         }
         Piece::PlayButton { column, playing } => {
             if *playing {
-                canvas.write(*column as i64, marks::MSG_STOP_MARK, Style::PLAYING);
+                canvas.write(
+                    *column as i64,
+                    marks::MSG_STOP_MARK,
+                    style_of(Role::Playing),
+                );
             } else {
-                canvas.write(*column as i64, marks::MSG_PLAY_MARK, Style::DIM);
+                canvas.write(*column as i64, marks::MSG_PLAY_MARK, style_of(Role::Remark));
             }
         }
     }
@@ -198,9 +249,9 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
         return;
     };
     let style = if *framing {
-        Style::GRID_FRAME
+        style_of(Role::GridFrame)
     } else {
-        Style::DETAILS_DIVIDER
+        style_of(Role::GridLine)
     };
     // The rule is light; where it crosses a column's edge, the edge's weight runs through the joint.
     let across = Arms::across(Weight::Light);
@@ -215,17 +266,25 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
     canvas.write(
         *double_at as i64,
         crossing(Weight::Double),
-        Style::GRID_FRAME,
+        style_of(Role::GridFrame),
     );
     for column in crosses {
         if Some(*column) == *drums_at {
-            canvas.write(*column as i64, crossing(Weight::Double), Style::GRID_FRAME);
+            canvas.write(
+                *column as i64,
+                crossing(Weight::Double),
+                style_of(Role::GridFrame),
+            );
         } else {
             canvas.write(*column as i64, crossing(Weight::Light), style);
         }
     }
     if Some(*end) == *drums_at {
-        canvas.write(*end as i64, ending(Weight::Double), Style::GRID_FRAME);
+        canvas.write(
+            *end as i64,
+            ending(Weight::Double),
+            style_of(Role::GridFrame),
+        );
     } else {
         canvas.write(*end as i64, ending(Weight::Light), style);
     }
@@ -306,5 +365,48 @@ impl LengthBar {
             bar.push(PARTIAL_BLOCKS[part - 1]);
         }
         bar
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A grid of a name over three lines with the cursor's frame around a cell of one inside line: it measures its
+    /// lines, draws the double frame's corners and sides where the frame stands, and reports the frame's area.
+    #[test]
+    fn the_grid_draws_and_reports_the_cursors_frame() {
+        let (width, left, right) = (20, 2, 8);
+        let name = "tune";
+        let lines = vec![
+            Vec::new(),
+            vec![Piece::Text {
+                column: left + 1,
+                text: name.to_string(),
+                kind: Kind::Name,
+            }],
+            Vec::new(),
+        ];
+        let frames = [CellFrame {
+            left,
+            right,
+            top: 0,
+            inside: 1,
+            style: style_of(Role::GridFrame),
+        }];
+        let grid = ArrangeGrid {
+            lines: &lines,
+            frames: &frames,
+        };
+        let mut map = Map::default();
+        let drawn: Vec<String> = grid.draw(width, &mut map).iter().map(Text::text).collect();
+        assert_eq!(grid.measure(width).height, lines.len());
+        let at = |line: &str, column: usize| line.chars().nth(column).unwrap_or_default();
+        assert_eq!(at(&drawn[0], left).to_string(), Box::DOUBLE_TOP_LEFT);
+        assert_eq!(at(&drawn[1], left).to_string(), Box::DOUBLE_BAR);
+        assert_eq!(at(&drawn[1], right).to_string(), Box::DOUBLE_BAR);
+        assert!(drawn[1].contains(name));
+        let first_frame = 0;
+        assert_eq!(map.area_of(first_frame), Some(frames[0].area()));
     }
 }
