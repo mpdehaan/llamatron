@@ -332,50 +332,71 @@ impl<L: Listing> ListPage<L> {
     /// rename, copy, delete, move and sort for the selected thing.
     fn press_named(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if self.moving {
-            if item.is(&Keys::DROP) {
-                self.moving = false;
-            } else if item.is(&Keys::CARRY) {
-                self.carry(app, item.step_of(key));
-            }
+            self.press_moving(app, item, key);
             return true;
         }
         if item.is(&Keys::MOVE) && self.listing.carries_rows() && self.current(app).is_some() {
-            self.moving = true;
-            self.carried = false;
-            self.say_moving(app);
+            self.pick_up(app);
             return true;
         }
-        let (Some(words), Some(name)) = (self.listing.named(), self.current(app)) else {
+        let Some(words) = self.listing.named() else {
+            return false;
+        };
+        let Some(name) = self.current(app) else {
             return false;
         };
         if item.is(&Keys::RENAME) {
             self.rename(app, &words, &name);
         } else if item.is(&Keys::COPY) {
-            match app.document.copy_named(words.section, &name) {
-                Ok(new) => {
-                    app.say(&named(
-                        messages::MSG_COPIED_TO,
-                        &[(fill::NAME, new.as_str().into())],
-                    ));
-                    self.put_cursor_on(app, &new);
-                }
-                Err(problem) => app.refuse(&problem),
-            }
+            self.copy(app, &words, &name);
         } else if item.is(&Keys::DELETE) {
             self.delete(app, &words, &name);
         } else if item.is(&Keys::MOVE) {
-            self.moving = true;
-            self.carried = false;
-            self.say_moving(app);
+            self.pick_up(app);
         } else if item.is(&Keys::SORT) {
-            match app.document.sort_named(words.section) {
-                Ok(()) => self.put_cursor_on(app, &name),
-                Err(problem) => app.refuse(&problem),
-            }
+            self.sort(app, &words, &name);
         } else {
             return false;
         }
         true
+    }
+
+    /// A key in Move mode: ENTER, ESC or M drops the row carried, and the arrows carry it.
+    fn press_moving(&mut self, app: &mut App, item: &KeyItem, key: &str) {
+        if item.is(&Keys::DROP) {
+            self.moving = false;
+        } else if item.is(&Keys::CARRY) {
+            self.carry(app, item.step_of(key));
+        }
+    }
+
+    /// Pick up the row under the cursor in Move mode, saying so.
+    fn pick_up(&mut self, app: &mut App) {
+        self.moving = true;
+        self.carried = false;
+        self.say_moving(app);
+    }
+
+    /// Copy the named thing under the cursor, the cursor going to the copy.
+    fn copy(&mut self, app: &mut App, words: &NamedWords, name: &str) {
+        match app.document.copy_named(words.section, name) {
+            Ok(new) => {
+                app.say(&named(
+                    messages::MSG_COPIED_TO,
+                    &[(fill::NAME, new.as_str().into())],
+                ));
+                self.put_cursor_on(app, &new);
+            }
+            Err(problem) => app.refuse(&problem),
+        }
+    }
+
+    /// Sort the list for good, the cursor staying on the thing it was on.
+    fn sort(&mut self, app: &mut App, words: &NamedWords, name: &str) {
+        match app.document.sort_named(words.section) {
+            Ok(()) => self.put_cursor_on(app, name),
+            Err(problem) => app.refuse(&problem),
+        }
     }
 
     /// Ask for the selected thing's new name, which cannot be empty or another's.

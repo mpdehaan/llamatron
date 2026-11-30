@@ -120,6 +120,24 @@ impl GridChoiceDialog {
         }
     }
 
+    /// Choose the cell under the cursor: the picker closes and answers with it.
+    fn choose(&mut self, app: &mut App) {
+        app.go_back();
+        let answer = Answer::Chosen(self.current);
+        match self.then.as_mut() {
+            Some(then) => then(app, &answer),
+            None => app.answer(answer),
+        }
+    }
+
+    /// Turn to the page a step away, where there is one, the cursor kept at its row and column where it can be.
+    fn turn_page(&mut self, step: Step) {
+        if self.has_page(step) {
+            let (row, column) = self.where_now();
+            self.turn(step, row, column);
+        }
+    }
+
     /// Whether a page a step away exists, the first and the last pages stopping Tab and Shift+Tab.
     fn has_page(&self, step: Step) -> bool {
         let turned = self.page as i64 + step.offset();
@@ -349,18 +367,9 @@ impl Page for GridChoiceDialog {
         } else if item.is(&GridKeys::MOVE) {
             self.move_cursor(key);
         } else if item.is(&GridKeys::CHOOSE) {
-            app.go_back();
-            let answer = Answer::Chosen(self.current);
-            match self.then.as_mut() {
-                Some(then) => then(app, &answer),
-                None => app.answer(answer),
-            }
+            self.choose(app);
         } else if item.is(&GridKeys::OTHER_PAGE) {
-            let step = item.step_of(key);
-            if self.has_page(step) {
-                let (row, column) = self.where_now();
-                self.turn(step, row, column);
-            }
+            self.turn_page(item.step_of(key));
         }
     }
 
