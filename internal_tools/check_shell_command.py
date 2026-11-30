@@ -41,6 +41,9 @@ CHAINS = re.compile(r"&&|\|\||;")
 REDIRECT = re.compile(r"(?<![0-9&])>>?\s*([^\s;&|<>]+)")
 NOT_FILES = ("&1", "&2", "/dev/null", "/dev/stdout", "/dev/stderr")
 HEREDOC = "<<"
+# Text in single quotes, or in double quotes with its escapes, and what stands in its place once blanked.
+QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+BLANKED = "''"
 TEE = re.compile(r"\btee\s+(?:-a\s+)?([^\s;&|]+)")
 IN_PLACE = re.compile(r"\b(sed|perl)\b[^;&|]*\s-[a-z]*i")
 INLINE = re.compile(r"\b(python3?|\.venv/bin/python|perl)\b[^;&|]*\s-[ce]\s")
@@ -84,10 +87,17 @@ def chained(line):
     return None
 
 
+def unquoted(line):
+    """The command with what its quotes hold blanked, since a > or a tee inside quotes is text, such as a pattern to
+    search for, and never a redirect."""
+    return QUOTED.sub(BLANKED, line)
+
+
 def written(line, folder):
     """Why the command writes into the repository by a redirect, tee or an edit in place; None where it does not."""
-    targets = [target for target in REDIRECT.findall(line) if target not in NOT_FILES]
-    targets += TEE.findall(line)
+    bare = unquoted(line)
+    targets = [target for target in REDIRECT.findall(bare) if target not in NOT_FILES]
+    targets += TEE.findall(bare)
     for target in targets:
         if inside_repository(target, folder):
             return f"it writes {target} in the repository from the shell: edit it with the editing tool"
