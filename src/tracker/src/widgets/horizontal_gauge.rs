@@ -33,11 +33,13 @@ fn gauge_bar(share: f64, cells: usize) -> String {
     )
 }
 
-/// How much room a gauge's value is given after its bar: a field's, or a narrower one's in a row of cells.
+/// How a gauge's bar and value are laid: between edges with a field's room for the value, between edges with a
+/// narrower room in a row of cells, or bare, a cell a step, as a generator's few steps are drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Breadth {
     Field,
     InARow,
+    Bare,
 }
 
 /// A gauge whose value is shown as given, such as a rate with its hertz or a time by its word at none: its bar as full
@@ -57,6 +59,7 @@ impl WordedGauge<'_> {
         let template = match self.breadth {
             Breadth::Field => synths::MSG_SOUND_GAUGE,
             Breadth::InARow => synths::MSG_NARROW_GAUGE,
+            Breadth::Bare => synths::MSG_BARE_GAUGE,
         };
         named(
             template,

@@ -19,7 +19,7 @@ use llamatron_model::schema::tables::settings::{Described, Plain};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::units::UNCHANGED_PERCENT;
 use llamatron_names::{file_format, fill, spec, words};
-use llamatron_strings::{labels, legends, marks, messages, named, song_wizard, synths};
+use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::forms::drawing::{table_widths, TableColumn};
@@ -35,6 +35,7 @@ use crate::tables::generator_views::{
 };
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::horizontal_gauge::{Breadth, WordedGauge};
 
 /// The shapes' least and most percent where a shape names none of its own, and the percent that leaves a note as it is;
 /// and a scale's third and fifth, two and four steps above a degree.
@@ -1015,18 +1016,15 @@ impl<'a> Made<'a> {
             .written(setting)
             .and_then(Data::as_whole)
             .map_or(*default, |whole| whole as i64);
-        let drawn = format!(
-            "{}{}",
-            synths::MSG_SOUND_GAUGE_FULL.repeat((number - (lowest + 1) + 1).max(0) as usize),
-            synths::MSG_SOUND_GAUGE_EMPTY.repeat((highest - number).max(0) as usize)
-        );
-        let shown = named(
-            song_wizard::MSG_WIZARD_PLAYER_GAUGE_SHOWN,
-            &[
-                (fill::GAUGE, drawn.as_str().into()),
-                (fill::PLACE, number.into()),
-            ],
-        );
+        let steps = highest - lowest;
+        let place = number.to_string();
+        let gauge = WordedGauge {
+            share: (number - lowest) as f64 / steps.max(1) as f64,
+            cells: steps.max(0) as usize,
+            value: &place,
+            breadth: Breadth::Bare,
+        };
+        let shown = gauge.shown();
         vec![Field::number(NumberField {
             id,
             label,
