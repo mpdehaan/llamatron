@@ -165,6 +165,11 @@ the place. The keys that work everywhere are listed once:
 - **anywhere**: `ESC` CANCEL · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section · `A-Z 0-9` search
 
 
+## GuitarBarEditor
+
+- **anywhere**: `ESC` back · `←→` move · `[` dec · `]` inc · `Space/ENTER` accent · `I` insert cell · `D` remove cell · `S` cell length · `R` ready-made
+
+
 ## HelpDialog
 
 - **anywhere**: `ENTER/ESC` close
@@ -347,7 +352,7 @@ the place. The keys that work everywhere are listed once:
 
 ## SongsPage
 
-- **row**: `ESC` back · `↑↓` move · `A` add · `Space` make current · `ENTER` settings · `N/F2` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
+- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` settings · `N/F2` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 
@@ -355,6 +360,11 @@ the place. The keys that work everywhere are listed once:
 ## SoundDialog
 
 - **anywhere**: `ESC` CANCEL · `↑↓` move · `Space/ENTER` open · `/` search
+
+
+## StepRowEditor
+
+- **anywhere**: `ESC` back · `←→` move · `Space/ENTER` toggle · `I` insert step · `D` remove step
 
 
 ## TrackEditor

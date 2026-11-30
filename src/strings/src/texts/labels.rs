@@ -55,6 +55,9 @@ pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
 pub const MSG_SCENE_SECTION_LABEL: &str = "Section";
 pub const MSG_NO_FILE_CRUMB: &str = "(unsaved)";
 pub const MSG_EDITING_CAPTION: &str = "EDITING {what}: {name}";
+/// A generator built into a track or a clip, which has no name: what holds it, its name, and the generator's kind.
+pub const MSG_EDITING_BUILT_IN_CAPTION: &str = "EDITING {kind} {name} {what}";
+pub const MSG_TRACK_CAPTION_NAME: &str = "({name})";
 pub static MSG_CAPTION_WORDS: &[(&str, &str)] = &[(file_format::Section::SONGS, spec::SONG), (file_format::Section::PATTERNS, file_format::ClipSlotSetting::PATTERN), (file_format::Section::CHAINS, file_format::FileLayout::CHAIN), (file_format::Section::SCALES, file_format::SongSetting::SCALE), (file_format::Section::GROOVES, file_format::SongSetting::GROOVE), (file_format::Section::INSTRUMENTS, file_format::TrackSetting::INSTRUMENT), (file_format::Section::TRACKS, file_format::FileLayout::TRACK)];
 pub const MSG_SCENE_CAPTION_WORD: &str = "scene";
 pub const MSG_CLIP_CAPTION_WORD: &str = "clip";

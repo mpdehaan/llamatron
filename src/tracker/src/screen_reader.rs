@@ -35,6 +35,28 @@ pub(crate) struct Boxed {
     pub right: usize,
 }
 
+/// A row of tabs and the edge under it.
+const TAB_AND_EDGE: usize = 2;
+
+/// The label of the tab a row of tabs draws open onto the edge under it: the run of spaces in the edge that ends at a
+/// bottom-left corner, under the tab.
+fn open_tab(tabs: &str, edge: &str) -> Option<String> {
+    let edge: Vec<char> = edge.chars().collect();
+    let space = characters::SPACE;
+    let corner = edge.iter().enumerate().position(|(at, character)| {
+        Boxes::BOTTOM_LEFT.starts_with(*character) && at > 0 && edge[at - 1] == space
+    })?;
+    let start = edge[..corner]
+        .iter()
+        .rposition(|character| *character != space)?;
+    let label: String = tabs
+        .chars()
+        .skip(start + 1)
+        .take(corner - start - 1)
+        .collect();
+    Some(label.trim().to_string())
+}
+
 /// The column, in characters, where a text first stands on a line.
 fn column_of(line: &str, text: &str) -> Option<usize> {
     let at = line.find(text)?;
@@ -141,6 +163,13 @@ impl Screen {
         let mark = SELECTED_MARK.trim();
         // A dialog's cursor is the one keys move, the page's under it standing still.
         self.in_dialog_with(mark).or_else(|| self.row_with(mark))
+    }
+
+    /// The chosen tab of a tab box, as its label is drawn: the tab whose bottom edge is left open onto the box.
+    pub(crate) fn chosen_tab(&self) -> Option<String> {
+        self.lines
+            .windows(TAB_AND_EDGE)
+            .find_map(|pair| open_tab(&pair[0], &pair[1]))
     }
 
     /// What stands after the cursor's `❯` on its row, so that a row of two columns reads as the field the cursor is on.
@@ -268,6 +297,23 @@ pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
 /// label; whether it got there.
 pub(crate) fn move_right_to(tracker: &mut Tracker, label: &str) -> bool {
     press_until(tracker, keys::RIGHT, &|tracker| {
+        Screen::of(tracker).cursor_on(label)
+    })
+}
+
+/// Press a key, as a person turns a tab box's tabs with PgDn, until the chosen tab's label starts with a text; whether it
+/// came to.
+pub(crate) fn press_until_tab(tracker: &mut Tracker, key: &str, tab: &str) -> bool {
+    press_until(tracker, key, &|tracker| {
+        let chosen = Screen::of(tracker).chosen_tab();
+        chosen.is_some_and(|label| label.starts_with(tab))
+    })
+}
+
+/// Move the cursor Down, as a person goes on down a column whose box scrolls, until its `❯` stands on the field with a
+/// label; whether it got there.
+pub(crate) fn move_down_to(tracker: &mut Tracker, label: &str) -> bool {
+    press_until(tracker, keys::DOWN, &|tracker| {
         Screen::of(tracker).cursor_on(label)
     })
 }

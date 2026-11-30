@@ -16,6 +16,7 @@ use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
+use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::settings::named_in;
@@ -82,44 +83,33 @@ impl GuitarBar {
     }
 }
 
+/// The bar of strokes of a guitarify, a named one or one built into a track or a clip.
 pub struct GuitarBarEditor {
-    pub name: String,
+    pub home: GeneratorHome,
 }
 
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
-        let setlist = app.document.get_setlist();
-        let settings = setlist.get_generator(words::GUITARIFIES, &self.name);
         GuitarBar::of(&|name| {
-            settings
-                .and_then(|settings| settings.get_written(name))
+            self.home
+                .setting(app, name)
                 .filter(|value| !value.is_null())
-                .cloned()
         })
     }
 
+    /// Store the bar's strokes, accents and cell, as one edit of the set.
     fn store(&self, app: &mut App, bar: GuitarBar) {
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(words::GUITARIFIES, &name) {
-                settings.set_written(
-                    file_format::GuitarifySetting::BAR,
-                    Some(Data::List(
-                        bar.strokes.into_iter().map(Data::Text).collect(),
-                    )),
-                );
-                settings.set_written(
-                    file_format::GuitarifySetting::ACCENTS,
-                    Some(Data::List(
-                        bar.accents.into_iter().map(Data::Bool).collect(),
-                    )),
-                );
-                settings.set_written(
-                    file_format::GuitarifySetting::CELL,
-                    Some(Data::Text(bar.cell)),
-                );
-            }
-        });
+        let strokes = Data::List(bar.strokes.into_iter().map(Data::Text).collect());
+        let accents = Data::List(bar.accents.into_iter().map(Data::Bool).collect());
+        let written = vec![
+            (file_format::GuitarifySetting::BAR, Some(strokes)),
+            (file_format::GuitarifySetting::ACCENTS, Some(accents)),
+            (
+                file_format::GuitarifySetting::CELL,
+                Some(Data::Text(bar.cell)),
+            ),
+        ];
+        self.home.set_settings(app, written);
     }
 
     /// Ask which ready-made bar to take, opening on the one the bar is now where it is one, and take its cells.
@@ -145,7 +135,7 @@ impl GuitarBarEditor {
             })
             .unwrap_or(0);
         let page = GuitarBarEditor {
-            name: self.name.clone(),
+            home: self.home.clone(),
         };
         let mut dialog = ChoiceDialog::new(labels::MSG_READY_BARS_TITLE, options, current);
         dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
@@ -170,12 +160,11 @@ impl GuitarBarEditor {
 
 impl OneRow for GuitarBarEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = words::GUITARIFIES;
-        crate::page::follow_name(&mut self.name, section, renames);
+        self.home.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, words::GUITARIFIES, &self.name)
+        self.home.still_exists(app)
     }
 
     fn name(&self) -> &'static str {
@@ -187,25 +176,11 @@ impl OneRow for GuitarBarEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
-            labels::Crumb::STROKES.to_string(),
-        ]
+        self.home.crumbs(labels::Crumb::STROKES)
     }
 
-    fn caption(&self, _app: &App) -> String {
-        let what = caption_word(words::GUITARIFY).to_uppercase();
-        named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        )
+    fn caption(&self, app: &App) -> String {
+        self.home.caption(app, caption_word(words::GUITARIFY))
     }
 
     fn theme(&self) -> Option<Color> {

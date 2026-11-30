@@ -201,6 +201,21 @@ impl TrackEditor {
         self.write(app, setting, value);
     }
 
+    /// Do an edit of one of the track's built-in generators' fields that more than a write answers, saying whether it
+    /// was one: an octave asked for, typed or stepped, or a row editor opened.
+    fn edit_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
+        let built_ins = self
+            .track(app)
+            .and_then(|track| track.get_written(TrackSetting::BUILT_IN))
+            .cloned();
+        let field = arrange_tabs::BuiltInField {
+            holder: Holder::Track(self.name.clone()),
+            id,
+            opener_crumbs: self.crumbs(app),
+        };
+        arrange_tabs::edit_built_in(app, built_ins.as_ref(), field, edit)
+    }
+
     /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().get_track(&self.name)
@@ -390,6 +405,9 @@ impl Form for TrackEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
+        if arrange_tabs::is_built_in(id) && self.edit_built_in(app, id, &edit) {
+            return;
+        }
         // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere it opens a page.
         let asks = matches!(id, INSTRUMENT | GROOVE | LOWEST_OCTAVE | HIGHEST_OCTAVE);
         if (edit != Edit::Enter || asks) && self.write_edit(app, id, &edit) {
@@ -731,12 +749,14 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
 #[cfg(test)]
 mod tests {
     use llamatron_model::objects::setlist::Setlist;
+    use llamatron_names::keys;
 
     use super::*;
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
-    use crate::screen_reader::{move_cursor_to, move_right_to, Screen};
+    use crate::screen_reader::Screen;
+    use crate::screen_reader::{move_cursor_to, move_down_to, move_right_to, press_until_shown};
     use crate::screens::field_page::FieldPage;
 
     /// A song of two tracks, bass and lead, and one scene.
@@ -762,6 +782,52 @@ mod tests {
             tracker.press(&character.to_string());
         }
         tracker.press(first_key(&PromptKeys::DONE));
+    }
+
+    /// The offsets the bass track's built-in arpeggiator holds, as written.
+    fn bass_arp_offsets(tracker: &Tracker) -> Option<Data> {
+        let song = tracker.app.document.song();
+        let track = song.get_track(file_format::Row::BASS)?;
+        let built_ins = track.get_written(TrackSetting::BUILT_IN)?;
+        built_ins.get(words::ARP)?.get(words::OFFSETS).cloned()
+    }
+
+    /// On the track page's Arp tab, ENTER on Offsets opens the offsets editor over the track's own arpeggiator, titled
+    /// by the track, and `]` there raises the first step's offset on the track.
+    #[test]
+    fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
+        let mut tracker = on_the_bass_track();
+        let label = labels::MSG_OFFSETS_LABEL;
+        // The Arp tab is the one showing its Octave jump; its box is cut to the page, Offsets below its last row.
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_KIND_LABEL]));
+        let arp_tab = labels::MSG_OCTAVE_JUMP_LABEL;
+        assert!(press_until_shown(&mut tracker, keys::PAGEDOWN, arp_tab));
+        assert!(move_down_to(&mut tracker, label));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        let owner = named(
+            labels::MSG_TRACK_CAPTION_NAME,
+            &[(fill::NAME, file_format::Row::BASS.into())],
+        );
+        let title = named(
+            labels::MSG_EDITING_BUILT_IN_CAPTION,
+            &[
+                (
+                    fill::KIND,
+                    file_format::FileLayout::TRACK.to_uppercase().into(),
+                ),
+                (fill::NAME, owner.as_str().into()),
+                (fill::WHAT, words::ARPEGGIATOR.to_uppercase().into()),
+            ],
+        );
+        assert!(Screen::of(&tracker).shows(&title), "{title}");
+        let unmoved = Data::whole(0);
+        let first = |tracker: &Tracker| {
+            let offsets = bass_arp_offsets(tracker)?;
+            offsets.as_list()?.first().cloned()
+        };
+        assert_eq!(first(&tracker), Some(unmoved));
+        tracker.press(first_key(&crate::keybindings::OffsetsEditor::MORE));
+        assert_eq!(first(&tracker), Some(Data::whole(1)));
     }
 
     /// On the track editor's Lowest octave, ENTER asks for the octave and the octave typed is the field's value; Bksp
@@ -799,7 +865,7 @@ mod tests {
     #[test]
     fn the_track_editor_renames_its_track() {
         let mut tracker = on_the_bass_track();
-        tracker.press(llamatron_names::keys::F2);
+        tracker.press(keys::F2);
         type_name(&mut tracker, file_format::Row::BASS, words::LEAD);
         assert_eq!(
             track_names(&tracker),
