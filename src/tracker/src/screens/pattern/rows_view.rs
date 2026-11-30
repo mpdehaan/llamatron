@@ -35,7 +35,7 @@ use llamatron_strings::{labels, legends, marks, named, reprs};
 
 use crate::forms::pattern_grid::StepSpan;
 use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
-use crate::keybindings::{self as bindings};
+use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::KeyItem;
 use crate::patterns::{self, value};
 use crate::screens::set::scale_page::scale_notes;
@@ -670,107 +670,82 @@ impl<'a> Rows<'a> {
         format!("{degree}{over}")
     }
 
-    // The keys of the cursor's row.
+    /// What kind of row a row is, by its name: the one place the rows view decides it, so that the keys a row shows
+    /// and what each key does there always agree. A key alone cannot say the kind, since the kinds share their keys.
+    fn kind_of(name: &str) -> RowKind {
+        let draw_register = DRAW_NOTE_ROWS
+            .iter()
+            .chain(DRAW_VELOCITY_ROWS)
+            .any(|(_, row)| *row == name);
+        let toggled = [
+            Row::ACCENT,
+            Row::GLIDE,
+            Row::TIE,
+            Row::GRAB,
+            Row::SLIDE,
+            Row::BASS_OCTAVE,
+        ];
+        let cycled = [
+            Row::ACCIDENTAL,
+            Row::DOT,
+            Row::INVERSION,
+            Row::DOUBLE,
+            Row::OMIT,
+            Row::BASS,
+        ];
+        let chords = [Row::CHORD, Row::TENSION, Row::CHORD_SCALE];
+        match name {
+            _ if name == Row::DEGREE => RowKind::Degree,
+            _ if name == Row::OCTAVE => RowKind::Octave,
+            _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
+            _ if crate::keyswitches::slot_of_row(name).is_some() => RowKind::Toggle,
+            _ if toggled.contains(&name) => RowKind::Toggle,
+            _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
+            _ if chords.contains(&name) => RowKind::Chord,
+            _ if name == Row::GATE => RowKind::Gate,
+            _ if Self::statement_place(name).is_some() => RowKind::Statement,
+            _ => RowKind::Number,
+        }
+    }
 
+    /// The keys of the cursor's row: a section heading's opening or closing, or the keys of the row's kind, each
+    /// shown under the row's own key class.
     pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
-        use bindings::{
-            AccentRow, AccidentalRow, Binding, CcRow, ChordRow, ChordScaleRow, CycleRow, DotRow,
-            DrawResetRow, GateRow, GlideRow, GrabRow, InversionRow, KeyClass, KeyswitchSlotRow,
-            NumberRow, PatternRow, RegisterRow, SectionRow, SlideRow, StatementRow, TensionRow,
-            TieRow, ToggleRow,
-        };
-        let of = |class: &'static KeyClass, binding: &'static Binding| KeyItem::of(class, binding);
         let RowName::Row(name) = row else {
             let RowName::Section(section) = row else {
                 unreachable!()
             };
-            return vec![of(
-                &SectionRow::CLASS,
-                if self.is_open(section) {
-                    &SectionRow::CLOSE
-                } else {
-                    &SectionRow::OPEN
-                },
-            )];
+            return vec![self.section_key(section)];
         };
         if self.blocked(row, step) {
             return Vec::new();
         }
-        let adjust = |class: &'static KeyClass| {
-            vec![of(class, &PatternRow::LESS), of(class, &PatternRow::MORE)]
-        };
-        let cycle = |class: &'static KeyClass| {
-            let mut keys = vec![of(class, &CycleRow::NEXT)];
-            keys.extend(adjust(class));
-            keys.push(of(class, &CycleRow::CLEAR));
-            keys
-        };
-        let toggle = |class: &'static KeyClass| {
-            vec![of(class, &ToggleRow::TOGGLE), of(class, &ToggleRow::CLEAR)]
-        };
-        let number = |class: &'static KeyClass| {
-            let mut keys = vec![of(class, &NumberRow::TYPE).wanting_key()];
-            keys.extend(adjust(class));
-            keys.push(of(class, &NumberRow::ASK));
-            keys.push(of(class, &NumberRow::DEFAULT));
-            keys
-        };
-        let chord = |class: &'static KeyClass| {
-            let mut keys = vec![of(class, &ChordRow::CHOOSE), of(class, &ChordRow::NEXT)];
-            keys.extend(adjust(class));
-            keys.push(of(class, &ChordRow::CLEAR));
-            keys
-        };
-        let keys = match *name {
-            _ if *name == Row::DEGREE => self.degree_keys(step),
-            _ if *name == Row::OCTAVE => self.octave_keys(),
-            _ if *name == Row::ACCIDENTAL => cycle(&AccidentalRow::CLASS),
-            _ if *name == Row::DOT => cycle(&DotRow::CLASS),
-            _ if *name == Row::INVERSION => cycle(&InversionRow::CLASS),
-            _ if [Row::DOUBLE, Row::OMIT, Row::BASS].contains(name) => cycle(&CycleRow::CLASS),
-            _ if DRAW_NOTE_ROWS
-                .iter()
-                .chain(DRAW_VELOCITY_ROWS)
-                .any(|(_, row)| row == name) =>
-            {
-                cycle(&RegisterRow::CLASS)
-            }
-            _ if crate::keyswitches::slot_of_row(name).is_some() => {
-                toggle(&KeyswitchSlotRow::CLASS)
-            }
-            _ if *name == Row::ACCENT => toggle(&AccentRow::CLASS),
-            _ if *name == Row::GLIDE => toggle(&GlideRow::CLASS),
-            _ if *name == Row::TIE => toggle(&TieRow::CLASS),
-            _ if *name == Row::GRAB => toggle(&GrabRow::CLASS),
-            _ if *name == Row::SLIDE => toggle(&SlideRow::CLASS),
-            _ if *name == Row::BASS_OCTAVE => toggle(&ToggleRow::CLASS),
-            _ if DRAW_RESET_ROWS.iter().any(|(_, row)| row == name) => toggle(&DrawResetRow::CLASS),
-            _ if *name == Row::CHORD => chord(&ChordRow::CLASS),
-            _ if *name == Row::TENSION => chord(&TensionRow::CLASS),
-            _ if *name == Row::CHORD_SCALE => chord(&ChordScaleRow::CLASS),
-            _ if *name == Row::GATE => {
-                let mut keys = adjust(&GateRow::CLASS);
-                keys.push(of(&GateRow::CLASS, &GateRow::TYPE));
-                keys.push(of(&GateRow::CLASS, &GateRow::ONE_STEP));
-                keys
-            }
-            _ if CC_ROWS.contains(name) => number(&CcRow::CLASS),
-            _ if Self::statement_place(name).is_some() => {
-                let mut keys = vec![
-                    of(&StatementRow::CLASS, &StatementRow::CHOOSE),
-                    of(&StatementRow::CLASS, &StatementRow::NEXT),
-                ];
-                keys.extend(adjust(&StatementRow::CLASS));
-                keys.push(of(&StatementRow::CLASS, &StatementRow::CLEAR));
-                keys
-            }
-            _ => number(&NumberRow::CLASS),
+        let keys = match Self::kind_of(name) {
+            RowKind::Degree => self.degree_keys(step),
+            RowKind::Octave => self.octave_keys(),
+            RowKind::Cycle => cycle_keys(cycle_class(name)),
+            RowKind::Toggle => toggle_keys(toggle_class(name)),
+            RowKind::Chord => chord_keys(chord_class(name)),
+            RowKind::Gate => gate_keys(),
+            RowKind::Number => number_keys(number_class(name)),
+            RowKind::Statement => statement_keys(),
         };
         let owner = keys.first().map(|item| item.owner);
         match owner {
             Some(owner) => crate::keys::in_order(owner, keys),
             None => keys,
         }
+    }
+
+    /// A section heading's key: Space or ENTER opens it where closed and closes it where open.
+    fn section_key(&self, section: &str) -> KeyItem {
+        use bindings::SectionRow;
+        let opens = if self.is_open(section) {
+            &SectionRow::CLOSE
+        } else {
+            &SectionRow::OPEN
+        };
+        KeyItem::of(&SectionRow::CLASS, opens)
     }
 
     /// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with [ and ] and a note
@@ -1120,6 +1095,159 @@ impl RowEdit {
             ..RowEdit::default()
         }
     }
+
+    /// The edit that asks in a dialog before it writes.
+    fn asking(asking: RowAsking) -> RowEdit {
+        RowEdit {
+            asking: Some(asking),
+            ..RowEdit::default()
+        }
+    }
+}
+
+/// The kinds of row, each with its own keys and what they do.
+#[derive(Clone, Copy)]
+enum RowKind {
+    Degree,
+    Octave,
+    /// Steps through a short list of choices: accidental, dot, inversion, doubling, a draw's register.
+    Cycle,
+    /// On or off at each step.
+    Toggle,
+    /// Chosen in the Chord dialog.
+    Chord,
+    Gate,
+    /// A number typed or stepped within the row's bounds, a CC's included.
+    Number,
+    /// A part of a step's statement.
+    Statement,
+}
+
+/// A row by its name and the step the cursor is on.
+#[derive(Clone, Copy)]
+struct RowPlace<'a> {
+    row: &'a str,
+    step: usize,
+}
+
+/// `[` and `]` under a row's class.
+fn adjust_keys(class: &'static KeyClass) -> Vec<KeyItem> {
+    use bindings::PatternRow;
+    vec![
+        KeyItem::of(class, &PatternRow::LESS),
+        KeyItem::of(class, &PatternRow::MORE),
+    ]
+}
+
+/// A Cycle row's keys: the next choice, `[` and `]`, and Bksp.
+fn cycle_keys(class: &'static KeyClass) -> Vec<KeyItem> {
+    use bindings::CycleRow;
+    let mut keys = vec![KeyItem::of(class, &CycleRow::NEXT)];
+    keys.extend(adjust_keys(class));
+    keys.push(KeyItem::of(class, &CycleRow::CLEAR));
+    keys
+}
+
+/// A toggle row's keys: turning it over, and Bksp.
+fn toggle_keys(class: &'static KeyClass) -> Vec<KeyItem> {
+    use bindings::ToggleRow;
+    vec![
+        KeyItem::of(class, &ToggleRow::TOGGLE),
+        KeyItem::of(class, &ToggleRow::CLEAR),
+    ]
+}
+
+/// A chord row's keys: the Chord dialog, the next choice, `[` and `]`, and Bksp.
+fn chord_keys(class: &'static KeyClass) -> Vec<KeyItem> {
+    use bindings::ChordRow;
+    let mut keys = vec![
+        KeyItem::of(class, &ChordRow::CHOOSE),
+        KeyItem::of(class, &ChordRow::NEXT),
+    ];
+    keys.extend(adjust_keys(class));
+    keys.push(KeyItem::of(class, &ChordRow::CLEAR));
+    keys
+}
+
+/// The Gate row's keys: `[` and `]`, a length asked for, and one step.
+fn gate_keys() -> Vec<KeyItem> {
+    use bindings::GateRow;
+    let mut keys = adjust_keys(&GateRow::CLASS);
+    keys.push(KeyItem::of(&GateRow::CLASS, &GateRow::TYPE));
+    keys.push(KeyItem::of(&GateRow::CLASS, &GateRow::ONE_STEP));
+    keys
+}
+
+/// A number row's keys: digits, `[` and `]`, a number asked for, and its default.
+fn number_keys(class: &'static KeyClass) -> Vec<KeyItem> {
+    use bindings::NumberRow;
+    let mut keys = vec![KeyItem::of(class, &NumberRow::TYPE).wanting_key()];
+    keys.extend(adjust_keys(class));
+    keys.push(KeyItem::of(class, &NumberRow::ASK));
+    keys.push(KeyItem::of(class, &NumberRow::DEFAULT));
+    keys
+}
+
+/// A statement row's keys: ENTER, the next choice, `[` and `]`, and Bksp.
+fn statement_keys() -> Vec<KeyItem> {
+    use bindings::StatementRow;
+    let class = &StatementRow::CLASS;
+    let mut keys = vec![
+        KeyItem::of(class, &StatementRow::CHOOSE),
+        KeyItem::of(class, &StatementRow::NEXT),
+    ];
+    keys.extend(adjust_keys(class));
+    keys.push(KeyItem::of(class, &StatementRow::CLEAR));
+    keys
+}
+
+/// The key class a Cycle row's keys are shown under, which names its row in the help.
+fn cycle_class(name: &str) -> &'static KeyClass {
+    use bindings::{AccidentalRow, CycleRow, DotRow, InversionRow, RegisterRow};
+    match name {
+        _ if name == Row::ACCIDENTAL => &AccidentalRow::CLASS,
+        _ if name == Row::DOT => &DotRow::CLASS,
+        _ if name == Row::INVERSION => &InversionRow::CLASS,
+        _ if [Row::DOUBLE, Row::OMIT, Row::BASS].contains(&name) => &CycleRow::CLASS,
+        _ => &RegisterRow::CLASS,
+    }
+}
+
+/// The key class a toggle row's keys are shown under.
+fn toggle_class(name: &str) -> &'static KeyClass {
+    use bindings::{
+        AccentRow, DrawResetRow, GlideRow, GrabRow, KeyswitchSlotRow, SlideRow, TieRow, ToggleRow,
+    };
+    match name {
+        _ if crate::keyswitches::slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
+        _ if name == Row::ACCENT => &AccentRow::CLASS,
+        _ if name == Row::GLIDE => &GlideRow::CLASS,
+        _ if name == Row::TIE => &TieRow::CLASS,
+        _ if name == Row::GRAB => &GrabRow::CLASS,
+        _ if name == Row::SLIDE => &SlideRow::CLASS,
+        _ if name == Row::BASS_OCTAVE => &ToggleRow::CLASS,
+        _ => &DrawResetRow::CLASS,
+    }
+}
+
+/// The key class a chord row's keys are shown under.
+fn chord_class(name: &str) -> &'static KeyClass {
+    use bindings::{ChordRow, ChordScaleRow, TensionRow};
+    match name {
+        _ if name == Row::CHORD => &ChordRow::CLASS,
+        _ if name == Row::TENSION => &TensionRow::CLASS,
+        _ => &ChordScaleRow::CLASS,
+    }
+}
+
+/// The key class a number row's keys are shown under: a CC's own, or the plain number row's.
+fn number_class(name: &str) -> &'static KeyClass {
+    use bindings::{CcRow, NumberRow};
+    if CC_ROWS.contains(&name) {
+        &CcRow::CLASS
+    } else {
+        &NumberRow::CLASS
+    }
 }
 
 /// A key pressed on a row: its binding, the key as typed, and the digits typed into the cell so far.
@@ -1132,39 +1260,185 @@ pub struct RowKey<'a> {
 impl<'a> Rows<'a> {
     /// What a key on a row does at a step.
     pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
-        use bindings::{
-            ChordRow, CycleRow, DegreeRow, GateRow, NumberRow, OctaveRow, PatternRow, StatementRow,
-            ToggleRow,
-        };
-        let RowKey { item, key, typed } = *pressed;
+        use bindings::PatternRow;
+        let item = pressed.item;
         if let Some(slot) = crate::keyswitches::slot_of_row(row) {
             return self.slot_edit(slot, step, item);
         }
-        let value_here = value(self.pattern, row, step).cloned();
         if item.is(&PatternRow::LESS) || item.is(&PatternRow::MORE) {
             let offset = if item.is(&PatternRow::LESS) { -1 } else { 1 };
             return self.nudge(row, step, offset);
         }
-        if item.is(&CycleRow::NEXT) || item.is(&ChordRow::NEXT) || item.is(&StatementRow::NEXT) {
-            return self.nudge(row, step, 1);
+        let place = RowPlace { row, step };
+        match Self::kind_of(row) {
+            RowKind::Degree => self.degree_edit(step, pressed),
+            RowKind::Octave => self.octave_edit(pressed),
+            RowKind::Cycle => self.cycle_edit(place, item),
+            RowKind::Toggle => self.toggle_edit(place, item),
+            RowKind::Chord => self.chord_edit(place, item),
+            RowKind::Gate => self.gate_edit(place, item),
+            RowKind::Number => self.number_edit(place, pressed),
+            RowKind::Statement => self.statement_edit(place, item),
         }
-        if item.is(&CycleRow::CLEAR)
-            || item.is(&ChordRow::CLEAR)
-            || item.is(&NumberRow::DEFAULT)
-            || item.is(&OctaveRow::DEFAULT)
-            || item.is(&GateRow::ONE_STEP)
-        {
-            return RowEdit::write(row, None);
+    }
+
+    /// A Cycle row's keys: Space or ENTER steps to the next choice, and Bksp clears it.
+    fn cycle_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
+        use bindings::CycleRow;
+        if item.is(&CycleRow::NEXT) {
+            return self.nudge(place.row, place.step, 1);
         }
-        if item.is(&StatementRow::CLEAR) {
-            return self.statement_part(row, step, None);
+        if item.is(&CycleRow::CLEAR) {
+            return RowEdit::write(place.row, None);
+        }
+        RowEdit::default()
+    }
+
+    /// A toggle row's keys: Space or ENTER turns it over, and Bksp turns it off.
+    fn toggle_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
+        use bindings::ToggleRow;
+        if item.is(&ToggleRow::TOGGLE) {
+            return self.toggle(place.row, place.step);
         }
         if item.is(&ToggleRow::CLEAR) {
-            return RowEdit::write(row, Some(Data::Bool(false)));
+            return RowEdit::write(place.row, Some(Data::Bool(false)));
         }
-        if item.is(&ToggleRow::TOGGLE) {
-            return self.toggle(row, step);
+        RowEdit::default()
+    }
+
+    /// A chord row's keys: ENTER opens the Chord dialog on the row's list, Space steps to the next choice, and Bksp
+    /// clears it.
+    fn chord_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
+        use crate::screens::chord_dialog::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
+        use bindings::ChordRow;
+        if item.is(&ChordRow::NEXT) {
+            return self.nudge(place.row, place.step, 1);
         }
+        if item.is(&ChordRow::CLEAR) {
+            return RowEdit::write(place.row, None);
+        }
+        if !item.is(&ChordRow::CHOOSE) {
+            return RowEdit::default();
+        }
+        let opens_on = match place.row {
+            _ if place.row == Row::TENSION => TENSION_LIST,
+            _ if place.row == Row::CHORD_SCALE => SCALE_LIST,
+            _ => QUALITY_LIST,
+        };
+        RowEdit::asking(RowAsking::Chord { opens_on })
+    }
+
+    /// A statement row's keys: Space steps to the next choice, and Bksp clears its part of the statement.
+    fn statement_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
+        use bindings::StatementRow;
+        if item.is(&StatementRow::NEXT) {
+            return self.nudge(place.row, place.step, 1);
+        }
+        if item.is(&StatementRow::CLEAR) {
+            return self.statement_part(place.row, place.step, None);
+        }
+        RowEdit::default()
+    }
+
+    /// The Gate row's keys: ENTER asks for a length up to the row's most, and Bksp gives back one step.
+    fn gate_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
+        use bindings::GateRow;
+        if item.is(&GateRow::ONE_STEP) {
+            return RowEdit::write(place.row, None);
+        }
+        if !item.is(&GateRow::TYPE) {
+            return RowEdit::default();
+        }
+        let most = described(place.row)
+            .most
+            .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
+                Rational::whole(most as i128)
+            });
+        let shown = value(self.pattern, place.row, place.step)
+            .and_then(Data::as_str)
+            .unwrap_or_default()
+            .to_string();
+        RowEdit::asking(RowAsking::Length {
+            row: place.row.to_string(),
+            title: llamatron_strings::messages::MSG_GATE_PROMPT.to_string(),
+            value: shown,
+            most,
+        })
+    }
+
+    /// A number row's keys: digits typed into the cell, ENTER asking for a number within the row's bounds, and Bksp
+    /// giving back its default.
+    fn number_edit(&self, place: RowPlace<'_>, pressed: &RowKey<'_>) -> RowEdit {
+        use bindings::NumberRow;
+        let RowKey { item, key, typed } = *pressed;
+        let row = place.row;
+        if item.is(&NumberRow::DEFAULT) {
+            return RowEdit::write(row, None);
+        }
+        if item.is(&NumberRow::TYPE) {
+            let (lowest, highest) = number_range(row);
+            let digits = typed_number(typed, key, lowest, highest);
+            return typed_into(digits, |number| {
+                RowEdit::write(row, Some(Data::whole(number)))
+            });
+        }
+        if !item.is(&NumberRow::ASK) {
+            return RowEdit::default();
+        }
+        let (lowest, highest) = number_range(row);
+        let label = named_in(labels::MSG_ROW_LABELS, row);
+        let title = named(
+            llamatron_strings::messages::MSG_NUMBER_PROMPT,
+            &[
+                (fill::ROW, label.as_str().into()),
+                (fill::LOW, lowest.into()),
+                (fill::HIGH, highest.into()),
+            ],
+        );
+        let now = value(self.pattern, row, place.step)
+            .and_then(Data::as_whole)
+            .map_or(number_default(row), |whole| whole as i64);
+        RowEdit::asking(RowAsking::Number {
+            row: row.to_string(),
+            title,
+            value: now,
+            lowest,
+            highest,
+        })
+    }
+
+    /// The Octave row's keys: digits as the set's octave labels show them, and Bksp giving back its default.
+    fn octave_edit(&self, pressed: &RowKey<'_>) -> RowEdit {
+        use bindings::OctaveRow;
+        let RowKey { item, key, typed } = *pressed;
+        if item.is(&OctaveRow::DEFAULT) {
+            return RowEdit::write(Row::OCTAVE, None);
+        }
+        if !item.is(&OctaveRow::TYPE) {
+            return RowEdit::default();
+        }
+        let described = described(Row::OCTAVE);
+        let (lowest, highest) = (
+            described.lowest.unwrap_or(0),
+            described.highest.unwrap_or(MAX_OCTAVE),
+        );
+        let digits = typed_number(
+            typed,
+            key,
+            shown_octave(self.setlist, lowest),
+            shown_octave(self.setlist, highest),
+        );
+        typed_into(digits, |number| {
+            let stored = number - shown_octave(self.setlist, 0);
+            RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
+        })
+    }
+
+    /// The Degree row's keys: Bksp clears the step's sound, Space switches a note on or off, and a drum's letter or a
+    /// scale's digits write a note.
+    fn degree_edit(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
+        use bindings::DegreeRow;
+        let RowKey { item, key, typed } = *pressed;
         if item.is(&DegreeRow::CLEAR) {
             return RowEdit {
                 clear_sound: true,
@@ -1195,99 +1469,7 @@ impl<'a> Rows<'a> {
                 self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(number))))
             });
         }
-        if item.is(&OctaveRow::TYPE) {
-            let described = described(Row::OCTAVE);
-            let (lowest, highest) = (
-                described.lowest.unwrap_or(0),
-                described.highest.unwrap_or(MAX_OCTAVE),
-            );
-            let digits = typed_number(
-                typed,
-                key,
-                shown_octave(self.setlist, lowest),
-                shown_octave(self.setlist, highest),
-            );
-            return typed_into(digits, |number| {
-                let stored = number - shown_octave(self.setlist, 0);
-                RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
-            });
-        }
-        if item.is(&NumberRow::TYPE) {
-            let (lowest, highest) = number_range(row);
-            let digits = typed_number(typed, key, lowest, highest);
-            return typed_into(digits, |number| {
-                RowEdit::write(row, Some(Data::whole(number)))
-            });
-        }
-        if let Some(asking) = self.asking_for(row, item, value_here.as_ref()) {
-            return RowEdit {
-                asking: Some(asking),
-                ..RowEdit::default()
-            };
-        }
         RowEdit::default()
-    }
-
-    /// What a key on a row asks before it writes: the chord picker, opened on the list the row is part of, a number
-    /// within the row's bounds, or a gate's length; None for any other key.
-    fn asking_for(
-        &self,
-        row: &str,
-        item: &KeyItem,
-        value_here: Option<&Data>,
-    ) -> Option<RowAsking> {
-        use bindings::{ChordRow, GateRow, NumberRow};
-        if item.is(&ChordRow::CHOOSE) {
-            use crate::screens::chord_dialog::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
-            let opens_on = match row {
-                _ if row == Row::TENSION => TENSION_LIST,
-                _ if row == Row::CHORD_SCALE => SCALE_LIST,
-                _ => QUALITY_LIST,
-            };
-            return Some(RowAsking::Chord { opens_on });
-        }
-        if item.is(&NumberRow::ASK) {
-            let (lowest, highest) = number_range(row);
-            let label = named_in(labels::MSG_ROW_LABELS, row);
-            let title = named(
-                llamatron_strings::messages::MSG_NUMBER_PROMPT,
-                &[
-                    (fill::ROW, label.as_str().into()),
-                    (fill::LOW, lowest.into()),
-                    (fill::HIGH, highest.into()),
-                ],
-            );
-            let now = value_here
-                .and_then(Data::as_whole)
-                .map_or(number_default(row), |whole| whole as i64);
-            let asking = RowAsking::Number {
-                row: row.to_string(),
-                title,
-                value: now,
-                lowest,
-                highest,
-            };
-            return Some(asking);
-        }
-        if item.is(&GateRow::TYPE) {
-            let most = described(row)
-                .most
-                .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
-                    Rational::whole(most as i128)
-                });
-            let shown = value_here
-                .and_then(Data::as_str)
-                .unwrap_or_default()
-                .to_string();
-            let asking = RowAsking::Length {
-                row: row.to_string(),
-                title: llamatron_strings::messages::MSG_GATE_PROMPT.to_string(),
-                value: shown,
-                most,
-            };
-            return Some(asking);
-        }
-        None
     }
 
     /// What a key does on a keyswitch slot's row: Space or ENTER switches the slot at the step, Bksp switches it off.

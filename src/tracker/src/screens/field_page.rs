@@ -983,7 +983,10 @@ impl<F: Form> Page for FieldPage<F> {
             app.go_back();
         } else if item.is(&Keys::SELECT) {
             self.move_cursor(app, &shown, arrow_step(key));
-        } else if item.is(&Keys::ALONG_BUTTONS) {
+        } else if item.is(&Keys::ALONG_BUTTONS) && self.place(&shown) >= shown.first_button_place()
+        {
+            // Left and Right are the one shared moving pair, along the buttons where the cursor is on them and along a
+            // row's cells elsewhere.
             self.move_along_buttons(&shown, arrow_step(key));
         } else if item.is(&Keys::ALONG_CELLS) {
             self.move_along_cells(&shown, arrow_step(key));
