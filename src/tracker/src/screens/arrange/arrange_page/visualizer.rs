@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange's visualizers: the modes it can show, and stepping and showing one.
 
-use super::{
-    messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT, HALVES, NAME_ROWS_UP,
-};
+use super::{messages, visualizers, App, ArrangePage, Showing, Text, CLIP_AREA_LEFT};
 use crate::stepping::Step;
 use crate::widgets::inset_window::laid_over;
+use crate::widgets::map::Map;
+use crate::widgets::visualizer_area::VisualizerArea;
+use crate::widgets::Widget;
 
 impl ArrangePage {
     /// The visualizer modes the key steps through, every mode built but those the set hides, in order.
@@ -80,38 +81,35 @@ impl ArrangePage {
         self.visualizer.borrow().is_some()
     }
 
-    /// The page's lines with the visualizer's frame over the clip area, from below the track names to the last line, and
-    /// the mode's name over it for a while when it changes.
-    pub(super) fn visualized(
-        &self,
-        app: &App,
-        mut lines: Vec<Text>,
-        header: usize,
-        width: usize,
-        height: usize,
-    ) -> Vec<Text> {
-        let mut held = self.visualizer.borrow_mut();
-        let Some(showing) = held.as_mut() else {
+    /// The page's lines with the visualizer area over the clip area, from below the track names to the page's last
+    /// line.
+    pub(super) fn visualized(&self, app: &App, mut lines: Vec<Text>, page: PageRoom) -> Vec<Text> {
+        if !self.shows_visualizer() {
             return lines;
-        };
-        while lines.len() < height {
+        }
+        while lines.len() < page.height {
             lines.push(Text::default());
         }
-        let area_height = lines.len().saturating_sub(header);
-        let frame = showing.frame(app, width.saturating_sub(CLIP_AREA_LEFT), area_height);
+        let area = VisualizerArea {
+            app,
+            showing: &self.visualizer,
+            height: lines.len().saturating_sub(page.header),
+        };
+        let area_width = page.width.saturating_sub(CLIP_AREA_LEFT);
+        let frame = area.draw(area_width, &mut Map::default());
         for (row, piece) in frame.iter().enumerate() {
-            if let Some(line) = lines.get_mut(header + row) {
+            if let Some(line) = lines.get_mut(page.header + row) {
                 *line = laid_over(line, CLIP_AREA_LEFT, piece);
-            }
-        }
-        if let Some(name) = showing.name_to_show() {
-            if lines.len() > header + NAME_ROWS_UP {
-                let row = lines.len() - 1 - NAME_ROWS_UP;
-                let start = CLIP_AREA_LEFT
-                    + width.saturating_sub(CLIP_AREA_LEFT + name.cell_len()) / HALVES;
-                lines[row] = laid_over(&lines[row], start, &name);
             }
         }
         lines
     }
+}
+
+/// The room of Arrange's page: the lines its header takes above the clips, and its width and height.
+#[derive(Clone, Copy)]
+pub(super) struct PageRoom {
+    pub header: usize,
+    pub width: usize,
+    pub height: usize,
 }

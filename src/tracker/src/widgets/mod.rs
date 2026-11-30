@@ -40,6 +40,7 @@ pub mod toggle;
 pub mod tree_view;
 pub mod vertical_gauge;
 pub mod viewport;
+pub mod visualizer_area;
 
 use crate::keys::KeyItem;
 use crate::text::Text;
