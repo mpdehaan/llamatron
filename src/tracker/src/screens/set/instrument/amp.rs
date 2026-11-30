@@ -4,21 +4,26 @@
 //! The Amp tab: the volume and the amp's settings.
 
 use super::{
-    gauge, spec, synths, Field, Ids, InstrumentEditor, Sound, Tab, TabColumn, Write, GAUGE_CELLS,
-    MAX_VOLUME_PERCENT,
+    gauge, spec, synths, Field, Growth, HorizontalGauge, Ids, InstrumentEditor, Sound, Tab,
+    TabColumn, Write, GAUGE_CELLS, MAX_VOLUME_PERCENT,
 };
 
 impl InstrumentEditor {
     /// The instrument's Volume, a gauge dimming everything it plays, after its effects.
     pub(super) fn volume_field(sound: &Sound, ids: &mut Ids) -> Field {
+        let volume = HorizontalGauge {
+            number: sound.value(spec::VOLUME).as_i64().unwrap_or(0),
+            lowest: 0,
+            highest: MAX_VOLUME_PERCENT,
+            cells: GAUGE_CELLS,
+            unit: synths::MSG_SOUND_PERCENT_SHOWN,
+            growth: Growth::Even,
+            divisor: 1,
+        };
         gauge(
             ids.at(Write::Sound(spec::VOLUME)),
             synths::MSG_VOLUME_LABEL,
-            sound.value(spec::VOLUME).as_i64().unwrap_or(0),
-            (0, MAX_VOLUME_PERCENT),
-            GAUGE_CELLS,
-            synths::MSG_SOUND_PERCENT_SHOWN,
-            (false, 1),
+            &volume,
         )
     }
 

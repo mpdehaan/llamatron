@@ -6,11 +6,12 @@
 use llamatron_backend::parts::synth::oscillators as oscillator_types;
 use llamatron_backend::parts::{Condition, Layout, LayoutItem, Part, Setting};
 
+use super::controls::ControlPlace;
 use super::{
     arpeggio_field, chosen, fill, flag_or_on, gauge, gauge_bar, glides_on, hertz_shown, labels,
     lfo_speed, listed_types, named, named_in, names_in, part_label, part_list, spec, synths, text,
-    Data, Field, Ids, InstrumentEditor, NumberField, Sound, TabColumn, Write, FILTER_SHARINGS,
-    GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
+    Data, Field, Growth, HorizontalGauge, Ids, InstrumentEditor, NumberField, Sound, TabColumn,
+    Write, FILTER_SHARINGS, GAUGE_CELLS, MAX_GLIDE_MS, MAX_VOICES, TIME_STRIDES,
 };
 use crate::tables::sounds::Control;
 
@@ -90,8 +91,14 @@ impl InstrumentEditor {
                     let value = sound.list_item(&part_list, number, setting);
                     let write = Write::ListItem(part, number, setting.key);
                     let label = numbered(setting.label);
-                    let field =
-                        Self::control_field(setting, &label, &value, write, ids, GAUGE_CELLS);
+                    let place = ControlPlace {
+                        setting,
+                        label: &label,
+                        value: &value,
+                        write,
+                        cells: GAUGE_CELLS,
+                    };
+                    let field = Self::control_field(&place, ids);
                     field.with_shown_label(setting.shown.unwrap_or(setting.label))
                 })
                 .collect();
@@ -164,14 +171,19 @@ impl InstrumentEditor {
                     .and_then(|numbers| numbers.get(place))
                     .and_then(Data::as_i64)
                     .unwrap_or(0);
+                let entry = HorizontalGauge {
+                    number,
+                    lowest: 0,
+                    highest,
+                    cells: GAUGE_CELLS,
+                    unit: synths::MSG_NUMBER_SHOWN,
+                    growth: Growth::Even,
+                    divisor: 1,
+                };
                 gauge(
                     ids.at(Write::ListEntry(part, setting.key, place)),
                     label,
-                    number,
-                    (0, highest),
-                    GAUGE_CELLS,
-                    synths::MSG_NUMBER_SHOWN,
-                    (false, 1),
+                    &entry,
                 )
             })
             .collect()
@@ -189,7 +201,16 @@ impl InstrumentEditor {
                 Self::rate_field(&label, &value, &speed, ids.at(write), GAUGE_CELLS)
             }
             Control::Arpeggio => return arpeggio_field(ids.at(write), &value),
-            _ => Self::control_field(setting, &label, &value, write, ids, GAUGE_CELLS),
+            _ => {
+                let place = ControlPlace {
+                    setting,
+                    label: &label,
+                    value: &value,
+                    write,
+                    cells: GAUGE_CELLS,
+                };
+                Self::control_field(&place, ids)
+            }
         };
         field.with_shown_label(setting.shown.unwrap_or(setting.label))
     }
@@ -233,6 +254,15 @@ impl InstrumentEditor {
 
     pub(super) fn voice_fields(sound: &Sound, ids: &mut Ids) -> Vec<Field> {
         let sharing = text(&sound.value(spec::FILTER_SHARING));
+        let glide_time = HorizontalGauge {
+            number: sound.value(spec::GLIDE).as_i64().unwrap_or(0),
+            lowest: 0,
+            highest: MAX_GLIDE_MS,
+            cells: GAUGE_CELLS,
+            unit: synths::MSG_MILLISECONDS_SHOWN,
+            growth: Growth::Logarithmic,
+            divisor: 1,
+        };
         let mut fields = vec![
             Field::toggle(
                 ids.at(Write::Sound(spec::GLIDES)),
@@ -242,11 +272,7 @@ impl InstrumentEditor {
             gauge(
                 ids.at(Write::Sound(spec::GLIDE)),
                 synths::MSG_GLIDE_TIME_LABEL,
-                sound.value(spec::GLIDE).as_i64().unwrap_or(0),
-                (0, MAX_GLIDE_MS),
-                GAUGE_CELLS,
-                synths::MSG_MILLISECONDS_SHOWN,
-                (true, 1),
+                &glide_time,
             )
             .with_strides(TIME_STRIDES),
             chosen(

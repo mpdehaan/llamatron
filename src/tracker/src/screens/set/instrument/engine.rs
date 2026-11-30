@@ -8,10 +8,10 @@ use llamatron_names::words;
 
 use super::{
     chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
-    synths, App, Data, Field, Ids, Instrument, InstrumentEditor, InstrumentSetting, NumberField,
-    Shown, Tab, TabColumn, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH_DEVICE, GAUGE_CELLS,
-    MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_CHANNEL,
-    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
+    synths, App, Data, Field, Growth, HorizontalGauge, Ids, Instrument, InstrumentEditor,
+    InstrumentSetting, NumberField, Shown, Tab, TabColumn, Write, DEFAULT_PAN, ENGINES,
+    FLUIDSYNTH_DEVICE, GAUGE_CELLS, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD,
+    MAX_PAN, MIN_CHANNEL, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
 };
 
 impl InstrumentEditor {
@@ -213,14 +213,19 @@ impl InstrumentEditor {
             synths::MSG_PAN_CENTER_SHOWN,
             &[(fill::NUMBER, DEFAULT_PAN.into())],
         );
+        let measured = HorizontalGauge {
+            number: pan,
+            lowest: MIN_PAN,
+            highest: MAX_PAN,
+            cells: GAUGE_CELLS,
+            unit,
+            growth: Growth::Even,
+            divisor: 1,
+        };
         gauge(
             ids.at(Write::Setting(InstrumentSetting::PAN)),
             synths::MSG_PAN_LABEL,
-            pan,
-            (MIN_PAN, MAX_PAN),
-            GAUGE_CELLS,
-            unit,
-            (false, 1),
+            &measured,
         )
         .with_clear(&center)
     }

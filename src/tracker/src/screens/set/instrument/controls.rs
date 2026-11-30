@@ -7,30 +7,38 @@
 use llamatron_backend::parts::{Control, Preset, Setting, Unit};
 
 use super::{
-    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, gauge_bar, gauge_text, lfo_speed,
-    named, names_in, rate_shown, spec, synths, text, Data, Field, Ids, InstrumentEditor,
-    NumberField, Strides, Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT, MAX_SID_RATE,
-    SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
+    arpeggio_field, bounded_gauge, chosen, fill, flag, gauge, gauge_bar, lfo_speed, named,
+    names_in, rate_shown, spec, synths, text, Data, Field, Growth, HorizontalGauge, Ids,
+    InstrumentEditor, NumberField, Strides, Write, BLOCK_CELLS, HERTZ_STRIDES, MAX_PERCENT,
+    MAX_SID_RATE, SID_ATTACK_MS, STEPS_OF_ONE, TENTHS, TIME_STRIDES,
 };
 
+/// Where a setting's field stands: the setting, the label it is shown under, its value, what it writes, and how many
+/// cells its tab's gauges take.
+#[derive(Clone, Copy)]
+pub(super) struct ControlPlace<'a> {
+    pub setting: &'a Setting,
+    pub label: &'a str,
+    pub value: &'a Data,
+    pub write: Write,
+    pub cells: usize,
+}
+
 impl InstrumentEditor {
-    /// A setting's field as its control shows it, under a label, its gauges as wide as the tab's cells.
-    pub(super) fn control_field(
-        setting: &Setting,
-        label: &str,
-        value: &Data,
-        write: Write,
-        ids: &mut Ids,
-        cells: usize,
-    ) -> Field {
-        let control = setting.control;
+    /// A setting's field as its control shows it, under its label, its gauges as wide as the tab's cells.
+    pub(super) fn control_field(place: &ControlPlace<'_>, ids: &mut Ids) -> Field {
+        let ControlPlace {
+            label,
+            value,
+            write,
+            ..
+        } = *place;
+        let control = place.setting.control;
         match control {
             Control::Number { .. } | Control::Milliseconds { .. } => {
                 Self::number_field(control, label, value, write, ids)
             }
-            Control::Gauge { .. } | Control::NarrowPercent { .. } => {
-                Self::gauge_field(control, label, value, write, ids, cells)
-            }
+            Control::Gauge { .. } | Control::NarrowPercent { .. } => Self::gauge_field(place, ids),
             Control::Bounded { .. } => Self::bounded_field(control, label, value, ids.at(write)),
             Control::SidTime { times, .. } => {
                 Self::sid_time_field(times, label, value, ids.at(write))
@@ -66,12 +74,8 @@ impl InstrumentEditor {
                 start: 1,
                 ..NumberField::default()
             }),
-            Control::Scaled { .. } => {
-                Self::scaled_field(setting, label, value, ids.at(write), cells)
-            }
-            Control::TimeOrOff { highest, off } => {
-                Self::time_or_off_field((highest, off), label, value, ids.at(write), cells)
-            }
+            Control::Scaled { .. } => Self::scaled_field(place, ids.at(write)),
+            Control::TimeOrOff { .. } => Self::time_or_off_field(place, ids.at(write)),
         }
     }
 
@@ -123,19 +127,14 @@ impl InstrumentEditor {
 
     /// A number drawn as a gauge of the tab's cells, shown in its unit once divided by its divisor; typing starts from
     /// the setting's default, such as a weighting's middle.
-    fn scaled_field(
-        setting: &Setting,
-        label: &str,
-        value: &Data,
-        id: usize,
-        cells: usize,
-    ) -> Field {
+    fn scaled_field(place: &ControlPlace<'_>, id: usize) -> Field {
+        let label = place.label;
         let Control::Scaled {
             lowest,
             highest,
             unit,
             divisor,
-        } = setting.control
+        } = place.setting.control
         else {
             return Field::number(NumberField {
                 id,
@@ -143,9 +142,17 @@ impl InstrumentEditor {
                 ..NumberField::default()
             });
         };
-        let number = value.as_i64().unwrap_or(0);
-        let shown = gauge_text(number, lowest, highest, cells, unit, false, divisor);
-        let start = match setting.default {
+        let number = place.value.as_i64().unwrap_or(0);
+        let scaled = HorizontalGauge {
+            number,
+            lowest,
+            highest,
+            cells: place.cells,
+            unit,
+            growth: Growth::Even,
+            divisor,
+        };
+        let start = match place.setting.default {
             Preset::Whole(default) => default,
             _ => lowest,
         };
@@ -156,30 +163,37 @@ impl InstrumentEditor {
             lowest: Some(lowest),
             highest: Some(highest),
             start,
-            shown: Some(shown),
+            shown: Some(scaled.shown()),
         })
     }
 
     /// A time in milliseconds up to its highest drawn as a gauge growing finer near none, shown by its word at none.
-    fn time_or_off_field(
-        (highest, off): (i64, &str),
-        label: &str,
-        value: &Data,
-        id: usize,
-        cells: usize,
-    ) -> Field {
-        let milliseconds = value.as_i64().unwrap_or(0);
-        if milliseconds > 0 {
-            let unit = synths::MSG_MILLISECONDS_SHOWN;
-            return gauge(
+    fn time_or_off_field(place: &ControlPlace<'_>, id: usize) -> Field {
+        let ControlPlace {
+            label,
+            value,
+            cells,
+            ..
+        } = *place;
+        let Control::TimeOrOff { highest, off } = place.setting.control else {
+            return Field::number(NumberField {
                 id,
                 label,
-                milliseconds,
-                (0, highest),
+                ..NumberField::default()
+            });
+        };
+        let milliseconds = value.as_i64().unwrap_or(0);
+        if milliseconds > 0 {
+            let time = HorizontalGauge {
+                number: milliseconds,
+                lowest: 0,
+                highest,
                 cells,
-                unit,
-                (true, 1),
-            );
+                unit: synths::MSG_MILLISECONDS_SHOWN,
+                growth: Growth::Logarithmic,
+                divisor: 1,
+            };
+            return gauge(id, label, &time);
         }
         let bar = gauge_bar(0.0, cells);
         let shown = named(
@@ -277,16 +291,16 @@ impl InstrumentEditor {
     }
 
     /// A gauge: a number in its unit between its ends, or a narrow share in a row.
-    pub(super) fn gauge_field(
-        control: Control,
-        label: &str,
-        value: &Data,
-        write: Write,
-        ids: &mut Ids,
-        cells: usize,
-    ) -> Field {
+    fn gauge_field(place: &ControlPlace<'_>, ids: &mut Ids) -> Field {
+        let ControlPlace {
+            label,
+            value,
+            write,
+            cells,
+            ..
+        } = *place;
         let number = value.as_i64().unwrap_or(0);
-        match control {
+        match place.setting.control {
             Control::NarrowPercent { cells } => {
                 let bar = gauge_bar(number as f64 / MAX_PERCENT as f64, cells);
                 let percent = named(
@@ -315,17 +329,17 @@ impl InstrumentEditor {
                 highest,
                 unit,
             } => {
-                let (shown, scale) = unit_shown(unit);
-                gauge(
-                    ids.at(write),
-                    label,
+                let shown = unit_shown(unit);
+                let measured = HorizontalGauge {
                     number,
-                    (lowest, highest),
+                    lowest,
+                    highest,
                     cells,
-                    shown,
-                    scale,
-                )
-                .with_strides(gauge_strides(unit))
+                    unit: shown.template,
+                    growth: shown.growth,
+                    divisor: shown.divisor,
+                };
+                gauge(ids.at(write), label, &measured).with_strides(gauge_strides(unit))
             }
             _ => Field::number(NumberField {
                 id: ids.at(write),
@@ -397,14 +411,34 @@ pub(super) fn gauge_strides(unit: Unit) -> Strides {
     }
 }
 
-/// How a gauge in a unit shows its number, and its scale: whether it grows as the ear hears, and what the number is
-/// divided by to be shown.
-pub(super) fn unit_shown(unit: Unit) -> (&'static str, (bool, i64)) {
-    match unit {
-        Unit::Milliseconds => (synths::MSG_MILLISECONDS_SHOWN, (true, 1)),
-        Unit::TenthMilliseconds => (synths::MSG_TENTH_MILLISECONDS_SHOWN, (true, TENTHS)),
-        Unit::TenthCents => (synths::MSG_TENTH_CENTS_SHOWN, (false, TENTHS)),
-        Unit::Hertz => (synths::MSG_HERTZ_SHOWN, (true, 1)),
-        Unit::Percent => (synths::MSG_SOUND_PERCENT_SHOWN, (false, 1)),
+/// How a gauge in a unit shows its number: the template of its value, whether its bar grows as the ear hears, and what
+/// the number is divided by to be shown.
+pub(super) struct UnitShown {
+    pub template: &'static str,
+    pub growth: Growth,
+    pub divisor: i64,
+}
+
+/// How a gauge in a unit shows its number.
+pub(super) fn unit_shown(unit: Unit) -> UnitShown {
+    let template = match unit {
+        Unit::Milliseconds => synths::MSG_MILLISECONDS_SHOWN,
+        Unit::TenthMilliseconds => synths::MSG_TENTH_MILLISECONDS_SHOWN,
+        Unit::TenthCents => synths::MSG_TENTH_CENTS_SHOWN,
+        Unit::Hertz => synths::MSG_HERTZ_SHOWN,
+        Unit::Percent => synths::MSG_SOUND_PERCENT_SHOWN,
+    };
+    let growth = match unit {
+        Unit::Milliseconds | Unit::TenthMilliseconds | Unit::Hertz => Growth::Logarithmic,
+        Unit::TenthCents | Unit::Percent => Growth::Even,
+    };
+    let divisor = match unit {
+        Unit::TenthMilliseconds | Unit::TenthCents => TENTHS,
+        Unit::Milliseconds | Unit::Hertz | Unit::Percent => 1,
+    };
+    UnitShown {
+        template,
+        growth,
+        divisor,
     }
 }

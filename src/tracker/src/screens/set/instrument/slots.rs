@@ -7,10 +7,19 @@
 
 use llamatron_backend::parts::{Cell, Condition, Control, LayoutItem, Part, Row, Setting};
 
+use super::controls::ControlPlace;
 use super::{
     condition_holds, fill, named, text, Data, Field, Ids, InstrumentEditor, Sound, Write,
     BLOCK_CELLS,
 };
+
+/// One setting of a slot as it is shown: the setting, the label it is shown under, and the sound it is read from.
+#[derive(Clone, Copy)]
+struct SlotSetting<'a> {
+    setting: &'a Setting,
+    label: &'a str,
+    sound: &'a Sound,
+}
 
 /// A numbered item of one of the sound's lists, and how its settings are read: its own, else what its type starts on.
 #[derive(Clone, Copy)]
@@ -79,7 +88,12 @@ impl InstrumentEditor {
         ids: &mut Ids,
     ) -> Field {
         let label = named(setting.label, &[(fill::NUMBER, slot.number.into())]);
-        let field = Self::described_field(setting, &label, sound, slot, ids);
+        let shown = SlotSetting {
+            setting,
+            label: &label,
+            sound,
+        };
+        let field = Self::described_field(&shown, slot, ids);
         match setting.shown {
             Some(shown) => field.with_shown_label(shown),
             None => field,
@@ -97,50 +111,65 @@ impl InstrumentEditor {
                 ],
             )
         };
-        let cells: Vec<Field> = row
-            .cells
-            .iter()
-            .map(|cell| match cell {
-                Cell::Setting(setting) => {
-                    Self::described_field(setting, &placed(setting.label), sound, slot, ids)
-                }
-                Cell::Either {
-                    when,
-                    then,
-                    then_width,
-                    otherwise,
-                    otherwise_width,
-                } => {
-                    let (setting, width) = if slot.holds(when, sound) {
-                        (then, then_width)
-                    } else {
-                        (otherwise, otherwise_width)
-                    };
-                    Self::described_field(setting, &placed(setting.label), sound, slot, ids)
-                        .padded_to(*width)
-                }
-            })
-            .collect();
+        let mut cells = Vec::new();
+        for cell in row.cells {
+            let (setting, width) = Self::cell_setting(cell, sound, slot);
+            let label = placed(setting.label);
+            let shown = SlotSetting {
+                setting,
+                label: &label,
+                sound,
+            };
+            let field = Self::described_field(&shown, slot, ids);
+            cells.push(field.padded_to(width));
+        }
         let shown_label = named(row.shown_label, &[(fill::TAP, row.place.into())]);
         Field::cells(ids.next(), &placed(row.label), cells)
             .stepped()
             .with_shown_label(&shown_label)
     }
 
-    /// One setting of a slot as its kind shows it, under a label: a Rate at its Speed, or the field its control shows.
-    fn described_field(
-        setting: &Setting,
-        label: &str,
-        sound: &Sound,
-        slot: Slot,
-        ids: &mut Ids,
-    ) -> Field {
+    /// The setting a row's cell shows, and the width it is padded to: a plain cell's own at no width, or the one of a
+    /// pair its condition picks, at that one's width.
+    fn cell_setting<'a>(cell: &'a Cell, sound: &Sound, slot: Slot) -> (&'a Setting, usize) {
+        match cell {
+            Cell::Setting(setting) => (setting, 0),
+            Cell::Either {
+                when,
+                then,
+                then_width,
+                otherwise,
+                otherwise_width,
+            } => {
+                if slot.holds(when, sound) {
+                    (then, *then_width)
+                } else {
+                    (otherwise, *otherwise_width)
+                }
+            }
+        }
+    }
+
+    /// One setting of a slot as its kind shows it, under its label: a Rate at its Speed, or the field its control shows.
+    fn described_field(shown: &SlotSetting<'_>, slot: Slot, ids: &mut Ids) -> Field {
+        let SlotSetting {
+            setting,
+            label,
+            sound,
+        } = *shown;
         let value = slot.value(sound, setting.key);
         let write = Write::Item(slot.list, slot.number, setting.key);
         if let Control::Rate { speed } = setting.control {
             let speed = text(&slot.value(sound, speed));
             return Self::rate_field(label, &value, &speed, ids.at(write), BLOCK_CELLS);
         }
-        Self::control_field(setting, label, &value, write, ids, BLOCK_CELLS)
+        let place = ControlPlace {
+            setting,
+            label,
+            value: &value,
+            write,
+            cells: BLOCK_CELLS,
+        };
+        Self::control_field(&place, ids)
     }
 }
