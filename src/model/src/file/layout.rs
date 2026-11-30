@@ -11,7 +11,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
-use crate::schema::tables::file_format::{ClipSlotSetting, FileLayout, Section};
+use crate::schema::tables::file_format::{FileLayout, Section};
 use crate::schema::tables::plugins::PLUGINS;
 
 pub const OBJECT_CHAINS: &str = Section::CHAINS;
@@ -523,6 +523,3 @@ fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
         &Data::List(names),
     ))
 }
-
-/// The name of the setting a clip, scene and track keep their chains under.
-pub const CHAIN_LISTS: &str = ClipSlotSetting::CHAINS;
