@@ -27,12 +27,10 @@ const GROOVES: &str = Section::GROOVES;
 const INSTRUMENTS: &str = Section::INSTRUMENTS;
 const CHAINS: &str = Section::CHAINS;
 const PATTERNS: &str = Section::PATTERNS;
-const GROUP: &str = file_format::PatternSetting::GROUP;
 /// The cell length a factory groove's copy leaves out, its sixteenths.
 const SIXTEENTHS: (i128, i128) = (1, 16);
 /// What a new scale is: C major.
 const NEW_SCALE_ROOT: &str = "C";
-const NEW_SCALE_KIND: &str = file_format::Quality::MAJOR;
 const FIRST_NUMBER: i64 = 1;
 
 impl Document {
@@ -87,8 +85,11 @@ impl Document {
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == Section::CHAINS {
             Data::List(Vec::new())
-        } else if section == ARPS {
-            Data::Map(vec![(Data::text(ARP_ORDER), Data::text(ARP_ORDER_UP))])
+        } else if section == words::ARPS {
+            Data::Map(vec![(
+                Data::text(words::ORDER),
+                Data::text(file_format::ChipDirection::UP),
+            )])
         } else {
             Data::Map(Vec::new())
         };
@@ -658,7 +659,7 @@ impl Document {
             ),
             (
                 Data::text(file_format::ScaleSetting::TYPE),
-                Data::text(NEW_SCALE_KIND),
+                Data::text(file_format::Quality::MAJOR),
             ),
         ]);
         self.edit_data(|data| with_item(data, Section::SCALES, name, scale))
@@ -747,7 +748,7 @@ fn pattern_groups(data: &Data) -> Vec<String> {
                 .iter()
                 .filter_map(|(_, pattern)| {
                     pattern
-                        .get(GROUP)
+                        .get(file_format::PatternSetting::GROUP)
                         .and_then(Data::as_str)
                         .map(str::to_string)
                 })
@@ -758,28 +759,25 @@ fn pattern_groups(data: &Data) -> Vec<String> {
 /// A set's data with every pattern of a group given the group's new name.
 fn renamed_group(data: &Data, old: &str, new: &str) -> Data {
     let mut data = data.clone();
-    if let Data::Map(pairs) = &mut data {
-        if let Some((_, Data::Map(patterns))) = pairs
-            .iter_mut()
-            .find(|(key, _)| key.as_str() == Some(PATTERNS))
-        {
-            let settings = patterns
-                .iter_mut()
-                .filter_map(|(_, pattern)| match pattern {
-                    Data::Map(settings) => Some(settings),
-                    _ => None,
-                });
-            for (key, value) in settings.flatten() {
-                if key.as_str() == Some(GROUP) && value.as_str() == Some(old) {
-                    *value = Data::text(new);
-                }
-            }
+    let Data::Map(pairs) = &mut data else {
+        return data;
+    };
+    let found = pairs
+        .iter_mut()
+        .find(|(key, _)| key.as_str() == Some(PATTERNS));
+    let Some((_, Data::Map(patterns))) = found else {
+        return data;
+    };
+    let settings = patterns
+        .iter_mut()
+        .filter_map(|(_, pattern)| match pattern {
+            Data::Map(settings) => Some(settings),
+            _ => None,
+        });
+    for (key, value) in settings.flatten() {
+        if key.as_str() == Some(file_format::PatternSetting::GROUP) && value.as_str() == Some(old) {
+            *value = Data::text(new);
         }
     }
     data
 }
-
-/// The arpeggiators' section, and the order a new one plays in.
-const ARPS: &str = words::ARPS;
-const ARP_ORDER: &str = words::ORDER;
-const ARP_ORDER_UP: &str = file_format::ChipDirection::UP;

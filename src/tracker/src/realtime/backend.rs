@@ -21,22 +21,10 @@ use rmpv::Value;
 use crate::realtime::player::Sender;
 use crate::realtime::timeline::{ClipTag, Playing};
 
-/// The sender's words.
-const OPEN: &str = file_format::PartSetting::OPEN;
-const START: &str = file_format::RampPart::START;
-const ADD: &str = words::ADD;
-const FORGET: &str = words::FORGET;
-const STOP_TAG: &str = words::STOP_TAG;
-const STOP_ALL: &str = words::STOP_ALL;
-const SILENCE: &str = words::SILENCE;
-const SOUNDS: &str = words::SOUNDS;
-const CLOSE: &str = words::CLOSE;
-const READY: &str = words::READY;
 /// The kinds of port the sender opens, and the drivers.
 pub const MIDI: &str = file_format::InstrumentKind::MIDI;
 pub const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 pub const FLUIDSYNTH: &str = words::FLUIDSYNTH;
-const TIMESTAMPED: &str = words::TIMESTAMPED;
 /// The records' version; how long the sender has to open its ports and sound card, and to end once closed.
 const RECORDS_VERSION: u8 = 1;
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -59,7 +47,6 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
     "/usr/lib64",
     "/usr/lib",
 ];
-const LIBRARY_FOLDER: &str = words::LIB;
 const GAIN: f64 = 0.55;
 
 /// The computer's MIDI output ports by their shown names; none in a screen tour, which lists no ports.
@@ -96,7 +83,7 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = Vec::new();
     if let Some(program) = crate::wav::fluidsynth_path() {
         if let Some(prefix) = program.parent().and_then(|folder| folder.parent()) {
-            folders.push(prefix.join(LIBRARY_FOLDER));
+            folders.push(prefix.join(words::LIB));
         }
     }
     folders.extend(SYSTEM_LIBRARY_FOLDERS.iter().map(PathBuf::from));
@@ -150,10 +137,10 @@ impl SynthLoad {
                 .find(|(key, _)| key.as_str() == Some(name))
                 .map(|(_, value)| value)
         };
-        if let Some(busy) = field(BUSY).and_then(Value::as_f64) {
+        if let Some(busy) = field(words::LOAD).and_then(Value::as_f64) {
             self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
         }
-        if let Some(dropouts) = field(DROPOUTS).and_then(Value::as_u64) {
+        if let Some(dropouts) = field(words::DROPOUTS).and_then(Value::as_u64) {
             self.dropouts.store(dropouts, Ordering::Relaxed);
         }
         self.reported.store(true, Ordering::Relaxed);
@@ -169,10 +156,6 @@ impl SynthLoad {
         })
     }
 }
-
-/// A load report's figures, as the backend names them.
-const BUSY: &str = words::LOAD;
-const DROPOUTS: &str = words::DROPOUTS;
 
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
@@ -201,14 +184,17 @@ impl BackendSender {
                 ended.store(true, Ordering::SeqCst);
             })
             .map_err(|problem| problem.to_string())?;
-        let _ = to_sender.send(Value::Array(vec![OPEN.into(), Self::opening(ports)]));
+        let _ = to_sender.send(Value::Array(vec![
+            file_format::PartSetting::OPEN.into(),
+            Self::opening(ports),
+        ]));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let ready = answer
             .as_ref()
             .and_then(|answer| answer.as_array())
             .and_then(|items| items.first())
             .and_then(Value::as_str)
-            == Some(READY);
+            == Some(words::READY);
         let mut sender = BackendSender {
             to_sender: Some(to_sender),
             closed,
@@ -237,7 +223,10 @@ impl BackendSender {
             }
         });
         sender.started = Instant::now();
-        sender.send(Value::Array(vec![START.into(), Value::Nil]));
+        sender.send(Value::Array(vec![
+            file_format::RampPart::START.into(),
+            Value::Nil,
+        ]));
         Ok(sender)
     }
 
@@ -269,7 +258,10 @@ impl BackendSender {
             }
         }
         if !changed.is_empty() {
-            self.send(Value::Array(vec![SOUNDS.into(), Value::Array(changed)]));
+            self.send(Value::Array(vec![
+                words::SOUNDS.into(),
+                Value::Array(changed),
+            ]));
         }
     }
 
@@ -283,7 +275,10 @@ impl BackendSender {
                     .map(|place| Value::Array(vec![(*place as i64).into(), (*channel).into()]))
             })
             .collect();
-        self.send(Value::Array(vec![SILENCE.into(), Value::Array(places)]));
+        self.send(Value::Array(vec![
+            words::SILENCE.into(),
+            Value::Array(places),
+        ]));
     }
 
     /// Whether the sender is still running.
@@ -293,7 +288,7 @@ impl BackendSender {
 
     /// Stop everything, close the ports and end the sender's thread, waiting a little for it.
     pub fn close(&mut self) {
-        self.send(Value::Array(vec![CLOSE.into()]));
+        self.send(Value::Array(vec![words::CLOSE.into()]));
         self.to_sender = None;
         let deadline = Instant::now() + CLOSE_TIMEOUT;
         while self.is_running() && Instant::now() < deadline {
@@ -327,7 +322,7 @@ impl BackendSender {
         Value::Map(vec![
             (words::PORTS.into(), Value::Array(listed)),
             (words::RECORDING.into(), false.into()),
-            (words::DRIVER.into(), TIMESTAMPED.into()),
+            (words::DRIVER.into(), words::TIMESTAMPED.into()),
             (
                 file_format::InstrumentSetting::DEVICE.into(),
                 audio_device(),
@@ -370,13 +365,16 @@ impl Sender for BackendSender {
                 event.value as u8,
             ]);
         }
-        self.send(Value::Array(vec![ADD.into(), Value::Binary(records)]));
+        self.send(Value::Array(vec![
+            words::ADD.into(),
+            Value::Binary(records),
+        ]));
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         let number = self.tag_number(tag);
         self.send(Value::Array(vec![
-            FORGET.into(),
+            words::FORGET.into(),
             number.into(),
             after.into(),
         ]));
@@ -384,11 +382,11 @@ impl Sender for BackendSender {
 
     fn stop_tag(&mut self, tag: &ClipTag) {
         let number = self.tag_number(tag);
-        self.send(Value::Array(vec![STOP_TAG.into(), number.into()]));
+        self.send(Value::Array(vec![words::STOP_TAG.into(), number.into()]));
     }
 
     fn stop_all(&mut self) {
-        self.send(Value::Array(vec![STOP_ALL.into()]));
+        self.send(Value::Array(vec![words::STOP_ALL.into()]));
     }
 }
 
