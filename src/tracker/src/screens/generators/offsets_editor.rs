@@ -12,6 +12,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
+use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
@@ -24,8 +25,9 @@ const MOST_STEPS: usize = 16;
 const LINES_AROUND_GAUGE: usize = 7;
 const MAX_GAUGE_LEVELS: usize = 7;
 
+/// The offsets of an arpeggiator, a named one or one built into a track or a clip.
 pub struct OffsetsEditor {
-    pub name: String,
+    pub home: GeneratorHome,
 }
 
 /// What an offset that moves its note nowhere is, as a new or a played-again step holds.
@@ -34,7 +36,6 @@ const NO_OFFSET: i64 = 0;
 impl OffsetsEditor {
     /// Store the arp's offsets, or take them out of the file with None.
     fn store(&self, app: &mut App, offsets: Option<Vec<Option<i64>>>) {
-        let name = self.name.clone();
         let value = offsets.map(|offsets| {
             Data::List(
                 offsets
@@ -43,27 +44,13 @@ impl OffsetsEditor {
                     .collect(),
             )
         });
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(words::ARPS, &name) {
-                settings.set_written(words::OFFSETS, value);
-            }
-        });
+        self.home.set_setting(app, words::OFFSETS, value);
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        match app
-            .document
-            .get_setlist()
-            .get_generator(words::ARPS, &self.name)
-        {
-            Some(settings) => settings
-                .get_written(words::OFFSETS)
-                .and_then(Data::as_list)
-                .map_or(Vec::new(), |offsets| {
-                    offsets.iter().map(|offset| offset.as_i64()).collect()
-                }),
-            _ => Vec::new(),
-        }
+        let written = self.home.setting(app, words::OFFSETS);
+        let offsets = written.as_ref().and_then(Data::as_list).unwrap_or(&[]);
+        offsets.iter().map(Data::as_i64).collect()
     }
 }
 
@@ -108,12 +95,11 @@ fn gauge_cell(value: Option<i64>, level: i64) -> String {
 
 impl OneRow for OffsetsEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = words::ARPS;
-        crate::page::follow_name(&mut self.name, section, renames);
+        self.home.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, words::ARPS, &self.name)
+        self.home.still_exists(app)
     }
 
     fn name(&self) -> &'static str {
@@ -125,25 +111,12 @@ impl OneRow for OffsetsEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
-            labels::Crumb::OFFSETS.to_string(),
-        ]
+        self.home.crumbs(labels::Crumb::OFFSETS)
     }
 
-    fn caption(&self, _app: &App) -> String {
-        let what = llamatron_strings::plugin_texts::arp::MSG_CAPTION_WORD.to_uppercase();
-        named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        )
+    fn caption(&self, app: &App) -> String {
+        let what = llamatron_strings::plugin_texts::arp::MSG_CAPTION_WORD;
+        self.home.caption(app, what)
     }
 
     fn theme(&self) -> Option<Color> {

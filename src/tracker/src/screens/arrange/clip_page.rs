@@ -329,7 +329,7 @@ impl ClipPage {
             self.write(app, ClipSlotSetting::NAME, None);
             return true;
         }
-        if (BUILT_IN_IDS..BUILT_IN_IDS * (built_in_kinds().len() + 1)).contains(&id) {
+        if arrange_tabs::is_built_in(id) {
             return self.write_built_in(app, id, edit);
         }
         if matches!(id, MORPH_TO | MORPH_STYLE) {
@@ -1011,6 +1011,9 @@ impl Form for ClipPage {
             self.listen_or_stop(app);
             return;
         }
+        if arrange_tabs::is_built_in(id) && self.edit_built_in(app, id, &edit) {
+            return;
+        }
         // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
         let picks = matches!(id, DIRECTION | SCALE | GRAB_TRACK | MORPH_TO);
         if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
@@ -1028,6 +1031,21 @@ impl Form for ClipPage {
 }
 
 impl ClipPage {
+    /// Do an edit of one of the clip's built-in generators' fields that more than a write answers, saying whether it
+    /// was one: an octave asked for, typed or stepped, or a row editor opened.
+    fn edit_built_in(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
+        let built_ins = self
+            .clip_slot(app)
+            .and_then(|clip| clip.get_written(ClipSlotSetting::BUILT_IN))
+            .cloned();
+        let field = arrange_tabs::BuiltInField {
+            holder: Holder::Clip(self.index, self.track.clone()),
+            id,
+            opener_crumbs: self.crumbs(app),
+        };
+        arrange_tabs::edit_built_in(app, built_ins.as_ref(), field, edit)
+    }
+
     /// The pattern editor is ported, but not yet as a clip opens it, with the clip in its crumbs.
     /// Open the pattern editor on one pattern of the clip's list, with this page's crumbs before the pattern's.
     fn open_pattern(&self, app: &mut App, place: usize) {
@@ -1196,7 +1214,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
-    use crate::screen_reader::{move_cursor_to, Screen};
+    use crate::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
     use crate::screens::field_page::FieldPage;
 
     /// A song of one track whose one scene plays the pattern tune.
@@ -1440,5 +1458,82 @@ mod tests {
         assert!(shows(&tracker, direction, first));
         tracker.press(first_key(&FieldKeys::MORE));
         assert!(shows(&tracker, direction, second));
+    }
+
+    /// On the clip page's Arp tab, ENTER on Offsets opens the offsets editor over the clip's own arpeggiator, titled by
+    /// the clip, and `]` there raises the first step's offset on the clip.
+    #[test]
+    fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
+        let mut tracker = clip_of_two_patterns();
+        let page = ClipPage::new(0, words::LEAD.to_string());
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
+        tracker.settle();
+        let label = labels::MSG_OFFSETS_LABEL;
+        // From the row of tabs, Right steps the tabs, past any that hold no field; Offsets may stand below the rows the
+        // Arp tab's box shows.
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_FOLLOW_ACTION_LABEL]
+        ));
+        tracker.press(first_key(&FieldKeys::TO_TABS));
+        let arp_tab = llamatron_strings::plugin_texts::arp::MSG_TAB_LABEL;
+        assert!(press_until_tab(
+            &mut tracker,
+            llamatron_names::keys::RIGHT,
+            arp_tab
+        ));
+        assert!(move_down_to(&mut tracker, label));
+        tracker.press(first_key(&FieldKeys::ENTER));
+        let what = words::ARPEGGIATOR.to_uppercase();
+        let shown = Screen::of(&tracker);
+        let title = shown.lines().iter().find(|line| line.contains(&what));
+        let title = title.expect("the editor's title shows");
+        assert!(
+            title.contains(&labels::MSG_CLIP_CAPTION_WORD.to_uppercase()),
+            "{title}"
+        );
+        let first = |tracker: &Tracker| {
+            let clip = tracker.app.document.song().scenes()[0].get_clip_slot(words::LEAD)?;
+            let built_ins = clip.get_written(ClipSlotSetting::BUILT_IN)?;
+            let offsets = built_ins.get(words::ARP)?.get(words::OFFSETS)?;
+            offsets.as_list()?.first().cloned()
+        };
+        assert_eq!(first(&tracker), Some(Data::whole(0)));
+        tracker.press(first_key(&crate::keybindings::OffsetsEditor::MORE));
+        assert_eq!(first(&tracker), Some(Data::whole(1)));
+    }
+
+    /// On the clip page's Chords tab, ENTER on Lowest octave asks for the octave of the clip's own chord generator, and
+    /// the octave typed is the field's value.
+    #[test]
+    fn enter_on_a_built_in_octave_asks_for_it() {
+        let mut tracker = clip_of_two_patterns();
+        let page = ClipPage::new(0, words::LEAD.to_string());
+        tracker.app.show_page(Box::new(FieldPage::new(page)));
+        tracker.settle();
+        let label = labels::MSG_LOWEST_OCTAVE_LABEL;
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_FOLLOW_ACTION_LABEL]
+        ));
+        tracker.press(first_key(&FieldKeys::TO_TABS));
+        let chords_tab = llamatron_strings::plugin_texts::chords::MSG_TAB_LABEL;
+        assert!(press_until_tab(
+            &mut tracker,
+            llamatron_names::keys::RIGHT,
+            chords_tab
+        ));
+        assert!(move_down_to(&mut tracker, label));
+        let value = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
+        let before = value(&tracker).expect("the cursor is on Lowest octave");
+        tracker.press(first_key(&FieldKeys::ENTER));
+        assert_eq!(Screen::of(&tracker).dialog_title().as_deref(), Some(label));
+        for _ in before.chars() {
+            tracker.press(first_key(&PromptKeys::ERASE));
+        }
+        let typed = "4";
+        tracker.press(typed);
+        tracker.press(first_key(&PromptKeys::DONE));
+        assert_eq!(value(&tracker).as_deref(), Some(typed));
     }
 }
