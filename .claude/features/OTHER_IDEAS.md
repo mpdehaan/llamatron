@@ -445,8 +445,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
   the piano roll's `press_roll`.
 - OTH-98 **The realizer's caches as one type**: designed first, the five caches the realizer always uses together become
   one type with methods.
-- OTH-99 **A note's onset worked out once**: the start moved by groove and nudge, written twice in `timed_events`, becomes
-  `clip.onset_at(start)`, and the function is split into its three passes.
 - OTH-100 **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length
   version own the parse and the refusals for the 20 prompts that write their own; `use` lines in place of the 144
   in-line `crate::screens::` paths.
