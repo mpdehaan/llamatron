@@ -9,7 +9,6 @@ pub mod instrument_previews;
 pub mod named;
 pub mod naming;
 pub mod pattern;
-pub mod reading;
 pub mod setlist;
 pub mod song;
 pub mod step_checks;

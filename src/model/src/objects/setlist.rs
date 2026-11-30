@@ -6,6 +6,7 @@
 //! the order of the plugins' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
+use llamatron_math::Rational;
 use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{errors, named};
 
@@ -17,10 +18,15 @@ use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::named::{plugin_table, Chain, GeneratorSettings, Groove, NamedScale};
 use crate::objects::pattern::Pattern;
 use crate::objects::song::{sensible_visualizer, Song};
+use crate::schema::checking::written_length;
 use crate::schema::checking::{Context, InvalidValue};
+use crate::schema::tables::defaults;
 use crate::schema::tables::file_format::{
-    InstrumentSetting, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+    InstrumentKind, InstrumentSetting, Section, SetlistSetting, FLUIDSYNTH_DEVICE,
+    OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
+use crate::schema::tables::limits::MAX_PAN;
+use crate::schema::tables::limits::MAX_STEP_SIZE;
 use crate::schema::tables::plugins::PLUGINS;
 use crate::schema::tables::settings::{INSTRUMENT, SETLIST};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -544,5 +550,208 @@ impl Context for Setlist {
             .map(|plugin| plugin.section)
             .chain([Section::CHAINS])
             .any(|section| self.section(section).is_some_and(|items| items.has(name)))
+    }
+}
+
+impl Setlist {
+    pub fn song_names(&self) -> Vec<&str> {
+        self.items(Section::SONGS)
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
+    pub fn get_song(&self, name: &str) -> Option<&Song> {
+        match self.get_item(Section::SONGS, name)? {
+            Item::Song(song) => Some(song),
+            _ => None,
+        }
+    }
+
+    /// The pattern of a name, or an instrument's preview pattern by its key, None until one is made.
+    pub fn get_pattern(&self, name: &str) -> Option<&Pattern> {
+        if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
+            return self.get_instrument(instrument)?.get_preview();
+        }
+        match self.get_item(Section::PATTERNS, name)? {
+            Item::Pattern(pattern) => Some(pattern),
+            _ => None,
+        }
+    }
+
+    /// The scale of a name, or the hidden chromatic scale on C a tonal preview pattern plays under, by its key.
+    pub fn get_named_scale(&self, name: &str) -> Option<&NamedScale> {
+        if name == crate::objects::instrument_previews::PREVIEW_SCALE_KEY {
+            return crate::objects::instrument_previews::preview_scale();
+        }
+        match self.get_item(Section::SCALES, name)? {
+            Item::Scale(scale) => Some(scale),
+            _ => None,
+        }
+    }
+
+    pub fn get_instrument(&self, name: &str) -> Option<&Instrument> {
+        match self.get_item(Section::INSTRUMENTS, name)? {
+            Item::Instrument(instrument) => Some(instrument),
+            _ => None,
+        }
+    }
+
+    pub fn get_step_size(&self) -> Rational {
+        let written = self
+            .get_written(SetlistSetting::STEP_SIZE)
+            .cloned()
+            .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
+        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
+            .unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
+    }
+
+    /// How long each step of a pattern is: its own step size, or else the set's.
+    pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
+        pattern
+            .get_step_size()
+            .unwrap_or_else(|| self.get_step_size())
+    }
+
+    /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
+    pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
+        Rational::whole(pattern.get_steps()) * self.pattern_step_size(pattern)
+    }
+
+    pub fn get_default_octave(&self) -> i64 {
+        self.get_written(SetlistSetting::DEFAULT_OCTAVE)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_OCTAVE)
+    }
+
+    pub fn get_default_drum_octave(&self) -> i64 {
+        self.get_written(SetlistSetting::DEFAULT_DRUM_OCTAVE)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
+    }
+}
+
+impl Instrument {
+    pub fn get_default_velocity(&self) -> Option<i64> {
+        self.get_written(InstrumentSetting::DEFAULT_VELOCITY)
+            .and_then(Data::as_i64)
+    }
+
+    pub fn get_accent(&self) -> i64 {
+        self.get_written(InstrumentSetting::ACCENT)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT)
+    }
+
+    /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
+    pub fn get_pan(&self) -> i64 {
+        self.get_written(InstrumentSetting::PAN)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_PAN)
+    }
+
+    /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
+    /// its Pan was never set, so that nothing is sent and the player's own middle stands.
+    pub fn pan_control(&self) -> Option<i64> {
+        self.get_written(InstrumentSetting::PAN)
+            .and_then(Data::as_i64)
+            .map(pan_control_of)
+    }
+
+    /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
+    pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
+        let Some(slots) = self
+            .get_written(InstrumentSetting::KEYSWITCHES)
+            .and_then(Data::as_list)
+        else {
+            return Vec::new();
+        };
+        slots
+            .iter()
+            .map(|slot| {
+                slot.get(file_format::KeyswitchSetting::NOTE)
+                    .and_then(Data::as_i64)
+            })
+            .collect()
+    }
+
+    /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
+    pub fn keyswitch_lead(&self) -> i64 {
+        self.get_written(InstrumentSetting::KEYSWITCH_LEAD)
+            .and_then(Data::as_i64)
+            .unwrap_or(defaults::DEFAULT_KEYSWITCH_LEAD)
+    }
+
+    /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
+    pub fn get_kind(&self) -> &str {
+        self.get_written(InstrumentSetting::KIND)
+            .and_then(Data::as_str)
+            .unwrap_or(InstrumentKind::MIDI)
+    }
+
+    /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
+    /// in, keeps its device for when it is MIDI again, and plays nothing through it.
+    pub fn played_device(&self) -> Option<&str> {
+        if self.get_kind() != InstrumentKind::MIDI {
+            return None;
+        }
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+    }
+
+    /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
+    pub fn uses_fluidsynth(&self) -> bool {
+        self.get_written(InstrumentSetting::DEVICE)
+            .and_then(Data::as_str)
+            == Some(FLUIDSYNTH_DEVICE)
+    }
+
+    /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
+    pub fn pan_control_in_effect(&self) -> i64 {
+        pan_control_of(self.get_pan())
+    }
+}
+
+/// The pan CC's value for a Pan's percent, rounded to the nearest.
+fn pan_control_of(percent: i64) -> i64 {
+    (percent * HIGHEST_CONTROL_VALUE + PAN_HALF_STEP) / MAX_PAN
+}
+
+/// The highest value a MIDI CC carries, and half of one percent's share of it, rounding a pan to its nearest CC value.
+const HIGHEST_CONTROL_VALUE: i64 = 127;
+/// The step size a set falls back on where its own cannot be read, a sixteenth.
+const FALLBACK_STEP_DENOMINATOR: i128 = 16;
+const PAN_HALF_STEP: i64 = MAX_PAN / 2;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A piano on an outside device, its Pan set or left alone, built as the file's data.
+    fn piano(pan: Option<i64>) -> Instrument {
+        let (name, device) = ("piano", "FluidSynth");
+        let mut pairs = vec![
+            (Data::text(file_format::FileLayout::NAME), Data::text(name)),
+            (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
+        ];
+        if let Some(pan) = pan {
+            pairs.push((Data::text(InstrumentSetting::PAN), Data::whole(pan)));
+        }
+        Instrument::from_data(&Data::Map(pairs)).expect("the scenario's instrument is valid")
+    }
+
+    /// Pan sends CC 10 only once set, its percent rounded to the nearest of the CC's values, the middle at 64; an
+    /// instrument that never set it stands at 50%.
+    #[test]
+    fn a_pan_sends_the_cc_value_nearest_its_percent() {
+        let control = |pan: i64| piano(Some(pan)).pan_control();
+        let (left, middle, right) = (0, 50, 100);
+        assert_eq!(control(left), Some(0));
+        let middle_value = 64;
+        assert_eq!(control(middle), Some(middle_value));
+        assert_eq!(control(right), Some(HIGHEST_CONTROL_VALUE));
+        let unset = piano(None);
+        assert_eq!(unset.pan_control(), None);
+        assert_eq!(unset.get_pan(), defaults::DEFAULT_PAN);
     }
 }

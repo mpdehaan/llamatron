@@ -4,6 +4,7 @@
 //! The small things a set names: a scale, a groove, a chain of generators, and a generator's settings, kept as the file
 //! writes them.
 
+use llamatron_names::characters;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named};
 
@@ -12,6 +13,10 @@ use crate::objects::holder::{in_table, passed_over};
 use crate::schema::checking::{check, InvalidValue};
 use crate::schema::tables::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::schema::tables::settings::{self as tables, Setting};
+use crate::values::note::Note;
+use crate::values::scale::Scale;
+use crate::values::scale::ScaleType;
+use crate::ValueError;
 
 /// A scale the set names: a root and a kind.
 #[derive(Clone, Debug, PartialEq)]
@@ -326,5 +331,31 @@ impl GeneratorSettings {
 
     pub fn to_data(&self) -> Data {
         self.data.clone()
+    }
+}
+
+impl NamedScale {
+    pub fn scale_type(&self) -> Option<ScaleType> {
+        ScaleType::named(
+            &self
+                .get_kind()
+                .as_written()
+                .trim()
+                .to_uppercase()
+                .replace(characters::SPACE, "_"),
+        )
+    }
+
+    /// The scale with its root in an octave.
+    pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
+        let no_glide = false;
+        let root = Note::new(&self.get_root().as_written(), octave, None, None, no_glide)?;
+        let kind = self.scale_type().ok_or_else(|| {
+            ValueError(named(
+                errors::ERR_NO_SUCH_SCALE_TYPE,
+                &[(fill::KIND, (self.get_kind().as_written()).into())],
+            ))
+        })?;
+        Ok(Scale::new(root, kind))
     }
 }
