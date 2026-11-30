@@ -1023,14 +1023,7 @@ pub mod FieldPage {
     pub use super::ValueField::{CLEAR, ENTER, LESS, MORE, TOGGLE};
     pub static RENAME: Binding = Binding::one(keys::F2, KeyName::F2, What::RENAME);
     pub use super::Page::SAVE;
-    pub static SECTION: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
-        name: KeyName::PAGE_UP_DOWN,
-        what: legends::MSG_NEXT_SECTION_WHAT,
-    };
+    pub use super::TreeView::SECTION;
     pub static SELECT: Binding =
         Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub use super::Page::SILENCE;
@@ -2535,7 +2528,7 @@ pub mod PatternEditor {
 
 /// The rows view of the pattern editor: the cursor's keys, and the keys that insert and remove a step, which its legend shows.
 pub mod PatternRows {
-    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    use super::{keys, Binding, KeyClass, KeyName, Keys, What};
     pub static ENDS: Binding = Binding {
         keys: Keys::Steps {
             back: &[keys::HOME],
@@ -2551,14 +2544,7 @@ pub mod PatternRows {
         What::MOVE,
     );
     pub static REMOVE_STEP: Binding = Binding::one(keys::D, KeyName::D, What::REMOVE_STEP);
-    pub static SECTION: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
-        name: KeyName::PAGE_UP_DOWN,
-        what: legends::MSG_NEXT_SECTION_WHAT,
-    };
+    pub use super::TreeView::SECTION;
     pub static IN_HELP: &[&Binding] = &[&MOVE, &ENDS, &SECTION, &INSERT_STEP, &REMOVE_STEP];
     pub static IN_LEGEND: &[&Binding] = &[&MOVE, &SECTION, &INSERT_STEP, &REMOVE_STEP];
     pub static CLASS: KeyClass = KeyClass {
@@ -3066,20 +3052,42 @@ pub mod StatementRow {
     };
 }
 
-/// A section's heading: Space or Enter opens a closed section and closes an open one.
-pub mod SectionRow {
-    use super::{keys, legends, Binding, KeyClass, KeyName};
+/// The tree view: Space or Enter opens a closed heading and closes an open one, and PgUp and PgDn go to the heading
+/// before or after; every heading that opens and closes answers them alike.
+pub mod TreeView {
+    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
     pub static CLOSE: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
         KeyName::SPACE_ENTER,
-        legends::MSG_CLOSE_SECTION_WHAT,
+        What::CLOSE,
     );
-    pub use super::PatternRow::{LESS, MORE};
     pub static OPEN: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER],
         KeyName::SPACE_ENTER,
-        legends::MSG_OPEN_SECTION_WHAT,
+        What::OPEN,
     );
+    pub static SECTION: Binding = Binding {
+        keys: Keys::Steps {
+            back: &[keys::PAGEUP],
+            forward: &[keys::PAGEDOWN],
+        },
+        name: KeyName::PAGE_UP_DOWN,
+        what: legends::MSG_NEXT_SECTION_WHAT,
+    };
+    pub static IN_HELP: &[&Binding] = &[&OPEN, &CLOSE, &SECTION];
+    pub static IN_LEGEND: &[&Binding] = &[&OPEN, &CLOSE, &SECTION];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "TreeView",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+/// A section's heading: Space or Enter opens a closed section and closes an open one.
+pub mod SectionRow {
+    pub use super::PatternRow::{LESS, MORE};
+    pub use super::TreeView::{CLOSE, OPEN};
+    use super::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&OPEN, &CLOSE];
     pub static IN_LEGEND: &[&Binding] = &[&OPEN, &CLOSE];
     pub static CLASS: KeyClass = KeyClass {
@@ -3500,29 +3508,12 @@ pub mod ExportDialog {
 /// A picker under headings: Space or Enter opens and closes a heading, PgUp and PgDn jump between headings, and typing searches every choice.
 pub mod GroupedChoiceDialog {
     pub use super::ChoiceDialog::CHOOSE;
-    pub use super::Dialog::CANCEL;
-    use super::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
-    pub static CLOSE: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::CLOSE,
-    );
-    pub use super::ChoiceDialog::{COMPLETE, ERASE};
-    pub static HEADING: Binding = Binding {
-        keys: Keys::Steps {
-            back: &[keys::PAGEUP],
-            forward: &[keys::PAGEDOWN],
-        },
-        name: KeyName::PAGE_UP_DOWN,
-        what: legends::MSG_NEXT_SECTION_WHAT,
-    };
     pub use super::ChoiceDialog::MOVE;
-    pub static OPEN: Binding = Binding::many(
-        &[keys::SPACE, keys::ENTER],
-        KeyName::SPACE_ENTER,
-        What::OPEN,
-    );
     pub use super::ChoiceDialog::SEARCH;
+    pub use super::ChoiceDialog::{COMPLETE, ERASE};
+    pub use super::Dialog::CANCEL;
+    pub use super::TreeView::{CLOSE, OPEN, SECTION};
+    use super::{keys, Binding, KeyClass, KeyName, What};
     pub static START_SEARCH: Binding = Binding::many(
         keys::SEARCH_STARTS,
         KeyName::SEARCH_CHARACTERS,
@@ -3534,7 +3525,7 @@ pub mod GroupedChoiceDialog {
         &OPEN,
         &CLOSE,
         &CHOOSE,
-        &HEADING,
+        &SECTION,
         &START_SEARCH,
         &SEARCH,
         &ERASE,
@@ -3546,7 +3537,7 @@ pub mod GroupedChoiceDialog {
         &OPEN,
         &CLOSE,
         &CHOOSE,
-        &HEADING,
+        &SECTION,
         &START_SEARCH,
         &SEARCH,
         &ERASE,
