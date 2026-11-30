@@ -31,6 +31,7 @@ use crate::settings::{
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::everywhere::shown_path;
+use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::pick_many::PickList;
@@ -439,7 +440,7 @@ fn save_config(app: &mut App) {
     }
 }
 
-impl Form for FilePage {
+impl Identity for FilePage {
     fn name(&self) -> &'static str {
         "FilePage"
     }
@@ -455,7 +456,9 @@ impl Form for FilePage {
     fn theme(&self) -> Option<Color> {
         Some(themes::SET_FILE)
     }
+}
 
+impl Form for FilePage {
     fn form(&self, app: &App) -> Vec<Node> {
         let tabs = vec![
             Tab::new(

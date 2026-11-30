@@ -31,6 +31,29 @@ pub enum Duration {
     Clock(String),
 }
 
+/// What names and places a page built on the settings or the list framework, the same for both: its name, its keys'
+/// class, its crumbs, its theme, what its stripe says where that is more than its crumb in capitals, the time its header
+/// shows, and whether what it shows is still in the set, following a rename of it.
+pub trait Identity {
+    fn name(&self) -> &'static str;
+    fn class(&self) -> &'static KeyClass;
+    fn crumbs(&self, app: &App) -> Vec<String>;
+    fn theme(&self) -> Option<Color> {
+        None
+    }
+    fn caption(&self, _app: &App) -> Option<String> {
+        None
+    }
+    fn duration(&self, _app: &App) -> Duration {
+        Duration::Nothing
+    }
+    /// Keep showing the same thing after a step renamed it.
+    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
+    fn still_exists(&self, _app: &App) -> bool {
+        true
+    }
+}
+
 /// Lines drawn, with the map of what their widgets drew where.
 #[derive(Default)]
 pub struct Drawn {

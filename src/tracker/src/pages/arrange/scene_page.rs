@@ -35,6 +35,7 @@ use crate::pages::list_page::ListPage;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
+use crate::ui::page::Identity;
 use crate::ui::page::{clock, Duration};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
@@ -402,36 +403,7 @@ impl ScenePage {
     }
 }
 
-impl Form for ScenePage {
-    /// ENTER on the Name field and F2 ask for the scene's new name, refusing one another scene of the song has.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        let name = self.scene_name(app);
-        let taken: Vec<String> = app
-            .document
-            .song()
-            .scenes()
-            .iter()
-            .enumerate()
-            .filter(|(place, _)| *place != self.index)
-            .filter_map(|(_, scene)| scene.get_name())
-            .collect();
-        let index = self.index;
-        let store = Box::new(move |app: &mut App, new: &str| {
-            let value = Some(Data::text(new));
-            arrange_tabs::write_in_song(app, |song| {
-                song.set_scene_written(index, SceneSetting::NAME, value.clone());
-            });
-        });
-        ask_song_name(
-            app,
-            messages::MSG_RENAME_SCENE_PROMPT,
-            &name,
-            MAX_NAME_LENGTH as usize,
-            taken,
-            store,
-        );
-        Some(())
-    }
+impl Identity for ScenePage {
     fn name(&self) -> &'static str {
         "ScenePage"
     }
@@ -469,6 +441,38 @@ impl Form for ScenePage {
         Duration::Seconds(
             Lengths::of(app.document.get_setlist(), app.document.song()).scene_seconds(self.index),
         )
+    }
+}
+
+impl Form for ScenePage {
+    /// ENTER on the Name field and F2 ask for the scene's new name, refusing one another scene of the song has.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        let name = self.scene_name(app);
+        let taken: Vec<String> = app
+            .document
+            .song()
+            .scenes()
+            .iter()
+            .enumerate()
+            .filter(|(place, _)| *place != self.index)
+            .filter_map(|(_, scene)| scene.get_name())
+            .collect();
+        let index = self.index;
+        let store = Box::new(move |app: &mut App, new: &str| {
+            let value = Some(Data::text(new));
+            arrange_tabs::write_in_song(app, |song| {
+                song.set_scene_written(index, SceneSetting::NAME, value.clone());
+            });
+        });
+        ask_song_name(
+            app,
+            messages::MSG_RENAME_SCENE_PROMPT,
+            &name,
+            MAX_NAME_LENGTH as usize,
+            taken,
+            store,
+        );
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
