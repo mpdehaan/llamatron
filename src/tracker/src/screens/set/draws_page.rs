@@ -13,12 +13,12 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::app::App;
 use crate::forms::nodes::{ChoiceField, Drawn, Edit, Field, NumberField};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::field_page::{Form, Node};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
 /// How many ids each draw's fields have to themselves.
@@ -326,11 +326,11 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::FieldPage as FieldKeys;
-    use crate::keys::first_key;
-    use crate::screen_reader::Screen;
     use crate::screens::field_page::FieldPage;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// On a slot of the strip, Space opens the typing prompt as ENTER does.
     #[test]
@@ -349,7 +349,7 @@ mod tests {
                 break;
             }
             // A closed section's heading is opened, as a person opens it to reach its fields.
-            let closed_heading = format!("{}+", crate::drawing::SELECTED_MARK);
+            let closed_heading = format!("{}+", crate::ui::drawing::SELECTED_MARK);
             let screen = Screen::of(&tracker);
             let heading = screen
                 .cursor_row()

@@ -12,7 +12,7 @@ use llamatron_names::units;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
-use crate::text::{cell_width, Text};
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
@@ -154,7 +154,7 @@ fn black_after(pitch_class: i64) -> Option<i64> {
 
 /// Text centered as Python's str.center centers it.
 fn centered(text: &str, width: usize) -> String {
-    crate::drawing::fit_aligned(text, width, crate::drawing::Align::Center)
+    crate::ui::drawing::fit_aligned(text, width, crate::ui::drawing::Align::Center)
 }
 
 impl Keyboard {
@@ -365,7 +365,7 @@ mod tests {
     use llamatron_engine::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
-    use crate::style::Style;
+    use crate::ui::style::Style;
 
     /// A keyboard of C major, whose notes are the white keys, with a C major triad on it.
     fn c_major_with_triad() -> Keyboard {

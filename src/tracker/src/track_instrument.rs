@@ -30,7 +30,7 @@ pub fn for_new_track(
 ) -> Data {
     let default = preferences.track_instrument_default(fluidsynth_installed);
     let first_device = if default == TrackInstrumentDefault::ExternalMidi {
-        crate::realtime::backend::device_port_names()
+        crate::playback::realtime::backend::device_port_names()
             .into_iter()
             .next()
     } else {

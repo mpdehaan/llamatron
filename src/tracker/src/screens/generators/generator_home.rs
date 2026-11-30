@@ -10,11 +10,11 @@ use llamatron_model::schema::tables::file_format::{ClipSlotSetting, Section, Tra
 use llamatron_names::fill;
 use llamatron_strings::{labels, named};
 
-use crate::app::App;
 use crate::screens::arrange::arrange_page::scene_name;
 use crate::screens::arrange::arrange_tabs::with_built_in;
 use crate::screens::generators::generator_list_page::Holder;
 use crate::settings::named_in;
+use crate::ui::app::App;
 
 /// Where a generator lives.
 #[derive(Clone)]
@@ -75,7 +75,9 @@ impl GeneratorHome {
     /// Whether what holds the generator is still there.
     pub fn still_exists(&self, app: &App) -> bool {
         match self {
-            GeneratorHome::Named { section, name } => crate::page::named_exists(app, section, name),
+            GeneratorHome::Named { section, name } => {
+                crate::ui::page::named_exists(app, section, name)
+            }
             GeneratorHome::BuiltIn { holder, .. } => holder_exists(app, holder),
         }
     }
@@ -84,12 +86,12 @@ impl GeneratorHome {
     pub fn follow_renames(&mut self, renames: &crate::history::Renames) {
         match self {
             GeneratorHome::Named { section, name } => {
-                crate::page::follow_name(name, section, renames);
+                crate::ui::page::follow_name(name, section, renames);
             }
             GeneratorHome::BuiltIn {
                 holder: Holder::Track(track) | Holder::Clip(_, track),
                 ..
-            } => crate::page::follow_name(track, Section::TRACKS, renames),
+            } => crate::ui::page::follow_name(track, Section::TRACKS, renames),
             GeneratorHome::BuiltIn { .. } => {}
         }
     }

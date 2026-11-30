@@ -9,7 +9,7 @@ use crate::forms::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, RollRow,
     Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH, MARK_COLUMN,
 };
-use crate::text::Text;
+use crate::ui::text::Text;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;

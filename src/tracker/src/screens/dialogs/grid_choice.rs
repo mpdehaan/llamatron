@@ -7,13 +7,13 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use super::{Answer, Then, TITLE_GAP};
-use crate::app::App;
-use crate::drawing::{fit, Style, SPACE};
 use crate::forms::nodes::GridCell;
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::{fit, Style, SPACE};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::Text;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::Heading;
 use crate::widgets::dialog::DIALOG_WIDTH;
@@ -145,7 +145,7 @@ impl Page for GridChoiceDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let dialog = Dialog {
             heading: Heading::Made(&|inner| self.heading(inner)),
             lines: &|inner| self.lines(inner),

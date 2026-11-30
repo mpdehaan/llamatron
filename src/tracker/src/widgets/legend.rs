@@ -7,9 +7,9 @@
 use llamatron_names::fill;
 use llamatron_strings::legends;
 
-use crate::drawing::SPACE;
-use crate::keys::KeyItem;
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::SPACE;
+use crate::ui::keys::KeyItem;
+use crate::ui::text::{cell_width, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

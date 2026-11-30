@@ -4,8 +4,8 @@
 //! The status line: one dim line above the legend saying what the last key did where that is not obvious, or what the
 //! page says while nothing has been said, amber where a key was refused.
 
-use crate::drawing::{fit, SPACE};
-use crate::text::Text;
+use crate::ui::drawing::{fit, SPACE};
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};

@@ -283,8 +283,11 @@ impl Patch {
         }
     }
 
-    /// The instrument a spec describes, as the tracker writes it (src/tracker/src/sound_spec.rs).
+    /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs).
     pub fn compiled(spec: &Value, rate: f64) -> Patch {
+        // A drum's hits cut each other off, and notes glide, where the spec says nothing.
+        let overlaps_by_default = false;
+        let glides_by_default = true;
         let empty = Value::Nil;
         let oscillators = field(spec, spec::OSCILLATORS).unwrap_or(&empty);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
@@ -298,7 +301,7 @@ impl Patch {
                 machine: word(oscillators, spec::MACHINE, spec::KICK).to_string(),
                 knobs: crate::protocol::values::numbers(oscillators, spec::KNOBS),
                 choke,
-                overlap: truth(oscillators, spec::OVERLAP, false),
+                overlap: truth(oscillators, spec::OVERLAP, overlaps_by_default),
                 tuned_from: number(spec, spec::TUNED_FROM, MIDDLE_C),
             })
         } else {
@@ -313,7 +316,7 @@ impl Patch {
             sound,
             volume: number(spec, spec::VOLUME, DEFAULT_VOLUME),
             voices: (number(spec, spec::VOICES, 1.0) as usize).max(1),
-            glides: truth(spec, spec::GLIDES, true),
+            glides: truth(spec, spec::GLIDES, glides_by_default),
             glide: number(spec, spec::GLIDE, 0.0),
             effects: effects::compiled(list(spec, spec::EFFECTS), rate),
             lfos: LfoBank::compiled(list(spec, spec::LFOS), rate)

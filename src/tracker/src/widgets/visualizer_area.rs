@@ -9,8 +9,8 @@ use std::cell::RefCell;
 
 use llamatron_names::units::HALVES;
 
-use crate::app::App;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::text::Text;
 use crate::visualizers::showing::Showing;
 use crate::widgets::geometry::Size;
 use crate::widgets::inset_window::laid_over;
@@ -59,7 +59,7 @@ impl Widget for VisualizerArea<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::Tracker;
+    use crate::ui::app::Tracker;
     use crate::visualizers::{made, ported_modes};
 
     /// A set that plays in real time, its one track playing a built-in synth, of one song and one scene.

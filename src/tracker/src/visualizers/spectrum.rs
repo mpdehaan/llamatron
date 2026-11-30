@@ -15,8 +15,8 @@ use llamatron_names::words;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
 use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
-use crate::drawing::SPACE;
-use crate::text::Text;
+use crate::ui::drawing::SPACE;
+use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.

@@ -10,13 +10,13 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::named;
 use llamatron_strings::texts::about;
 
-use crate::app::App;
-use crate::drawing::wrapped;
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::wrapped;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 

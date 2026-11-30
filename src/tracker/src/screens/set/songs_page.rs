@@ -8,17 +8,17 @@
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks};
 
-use crate::app::App;
-use crate::drawing::Align;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
-use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::PromptDialog;
 use crate::screens::field_page::FieldPage;
 use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::set::song_page::SongPage;
 use crate::settings::number_text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::widgets::list::ListColumn;
 
 const COLUMNS: [ListColumn; 6] = [
@@ -195,10 +195,10 @@ mod tests {
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
-    use crate::app::Tracker;
-    use crate::keys::first_key;
-    use crate::screen_reader::{move_cursor_to, Screen};
     use crate::screens::list_page::ListPage;
+    use crate::testing::screen_reader::{move_cursor_to, Screen};
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A set of two songs, first and second, first current.
     const TWO_SONGS_SET: &str = include_str!("../../../tests/data/two_songs_set.yml");

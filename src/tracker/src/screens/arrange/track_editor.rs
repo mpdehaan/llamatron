@@ -16,8 +16,6 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 
-use crate::app::App;
-use crate::drawing::Style;
 use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
@@ -29,8 +27,10 @@ use crate::screens::list_page::ListPage;
 use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
-use crate::text::Text;
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
 use crate::widgets::from_above::{Above, FromAbove};
 
 const MOST_TRACK_ACCENT: i64 = 127;
@@ -342,11 +342,11 @@ impl Form for TrackEditor {
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::TRACKS;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, Section::TRACKS, &self.name)
+        crate::ui::page::named_exists(app, Section::TRACKS, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -752,12 +752,14 @@ mod tests {
     use llamatron_names::keys;
 
     use super::*;
-    use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
-    use crate::keys::first_key;
-    use crate::screen_reader::Screen;
-    use crate::screen_reader::{move_cursor_to, move_down_to, move_right_to, press_until_shown};
     use crate::screens::field_page::FieldPage;
+    use crate::testing::screen_reader::Screen;
+    use crate::testing::screen_reader::{
+        move_cursor_to, move_down_to, move_right_to, press_until_shown,
+    };
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
 
     /// A song of two tracks, bass and lead, and one scene.
     const TWO_TRACK_SET: &str = include_str!("../../../tests/data/two_track_set.yml");

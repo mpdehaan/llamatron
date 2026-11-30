@@ -9,13 +9,13 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
 use super::Answer;
-use crate::app::App;
-use crate::drawing::{fit, marked_row, Style, SPACE};
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::drawing::{fit, marked_row, Style, SPACE};
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
@@ -120,7 +120,7 @@ impl SoundDialog {
     /// eighth notes, in a General MIDI sound; and keep why nothing plays where it cannot.
     fn try_sound(&mut self, app: &mut App, value: usize) {
         if let Some(refusal) =
-            crate::realtime::preview::PatternPreview::sound_refusal(&app.document)
+            crate::playback::realtime::preview::PatternPreview::sound_refusal(&app.document)
         {
             self.said = refusal;
             return;
@@ -255,7 +255,7 @@ impl SoundDialog {
         let mut lines = vec![Text::styled(name, Style::BOLD), Text::default()];
         lines.extend(self.padded(shown, SHOWN_SOUNDS));
         lines.push(Text::default());
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let shown_keys: Vec<KeyItem> = keys.into_iter().filter(|item| item.shown).collect();
         lines.extend(Legend { keys: &shown_keys }.lines(width));
         Some(lines)
@@ -454,13 +454,13 @@ impl Page for SoundDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let shown: Vec<KeyItem> = if self.flyout.is_some() && self.typed.is_none() {
             // The flyout lists the keys; the dialog under it keeps the keys it had while closed.
             let mut closed = vec![Self::bind(&SoundKeys::CANCEL), Self::bind(&SoundKeys::MOVE)];
             closed.push(Self::bind(&SoundKeys::OPEN));
             closed.push(Self::bind(&SoundKeys::SEARCH));
-            crate::keys::in_order(self.class(), closed)
+            crate::ui::keys::in_order(self.class(), closed)
         } else {
             keys
         };

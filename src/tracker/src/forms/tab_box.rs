@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::forms::nodes::Field;
-use crate::stepping::Step;
+use crate::ui::stepping::Step;
 
 /// Where the cursor is on the row of tabs, or past the box's foot.
 pub const ON_TAB_ROW: i64 = -1;

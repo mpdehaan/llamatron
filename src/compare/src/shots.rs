@@ -89,12 +89,12 @@ pub(super) const LFOS_FIELD: &str = "LFO 1 type";
 /// Turn a settings page, its cursor on the row of tabs, to the tab whose first field is the one named: Down goes into the
 /// tab under the cursor and the page says which field it reached; Up comes back to the row and Right moves along it.
 pub(super) fn turn_to_tab(
-    tracker: &mut llamatron_tracker::app::Tracker,
+    tracker: &mut llamatron_tracker::ui::app::Tracker,
     first_field: &str,
 ) -> Result<(), String> {
-    let press = |tracker: &mut llamatron_tracker::app::Tracker, key: &str| {
-        tracker.press(&llamatron_tracker::keys::pressed_key(key));
-        llamatron_tracker::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
+    let press = |tracker: &mut llamatron_tracker::ui::app::Tracker, key: &str| {
+        tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
+        llamatron_tracker::testing::tour::composed(tracker, SHOT_COLUMNS, SHOT_ROWS);
     };
     for _ in 0..MOST_TABS {
         press(tracker, keys::DOWN);
@@ -613,7 +613,7 @@ pub(super) fn shot_changes(before: Option<&str>, after: Option<&str>) -> ExitCod
 
 pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
     let folder = std::path::PathBuf::from(folder.unwrap_or("docs/screenshots"));
-    llamatron_tracker::realtime::backend::SENDING_ALLOWED
+    llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED
         .store(false, std::sync::atomic::Ordering::SeqCst);
     for shot in shots() {
         // The set is opened by its whole path, as a person opens one, which the File page shows.
@@ -626,12 +626,12 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         };
-        let mut tracker = llamatron_tracker::app::Tracker::new(document);
+        let mut tracker = llamatron_tracker::ui::app::Tracker::new(document);
         tracker.app.fluidsynth_installed = true;
-        llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+        llamatron_tracker::testing::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
         for key in &shot.keys {
-            tracker.press(&llamatron_tracker::keys::pressed_key(key));
-            llamatron_tracker::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
+            tracker.press(&llamatron_tracker::ui::keys::pressed_key(key));
+            llamatron_tracker::testing::tour::composed(&tracker, SHOT_COLUMNS, SHOT_ROWS);
         }
         let reached = match shot.reach {
             Some(Reach::Tab(first_field)) => turn_to_tab(&mut tracker, first_field),
@@ -643,18 +643,22 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
                 return ExitCode::from(1);
             }
         }
-        let screen = home_hidden(llamatron_tracker::tour::composed(
+        let screen = home_hidden(llamatron_tracker::testing::tour::composed(
             &tracker,
             SHOT_COLUMNS,
             SHOT_ROWS,
         ));
         let unique_id = format!("terminal-{}", shot.name);
-        let svg =
-            llamatron_tracker::svg::screen_svg(&screen, SHOT_COLUMNS, SCREENSHOT_TITLE, &unique_id)
-                .replace(
-                    llamatron_tracker::version::PROGRAM_VERSION,
-                    VERSION_PLACEHOLDER,
-                );
+        let svg = llamatron_tracker::ui::svg::screen_svg(
+            &screen,
+            SHOT_COLUMNS,
+            SCREENSHOT_TITLE,
+            &unique_id,
+        )
+        .replace(
+            llamatron_tracker::version::PROGRAM_VERSION,
+            VERSION_PLACEHOLDER,
+        );
         let path = folder.join(format!("{}.svg", shot.name));
         if let Err(problem) = std::fs::write(&path, svg) {
             eprintln!("{}: {problem}", path.display());

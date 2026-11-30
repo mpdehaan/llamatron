@@ -7,8 +7,8 @@
 
 use llamatron_strings::marks;
 
-use crate::drawing::{cursor_mark, cursor_text, fit_aligned, Align, Style};
-use crate::text::{cell_width, Text};
+use crate::ui::drawing::{cursor_mark, cursor_text, fit_aligned, Align, Style};
+use crate::ui::text::{cell_width, Text};
 
 /// The cursor's mark and the gaps around a list's columns, and the narrowest a name's column becomes.
 const MARK_AND_GAPS: usize = 3;

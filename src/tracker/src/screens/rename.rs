@@ -10,8 +10,8 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::fill;
 use llamatron_strings::{errors, named};
 
-use crate::app::App;
 use crate::screens::dialogs::{Answer, PromptDialog};
+use crate::ui::app::App;
 
 /// What stores a new name once it is accepted.
 pub type StoreName = Box<dyn Fn(&mut App, &str)>;

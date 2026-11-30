@@ -47,7 +47,7 @@ fn main() -> ExitCode {
             Ok((document, grid))
         })
         .and_then(|(document, grid)| {
-            llamatron_tracker::wav::export(&document, &grid, std::path::Path::new(out))
+            llamatron_tracker::playback::wav::export(&document, &grid, std::path::Path::new(out))
         });
     match exported {
         Ok(()) => ExitCode::SUCCESS,

@@ -4,7 +4,7 @@
 //! The theme table: what each piece a widget draws is, its role, and the one style each role is drawn in, so that a
 //! look changes in one place for the whole program. The table gives today's looks.
 
-use crate::drawing::Style;
+use crate::ui::drawing::Style;
 
 /// What a piece a widget draws is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

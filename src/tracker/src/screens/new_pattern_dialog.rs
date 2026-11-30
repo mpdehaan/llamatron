@@ -12,13 +12,13 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_strings::{labels, marks, messages};
 
-use crate::app::App;
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::stepping::{arrow_step, stepped_place, Step};
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::stepping::{arrow_step, stepped_place, Step};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
@@ -179,7 +179,7 @@ impl Page for NewPatternDialog {
                 Self::bind(&Keys::PRESS),
             ]),
         }
-        crate::keys::in_order(&Keys::CLASS, keys)
+        crate::ui::keys::in_order(&Keys::CLASS, keys)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -208,7 +208,7 @@ impl Page for NewPatternDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         Dialog::titled(
             messages::MSG_NEW_PATTERN_TITLE,
             Asks::ToConfirm,

@@ -6,11 +6,11 @@
 use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
-use crate::app::App;
 use crate::keybindings::{HelpDialog as HelpKeys, KeyClass};
-use crate::keys::KeyItem;
-use crate::page::Page;
-use crate::text::Text;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
+use crate::ui::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::key_columns::KeyColumns;
@@ -89,7 +89,7 @@ impl Page for HelpDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::keys::in_order(self.class(), self.keys(app));
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let title = self.title();
         Dialog::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
     }

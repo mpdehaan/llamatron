@@ -16,7 +16,6 @@ use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named};
 
-use crate::app::App;
 use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::forms::tab_box::{columns_of_sections, Tab, TabColumn};
 use crate::screens::generators::generator_home::GeneratorHome;
@@ -27,6 +26,7 @@ use crate::screens::generators::plugin_editor::{open_row_editor, view_write, Mad
 use crate::screens::set::grooves_page::groove_names;
 use crate::settings::named_in;
 use crate::tables::generator_views::SettingView;
+use crate::ui::app::App;
 use crate::widgets::from_above::{Above, FromAbove};
 
 /// The place of a ramp's length, Over, among its start, end and length.

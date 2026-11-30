@@ -230,7 +230,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   type would be one octave of half steps, as `ScaleType` values are, and a named scale could then use it as its type. The
   user noted that a user's scale type is independent of any root, so it's entered as half steps from the root
   rather than as note names, for instance by toggling keys on the Scale page's keyboard drawn from C
-  (`src/tracker/src/keys.rs`). Things to settle: the scale picker would need a page for the set's own, and
+  (`src/tracker/src/ui/keys.rs`). Things to settle: the scale picker would need a page for the set's own, and
   renaming or deleting one has to update or refuse its uses, as with everything else. ###
   African scales Consider adding scale types from African traditions to the built-in list.
   Many of them don't sit on twelve equal half steps: the equiheptatonic scales of the Chopi timbila and of Ugandan and

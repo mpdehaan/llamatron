@@ -8,9 +8,9 @@
 use llamatron_names::characters;
 use llamatron_strings::marks;
 
-use crate::drawing::{BoxCharacters as Box, Canvas, FULL_BLOCK};
-use crate::text::cell_width;
-use crate::text::Text;
+use crate::ui::drawing::{BoxCharacters as Box, Canvas, FULL_BLOCK};
+use crate::ui::text::cell_width;
+use crate::ui::text::Text;
 use crate::widgets::boxes::junction;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
@@ -204,7 +204,7 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
         } => {
             let text = match room {
                 Some(room) if cell_width(text) > *room => {
-                    crate::drawing::fit(text, *room).trim_end().to_string()
+                    crate::ui::drawing::fit(text, *room).trim_end().to_string()
                 }
                 _ => text.clone(),
             };

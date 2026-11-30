@@ -11,14 +11,14 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, marks, names};
 
-use crate::app::App;
-use crate::drawing::Align;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
-use crate::keys::KeyItem;
 use crate::screens::list_page::{named_item_keys, Listing, NamedWords, Row};
 use crate::screens::one_row_editor::OneRowEditor;
 use crate::screens::set::groove_editor::{groove_of, GrooveEditor};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::drawing::Align;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::list::ListColumn;
 

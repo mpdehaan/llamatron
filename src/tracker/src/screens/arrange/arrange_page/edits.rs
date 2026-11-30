@@ -13,13 +13,13 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
-use crate::app::App;
 use crate::keybindings::ArrangePage as Keys;
-use crate::keys::KeyItem;
-use crate::page::Page;
 use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
 use crate::screens::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::page::Page;
 use crate::widgets::dialog::Asks;
 
 /// The colon between a scene and a column in a cursor row cursor_row writes.
@@ -558,8 +558,8 @@ fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     if !drum {
         // The pattern is written for a scale as large as the one its clip plays under.
         let setlist = app.document.get_setlist();
-        let length = crate::patterns::pattern_scale(setlist, app.document.song(), &name)
-            .map(|scale| crate::patterns::scale_half_steps(setlist, &scale).len() as i64)
+        let length = crate::music::patterns::pattern_scale(setlist, app.document.song(), &name)
+            .map(|scale| crate::music::patterns::scale_half_steps(setlist, &scale).len() as i64)
             .filter(|size| (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(size));
         if let Some(length) = length {
             let pattern = name.clone();

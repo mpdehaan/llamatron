@@ -47,17 +47,15 @@ use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
 use self::fields::condition_holds;
 use self::slots::Slot;
-use crate::app::App;
 use crate::forms::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 #[cfg(test)]
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::forms::tab_box::{Tab, TabBox, TabColumn};
-use crate::instrument_sound::PartList;
-use crate::instrument_sound::PresetData;
-use crate::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::keys::KeyItem;
+use crate::playback::instrument_sound::PartList;
+use crate::playback::instrument_sound::PresetData;
+use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::screens::arrange::arrange_tabs::ask_name_or_above;
 use crate::screens::arrange::arrange_tabs::chosen_name;
 use crate::screens::dialogs::Answer;
@@ -71,7 +69,9 @@ use crate::screens::pattern::open_preview_pattern;
 use crate::screens::rename::ask_rename;
 use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
-use crate::themes::{self, Color};
+use crate::ui::app::App;
+use crate::ui::keys::KeyItem;
+use crate::ui::themes::{self, Color};
 use crate::widgets::dialog::Asks;
 use crate::widgets::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -511,7 +511,7 @@ impl InstrumentEditor {
             Edit::Enter => {
                 // The ports this computer has now, and the instrument's own device among them even when it has gone, so
                 // that it can be seen and kept.
-                let mut ports = crate::realtime::backend::device_port_names();
+                let mut ports = crate::playback::realtime::backend::device_port_names();
                 if let Some(device) = device
                     .as_ref()
                     .filter(|device| *device != FLUIDSYNTH_DEVICE && !ports.contains(device))
@@ -543,14 +543,14 @@ impl InstrumentEditor {
     /// Open the Keyswitch Map, whose ten slots go into the instrument together on OK, as one undo step; a slot with nothing
     /// in it is written as none, and a map with nothing in any slot leaves the setting out of the file.
     fn open_keyswitch_map(&self, app: &mut App) {
-        let keyswitches = crate::keyswitches::keyswitches_of(app, Some(&self.name));
+        let keyswitches = crate::music::keyswitches::keyswitches_of(app, Some(&self.name));
         let title = named(
             messages::MSG_KEYSWITCH_MAP_TITLE,
             &[(spec::INSTRUMENT, self.name.as_str().into())],
         );
         let name = self.name.clone();
         let then = Box::new(
-            move |app: &mut App, slots: Vec<crate::keyswitches::Keyswitch>| {
+            move |app: &mut App, slots: Vec<crate::music::keyswitches::Keyswitch>| {
                 let written: Vec<Data> = slots
                     .iter()
                     .map(|slot| {
@@ -823,11 +823,11 @@ impl Form for InstrumentEditor {
     }
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::INSTRUMENTS;
-        crate::page::follow_name(&mut self.name, section, renames);
+        crate::ui::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, Section::INSTRUMENTS, &self.name)
+        crate::ui::page::named_exists(app, Section::INSTRUMENTS, &self.name)
     }
 
     fn name(&self) -> &'static str {

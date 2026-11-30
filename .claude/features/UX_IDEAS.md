@@ -53,7 +53,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   never going round. Only where it makes sense: whether it does, and when the button can be offered (a progression's chords
   are numbers in whatever scale a clip plays them under, so a scale has to be known), is to be discussed with the user
   first, on its own, with a drawing by Claude, once the other ideas of the current work are done. What it would mean for the
-  code: `Keyboard` and `chord_keys` in `src/tracker/src/keys.rs` already draw one chord,
+  code: `Keyboard` and `chord_keys` in `src/tracker/src/ui/keys.rs` already draw one chord,
   `ChordsEditor.in_words` names each chord in the song's scale, and an Inset Window is the read-only window the tracker has
   for looking inside things.
 - UX-25 **Info about a set on the Open page, before opening it**: On the Open page, a key on a set's
@@ -62,7 +62,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   played. ENTER in the dialog opens the set and ESC cancels, back to the list, so that a look costs one key and opening
   after the look costs one more. - **What it would mean for the code.** The dialog reads the file the way the Open page
   already reads nothing: `Setlist.read_file` gives the title, description, author and each song's tempo, and the length
-  comes from the same estimate Arrange uses (`src/tracker/src/lengths.rs`, `measured(song)`), which needs a `Document` of
+  comes from the same estimate Arrange uses (`src/tracker/src/music/lengths.rs`, `measured(song)`), which needs a `Document` of
   the set, so the dialog builds one in memory and throws it away unless ENTER keeps it, in which case opening is already
   done. A file that can't be read says so in the dialog instead, with the file's error, and a file that needs corrections
   says that it would open with corrections and how many. The dialog is a `MessageDialog` with two answers rather than one,
@@ -193,7 +193,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - UX-50 **Color: a light terminal's palette, and switching itself off**: Color has arrived allowance by allowance
   (`.claude/rules/UX_DRAWING.md`, "Drawing"), the themes' stripes among them, in place of the one switch first imagined. Two things
   are left. The colors were chosen on a dark terminal, so each wants checking on a light one, with a second palette if any
-  reads badly: `Style` in `src/tracker/src/drawing.rs` is the one place styles are named, so a palette is a mapping from
+  reads badly: `Style` in `src/tracker/src/ui/drawing.rs` is the one place styles are named, so a palette is a mapping from
   each of its names to a style, picked when the program starts. And color should switch itself off where a terminal
   cannot show it, with no setting: what to look up is how a terminal reports its background color and its color depth,
   and the `COLORTERM` and `NO_COLOR` environment variables, which a terminal sets and a person can set to switch color

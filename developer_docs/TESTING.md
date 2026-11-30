@@ -88,7 +88,7 @@ documents are rebuilt, and the screenshots retaken, only before a push.
 - A test of a page reaches its place by what is under the cursor, never by
   counting key presses, so that it still works when a field is added above.
 - A test of a page reads the screen through the one shared reader,
-  `src/tracker/src/screen_reader.rs`: what a line shows, the row the cursor
+  `src/tracker/src/testing/screen_reader.rs`: what a line shows, the row the cursor
   is on, the selected button, a dialog's title, the status line and what the
   legend offers, and moving the cursor until it is on a row. A question it
   cannot answer yet is added to it rather than asked by hand.
