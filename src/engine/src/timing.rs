@@ -143,14 +143,31 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
             .iter()
             .fold(Rational::ZERO, |total, position| total + position.place()),
     };
+    let slots = slots_of(&positions, scale)?;
+    let mut timed = timed_slots(clip, &slots, clip_length);
+    if !clip.handed.is_empty() {
+        timed.extend(timed_handed(clip, clip_length));
+        timed.sort_by_key(|event| event.start);
+    }
+    Ok((timed, clip_length))
+}
+
+/// The slots a clip's sounds make, each a start and the notes that sound there, in time order; a stable sort keeps
+/// positions that start together in the clip's order.
+fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
     let mut slots = Vec::new();
     let mut start = Rational::ZERO;
-    for position in &positions {
+    for position in positions {
         place(position, start, scale, &mut slots)?;
         start = start + position.place();
     }
-    // A stable sort keeps positions that start together in the clip's order.
     slots.sort_by_key(|(start, _)| *start);
+    Ok(slots)
+}
+
+/// A clip's own notes as NoteEvents, each moved by the clip's onset, strummed where the clip strums, and held within
+/// the clip, a glided note overlapping a different note that follows.
+fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEvent> {
     let mut timed = Vec::new();
     let mut strummed = 0;
     for (place, (slot_start, notes)) in slots.iter().enumerate() {
@@ -161,15 +178,7 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
             .get(place + 1)
             .map(|(_, notes)| notes.as_slice())
             .unwrap_or(&[]);
-        // The clip's groove moves each note's start and keeps its gate, so that a delayed note ends later too.
-        let mut onset = match &clip.groove {
-            Some(groove) => groove.moved(*slot_start),
-            None => *slot_start,
-        };
-        // A clip's rushes and drags move its notes on top of the groove, never before the clip's start.
-        if let Some(nudge) = &clip.nudge {
-            onset = (onset + nudge.moved(*slot_start)).max(Rational::ZERO);
-        }
+        let onset = clip.onset_at(*slot_start);
         let ending = |note: &NoteSound| {
             let mut end = onset + note.length.unwrap_or(Rational::ZERO);
             if note.glide
@@ -208,31 +217,26 @@ pub fn timed_events(clip: &Clip, scale: Option<&Scale>) -> Rendered<(Vec<NoteEve
             }
         }
     }
-    // The notes a Hocket hands the clip move by its groove and its rushes and drags as its own do, keeping their length.
-    if !clip.handed.is_empty() {
-        for note in &clip.handed {
-            let mut onset = match &clip.groove {
-                Some(groove) => groove.moved(note.start),
-                None => note.start,
-            };
-            if let Some(nudge) = &clip.nudge {
-                onset = (onset + nudge.moved(note.start)).max(Rational::ZERO);
-            }
-            let (start, end) = (
-                onset.min(clip_length),
-                (onset + (note.end - note.start)).min(clip_length),
-            );
-            if end > start {
-                timed.push(NoteEvent {
-                    start,
-                    end,
-                    ..*note
-                });
-            }
+    timed
+}
+
+/// The notes a Hocket hands the clip, moved by the clip's onset as its own are, keeping their length, held within the
+/// clip.
+fn timed_handed(clip: &Clip, clip_length: Rational) -> Vec<NoteEvent> {
+    let mut timed = Vec::new();
+    for note in &clip.handed {
+        let onset = clip.onset_at(note.start);
+        let start = onset.min(clip_length);
+        let end = (onset + (note.end - note.start)).min(clip_length);
+        if end > start {
+            timed.push(NoteEvent {
+                start,
+                end,
+                ..*note
+            });
         }
-        timed.sort_by_key(|event| event.start);
     }
-    Ok((timed, clip_length))
+    timed
 }
 
 type Slot = (Rational, Vec<(i64, NoteSound)>);
