@@ -84,6 +84,8 @@ src/target/release/check-touched-functions [FILE ...]          # each function t
                                                  #   src/compare/answers/screens/ and committed, which --baseline retakes after a change the
                                                  #   user agreed and each run shrinks as stops come to match
 make keymap                                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself, after make compare-tool
+make loc                                         # internal_tools/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
+                                                 #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make shots                                       # internal_tools/retake_screenshots.sh after make compare-tool: the screenshots retaken as SVG, each
                                                  #   changed one's lines printed before and after, the changed ones committed; the shots and their
                                                  #   keys are shots() in src/compare/src/main.rs, the synths' set src/compare/sets/synths.yml

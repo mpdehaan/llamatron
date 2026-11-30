@@ -15,7 +15,7 @@ STEPS := load layout migrate save edits pattern_edits render timeline player mid
 WALKED := examples/learning/15_complex_gifts_chain.yml,examples/learning/06_chord_progression_generator.yml,examples/learning/21_guitarify.yml,examples/by_genre/electronic/minimal_techno.yml
 
 .PHONY: help setup check-tools build run test test-release check compare compare-all compare-tool shots site docs \
-	serve-docs keymap diagrams clean on-main bump bump-now push-main publish push
+	serve-docs keymap diagrams loc clean on-main bump bump-now push-main publish push
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -68,6 +68,9 @@ keymap: compare-tool  ## rewrite .claude/reference/KEYMAP.md from a walk of llam
 
 diagrams:  ## rewrite the architecture diagram from the code
 	.venv/bin/python internal_tools/make_diagrams.py
+
+loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
+	sh internal_tools/lines_of_code.sh
 
 clean:  ## remove the tools' caches and the examples' exports
 	internal_tools/clean.sh
