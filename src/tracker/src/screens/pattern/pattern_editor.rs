@@ -64,6 +64,7 @@ use crate::stepping::{stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::viewport::{self, Follow};
 
 /// The notes of a scale where none is known; the gap after a label; the longest gate, in whole notes; halves, of a
 /// window and of a column; and two neighboring pitches.
@@ -556,15 +557,15 @@ impl PatternEditor {
     }
 
     fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let step = self.step.get();
-        let mut first = self.first_step.get().min(count.saturating_sub(shown));
-        if step < first {
-            first = step;
-        } else if step >= first + shown {
-            first = step + 1 - shown;
-        }
-        self.first_step.set(first);
-        (first, (first + shown).min(count))
+        let window = viewport::Window {
+            count,
+            room: shown,
+            start: self.first_step.get(),
+            important: self.step.get(),
+        };
+        let steps = window.shown(Follow::LeastScroll);
+        self.first_step.set(steps.start);
+        (steps.start, steps.end)
     }
 
     fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {

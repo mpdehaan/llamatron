@@ -10,7 +10,7 @@ use llamatron_strings::{marks, named};
 
 use super::{
     box_lines, completed_from, heading_lines, sized_contents, stacked, Answer, DIALOG_MARGIN,
-    FLYOUT_SHIFT, HALVES,
+    FLYOUT_SHIFT,
 };
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit, legend, Style, SPACE};
@@ -19,6 +19,7 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::text::Text;
+use crate::widgets::viewport::Window;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an
 /// 80 by 24 console.
@@ -170,9 +171,7 @@ impl SoundDialog {
 
     /// The rows that show, as (place, row), so many of them, scrolled to keep the cursor's in view.
     fn windowed(rows: &[String], at: usize, shown: usize) -> Vec<(usize, String)> {
-        let start = (at as i64 - (shown / HALVES) as i64)
-            .min(rows.len() as i64 - shown as i64)
-            .max(0) as usize;
+        let start = Window::centered_on(rows.len(), at, shown).start;
         rows.iter()
             .cloned()
             .enumerate()

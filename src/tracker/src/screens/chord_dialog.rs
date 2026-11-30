@@ -25,6 +25,7 @@ use crate::stepping::{arrow_direction, stepped_place, Direction};
 use crate::tables::choices::SCALE_CATEGORIES;
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::viewport::Window;
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
 /// and gaps take around the shown rows.
@@ -414,10 +415,7 @@ impl ChordDialog {
     /// and blank ones under them so that the lists line up.
     fn list_lines(&self, part: usize) -> Vec<Text> {
         let (count, cursor, width) = (self.count(part), self.places[part], LIST_WIDTHS[part]);
-        let start = cursor
-            .saturating_sub(SHOWN / crate::text::HALVES)
-            .min(count.saturating_sub(SHOWN));
-        let mut lines: Vec<Text> = (start..(start + SHOWN).min(count))
+        let mut lines: Vec<Text> = Window::centered_on(count, cursor, SHOWN)
             .map(|place| {
                 let text = fit(
                     &format!(

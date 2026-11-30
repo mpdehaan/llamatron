@@ -12,10 +12,10 @@ use crate::drawing::{cursor_mark, fit, Style, SPACE};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::list_page::shown_around;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::viewport::Window;
 
 /// A list to pick one choice from, which typing searches, a choice under a heading's place passed over.
 pub struct ChoiceDialog {
@@ -163,7 +163,7 @@ impl ChoiceDialog {
         } else {
             0
         };
-        for place in &shown[shown_around(shown.len(), at, SHOWN_CHOICES)] {
+        for place in &shown[Window::centered_on(shown.len(), at, SHOWN_CHOICES)] {
             let text = fit(
                 &format!(
                     "{}{}",
