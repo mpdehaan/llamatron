@@ -25,6 +25,7 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::viewport::Window;
 
 /// The cursor's mark and the gaps around a list's columns; the narrowest a name's column becomes; and the lines over the
 /// list, its headings and the blank line under them.
@@ -559,14 +560,6 @@ fn carried_line(columns: &[ListColumn], values: &[String], sizes: &[usize], styl
     line
 }
 
-/// The run of places a list with room for so many shows, keeping the cursor's near the middle and the list full at either end.
-pub fn shown_around(count: usize, at: usize, room: usize) -> std::ops::Range<usize> {
-    let start = (at as i64 - (room / crate::text::HALVES) as i64)
-        .min(count as i64 - room as i64)
-        .max(0) as usize;
-    start..(start + room).min(count)
-}
-
 impl<L: Listing> Page for ListPage<L> {
     /// A row of the list, or the + row.
     fn place_kind(&self, app: &App) -> String {
@@ -677,7 +670,8 @@ impl<L: Listing> Page for ListPage<L> {
             .collect();
         let mut lines = self.listing.lines_above(app);
         let height = height.saturating_sub(lines.len());
-        lines.push(self.row_line(&headings, &sizes, Style::BOLD, false));
+        let heading_selected = false;
+        lines.push(self.row_line(&headings, &sizes, Style::BOLD, heading_selected));
         lines.push(Text::default());
         let rows = self.rows_with_plus(app);
         let matches = self.matches(app);
@@ -690,9 +684,7 @@ impl<L: Listing> Page for ListPage<L> {
             .iter()
             .position(|place| *place == cursor)
             .unwrap_or(0);
-        let start = (at as i64 - (room / crate::text::HALVES) as i64)
-            .min(matches.len() as i64 - room as i64)
-            .max(0) as usize;
+        let start = Window::centered_on(matches.len(), at, room).start;
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(room) {
             let (values, style) = match &rows[*place] {

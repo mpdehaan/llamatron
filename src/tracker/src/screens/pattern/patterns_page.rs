@@ -25,7 +25,7 @@ use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{clock_exact, Page};
 use crate::screens::dialogs::completed_from;
-use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::listening::listen_to_pattern;
 use crate::screens::listening::pattern_listen_key;
 use crate::screens::listening::stop_listening_to_pattern;
@@ -35,6 +35,7 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::viewport::Window;
 
 /// The lines over the list, its headings and the blank line under them.
 const HEADING_LINES: usize = 2;
@@ -585,7 +586,8 @@ impl Page for PatternsPage {
                 .position(|place| *place == cursor)
                 .unwrap_or(0);
             let button = themes::text_style(themes::PATTERNS);
-            for index in shown_around(matches.len(), at, room.saturating_sub(HEADING_LINES).max(1))
+            for index in
+                Window::centered_on(matches.len(), at, room.saturating_sub(HEADING_LINES).max(1))
             {
                 let place = matches[index];
                 let (what, cells) = &listed[place];

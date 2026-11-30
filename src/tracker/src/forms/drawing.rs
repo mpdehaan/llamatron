@@ -12,8 +12,10 @@ use llamatron_strings::{labels, legends, marks, named};
 
 use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, SPACE};
 use crate::forms::nodes::{Drawn, Field};
-use crate::forms::tab_box::{Spot, Tab, TabBox, ON_TAB_ROW, TOP_BAND};
+use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
+use crate::widgets::viewport::Follow;
+use crate::widgets::viewport::Window;
 
 const CELL_GAP: &str = "  ";
 /// The space between a table's cells, and after its rows' labels: its cells carry no padding of their own, so that a
@@ -43,14 +45,22 @@ fn ljust(text: &str, width: usize) -> String {
     format!("{text:<width$}")
 }
 
-/// The lines a field is drawn as, the cursor on it where here is true, its label as wide as label_width.
-pub fn field_lines(
-    field: &Field,
-    looks: &Looks<'_>,
-    here: bool,
-    label_width: usize,
-    width: usize,
-) -> Vec<Text> {
+/// Where a field is drawn: whether the cursor is on it, how wide its label column is, and how wide it may be.
+#[derive(Clone, Copy)]
+pub struct FieldPlace {
+    pub here: bool,
+    pub label_width: usize,
+    pub width: usize,
+}
+
+/// The lines a field is drawn as in its place.
+pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<Text> {
+    let FieldPlace {
+        here,
+        label_width,
+        width,
+    } = place;
+    let (caption_here, label_open) = (false, false);
     match &field.drawn {
         Drawn::Button => {
             let row = button_row(
@@ -77,7 +87,7 @@ pub fn field_lines(
             headings,
         } => {
             let mut line = Text::default();
-            line.append(cursor_mark(false), Style::PLAIN);
+            line.append(cursor_mark(caption_here), Style::PLAIN);
             line.append(&crate::text::padded(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
                 let room = widths.get(place).copied().unwrap_or(0);
@@ -89,7 +99,15 @@ pub fn field_lines(
                 table_row_line(field, looks, here, label_width, widths),
             ]
         }
-        Drawn::Strip { lit } => strip_lines(field, looks, here, width, *lit),
+        Drawn::Strip { lit } => strip_lines(
+            field,
+            looks,
+            StripDrawn {
+                here,
+                width,
+                lit: *lit,
+            },
+        ),
         Drawn::StatementRow { first, last } => {
             statement_row_lines(field, looks, here, *first, *last)
         }
@@ -97,7 +115,7 @@ pub fn field_lines(
             let mut line = Text::default();
             line.append(cursor_mark(here), Style::PLAIN);
             line.append(
-                &ljust(&field.drawn_label(false), label_width),
+                &ljust(&field.drawn_label(label_open), label_width),
                 if here { Style::BOLD } else { Style::PLAIN },
             );
             line.append(&padded(field.value()), Style::PLAIN);
@@ -279,22 +297,23 @@ fn slot_text(value: &str) -> String {
     named(marks::MSG_DRAW_STRIP_CELL, &[(fill::VALUE, value.into())])
 }
 
-fn strip_lines(
-    strip: &Field,
-    looks: &Looks<'_>,
+/// How the Draws strip is drawn: whether the cursor is on it, how wide it may be, and the cell lit while it plays.
+#[derive(Clone, Copy)]
+struct StripDrawn {
     here: bool,
     width: usize,
     lit: Option<usize>,
-) -> Vec<Text> {
+}
+
+fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text> {
+    let StripDrawn { here, width, lit } = drawn;
     let count = strip.cells.len();
     let room = width.saturating_sub(STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES)
         / (STRIP_CELL_WIDTH + 1);
     let shown = room.min(count).max(1);
     let cell = looks.cell.min(count.saturating_sub(1));
     let first = if here {
-        (cell as i64 - (shown / crate::text::HALVES) as i64)
-            .min(count as i64 - shown as i64)
-            .max(0) as usize
+        Window::centered_on(count, cell, shown).start
     } else {
         0
     };
@@ -520,12 +539,17 @@ fn windowed_rows(
     let Some(window) = window.filter(|window| window.most_rows < lines.len()) else {
         return (lines, 0);
     };
-    let most = window.most_rows;
-    let mut first = window.first_row.min(lines.len() - most);
-    if let Some(row) = selected {
-        first = first.min(row).max((row + 1).saturating_sub(most));
-    }
-    (lines[first..first + most].to_vec(), first)
+    let start = window.first_row.min(lines.len() - window.most_rows);
+    let followed = Window {
+        count: lines.len(),
+        room: window.most_rows,
+        start,
+        important: selected.unwrap_or(start),
+    };
+    let shown = followed.shown(Follow::LeastScroll);
+    let first = shown.start;
+    let rows = lines.into_iter().skip(first).take(shown.len()).collect();
+    (rows, first)
 }
 
 /// A row of tabs over a box of a width holding lines, the chosen tab open into the box.
@@ -558,6 +582,46 @@ pub fn boxed_tabs(
     result
 }
 
+/// Which band of a tab a column stands in, and its place in the band.
+#[derive(Clone, Copy)]
+struct SpotPlace {
+    band: i64,
+    column: i64,
+}
+
+/// Where each of a column's fields is drawn, in a box with so much room inside, and the fields beside them in the
+/// place after the column's own.
+fn column_spots(column: &TabColumn, looks: &Looks<'_>, inner: usize, at: SpotPlace) -> Vec<Spot> {
+    let mut spots = Vec::new();
+    let mut line = usize::from(column.boxed) + usize::from(column.heading.is_some());
+    let mut lines = Vec::new();
+    let place = FieldPlace {
+        here: false,
+        label_width: 0,
+        width: inner,
+    };
+    for field in &column.fields {
+        lines.push(line);
+        spots.push(Spot {
+            band: at.band,
+            column: at.column,
+            line: (line + field.selected_line()) as i64,
+        });
+        line += field_lines(field, looks, place).len();
+    }
+    if column.fields_beside().next().is_none() {
+        return spots;
+    }
+    for beside in column.beside.iter().filter(|beside| beside.field.is_some()) {
+        spots.push(Spot {
+            band: at.band,
+            column: at.column + 1,
+            line: lines.get(beside.of).copied().unwrap_or(line) as i64,
+        });
+    }
+    spots
+}
+
 /// Where each of a tab's fields is drawn in a box of a width.
 pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
     let inner = inner_width(width);
@@ -578,28 +642,12 @@ pub fn spots_of(looks: &Looks<'_>, tab: &Tab, width: usize) -> Vec<Spot> {
         let mut column_place = 0i64;
         for place in band {
             let column = &tab.columns[place];
-            let mut line = usize::from(column.boxed) + usize::from(column.heading.is_some());
-            let mut lines = Vec::new();
-            for field in &column.fields {
-                lines.push(line);
-                spots.push(Spot {
-                    band: band_place as i64,
-                    column: column_place,
-                    line: (line + field.selected_line()) as i64,
-                });
-                line += field_lines(field, looks, false, 0, inner).len();
-            }
-            column_place += 1;
-            if column.fields_beside().next().is_some() {
-                for beside in column.beside.iter().filter(|beside| beside.field.is_some()) {
-                    spots.push(Spot {
-                        band: band_place as i64,
-                        column: column_place,
-                        line: lines.get(beside.of).copied().unwrap_or(line) as i64,
-                    });
-                }
-                column_place += 1;
-            }
+            let at = SpotPlace {
+                band: band_place as i64,
+                column: column_place,
+            };
+            spots.extend(column_spots(column, looks, inner, at));
+            column_place += 1 + i64::from(column.fields_beside().next().is_some());
         }
     }
     spots
@@ -643,7 +691,12 @@ fn tab_contents(looks: &Looks<'_>, tab: &Tab, inner: usize, cursor: Option<i64>)
         if here {
             selected = Some(lines.len() + field.selected_line());
         }
-        lines.extend(field_lines(field, looks, here, top_width, inner));
+        let place = FieldPlace {
+            here,
+            label_width: top_width,
+            width: inner,
+        };
+        lines.extend(field_lines(field, looks, place));
     }
     if !tab.top.is_empty() && !tab.columns.is_empty() {
         lines.push(Text::default());
@@ -895,7 +948,7 @@ fn bands_of(widths: &[usize], footers: &[usize]) -> Vec<Vec<usize>> {
 
 fn column_lines(
     looks: &Looks<'_>,
-    column: &crate::forms::tab_box::TabColumn,
+    column: &TabColumn,
     inner: usize,
     cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>) {
@@ -924,11 +977,20 @@ fn column_lines(
             selected = Some(lines.len() + field.selected_line());
         }
         starts.push(lines.len());
-        lines.extend(field_lines(field, looks, here, label_width, inner));
+        let place = FieldPlace {
+            here,
+            label_width,
+            width: inner,
+        };
+        lines.extend(field_lines(field, looks, place));
     }
     if !column.beside.is_empty() {
         let beside_cursor = cursor.and_then(|place| place.checked_sub(column.fields.len()));
-        if let Some(line) = beside_lines(column, &mut lines, &starts, label_width, beside_cursor) {
+        let drawn = DrawnColumn {
+            lines: &mut lines,
+            starts: &starts,
+        };
+        if let Some(line) = beside_lines(column, drawn, label_width, beside_cursor) {
             selected = Some(line);
         }
     }
@@ -952,16 +1014,23 @@ fn widest_value(field: &Field) -> usize {
     cell_width(&padded("")) + shown.unwrap_or(0).max(cell_width(field.value())) + mark
 }
 
+/// A column's drawn lines, and the line each of its fields starts on.
+struct DrawnColumn<'a> {
+    lines: &'a mut [Text],
+    starts: &'a [usize],
+}
+
 /// The fields beside a column's own drawn onto the lines of the fields they stand beside, in a column of their own past
 /// the widest the fields they stand beside can be: each its label and value, or its label over a dash where it has no field.
 /// Gives the line the cursor is on where it is on one of them.
 fn beside_lines(
-    column: &crate::forms::tab_box::TabColumn,
-    lines: &mut [Text],
-    starts: &[usize],
+    column: &TabColumn,
+    drawn: DrawnColumn<'_>,
     label_width: usize,
     cursor: Option<usize>,
 ) -> Option<usize> {
+    let DrawnColumn { lines, starts } = drawn;
+    let not_here = false;
     // Past the widest the fields with something beside them can be; a field with nothing beside it may run under.
     let main_width = column
         .beside
@@ -972,7 +1041,7 @@ fn beside_lines(
                 .get(of)
                 .and_then(|start| lines.get(*start))
                 .map_or(0, Text::cell_len);
-            drawn.max(cell_width(cursor_mark(false)) + label_width + widest_value(field))
+            drawn.max(cell_width(cursor_mark(not_here)) + label_width + widest_value(field))
         })
         .max()
         .unwrap_or(0);

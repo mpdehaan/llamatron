@@ -13,7 +13,8 @@ use llamatron_strings::{labels, legends, marks, named};
 use crate::app::App;
 use crate::drawing::{cursor_mark, Style, INDENT};
 use crate::forms::drawing::{
-    box_rows, button_row, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, Looks,
+    box_rows, button_row, drawn_tab_box, field_lines, spots_of, BoxView, BoxWindow, FieldPlace,
+    Looks,
 };
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::forms::tab_box::{self, Spot, TabBox, ON_TAB_ROW};
@@ -27,6 +28,8 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::viewport::Follow;
+use crate::widgets::viewport::Window;
 
 /// The gap after the widest label, before the values.
 const LABEL_GAP: usize = 2;
@@ -722,13 +725,12 @@ impl<F: Form> FieldPage<F> {
             if place == cursor {
                 selected = lines.len() + field.selected_line();
             }
-            lines.extend(field_lines(
-                field,
-                &looks,
-                place == cursor,
+            let drawn_at = FieldPlace {
+                here: place == cursor,
                 label_width,
                 width,
-            ));
+            };
+            lines.extend(field_lines(field, &looks, drawn_at));
             if field.may_leave_a_gap() && self.has_gap_after(place, field, &shown) {
                 lines.push(Text::default());
             }
@@ -805,19 +807,19 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn window_of_lines(&self, lines: Vec<Text>, selected: usize, height: usize) -> Vec<Text> {
-        if lines.len() <= height {
-            self.state.first_line.set(0);
-            return lines;
-        }
-        let first = self
-            .state
-            .first_line
-            .get()
-            .max((selected + 1).saturating_sub(height))
-            .min(selected);
-        let first = first.min(lines.len() - height);
-        self.state.first_line.set(first);
-        lines[first..first + height].to_vec()
+        let window = Window {
+            count: lines.len(),
+            room: height,
+            start: self.state.first_line.get(),
+            important: selected,
+        };
+        let shown = window.shown(Follow::LeastScroll);
+        self.state.first_line.set(shown.start);
+        lines
+            .into_iter()
+            .skip(shown.start)
+            .take(shown.len())
+            .collect()
     }
 
     /// The edit a field's key makes, by the binding pressed.

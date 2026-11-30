@@ -44,8 +44,6 @@ const CHOICE_ROOM: usize = 3;
 const CHOICE_SPACES: usize = 2;
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
-/// The halves a list keeps its cursor between.
-const HALVES: usize = 2;
 /// The room a box keeps inside its edges for what it holds: its sides and a space within each.
 pub(crate) const DIALOG_MARGIN: usize = 4;
 /// How many choices a choice dialog shows at once.

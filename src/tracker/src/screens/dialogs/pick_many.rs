@@ -6,7 +6,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::{dialog_box, HALVES};
+use super::dialog_box;
 use crate::app::App;
 use crate::drawing::{cursor_mark, fit};
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
@@ -14,6 +14,7 @@ use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
+use crate::widgets::viewport::Window;
 
 /// What a pick-many dialog does with the choices picked, in the options' order.
 pub type PickedThen = Box<dyn FnMut(&mut App, Vec<String>)>;
@@ -59,10 +60,7 @@ impl PickManyDialog {
     /// The rows around the cursor, each its mark of being picked and its name.
     fn lines(&self, width: usize) -> Vec<Text> {
         let count = self.options.len();
-        let start = (self.cursor as i64 - (SHOWN_PICKS / HALVES) as i64)
-            .min(count as i64 - SHOWN_PICKS as i64)
-            .max(0) as usize;
-        (start..(start + SHOWN_PICKS).min(count))
+        Window::centered_on(count, self.cursor, SHOWN_PICKS)
             .map(|place| {
                 let mark = if self.picked.contains(&self.options[place]) {
                     marks::MSG_TOGGLE_ON

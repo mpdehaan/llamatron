@@ -14,9 +14,9 @@ use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::{dialog_box, Answer, ChoiceDialog, Then};
-use crate::screens::list_page::shown_around;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
+use crate::widgets::viewport::Window;
 
 /// How many rows the list shows around the cursor, as every picker does.
 const SHOWN_ROWS: usize = 12;
@@ -132,7 +132,7 @@ impl GroupedChoiceDialog {
         }
         let rows = self.rows();
         let mut lines = Vec::new();
-        for row in shown_around(rows.len(), self.row, SHOWN_ROWS) {
+        for row in Window::centered_on(rows.len(), self.row, SHOWN_ROWS) {
             let (number, place) = rows[row];
             let shown = match place {
                 None => {
