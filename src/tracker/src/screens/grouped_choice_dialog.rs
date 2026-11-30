@@ -205,7 +205,7 @@ impl Page for GroupedChoiceDialog {
             Self::bind(&Keys::CANCEL),
             Self::bind(&Keys::MOVE).wanting_key(),
             Self::bind(enter),
-            Self::bind(&Keys::HEADING),
+            Self::bind(&Keys::SECTION),
             Self::bind(&Keys::START_SEARCH).wanting_key(),
         ]
     }
@@ -234,7 +234,7 @@ impl Page for GroupedChoiceDialog {
                     then(app, &Answer::Chosen(place));
                 }
             }
-        } else if item.is(&Keys::HEADING) {
+        } else if item.is(&Keys::SECTION) {
             self.jump(item.step_of(key));
         } else if item.is(&Keys::START_SEARCH) {
             self.type_text(app, key.chars().next().unwrap_or(characters::SPACE));
