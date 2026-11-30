@@ -8,6 +8,7 @@ agreement or disagreement and its assessment of each, explained before they are 
 | --- | --- | --- |
 | The professor | a professor of music | where it disagreed, and what is learned, recorded in the notes |
 | The code maintainability expert | an engineer who wants the code inspiring, clear and easy to work on | numbered proposals |
+| The Rust expert | a senior Rust engineer judging the design of the code and its tests: how it is organized and layered, whether it explains itself from its own names and shape, how modular and declarative it is, its idioms and safety, and its tests' design, sturdiness and repetition, within `.claude/rules/STYLE.md` and `.claude/rules/RUST.md`; no line-by-line style unless asked | numbered proposals |
 | The Rust performance expert | an expert in speed, key and playback latency, and test speed, within `.claude/rules/STYLE.md` | numbered proposals, measured where possible |
 | The usability expert | a PhD-level expert in the usability of applications who prefers simplicity and clarity and wants a product obvious without a manual, efficient and unlikely to cause error; it knows music theory at a band member's level at least, but may not know llamatron's features or how Ableton Live works | numbered proposals |
 
