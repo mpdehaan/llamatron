@@ -35,6 +35,7 @@ use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::generators::GeneratorState;
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, Groove};
+use crate::memory::{ClipMemory, Counted, Dealt, DrawMemory, Guess};
 use crate::pattern_player::Hearing;
 use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
 use crate::sound::Sound;
@@ -250,34 +251,21 @@ pub struct SongRealizer<'a> {
     song: &'a Song,
     seed: Option<i64>,
     scenes: Vec<WrittenScene<'a>>,
-    lengths: RefCell<HashMap<i64, Rational>>,
-    // Each finished clip, by written scene and track, played once, since another clip can ask for it: one that follows its
-    // chords, or one that carries on from it.
-    clips: RefCell<HashMap<(i64, String), Clip>>,
-    // The state each generator left each track's clip in, by written scene, track and the generator's key.
-    end_states: RefCell<HashMap<(i64, String, GeneratorKey), EndState>>,
+    // Each finished clip, played once, since another clip can ask for it (one that follows its chords, or one that carries
+    // on from it), and what other clips ask of it.
+    kept: ClipMemory,
     // The clips being made that wait on another's chords, so that tracks that follow each other in a circle are refused.
     following: RefCell<Vec<(i64, String)>>,
     // The tracks whose clips wait on another's notes to grab, so that tracks that grab from each other in a circle are refused.
     grabbing: RefCell<Vec<String>>,
-    // What each Hocket deals out in each written scene, by the scene's number and the Hocket's name: the notes each track takes.
-    dealt: RefCell<HashMap<(i64, String), Dealt>>,
     // The song's drifts as it plays, which every clip naming one hears.
     drift: Rc<RefCell<DriftPlay>>,
     // The song's draws, AD first, whether any holds a value, and whether playing can take one at all.
     draws: Rc<Vec<Draw>>,
     uses_draws: bool,
     changes_registers: bool,
-    // What draws the draws' random values, for the whole render, and each written scene's timeline of the draws' values.
-    register_chooser: RefCell<MersenneTwister>,
-    timelines: RefCell<HashMap<i64, Rc<Timeline>>>,
-    // Each clip played to count what its steps draw, with what they draw, by written scene and track.
-    counted: RefCell<HashMap<(i64, String), Counted>>,
-    // How long each clip the draws can cut short lasts, found by playing, and how a scene still being settled guesses.
-    decided: RefCell<HashMap<(i64, String), Rational>>,
-    guesses: RefCell<HashMap<i64, Guess>>,
-    // How many chords each track's finished clip in each written scene holds, for a strum's down up that carries on.
-    chord_counts: RefCell<HashMap<(i64, String), i64>>,
+    // What the draws' values are through each written scene, and what working them out played.
+    drawing: DrawMemory,
     /// Whether a scene in which every clip loops lasts as long as its longest clip played once and goes round, as real-time
     /// playback and Scene View render, rather than being refused as an export refuses it.
     looping_scenes_go_round: bool,
@@ -289,9 +277,6 @@ pub type GeneratorKey = (String, String, i64);
 
 /// The state a generator leaves a clip in, for the next to carry on from: a voicing's last chord, or none.
 pub type EndState = Option<GeneratorState>;
-
-/// What a Hocket deals out in a scene: the notes each track takes, by the track.
-type Dealt = Vec<(String, Vec<NoteEvent>)>;
 
 /// A step of a clip's chains: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
 /// named generator's the set's.
@@ -308,13 +293,9 @@ impl<'a> SongRealizer<'a> {
             song,
             seed,
             scenes: WrittenScene::write_out(song),
-            lengths: RefCell::new(HashMap::new()),
-            clips: RefCell::new(HashMap::new()),
-            end_states: RefCell::new(HashMap::new()),
+            kept: ClipMemory::default(),
             following: RefCell::new(Vec::new()),
             grabbing: RefCell::new(Vec::new()),
-            chord_counts: RefCell::new(HashMap::new()),
-            dealt: RefCell::new(HashMap::new()),
             drift: Rc::new(RefCell::new(DriftPlay::new(
                 seed,
                 song.get_time_signature().bar_length(),
@@ -325,16 +306,12 @@ impl<'a> SongRealizer<'a> {
                 .iter()
                 .any(|draw| !draw.filled_places().is_empty()),
             changes_registers: takes_draws(setlist),
-            register_chooser: RefCell::new(match seed {
+            drawing: DrawMemory::new(match seed {
                 Some(seed) => MersenneTwister::new(Seed::Whole(
                     seed as i128 * SEED_SONG_FACTOR + REGISTER_SEED_OFFSET,
                 )),
                 None => MersenneTwister::unseeded(),
             }),
-            timelines: RefCell::new(HashMap::new()),
-            counted: RefCell::new(HashMap::new()),
-            decided: RefCell::new(HashMap::new()),
-            guesses: RefCell::new(HashMap::new()),
             looping_scenes_go_round: false,
         }
     }
@@ -540,9 +517,8 @@ impl<'a> SongRealizer<'a> {
     /// What a Hocket deals out in a written-out scene: each turn, the source's notes that start together, going round the
     /// tracks naming it from the first, carrying on from the scenes before in its run as its Restart says.
     fn notes_dealt(&self, scene: &WrittenScene<'a>, step: &ChainStep) -> Rendered<Dealt> {
-        let key = (scene.number, step.name.clone());
-        if let Some(found) = self.dealt.borrow().get(&key) {
-            return Ok(found.clone());
+        if let Some(found) = self.kept.dealt(scene.number, &step.name) {
+            return Ok(found);
         }
         let source = step
             .settings
@@ -572,7 +548,8 @@ impl<'a> SongRealizer<'a> {
                 turn += 1;
             }
         }
-        self.dealt.borrow_mut().insert(key, dealt.clone());
+        self.kept
+            .keep_dealt(scene.number, &step.name, dealt.clone());
         Ok(dealt)
     }
 
@@ -641,13 +618,7 @@ impl<'a> SongRealizer<'a> {
         let start = self.run_start(scene, restart.as_deref());
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
             .iter()
-            .map(|written| {
-                self.chord_counts
-                    .borrow()
-                    .get(&(written.number, track.to_string()))
-                    .copied()
-                    .unwrap_or(0)
-            })
+            .map(|written| self.kept.chord_count(written.number, track))
             .sum();
         Ok(Some(StrumPlan {
             direction,
@@ -731,9 +702,8 @@ impl<'a> SongRealizer<'a> {
         // The groove goes on last, so that generators, grabs and lengths never see it.
         clip.groove = self.groove_at(scene, track)?;
         clip.strum = self.strum_plan(scene, track)?;
-        self.chord_counts
-            .borrow_mut()
-            .insert((scene.number, track.to_string()), chords_in(&clip));
+        self.kept
+            .keep_chord_count(scene.number, track, chords_in(&clip));
         clip.nudge = self.nudge_plan(scene, track)?;
         clip.handed = self.handed_notes(scene, track)?;
         if !clip.keyswitches.is_empty() {
@@ -746,16 +716,15 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(None);
         };
-        let key = (scene.number, track.to_string());
-        if let Some(clip) = self.clips.borrow().get(&key) {
-            return Ok(Some(clip.clone()));
+        if let Some(clip) = self.kept.clip(scene.number, track) {
+            return Ok(Some(clip));
         }
         let registers = Registers::Reader {
             place: self.track_place(track),
             timeline: self.draw_timeline(scene)?,
         };
         let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
-        self.clips.borrow_mut().insert(key, clip.clone());
+        self.kept.keep_clip(scene.number, track, clip.clone());
         Ok(Some(clip))
     }
 
@@ -820,15 +789,15 @@ impl<'a> SongRealizer<'a> {
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
     /// its first play sent back to their start; a scene before it that can't be played changes nothing.
     pub fn draw_timeline(&self, scene: &WrittenScene<'a>) -> Rendered<Rc<Timeline>> {
-        if let Some(found) = self.timelines.borrow().get(&scene.number) {
-            return Ok(Rc::clone(found));
+        if let Some(found) = self.drawing.timeline(scene.number) {
+            return Ok(found);
         }
         let mut values: Values = [0; DRAW_COUNT];
         let mut draws = self
             .uses_draws
             .then(|| DrawPlay::new(Rc::clone(&self.draws)));
         for written in &self.scenes[..scene.number as usize] {
-            let known = self.timelines.borrow().get(&written.number).cloned();
+            let known = self.drawing.timeline(written.number);
             let timeline = match known {
                 Some(timeline) => timeline,
                 None => {
@@ -840,9 +809,8 @@ impl<'a> SongRealizer<'a> {
                     match self.timeline_of(written, start, draws.as_ref()) {
                         Ok(timeline) => {
                             let timeline = Rc::new(timeline);
-                            self.timelines
-                                .borrow_mut()
-                                .insert(written.number, Rc::clone(&timeline));
+                            self.drawing
+                                .keep_timeline(written.number, Rc::clone(&timeline));
                             timeline
                         }
                         Err(problem) if written.number == scene.number => return Err(problem),
@@ -853,18 +821,14 @@ impl<'a> SongRealizer<'a> {
             values = timeline.end_values();
             draws = timeline.end_draws().cloned();
         }
-        self.timelines
-            .borrow()
-            .get(&scene.number)
-            .cloned()
-            .ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                        &[(fill::SCENE, (scene.describe()).into())],
-                    ))
-                })
+        self.drawing.timeline(scene.number).ok_or_else(|| {
+            llamatron_strings::out_of_line(|| {
+                RenderError::Refused(named(
+                    errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                    &[(fill::SCENE, (scene.describe()).into())],
+                ))
             })
+        })
     }
 
     /// A scene's draws' values from where they start: found by playing where a statement can cut a clip of it short, and
@@ -879,12 +843,7 @@ impl<'a> SongRealizer<'a> {
             return self.decide(scene, start, draws);
         }
         let changes = self.scene_changes(scene)?;
-        Ok(Timeline::new(
-            start,
-            &changes,
-            &mut self.register_chooser.borrow_mut(),
-            draws,
-        ))
+        Ok(self.drawing.timeline_from(start, &changes, draws))
     }
 
     /// Every change a scene's clips make before the scene ends, and at its very end those that draw: a step that stops its
@@ -908,16 +867,15 @@ impl<'a> SongRealizer<'a> {
 
     /// A track's clip in a scene played without grabs or the draws' values, and what its steps draw.
     fn counted_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Counted> {
-        let key = (scene.number, track.to_string());
-        if let Some(found) = self.counted.borrow().get(&key) {
-            return Ok(found.clone());
+        if let Some(found) = self.drawing.counted(scene.number, track) {
+            return Ok(found);
         }
         if self.cuts_passes(scene, track) {
-            if self.guesses.borrow().contains_key(&scene.number) {
+            if self.drawing.is_guessing(scene.number) {
                 return self.tried(scene, track);
             }
             self.draw_timeline(scene)?;
-            return self.counted.borrow().get(&key).cloned().ok_or_else(|| {
+            return self.drawing.counted(scene.number, track).ok_or_else(|| {
                 llamatron_strings::out_of_line(|| {
                     RenderError::Refused(named(
                         errors::ERR_SCENE_CANNOT_BE_PLAYED,
@@ -935,14 +893,15 @@ impl<'a> SongRealizer<'a> {
         };
         let clip = ClipSlotPlayer::new(self, scene, track, clip_slot, &registers).play()?;
         let counted = (clip, registers.get_changes());
-        self.counted.borrow_mut().insert(key, counted.clone());
+        self.drawing
+            .keep_counted(scene.number, track, counted.clone());
         Ok(counted)
     }
 
     /// A clip the draws can cut short, played against the scene's draws as they are guessed so far, and what it draws.
     fn tried(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Counted> {
         let place = self.track_place(track);
-        let registers = match self.guesses.borrow().get(&scene.number) {
+        let registers = match self.drawing.guess(scene.number) {
             Some(Guess::Solo {
                 start,
                 draws,
@@ -950,14 +909,14 @@ impl<'a> SongRealizer<'a> {
             }) => Registers::Solo {
                 place,
                 changes: RefCell::new(Vec::new()),
-                values: RefCell::new(*start),
-                draws: RefCell::new(draws.clone()),
-                chooser: Rc::clone(chooser),
+                values: RefCell::new(start),
+                draws: RefCell::new(draws),
+                chooser,
             },
             Some(Guess::Trial(timeline)) => Registers::Trial {
                 place,
                 changes: RefCell::new(Vec::new()),
-                timeline: Rc::clone(timeline),
+                timeline,
             },
             None => {
                 return Err(llamatron_strings::out_of_line(|| {
@@ -1035,19 +994,11 @@ impl<'a> SongRealizer<'a> {
             .filter(|track| !ending.contains(track))
             .collect();
         let fixed = self.fixed_lengths(scene, &every, &cut, ending.is_empty())?;
-        let guess = Rc::new(RefCell::new(MersenneTwister::new(Seed::Whole(0))));
-        self.guesses.borrow_mut().insert(
-            number,
-            Guess::Solo {
-                start,
-                draws: draws.cloned().map(Box::new),
-                chooser: guess,
-            },
-        );
-        self.lengths.borrow_mut().insert(
-            number,
-            fixed.iter().copied().max().unwrap_or(Rational::ZERO),
-        );
+        let first = Guess::Solo {
+            start,
+            draws: draws.cloned().map(Box::new),
+            chooser: Rc::new(RefCell::new(MersenneTwister::new(Seed::Whole(0)))),
+        };
         let deciding = Deciding {
             scene,
             start,
@@ -1055,11 +1006,13 @@ impl<'a> SongRealizer<'a> {
             ending: &ending,
             filling: &filling,
             fixed: &fixed,
-            drawn: self.register_chooser.borrow().clone(),
+            drawn: self.drawing.chooser_now(),
         };
-        let result = self.settled_timeline(&deciding);
-        self.guesses.borrow_mut().remove(&number);
-        result
+        let longest_fixed = fixed.iter().copied().max().unwrap_or(Rational::ZERO);
+        self.drawing.guessing(number, first, || {
+            self.kept.keep_length(number, longest_fixed);
+            self.settled_timeline(&deciding)
+        })
     }
 
     /// The rounds of deciding a scene: its ending clips played, its length and filling clips worked out from them, and
@@ -1071,32 +1024,25 @@ impl<'a> SongRealizer<'a> {
         loop {
             let lengths = self.ending_lengths(scene, deciding.ending)?;
             let longest = deciding.fixed.iter().chain(&lengths).copied().max();
-            self.lengths
-                .borrow_mut()
-                .insert(number, longest.unwrap_or(Rational::ZERO));
+            self.kept
+                .keep_length(number, longest.unwrap_or(Rational::ZERO));
             for track in deciding.filling {
                 let play = self.tried(scene, track)?;
-                self.counted
-                    .borrow_mut()
-                    .insert((number, track.to_string()), play);
+                self.drawing.keep_counted(number, track, play);
             }
             let changes = self.scene_changes(scene)?;
             // Every round draws the draws' random values from the same place, so that the same changes make the same timeline.
-            *self.register_chooser.borrow_mut() = deciding.drawn.clone();
-            let timeline = Timeline::new(
-                deciding.start,
-                &changes,
-                &mut self.register_chooser.borrow_mut(),
-                deciding.draws,
-            );
+            self.drawing.set_chooser(deciding.drawn.clone());
+            let timeline = self
+                .drawing
+                .timeline_from(deciding.start, &changes, deciding.draws);
             let found = (changes, lengths);
             if settled.as_ref() == Some(&found) {
                 return Ok(timeline);
             }
             settled = Some(found);
-            self.guesses
-                .borrow_mut()
-                .insert(number, Guess::Trial(Rc::new(timeline)));
+            self.drawing
+                .revise_guess(number, Guess::Trial(Rc::new(timeline)));
         }
     }
 
@@ -1107,16 +1053,12 @@ impl<'a> SongRealizer<'a> {
         for track in ending {
             plays.push((track.to_string(), self.tried(scene, track)?));
         }
-        self.counted
-            .borrow_mut()
-            .retain(|(found, _), _| *found != number);
+        self.drawing.forget_counted(number);
         let mut lengths = Vec::new();
         for (track, play) in plays {
             let length = play.0.total_length()?;
-            self.decided
-                .borrow_mut()
-                .insert((number, track.clone()), length);
-            self.counted.borrow_mut().insert((number, track), play);
+            self.drawing.keep_decided(number, &track, length);
+            self.drawing.keep_counted(number, &track, play);
             lengths.push(length);
         }
         Ok(lengths)
@@ -1400,12 +1342,8 @@ impl<'a> SongRealizer<'a> {
                 continue;
             }
             self.realized_clip(written, track)?;
-            if let Some(found) =
-                self.end_states
-                    .borrow()
-                    .get(&(written.number, track.to_string(), key.clone()))
-            {
-                *state = found.clone();
+            if let Some(found) = self.kept.end_state(written.number, track, key) {
+                *state = found;
                 break;
             }
         }
@@ -1419,9 +1357,7 @@ impl<'a> SongRealizer<'a> {
         key: GeneratorKey,
         state: EndState,
     ) {
-        self.end_states
-            .borrow_mut()
-            .insert((scene.number, track.to_string(), key), state);
+        self.kept.keep_end_state(scene.number, track, key, state);
     }
 
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
@@ -1521,12 +1457,8 @@ impl<'a> SongRealizer<'a> {
         };
         if self.cuts_passes(scene, track) && !self.fills_its_scene(scene, track) {
             self.scene_length(scene)?;
-            if let Some(length) = self
-                .decided
-                .borrow()
-                .get(&(scene.number, track.to_string()))
-            {
-                return Ok(*length);
+            if let Some(length) = self.drawing.decided(scene.number, track) {
+                return Ok(length);
             }
         }
         if clip_slot.loops() {
@@ -1704,25 +1636,20 @@ impl<'a> SongRealizer<'a> {
 
     /// How long a scene lasts: its longest clip that does not loop, worked out without playing.
     pub fn scene_length(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
-        if let Some(length) = self.lengths.borrow().get(&scene.number) {
-            return Ok(*length);
+        if let Some(length) = self.kept.length(scene.number) {
+            return Ok(length);
         }
         if self.is_settled_by_playing(scene) {
             // A statement can cut one of its clips short, so its length is found by playing it, with its draws.
             self.draw_timeline(scene)?;
-            return self
-                .lengths
-                .borrow()
-                .get(&scene.number)
-                .copied()
-                .ok_or_else(|| {
-                    llamatron_strings::out_of_line(|| {
-                        RenderError::Refused(named(
-                            errors::ERR_SCENE_CANNOT_BE_PLAYED,
-                            &[(fill::SCENE, (scene.describe()).into())],
-                        ))
-                    })
-                });
+            return self.kept.length(scene.number).ok_or_else(|| {
+                llamatron_strings::out_of_line(|| {
+                    RenderError::Refused(named(
+                        errors::ERR_SCENE_CANNOT_BE_PLAYED,
+                        &[(fill::SCENE, (scene.describe()).into())],
+                    ))
+                })
+            });
         }
         if scene.scene.every_clip_loops() {
             if !self.looping_scenes_go_round {
@@ -1737,7 +1664,7 @@ impl<'a> SongRealizer<'a> {
             for track in scene.scene.track_names() {
                 length = length.max(self.played_once(scene, track)?);
             }
-            self.lengths.borrow_mut().insert(scene.number, length);
+            self.kept.keep_length(scene.number, length);
             return Ok(length);
         }
         let mut length = Rational::ZERO;
@@ -1747,7 +1674,7 @@ impl<'a> SongRealizer<'a> {
                 length = length.max(Rational::whole(clip_slot.get_repeat() as i128) * one_pass);
             }
         }
-        self.lengths.borrow_mut().insert(scene.number, length);
+        self.kept.keep_length(scene.number, length);
         Ok(length)
     }
 }
@@ -1770,9 +1697,6 @@ const REGISTER_SEED_OFFSET: i128 = 7;
 const STOP_REGISTER_ROW: &str = file_format::Row::STOP_C1;
 const RESTART_REGISTER_ROW: &str = file_format::Row::RESTART_C1;
 
-/// A clip played to count what its steps draw, with what they draw.
-type Counted = (Clip, Vec<Change>);
-
 /// What deciding a scene works from: the scene, the draws' values at its start and how the song draws them, the tracks
 /// whose clips end the scene and those that fill it, the lengths fixed without playing, and where the draws' random
 /// values start each round.
@@ -1784,17 +1708,6 @@ struct Deciding<'s, 'a> {
     filling: &'s [&'s str],
     fixed: &'s [Rational],
     drawn: MersenneTwister,
-}
-
-/// How a scene still being settled guesses the draws its clips read: as if no other track drew, or from the timeline the last
-/// round made.
-enum Guess {
-    Solo {
-        start: Values,
-        draws: Option<Box<DrawPlay>>,
-        chooser: Rc<RefCell<MersenneTwister>>,
-    },
-    Trial(Rc<Timeline>),
 }
 
 /// The song's eight draws, AD first, as the song holds them or blank.
