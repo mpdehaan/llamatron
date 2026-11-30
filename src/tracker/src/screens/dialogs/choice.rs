@@ -3,14 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choice dialog: a list to pick from, searched as a person types.
 
-use super::{Answer, Then, SHOWN_CHOICES};
+use super::{completed_from, Answer, Then, SHOWN_CHOICES};
 use crate::app::App;
 use crate::drawing::{Style, SPACE};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::stepping::{arrow_step, stepped_place};
-use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
@@ -108,35 +107,12 @@ impl ChoiceDialog {
 
     /// The search completed as far as every match agrees.
     fn completed(&self) -> String {
-        let names: Vec<&String> = self
+        let names: Vec<String> = self
             .matches()
             .iter()
-            .map(|place| &self.options[*place])
+            .map(|place| self.options[*place].clone())
             .collect();
-        let typed = self.typed.to_lowercase();
-        if names.is_empty()
-            || !names
-                .iter()
-                .all(|name| name.to_lowercase().starts_with(&typed))
-        {
-            return self.typed.clone();
-        }
-        let first: Vec<char> = names[0].chars().collect();
-        let mut length = cell_width(&self.typed);
-        while length < first.len() {
-            let longer: String = first[..length + 1]
-                .iter()
-                .collect::<String>()
-                .to_lowercase();
-            if !names
-                .iter()
-                .all(|name| name.to_lowercase().starts_with(&longer))
-            {
-                break;
-            }
-            length += 1;
-        }
-        first[..length].iter().collect()
+        completed_from(&names, &self.typed)
     }
 
     /// The list's lines: what is typed while searching, then the choices around the cursor.
