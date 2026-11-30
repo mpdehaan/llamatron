@@ -455,10 +455,9 @@ impl OscillatorPart {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{RATE, SECOND};
+    use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
 
-    /// A tenth of a second of samples, and the most a wave's crossings may stray from its pitch's frequency.
-    const TENTH_SECOND: usize = 4800;
+    /// The most a wave's crossings may stray from its pitch's frequency.
     const CROSSINGS_STRAY: f64 = 2.0;
 
     /// No pitch, however far modulation moves it, plays outside about 8 Hz to 20 kHz: never under MIDI's lowest note.

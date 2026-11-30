@@ -22,7 +22,7 @@ use rmpv::Value;
 use crate::drums::Hit;
 use crate::dsp::MAX_CC_VALUE;
 use crate::dsp::MIDDLE_C;
-use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
+use crate::dsp::{Random, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::engine::MOST_FRAMES;
 use crate::parts::effects::{self, Effect};
 use crate::parts::synth::amp::{self, AmpPart};
@@ -879,9 +879,8 @@ fn rounded_gate_closed(note: NoteTime) -> bool {
         .is_some_and(|released| note.age - released >= ROUNDED_EDGE_SECONDS)
 }
 
-/// Cents to a semitone, and a Fine's tenths to a cent.
+/// Cents to a semitone.
 const CENTS_A_SEMITONE: f64 = 100.0;
-const TENTHS_A_CENT: f64 = 10.0;
 
 fn modular(spec: &Value, oscillators: &Value, rate: f64) -> Modular {
     let empty = Value::Nil;

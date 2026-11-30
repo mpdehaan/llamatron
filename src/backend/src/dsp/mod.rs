@@ -82,6 +82,14 @@ const CRC32_POLYNOMIAL: u32 = 0xEDB8_8320;
 pub const TINY: f64 = 1e-20;
 /// The highest share of the sample rate a cutoff may reach.
 pub const HIGHEST_SHARE: f64 = 0.45;
+/// The lowest cutoff a filter, the ladder's converter or the low-pass gate reaches, the bottom of hearing; and how many
+/// samples a cutoff's coefficients are worked out once for, which no ear hears as steps.
+pub const LOWEST_CUTOFF: f64 = 20.0;
+pub const COEFFICIENT_STEP: usize = 4;
+/// A Fine setting's tenths of a cent.
+pub const TENTHS_A_CENT: f64 = 10.0;
+/// A uniform draw from -1 to 1 has a variance of a third, so the square root of three scales its spread to one.
+pub const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
 
 /// One second-order section in transposed direct form II, its coefficients normalized so that a0 is 1.
 #[derive(Clone, Copy, Debug, Default)]

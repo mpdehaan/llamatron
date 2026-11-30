@@ -19,9 +19,10 @@
 /// The widest step a sample at which the four-sample corrections fit: beyond it, two samples either side of one jump
 /// would reach the next.
 const WIDE_STEP: f64 = 0.25;
-/// Half a cycle a sample, the band's top, past which no correction is made; and a wave's jump of two, from -1 to 1.
+/// Half a cycle a sample, the band's top, past which no correction is made; and a wave's full jump of two, from -1 to 1
+/// or back, which every wave the backend draws makes.
 const HALF_CYCLE: f64 = 0.5;
-const JUMP: f64 = 2.0;
+pub const JUMP: f64 = 2.0;
 /// The B-spline kernel's reach, two samples either side of a jump or a corner.
 const KERNEL_REACH: f64 = 2.0;
 /// The integrated cubic B-spline's step residual: beyond a sample, (2 - s)^4 / 4!; within one, a half plus
@@ -145,7 +146,7 @@ pub fn pulse(place: f64, step: f64, width: f64) -> f64 {
 
 /// The triangle's slope, four a cycle up and four down, which turns by eight at each corner.
 const TRIANGLE_TURN: f64 = 8.0;
-const TRIANGLE_SLOPE: f64 = 4.0;
+pub const TRIANGLE_SLOPE: f64 = 4.0;
 
 /// A triangle, its two corners rounded: the bottom at the cycle's start, where the slope turns up, and the top at its
 /// middle, where it turns down.

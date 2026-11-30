@@ -6,7 +6,7 @@
 use llamatron_names::spec;
 
 use crate::dsp::PERCENT;
-use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::parts::synth::oscillators::MOST_OSCILLATORS;
 use crate::parts::synth::oscillators::{
     blep, frequency_of, list, number, word, Moves, OscillatorPart, OscillatorState, Partial, Value,
@@ -14,9 +14,8 @@ use crate::parts::synth::oscillators::{
     PULSE_MIDDLE, WIDEST,
 };
 use crate::parts::Setting;
-/// The cents of an octave; a Fine's tenths of a cent; and a Level's percent of full.
+/// The cents of an octave.
 const CENTS_AN_OCTAVE: f64 = 1200.0;
-const TENTHS_A_CENT: f64 = 10.0;
 
 /// Basic's oscillator from its spec: each oscillator its Wave, Detune, Fine and Level as the page writes them, one off
 /// sounding nothing.

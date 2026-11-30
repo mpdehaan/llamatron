@@ -16,6 +16,7 @@ use llamatron_names::units::HALVES;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
+use crate::dsp::blep::TRIANGLE_SLOPE;
 use crate::dsp::OCTAVE;
 use crate::dsp::{HALF, TWICE};
 
@@ -23,14 +24,12 @@ use crate::dsp::{HALF, TWICE};
 const SMALLEST_PEAK: f64 = 1e-9;
 /// The ratio an octave band's top doubles by, and the share of the rate where hearing's top, Nyquist's, stands.
 const NYQUIST_DIVISOR: f64 = 2.0;
-/// The chip's pulse of eight steps; its wave memory of 32 steps of four bits, their middle seven and a half; and the
-/// triangle's slope, four times its share of a half cycle.
+/// The chip's pulse of eight steps; and its wave memory of 32 steps of four bits, their middle seven and a half.
 const PULSE_STEPS: usize = 8;
 const PULSE_STEPS_SHARE: f64 = 8.0;
 const WAVE_STEPS: usize = 32;
 const WAVE_STEPS_SHARE: f64 = 32.0;
 const FOUR_BIT_MIDDLE: f64 = 7.5;
-const TRIANGLE_SLOPE: f64 = 4.0;
 /// The noise registers' widths: the short metallic buzz's and the long hiss's, in bits.
 const SHORT_NOISE_BITS: u32 = 7;
 const LONG_NOISE_BITS: u32 = 15;
