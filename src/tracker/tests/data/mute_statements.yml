@@ -1,0 +1,20 @@
+# llamatron: a pattern whose every step mutes when draw BD is below 2, under a song with two draws.
+scales:
+  - { name: c_major, root: C, type: major }
+patterns:
+  - name: tune
+    steps: 4
+    degree: [1, 1, 1, 1]
+    mute_c1: [BD, BD, BD, BD]
+    mute_c2: ["<", "<", "<", "<"]
+    mute_c3: [2, 2, 2, 2]
+songs:
+  - name: song
+    scale: c_major
+    draws:
+      AD: { slots: [0, 1] }
+      BD: { slots: [0, 1] }
+    tracks: [{ name: lead }]
+    scenes:
+      - name: one
+        clips: [{ track: lead, pattern: tune }]

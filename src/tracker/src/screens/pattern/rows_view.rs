@@ -1085,6 +1085,8 @@ pub enum RowAsking {
     },
     /// The Chord dialog, opened on one of its lists.
     Chord { opens_on: usize },
+    /// A statement's part: a picker of its choices, or a prompt for its number.
+    Statement(StatementAsking),
 }
 
 impl RowEdit {
@@ -1328,9 +1330,13 @@ impl<'a> Rows<'a> {
         RowEdit::asking(RowAsking::Chord { opens_on })
     }
 
-    /// A statement row's keys: Space steps to the next choice, and Bksp clears its part of the statement.
+    /// A statement row's keys: ENTER picks its part's choice or asks for its number, Space steps to the next choice, and
+    /// Bksp clears its part of the statement.
     fn statement_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
         use bindings::StatementRow;
+        if item.is(&StatementRow::CHOOSE) {
+            return self.statement_asking(place);
+        }
         if item.is(&StatementRow::NEXT) {
             return self.nudge(place.row, place.step, 1);
         }
@@ -1680,27 +1686,7 @@ impl<'a> Rows<'a> {
             .as_ref()
             .and_then(|statement| statement.get(part))
             .cloned();
-        let choices: Option<Vec<Option<Data>>> = match part {
-            file_format::StatementPart::REGISTER => {
-                let mut choices = vec![None];
-                choices.extend(DRAW_NAMES.iter().map(|name| Some(Data::text(name))));
-                Some(choices)
-            }
-            file_format::StatementPart::OPERATOR => Some(
-                OPERATORS
-                    .iter()
-                    .map(|each| Some(Data::text(each)))
-                    .collect(),
-            ),
-            file_format::StatementPart::COMPARISON => Some(
-                RESULT_COMPARISONS
-                    .iter()
-                    .map(|each| Some(Data::text(each)))
-                    .collect(),
-            ),
-            _ => None,
-        };
-        if let Some(choices) = choices {
+        if let Some(choices) = part_choices(part) {
             let Some(at) = choices.iter().position(|choice| *choice == current) else {
                 return RowEdit::default();
             };
@@ -1738,9 +1724,126 @@ impl<'a> Rows<'a> {
         let Some((kind, place)) = Self::statement_place(row) else {
             return RowEdit::default();
         };
-        let statement = self.whole_statement(kind, step);
-        let part = STATEMENT_PART_NAMES[place];
-        let stored = match (part, statement, chosen) {
+        let change = StatementChange {
+            kind,
+            part: STATEMENT_PART_NAMES[place],
+            statement: self.whole_statement(kind, step),
+        };
+        change.given(chosen)
+    }
+
+    /// What ENTER on a statement's row asks: one of its part's choices in a picker, or its number in a prompt; nothing
+    /// where the step has no statement yet and the part is not the one that starts it.
+    fn statement_asking(&self, place: RowPlace<'_>) -> RowEdit {
+        let Some((kind, spot)) = Self::statement_place(place.row) else {
+            return RowEdit::default();
+        };
+        let part = STATEMENT_PART_NAMES[spot];
+        let statement = self.whole_statement(kind, place.step);
+        if statement.is_none() && part != file_format::StatementPart::REGISTER {
+            return RowEdit::default();
+        }
+        let current = statement
+            .as_ref()
+            .and_then(|statement| statement.get(part))
+            .cloned();
+        let label = named_in(labels::MSG_ROW_LABELS, place.row);
+        let choices = part_choices(part);
+        let title = if choices.is_some() {
+            label
+        } else {
+            named(
+                llamatron_strings::messages::MSG_NUMBER_PROMPT,
+                &[
+                    (fill::ROW, label.as_str().into()),
+                    (fill::LOW, (-MAX_STATEMENT_NUMBER).into()),
+                    (fill::HIGH, MAX_STATEMENT_NUMBER.into()),
+                ],
+            )
+        };
+        RowEdit::asking(RowAsking::Statement(StatementAsking {
+            title,
+            change: StatementChange {
+                kind,
+                part,
+                statement,
+            },
+            choices,
+            current,
+        }))
+    }
+}
+
+/// The choices a statement's part steps through and its picker lists, in order: the draw it tests (none first), its
+/// operator, or its comparison; None for a part that holds a number.
+fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
+    let texts = |names: &[&str]| -> Vec<Option<Data>> {
+        names.iter().map(|name| Some(Data::text(name))).collect()
+    };
+    match part {
+        file_format::StatementPart::REGISTER => {
+            let mut choices = vec![None];
+            choices.extend(texts(DRAW_NAMES));
+            Some(choices)
+        }
+        file_format::StatementPart::OPERATOR => Some(texts(OPERATORS)),
+        file_format::StatementPart::COMPARISON => Some(texts(RESULT_COMPARISONS)),
+        _ => None,
+    }
+}
+
+/// A step's statement of a kind and the part of it a row holds, before that part is given a value.
+#[derive(Clone)]
+pub struct StatementChange {
+    kind: &'static str,
+    part: &'static str,
+    statement: Option<Data>,
+}
+
+/// What ENTER on a statement's row asks: the dialog's title, the change it makes, the part's choices (None where the
+/// part holds a number), and the value it holds now.
+pub struct StatementAsking {
+    pub title: String,
+    pub change: StatementChange,
+    pub choices: Option<Vec<Option<Data>>>,
+    pub current: Option<Data>,
+}
+
+impl StatementAsking {
+    /// The choices as the picker shows them, an empty one as `(none)`.
+    pub fn shown_choices(&self) -> Vec<String> {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        choices
+            .iter()
+            .map(|choice| {
+                choice
+                    .as_ref()
+                    .map_or(marks::MSG_NONE_SHOWN.to_string(), data_text)
+            })
+            .collect()
+    }
+
+    /// Where the value held now stands among the choices, the first where it is none of them.
+    pub fn current_place(&self) -> usize {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        choices
+            .iter()
+            .position(|choice| *choice == self.current)
+            .unwrap_or(0)
+    }
+
+    /// The value held now, as the prompt shows it to be typed over.
+    pub fn current_text(&self) -> String {
+        self.current.as_ref().map(data_text).unwrap_or_default()
+    }
+}
+
+impl StatementChange {
+    /// The edit that gives the statement's part a value: a register starts a statement where there is none and no
+    /// register takes it away, an operator keeps the parts it still takes, and nothing divides by zero.
+    pub fn given(&self, chosen: Option<Data>) -> RowEdit {
+        let (kind, part) = (self.kind, self.part);
+        let stored = match (part, self.statement.clone(), chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,
             (file_format::StatementPart::REGISTER, None, Some(register)) => Some(
                 crate::forms::statements::new_statement(register.as_str().unwrap_or_default()),
@@ -1972,5 +2075,103 @@ mod draw_use_tests {
             marks::MSG_REGISTER_ADDS,
         ];
         assert_eq!(shown, expected);
+    }
+}
+
+#[cfg(test)]
+mod statement_asking_tests {
+    use super::*;
+    use crate::keybindings::StatementRow;
+
+    /// The scenario: a pattern whose every step mutes when draw BD is below 2.
+    fn mute_statements() -> Setlist {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/mute_statements.yml");
+        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
+        Setlist::read_text(&text).expect("the scenario's set is valid")
+    }
+
+    /// What ENTER on a row asks at the first step, through the rows the pattern editor shows.
+    fn asked_on(setlist: &Setlist, row: &str) -> StatementAsking {
+        let song = setlist.get_song(spec::SONG).expect("the song");
+        let pattern = setlist.get_pattern(spec::TUNE).expect("the pattern");
+        let open = OpenHeadings::default();
+        let middle_octave = 4;
+        let rows = Rows {
+            setlist,
+            song,
+            pattern,
+            name: spec::TUNE.to_string(),
+            scale: Some(words::C_MAJOR.to_string()),
+            open: &open,
+            gauge_rows: 0,
+            default_octave: middle_octave,
+            keyswitch_slots: Vec::new(),
+            slot_names: Vec::new(),
+            keyswitch_hint: String::new(),
+        };
+        let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
+        let pressed = RowKey {
+            item: &item,
+            key: llamatron_names::keys::ENTER,
+            typed: "",
+        };
+        let first_step = 0;
+        let edit = rows.edit(row, first_step, &pressed);
+        let Some(RowAsking::Statement(asking)) = edit.asking else {
+            panic!("ENTER on {row} asks nothing");
+        };
+        asking
+    }
+
+    /// ENTER on the row of the draw tested opens a picker of no draw and every draw, on the one held, and the draw
+    /// chosen there takes the statement's place while its operator and number stay.
+    #[test]
+    fn enter_on_the_draw_tested_picks_among_the_draws() {
+        let setlist = mute_statements();
+        let asking = asked_on(&setlist, Row::MUTE_C1);
+        let mut expected = vec![marks::MSG_NONE_SHOWN.to_string()];
+        expected.extend(DRAW_NAMES.iter().map(|name| name.to_string()));
+        assert_eq!(asking.shown_choices(), expected);
+        let held = DRAW_NAMES[1];
+        assert_eq!(asking.shown_choices()[asking.current_place()], held);
+        let chosen = DRAW_NAMES[0];
+        let edit = asking.change.given(Some(Data::text(chosen)));
+        let Some((_, Some(statement))) = edit.statement else {
+            panic!("the choice gives no statement");
+        };
+        let part = |name: &str| statement.get(name).cloned();
+        let below = "<";
+        let number = 2;
+        assert_eq!(
+            part(file_format::StatementPart::REGISTER),
+            Some(Data::text(chosen))
+        );
+        assert_eq!(
+            part(file_format::StatementPart::OPERATOR),
+            Some(Data::text(below))
+        );
+        assert_eq!(
+            part(file_format::StatementPart::VALUE),
+            Some(Data::whole(number))
+        );
+    }
+
+    /// ENTER on the row of the statement's number asks for a number, showing the one held, and the number typed takes
+    /// its place.
+    #[test]
+    fn enter_on_a_number_part_asks_for_the_number() {
+        let setlist = mute_statements();
+        let asking = asked_on(&setlist, Row::MUTE_C3);
+        let held = 2;
+        assert!(asking.choices.is_none());
+        assert_eq!(asking.current_text(), held.to_string());
+        let typed = 5;
+        let edit = asking.change.given(Some(Data::whole(typed)));
+        let Some((_, Some(statement))) = edit.statement else {
+            panic!("the number gives no statement");
+        };
+        let value = statement.get(file_format::StatementPart::VALUE).cloned();
+        assert_eq!(value, Some(Data::whole(typed)));
     }
 }
