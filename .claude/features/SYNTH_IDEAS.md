@@ -364,8 +364,9 @@ after (SY6), every change of sound heard and approved.
   keeping its measured maps; its design agreed first, since it changes a sound fitted to measurements.
 - SYN-84 **Asheville's mixer, Ring and Feedback**: at 4x, the mixer's overload through its antiderivative form, Ring at
   twice the rate, Feedback taken from after the filter and amp through a coupling high-pass.
-- SYN-86 **The OTA and Sallen-Key solved**: Newton in the loop, the OTA's stages saturating by their difference, 4x
-  always, seeded spread and drift.
+- SYN-86 **The OTA and Sallen-Key solved**: first measured against the other filters (cutoff sweeps, resonance, drive),
+  since they sound weaker, and the findings reported before any change; then Newton in the loop, the OTA's stages
+  saturating by their difference, 4x always, seeded spread and drift.
 - SYN-88 **The amps anti-aliased**: the saturating amps' curves through their antiderivative forms or at 2x, the OTA
   amp shaping its input before the gain.
 - SYN-89 **Bitcrush rounding at the tick**: the held value rounded at the tick, then its step band-limited; with no
