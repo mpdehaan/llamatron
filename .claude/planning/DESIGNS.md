@@ -27,6 +27,35 @@ Built: llamatron's own screen baseline, the key tour from its own bindings, and 
   synths' and FluidSynth's sound, envelope shapes, a launch landing on time; every example's WAV export held by its
   loudness and length to llamatron's own last; run before a push.
 
+## OTH-29 The declarative widget set
+
+Held to the standard of a widget library such as a desktop toolkit's: a page is a tree of widgets, each control
+declared once with what happens on each of its events. Built in this order.
+
+- OTH-29.3 The tracker's folders: `ui/` (the tracker, the page stack, keys, drawing, the theme), `widgets/controls/`
+  (one thing a person acts on: a button, a toggle, a number, a choice, a text, a gauge, a list row), `widgets/panels/`
+  (what holds and arranges other widgets: the tab box, a list, a table, a button row, a section, a frame, the legend,
+  the status line), `widgets/grids/` (the step, roll, row, key and scene grids and Arrange's grid), `dialogs/`,
+  `pages/` by area, `music/`, `playback/` and `testing/` (the screen reader, the key walk, the layout checks); the key
+  table split into a file per area of pages.
+- OTH-29.4 A widget owns its model, its movement and its drawing together, the tab box first: it answers its own
+  arrows, PgUp and PgDn; one table column type, one spot type.
+- OTH-29.5 The list page holds an optional row of tabs, and the Patterns and Generators pages are rebuilt on it; the
+  settings and list frameworks share one set of identity methods.
+- OTH-29.6 Dialogs are a type of their own, apart from pages, in a stack of layers; the tour's hooks leave the page
+  type; a page has one drawing call, returning its lines with the map of what was drawn where.
+- OTH-29.7 Every key a page offers is paired with its action where it is offered, as the main screen's table does;
+  Arrange first, then the pattern editor.
+- OTH-29.8 A page's modes are layers, each with its own keys and drawing: the Scene View and the visualizer pushed over
+  Arrange; the piano roll and the rows view two views behind one interface.
+- OTH-29.9 Scroll and cursor are worked out in a layout step before drawing and before each key; drawing changes
+  nothing.
+- OTH-29.10 Every control carries a handler for each of its events, declared where it is built: `on_press` (ENTER or
+  Space on a button or toggle), `on_change` (a value stepped, typed or chosen), `on_clear` (Bksp), `on_open` (ENTER
+  opening a page or an editor); a dialog's answer comes back through them. The control decides how ENTER becomes a
+  prompt or a picker, how `[` and `]` step and stop at the range, and what its legend says for each event; a page holds
+  no function deciding what a key does to a field. One page at a time.
+
 ## SYN-3 Presets on the Instrument page
 
 - SYN-3.1 An "Engine presets" button under the Synth field, shown only for LlamaSynth, opens a picker of the synth's
