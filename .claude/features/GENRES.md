@@ -23,7 +23,7 @@ working on the library, a demo or a generator. The file names no band, artist or
 
 ## What May Be Read
 
-- The corpus lives in `output/library/`, ignored by git, and nothing of it is ever committed or shipped: no MIDI, no chart, no list
+- The corpus lives in `output/corpus/`, where `user_scripts/fetch_corpus.sh` puts it, ignored by git, and nothing of it is ever committed or shipped: no MIDI, no chart, no list
   of pieces. Sources must be legal to use in the United States and Europe, and each records its terms.
 - A download is proposed to the user first, with the site, the size and the terms. Downloads are sparing, archives over
   crawling. No MIDI of a copyrighted work is fetched anew.
