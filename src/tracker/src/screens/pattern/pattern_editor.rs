@@ -2447,6 +2447,7 @@ fn write_chord(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::screen_reader::Screen;
     use crate::screens::pattern::open_clip_pattern;
 
     /// A pattern written for a scale of five notes, played under one of seven, says so in its header.
@@ -2469,16 +2470,10 @@ mod tests {
                 (fill::LENGTH, scale_length.into()),
             ],
         );
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
-        assert!(
-            screen
-                .iter()
-                .any(|line| line.contains(written_for.trim_start_matches(", ").trim())),
-            "{screen:#?}"
-        );
+        let screen = Screen::of(&tracker);
+        let written = written_for
+            .trim_start_matches(messages::MSG_LIST_JOIN)
+            .trim();
+        assert!(screen.shows(written), "{:#?}", screen.lines());
     }
 }

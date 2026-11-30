@@ -401,6 +401,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::ConfirmDialog as ConfirmKeys;
     use crate::keys::first_key;
+    use crate::screen_reader::Screen;
 
     /// Bksp on the Notes page asks "Delete all of the notes?", starting on NO; YES clears them.
     #[test]
@@ -416,14 +417,8 @@ mod tests {
         tracker.app.show_page(Box::new(page));
         tracker.settle();
         tracker.press(first_key(&Keys::CLEAR));
-        let screen: Vec<String> = tracker
-            .screen(crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT)
-            .iter()
-            .map(|line| line.text())
-            .collect();
-        assert!(screen
-            .iter()
-            .any(|line| line.contains(messages::MSG_CLEAR_NOTES_TITLE)));
+        let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
+        assert!(title.contains(messages::MSG_CLEAR_NOTES_TITLE), "{title}");
         assert!(
             !stored_text(&tracker.app).is_empty(),
             "nothing cleared before the answer"

@@ -439,10 +439,6 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - OTH-95 **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
   does, in the list page's `press_named`, the Generators page's, the keyswitch map's, the grouped choice dialog's and
   the piano roll's `press_roll`.
-- OTH-102 **The shared screen reader**: `Screen::of(tracker)` in the test support, with `row_with(label)`,
-  `value_beside(label)`, `move_cursor_to(label)`, `legend()`, `status()` and `dialog_title()`, replacing the tests'
-  own press loops and screen reads. TESTING.md gains: a test that would draw the screen, look for a line or press a key
-  in a loop of its own first gives the shared reader the missing question.
 - OTH-103 **Test scenarios from named parts**: the sounds and sets tests build as nested data, such as in `tried_in` and
   `set_with`, made from short named parts (`one_saw_oscillator()`, `a_held_envelope()`), using the stored value's new
   builders.

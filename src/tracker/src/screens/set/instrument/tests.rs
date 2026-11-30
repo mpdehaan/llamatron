@@ -11,6 +11,7 @@ use llamatron_names::file_format::{
 
 use super::matrix::MatrixOffers;
 use super::*;
+use crate::screen_reader::{move_cursor_to, Screen};
 use crate::screens::field_page::FieldPage;
 use crate::screens::set::instruments_page::plays_through;
 
@@ -1005,31 +1006,13 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         .insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.settle();
-    let (width, height) = (crate::app::SMALL_WIDTH, crate::app::SMALL_HEIGHT);
-    let lines = |tracker: &crate::app::Tracker| -> Vec<String> {
-        tracker
-            .screen(width, height)
-            .iter()
-            .map(crate::text::Text::text)
-            .collect()
-    };
     let source = named_in(labels::MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
     let destination = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
     let routed_lane = 2;
     let lane_two = named(texts::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
-    let on_lane_two = |line: &String| {
-        line.contains(crate::drawing::cursor_mark(true))
-            && line.contains(&source)
-            && line.contains(&destination)
-    };
-    let most_presses = MATRIX_SLOTS as usize + 1;
-    for _ in 0..most_presses {
-        if lines(&tracker).iter().any(on_lane_two) {
-            break;
-        }
-        tracker.press(llamatron_names::keys::DOWN);
-    }
-    let shown = lines(&tracker);
+    assert!(move_cursor_to(&mut tracker, &[&source, &destination]));
+    let screen = Screen::of(&tracker);
+    let shown = screen.lines();
     let headings = [
         slot::SOURCE.shown.unwrap_or(slot::SOURCE.label),
         slot::VIA.shown.unwrap_or(slot::VIA.label),
@@ -1043,10 +1026,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
             .any(|line| headings.iter().all(|heading| line.contains(heading))),
         "{shown:#?}"
     );
-    let row = shown
-        .iter()
-        .find(|line| on_lane_two(line))
-        .expect("the cursor on lane 2");
+    let row = screen.cursor_row().expect("the cursor on lane 2");
     assert!(row.contains(&lane_two), "{row}");
     let signed = named(
         synths::MSG_SIGNED_PERCENT_SHOWN,
