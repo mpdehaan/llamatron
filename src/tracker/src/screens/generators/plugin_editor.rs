@@ -656,7 +656,7 @@ impl<'a> Made<'a> {
         let is_set = SHAPE_PARTS
             .iter()
             .any(|part| self.written(&setting(part)).is_some());
-        let mut fields = vec![Field::heading(id, &name, is_set, None, false)];
+        let mut fields = vec![Field::heading(id, &name, is_set)];
         for part in [file_format::RampPart::START, file_format::RampPart::END] {
             let written = self.written(&setting(part)).and_then(Data::as_i64);
             let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), |percent| {
@@ -1123,7 +1123,7 @@ impl<'a> Made<'a> {
         let is_set = settings
             .iter()
             .any(|inside| setting_name(inside).is_some_and(|name| self.written(name).is_some()));
-        let mut fields = vec![Field::heading(id, heading, is_set, None, false)];
+        let mut fields = vec![Field::heading(id, heading, is_set)];
         for inside in settings.iter() {
             fields.extend(self.fields_of(inside));
         }

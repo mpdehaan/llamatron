@@ -592,7 +592,7 @@ mod tests {
     fn track_inst_default_offers_fluidsynth_only_where_installed() {
         let mut app = new_set();
         let choices_of = |app: &App| match &FilePage.global_fields(app)[0].kind {
-            crate::forms::nodes::Kind::Choice { choices, .. } => choices.clone(),
+            crate::forms::nodes::Kind::Choice(choice) => choice.choices.clone(),
             _ => Vec::new(),
         };
         assert_eq!(

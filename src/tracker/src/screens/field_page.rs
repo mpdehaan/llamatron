@@ -28,6 +28,7 @@ use crate::themes::Color;
 use crate::widgets::button::Button;
 use crate::widgets::button::ButtonRow;
 use crate::widgets::map::Map;
+use crate::widgets::section_heading::StartsOpen;
 use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 use crate::widgets::viewport::Follow;
@@ -359,7 +360,8 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn is_open(app: &App, field: &Field) -> bool {
-        let starts_open = matches!(field.kind, Kind::Heading { starts_open: true });
+        let starts_open =
+            matches!(&field.kind, Kind::Heading(heading) if heading.starts_open == StartsOpen::Yes);
         app.session.open_field_sections.contains(&field.label) != starts_open
     }
 

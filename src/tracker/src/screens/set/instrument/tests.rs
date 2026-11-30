@@ -141,9 +141,10 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     assert_eq!(source_read(&app), first);
     let (nodes, _) = editor.built(&app);
     let cleared = field_at(&nodes, id_of(&app, source)).expect("the Source cell");
-    let FieldKind::Choice { choices, .. } = &cleared.kind else {
+    let FieldKind::Choice(choice) = &cleared.kind else {
         panic!("the Source cell is a choice");
     };
+    let choices = &choice.choices;
     // The last entry is MIDI CC; the one before it, the last source.
     let before_midi_cc = 2;
     let last_source = choices[choices.len() - before_midi_cc].clone();
@@ -868,12 +869,7 @@ fn basics_tab_shows_its_one_oscillator_alone() {
 /// Pitch, and any other engine its one oscillator's, as Osc / Pitch, and every engine the filter's Cutoff.
 #[test]
 fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
-    let names = |asheville: bool| -> Vec<String> {
-        let engine = if asheville {
-            spec::ASHEVILLE
-        } else {
-            spec::BASIC
-        };
+    let names = |engine: &str| -> Vec<String> {
         match InstrumentEditor::destination_field(
             1,
             llamatron_backend::parts::synth::matrix::texts::MSG_DESTINATION,
@@ -882,12 +878,13 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         )
         .kind
         {
-            FieldKind::Choice { names, .. } => names.unwrap_or_default(),
+            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
             _ => Vec::new(),
         }
     };
     let shown = |key: &str| named_in(labels::MSG_MATRIX_DESTINATION_NAMES, key);
-    let (asheville, one) = (names(true), names(false));
+    let asheville = names(spec::ASHEVILLE);
+    let one = names(spec::BASIC);
     assert!(
         asheville.contains(&shown(spec::OSC2_PITCH)) && !asheville.contains(&shown(spec::PITCH))
     );
@@ -901,7 +898,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
 fn the_matrix_offers_what_each_modulators_slot_holds() {
     let choices = |field: Field| -> Vec<String> {
         match field.kind {
-            FieldKind::Choice { names, .. } => names.unwrap_or_default(),
+            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
             _ => Vec::new(),
         }
     };
@@ -973,7 +970,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         };
         let field = InstrumentEditor::source_field(&cell, &matrix_offers(engine, &[]));
         match field.kind {
-            FieldKind::Choice { names, .. } => names.unwrap_or_default(),
+            FieldKind::Choice(choice) => choice.names.unwrap_or_default(),
             _ => Vec::new(),
         }
     };
@@ -1092,7 +1089,7 @@ fn connection_shown(app: &App, key: &'static str) -> bool {
     };
     let (nodes, _) = editor.built(app);
     let field = field_at(&nodes, id_of(app, Write::Connection(key))).expect("the toggle is drawn");
-    matches!(field.kind, FieldKind::Toggle { on: true })
+    matches!(field.kind, FieldKind::Toggle(toggle) if toggle.on)
 }
 
 /// Choosing the low-pass gate on the Amp tab switches To Amp and To Filter off, a hand-set value of either giving way,

@@ -95,13 +95,8 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         .collect();
         id += 1;
         let is_set = names.iter().any(|name| own(name).is_some());
-        fields.push(Field::heading(
-            id,
-            &named_in(labels::MSG_RAMP_HEADINGS, way),
-            is_set,
-            None,
-            false,
-        ));
+        let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+        fields.push(Field::heading(id, &heading, is_set));
         for (part, name) in [file_format::RampPart::START, file_format::RampPart::END]
             .iter()
             .zip(&names)
