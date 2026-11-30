@@ -17,7 +17,7 @@ use super::{Listed, PatternTab, PatternsPage};
 use crate::app::App;
 use crate::keybindings::PatternsPage as Keys;
 use crate::keys::KeyItem;
-use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, PromptDialog};
+use crate::screens::dialogs::{Answer, Asks, ChoiceDialog, ConfirmDialog, OpensOn, PromptDialog};
 use crate::screens::list_page::delete_after_checks;
 use crate::screens::new_pattern_dialog::NewPatternDialog;
 use crate::screens::pattern::open_pattern;
@@ -367,13 +367,13 @@ impl PatternsPage {
         let title = named(messages::MSG_UNGROUP_TITLE, &[(fill::NAME, group.into())]);
         let lines = vec![messages::MSG_UNGROUP_QUESTION.to_string()];
         let (group, made_here) = (group.to_string(), self.new_groups.clone());
-        let dialog = ConfirmDialog::new(&title, lines, false, false).then(Box::new(
-            move |app: &mut App, _: &Answer| {
+        let dialog = ConfirmDialog::new(&title, lines, OpensOn::Yes, Asks::ToConfirm).then(
+            Box::new(move |app: &mut App, _: &Answer| {
                 made_here.borrow_mut().retain(|made| *made != group);
                 app.document.ungroup_patterns(&group);
                 choose_tab(app, labels::MSG_UNGROUPED);
-            },
-        ));
+            }),
+        );
         app.show_page(Box::new(dialog));
     }
 

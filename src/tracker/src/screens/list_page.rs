@@ -18,8 +18,8 @@ use crate::keys::{in_order, KeyItem};
 use crate::page::{Duration, Page};
 use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::ConfirmDialog;
 use crate::screens::dialogs::MessageDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
@@ -754,12 +754,12 @@ pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, nam
         messages::MSG_DELETE_QUESTION,
         &[(fill::WHAT, what.as_str().into())],
     );
-    let confirm = ConfirmDialog::new(&question, Vec::new(), false, true).then(Box::new(
-        move |app: &mut App, _: &Answer| {
+    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, Asks::ToDelete).then(
+        Box::new(move |app: &mut App, _: &Answer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);
             }
-        },
-    ));
+        }),
+    );
     app.show_page(Box::new(confirm));
 }

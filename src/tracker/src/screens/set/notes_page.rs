@@ -19,7 +19,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
@@ -56,12 +56,16 @@ fn stored_text(app: &App) -> String {
 
 /// Ask before clearing all of the notes, and clear them on YES.
 fn ask_clear(app: &mut App) {
-    let dialog = ConfirmDialog::new(messages::MSG_CLEAR_NOTES_TITLE, Vec::new(), true, true).then(
-        Box::new(|app: &mut App, _: &Answer| {
-            app.document
-                .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
-        }),
-    );
+    let dialog = ConfirmDialog::new(
+        messages::MSG_CLEAR_NOTES_TITLE,
+        Vec::new(),
+        OpensOn::No,
+        Asks::ToDelete,
+    )
+    .then(Box::new(|app: &mut App, _: &Answer| {
+        app.document
+            .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
+    }));
     app.show_page(Box::new(dialog));
 }
 
