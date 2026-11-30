@@ -39,6 +39,7 @@ use crate::screens::rename::ask_song_name;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::from_above::{Above, FromAbove};
 
 const NAME: usize = 0;
 const SECTION: usize = 1;
@@ -238,10 +239,11 @@ impl ScenePage {
                 let song_scale = song
                     .get_scale_name()
                     .unwrap_or_else(|| messages::MSG_NO_SCALE.to_string());
-                named(
-                    marks::MSG_SONG_SCALE_SHOWN,
-                    &[(fill::SCALE, song_scale.as_str().into())],
-                )
+                FromAbove {
+                    value: &song_scale,
+                    above: Above::Song,
+                }
+                .shown()
             }
         };
         let groove = groove_shown(song, scene);
@@ -282,13 +284,18 @@ impl ScenePage {
     fn tempo_field(app: &App, scene: &Scene) -> Field {
         let percent = rational(scene.get_written(SceneSetting::TEMPO));
         let tempo_shown = match percent {
-            None => named(
-                marks::MSG_SONG_TEMPO_SHOWN,
-                &[(
-                    fill::TEMPO,
-                    tempo_text(Self::song_tempo(app)).as_str().into(),
-                )],
-            ),
+            None => {
+                let song_tempo = tempo_text(Self::song_tempo(app));
+                let tempo = named(
+                    marks::MSG_TEMPO_SHOWN,
+                    &[(fill::TEMPO, song_tempo.as_str().into())],
+                );
+                FromAbove {
+                    value: &tempo,
+                    above: Above::Song,
+                }
+                .shown()
+            }
             Some(percent) => named(
                 marks::MSG_TEMPO_PERCENT_SHOWN,
                 &[
@@ -529,10 +536,11 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
                 .get_written(SongSetting::GROOVE)
                 .and_then(Data::as_str)
                 .unwrap_or(file_format::MatrixSource::NONE);
-            named(
-                marks::MSG_SONG_GROOVE_SHOWN,
-                &[(fill::GROOVE, song_groove.into())],
-            )
+            FromAbove {
+                value: song_groove,
+                above: Above::Song,
+            }
+            .shown()
         }
         Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
         Some(value) => value.as_str().unwrap_or("").to_string(),
