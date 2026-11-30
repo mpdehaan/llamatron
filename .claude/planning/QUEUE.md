@@ -17,8 +17,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-93 No bare yes or no, and no tuple parameters.
 - OTH-5 Documentation comments on every item.
 - OTH-95 Key handling as a list of keys.
-- OTH-96 Each filter's own rules in its own folder.
-- OTH-97 A file per drum machine.
 - OTH-98 The realizer made plain.
 - OTH-99 A note's onset worked out once.
 - OTH-100 Typed-number prompts sharing their parsing.
