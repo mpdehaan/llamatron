@@ -11,10 +11,10 @@ use llamatron_model::schema::tables::file_format::SetlistSetting;
 use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::words;
-use llamatron_strings::{labels, marks, messages};
+use llamatron_strings::{labels, messages};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, padded, wrapped, Style, INDENT};
+use crate::drawing::{wrapped, Style, INDENT};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -24,6 +24,7 @@ use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Ste
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::button::ButtonRow;
 use crate::widgets::dialog::Asks;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
@@ -33,8 +34,6 @@ const WRAP_MARGIN: usize = 4;
 
 /// The two buttons' places, in the order they stand.
 const SAVE: usize = 0;
-/// The blank line and the row of buttons under the text while editing.
-const BUTTON_LINES: usize = 2;
 
 pub struct NotesPage {
     /// The lines being typed, until Save stores them, while editing.
@@ -226,22 +225,11 @@ impl NotesPage {
         self.store(app, lines);
     }
 
-    fn button_line(&self) -> Text {
-        let mut line = Text::default();
-        for (place, label) in labels::MSG_NOTES_BUTTONS.iter().enumerate() {
-            let selected = self.on_buttons && place == self.button;
-            line.append(cursor_mark(selected), Style::PLAIN);
-            line.append(
-                &padded(label),
-                if selected {
-                    Style::REVERSE
-                } else {
-                    Style::BOLD
-                },
-            );
-            line.append(marks::MSG_CONFIRM_BUTTON_GAP, Style::PLAIN);
-        }
-        line
+    /// The row of buttons under the draft, boxed as every row of buttons is, the chosen one double-lined while the
+    /// cursor is on the row.
+    fn button_lines(&self) -> Vec<Text> {
+        let selected = self.on_buttons.then_some(self.button);
+        ButtonRow::named(labels::MSG_NOTES_BUTTONS, selected).boxed_lines()
     }
 
     fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -344,7 +332,9 @@ impl Page for NotesPage {
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let room = height.max(1);
         if let Some(lines) = &self.draft {
-            let room = room.saturating_sub(BUTTON_LINES).max(1);
+            let buttons = self.button_lines();
+            let blank_line = 1;
+            let room = room.saturating_sub(blank_line + buttons.len()).max(1);
             let top = self
                 .top
                 .get()
@@ -369,7 +359,7 @@ impl Page for NotesPage {
             while shown.len() < room + 1 {
                 shown.push(Text::default());
             }
-            shown.push(self.button_line());
+            shown.extend(buttons);
             return shown;
         }
         if stored_text(app).is_empty() {
