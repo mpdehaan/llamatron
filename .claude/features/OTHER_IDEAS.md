@@ -14,12 +14,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 - OTH-3 **The readers on their objects, and the Realizer by subject**: the accessors of `model/src/objects/reading.rs`
   move into each object's own file, and the Realizer is split into modules by subject (its tempo ramps, strums, chains
   and the draws' timelines), one commit a step, every export byte for byte the same and the render's time measured.
-- OTH-4 **Constants of one meaning defined once**: the rest of the review's list
-  (`.claude/notes/code/CONSTANTS_REVIEW.md`): the plain arithmetic names (`HALVES`, `PAIR`, `TWICE` and the others)
-  defined once per crate family, with the bases and the characters the names crate holds; and the backend's repeats
-  inside its parts and DSP, as far as `S21` and `S22` allow, with the tests' sample rate, alongside OTH-1. Never
-  joining constants whose values only happen to agree.
-
 - OTH-5 **Documentation comments where RU17 asks**: every type, trait, module and function another module uses
   documented, those of fewest gaps first, held by a check of the checks crate that passes over constants. A constant
   whose name and value say everything needs none, so the `missing_docs` lint, which asks a comment of every constant, is
