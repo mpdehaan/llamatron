@@ -64,8 +64,9 @@ OWN_STEPS = (WAV,)
 SCREENS_STEP = 'screens'
 STEP_ARGUMENT = 'step'
 STEPS = ('load', 'layout', 'migrate', 'save', 'edits', 'pattern_edits', 'render', 'timeline', 'player', 'midi', 'live', 'import')
-# Where the screen tour's baseline is kept, git-ignored, first copied from the frozen one.
-KEPT = TOP / '.cache' / 'compare_llamatron'
+# Where the screen tour's baseline is kept, committed in git beside llamatron's own answers so that every computer holds
+# the same agreed differences, first copied from the frozen one.
+KEPT = OWN_ANSWERS / SCREENS_STEP
 # What a set changed since the answers were frozen is answered with, so that it is counted apart.
 CHANGED = 'changed since frozen'
 # What a frozen set saved in a layout llamatron no longer reads is answered with: counted apart, held to nothing.
@@ -327,7 +328,8 @@ def after_the_pdf(stops):
 
 
 def baseline_path(size):
-    """Return where the stops that differed when the baseline was taken are kept for a size."""
+    """Return where the stops that differed when the baseline was taken are kept for a size: the stops agreed to differ
+    from the Python's screens, a run shrinking them as stops come to match, the change committed with the code."""
     path = KEPT / SCREENS_BASELINE.format(*size)
     frozen = FROZEN / 'screens' / SCREENS_BASELINE.format(*size)
     if not path.exists() and frozen.exists():
