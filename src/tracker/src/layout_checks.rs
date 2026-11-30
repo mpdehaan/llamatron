@@ -4,7 +4,10 @@
 //! The layout checks every screen passes (.claude/rules/TESTING.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
-use crate::drawing::SPACE;
+use llamatron_names::fill;
+use llamatron_strings::{marks, named};
+
+use crate::drawing::{SELECTED_MARK, SPACE};
 use crate::text::cell_width;
 use crate::widgets::boxes::{arms_of, Arms, Weight};
 
@@ -15,6 +18,28 @@ pub enum Problem {
     Overflows,
     /// A box character's arm reaches a neighbor with no arm back.
     BrokenJoint,
+    /// The layer shows the cursor's mark more than once.
+    ManyCursors,
+}
+
+/// Every place past the first where a layer shows the cursor's mark, the marks of what an edge hides left out.
+pub fn extra_cursors(lines: &[String]) -> Vec<Found> {
+    let hidden = named(
+        marks::MSG_HIDDEN_RIGHT,
+        &[(fill::COUNT, String::new().into())],
+    );
+    let mut found = Vec::new();
+    for (line, text) in lines.iter().enumerate() {
+        let shown = text.replace(hidden.trim(), "");
+        for (cell, _) in shown.match_indices(SELECTED_MARK) {
+            found.push(Found {
+                problem: Problem::ManyCursors,
+                line,
+                cell,
+            });
+        }
+    }
+    found.into_iter().skip(1).collect()
 }
 
 /// A problem and where it is: its line, and its cell along the line.
@@ -45,6 +70,8 @@ fn cells_of(lines: &[String]) -> Vec<Vec<String>> {
 /// The blocks a grid draws a note or a bar with, which run through the lines between cells on purpose, as a held note
 /// covers the edges of the steps it lasts across.
 const BLOCKS: [char; 4] = ['█', '▓', '▒', '░'];
+/// The marks an edge shows in place of a line where more lies beyond it, as Arrange's `›` past its last shown track.
+const BEYOND_MARKS: [char; 4] = ['‹', '›', '◀', '▶'];
 
 /// What stands in a neighboring cell, as a line reaching it sees it.
 #[derive(Clone, Copy)]
@@ -68,7 +95,8 @@ fn neighbor_at(cells: &[Vec<String>], line: Option<usize>, cell: Option<usize>) 
     if let Some(arms) = arms_of(character) {
         return Neighbor::Box(arms);
     }
-    if character.chars().any(|each| BLOCKS.contains(&each)) {
+    let runs_into = |each: char| BLOCKS.contains(&each) || BEYOND_MARKS.contains(&each);
+    if character.chars().any(runs_into) {
         return Neighbor::Block;
     }
     Neighbor::Other
@@ -123,9 +151,31 @@ fn joint_holds(cells: &[Vec<String>], line: usize, cell: usize, width: usize) ->
         .is_some_and(|beyond| frames_text(row, beyond + 1, beyond));
     let labeled_right = frames_text(row, cell + 1, cell + space_and_label);
     (off_top || meets(here.up, above, |arms| arms.down))
-        && (off_bottom || meets(here.down, below, |arms| arms.up))
+        && (off_bottom
+            || runs_on_below(cells, line, cell)
+            || meets(here.down, below, |arms| arms.up))
         && (off_left || labeled_left || meets(here.left, left, |arms| arms.right))
-        && (off_right || labeled_right || meets(here.right, right, |arms| arms.left))
+        && (off_right
+            || labeled_right
+            || runs_on_right(row, cell)
+            || meets(here.right, right, |arms| arms.left))
+}
+
+/// Whether a line reaching down past a grid's last drawn row runs on to rows a scrolled grid does not show: every cell
+/// under it in its column is blank to the bottom of the layer.
+fn runs_on_below(cells: &[Vec<String>], line: usize, cell: usize) -> bool {
+    cells
+        .iter()
+        .skip(line + 1)
+        .all(|row| row.get(cell).is_none_or(|under| under.trim().is_empty()))
+}
+
+/// Whether a line reaching right past a grid's last drawn column runs on to columns a scrolled or zoomed grid does not
+/// show: every cell after it on its line is blank.
+fn runs_on_right(row: &[String], cell: usize) -> bool {
+    row.iter()
+        .skip(cell + 1)
+        .all(|after| after.trim().is_empty())
 }
 
 /// Whether a cell is part of a run of one rule character lying wholly inside a grid's cell, a plain side at each end of

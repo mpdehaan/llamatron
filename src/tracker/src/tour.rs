@@ -16,6 +16,7 @@ use llamatron_strings::named;
 use crate::app::Tracker;
 use crate::keys::pressed_key;
 use crate::style::Style;
+use crate::text::Text;
 use crate::widgets::geometry::Size;
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
@@ -319,15 +320,12 @@ fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) 
             .collect();
     }
     // A page's layer is its body alone, in its own area, so that a box its scrolling cuts at the area's edge meets that
-    // edge rather than the status line.
-    let first = crate::page::header_lines(top, screen.len());
-    let room = crate::page::body_room(top, &tracker.app, width, screen.len());
-    screen
-        .iter()
-        .skip(first)
-        .take(room)
-        .map(|segments| segments.iter().map(|(text, _)| text.as_str()).collect())
-        .collect()
+    // edge rather than the status line, and drawn without what it lays over the whole screen, such as an Inset Window.
+    let height = screen.len();
+    let first = crate::page::header_lines(top, height);
+    let room = crate::page::body_room(top, &tracker.app, width, height);
+    let page = crate::page::page_lines(top, &tracker.app, width, height);
+    page.iter().skip(first).take(room).map(Text::text).collect()
 }
 
 /// What pressing a place's keys from the main screen came to: the place, with its page, screen, kind and the keys it offers;

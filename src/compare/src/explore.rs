@@ -101,8 +101,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             place.panic.clone().unwrap_or_default()
         );
     }
-    layout_report(&explored, small);
-    layout_report(&widened, wide);
+    let layout_problems = layout_report(&explored, small) + layout_report(&widened, wide);
     // EXPLORE_SCREEN names the keys that reach a place, separated by spaces, whose screen is printed, to see what a layout
     // problem reported there looks like.
     if let Ok(keys) = std::env::var("EXPLORE_SCREEN") {
@@ -117,7 +116,8 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             }
         }
     }
-    if panics.is_empty() {
+    // A layout problem fails the walk as a panic does (.claude/rules/UX_DRAWING.md, "Layout checks").
+    if panics.is_empty() && layout_problems == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
@@ -138,6 +138,9 @@ fn layout_report(explored: &[llamatron_tracker::tour::Explored], size: Size) -> 
         found_here.extend(llamatron_tracker::layout_checks::broken_joints(
             &place.layer,
             size.width,
+        ));
+        found_here.extend(llamatron_tracker::layout_checks::extra_cursors(
+            &place.layer,
         ));
         for found in found_here {
             let key = (place.page.clone(), place.kind.clone(), found.problem);
