@@ -12,9 +12,10 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
-use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
+use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::row_grid::{GridLine, HeadingLook};
 use crate::widgets::vertical_gauge::{self, Resolution};
 
 const CELL_WIDTH: usize = 6;
@@ -227,7 +228,7 @@ impl OneRow for OffsetsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -251,7 +252,7 @@ impl OneRow for OffsetsEditor {
             }
         };
         let mut lines = vec![
-            heading(messages::MSG_OFFSETS_NOTE.to_string(), true, false),
+            heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingLook::Dim),
             GridLine::Drawn(crate::text::Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,

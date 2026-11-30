@@ -19,13 +19,14 @@ use crate::drawing::Style;
 use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
-use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
+use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::row_grid::{GridLine, HeadingLook};
 
 /// How long a groove's cell can be, in the order S steps through them.
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
@@ -242,7 +243,7 @@ impl OneRow for GrooveEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -257,7 +258,7 @@ impl OneRow for GrooveEditor {
             ],
         );
         let mut lines = vec![
-            heading(title, false, true),
+            heading(title, HeadingLook::Bold),
             GridLine::Drawn(Text::styled(
                 &named(
                     messages::MSG_GROOVE_NOTE,

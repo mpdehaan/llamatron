@@ -14,9 +14,10 @@ use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
-use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
+use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::row_grid::{GridLine, HeadingLook};
 
 /// The row a generator holds where its file leaves it out.
 const UNLIT_STEPS: usize = 4;
@@ -170,7 +171,7 @@ impl OneRow for StepRowEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, bool, bool) -> GridLine,
+        heading: &dyn Fn(String, HeadingLook) -> GridLine,
         window: RowWindow,
     ) -> Vec<GridLine> {
         let RowWindow {
@@ -179,7 +180,7 @@ impl OneRow for StepRowEditor {
         let steps = self.steps(app);
         let count = last - first;
         vec![
-            heading(self.note.to_string(), true, false),
+            heading(self.note.to_string(), HeadingLook::Dim),
             GridLine::Drawn(crate::text::Text::default()),
             GridLine::Rule {
                 edge: Edge::Top,
