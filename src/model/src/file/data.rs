@@ -124,6 +124,23 @@ impl Data {
         matches!(self, Data::Bool(true))
     }
 
+    /// Whether the value is what Python takes as true: not nothing, false, zero or empty.
+    pub fn is_truthy(&self) -> bool {
+        match self {
+            Data::Null | Data::Bool(false) => false,
+            Data::Whole(number) => *number != 0,
+            Data::Text(text) => !text.is_empty(),
+            Data::List(items) => !items.is_empty(),
+            Data::Map(pairs) => !pairs.is_empty(),
+            _ => true,
+        }
+    }
+
+    /// The value as written, or None for nothing.
+    pub fn as_text(&self) -> Option<String> {
+        (!self.is_null()).then(|| self.as_written())
+    }
+
     /// A whole number as a stored value.
     pub fn whole(value: i64) -> Data {
         Data::Whole(i128::from(value))
