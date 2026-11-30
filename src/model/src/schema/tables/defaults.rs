@@ -26,10 +26,11 @@ pub const DEFAULT_REPEAT: i64 = 1;
 pub const NEW_PATTERN_STEPS: i64 = 16;
 pub const DEFAULT_TRANSPOSE: i64 = 0;
 pub const DEFAULT_GROOVE_CELL_LENGTH: &str = "1/16";
-pub const DEFAULT_GROOVE: &str = file_format::GrooveSetting::NO_GROOVE;
+pub const DEFAULT_GROOVE: &str = GrooveSetting::NO_GROOVE;
 pub const DEFAULT_LIVE_RESPONSIVENESS: &str = file_format::LiveResponsiveness::NEXT_BAR;
 /// The middle of the stereo field, where an instrument stands unless its Pan says.
 use llamatron_names::file_format;
+use llamatron_names::file_format::GrooveSetting;
 pub const DEFAULT_PAN: i64 = 50;
 pub const DEFAULT_PULSE_WIDTH: i64 = 50;
 pub const DEFAULT_INTERVAL: i64 = 7;

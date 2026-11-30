@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
+use llamatron_names::file_format::FileLayout;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, messages, named};
 
@@ -934,7 +935,7 @@ impl ClipSlot {
         named(
             llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
             &[
-                (file_format::FileLayout::NAME, names[0].as_str().into()),
+                (FileLayout::NAME, names[0].as_str().into()),
                 (words::MORE, ((names.len() - 1) as i64).into()),
             ],
         )

@@ -24,6 +24,8 @@ use llamatron_model::schema::tables::limits::{MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use llamatron_model::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_names::characters;
+use llamatron_names::file_format::LfoSetting;
+use llamatron_names::file_format::StepStatement;
 use llamatron_names::midi::MAX_MIDI_NUMBER;
 #[cfg(test)]
 use llamatron_names::spec;
@@ -177,8 +179,8 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             rows
         }
         words::DRAW_APPLY => draw_rows(),
-        words::STOP_WHEN => statements(file_format::StepStatement::STOP),
-        words::RESTART_WHEN => statements(file_format::LfoSetting::RESTART),
+        words::STOP_WHEN => statements(StepStatement::STOP),
+        words::RESTART_WHEN => statements(LfoSetting::RESTART),
         _ => statements(TrackSetting::MUTE),
     }
 }
@@ -528,7 +530,7 @@ impl<'a> Rows<'a> {
             return !self.is_note(step) || !chorded;
         }
         if let Some((kind, place)) = Self::statement_place(name) {
-            if kind == file_format::LfoSetting::RESTART && step == 0 {
+            if kind == LfoSetting::RESTART && step == 0 {
                 return true;
             }
             if place == 0 {

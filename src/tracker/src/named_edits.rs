@@ -13,6 +13,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_names::file_format::ChipDirection;
+use llamatron_names::file_format::PatternSetting;
+use llamatron_names::file_format::Quality;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named, names};
 
@@ -86,7 +89,7 @@ impl Document {
         } else if section == words::ARPS {
             Data::Map(vec![(
                 Data::text(words::ORDER),
-                Data::text(file_format::ChipDirection::UP),
+                Data::text(ChipDirection::UP),
             )])
         } else {
             Data::Map(Vec::new())
@@ -285,7 +288,7 @@ impl Document {
             .filter_map(|(name, item)| match item {
                 llamatron_model::objects::setlist::Item::Pattern(pattern) => {
                     let held = pattern
-                        .get_written(file_format::PatternSetting::GROUP)
+                        .get_written(PatternSetting::GROUP)
                         .and_then(Data::as_str);
                     (held == group).then(|| name.clone())
                 }
@@ -669,7 +672,7 @@ impl Document {
             ),
             (
                 Data::text(file_format::ScaleSetting::TYPE),
-                Data::text(file_format::Quality::MAJOR),
+                Data::text(Quality::MAJOR),
             ),
         ]);
         self.edit_data(|data| with_item(data, Section::SCALES, name, scale))
@@ -758,7 +761,7 @@ fn pattern_groups(data: &Data) -> Vec<String> {
                 .iter()
                 .filter_map(|(_, pattern)| {
                     pattern
-                        .get(file_format::PatternSetting::GROUP)
+                        .get(PatternSetting::GROUP)
                         .and_then(Data::as_str)
                         .map(str::to_string)
                 })
@@ -785,7 +788,7 @@ fn renamed_group(data: &Data, old: &str, new: &str) -> Data {
             _ => None,
         });
     for (key, value) in settings.flatten() {
-        if key.as_str() == Some(file_format::PatternSetting::GROUP) && value.as_str() == Some(old) {
+        if key.as_str() == Some(PatternSetting::GROUP) && value.as_str() == Some(old) {
             *value = Data::text(new);
         }
     }

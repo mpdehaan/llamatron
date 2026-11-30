@@ -36,10 +36,13 @@ use llamatron_model::schema::tables::limits::{
     MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
     MIN_VELOCITY_PERCENT,
 };
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::file_format::InstrumentRole;
+use llamatron_names::file_format::TrackSetting;
 use llamatron_names::midi::MAX_CC_NUMBER;
 use llamatron_names::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::units::UNCHANGED_PERCENT;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
 use self::fields::condition_holds;
@@ -80,7 +83,7 @@ const TENTHS: i64 = 10;
 /// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
 const ENGINES: &[&str] = &[
     spec::OFF,
-    file_format::InstrumentKind::MIDI,
+    InstrumentKind::MIDI,
     words::FLUIDSYNTH,
     words::LLAMASYNTH,
 ];
@@ -313,7 +316,7 @@ impl InstrumentEditor {
                 let engine = value
                     .as_ref()
                     .and_then(Data::as_str)
-                    .unwrap_or(file_format::InstrumentKind::MIDI)
+                    .unwrap_or(InstrumentKind::MIDI)
                     .to_string();
                 let device = self
                     .instrument(app)
@@ -427,14 +430,12 @@ impl InstrumentEditor {
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
             spec::OFF => Some(Data::text(spec::OFF)),
-            words::LLAMASYNTH => Some(Data::text(file_format::TrackSetting::BUILT_IN)),
+            words::LLAMASYNTH => Some(Data::text(TrackSetting::BUILT_IN)),
             _ => None,
         };
         let device = match engine {
             words::FLUIDSYNTH => Some(Data::text(FLUIDSYNTH_DEVICE)),
-            file_format::InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => {
-                None
-            }
+            InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device.map(|device| Data::text(&device)),
         };
         change_instrument(app, &self.name, |instrument| {
@@ -467,7 +468,7 @@ impl InstrumentEditor {
         let role = if on {
             spec::PERCUSSION
         } else {
-            file_format::InstrumentRole::NORMAL
+            InstrumentRole::NORMAL
         };
         let first_engine = ENGINES_OF_ROLE
             .iter()
@@ -733,7 +734,7 @@ impl InstrumentEditor {
         instrument
             .get_written(InstrumentSetting::KIND)
             .and_then(Data::as_str)
-            .unwrap_or(file_format::InstrumentKind::MIDI)
+            .unwrap_or(InstrumentKind::MIDI)
             .to_string()
     }
 
@@ -756,17 +757,17 @@ impl InstrumentEditor {
             return if *drum {
                 spec::PERCUSSION
             } else {
-                file_format::InstrumentRole::NORMAL
+                InstrumentRole::NORMAL
             }
             .to_string();
         }
         let plays = oscillator_types::plays(&sound.part_type(spec::OSCILLATORS));
-        if Self::kind(instrument) == file_format::TrackSetting::BUILT_IN
+        if Self::kind(instrument) == TrackSetting::BUILT_IN
             && plays == oscillator_types::Plays::Hits
         {
             return spec::PERCUSSION.to_string();
         }
-        file_format::InstrumentRole::NORMAL.to_string()
+        InstrumentRole::NORMAL.to_string()
     }
 
     /// The engine that plays an instrument, from its Kind and Device: off, an outside MIDI device, FluidSynth, or the
@@ -777,9 +778,9 @@ impl InstrumentEditor {
             .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
-            file_format::TrackSetting::BUILT_IN => words::LLAMASYNTH,
+            TrackSetting::BUILT_IN => words::LLAMASYNTH,
             _ if device == Some(FLUIDSYNTH_DEVICE) => words::FLUIDSYNTH,
-            _ => file_format::InstrumentKind::MIDI,
+            _ => InstrumentKind::MIDI,
         }
     }
 }
