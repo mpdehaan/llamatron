@@ -9,8 +9,6 @@ pub mod limits;
 #[rustfmt::skip]
 pub mod defaults;
 #[rustfmt::skip]
-pub mod midi;
-#[rustfmt::skip]
 pub mod genres;
 #[rustfmt::skip]
 pub mod settings;

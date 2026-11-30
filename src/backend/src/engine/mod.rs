@@ -31,7 +31,6 @@ use crate::instrument::patch::{Patch, Voice, Worked};
 /// The channels FluidSynth renders into, left and right, interleaved; and a velocity's top, by which a note's velocity
 /// becomes a share.
 const STEREO: usize = 2;
-const VELOCITY_TOP: f64 = 127.0;
 
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;

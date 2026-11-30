@@ -26,7 +26,7 @@ use llamatron_names::spec;
 
 use crate::realtime::row_clock::RowClock;
 use crate::realtime::timeline::{
-    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, NOTE_OFF, NOTE_ON,
+    clip_timeline, clock_of, row_length, ClipTag, Playing, Route, ScenePlace, NOTE_OFF, NOTE_ON,
 };
 
 /// A whole note's seconds at the tempo a song plays at until it says, 120 quarter notes a minute.
@@ -204,8 +204,12 @@ impl Score {
                 };
                 // Each row's events are put in time order within the row, and the rows follow one another, so that a
                 // clip's events are in time order across every repeat of its scene.
-                let mut events =
-                    clip_timeline(clip, route, &tag, Rational::ZERO, scene_start, &clock)?;
+                let place = ScenePlace {
+                    start: Rational::ZERO,
+                    seconds: scene_start,
+                    clock: &clock,
+                };
+                let mut events = clip_timeline(clip, route, &tag, &place)?;
                 events.sort_by_key(in_time_order);
                 self.events
                     .entry((index, column.name.clone()))

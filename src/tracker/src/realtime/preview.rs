@@ -17,6 +17,9 @@ use llamatron_model::objects::setlist::{Instrument, Setlist};
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_names::midi::DRUM_CHANNEL;
+use llamatron_names::midi::MIN_CHANNEL;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::{file_format, fill};
@@ -30,12 +33,9 @@ use crate::realtime::transport::{device_of, fluidsynth_port, instrument, Transpo
 /// piano's program, and a channel counted from 1.
 const PREVIEW_SCENE: usize = 0;
 const PREVIEW_CHANNEL: i64 = 15;
-const DRUM_CHANNEL: i64 = 9;
 const PIANO_PROGRAM: i64 = 0;
-const MIN_GM_SOUND: i64 = 1;
 /// The pan CC's value in the middle of the stereo field.
 const MIDDLE_PAN: i64 = 64;
-const CHANNEL_OFFSET: i64 = 1;
 const ONE_PASS: i64 = 1;
 const CLIP_RESTART: &str = file_format::LiveResponsiveness::CLIP_RESTART;
 
@@ -708,7 +708,7 @@ fn sound_route(document: &Document, sound: Option<i64>) -> Route {
         );
     }
     match sound {
-        None => fluid_route(DRUM_CHANNEL, None),
+        None => fluid_route(i64::from(DRUM_CHANNEL), None),
         Some(sound) => fluid_route(PREVIEW_CHANNEL, Some(sound - MIN_GM_SOUND)),
     }
 }
@@ -730,7 +730,7 @@ fn fluid_route(channel: i64, program: Option<i64>) -> Route {
 fn device_route(device: String, channel: Option<i128>) -> Route {
     Route {
         port: device,
-        channel: channel.map_or(1, |channel| channel as i64) - CHANNEL_OFFSET,
+        channel: channel.map_or(1, |channel| channel as i64) - MIN_CHANNEL,
         program: None,
         pan: None,
         keyswitches: true,
@@ -772,7 +772,7 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
         .get_pattern(pattern)
         .is_some_and(|held| held.is_drum())
     {
-        return fluid(DRUM_CHANNEL, None);
+        return fluid(i64::from(DRUM_CHANNEL), None);
     }
     let Some(name) = PatternPreview::instrument_of(document, pattern) else {
         return fluid(PREVIEW_CHANNEL, Some(PIANO_PROGRAM));
@@ -799,7 +799,7 @@ fn pattern_route(document: &Document, pattern: &str) -> Route {
         .get_written(InstrumentSetting::CHANNEL)
         .and_then(Data::as_i64)
         .unwrap_or(1)
-        - CHANNEL_OFFSET;
+        - MIN_CHANNEL;
     Route {
         port: device,
         channel,
@@ -827,7 +827,7 @@ fn clip_route(document: &Document, index: usize, track: &str) -> Route {
         })
         .is_some_and(|held| held.is_drum());
     let (channel, program) = if drum_track || drum_pattern {
-        (DRUM_CHANNEL, None)
+        (i64::from(DRUM_CHANNEL), None)
     } else {
         (PREVIEW_CHANNEL, Some(PIANO_PROGRAM))
     };

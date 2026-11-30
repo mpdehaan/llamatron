@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
+use llamatron_names::midi::MAX_CC_VALUE;
 use llamatron_names::spec;
 
 use super::texts;
@@ -51,8 +52,6 @@ pub static OVERLAP: Setting = Setting {
     default: Preset::Flag(false),
     read: Read::AsWritten,
 };
-/// The highest a knob turns to, as a MIDI controller's.
-const MOST_KNOB: i64 = 127;
 
 /// The machine's five knobs, each a gauge.
 pub static KNOBS: Setting = Setting {
@@ -60,7 +59,7 @@ pub static KNOBS: Setting = Setting {
     label: texts::MSG_KNOBS,
     shown: None,
     control: Control::Gauges {
-        highest: MOST_KNOB,
+        highest: MAX_CC_VALUE,
         labels: &texts::MSG_KNOB_LABELS,
     },
     default: Preset::List(&[

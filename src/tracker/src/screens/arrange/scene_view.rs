@@ -16,6 +16,8 @@ use std::cell::{Cell, RefCell};
 use llamatron_engine::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::midi::MAX_MIDI_NUMBER;
+use llamatron_names::midi::MIDDLE_C;
 use llamatron_names::{fill, words};
 use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
@@ -54,8 +56,6 @@ const SIDEBAR_SCROLL: i64 = 6;
 const MARGIN_KEYS: i64 = 2;
 const FEWEST_KEYS: i64 = 24;
 const LOWEST_PITCH: i64 = 0;
-const HIGHEST_PITCH: i64 = 127;
-const MIDDLE_C: i64 = 60;
 /// The views a scene is shown in, as written and as played; the cells a note's two ends take; halves; two tracks on a
 /// cell, an overlap; the base a count is drawn in; a box's two sides.
 const VIEWS: usize = 2;
@@ -384,11 +384,11 @@ impl SceneView {
             .map(|note| note.pitch)
             .collect();
         let mut high =
-            (pitches.iter().copied().max().unwrap_or(MIDDLE_C) + MARGIN_KEYS).min(HIGHEST_PITCH);
+            (pitches.iter().copied().max().unwrap_or(MIDDLE_C) + MARGIN_KEYS).min(MAX_MIDI_NUMBER);
         let mut low =
             (pitches.iter().copied().min().unwrap_or(MIDDLE_C) - MARGIN_KEYS).max(LOWEST_PITCH);
         while high - low + 1 < FEWEST_KEYS {
-            high = (high + 1).min(HIGHEST_PITCH);
+            high = (high + 1).min(MAX_MIDI_NUMBER);
             low = (low - 1).max(LOWEST_PITCH);
         }
         let mut rows: Vec<RollRow> = (low..=high).rev().map(RollRow::Key).collect();

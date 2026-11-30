@@ -16,9 +16,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use llamatron_names::midi::{CHANNEL_MASK, KIND_MASK};
+
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
-use crate::daemon::HitStore;
+use crate::daemon::{HitStore, Struck};
 use crate::engine::{
     ALL_OFF, CONTROL as ENGINE_CONTROL, NOTE_OFF as ENGINE_NOTE_OFF, NOTE_ON as ENGINE_NOTE_ON,
     PLAY_STARTED as ENGINE_PLAY_STARTED, PLAY_STOPPED as ENGINE_PLAY_STOPPED,
@@ -27,8 +29,6 @@ use crate::engine::{
 };
 use crate::sender::engine::{ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 
-const KIND_MASK: u8 = 0xF0;
-const CHANNEL_MASK: u8 = 0x0F;
 /// The controller the timeline marks a clip's start with for a built-in instrument, which restarts its LFOs.
 const SCENE_STARTED: u8 = 102;
 /// The controllers the timeline sends the song's tempo on for a built-in instrument, coarse then fine (engine/mod.rs).
@@ -192,7 +192,12 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let mut hit = None;
     if engine_kind == ENGINE_NOTE_ON {
         if let Ok(mut hits) = shared.hits.lock() {
-            hit = hits.hit(instrument, pitch, velocity, shared.rate);
+            let struck = Struck {
+                instrument,
+                pitch,
+                velocity,
+            };
+            hit = hits.hit(&struck, shared.rate);
         }
     }
     shared.send(Command::Note {

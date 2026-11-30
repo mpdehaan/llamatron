@@ -20,6 +20,7 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
+use crate::dsp::MIDDLE_C;
 use crate::dsp::{flushed, HIGHEST_SHARE, SEMITONES_AN_OCTAVE};
 use crate::parts::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV3_PLACE, ENVELOPE_COUNT,
@@ -45,7 +46,6 @@ const LEAST_GATE_Q: f64 = 0.5;
 const MOST_GATE_Q: f64 = 25.0;
 /// How loud a ping strikes the gate, at full velocity.
 const PING_LEVEL: f64 = 0.45;
-const MIDDLE_C: f64 = 60.0;
 const LOWEST_CUTOFF: f64 = 20.0;
 /// A light too faint to be heard through the gate, -80 dB, at which a gate lit by an envelope has closed.
 const DARK_LIGHT: f64 = 1e-4;

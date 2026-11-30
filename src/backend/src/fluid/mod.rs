@@ -18,6 +18,8 @@ use std::ffi::{c_char, c_double, c_int, c_void, CString};
 
 use libloading::Library;
 use llamatron_names::fluid_calls;
+use llamatron_names::midi::CHANNEL_MASK;
+use llamatron_names::midi::KIND_MASK;
 
 /// The end of a C string, which a value passed to FluidSynth may not hold.
 const NUL: char = '\0';
@@ -34,8 +36,6 @@ const FAILED: c_int = -1;
 use llamatron_names::midi::{
     CHANNEL_PRESSURE, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PITCH_BEND, PROGRAM_CHANGE,
 };
-const KIND_MASK: u8 = 0xF0;
-const CHANNEL_MASK: u8 = 0x0F;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]

@@ -5,12 +5,13 @@
 
 use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_backend::parts::synth::{modulators, oscillators};
+use llamatron_names::midi::MAX_CC_NUMBER;
 
 use super::{
     chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
     text, ChoiceField, Data, Field, Ids, InstrumentEditor, NumberField, Sound, Tab, TabColumn,
-    Write, BIPOLAR_SOURCES, DEFAULT_CC, HIGHEST_CC, LFO_COUNT, MATRIX_DESTINATIONS,
-    MATRIX_POLARITIES, MATRIX_SLOTS, MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
+    Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
+    MATRIX_SLOTS, MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
 };
 use crate::forms::drawing::{table_widths, TableColumn};
 
@@ -280,7 +281,7 @@ impl InstrumentEditor {
             label,
             number: Some(control),
             lowest: Some(0),
-            highest: Some(HIGHEST_CC),
+            highest: Some(MAX_CC_NUMBER),
             start: DEFAULT_CC,
             shown: Some(Self::cc_shown(control)),
         })
@@ -373,7 +374,7 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
 fn every_source_shown() -> Vec<String> {
     let mut sources = names_of(labels::MSG_MATRIX_SOURCE_NAMES);
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-    sources.push(InstrumentEditor::cc_shown(HIGHEST_CC));
+    sources.push(InstrumentEditor::cc_shown(MAX_CC_NUMBER));
     sources
 }
 

@@ -17,7 +17,7 @@ use llamatron_names::words;
 
 use super::color::{note_color, Energy, Limiter, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
-use super::{squared, Hearing, FULL_VELOCITY, HALVES};
+use super::{squared, Hearing, HALVES, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each
@@ -179,7 +179,7 @@ impl Plasma {
                 changed = true;
             }
             if note.started {
-                let loudness = note.velocity as f64 / FULL_VELOCITY;
+                let loudness = note.velocity as f64 / MAX_VELOCITY;
                 self.nudge += NUDGE_PER_NOTE * loudness;
                 self.energy.strike(loudness);
             }

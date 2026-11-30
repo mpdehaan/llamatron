@@ -11,6 +11,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::characters;
 use llamatron_names::{file_format, fill, midi, spec};
@@ -48,7 +49,6 @@ const CC_ROWS: [&str; 4] = [
     file_format::Row::CC3,
     file_format::Row::CC4,
 ];
-const DEFAULT_VELOCITY: i64 = 127;
 const MIN_TEMPO_PERCENT: i128 = 10;
 const MAX_TEMPO_PERCENT: i128 = 400;
 const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;

@@ -23,10 +23,10 @@ use llamatron_model::schema::tables::file_format::{
     Direction, Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
 use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY};
-use llamatron_model::schema::tables::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_model::values::tables::note::{MAX_OCTAVE, MIN_OCTAVE, SHARP_NAMES};
 use llamatron_names::characters;
+use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{errors, named};

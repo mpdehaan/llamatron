@@ -20,6 +20,8 @@ use llamatron_names::spec;
 use rmpv::Value;
 
 use crate::drums::Hit;
+use crate::dsp::MAX_CC_VALUE;
+use crate::dsp::MIDDLE_C;
 use crate::dsp::{Random, SEMITONES_AN_OCTAVE};
 use crate::engine::MOST_FRAMES;
 use crate::parts::effects::{self, Effect};
@@ -41,7 +43,6 @@ use crate::protocol::values::{field, list, number, truth, word};
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
 
-const MIDDLE_C: f64 = 60.0;
 /// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
 const FILTER_GATE: usize = 0;
 const AMP_GATE: usize = 1;
@@ -265,7 +266,6 @@ pub const MOST_VOICES_AN_INSTRUMENT: usize = 64;
 
 /// How many MIDI CCs there are, and a CC's highest value.
 pub const CONTROL_COUNT: usize = 128;
-const CONTROL_TOP: f64 = 127.0;
 
 impl Patch {
     /// Seed what makes the instrument a unit of its own by its number: its filter's parts' spread, its oscillators'
@@ -336,7 +336,7 @@ impl Patch {
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.
     pub fn set_control(&mut self, number: usize, value: f64) {
         if let Some(held) = self.controls.get_mut(number) {
-            *held = (value / CONTROL_TOP).clamp(0.0, 1.0);
+            *held = (value / MAX_CC_VALUE).clamp(0.0, 1.0);
         }
     }
 

@@ -25,6 +25,7 @@ use llamatron_backend::parts::{Layout, LayoutItem};
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Instrument;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
+use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, BIPOLAR_SOURCES, FILTER_SHARINGS, FLUIDSYNTH_DEVICE,
     MATRIX_DESTINATIONS, MATRIX_POLARITIES, MATRIX_SOURCES,
@@ -35,7 +36,8 @@ use llamatron_model::schema::tables::limits::{
     MAX_VOLUME_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
     MIN_VELOCITY_PERCENT,
 };
-use llamatron_model::schema::tables::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_names::midi::MAX_CC_NUMBER;
+use llamatron_names::midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{labels, legends, marks, messages, named, synths};
 
@@ -72,7 +74,6 @@ const BLOCK_CELLS: usize = 8;
 /// A Mod Matrix route's Polarity that moves its destination from nothing to its amount.
 const UNIPOLAR: &str = spec::UNIPOLAR;
 const MAX_PERCENT: i64 = 100;
-const DEFAULT_VELOCITY: i64 = 127;
 const DEFAULT_ACCENT: i64 = 0;
 const UNCHANGED: i64 = 100;
 const TENTHS: i64 = 10;
@@ -92,7 +93,6 @@ const ARPEGGIO: &str = spec::ARPEGGIO;
 const CONTROL_PREFIX: &str = spec::CC;
 const MIDI_CC_CHOICE: &str = words::MIDI_CC;
 const DEFAULT_CC: i64 = 74;
-const HIGHEST_CC: i64 = 127;
 
 /// The CC number a Mod Matrix source names, such as 74 for `cc74`, or None for any other source.
 fn control_number(source: &str) -> Option<i64> {
@@ -100,7 +100,7 @@ fn control_number(source: &str) -> Option<i64> {
         .strip_prefix(CONTROL_PREFIX)?
         .parse::<i64>()
         .ok()
-        .filter(|number| (0..=HIGHEST_CC).contains(number))
+        .filter(|number| (0..=MAX_CC_NUMBER).contains(number))
 }
 /// The sources a route may read but never scale another by.
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
@@ -885,7 +885,7 @@ impl Form for InstrumentEditor {
             return;
         }
         if let Some(read) = controlled_by_cc(write, &edit, &sound) {
-            let control = read.control.clamp(0, HIGHEST_CC);
+            let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
             let changed = sound.with_item(spec::MATRIX, read.number, read.name, value);
             self.write_setting(app, InstrumentSetting::SOUND, Some(changed));

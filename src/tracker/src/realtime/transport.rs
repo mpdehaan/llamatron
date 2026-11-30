@@ -14,6 +14,10 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_names::midi::DRUM_CHANNEL;
+use llamatron_names::midi::MELODIC_CHANNELS;
+use llamatron_names::midi::MIN_CHANNEL;
 use llamatron_names::midi::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
@@ -33,11 +37,7 @@ const INSTRUMENTS_PER_PORT: usize = 16;
 /// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
 /// FluidSynth's tracks take: the drums' and the melodic ones in turn.
 const BUILT_IN_KIND: &str = TrackSetting::BUILT_IN;
-const CHANNEL_OFFSET: i64 = 1;
 const MILLISECONDS: f64 = 1000.0;
-const DRUM_CHANNEL: i64 = 9;
-const MELODIC_CHANNELS: [i64; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
-const MIN_GM_SOUND: i64 = 1;
 /// The range a play's seed is drawn from.
 const SEED_RANGE: i128 = 1 << 31;
 
@@ -814,10 +814,10 @@ pub fn routes(document: &Document, instead: &[(String, String)]) -> Vec<(String,
             && (is_drum(track) || !is_muted(track))
         {
             let channel = if is_drum(track) {
-                DRUM_CHANNEL
+                i64::from(DRUM_CHANNEL)
             } else {
                 melodic += 1;
-                MELODIC_CHANNELS[(melodic - 1) % MELODIC_CHANNELS.len()]
+                i64::from(MELODIC_CHANNELS[(melodic - 1) % MELODIC_CHANNELS.len()])
             };
             channels.push((track.clone(), channel));
         }
@@ -856,7 +856,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> Route {
         .get_written(InstrumentSetting::CHANNEL)
         .and_then(Data::as_i64)
         .unwrap_or(1)
-        - CHANNEL_OFFSET;
+        - MIN_CHANNEL;
     Route {
         port: device,
         channel,
@@ -948,7 +948,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
             .get_written(InstrumentSetting::CHANNEL)
             .and_then(Data::as_i64)
             .unwrap_or(1)
-            - CHANNEL_OFFSET;
+            - MIN_CHANNEL;
         if !pairs.contains(&(device.clone(), channel)) {
             pairs.push((device, channel));
         }
