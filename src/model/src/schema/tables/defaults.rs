@@ -25,7 +25,7 @@ pub const DEFAULT_RATCHET: i64 = 1;
 pub const DEFAULT_REPEAT: i64 = 1;
 pub const DEFAULT_TRANSPOSE: i64 = 0;
 pub const DEFAULT_GROOVE_CELL_LENGTH: &str = "1/16";
-pub const DEFAULT_GROOVE: &str = file_format::MatrixSource::NONE;
+pub const DEFAULT_GROOVE: &str = file_format::GrooveSetting::NO_GROOVE;
 pub const DEFAULT_LIVE_RESPONSIVENESS: &str = file_format::LiveResponsiveness::NEXT_BAR;
 /// The middle of the stereo field, where an instrument stands unless its Pan says.
 use llamatron_names::file_format;

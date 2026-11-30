@@ -787,7 +787,6 @@ pub(super) const SHOT_COLUMNS: usize = 112;
 pub(super) const SHOT_ROWS: usize = 32;
 /// The name in the picture's title bar, and what the version is written as, so that a version bump alone changes no
 /// screenshot.
-pub(super) const SHOT_TITLE: &str = file_format::OctaveLabels::LLAMATRON;
 pub(super) const VERSION_PLACEHOLDER: &str = "$VERSION";
 /// The variable that holds the home folder, and what a shot shows in its place, so that no shot shows whose computer
 /// it was taken on.

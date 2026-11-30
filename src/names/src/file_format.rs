@@ -92,6 +92,8 @@ pub struct GrooveSetting;
 impl GrooveSetting {
     pub const CELLS: &'static str = "cells";
     pub const CELL_LENGTH: &'static str = "cell_length";
+    /// The groove a set, song or scene names to play straight, with no groove.
+    pub const NO_GROOVE: &'static str = "none";
 }
 
 pub struct TrackSetting;
