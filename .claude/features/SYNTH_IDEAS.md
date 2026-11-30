@@ -79,7 +79,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   the filter and the Filter set to (none), each available to switch on. Every drum shares Drum FX (AM, one EQ band, a
   filter, rate reduction and drive); each hit's loudness is matched to a reference rather than its peak normalized; nothing of today's drums is kept for older sets; presets per drum and the demo updated
   (`.claude/notes/synthesis/`, the drum chapters).
-- SYN-22 **The vactrol's age**: An old cell behaving less predictably strike to strike, within a musical range Claude proposes.
 - SYN-23 **Asheville's later-version features**, after the later three-oscillator ladder monosynths and their rack versions:
   - Sync, Osc 2 hard-synced to Osc 1, starting its cycle again each time Osc 1's begins, each jump band-limited and
     Osc 2's sub restarting with it, so that sweeping Osc 2's Tune gives the tearing sync lead;
