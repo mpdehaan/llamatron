@@ -30,8 +30,6 @@ TABLE_ROW = '|'
 # A path in backticks that starts in one of the repository's folders and ends in a file suffix.
 PATH_IN_BACKTICKS = re.compile(r'`((?:src|test|internal_tools|user_scripts|examples|docs|developer_docs|python)/[A-Za-z0-9_./-]+\.(?:py|rs|toml|yml|svg|sh|md|mid|als|ly))`')
 ENCODING = 'utf-8'
-# Files the documents name that git ignores, so a new clone has none: the agreed designs but the song wizard's, kept on one computer.
-KEPT_OUT_OF_GIT = ('.claude/planning/DESIGNS.md',)
 USER_SCRIPTS = ROOT / 'user_scripts'
 USER_SCRIPTS_GUIDE = ROOT / 'docs' / 'USER_SCRIPTS.md'
 SCRIPT_FILES = '*.sh'
@@ -50,15 +48,8 @@ class TestDocumentPaths(unittest.TestCase):
     def test_every_path_the_documents_name_exists(self):
         for document in DOCUMENTS:
             for path in paths_named_in(document):
-                if path in KEPT_OUT_OF_GIT:
-                    continue
                 with self.subTest(document=document.relative_to(ROOT), path=path):
                     self.assertTrue((ROOT / path).is_file(), path)
-
-    def test_the_status_files_are_ignored_by_git(self):
-        ignored = (ROOT / '.gitignore').read_text(encoding=ENCODING).splitlines()
-        for path in KEPT_OUT_OF_GIT:
-            self.assertIn(path, ignored)
 
     def test_the_documents_name_some_paths(self):
         # If the pattern stopped matching, the test above would pass by checking nothing.

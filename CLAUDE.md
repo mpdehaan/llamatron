@@ -17,7 +17,7 @@ Before every other rule, whatever the task, mode or tool permits.
 | M1 | Outside path, as given | A path outside the repository MUST be used exactly as the user gave it. Missing or unreadable: stop and say so; no listing its folder, no search for a near name, no guessing another folder. |
 | M2 | Outside path, confirmed | Claude MUST NOT run a command in, or naming, reading, writing or listing, a path outside the repository without the user's confirmation of that command or path in the conversation: every tool, Claude's scratch and memory folders included. A confirmation covers only what was confirmed, and only in that conversation. |
 | M3 | Temporary files | Every temporary file of Claude's work MUST go in `/tmp/claude/llamatron`, in subfolders by purpose (demo sets for the user in `/tmp/claude/llamatron/demos`). |
-| M4 | No status in source control | Status of work and lists of planned work MUST NOT be tracked: what is done, partly done or next, a queue, a plan's state, a record of a conversation. They live in git-ignored `.claude/planning/DESIGNS.md`. A commit message says what the code does. How a built feature works MAY be recorded. Exceptions: the ideas files of `.claude/features/` (only what each wanted idea is), `.claude/planning/QUEUE.md` (only the order) and `.claude/planning/WIZARD_DESIGNS.md` (only the song wizard's agreed design) (`I2`, `I4`, `I6`). |
+| M4 | No status in source control | Status of work and lists of planned work MUST NOT be tracked: what is done, partly done or next, a queue, a plan's state, a record of a conversation. A commit message says what the code does. How a built feature works MAY be recorded. Exceptions: the ideas files of `.claude/features/` (only what each wanted idea is), `.claude/planning/QUEUE.md` (only the order), and `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md` (only agreed designs) (`I2`, `I4`, `I6`). |
 | M5 | New `.claude/` file | Claude MUST NOT make one without the user's agreement; it MAY suggest one. |
 
 The standing exceptions to `M2`:
@@ -67,7 +67,7 @@ needs it:
 
 | The work | Read |
 | --- | --- |
-| A wanted idea | its ideas file in `.claude/features/` (`SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md`), found by its bold name; the order in `.claude/planning/QUEUE.md`; agreed designs in the git-ignored `.claude/planning/DESIGNS.md` and the tracked `WIZARD_DESIGNS.md`, by section |
+| A wanted idea | its ideas file in `.claude/features/` (`SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md`), found by its bold name; the order in `.claude/planning/QUEUE.md`; agreed designs in `.claude/planning/DESIGNS.md` and `WIZARD_DESIGNS.md`, by section |
 | A mockup or a page's design | `.claude/rules/UX_DRAWING.md`, first |
 | An example or a demo | `.claude/format/EXAMPLES.md`; a mashup: `.claude/features/MASHUPS.md` |
 | The song wizard or its port | `.claude/features/SONG_WIZARD.md`; the retired one: `.claude/notes/wizard/RETIRED_WIZARD.md` |
