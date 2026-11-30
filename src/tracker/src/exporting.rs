@@ -20,17 +20,8 @@ use crate::uses::scene_label;
 /// The digits a stem's number is written with.
 const STEM_DIGITS: usize = 3;
 
-/// The kinds of export, as their files name them.
-const ABLETON: &str = words::ABLETON;
-const STEMS: &str = words::STEMS;
-const MIDI_FILE: &str = file_format::InstrumentKind::MIDI;
-const CLIP_TREE: &str = words::CLIPTREE;
-const GENERAL_MIDI: &str = words::GM;
-const WAV: &str = words::WAV;
 /// How many never-ending scenes the loop errors dialog lists, the rest counted.
 const LOOP_ERRORS_SHOWN: usize = 10;
-/// The row that holds a step's statement that stops its clip.
-const STOP_ROW: &str = file_format::Row::STOP_C1;
 
 /// Ask which kind of export to write for the current song, and write it; a set with no file is saved first.
 pub fn export(app: &mut App) {
@@ -79,9 +70,9 @@ fn choose_export(app: &mut App) {
     app.show_page(Box::new(dialog));
 }
 
-/// Write the kind of export chosen; the WAV export says first which tracks are in it.
+/// Write the kind of export chosen; the words::WAV export says first which tracks are in it.
 fn export_chosen(app: &mut App, kind: &'static str) {
-    if kind != WAV {
+    if kind != words::WAV {
         export_as(app, kind);
         return;
     }
@@ -118,7 +109,7 @@ fn export_as(app: &mut App, kind: &'static str) {
     let name = app.document.export_name();
     let path = shown_path(kind, &directory, &name);
     let earlier = !earlier_files(kind, &directory, &name).is_empty();
-    if kind == ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path) {
+    if kind == words::ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path) {
         let shown = path.display().to_string();
         let lines = vec![
             named(
@@ -170,7 +161,14 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 }
 
 /// The kinds of export, by the names the command line takes.
-pub const EXPORT_KINDS: [&str; 6] = [ABLETON, MIDI_FILE, STEMS, CLIP_TREE, GENERAL_MIDI, WAV];
+pub const EXPORT_KINDS: [&str; 6] = [
+    words::ABLETON,
+    file_format::InstrumentKind::MIDI,
+    words::STEMS,
+    words::CLIPTREE,
+    words::GM,
+    words::WAV,
+];
 
 /// Whether a kind's earlier export is in a directory, which the command line replaces only when told to.
 pub fn has_earlier_export(
@@ -203,7 +201,7 @@ pub fn export_song(
         llamatron_engine::error::RenderError::Refused(problem) => problem,
     };
     let files: Vec<(String, Vec<u8>)> = match kind {
-        ABLETON => {
+        words::ABLETON => {
             let xml = llamatron_exporters::live::live_set(
                 &grid,
                 template.unwrap_or(llamatron_exporters::live::DEFAULT_TEMPLATE),
@@ -217,12 +215,12 @@ pub fn export_song(
                 llamatron_exporters::live::zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
-        STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,
-        MIDI_FILE => {
+        words::STEMS => llamatron_exporters::midi::stems(&grid, &name).map_err(refused)?,
+        file_format::InstrumentKind::MIDI => {
             vec![llamatron_exporters::midi::song_file(&grid, &name, false).map_err(refused)?]
         }
-        CLIP_TREE => llamatron_exporters::midi::clip_tree(&grid, &name).map_err(refused)?,
-        GENERAL_MIDI => {
+        words::CLIPTREE => llamatron_exporters::midi::clip_tree(&grid, &name).map_err(refused)?,
+        words::GM => {
             vec![llamatron_exporters::midi::song_file(&grid, &name, true).map_err(refused)?]
         }
         _ => {
@@ -247,23 +245,23 @@ pub fn export_song(
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
-        ABLETON => named(
+        words::ABLETON => named(
             name_templates::LIVE_SET_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        STEMS => named(
+        words::STEMS => named(
             name_templates::MIDI_STEM_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        CLIP_TREE => named(
+        words::CLIPTREE => named(
             name_templates::MIDI_CLIP_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        GENERAL_MIDI => named(
+        words::GM => named(
             name_templates::MIDI_GM_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        WAV => named(
+        words::WAV => named(
             name_templates::WAV_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
@@ -311,14 +309,14 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
         found
     };
     match kind {
-        STEMS => numbered(
+        words::STEMS => numbered(
             named(
                 name_templates::MIDI_STEM_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
             ),
             STEM_DIGITS,
         ),
-        CLIP_TREE => numbered(
+        words::CLIPTREE => numbered(
             named(
                 name_templates::MIDI_CLIP_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
@@ -339,11 +337,11 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
 /// What people are shown for a kind of export.
 fn label_of(kind: &str) -> &'static str {
     match kind {
-        ABLETON => names::MSG_ABLETON_EXPORT_LABEL,
-        STEMS => names::MSG_STEMS_EXPORT_LABEL,
-        CLIP_TREE => names::MSG_CLIP_TREE_EXPORT_LABEL,
-        GENERAL_MIDI => names::MSG_GENERAL_MIDI_EXPORT_LABEL,
-        WAV => names::MSG_WAV_EXPORT_LABEL,
+        words::ABLETON => names::MSG_ABLETON_EXPORT_LABEL,
+        words::STEMS => names::MSG_STEMS_EXPORT_LABEL,
+        words::CLIPTREE => names::MSG_CLIP_TREE_EXPORT_LABEL,
+        words::GM => names::MSG_GENERAL_MIDI_EXPORT_LABEL,
+        words::WAV => names::MSG_WAV_EXPORT_LABEL,
         _ => names::MSG_MIDI_FILE_EXPORT_LABEL,
     }
 }
@@ -356,7 +354,7 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
     let can_stop = |pattern: &str| {
         setlist
             .get_pattern(pattern)
-            .and_then(|pattern| pattern.row(STOP_ROW))
+            .and_then(|pattern| pattern.row(file_format::Row::STOP_C1))
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
     let mut scenes = Vec::new();
