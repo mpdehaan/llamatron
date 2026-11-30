@@ -19,6 +19,8 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::file_format::LiveResponsiveness;
 use llamatron_names::midi::DRUM_CHANNEL;
 use llamatron_names::midi::MIN_CHANNEL;
 #[cfg(test)]
@@ -199,9 +201,8 @@ impl PatternPreview {
         let kind = held
             .get_written(InstrumentSetting::KIND)
             .and_then(Data::as_str)
-            .unwrap_or(file_format::InstrumentKind::MIDI);
-        let Some(device) = device_of(held).filter(|_| kind == file_format::InstrumentKind::MIDI)
-        else {
+            .unwrap_or(InstrumentKind::MIDI);
+        let Some(device) = device_of(held).filter(|_| kind == InstrumentKind::MIDI) else {
             return Some(named(
                 errors::ERR_INSTRUMENT_PLAYS_NOTHING,
                 &[(fill::NAME, name.into())],
@@ -617,7 +618,7 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     );
     song.set(
         SongSetting::LIVE_RESPONSIVENESS,
-        Data::text(file_format::LiveResponsiveness::CLIP_RESTART),
+        Data::text(LiveResponsiveness::CLIP_RESTART),
     );
 }
 

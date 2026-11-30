@@ -6,6 +6,7 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::STROKES;
+use llamatron_names::file_format::Stroke;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -269,8 +270,7 @@ impl OneRow for GuitarBarEditor {
         } else if item.is(&Keys::ACCENT) {
             bar.accents[step] = !bar.accents[step];
         } else if item.is(&Keys::INSERT_CELL) {
-            bar.strokes
-                .insert(step, file_format::Stroke::NOTHING.to_string());
+            bar.strokes.insert(step, Stroke::NOTHING.to_string());
             let accented = false;
             bar.accents.insert(step, accented);
         } else if item.is(&Keys::REMOVE_CELL) {

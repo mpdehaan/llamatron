@@ -7,8 +7,10 @@
 //! order, so that each can name what the ones before it hold.
 
 use llamatron_math::Rational;
+use llamatron_names::file_format::FileLayout;
+use llamatron_names::file_format::KeyswitchSetting;
 use llamatron_names::midi::MAX_CC_VALUE;
-use llamatron_names::{file_format, fill, spec};
+use llamatron_names::{fill, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::corrections::{corrected, Correction};
@@ -194,8 +196,7 @@ fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
         .into_iter()
         .filter(|entry| match entry.as_map() {
             Some([(Data::Text(kind), Data::Text(_))]) => {
-                kind == file_format::FileLayout::CHAIN
-                    || PLUGINS.iter().any(|plugin| plugin.name == kind)
+                kind == FileLayout::CHAIN || PLUGINS.iter().any(|plugin| plugin.name == kind)
             }
             _ => false,
         })
@@ -669,10 +670,7 @@ impl Instrument {
         };
         slots
             .iter()
-            .map(|slot| {
-                slot.get(file_format::KeyswitchSetting::NOTE)
-                    .and_then(Data::as_i64)
-            })
+            .map(|slot| slot.get(KeyswitchSetting::NOTE).and_then(Data::as_i64))
             .collect()
     }
 
@@ -730,7 +728,7 @@ mod tests {
     fn piano(pan: Option<i64>) -> Instrument {
         let (name, device) = ("piano", "FluidSynth");
         let mut pairs = vec![
-            (Data::text(file_format::FileLayout::NAME), Data::text(name)),
+            (Data::text(FileLayout::NAME), Data::text(name)),
             (Data::text(InstrumentSetting::DEVICE), Data::text(device)),
         ];
         if let Some(pan) = pan {

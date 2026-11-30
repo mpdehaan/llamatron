@@ -13,6 +13,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_names::file_format;
+use llamatron_names::file_format::Shape;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_names::name_templates;
 
@@ -34,12 +35,8 @@ const THERE_AND_BACK: i128 = 2;
 const HALVES: i128 = 2;
 const DENSITY_STEP: i128 = 25;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
-pub const SHAPES: &[&str] = &[
-    file_format::Shape::DENSITY,
-    file_format::Shape::SWELL,
-    file_format::Shape::ARTICULATE,
-];
-pub const PLACED_SHAPES: &[&str] = &[file_format::Shape::DENSITY, file_format::Shape::ARTICULATE];
+pub const SHAPES: &[&str] = &[Shape::DENSITY, Shape::SWELL, Shape::ARTICULATE];
+pub const PLACED_SHAPES: &[&str] = &[Shape::DENSITY, Shape::ARTICULATE];
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.

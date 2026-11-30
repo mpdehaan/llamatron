@@ -8,7 +8,12 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
-use llamatron_names::file_format;
+use llamatron_names::file_format::DrumMachine;
+use llamatron_names::file_format::InstrumentKind;
+use llamatron_names::file_format::InstrumentRole;
+use llamatron_names::file_format::PartSetting;
+use llamatron_names::file_format::SoundSetting;
+use llamatron_names::file_format::TrackSetting;
 
 use crate::preferences::TrackInstrumentDefault;
 
@@ -43,9 +48,9 @@ pub fn new_track_instrument(
     first_device: Option<&str>,
 ) -> Data {
     let role = if drum {
-        file_format::InstrumentRole::PERCUSSION
+        InstrumentRole::PERCUSSION
     } else {
-        file_format::InstrumentRole::NORMAL
+        InstrumentRole::NORMAL
     };
     let mut settings = vec![(Data::text(InstrumentSetting::ROLE), Data::text(role))];
     match default {
@@ -66,27 +71,25 @@ pub fn new_track_instrument(
             let sound = if drum {
                 vec![
                     (
-                        Data::text(file_format::SoundSetting::ENGINE),
+                        Data::text(SoundSetting::ENGINE),
                         Data::text(crate::tables::sounds::first_engine(
-                            file_format::InstrumentRole::PERCUSSION,
+                            InstrumentRole::PERCUSSION,
                         )),
                     ),
                     (
-                        Data::text(file_format::PartSetting::MACHINE),
-                        Data::text(file_format::DrumMachine::KICK),
+                        Data::text(PartSetting::MACHINE),
+                        Data::text(DrumMachine::KICK),
                     ),
                 ]
             } else {
                 vec![(
-                    Data::text(file_format::SoundSetting::ENGINE),
-                    Data::text(crate::tables::sounds::first_engine(
-                        file_format::InstrumentRole::NORMAL,
-                    )),
+                    Data::text(SoundSetting::ENGINE),
+                    Data::text(crate::tables::sounds::first_engine(InstrumentRole::NORMAL)),
                 )]
             };
             settings.push((
                 Data::text(InstrumentSetting::KIND),
-                Data::text(file_format::TrackSetting::BUILT_IN),
+                Data::text(TrackSetting::BUILT_IN),
             ));
             settings.push((Data::text(InstrumentSetting::SOUND), Data::Map(sound)));
         }
@@ -103,7 +106,7 @@ pub fn new_track_instrument(
         // FluidSynth not installed, or no device connected: unconfigured, for the Instrument page to finish.
         _ => settings.push((
             Data::text(InstrumentSetting::KIND),
-            Data::text(file_format::InstrumentKind::OFF),
+            Data::text(InstrumentKind::OFF),
         )),
     }
     Data::Map(settings)
@@ -138,20 +141,20 @@ mod tests {
         let drums = new_track_instrument(TrackInstrumentDefault::FluidSynth, drum, installed, None);
         assert_eq!(
             setting(&drums, InstrumentSetting::ROLE),
-            Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
+            Some(&Data::text(InstrumentRole::PERCUSSION))
         );
         assert_eq!(setting(&drums, InstrumentSetting::GM_SOUND), None);
         let kick = new_track_instrument(TrackInstrumentDefault::BuiltIn, drum, missing, None);
         let sound = setting(&kick, InstrumentSetting::SOUND).expect("a sound");
         assert_eq!(
-            sound.get(file_format::SoundSetting::ENGINE),
+            sound.get(SoundSetting::ENGINE),
             Some(&Data::text(crate::tables::sounds::first_engine(
-                file_format::InstrumentRole::PERCUSSION
+                InstrumentRole::PERCUSSION
             )))
         );
         assert_eq!(
-            sound.get(file_format::PartSetting::MACHINE),
-            Some(&Data::text(file_format::DrumMachine::KICK))
+            sound.get(PartSetting::MACHINE),
+            Some(&Data::text(DrumMachine::KICK))
         );
         let outside = new_track_instrument(
             TrackInstrumentDefault::ExternalMidi,
@@ -174,7 +177,7 @@ mod tests {
         ] {
             assert_eq!(
                 setting(&unconfigured, InstrumentSetting::KIND),
-                Some(&Data::text(file_format::InstrumentKind::OFF))
+                Some(&Data::text(InstrumentKind::OFF))
             );
         }
         for made in [piano, drums, kick, outside] {

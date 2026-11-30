@@ -21,6 +21,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_names::characters;
+use llamatron_names::file_format::PartSetting;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, fill, words};
@@ -79,7 +80,7 @@ impl<'a> ChordsSettings<'a> {
     }
 
     pub fn get_mode(&self) -> String {
-        self.written(file_format::PartSetting::MODE)
+        self.written(PartSetting::MODE)
             .map(Data::as_written)
             .unwrap_or(words::VOICING.to_string())
     }

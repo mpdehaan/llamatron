@@ -12,6 +12,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::file_format::{Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS};
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_names::file_format;
+use llamatron_names::file_format::Accidental;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::chord_text::{borrowed, chord_half_steps, ChordScale};
@@ -33,7 +34,7 @@ const SHARP: &str = "#";
 fn accidental_steps(accidental: Option<&str>) -> i64 {
     match accidental {
         Some(SHARP) => 1,
-        Some(file_format::Accidental::FLAT) => -1,
+        Some(Accidental::FLAT) => -1,
         _ => 0,
     }
 }
@@ -92,7 +93,7 @@ pub fn degree_above(scale: &ChordScale, from: &ScaleNote<'_>, half_steps: i64) -
         return Some((
             place_above + MIN_DEGREE,
             tone_octave + octaves_more,
-            Some(file_format::Accidental::FLAT.to_string()),
+            Some(Accidental::FLAT.to_string()),
         ));
     }
     None
@@ -371,7 +372,7 @@ fn bass_tones(
     let (degree, octave, _) = root;
     let total = degree - MIN_DEGREE + steps;
     let accidental = match half_steps {
-        HALF_STEP_DOWN => Some(file_format::Accidental::FLAT.to_string()),
+        HALF_STEP_DOWN => Some(Accidental::FLAT.to_string()),
         HALF_STEP_UP => Some(SHARP.to_string()),
         _ => None,
     };

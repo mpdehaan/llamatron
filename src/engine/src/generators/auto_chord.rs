@@ -11,8 +11,9 @@
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
 use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format::Quality;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, words};
+use llamatron_names::words;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -20,10 +21,10 @@ use crate::sound::{triad_above, NoteSound, Sound};
 
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
-    (file_format::Quality::MAJOR, [4, 7]),
-    (file_format::Quality::MINOR, [3, 7]),
-    (file_format::Quality::AUGMENTED, [4, 8]),
-    (file_format::Quality::DIMINISHED, [3, 6]),
+    (Quality::MAJOR, [4, 7]),
+    (Quality::MINOR, [3, 7]),
+    (Quality::AUGMENTED, [4, 8]),
+    (Quality::DIMINISHED, [3, 6]),
     (words::POWER, [7, 12]),
 ];
 
@@ -147,7 +148,7 @@ mod tests {
                 .expect("C");
         let c_major = Scale::new(
             root,
-            ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR),
+            ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR),
         );
         let from_scale = AutoChord {
             chord: words::FROM_SCALE.to_string(),
@@ -159,7 +160,7 @@ mod tests {
             [c.midi, c.midi + MAJOR_THIRD, c.midi + PERFECT_FIFTH]
         );
         let on_top = AutoChord {
-            chord: file_format::Quality::MAJOR.to_string(),
+            chord: Quality::MAJOR.to_string(),
             on_top: true,
         };
         assert_eq!(

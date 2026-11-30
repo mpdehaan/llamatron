@@ -14,6 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
+use llamatron_names::file_format::Shape;
 use llamatron_names::file_format::CC_ROWS;
 use llamatron_names::{file_format, spec, words};
 
@@ -398,7 +399,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    file_format::Shape::SWELL => settings
+                    Shape::SWELL => settings
                         .get(words::SWELL_ACCENT)
                         .and_then(Data::as_whole)
                         .unwrap_or(0) as i64,
@@ -437,9 +438,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(clip);
         }
         let reshaping = Reshaping {
-            density: placed.remove(file_format::Shape::DENSITY),
-            swell: placed.remove(file_format::Shape::SWELL),
-            articulate: placed.remove(file_format::Shape::ARTICULATE),
+            density: placed.remove(Shape::DENSITY),
+            swell: placed.remove(Shape::SWELL),
+            articulate: placed.remove(Shape::ARTICULATE),
             velocity,
             span: clip_length,
             bar,
