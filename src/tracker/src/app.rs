@@ -27,6 +27,7 @@ use crate::widgets::dialog::fitted_to_height;
 use crate::widgets::dialog::laid_over;
 use crate::widgets::dialog::Asks;
 use crate::widgets::geometry::Size;
+use crate::widgets::tree_view::OpenHeadings;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
 pub const SMALL_WIDTH: usize = 80;
@@ -71,15 +72,15 @@ pub struct Session {
     /// Whether the tracker plays for a recording, which leaves the save mark off the header.
     pub recording: bool,
     /// The settings pages' sections open now, by name.
-    pub open_field_sections: std::collections::HashSet<String>,
+    pub open_field_sections: OpenHeadings,
     /// The tab each kind of page with a tab box last showed, by the page's name.
     pub chosen_tabs: std::collections::HashMap<String, String>,
     /// Whether the pattern editor shows the piano roll rather than the rows, kept as you move between patterns.
     pub on_roll: bool,
     /// The headings of the pattern editor's Munge dialog left open, which the next Munge dialog opens on.
-    pub open_munge_groups: std::collections::HashSet<String>,
+    pub open_munge_groups: OpenHeadings,
     /// The pattern editor's open sections, by name, kept for the session.
-    pub open_sections: std::collections::HashSet<String>,
+    pub open_sections: OpenHeadings,
     /// Whether Arrange shows its details view, kept for the session.
     pub shows_arrange_details: bool,
     /// The folder the Open page was last in, where the next one starts.
@@ -96,15 +97,12 @@ impl Default for Session {
             open_field_sections: Default::default(),
             chosen_tabs: Default::default(),
             on_roll: true,
-            open_sections: OPEN_AT_START
-                .iter()
-                .map(|section| section.to_string())
-                .collect(),
+            open_sections: OpenHeadings::of(&OPEN_AT_START),
             shows_arrange_details: false,
             recording: false,
             last_set_folder: None,
             last_midi_folder: None,
-            open_munge_groups: std::collections::HashSet::new(),
+            open_munge_groups: OpenHeadings::default(),
             confirmed_overwrites: Vec::new(),
         }
     }

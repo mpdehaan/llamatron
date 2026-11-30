@@ -18,6 +18,7 @@ use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
 use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
+use crate::widgets::tree_view::OpenHeadings;
 use crate::widgets::viewport::Window;
 
 /// How many rows the list shows around the cursor, as every picker does.
@@ -32,7 +33,7 @@ pub struct GroupedChoiceDialog {
     choices: ChoiceDialog,
     headings: Vec<String>,
     sizes: Vec<usize>,
-    opened: std::collections::HashSet<String>,
+    opened: OpenHeadings,
     row: usize,
 }
 
@@ -44,7 +45,7 @@ impl GroupedChoiceDialog {
     pub fn new(
         title: &str,
         groups: &[(String, Vec<String>)],
-        opened: std::collections::HashSet<String>,
+        opened: OpenHeadings,
         then: Then,
     ) -> GroupedChoiceDialog {
         let options = groups
@@ -68,7 +69,7 @@ impl GroupedChoiceDialog {
         let mut first = 0;
         for (number, heading) in self.headings.iter().enumerate() {
             rows.push((number, None));
-            if self.opened.contains(heading) {
+            if self.opened.is_open(heading) {
                 rows.extend((first..first + self.sizes[number]).map(|place| (number, Some(place))));
             }
             first += self.sizes[number];
@@ -138,7 +139,7 @@ impl GroupedChoiceDialog {
             let (number, place) = rows[row];
             let shown = match place {
                 None => {
-                    let mark = if self.opened.contains(&self.headings[number]) {
+                    let mark = if self.opened.is_open(&self.headings[number]) {
                         marks::MSG_SECTION_OPEN_MARK
                     } else {
                         marks::MSG_SECTION_CLOSED_MARK
@@ -193,7 +194,7 @@ impl Page for GroupedChoiceDialog {
         }
         let enter = if !self.on_heading() {
             &Keys::CHOOSE
-        } else if self.opened.contains(self.heading_here()) {
+        } else if self.opened.is_open(self.heading_here()) {
             &Keys::CLOSE
         } else {
             &Keys::OPEN
@@ -222,9 +223,7 @@ impl Page for GroupedChoiceDialog {
             self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
         } else if item.is(&Keys::OPEN) || item.is(&Keys::CLOSE) {
             let heading = self.heading_here().to_string();
-            if !self.opened.remove(&heading) {
-                self.opened.insert(heading);
-            }
+            self.opened.toggle(&heading);
             app.session.open_munge_groups = self.opened.clone();
         } else if item.is(&Keys::CHOOSE) {
             if let Some(place) = self.rows()[self.row].1 {

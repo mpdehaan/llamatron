@@ -31,6 +31,7 @@ use crate::widgets::map::Map;
 use crate::widgets::section_heading::StartsOpen;
 use crate::widgets::setting::LABEL_GAP;
 use crate::widgets::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
+use crate::widgets::tree_view::heading_from;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 
@@ -177,9 +178,7 @@ struct PressedKey<'a> {
 
 /// A section heading opened where closed and closed where open, remembered by its label for the session.
 fn toggle_section(app: &mut App, label: &str) {
-    if !app.session.open_field_sections.remove(label) {
-        app.session.open_field_sections.insert(label.to_string());
-    }
+    app.session.open_field_sections.toggle(label);
 }
 
 /// Where the cursor stands inside a tab box: the place of the row of tabs among the page's fields, and the cursor's
@@ -362,7 +361,7 @@ impl<F: Form> FieldPage<F> {
     fn is_open(app: &App, field: &Field) -> bool {
         let starts_open =
             matches!(&field.kind, Kind::Heading(heading) if heading.starts_open == StartsOpen::Yes);
-        app.session.open_field_sections.contains(&field.label) != starts_open
+        app.session.open_field_sections.is_open(&field.label) != starts_open
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
@@ -620,12 +619,8 @@ impl<F: Form> FieldPage<F> {
         let headings: Vec<usize> = (0..shown.fields.len())
             .filter(|each| shown.fields[*each].is_heading())
             .collect();
-        let found = match step {
-            Step::Forward => headings.iter().find(|each| **each > place),
-            Step::Back => headings.iter().rfind(|each| **each < place),
-        };
-        if let Some(found) = found {
-            self.state.cursor.set(*found);
+        if let Some(found) = heading_from(&headings, place, step) {
+            self.state.cursor.set(found);
         }
     }
 
