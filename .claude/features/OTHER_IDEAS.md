@@ -19,7 +19,9 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   never joining constants whose values only happen to agree: the texts above all, the numbers too. The local
   constants left that only rename a names-crate constant (`const MIDI: &str = file_format::InstrumentKind::MIDI;`) go:
   the public ones, those inside an `impl` or a function, those a format string names, the instrument page's that its
-  folder's files share, and those of the 13 files whose functions are brought up first; one meaning keeps one name, such as the half steps of
+  folder's files share, and those of the eight files whose functions are brought up first (the daemon's sending, the
+  Arp's and the Musician's makers, the chord tones, the exports, the preview, the settings page and the guitar bar
+  editor); one meaning keeps one name, such as the half steps of
   an octave (six names today) and the highest MIDI number (five). STYLE.md, "Where names live", gains: a local constant
   that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
   under another name.

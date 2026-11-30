@@ -12,16 +12,6 @@ use llamatron_names::file_format;
 
 use crate::preferences::TrackInstrumentDefault;
 
-/// The instrument's kinds and roles as the set file writes them.
-const OFF: &str = file_format::InstrumentKind::OFF;
-const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
-const NORMAL: &str = file_format::InstrumentRole::NORMAL;
-const PERCUSSION: &str = file_format::InstrumentRole::PERCUSSION;
-/// The sound's engine key; a new track's built-in instrument plays its role's first engine, a drum's Machine starting on
-/// its Kick.
-const ENGINE: &str = file_format::SoundSetting::ENGINE;
-const MACHINE: &str = file_format::PartSetting::MACHINE;
-const KICK: &str = file_format::DrumMachine::KICK;
 /// General MIDI's first sound, the Acoustic Grand Piano, and the first MIDI channel.
 const GRAND_PIANO: i128 = 1;
 const FIRST_CHANNEL: i128 = 1;
@@ -52,7 +42,11 @@ pub fn new_track_instrument(
     fluidsynth_installed: bool,
     first_device: Option<&str>,
 ) -> Data {
-    let role = if drum { PERCUSSION } else { NORMAL };
+    let role = if drum {
+        file_format::InstrumentRole::PERCUSSION
+    } else {
+        file_format::InstrumentRole::NORMAL
+    };
     let mut settings = vec![(Data::text(InstrumentSetting::ROLE), Data::text(role))];
     match default {
         TrackInstrumentDefault::FluidSynth if fluidsynth_installed => {
@@ -72,18 +66,28 @@ pub fn new_track_instrument(
             let sound = if drum {
                 vec![
                     (
-                        Data::text(ENGINE),
-                        Data::text(crate::tables::sounds::first_engine(PERCUSSION)),
+                        Data::text(file_format::SoundSetting::ENGINE),
+                        Data::text(crate::tables::sounds::first_engine(
+                            file_format::InstrumentRole::PERCUSSION,
+                        )),
                     ),
-                    (Data::text(MACHINE), Data::text(KICK)),
+                    (
+                        Data::text(file_format::PartSetting::MACHINE),
+                        Data::text(file_format::DrumMachine::KICK),
+                    ),
                 ]
             } else {
                 vec![(
-                    Data::text(ENGINE),
-                    Data::text(crate::tables::sounds::first_engine(NORMAL)),
+                    Data::text(file_format::SoundSetting::ENGINE),
+                    Data::text(crate::tables::sounds::first_engine(
+                        file_format::InstrumentRole::NORMAL,
+                    )),
                 )]
             };
-            settings.push((Data::text(InstrumentSetting::KIND), Data::text(BUILT_IN)));
+            settings.push((
+                Data::text(InstrumentSetting::KIND),
+                Data::text(file_format::TrackSetting::BUILT_IN),
+            ));
             settings.push((Data::text(InstrumentSetting::SOUND), Data::Map(sound)));
         }
         TrackInstrumentDefault::ExternalMidi if first_device.is_some() => {
@@ -97,7 +101,10 @@ pub fn new_track_instrument(
             ));
         }
         // FluidSynth not installed, or no device connected: unconfigured, for the Instrument page to finish.
-        _ => settings.push((Data::text(InstrumentSetting::KIND), Data::text(OFF))),
+        _ => settings.push((
+            Data::text(InstrumentSetting::KIND),
+            Data::text(file_format::InstrumentKind::OFF),
+        )),
     }
     Data::Map(settings)
 }
@@ -116,7 +123,10 @@ mod tests {
     /// Kick, the first device on channel 1, and an unconfigured one where FluidSynth or a device is missing.
     #[test]
     fn each_default_makes_its_instrument() {
-        let piano = new_track_instrument(TrackInstrumentDefault::FluidSynth, false, true, None);
+        let (melodic, drum) = (false, true);
+        let (installed, missing) = (true, false);
+        let piano =
+            new_track_instrument(TrackInstrumentDefault::FluidSynth, melodic, installed, None);
         assert_eq!(
             setting(&piano, InstrumentSetting::DEVICE),
             Some(&Data::text(FLUIDSYNTH_DEVICE))
@@ -125,23 +135,28 @@ mod tests {
             setting(&piano, InstrumentSetting::GM_SOUND),
             Some(&Data::Whole(GRAND_PIANO))
         );
-        let drums = new_track_instrument(TrackInstrumentDefault::FluidSynth, true, true, None);
+        let drums = new_track_instrument(TrackInstrumentDefault::FluidSynth, drum, installed, None);
         assert_eq!(
             setting(&drums, InstrumentSetting::ROLE),
-            Some(&Data::text(PERCUSSION))
+            Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
         );
         assert_eq!(setting(&drums, InstrumentSetting::GM_SOUND), None);
-        let kick = new_track_instrument(TrackInstrumentDefault::BuiltIn, true, false, None);
+        let kick = new_track_instrument(TrackInstrumentDefault::BuiltIn, drum, missing, None);
         let sound = setting(&kick, InstrumentSetting::SOUND).expect("a sound");
         assert_eq!(
-            sound.get(ENGINE),
-            Some(&Data::text(crate::tables::sounds::first_engine(PERCUSSION)))
+            sound.get(file_format::SoundSetting::ENGINE),
+            Some(&Data::text(crate::tables::sounds::first_engine(
+                file_format::InstrumentRole::PERCUSSION
+            )))
         );
-        assert_eq!(sound.get(MACHINE), Some(&Data::text(KICK)));
+        assert_eq!(
+            sound.get(file_format::PartSetting::MACHINE),
+            Some(&Data::text(file_format::DrumMachine::KICK))
+        );
         let outside = new_track_instrument(
             TrackInstrumentDefault::ExternalMidi,
-            false,
-            false,
+            melodic,
+            missing,
             Some("a synthesizer"),
         );
         assert_eq!(
@@ -149,12 +164,17 @@ mod tests {
             Some(&Data::Whole(FIRST_CHANNEL))
         );
         for unconfigured in [
-            new_track_instrument(TrackInstrumentDefault::FluidSynth, false, false, None),
-            new_track_instrument(TrackInstrumentDefault::ExternalMidi, false, true, None),
+            new_track_instrument(TrackInstrumentDefault::FluidSynth, melodic, missing, None),
+            new_track_instrument(
+                TrackInstrumentDefault::ExternalMidi,
+                melodic,
+                installed,
+                None,
+            ),
         ] {
             assert_eq!(
                 setting(&unconfigured, InstrumentSetting::KIND),
-                Some(&Data::text(OFF))
+                Some(&Data::text(file_format::InstrumentKind::OFF))
             );
         }
         for made in [piano, drums, kick, outside] {
