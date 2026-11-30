@@ -4,8 +4,7 @@
 //! The pattern editor's rows view: the pinned Degree gauge and Octave rows, then the rows in sections that open and
 //! close, each row's cells per step, and the keys of the row the cursor is on.
 //!
-//! The rows view's grid is a bespoke layout, drawn by hand on the canvas, since no widget draws
-//! a step grid with its gauges.
+//! The step grid widget draws the rows view's grid; the rows view says what its parts hold.
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
