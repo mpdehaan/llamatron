@@ -14,6 +14,7 @@ use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
+use crate::widgets::vertical_gauge::{self, Resolution};
 
 const CELL_WIDTH: usize = 6;
 const MOST: i64 = 24;
@@ -96,13 +97,11 @@ fn value_text(value: Option<i64>, levels: i64, cursor: bool) -> String {
     }
 }
 
+/// A level's cell of a step's offset, drawn by the vertical gauge, empty where the step has no offset.
 fn gauge_cell(value: Option<i64>, level: i64) -> String {
-    match value {
-        Some(value) if (level > 0 && value >= level) || (level < 0 && value <= level) => {
-            marks::MSG_GAUGE_BAR.to_string()
-        }
-        _ => String::new(),
-    }
+    value.map_or(String::new(), |value| {
+        vertical_gauge::gauge_cell(value, level, Resolution::Whole).to_string()
+    })
 }
 
 impl OneRow for OffsetsEditor {

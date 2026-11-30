@@ -25,6 +25,7 @@ pub mod tab_box;
 pub mod text_field;
 pub mod theme;
 pub mod toggle;
+pub mod vertical_gauge;
 pub mod viewport;
 
 use crate::keys::KeyItem;
