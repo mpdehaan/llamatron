@@ -52,35 +52,27 @@ impl ArrangePage {
         } else if item.is(&Keys::ADD_CLIP) {
             self.add_clip(app);
         } else if item.is(&Keys::BLANK_PATTERN) {
-            let Some(track) = self.cursor_track(app) else {
-                return true;
-            };
-            let row = self.row.get().max(0) as usize;
-            let crumbs = self.crumbs(app);
-            blank_pattern(app, row, &track, crumbs);
+            self.blank_pattern_here(app);
         } else if item.is(&Keys::PASTE) {
             self.paste_clip(app);
         } else if item.is(&Keys::DELETE_CLIP) {
             self.delete_clip(app);
         } else if item.is(&Keys::FRACTURE) {
-            let dialog = ConfirmDialog::new(messages::MSG_FRACTURE_TITLE, Vec::new(), false, false)
-                .then(Box::new(|app: &mut App, _: &Answer| {
-                    match app.document.fracture() {
-                        Ok(copies) if copies.is_empty() => {
-                            app.say(messages::MSG_NOTHING_TO_FRACTURE);
-                        }
-                        Ok(copies) => app.say(&named(
-                            messages::MSG_FRACTURED,
-                            &[(fill::COUNT, copies.len().into())],
-                        )),
-                        Err(problem) => app.refuse(&problem),
-                    }
-                }));
-            app.show_page(Box::new(dialog));
+            ask_fracture(app);
         } else {
             return false;
         }
         true
+    }
+
+    /// A blank pattern in the cursor's cell, made and opened.
+    fn blank_pattern_here(&self, app: &mut App) {
+        let Some(track) = self.cursor_track(app) else {
+            return;
+        };
+        let row = self.row.get().max(0) as usize;
+        let crumbs = self.crumbs(app);
+        blank_pattern(app, row, &track, crumbs);
     }
 
     /// Put the cursor where a dialog's answer said, as cursor_row wrote it.
@@ -517,6 +509,21 @@ pub fn new_pattern_steps(app: &App) -> i64 {
     } else {
         NEW_PATTERN_STEPS
     }
+}
+
+/// Ask before fracturing the song, giving each clip that shares a pattern a copy of its own, and say how many were made.
+fn ask_fracture(app: &mut App) {
+    let dialog = ConfirmDialog::new(messages::MSG_FRACTURE_TITLE, Vec::new(), false, false).then(
+        Box::new(|app: &mut App, _: &Answer| match app.document.fracture() {
+            Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
+            Ok(copies) => app.say(&named(
+                messages::MSG_FRACTURED,
+                &[(fill::COUNT, copies.len().into())],
+            )),
+            Err(problem) => app.refuse(&problem),
+        }),
+    );
+    app.show_page(Box::new(dialog));
 }
 
 fn blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
