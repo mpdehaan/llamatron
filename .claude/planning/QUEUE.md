@@ -36,6 +36,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - SYN-30 Durham (mockup).
 - SYN-21 The drum instruments (mockup)
 - SYN-55 Spectral; SYN-56 Variance; SYN-57 The professor's effect plans.
+- SYN-101 A reverb effect; SYN-33 A riser synth.
 - SYN-20 Every engine and effect redesigned; SYN-38 The other engines and effects, each with its demo from DEMO_IDEAS
    (log_garden first, with ComplexOsc).
 - SYN-25 Asheville's polyphonic mode; SYN-3 The Engine tab's rest; SYN-4 The Mod Matrix's destinations.
@@ -65,7 +66,7 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 - UX-63 A DRUM column on the Instruments page.
 - SYN-68 The envelopes let go of the LPG.
 - SYN-69 Sine first on the Basic oscillators.
-- SYN-32 A speech synth; SYN-33 A riser synth.
+- SYN-32 A speech synth.
 - SYN-70 NoiseBuster.
 - SYN-71 New filter characters.
 - UX-64 Drum engines first for a drum instrument.
