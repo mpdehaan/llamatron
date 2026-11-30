@@ -104,7 +104,7 @@ fn refuse_endless(document: &Document) -> Result<(), String> {
     if scenes.is_empty() {
         return Ok(());
     }
-    let listed = scenes.join(", ");
+    let listed = scenes.join(messages::MSG_LIST_JOIN);
     Err(named(
         llamatron_strings::errors::ERR_RECORDING_SONG_LOOPS,
         &[(fill::SCENES, listed.as_str().into())],

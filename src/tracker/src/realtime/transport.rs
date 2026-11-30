@@ -14,6 +14,7 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     InstrumentSetting, Section, SongSetting, TrackSetting, FLUIDSYNTH_DEVICE,
 };
+use llamatron_names::midi::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, messages, named};
 
@@ -27,9 +28,7 @@ use crate::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
-/// The port names: FluidSynth's, and the built-in ports', sixteen instruments a port.
-const FLUIDSYNTH_PORT_PREFIX: &str = "llamatron FluidSynth";
-const BUILT_IN_PORT_PREFIX: &str = "llamatron built-in";
+/// The built-in ports' instruments, sixteen a port.
 const INSTRUMENTS_PER_PORT: usize = 16;
 /// An instrument's kind of built-in sound, a channel counted from 1, latency in milliseconds, and the General MIDI channels
 /// FluidSynth's tracks take: the drums' and the melodic ones in turn.

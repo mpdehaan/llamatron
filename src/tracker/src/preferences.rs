@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::data::{dump, load, Data};
+use llamatron_names::environment;
 use llamatron_names::{file_format, words};
 
 /// The config file's folder in the home folder, the backend's logs beside it, and the file's name.
@@ -60,7 +61,7 @@ pub struct Preferences {
 impl Preferences {
     /// The config file in the home folder, where there is one.
     pub fn config_path() -> Option<PathBuf> {
-        std::env::var_os("HOME")
+        std::env::var_os(environment::HOME)
             .map(|home| PathBuf::from(home).join(CONFIG_FOLDER).join(CONFIG_FILE))
     }
 

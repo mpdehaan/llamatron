@@ -7,6 +7,7 @@
 
 #[rustfmt::skip]
 pub mod characters;
+pub mod environment;
 pub mod file_format;
 pub mod fill;
 pub mod fluid_calls;

@@ -19,6 +19,8 @@ const INDENT: &str = "  ";
 const LIST_ITEM: &str = "- ";
 const EMPTY_LIST: &str = "[]";
 const EMPTY_MAP: &str = "{}";
+/// The comma between the items of a list or a map written on one line.
+const FLOW_JOIN: &str = ", ";
 const NULL: &str = "~";
 const DRUM_LINE: &str = "drum: true";
 /// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
@@ -112,7 +114,7 @@ pub fn text(value: &Data) -> String {
         Data::Text(written) => json_text(written),
         Data::List(items) => format!(
             "[{}]",
-            items.iter().map(text).collect::<Vec<_>>().join(", ")
+            items.iter().map(text).collect::<Vec<_>>().join(FLOW_JOIN)
         ),
         Data::Map(_) => braces(value),
     }
@@ -126,7 +128,7 @@ fn braces(settings: &Data) -> String {
         .iter()
         .map(|(key, value)| format!("{}: {}", text(key), text(value)))
         .collect();
-    format!("{{ {} }}", items.join(", "))
+    format!("{{ {} }}", items.join(FLOW_JOIN))
 }
 
 fn setting(key: &str, value: &str) -> String {

@@ -105,7 +105,7 @@ impl Style {
         if let Some(background) = &self.bgcolor {
             words.push(Style::words_of(&[words::ON, background]));
         }
-        words.join(" ")
+        words.join(STYLE_WORD_GAP)
     }
 
     /// A color written by its parts, as the style texts name one, such as rgb(255,136,0).
