@@ -101,7 +101,10 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 `src/target/release/llamatron-compare` also offers:
 
 ```
-llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep
+llamatron-compare explore SET,SET                # every key of every page pressed at each kind of place; the crash sweep;
+                                                 #   at 80x24 and 160x50 it reports each kind of layout problem (a line
+                                                 #   past the screen, a box joint not met within its layer);
+                                                 #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
 llamatron-compare keymap                         # what make keymap writes
 llamatron-compare screenshots [FOLDER]           # what make shots writes
 llamatron-compare headroom                       # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
