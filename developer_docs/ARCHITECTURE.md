@@ -244,7 +244,7 @@ from, the current song and whether there are unsaved changes; each page reads
 and changes the set only through it. Undo and redo keep the set as each key
 left it (`src/tracker/src/history.rs`). Every key binding is in one table, a
 class for each page, dialog and component
-(`src/tracker/src/tables/keybindings.rs`).
+(`src/tracker/src/tables/keybindings/`).
 
 ### Foundations
 
