@@ -43,6 +43,7 @@ use crate::settings::{named_in, shown_octave};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::widgets::setting::LABEL_GAP;
+use crate::widgets::vertical_gauge::VerticalGauge;
 
 /// The sections open when the tracker starts.
 pub const OPEN_AT_START: [&str; 2] = [words::BASICS, words::TIMING];
@@ -549,16 +550,7 @@ impl<'a> Rows<'a> {
         };
         if *name == Row::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
-            let mut lines: Vec<String> = (1..=self.rows_shown())
-                .rev()
-                .map(|level| {
-                    if degree >= level as i64 {
-                        marks::MSG_GAUGE_BAR.to_string()
-                    } else {
-                        String::new()
-                    }
-                })
-                .collect();
+            let mut lines = VerticalGauge::rising(degree, self.rows_shown()).cells();
             lines.push(self.cell_text(name, step));
             return lines;
         }
