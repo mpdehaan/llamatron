@@ -5,7 +5,7 @@
 //! page"): the tracker draws its whole screen, and every question is answered from the lines drawn, never from a page's
 //! fields; the cursor is moved as a person moves it, by the arrows, until the drawn `▶` is on the row asked for.
 
-use llamatron_names::{fill, keys};
+use llamatron_names::{characters, fill, keys};
 use llamatron_strings::{legends, named};
 
 use crate::app::{Tracker, SMALL_HEIGHT, SMALL_WIDTH};
@@ -18,6 +18,22 @@ const MOST_PRESSES: usize = 60;
 /// A screen as drawn, a line of text for each of its rows, top to bottom.
 pub(crate) struct Screen {
     lines: Vec<String>,
+}
+
+/// The double-lined box drawn on a page, such as Arrange's cursor: its top and bottom lines and its left and right
+/// columns, in characters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Boxed {
+    pub top: usize,
+    pub bottom: usize,
+    pub left: usize,
+    pub right: usize,
+}
+
+/// The column, in characters, where a text first stands on a line.
+fn column_of(line: &str, text: &str) -> Option<usize> {
+    let at = line.find(text)?;
+    Some(line[..at].chars().count())
 }
 
 impl Screen {
@@ -49,6 +65,63 @@ impl Screen {
             .iter()
             .find(|line| line.contains(text))
             .map(String::as_str)
+    }
+
+    /// Where a text first stands: its line, and its column in characters.
+    pub(crate) fn place_of(&self, text: &str) -> Option<(usize, usize)> {
+        self.lines
+            .iter()
+            .enumerate()
+            .find_map(|(line, drawn)| column_of(drawn, text).map(|column| (line, column)))
+    }
+
+    /// The double-lined box drawn on the page, from its top left corner to the bottom left corner under it.
+    pub(crate) fn boxed(&self) -> Option<Boxed> {
+        let (top, left) = self.place_of(Boxes::DOUBLE_TOP_LEFT)?;
+        let right = column_of(&self.lines[top], Boxes::DOUBLE_TOP_RIGHT)?;
+        let below = self.lines[top..]
+            .iter()
+            .position(|line| column_of(line, Boxes::DOUBLE_BOTTOM_LEFT) == Some(left))?;
+        Some(Boxed {
+            top,
+            bottom: top + below,
+            left,
+            right,
+        })
+    }
+
+    /// The text inside the double-lined box, each line's trimmed and the lines joined by a space.
+    pub(crate) fn boxed_text(&self) -> String {
+        let Some(boxed) = self.boxed() else {
+            return String::new();
+        };
+        let inside = boxed.right - boxed.left - 1;
+        let lines: Vec<String> = self.lines[boxed.top + 1..boxed.bottom]
+            .iter()
+            .map(|line| line.chars().skip(boxed.left + 1).take(inside).collect())
+            .collect();
+        let words: Vec<&str> = lines
+            .iter()
+            .map(|line: &String| line.trim())
+            .filter(|line| !line.is_empty())
+            .collect();
+        words.join(characters::SPACE.to_string().as_str())
+    }
+
+    /// Whether the double-lined box covers the line where a text first stands.
+    pub(crate) fn boxes_line_of(&self, text: &str) -> bool {
+        let (Some(boxed), Some((line, _))) = (self.boxed(), self.place_of(text)) else {
+            return false;
+        };
+        (boxed.top..=boxed.bottom).contains(&line)
+    }
+
+    /// Whether the double-lined box covers the column where a text first stands.
+    pub(crate) fn boxes_column_of(&self, text: &str) -> bool {
+        let (Some(boxed), Some((_, column))) = (self.boxed(), self.place_of(text)) else {
+            return false;
+        };
+        (boxed.left..=boxed.right).contains(&column)
     }
 
     /// The line the cursor's `▶` is on.
@@ -134,6 +207,47 @@ pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
         tracker.press(keys::DOWN);
     }
     cursor_shows(tracker, shown)
+}
+
+/// Move a page's double-lined box as a person moves Arrange's cursor, until it covers the line where one text stands and
+/// the column where another stands, such as a scene's name and a track's heading: from the top, each row swept from
+/// its left edge rightwards, which scrolls what is off to the right into sight; whether it got there.
+pub(crate) fn move_box_to(tracker: &mut Tracker, line_of: &str, column_of: &str) -> bool {
+    press_many(tracker, keys::UP);
+    for _ in 0..MOST_PRESSES {
+        press_many(tracker, keys::LEFT);
+        if press_until(tracker, keys::RIGHT, &|tracker| {
+            box_on(tracker, line_of, column_of)
+        }) {
+            return true;
+        }
+        tracker.press(keys::DOWN);
+    }
+    false
+}
+
+/// Whether the double-lined box covers the line where one text stands and the column where another stands.
+fn box_on(tracker: &Tracker, line_of: &str, column_of: &str) -> bool {
+    let screen = Screen::of(tracker);
+    screen.boxes_line_of(line_of) && screen.boxes_column_of(column_of)
+}
+
+/// Press a key as many times as a cursor could need to reach an edge.
+fn press_many(tracker: &mut Tracker, key: &str) {
+    for _ in 0..MOST_PRESSES {
+        tracker.press(key);
+    }
+}
+
+/// Press a key until something holds of the screen, at most MOST_PRESSES times; whether it came to hold.
+fn press_until(tracker: &mut Tracker, key: &str, holds: &dyn Fn(&Tracker) -> bool) -> bool {
+    for _ in 0..MOST_PRESSES {
+        if holds(tracker) {
+            return true;
+        }
+        tracker.press(key);
+    }
+    holds(tracker)
 }
 
 /// Move the cursor Down until the legend offers a binding, as a person moves on until the key they want shows; whether
