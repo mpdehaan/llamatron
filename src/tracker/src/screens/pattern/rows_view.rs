@@ -31,7 +31,6 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, legends, marks, named, reprs};
 
-use crate::drawing::BoxCharacters as Box;
 use crate::forms::pattern_grid::{self as grid, LabelKind, RowLines, Rule, RuleKind};
 use crate::keybindings::{self as bindings};
 use crate::keys::KeyItem;
@@ -1074,7 +1073,6 @@ impl<'a> Rows<'a> {
         }
         let joints = !blocks.last().is_some_and(|(row, _)| self.marks_label(row));
         lines.push(self.rule(RuleKind::Bottom, window, joints, label_width));
-        let _ = Box::RULE;
         lines
     }
 }

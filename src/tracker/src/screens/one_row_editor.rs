@@ -10,13 +10,16 @@ use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style};
+use crate::drawing::{fit, fit_aligned, Align, Style};
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::page::{Duration, Page};
 use crate::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Edge;
+use crate::widgets::frame::Frame;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
 
@@ -46,13 +49,6 @@ pub enum GridLine {
     Drawn(Text),
 }
 
-#[derive(Clone, Copy)]
-pub enum Edge {
-    Top,
-    Across,
-    Bottom,
-}
-
 /// A grid's lines drawn with a cell width at a width.
 pub fn grid_lines(lines: Vec<GridLine>, cell_width: usize, width: usize) -> Vec<Text> {
     lines
@@ -65,19 +61,9 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
     match line {
         GridLine::Drawn(text) => text,
         GridLine::Rule { edge, count } => {
-            let (left, middle, right) = match edge {
-                Edge::Top => (Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT),
-                Edge::Across => (Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE),
-                Edge::Bottom => (Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT),
-            };
-            let cells = vec![Box::RULE.repeat(cell_width); count].join(middle);
-            Text::styled(
-                &format!(
-                    "{left}{}{middle}{cells}{right}",
-                    Box::RULE.repeat(LABEL_WIDTH)
-                ),
-                Style::DIM,
-            )
+            let mut cells = vec![LABEL_WIDTH];
+            cells.extend(vec![cell_width; count]);
+            Text::styled(&Frame::of(Weight::Light).rule(edge, &cells), Style::DIM)
         }
         GridLine::Row {
             label,
@@ -85,12 +71,8 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
             selected,
             bold,
         } => {
-            let mut line = Text::plain(&format!(
-                "{}{}{}",
-                Box::BAR,
-                fit(&label, LABEL_WIDTH),
-                Box::BAR
-            ));
+            let bar = Frame::of(Weight::Light).bar();
+            let mut line = Text::plain(&format!("{bar}{}{bar}", fit(&label, LABEL_WIDTH)));
             for (place, text) in cells {
                 let style = if Some(place) == selected {
                     Style::REVERSE
@@ -100,7 +82,7 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
                     Style::PLAIN
                 };
                 line.append(&fit_aligned(&text, cell_width, Align::Center), style);
-                line.append(Box::BAR, Style::PLAIN);
+                line.append(bar, Style::PLAIN);
             }
             line
         }
@@ -134,6 +116,16 @@ fn grid_line(line: GridLine, cell_width: usize, width: usize) -> Text {
             line
         }
     }
+}
+
+/// The part of a one-row editor's grid on screen: its first step and the step it ends before, the lines it has, and the
+/// step the cursor is on.
+#[derive(Clone, Copy)]
+pub struct RowWindow {
+    pub first: usize,
+    pub last: usize,
+    pub height: usize,
+    pub step: usize,
 }
 
 /// A key pressed on a one-row editor's row: its binding, the key as typed, and the step the cursor is on.
@@ -200,13 +192,12 @@ pub trait OneRow {
     fn resting(&self, _app: &App, _step: usize) -> String {
         String::new()
     }
-    /// The grid's lines, from the first step on screen to the last (excluded), the cursor on a step.
+    /// The grid's lines in the window on screen.
     fn lines(
         &self,
         app: &App,
         heading: &dyn Fn(String, bool, bool) -> GridLine,
-        window: (usize, usize, usize),
-        step: usize,
+        window: RowWindow,
     ) -> Vec<GridLine>;
 }
 
@@ -431,7 +422,16 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             steps_shown: steps_shown.clone(),
         };
         grid_lines(
-            self.row.lines(app, &heading, (first, last, height), step),
+            self.row.lines(
+                app,
+                &heading,
+                RowWindow {
+                    first,
+                    last,
+                    height,
+                    step,
+                },
+            ),
             self.row.cell_width(),
             width,
         )

@@ -23,7 +23,7 @@ use llamatron_strings::texts::visualizers;
 use llamatron_strings::{marks, named};
 
 use crate::app::App;
-use crate::drawing::{fit, BoxCharacters, Style as Styles};
+use crate::drawing::{fit, Style as Styles};
 use crate::heard_chords::{beat_chords, HeardNote};
 use crate::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
@@ -33,6 +33,10 @@ use crate::stepping::{stepped_place, Direction, Step};
 use crate::style::Style;
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Edge;
+use crate::widgets::frame::Frame;
+use crate::widgets::geometry::Size;
 
 /// What a cell shows where more tracks share it than one digit counts.
 const MANY_TRACKS_MARK: char = '+';
@@ -252,6 +256,15 @@ struct DrawnColumn {
 }
 
 /// One scene's notes in a read-only roll inside an Inset Window, as written or as played, with a cursor the arrows move,
+/// How Scene View's Inset Window is laid over the screen: the screen's size, the window's title, and the closing key's
+/// name shown in its bottom corner.
+#[derive(Clone, Copy)]
+pub struct InsetDrawn<'a> {
+    pub size: Size,
+    pub title: &'a str,
+    pub closing: &'a str,
+}
+
 /// a zoom and a sidebar of each track's details.
 pub struct SceneView {
     index: usize,
@@ -977,15 +990,13 @@ impl SceneView {
 
     /// The screen with Scene View's Inset Window laid over it: a white outline, a band of color with the closing key's
     /// name in its bottom corner, and within it, one cell in, the title in reverse video and the view's lines.
-    pub fn drawn_over(
-        &self,
-        app: &App,
-        screen: Vec<Text>,
-        width: usize,
-        height: usize,
-        title: &str,
-        closing: &str,
-    ) -> Vec<Text> {
+    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetDrawn<'_>) -> Vec<Text> {
+        let InsetDrawn {
+            size: Size { width, height },
+            title,
+            closing,
+        } = *inset;
+        let padded_out = true;
         let edge = INSET + BORDER + PADDING;
         let view_width = width.saturating_sub(SIDES * edge);
         let view_height = height.saturating_sub(SIDES * edge + TITLE_LINES);
@@ -1005,23 +1016,9 @@ impl SceneView {
         let top = INSET;
         let bottom = top + band_height - 1;
         let inner_width = band_width - SIDES * BORDER;
-        let rule = BoxCharacters::RULE.repeat(band_width);
-        let top_edge = Text::styled(
-            &format!(
-                "{}{rule}{}",
-                BoxCharacters::TOP_LEFT,
-                BoxCharacters::TOP_RIGHT
-            ),
-            OUTLINE,
-        );
-        let bottom_edge = Text::styled(
-            &format!(
-                "{}{rule}{}",
-                BoxCharacters::BOTTOM_LEFT,
-                BoxCharacters::BOTTOM_RIGHT
-            ),
-            OUTLINE,
-        );
+        let frame = Frame::of(Weight::Light);
+        let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
+        let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);
         lines[top - 1] = laid_over(&lines[top - 1], INSET - 1, &top_edge);
         lines[bottom + 1] = laid_over(&lines[bottom + 1], INSET - 1, &bottom_edge);
         let mut contents = vec![Text::default(); PADDING];
@@ -1036,19 +1033,19 @@ impl SceneView {
         );
         for (row, line) in lines.iter_mut().enumerate().take(bottom + 1).skip(top) {
             let mut piece = Text::default();
-            piece.append(BoxCharacters::BAR, OUTLINE);
+            piece.append(frame.bar(), OUTLINE);
             if row == top || row == bottom {
                 piece.append_style(&SPACE.to_string().repeat(band_width), band.clone());
             } else {
                 piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
                 let mut body = Text::plain(&SPACE.to_string().repeat(PADDING));
                 if let Some(line) = contents.get(row - top - BORDER) {
-                    body.append_text(&cut(line, view_width, true));
+                    body.append_text(&cut(line, view_width, padded_out));
                 }
-                piece.append_text(&cut(&body, inner_width, true));
+                piece.append_text(&cut(&body, inner_width, padded_out));
                 piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
             }
-            piece.append(BoxCharacters::BAR, OUTLINE);
+            piece.append(frame.bar(), OUTLINE);
             *line = laid_over(line, INSET - 1, &piece);
         }
         let closing_start = INSET + band_width - LABEL_GAP - cell_width(closing);

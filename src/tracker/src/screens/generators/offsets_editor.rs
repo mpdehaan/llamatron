@@ -11,8 +11,9 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
+use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
+use crate::widgets::frame::Edge;
 
 const CELL_WIDTH: usize = 6;
 const MOST: i64 = 24;
@@ -227,10 +228,14 @@ impl OneRow for OffsetsEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, bool, bool) -> GridLine,
-        window: (usize, usize, usize),
-        step: usize,
+        window: RowWindow,
     ) -> Vec<GridLine> {
-        let (first, last, height) = window;
+        let RowWindow {
+            first,
+            last,
+            height,
+            step,
+        } = window;
         let offsets = self.offsets(app);
         let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / crate::text::HALVES)
             .clamp(1, MAX_GAUGE_LEVELS) as i64;
@@ -272,7 +277,7 @@ impl OneRow for OffsetsEditor {
             });
         }
         lines.push(GridLine::Rule {
-            edge: Edge::Across,
+            edge: Edge::Between,
             count,
         });
         for level in (-levels..=-1).rev() {
