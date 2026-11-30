@@ -24,7 +24,7 @@ pub mod ota;
 pub mod sallen_key;
 pub mod texts;
 
-use llamatron_names::{spec, words};
+use llamatron_names::spec;
 use rmpv::Value;
 
 use self::diode::AcidFilterState;
@@ -35,7 +35,7 @@ use self::sallen_key::SallenKeyState;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
-use crate::dsp::{flushed, HIGHEST_SHARE, OCTAVE};
+use crate::dsp::{flushed, HIGHEST_SHARE};
 use crate::parts::synth::low_pass_gate;
 use crate::parts::{Control, Part, Preset, Read, Setting, Unit};
 use crate::protocol::values::{number, word};
@@ -45,27 +45,16 @@ const DEFAULT_CUTOFF_HERTZ: f64 = 1200.0;
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const LOWEST_CUTOFF: f64 = 20.0;
-const ENV_MOD_DIP: f64 = 0.5;
 const OTA_FEEDBACK: f64 = 3.8;
 const LOWEST_Q: f64 = 0.5;
 const MOST_Q: f64 = 20.0;
 const HIGH_SHARE: f64 = 0.3;
 const HIGH_Q: f64 = 10.0;
 const MOST_DRIVE: f64 = 10.0;
-const DIODE_PUSH: f64 = 1.5;
-const OTA_PUSH: f64 = 1.2;
 const COEFFICIENT_STEP: usize = 4;
 /// How much faster an oversampled filter runs, and the set Resonance past which a saturating filter is oversampled.
 const OVERSAMPLED: f64 = 2.0;
 const OVERSAMPLED_FROM_RESONANCE: f64 = 0.5;
-/// How much of the bass Resonance thins the Ladder gives back unless set: most of it, so that a resonant bass keeps
-/// its weight, a little of the circuit's own thinning still heard.
-const DEFAULT_BASS_COMPENSATION: f64 = 0.8;
-/// How steep a pole of the Ladder is, and the slope of all four, in decibels an octave.
-const DB_A_POLE: f64 = 6.0;
-const FULL_SLOPE_DB: f64 = 24.0;
-/// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
-const FM_OCTAVES: f64 = 2.0;
 
 /// The Filter slot's name when it holds no filter.
 pub const NO_FILTER: &str = spec::NONE;
@@ -222,6 +211,19 @@ pub enum FilterKind {
     SallenKey,
 }
 
+impl FilterKind {
+    /// What the type's own folder says of how it is built.
+    fn rules(self) -> &'static FilterRules {
+        match self {
+            FilterKind::Ladder => &ladder::RULES,
+            FilterKind::Diode => &diode::RULES,
+            FilterKind::Ota => &ota::RULES,
+            FilterKind::Multimode => &multimode::RULES,
+            FilterKind::SallenKey => &sallen_key::RULES,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FilterMode {
     Low,
@@ -229,6 +231,60 @@ pub enum FilterMode {
     High,
     Notch,
 }
+
+impl FilterMode {
+    /// The mode a spec names, or None for a name no mode has.
+    fn named(name: &str) -> Option<FilterMode> {
+        match name {
+            spec::LOW => Some(FilterMode::Low),
+            spec::BAND => Some(FilterMode::Band),
+            spec::HIGH => Some(FilterMode::High),
+            spec::NOTCH => Some(FilterMode::Notch),
+            _ => None,
+        }
+    }
+}
+
+/// Whether a filter runs at twice the rate when pushed hard enough for its saturation to alias, or at a rate its own
+/// circuit sets.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum FilterRate {
+    Doubled,
+    Own,
+}
+
+/// The settings a type of filter may read for itself as it is built, each starting from what every filter has.
+pub(crate) struct OwnSettings {
+    pub cutoff: f64,
+    pub amount: f64,
+    pub poles: usize,
+    pub bass_compensation: f64,
+    pub fm: f64,
+}
+
+/// How a type of filter is built from its spec, said in its own folder: the modes it offers, how much harder Drive
+/// pushes it than the others, whether it saturates in its loop, the rate it runs at, whether it is four stages in a
+/// ladder, and the settings only it reads.
+pub(crate) struct FilterRules {
+    pub modes: &'static [FilterMode],
+    pub push: f64,
+    pub saturates: bool,
+    pub rate: FilterRate,
+    pub four_stages: bool,
+    pub own_settings: fn(&Value, &mut OwnSettings),
+}
+
+impl FilterRules {
+    /// The mode a spec names where the type offers it, and Low otherwise.
+    fn mode_of(&self, name: &str) -> FilterMode {
+        FilterMode::named(name)
+            .filter(|mode| self.modes.contains(mode))
+            .unwrap_or(FilterMode::Low)
+    }
+}
+
+/// The settings of a type that reads none of its own.
+pub(crate) fn no_own_settings(_spec: &Value, _own: &mut OwnSettings) {}
 
 /// A filter's settings, shared by every note that has its own.
 #[derive(Clone, Copy, Debug)]
@@ -299,83 +355,40 @@ impl FilterPart {
         let Slot::Filter(kind) = entry.build else {
             return None;
         };
-        let mode = match word(spec, spec::MODE, spec::LOW) {
-            spec::BAND if kind == FilterKind::Multimode => FilterMode::Band,
-            spec::NOTCH if kind == FilterKind::Multimode => FilterMode::Notch,
-            spec::HIGH
-                if !matches!(
-                    kind,
-                    FilterKind::Ladder | FilterKind::Diode | FilterKind::Ota
-                ) =>
-            {
-                FilterMode::High
-            }
-            _ => FilterMode::Low,
+        let rules = kind.rules();
+        let mode = rules.mode_of(word(spec, spec::MODE, spec::LOW));
+        let mut own = OwnSettings {
+            cutoff: number(spec, spec::CUTOFF, DEFAULT_CUTOFF_HERTZ),
+            amount: number(spec, spec::ENV_AMOUNT, 0.0),
+            poles: ladder::STAGES,
+            bass_compensation: 0.0,
+            fm: 0.0,
         };
-        let mut amount = number(spec, spec::ENV_AMOUNT, 0.0);
-        let mut cutoff = number(spec, spec::CUTOFF, DEFAULT_CUTOFF_HERTZ);
-        if kind == FilterKind::Diode {
-            // The acid bass's measured mapping: the Env amount sets how far the envelope sweeps, and lowers where the
-            // sweep starts, by the cutoff's place in the circuit's range; an amount below zero closes the filter instead.
-            if amount >= 0.0 {
-                let (scale, offset) = diode::envelope_mapping(cutoff, amount);
-                cutoff *= OCTAVE.powf(-scale * offset);
-                amount = scale / ENVELOPE_OCTAVES;
-            } else {
-                cutoff *= OCTAVE.powf(-ENV_MOD_DIP * amount.abs());
-            }
-        }
-        let mut push = 1.0 + number(spec, spec::DRIVE, 0.0) * MOST_DRIVE;
-        match kind {
-            FilterKind::Diode => push *= DIODE_PUSH,
-            FilterKind::Ota => push *= OTA_PUSH,
-            _ => {}
-        }
+        (rules.own_settings)(spec, &mut own);
+        let push = (1.0 + number(spec, spec::DRIVE, 0.0) * MOST_DRIVE) * rules.push;
         let resonance = number(spec, spec::RESONANCE, 0.0).clamp(0.0, 1.0);
-        // The Ladder's Slope sets how many of its poles it runs, 6 dB a pole; every other filter runs all four.
-        let poles = if kind == FilterKind::Ladder {
-            let slope = word(spec, spec::SLOPE, "")
-                .parse::<f64>()
-                .unwrap_or_else(|_| number(spec, spec::SLOPE, FULL_SLOPE_DB));
-            ((slope / DB_A_POLE).floor() as usize).clamp(1, ladder::STAGES)
-        } else {
-            ladder::STAGES
-        };
-        // Only the Ladder gives back the bass its Resonance thins; the others keep their own response.
-        let bass_compensation = if kind == FilterKind::Ladder {
-            number(spec, spec::BASS_COMPENSATION, DEFAULT_BASS_COMPENSATION)
-        } else {
-            0.0
-        };
-        // The Diode's Filter FM, the oscillator moving the cutoff for growl, is a modification: none on Stock.
-        let modded = word(spec, words::CIRCUIT, spec::STOCK) == words::MODDED;
-        let fm = if kind == FilterKind::Diode && modded {
-            number(spec, spec::FILTER_FM, 0.0)
-        } else {
-            0.0
-        };
-        let saturates = matches!(
-            kind,
-            FilterKind::Ladder | FilterKind::Ota | FilterKind::SallenKey
-        );
         let driven = number(spec, spec::DRIVE, 0.0) > 0.0;
-        // Drive's curve makes harmonics far above the note, so any driven filter runs it at twice the rate or more.
-        // The Ladder's circuit runs at four times the rate always, and the Diode's at its own.
-        let oversampled = kind != FilterKind::Ladder
-            && ((saturates && resonance > OVERSAMPLED_FROM_RESONANCE)
-                || (driven && kind != FilterKind::Diode));
+        // Drive's curve makes harmonics far above the note, so any driven filter runs it at twice the rate or more,
+        // unless its circuit runs at a rate of its own.
+        let oversampled = rules.rate == FilterRate::Doubled
+            && ((rules.saturates && resonance > OVERSAMPLED_FROM_RESONANCE) || driven);
+        let ladder = LadderSettings::new(
+            number(spec, spec::DRIVE, 0.0),
+            own.bass_compensation,
+            own.poles,
+        );
         Some(FilterPart {
             kind,
             mode,
-            cutoff,
+            cutoff: own.cutoff,
             resonance,
-            amount,
+            amount: own.amount,
             key_track: number(spec, spec::KEY_TRACK, 0.0),
             push,
             push_full_scale: push.tanh(),
-            ladder: LadderSettings::new(number(spec, spec::DRIVE, 0.0), bass_compensation, poles),
-            poles,
-            fm: fm * FM_OCTAVES,
+            ladder,
+            poles: own.poles,
+            fm: own.fm,
             rate,
             oversampled,
             every_sample: false,
@@ -401,10 +414,7 @@ impl FilterPart {
     }
 
     fn is_ladder(&self) -> bool {
-        matches!(
-            self.kind,
-            FilterKind::Ladder | FilterKind::Diode | FilterKind::Ota
-        )
+        self.kind.rules().four_stages
     }
 
     /// One sample through the filter, its cutoff moved by octaves and its resonance by a share.
@@ -582,6 +592,7 @@ mod tests {
         decibels, difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
         TWO_SECONDS,
     };
+    use crate::dsp::OCTAVE;
 
     /// The cutoff the tests' filters stand at where a test names none, in hertz, and the level of the quiet sine a
     /// filter's loudness is read by.

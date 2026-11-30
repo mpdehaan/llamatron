@@ -8,8 +8,26 @@ mod sound;
 use llamatron_names::spec;
 
 use super::texts;
-use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::{
+    no_own_settings, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
+    RESONANCE,
+};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
+
+/// How the Multimode is built: every mode, its saturation outside the loop, at twice the rate when driven.
+pub(crate) static RULES: FilterRules = FilterRules {
+    modes: &[
+        FilterMode::Low,
+        FilterMode::Band,
+        FilterMode::High,
+        FilterMode::Notch,
+    ],
+    push: 1.0,
+    saturates: false,
+    rate: FilterRate::Doubled,
+    four_stages: false,
+    own_settings: no_own_settings,
+};
 
 pub static MODE: Setting = Setting {
     key: spec::MODE,
