@@ -31,7 +31,7 @@
 
 | Id | Macro | Does |
 | --- | --- | --- |
-| CM1 | push | `make shots`, every changed screenshot's lines read and explained (`DC16`), then `make push`, in the foreground so that the user sees it run. |
+| CM1 | push | `make push`, in the foreground so that the user sees it run; its screenshot step's changed lines are read and explained (`DC16`). |
 | CM2 | questions | Every open question of the current subject asked again in full, rephrased; each waiting subject named in a line. |
 | CM3 | ask again | Work what the user just said into the open questions and ask them again in full. |
 | CM4 | discuss and wait | Discuss what the user said, with every related question, concern and idea, as one batch; build nothing until answered. |
