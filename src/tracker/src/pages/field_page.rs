@@ -14,7 +14,6 @@ use crate::dialogs::typed_integer;
 use crate::dialogs::{GridChoiceDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::{Edit, Field, Kind};
-use crate::forms::tab_box::{self, TabBox, TabPosition, ON_TAB_ROW};
 use crate::keybindings::{FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::pages::not_ported::NOT_PORTED;
 use crate::ui::app::App;
@@ -32,6 +31,7 @@ use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::map::Map;
 use crate::widgets::panels::grid_picker::GridChoices;
 use crate::widgets::panels::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
+use crate::widgets::panels::tab_box::{BoxCursor, BoxMove, TabBox, TabLayout};
 use crate::widgets::panels::tree_view::heading_from;
 use crate::widgets::viewport::Follow;
 use crate::widgets::viewport::Window;
@@ -183,14 +183,6 @@ struct PressedKey<'a> {
 /// A section heading opened where closed and closed where open, remembered by its label for the session.
 fn toggle_section(app: &mut App, label: &str) {
     app.session.open_field_sections.toggle(label);
-}
-
-/// Where the cursor stands inside a tab box: the place of the row of tabs among the page's fields, and the cursor's
-/// place among the box's fields.
-#[derive(Clone, Copy)]
-struct BoxPlace {
-    row: usize,
-    here: usize,
 }
 
 /// What a settings page shows now: its fields, its box and its chosen tab.
@@ -435,23 +427,45 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn box_spots(&self, app: &App, shown: &Shown) -> Vec<TabPosition> {
+    /// How the tab box lays out its chosen tab's fields, which its arrows move over; empty where there is no box.
+    fn box_layout(&self, app: &App, shown: &Shown) -> TabLayout {
         let Some(tab_box) = shown.tab_box() else {
-            return Vec::new();
+            return TabLayout::new(Vec::new());
         };
         let open = |field: &Field| Self::is_open(app, field);
-        spots_of(
+        let tab = &tab_box.tabs[shown.chosen];
+        TabLayout::new(spots_of(
             &self.looks(&open),
-            &tab_box.tabs[shown.chosen],
+            tab,
             self.state.box_width.get(),
-        )
+        ))
+    }
+
+    /// Where the cursor stands in the tab box, or None outside it.
+    fn box_cursor(&self, shown: &Shown) -> Option<BoxCursor> {
+        let row = shown.box_place()?;
+        let place = self.place(shown);
+        if place == row {
+            return Some(BoxCursor::Tabs);
+        }
+        let here = place.checked_sub(row + 1)?;
+        (here < shown.box_field_count()).then_some(BoxCursor::Field(here))
+    }
+
+    /// Put the cursor at a place of the tab box.
+    fn put_in_box(&self, shown: &Shown, cursor: BoxCursor) {
+        let Some(row) = shown.box_place() else {
+            return;
+        };
+        let place = match cursor {
+            BoxCursor::Tabs => row,
+            BoxCursor::Field(here) => row + 1 + here,
+        };
+        self.state.cursor.set(place);
     }
 
     fn in_box(&self, shown: &Shown) -> bool {
-        let place = self.place(shown);
-        shown
-            .box_place()
-            .is_some_and(|row| row < place && place <= row + shown.box_field_count())
+        matches!(self.box_cursor(shown), Some(BoxCursor::Field(_)))
     }
 
     fn bind(&self, binding: &'static crate::keybindings::Binding) -> KeyItem {
@@ -459,22 +473,20 @@ impl<F: Form> FieldPage<F> {
     }
 
     fn box_keys(&self, app: &App, shown: &Shown, row: Option<&Field>) -> Vec<KeyItem> {
-        let place = self.place(shown);
-        let Some(box_place) = shown.box_place() else {
+        if shown.box_place().is_none() {
             return Vec::new();
+        }
+        let here = match self.box_cursor(shown) {
+            // A tab with no field leaves the cursor on the row of tabs, from where the tabs still turn.
+            Some(BoxCursor::Tabs) => {
+                return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
+            }
+            None => return vec![self.bind(&Keys::TO_TABS)],
+            Some(BoxCursor::Field(here)) => here,
         };
-        // A tab with no field leaves the cursor on the row of tabs, from where the tabs still turn.
-        if place == box_place {
-            return vec![self.bind(&Keys::INTO_TAB), self.bind(&Keys::TAB_PAGES)];
-        }
-        let mut keys = vec![self.bind(&Keys::TO_TABS)];
-        if !self.in_box(shown) {
-            return keys;
-        }
-        keys.push(self.bind(&Keys::TAB_PAGES));
-        let here = place - box_place - 1;
-        let spots = self.box_spots(app, shown);
-        if !row.is_some_and(Field::is_cells) && tab_box::has_columns_beside(&spots, here) {
+        let mut keys = vec![self.bind(&Keys::TO_TABS), self.bind(&Keys::TAB_PAGES)];
+        let beside = self.box_layout(app, shown).has_columns_beside(here);
+        if !row.is_some_and(Field::is_cells) && beside {
             keys.push(self.bind(&Keys::ACROSS));
         }
         keys
@@ -488,54 +500,46 @@ impl<F: Form> FieldPage<F> {
             return;
         }
         self.state.cell.set(0);
+        // Inside a tab box Up and Down keep to the cursor's column, to the row of tabs from its head, out from its foot.
+        if let Some(BoxCursor::Field(here)) = self.box_cursor(shown) {
+            let layout = self.box_layout(app, shown);
+            let moved = match step {
+                Step::Forward => layout.below(here),
+                Step::Back => layout.above(here),
+            };
+            self.follow_box_move(shown, moved);
+            return;
+        }
         let Some(row) = shown.box_place() else {
             self.move_in_order(shown, step);
             return;
         };
         let count = shown.box_field_count();
         let place = self.place(shown);
-        if row < place && place <= row + count {
-            self.move_inside_box(
-                app,
-                shown,
-                step,
-                BoxPlace {
-                    row,
-                    here: place - row - 1,
-                },
-            );
-            return;
-        }
         self.move_in_order(shown, step);
-        if step == Step::Back
-            && place > row + count
-            && self.state.cursor.get() == row + count
-            && count > 0
-        {
-            let spots = self.box_spots(app, shown);
-            if let Some(spot) = tab_box::spot_from_below(&spots) {
-                self.state.cursor.set(row + 1 + spot);
+        // Up from under the box comes in at the foot of its first column, not at its last field.
+        let came_up_to_box = self.state.cursor.get() == row + count && place > row + count;
+        if step == Step::Back && came_up_to_box && count > 0 {
+            if let Some(foot) = self.box_layout(app, shown).from_below() {
+                self.put_in_box(shown, BoxCursor::Field(foot));
             }
         }
     }
 
-    /// Up or Down inside a tab box: along the cursor's column, to the row of tabs from its head, out from its foot.
-    fn move_inside_box(&self, app: &App, shown: &Shown, step: Step, inside: BoxPlace) {
-        let BoxPlace { row, here } = inside;
-        let spots = self.box_spots(app, shown);
-        let there = match step {
-            Step::Forward => tab_box::spot_below(&spots, here),
-            Step::Back => tab_box::spot_above(&spots, here),
-        };
-        if there == ON_TAB_ROW {
-            self.state.cursor.set(row);
-        } else if there == tab_box::BELOW_BOX {
-            let below = row + spots.len() + 1;
-            if below < shown.fields.len() {
-                self.state.cursor.set(below);
+    /// Put the cursor where a move inside the tab box leads: on another of its fields, on its row of tabs, or on what
+    /// stands under the box, where anything does.
+    fn follow_box_move(&self, shown: &Shown, moved: BoxMove) {
+        match moved {
+            BoxMove::Field(there) => self.put_in_box(shown, BoxCursor::Field(there)),
+            BoxMove::Tabs => self.put_in_box(shown, BoxCursor::Tabs),
+            BoxMove::Below => {
+                let after_box = shown
+                    .box_place()
+                    .map(|row| row + shown.box_field_count() + 1);
+                if let Some(below) = after_box.filter(|below| *below < shown.fields.len()) {
+                    self.state.cursor.set(below);
+                }
             }
-        } else {
-            self.state.cursor.set(row + 1 + there as usize);
         }
     }
 
@@ -560,14 +564,11 @@ impl<F: Form> FieldPage<F> {
 
     /// Left or Right inside a tab box, to the nearest field of the column beside.
     fn move_across(&self, app: &App, shown: &Shown, step: Step) {
-        let Some(row) = shown.box_place() else {
+        let Some(BoxCursor::Field(here)) = self.box_cursor(shown) else {
             return;
         };
-        let here = self.place(shown) - row - 1;
-        let spots = self.box_spots(app, shown);
-        self.state
-            .cursor
-            .set(row + 1 + tab_box::spot_beside(&spots, here, step));
+        let there = self.box_layout(app, shown).beside(here, step);
+        self.put_in_box(shown, BoxCursor::Field(there));
     }
 
     /// Left or Right along the buttons standing in one row.
@@ -601,24 +602,18 @@ impl<F: Form> FieldPage<F> {
 
     /// PgUp or PgDn inside a tab box: the tab before or after, the cursor kept where it stood as near as it can be.
     fn page_through_tabs(&self, app: &mut App, shown: &Shown, step: Step) {
-        let Some(row) = shown.box_place() else {
-            return;
-        };
         // From the row of tabs there is no field to keep the cursor near: it comes in at the tab's first.
-        let spots = self.box_spots(app, shown);
-        let spot = self
-            .place(shown)
-            .checked_sub(row + 1)
-            .map(|here| spots[here]);
+        let field = self.box_cursor(shown).and_then(BoxCursor::field);
+        let stood = field.map(|here| self.box_layout(app, shown).position(here));
         self.step_tab(app, shown, step);
         let after = self.shown(app);
         if after.box_field_count() == 0 {
-            self.state.cursor.set(row);
+            self.put_in_box(&after, BoxCursor::Tabs);
             return;
         }
-        let spots = self.box_spots(app, &after);
-        let here = spot.map_or(FIRST_SPOT, |spot| tab_box::spot_like(&spots, spot));
-        self.state.cursor.set(row + 1 + here);
+        let layout = self.box_layout(app, &after);
+        let here = stood.map_or(FIRST_SPOT, |spot| layout.like(spot));
+        self.put_in_box(&after, BoxCursor::Field(here));
     }
 
     /// PgUp or PgDn to the section heading before or after the cursor, staying put at either end.
@@ -692,18 +687,11 @@ impl<F: Form> FieldPage<F> {
                     lines.push(Text::default());
                 }
                 let count = tab_box.tabs[shown.chosen].field_count();
-                let inside = if cursor == place {
-                    Some(ON_TAB_ROW)
-                } else if place < cursor && cursor <= place + count {
-                    Some((cursor - place - 1) as i64)
-                } else {
-                    None
-                };
                 self.state.box_width.set(width);
                 rows = Some(box_rows(&looks, tab_box, width));
                 let view = BoxView {
                     chosen: shown.chosen,
-                    cursor: inside,
+                    cursor: self.box_cursor(&shown),
                     width,
                     window,
                 };
@@ -1020,10 +1008,10 @@ impl<F: Form> Page for FieldPage<F> {
         } else if item.is(&Keys::ALONG_TABS) {
             self.step_tab(app, &shown, step);
         } else if item.is(&Keys::TO_TABS) {
-            self.state.cursor.set(shown.box_place().unwrap_or(0));
+            self.put_in_box(&shown, BoxCursor::Tabs);
         } else if item.is(&Keys::INTO_TAB) {
             if shown.box_field_count() > 0 {
-                self.state.cursor.set(shown.box_place().unwrap_or(0) + 1);
+                self.put_in_box(&shown, BoxCursor::Field(FIRST_SPOT));
             }
         } else if item.is(&Keys::TAB_PAGES) {
             self.page_through_tabs(app, &shown, step);

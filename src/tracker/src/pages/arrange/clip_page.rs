@@ -26,7 +26,6 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 use crate::dialogs::rename::ask_song_name;
 use crate::dialogs::MessageDialog;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
-use crate::forms::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -54,6 +53,7 @@ use crate::ui::text::Text;
 use crate::ui::text::{cell_width, padded};
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 /// The fewest plays a clip morphs across, two.
 const REPEATED: i64 = 2;
