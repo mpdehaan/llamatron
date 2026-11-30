@@ -397,7 +397,7 @@ impl FilePage {
                 .iter()
                 .map(|name| mode_name(name))
                 .collect::<Vec<_>>()
-                .join(marks::MSG_DETAILS_LIST_SEPARATOR)
+                .join(messages::MSG_LIST_JOIN)
         };
         vec![
             visualizer,

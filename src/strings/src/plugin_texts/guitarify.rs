@@ -22,7 +22,6 @@ pub const MSG_LEFT_HAND_HEADING: &str = "Left Hand";
 pub const MSG_RIGHT_HAND_HEADING: &str = "Right Hand";
 pub const MSG_STRUM_HEADING: &str = "Strum";
 pub const MSG_OPEN_POSITION: &str = "open";
-pub const MSG_NO_CAPO: &str = "(none)";
 pub const MSG_FRET: &str = "fret {number}";
 pub const MSG_MILLISECONDS: &str = "{number} ms";
 pub const MSG_EVERY_STRING: &str = "all";

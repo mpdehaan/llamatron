@@ -6,6 +6,7 @@
 mod sound;
 
 use llamatron_names::{file_format, spec};
+use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
@@ -18,7 +19,7 @@ pub static START_LEVEL: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 15,
-        unit: texts::MSG_CHIP_STEPS_START_LEVEL_UNIT,
+        unit: marks::MSG_LEVEL_SHOWN,
         zero: None,
     },
     default: Preset::Whole(15),
@@ -31,7 +32,7 @@ pub static LEVEL_PACE: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 7,
-        unit: texts::MSG_CHIP_STEPS_LEVEL_PACE_UNIT,
+        unit: marks::MSG_PACE_SHOWN,
         zero: Some(file_format::ReadyBar::HELD),
     },
     default: Preset::Whole(0),

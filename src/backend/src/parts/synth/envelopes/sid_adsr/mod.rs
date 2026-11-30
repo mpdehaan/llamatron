@@ -6,6 +6,7 @@
 mod sound;
 
 use llamatron_names::spec;
+use llamatron_strings::marks;
 
 pub use self::sound::*;
 use super::texts;
@@ -40,7 +41,7 @@ pub static SUSTAIN: Setting = Setting {
     control: Control::Bounded {
         lowest: 0,
         highest: 15,
-        unit: texts::MSG_SID_ADSR_SUSTAIN_UNIT,
+        unit: marks::MSG_LEVEL_SHOWN,
         zero: None,
     },
     default: Preset::Whole(10),

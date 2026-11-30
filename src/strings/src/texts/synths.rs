@@ -59,7 +59,6 @@ pub const MSG_LFO_DIVISION_LABEL: &str = "LFO {number} division";
 pub const MSG_LFO_RESTART_LABEL: &str = "LFO {number} restart";
 pub const MSG_BUILT_IN_SHOWN: &str = "Synth: {engine}";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
-pub const MSG_NO_DEVICE_SHOWN: &str = "(none)";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
 /// A percussion FluidSynth instrument's channel, the drums'.
 pub const MSG_DRUM_CHANNEL_SHOWN: &str = "10 (drums)";
@@ -94,5 +93,4 @@ pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
 pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";
 pub const MSG_RATE_OFF_SHOWN: &str = "off";
-pub const MSG_ARPEGGIO_NONE_SHOWN: &str = "(none)";
 pub const MSG_ARPEGGIO_SEPARATOR: &str = " ";

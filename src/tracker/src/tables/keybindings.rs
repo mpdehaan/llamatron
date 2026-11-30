@@ -10,6 +10,7 @@
 )]
 
 use llamatron_names::keys;
+use llamatron_strings::labels::PageName;
 use llamatron_strings::legends::{self, KeyName, What};
 
 /// The keys a binding answers to: one, several, or a key or keys each way for one that steps.
@@ -91,38 +92,38 @@ pub mod Page {
 /// The main screen: a letter opens each page, the arrows and Enter do the same, and Q quits, here alone.
 pub mod MainPage {
     pub use super::Page::ABOUT;
-    use super::{keys, legends, Binding, KeyClass, KeyName, What};
-    pub static ARRANGE: Binding = Binding::one(keys::A, KeyName::A, What::ARRANGE);
+    use super::{keys, legends, Binding, KeyClass, KeyName, PageName, What};
+    pub static ARRANGE: Binding = Binding::one(keys::A, KeyName::A, PageName::ARRANGE);
     pub use super::Page::BACK;
-    pub static DRAWS: Binding = Binding::one(keys::D, KeyName::D, What::DRAWS);
+    pub static DRAWS: Binding = Binding::one(keys::D, KeyName::D, PageName::DRAWS);
     pub use super::Page::EXPORT;
     pub static EXPORT_HERE: Binding = Binding::one(keys::X, KeyName::X, What::EXPORT);
-    pub static FILE: Binding = Binding::one(keys::F, KeyName::F, What::FILE_GLOBAL);
+    pub static FILE: Binding = Binding::one(keys::F, KeyName::F, PageName::FILE);
     pub static FOOTER_ABOUT: Binding =
         Binding::one(keys::F3, KeyName::F3, legends::MSG_ABOUT_FOOTER_WHAT);
     pub static FOOTER_HELP: Binding =
         Binding::one(keys::F1, KeyName::F1, legends::MSG_HELP_FOOTER_WHAT);
-    pub static GENERATORS: Binding = Binding::one(keys::G, KeyName::G, What::GENERATORS);
-    pub static GROOVES: Binding = Binding::one(keys::V, KeyName::V, What::GROOVES);
+    pub static GENERATORS: Binding = Binding::one(keys::G, KeyName::G, PageName::GENERATORS);
+    pub static GROOVES: Binding = Binding::one(keys::V, KeyName::V, PageName::GROOVES);
     pub use super::Page::HELP;
     pub static IMPORT_HERE: Binding = Binding::one(keys::L, KeyName::L, What::IMPORT_MIDI);
-    pub static INSTRUMENTS: Binding = Binding::one(keys::I, KeyName::I, What::INSTRUMENTS);
+    pub static INSTRUMENTS: Binding = Binding::one(keys::I, KeyName::I, PageName::INSTRUMENTS);
     pub static OPEN: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::OPEN);
     pub use super::Page::OPEN_SET;
     pub static OPEN_SET_HERE: Binding = Binding::one(keys::O, KeyName::O, What::OPEN_SET);
-    pub static PATTERNS: Binding = Binding::one(keys::P, KeyName::P, What::PATTERNS);
+    pub static PATTERNS: Binding = Binding::one(keys::P, KeyName::P, PageName::PATTERNS);
     pub static QUIT: Binding = Binding::one(keys::Q, KeyName::Q, What::QUIT);
     pub use super::Page::{QUIT_NOW, REDO, SAVE};
-    pub static SCALES: Binding = Binding::one(keys::Z, KeyName::Z, What::SCALES);
+    pub static SCALES: Binding = Binding::one(keys::Z, KeyName::Z, PageName::SCALES);
     pub static SELECT: Binding = Binding::many(
         &[keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN],
         KeyName::ARROWS,
         What::MOVE,
     );
     pub use super::Page::SILENCE;
-    pub static SONGS: Binding = Binding::one(keys::S, KeyName::S, What::SONGS);
+    pub static SONGS: Binding = Binding::one(keys::S, KeyName::S, PageName::SONGS);
     pub use super::Page::UNDO;
-    pub static WIZARD: Binding = Binding::one(keys::W, KeyName::W, What::WIZARD);
+    pub static WIZARD: Binding = Binding::one(keys::W, KeyName::W, PageName::WIZARD);
     pub static EVERYWHERE: &[&Binding] = &[
         &SAVE, &OPEN_SET, &EXPORT, &SILENCE, &UNDO, &REDO, &HELP, &ABOUT, &QUIT_NOW,
     ];
