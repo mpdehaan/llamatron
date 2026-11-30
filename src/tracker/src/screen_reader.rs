@@ -14,6 +14,8 @@ use crate::tables::keybindings::Binding;
 
 /// The most presses moving the cursor to a row takes before the row is taken as not on the page.
 const MOST_PRESSES: usize = 60;
+/// What parts a field's value from the next column's label on a row: a value holds no two spaces together.
+const COLUMN_GAP: &str = "  ";
 
 /// A screen as drawn, a line of text for each of its rows, top to bottom.
 pub(crate) struct Screen {
@@ -131,6 +133,35 @@ impl Screen {
         self.in_dialog_with(mark).or_else(|| self.row_with(mark))
     }
 
+    /// What stands after the cursor's `❯` on its row, so that a row of two columns reads as the field the cursor is on.
+    fn at_cursor(&self) -> Option<&str> {
+        let row = self.cursor_row()?;
+        let (_, after) = row.split_once(SELECTED_MARK.trim())?;
+        Some(after.trim_start())
+    }
+
+    /// Whether the cursor's `❯` stands on a field with a label.
+    pub(crate) fn cursor_on(&self, label: &str) -> bool {
+        self.at_cursor()
+            .is_some_and(|after| after.starts_with(label))
+    }
+
+    /// The value of the field the cursor's `❯` stands on, after its label, up to the next field's gap or the side of a
+    /// box; none where the cursor is not on a field with the label.
+    pub(crate) fn value_at_cursor(&self, label: &str) -> Option<String> {
+        let after = self.at_cursor()?.strip_prefix(label)?.trim_start();
+        let value = after.split(Boxes::BAR).next().unwrap_or_default();
+        let gap = COLUMN_GAP;
+        Some(
+            value
+                .split(gap)
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_string(),
+        )
+    }
+
     /// The first line of the dialog drawn over the page that shows a text between the dialog's sides.
     fn in_dialog_with(&self, text: &str) -> Option<&str> {
         let (top, left) = self.place_of(Boxes::HEAVY_TOP_LEFT)?;
@@ -221,6 +252,14 @@ pub(crate) fn move_cursor_to(tracker: &mut Tracker, shown: &[&str]) -> bool {
         tracker.press(keys::DOWN);
     }
     cursor_shows(tracker, shown)
+}
+
+/// Move the cursor Right, as a person goes to the column beside in a tab box, until its `❯` stands on the field with a
+/// label; whether it got there.
+pub(crate) fn move_right_to(tracker: &mut Tracker, label: &str) -> bool {
+    press_until(tracker, keys::RIGHT, &|tracker| {
+        Screen::of(tracker).cursor_on(label)
+    })
 }
 
 /// Move a page's double-lined box as a person moves Arrange's cursor, until it covers the line where one text stands and

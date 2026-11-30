@@ -139,12 +139,16 @@ impl TrackEditor {
                 (*transpose != 0).then_some(Data::whole(*transpose)),
             ),
             (TRANSPOSE, Edit::Clear) => self.write(app, TrackSetting::TRANSPOSE, None),
-            (LOWEST_OCTAVE | HIGHEST_OCTAVE, Edit::Adjust(offset)) => {
+            (LOWEST_OCTAVE | HIGHEST_OCTAVE, _) => {
                 let lowest = written_whole(TrackSetting::LOWEST_OCTAVE).unwrap_or(MIN_OCTAVE);
                 let highest = written_whole(TrackSetting::HIGHEST_OCTAVE).unwrap_or(MAX_OCTAVE);
-                let (setting, value) =
-                    octave_bound_after(id == LOWEST_OCTAVE, (lowest, highest), *offset);
-                self.write(app, setting, value);
+                let octaves = OctaveEdit {
+                    id,
+                    edit,
+                    lowest,
+                    highest,
+                };
+                self.edit_octave(app, &octaves);
             }
             (DEFAULT_VELOCITY | ACCENT | VELOCITY, _) => {
                 let setting = match id {
@@ -165,6 +169,36 @@ impl TrackEditor {
             _ => return false,
         }
         true
+    }
+
+    /// What a key does to the lowest or highest octave: ENTER asks for it as the set's octave labels show it; a number
+    /// typed or a step moves it within the octaves and on its side of the other end; Bksp gives back its default, the
+    /// end of the octaves it stands at.
+    fn edit_octave(&self, app: &mut App, octaves: &OctaveEdit<'_>) {
+        let OctaveEdit {
+            id,
+            edit,
+            lowest,
+            highest,
+        } = *octaves;
+        let lowest_end = id == LOWEST_OCTAVE;
+        let (current, default) = if lowest_end {
+            (lowest, MIN_OCTAVE)
+        } else {
+            (highest, MAX_OCTAVE)
+        };
+        let offset = match edit {
+            Edit::Enter => {
+                app.asking = Some(asked_octave(app, id, (lowest, highest)));
+                return;
+            }
+            Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), current),
+            Edit::Adjust(offset) => *offset,
+            Edit::Clear => default - current,
+            _ => return,
+        };
+        let (setting, value) = octave_bound_after(lowest_end, (lowest, highest), offset);
+        self.write(app, setting, value);
     }
 
     /// The track the editor edits, or None where it is gone.
@@ -356,9 +390,9 @@ impl Form for TrackEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
-        let picks = matches!(id, INSTRUMENT | GROOVE);
-        if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
+        // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere it opens a page.
+        let asks = matches!(id, INSTRUMENT | GROOVE | LOWEST_OCTAVE | HIGHEST_OCTAVE);
+        if (edit != Edit::Enter || asks) && self.write_edit(app, id, &edit) {
             return;
         }
         if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
@@ -629,6 +663,36 @@ fn stepped_groove(app: &App, current: Option<&Data>, offset: i64) -> Option<Data
     choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
 }
 
+/// A key's edit of the lowest or highest octave, by the field's id, with both octaves as they stand.
+#[derive(Clone, Copy)]
+struct OctaveEdit<'a> {
+    id: usize,
+    edit: &'a Edit,
+    lowest: i64,
+    highest: i64,
+}
+
+/// The prompt for the lowest or highest octave, given both as they stand: its value and its range as the set's octave
+/// labels show them, the range running from the end of the octaves to the other end of the track's.
+fn asked_octave(app: &App, id: usize, (lowest, highest): (i64, i64)) -> Edit {
+    let setlist = app.document.get_setlist();
+    let shown = |octave| shown_octave(setlist, octave);
+    if id == LOWEST_OCTAVE {
+        return Edit::AskNumber {
+            title: labels::MSG_LOWEST_OCTAVE_LABEL.to_string(),
+            value: shown(lowest),
+            lowest: Some(shown(MIN_OCTAVE)),
+            highest: Some(shown(highest)),
+        };
+    }
+    Edit::AskNumber {
+        title: labels::MSG_HIGHEST_OCTAVE_LABEL.to_string(),
+        value: shown(highest),
+        lowest: Some(shown(lowest)),
+        highest: Some(shown(MAX_OCTAVE)),
+    }
+}
+
 /// The track's lowest or highest octave after a step, kept within the octaves and on its side of the other end, and
 /// left out of the file at the end of the octaves it stands at by default.
 fn octave_bound_after(
@@ -672,6 +736,7 @@ mod tests {
     use crate::app::Tracker;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::keys::first_key;
+    use crate::screen_reader::{move_cursor_to, move_right_to, Screen};
     use crate::screens::field_page::FieldPage;
 
     /// A song of two tracks, bass and lead, and one scene.
@@ -697,6 +762,25 @@ mod tests {
             tracker.press(&character.to_string());
         }
         tracker.press(first_key(&PromptKeys::DONE));
+    }
+
+    /// On the track editor's Lowest octave, ENTER asks for the octave and the octave typed is the field's value; Bksp
+    /// gives back the lowest octave.
+    #[test]
+    fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
+        let mut tracker = on_the_bass_track();
+        let label = labels::MSG_LOWEST_OCTAVE_LABEL;
+        assert!(move_cursor_to(&mut tracker, &[labels::MSG_KIND_LABEL]));
+        assert!(move_right_to(&mut tracker, label));
+        let value = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
+        let before = value(&tracker).expect("the cursor is on Lowest octave");
+        tracker.press(first_key(&FieldKeys::ENTER));
+        assert_eq!(Screen::of(&tracker).dialog_title().as_deref(), Some(label));
+        let typed = "1";
+        type_name(&mut tracker, &before, typed);
+        assert_eq!(value(&tracker).as_deref(), Some(typed));
+        tracker.press(first_key(&FieldKeys::CLEAR));
+        assert_eq!(value(&tracker), Some(before));
     }
 
     fn track_names(tracker: &Tracker) -> Vec<String> {
