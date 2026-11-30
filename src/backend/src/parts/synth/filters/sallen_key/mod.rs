@@ -9,8 +9,21 @@ use llamatron_names::spec;
 
 pub use self::sound::*;
 use super::texts;
-use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::{
+    no_own_settings, FilterMode, FilterRate, FilterRules, CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK,
+    RESONANCE,
+};
 use crate::parts::{Control, Layout, Offers, Part, Preset, Read, Setting};
+
+/// How the Sallen-Key is built: low-pass and high-pass, saturating, at twice the rate when pushed.
+pub(crate) static RULES: FilterRules = FilterRules {
+    modes: &[FilterMode::Low, FilterMode::High],
+    push: 1.0,
+    saturates: true,
+    rate: FilterRate::Doubled,
+    four_stages: false,
+    own_settings: no_own_settings,
+};
 
 pub static MODE: Setting = Setting {
     key: spec::MODE,
