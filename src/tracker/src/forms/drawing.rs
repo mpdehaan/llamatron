@@ -10,10 +10,12 @@ use llamatron_names::file_format;
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
-use crate::drawing::{cursor_mark, padded, BoxCharacters as Box, Style, INDENT, SPACE};
+use crate::drawing::{cursor_mark, padded, Style, INDENT, SPACE};
 use crate::forms::nodes::{Drawn, Field};
 use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
+use crate::widgets::boxes::ArmLine;
+use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Edge;
 use crate::widgets::frame::Frame;
@@ -324,25 +326,22 @@ fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text>
     } else {
         0
     };
-    let cells = Box::RULE.repeat(STRIP_CELL_WIDTH);
-    let edge = |left: &str, tee: &str, right: &str| {
-        let joined = vec![cells.clone(); shown].join(tee);
+    let frame = Frame::of(Weight::Light);
+    let mut widths = vec![STRIP_LABEL_WIDTH];
+    widths.extend(vec![STRIP_CELL_WIDTH; shown]);
+    let edge = |at: Edge| {
         Text::styled(
-            &format!(
-                "{STRIP_PAD}{left}{}{tee}{joined}{right}",
-                Box::RULE.repeat(STRIP_LABEL_WIDTH)
-            ),
+            &format!("{STRIP_PAD}{}", frame.rule(at, &widths)),
             Style::DIM,
         )
     };
-    let top = edge(Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT);
-    let rule = edge(Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE);
-    let bottom = edge(Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT);
+    let (top, rule, bottom) = (edge(Edge::Top), edge(Edge::Between), edge(Edge::Bottom));
+    let bar = frame.bar();
     let mut numbers = Text::plain(STRIP_PAD);
     numbers.append(
         &format!(
             "{}{}",
-            Box::BAR,
+            bar,
             ljust(&padded(labels::MSG_DRAW_STRIP_SLOT_ROW), STRIP_LABEL_WIDTH)
         ),
         Style::DIM,
@@ -355,15 +354,15 @@ fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text>
     values.append(
         &format!(
             "{}{}",
-            Box::BAR,
+            bar,
             ljust(&padded(labels::MSG_DRAW_STRIP_VALUE_ROW), STRIP_LABEL_WIDTH)
         ),
         Style::DIM,
     );
     for (place, slot) in strip.cells.iter().enumerate().skip(first).take(shown) {
-        numbers.append(Box::BAR, Style::DIM);
+        numbers.append(bar, Style::DIM);
         numbers.append(&slot_text(&(place + 1).to_string()), Style::DIM);
-        values.append(Box::BAR, Style::DIM);
+        values.append(bar, Style::DIM);
         let on_cursor = here && place == cell;
         let is_lit = Some(place) == lit;
         let style = match (on_cursor, is_lit) {
@@ -374,8 +373,8 @@ fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text>
         };
         values.append(&slot_text(slot.value()), style);
     }
-    numbers.append(Box::BAR, Style::DIM);
-    values.append(Box::BAR, Style::DIM);
+    numbers.append(bar, Style::DIM);
+    values.append(bar, Style::DIM);
     vec![Text::default(), top, numbers, rule, values, bottom]
 }
 
@@ -483,13 +482,12 @@ pub fn drawn_tab_box(looks: &Looks<'_>, tab_box: &TabBox, view: &BoxView) -> Dra
         lines.push(Text::default());
     }
     let (shown, first_row) = windowed_rows(lines, selected, window);
-    let mut result = boxed_tabs(
-        &tab_box.tabs,
+    let bar = TabBar {
+        tabs: &tab_box.tabs,
         chosen,
-        width,
-        cursor == Some(ON_TAB_ROW),
-        &shown,
-    );
+        here: cursor == Some(ON_TAB_ROW),
+    };
+    let mut result = boxed_tabs(bar, width, &shown);
     // The columns hidden at either side are counted in the bottom edge, and what the cursor's row does is said there, so
     // that neither takes a row of its own.
     if hidden.any() || said.is_some() {
@@ -539,33 +537,31 @@ fn windowed_rows(
     (rows, first)
 }
 
+/// A row of tabs: the tabs, the chosen one, and whether the cursor is on the row.
+#[derive(Clone, Copy)]
+pub struct TabBar<'a> {
+    pub tabs: &'a [Tab],
+    pub chosen: usize,
+    pub here: bool,
+}
+
 /// A row of tabs over a box of a width holding lines, the chosen tab open into the box.
-pub fn boxed_tabs(
-    tabs: &[Tab],
-    chosen: usize,
-    width: usize,
-    here: bool,
-    lines: &[Text],
-) -> Vec<Text> {
+pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
     let inner = inner_width(width);
-    let mut result = tab_row(tabs, chosen, width, here);
+    let frame = Frame::of(Weight::Light);
+    let mut result = tab_row(bar, width);
     for line in lines {
-        let mut boxed = Text::plain(&format!("{}{INSET}", Box::BAR));
+        let mut boxed = Text::plain(&format!("{}{INSET}", frame.bar()));
         let shown = line.slice_cells(inner);
         let used = shown.cell_len();
         boxed.append_text(&shown);
         boxed.append(
-            &format!("{}{INSET}{}", SPACE.repeat(inner - used), Box::BAR),
+            &format!("{}{INSET}{}", SPACE.repeat(inner - used), frame.bar()),
             Style::PLAIN,
         );
         result.push(boxed);
     }
-    result.push(Text::plain(&format!(
-        "{}{}{}",
-        Box::BOTTOM_LEFT,
-        Box::RULE.repeat(width - SIDES),
-        Box::BOTTOM_RIGHT
-    )));
+    result.push(Text::plain(&frame.edge(Edge::Bottom, width - SIDES)));
     result
 }
 
@@ -895,19 +891,16 @@ fn bottom_edge_saying(said: Option<&str>, hidden: Hidden, width: usize) -> Text 
         None => counted(hidden.left, marks::MSG_HIDDEN_LEFT),
     };
     let right = counted(hidden.right, marks::MSG_HIDDEN_RIGHT);
-    let rule_lead = Box::RULE;
-    let rule_tail = Box::RULE;
-    let used = SIDES
-        + cell_width(rule_lead)
-        + cell_width(&left)
-        + cell_width(&right)
-        + cell_width(rule_tail);
-    let middle = Box::RULE.repeat(width.saturating_sub(used));
-    let mut edge = Text::plain(&format!("{}{rule_lead}", Box::BOTTOM_LEFT));
+    // The edge's corners and the run of rule a cell long at either end, which the counts stand between.
+    let frame = Frame::of(Weight::Light);
+    let (lead, tail) = frame.corners_and_runs(Edge::Bottom);
+    let used = cell_width(&lead) + cell_width(&left) + cell_width(&right) + cell_width(&tail);
+    let middle = frame.run(width.saturating_sub(used));
+    let mut edge = Text::plain(&lead);
     edge.append(&left, Style::DIM);
     edge.append(&middle, Style::PLAIN);
     edge.append(&right, Style::DIM);
-    edge.append(&format!("{rule_tail}{}", Box::BOTTOM_RIGHT), Style::PLAIN);
+    edge.append(&tail, Style::PLAIN);
     edge
 }
 
@@ -1081,23 +1074,16 @@ fn column_width(lines: &[Text]) -> usize {
     lines.iter().map(Text::cell_len).max().unwrap_or(0)
 }
 
-fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
+fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
+    let TabBar { tabs, chosen, here } = bar;
     let (names, shown_chosen) = tabs_shown(tabs, chosen, width);
     let widths: Vec<usize> = names
         .iter()
         .map(|(name, _)| cell_width(&padded(name)))
         .collect();
-    let tops = format!(
-        "{}{}{}",
-        Box::TOP_LEFT,
-        widths
-            .iter()
-            .map(|each| Box::RULE.repeat(*each))
-            .collect::<Vec<_>>()
-            .join(Box::TOP_TEE),
-        Box::TOP_RIGHT
-    );
-    let mut middle = Text::plain(Box::BAR);
+    let frame = Frame::of(Weight::Light);
+    let tops = frame.rule(Edge::Top, &widths);
+    let mut middle = Text::plain(frame.bar());
     for (place, (name, dim)) in names.iter().enumerate() {
         let mut style = Style::PLAIN.to_string();
         if place == shown_chosen {
@@ -1107,7 +1093,7 @@ fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
             style = format!("{style} {}", Style::DIM).trim().to_string();
         }
         middle.append(&padded(name), &style);
-        middle.append(Box::BAR, Style::PLAIN);
+        middle.append(frame.bar(), Style::PLAIN);
     }
     vec![
         Text::plain(&tops),
@@ -1116,49 +1102,32 @@ fn tab_row(tabs: &[Tab], chosen: usize, width: usize, here: bool) -> Vec<Text> {
     ]
 }
 
+/// The row under the tabs, which is the box's top edge: the tabs' sides reach up into it, the box's sides down, and it
+/// runs from side to side but under the chosen tab, which is open into the box.
 fn top_edge(widths: &[usize], chosen: usize, width: usize) -> String {
-    let mut right_edge = 0;
-    let mut edges = vec![right_edge];
+    let mut edges = vec![0];
     for each in widths {
-        right_edge += each + 1;
-        edges.push(right_edge);
+        edges.push(edges[edges.len() - 1] + each + 1);
     }
-    let mut cells: Vec<&str> = vec![Box::RULE; width.max(right_edge + 1)];
-    for (place, each) in widths.iter().enumerate() {
-        if place == chosen {
-            for cell in cells.iter_mut().skip(edges[place] + 1).take(*each) {
-                *cell = SPACE;
-            }
-        }
+    let right_edge = edges[edges.len() - 1];
+    let last = width.max(right_edge + 1) - 1;
+    let mut line = ArmLine::new(last + 1);
+    line.run(0, edges[chosen], Weight::Light);
+    line.run(edges[chosen + 1], last, Weight::Light);
+    let up = Arms {
+        up: Weight::Light,
+        ..Arms::default()
+    };
+    for column in &edges {
+        line.add(*column, up);
     }
-    let last = edges.len() - 1;
-    for (place, column) in edges.iter().enumerate() {
-        cells[*column] = joint(place, chosen, last, *column + 1 == width);
-    }
-    if right_edge + 1 < width {
-        cells[width - 1] = Box::TOP_RIGHT;
-    }
-    cells.concat()
-}
-
-fn joint(place: usize, chosen: usize, last: usize, at_right: bool) -> &'static str {
-    if place == 0 {
-        return if chosen == 0 { Box::BAR } else { Box::LEFT_TEE };
-    }
-    if place == last && at_right {
-        return if chosen + 1 == last {
-            Box::BAR
-        } else {
-            Box::RIGHT_TEE
-        };
-    }
-    if chosen + 1 == place {
-        return Box::BOTTOM_LEFT;
-    }
-    if chosen == place {
-        return Box::BOTTOM_RIGHT;
-    }
-    Box::BOTTOM_TEE
+    let down = Arms {
+        down: Weight::Light,
+        ..Arms::default()
+    };
+    line.add(0, down);
+    line.add(width - 1, down);
+    line.drawn()
 }
 
 fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>, usize) {
@@ -1209,7 +1178,7 @@ fn tabs_shown(tabs: &[Tab], chosen: usize, width: usize) -> (Vec<(String, bool)>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::forms::tab_box::TabColumn;
+    use crate::drawing::BoxCharacters as Box;
 
     /// A tab box of many fields, each a toggle named by its number.
     fn tall_box(fields: usize) -> TabBox {
