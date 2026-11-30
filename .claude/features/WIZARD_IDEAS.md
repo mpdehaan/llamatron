@@ -1,171 +1,483 @@
 # Song Wizard Ideas
 
 Wanted work on the song wizard, its players and its style templates. Agreed designs are in
-`.claude/planning/WIZARD_DESIGNS.md` (S-numbers); the wizard's rules are in `SONG_WIZARD.md`.
+`.claude/planning/WIZARD_DESIGNS.md`, each section headed by its idea's ID; the wizard's rules are in `SONG_WIZARD.md`.
 The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The ideas files and the queue".
 
-## The Port and the Page
+## The Wizard
 
-- WIZ-1 **The wizard in Rust** (WIZARD_DESIGNS.md, "Finishing the song wizard in Rust"): the one freezing run of the Python wizard,
-  the music_theory and wizard crates held to the sweep, the page, the musical checks, then S48 to S53. Not held to how
-  the Python does it: each part designed from the music theory notes, where they win over the Python
-  (SONG_WIZARD.md, "The Rust port is not bound to the Python's way").
-- WIZ-2 **Electronic genres on the built-in synths**: in the Rust wizard, for the electronic genres alone, the band's
-  instruments are made on the built-in synths by default, each part given a well-chosen engine of the existing ones
-  (a new behavior of the port, not the Python's); FluidSynth's General MIDI sounds only where FluidSynth is installed
-  and the person opts in. Every other genre keeps its instruments as before.
-- WIZ-4 **Listen turns to Stop** while its sound plays, at the same width.
-- WIZ-5 **The hook's own Notes row** on the Hook panel, so that the hook, verse and chorus are each editable by hand; then, while
-  such notes are edited and Listen pressed, the editor shows the read head as the piano roll does.
-- WIZ-6 **Riff Assign's FOR column** as wide as its widest value.
-- WIZ-8 **The Melodies group's names and layout**: Whether Hook becomes Chorus, whether Melody moves inside the group, whether
-  Melodies is the right name. Mockup first.
-- WIZ-9 **Later verses**: Widgets for how a later verse varies, perhaps its own row to edit its notes by hand.
-- WIZ-10 **The Ending panel**: An ending's bars and type adjustable (reported in rock and roll, not reproduced); Starts with leaves the
-  Form panel and takes Ends with; Fade over needs a swell starting its ramp late (the same controls when a tempo ramp inside a
-  scene reaches the form's editor).
-- WIZ-11 **The hook window**: Sliding and resizing the lit bars, a Listen of the lit bars only, Also played by, and the intro, a
-  bridge and a solo quoting the lit bars of a chorus edited by hand.
-- WIZ-12 **The Melody and Form panels in groups**, each drawn first.
-- WIZ-13 **The intro question**: What kind of intro is built, asked before the Form's sections; with the professor and a mockup.
-- WIZ-14 **A second Part** on the page (the list of Parts, the arc, transitions); the model already has the Part level. Main ideas
-  beyond one in a Part, and a later Part referring to an earlier one's main idea.
-- WIZ-15 **Section kinds still to write**: A recall of an earlier melody refitted to the key and tempo; a chain of fragments.
-- WIZ-16 **The Progression** (S45): chords shown, the library, a section's own, the chords editor; then what its picker does well
-  (recommended ones marked, chords shown) worked back into the Progression generator.
-- WIZ-17 **Starts with and Ends with** on the Form branch, stages as sections (S46).
-- WIZ-18 **A section's changes** on the Form branch (S24 to S26).
-- WIZ-19 **The Scale field** offering every scale; a meter changing inside a song (S23).
-- WIZ-20 **The documentation**, deep and complete (S29), held back until release; the wizard stays out of the documents for people
-  until the user says it is ready (S40a).
+Each designed in its section of `WIZARD_DESIGNS.md`.
 
-## The Players
+- WIZ-1 **The wizard in Rust**: built new from the design, the retired wizard a reference and its templates a vocabulary to
+  review, never a target or a sweep; in eight steps, each ending in songs and a listening set, the first a plain song in
+  one chord-led, sung rock subgenre. The player types are discussed with the user before any building starts.
+- WIZ-56 **The chart**: one plan of the song that every player reads: the frame, the form, each section's chords and
+  how it ends, the named melodies, the main idea, the register plan, and each section's Energy, who is in front, who
+  answers and how it is entered.
+- WIZ-57 **Forms by family**, and the job of each kind of section.
+- WIZ-16 **Harmony**: chord families, each section's chords, and the ending of each section set from the next one's first
+  chord; then what the wizard's progression picker does well worked back into the Chords generator.
+- WIZ-28 **Melody and hooks**: one writer, rhythm first, early notes as a pass of their own, the hook written first with
+  the chorus as its frame, returns that differ by recipe.
+- WIZ-26 **Rhythm and groove**: the drummer and the feel; an IDM subgenre after.
+- WIZ-21 **The band**: roles, a player's states and type, and how players share space; one Musician kind.
+- WIZ-47 **Energy**, with Size, Busy and Tension inside it; Tension with no field until heard to need one.
+- WIZ-58 **Joins and playing together**: joins, starts, endings, and the pushes, stops and silences the whole band plays
+  in the same bar.
+- WIZ-2 **Electronic genres on the built-in synths**: their own model of blocks and layers, with exact repetition and no
+  Musicians; FluidSynth's General MIDI sounds only where FluidSynth is installed and the person opts in.
+- WIZ-59 **The wizard's pages**: Genre, Form, Band, Composition and Apply, only Genre required, as drawn.
+  The screens, at 80x24, every name in them a plain description until the user names it (a made-up song: driving rock
+  in E at 128, eight sections, 80 bars):
 
-- WIZ-21 **The players as Band Generators**, every genre but electronic and experimental: rhythm guitarist (riffs), bassist, drummer,
-  keys (the keyboard player and the organ player), lead guitarist, then horns, strings and backing singers. Musician stage 2,
-  riffs by section. Electronic and experimental only after proposals to the user, since the players must serve electronic music.
-- WIZ-22 **The first riff's leftovers**: The genre's first riff still on the Hooks panel; a player answering the tune answers the
-  wizard's tune, not an edited one; any line choosable as the hook line.
-- WIZ-23 **Interplay**: an Instrumental switch on the Genre branch with a default by subgenre, hidden where a genre has no
-  singer; an instrumental writes the tune for an instrument and drops the backup singers; "Beside the tune": lays out, fills,
-  answers, doubles the hook, riff; then harmonized hooks and twin leads; then trading the tune and Interplay in the solo. Soul's
-  horns answer and keep the chords. A singer told from an instrumental lead, each role named for
-  what it is.
-- WIZ-24 **One guitarist's fills** between sung lines.
-- WIZ-25 **How a player ends bars**, by style: each style's own endings, a choice of flavours, a consistent manner through a song that
-  never sounds mechanical; with a stronger Humanize generator used by the wizard.
-- WIZ-26 **The drummer** (S47): fills by join, surface by section, loudness rules, kick against bass, leaving out, machine drummer,
-  swing percent, build-up; an IDM subgenre after.
+  The Genre tab, opened on Genre:
 
-## The Music
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  │       └──────┴──────┴─────────────┴───────┴──────────────────────────────────┐
+  │ GENRE                                                                        │
+  │                                                                              │
+  │ ▶ Genre          Rock ▾                    Tempo          128 (110 to 150)   │
+  │   Subgenre       driving rock ▾            Length         single ▾  2:30     │
+  │   Kind of song   any (from subgenre) ▾     Instrumental   □                  │
+  │   Mood           bright (from subgenre) ▾  Name           song-1             │
+  │   Scale          Major (from mood)                                           │
+  │   Key            E ▾                                                         │
+  │                                                                              │
+  │                                                                              │
+  │                                                                              │
+  │                                                                              │
+  │ PgDn Next >                                                                  │
+  └──────────────────────────────────────────────────────────────────────────────┘
 
-- WIZ-27 **Sections that differ**: Verse from chorus, and first from second verse and chorus; a plan and a control of how far they
-  differ. Solos perhaps longer, perhaps two for different players in different places, not always after the bridge.
-- WIZ-28 **Weak hooks**: Measure hooks (repeats, where the peak falls, how it differs from the verse) and bring trial songs; smart
-  made no subgenre's default before then. The smart melody's seven gauges come as fields with Themes.
-- WIZ-29 **Deeper Themes** (S33, S38) and **Deeper Playing** (S28, S32): each theme's lines, Words; mood gauges, energy arc, modifiers.
-- WIZ-30 **Velocity**: An assessment per genre and track (spread, accents by place in the bar, the kit's balance, sections' loudness),
-  with an opinion on how hard kicks should hit by kind of kick; **Intensity and Contrast** gauges on the Genre branch; **ghost
-  notes** by genre and instrument, set by the subgenre.
-- WIZ-31 **Phrasing by section kind** (`PHRASING.md`): a verse of long lines and short tags, a pre-chorus of parallel lines rising, a
-  chorus of hook, answer, running lines and a tag, a bridge of cells and calls, an ending's extra line; styles adjusting it
-  through their templates. The professor fills in each subgenre's verse and chorus feel.
-- WIZ-32 **The wizard tuning itself** by simulated annealing against the checks, keeping variety, no AI model checked in; the
-  professor asked whether the idea is right.
-- WIZ-33 **The bridge and the solo** of the rock preset sound like neither; the professor may judge from the notes.
-- WIZ-34 **The last chorus** ends its last line on the home note, earlier ones on any note of the home chord.
-- WIZ-35 **Syllables and stresses** per line of a melody, so that a verse sounds sung: a discussion.
-- WIZ-36 **The second hook**, a tag becoming its own thing: explained, then the professor asked. More than one hook in a song.
-- WIZ-37 **The hook in the intro and the ending** by genre; the hook in electronic (on or off, what a hook is there) and in
-  classical, where it is a motif with another name and options of its own.
-- WIZ-38 **The professor's review of every style template**: Forms, each section's plan of lines, who plays where, nothing built
-  being fixed; every melody writer's gauges and behaviors used per subgenre, the presets living in the templates; which
-  settings a template should hold that it does not; findings as numbered proposals with examples.
-- WIZ-39 **Subgenre flavors**: Macro parameters choosing much about the musicians, customized later; how limited the templates are.
-  Whether a song's structure should change with the subgenre.
-- WIZ-40 **Generators in what the wizard makes**: More of them, Humanize included; grooves applied wherever the music needs one;
-  Phrasing and Guitarify used effectively; manual options by genre and subgenre.
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
 
-The rock findings (`.claude/notes/music_theory/`, HARMONY, MELODY, PHRASING, SONG_STRUCTURE and RHYTHM_AND_GROOVE),
-for the Rust port; a setting a person sees is named by the user when it is designed:
+  The Form tab on the song as a whole; the list is the chart:
 
-- WIZ-41 **How tightly a section holds to the beat and the chords**: one value a section, set by its kind in the template, a
-  verse loose and a chorus tight by default, moving four things together: how closely the tune leans on the chord
-  (the Leaning offset, about +2 in a verse and -2 in a chorus), the share of stressed notes pulled early (about 35%
-  loose down to 10% tight), whether a chorus's notes take the chord's own tones (4 over IV, 7 over V), and how many
-  lines start on the beat rather than with a pickup.
-- WIZ-42 **A minor tune over major chords**: for rock and soul, a ladder of 1 b3 4 5 b7 sung over major chords, drawn by a
-  share set by subgenre, such as about 45% in rock and roll, 40% in blues-based hard rock and none in the ballads.
-- WIZ-43 **Setup chords by family**: the chord before a section's home chosen by shares from V, IV, bVII, bVII to IV and
-  bVI to bVII, rather than always V in major; with a section that stops on IV, the band hitting it on a phrase's
-  fourth bar and the voice running on, and a long held IV to I at the close.
-- WIZ-44 **Early notes as a pass of their own**: a line's rhythm written on the beat, then chosen stresses pulled an eighth
-  early (a sixteenth under 120 BPM), the pulled note fitting the chord of the beat it belongs to, on a tune grid of
-  sixteenths; the chords and bass may push some changes ahead of the bar together.
-- WIZ-45 **Every section heard in its own key**: a test that each section the wizard makes is heard in its key by the
-  measured model (where the home chord falls on the strong bars, how long chords last, what the tune dwells on); a
-  bridge keeps its home chord off the strong bars on purpose. Rock's "four to one" loop, IV I V I, stays as written,
-  and the test reports it if it is heard in the key of IV.
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┘      └──────┴─────────────┴───────┴──────────────────────────────────┐
+  │ ▶ Song                  │ THE SONG                                           │
+  │   intro     4 ██░░░░░░  │                                                    │
+  │   verse-1  16 ████░░░░  │   Arc            rising in steps (from subgenre) ▾ │
+  │   chorus-1  8 ██████░░  │   Contrast       ██████░░░░  6  (from subgenre)    │
+  │   verse-2  16 █████░░░  │   Starts with    the riff alone (from subgenre) ▾  │
+  │   chorus-2  8 ███████░  │   The middle     bridge ▾                          │
+  │   bridge    8 ███░░░░░  │   Ends with      a held last chord ▾               │
+  │   chorus-3 16 ████████  │                                                    │
+  │   ending    4 ███░░░░░  │   8 sections, 80 bars, 2:30                        │
+  │   + (New)               │   the peak: chorus-3                               │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Arc picker:
+
+  ```
+  ╔════════════════════════════════════════╗
+  ║  Arc (song-1)                          ║
+  ║                                        ║
+  ║  ▶ rising in steps (from subgenre)     ║
+  ║    one long climb                      ║
+  ║    big start, drop to the verse        ║
+  ║    loud choruses, quiet verses         ║
+  ║    a player added each section         ║
+  ║    build and drop, twice               ║
+  ║    one long breakdown                  ║
+  ║    a peak and a quiet close            ║
+  ║    a swell and a fade                  ║
+  ║    level                               ║
+  ║                                        ║
+  ╚════════════════════════════════════════╝
+    ESC  cancel   ↑↓  move   ENTER  choose
+  ```
+
+  The Form tab on one section:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┘      └──────┴─────────────┴───────┴──────────────────────────────────┐
+  │   Song                  │ CHORUS-1                                           │
+  │   intro     4 ██░░░░░░  │                                                    │
+  │   verse-1  16 ████░░░░  │ ▶ Kind           chorus ▾                          │
+  │ ▶ chorus-1  8 ██████░░  │   Bars           8                                 │
+  │   verse-2  16 █████░░░  │   Energy         ██████░░  6 rising (from arc)     │
+  │   chorus-2  8 ███████░  │   Enters with    fill and crash (from energy) ▾    │
+  │   bridge    8 ███░░░░░  │   Chords         the song's ▾                      │
+  │   chorus-3 16 ████████  │   In front       vocal (from subgenre) ▾           │
+  │   ending    4 ███░░░░░  │   Answered by    guitar-1 (from subgenre) ▾        │
+  │   + (New)               │   + Who plays    (set)                             │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   ENTER  edit   A  add   C  copy   M  move
+    Bksp  delete   L  listen   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Enters with picker, on a rising join:
+
+  ```
+  ╔════════════════════════════════════════╗
+  ║  Enters with (chorus-1)                ║
+  ║                                        ║
+  ║  ▶ fill and crash (from energy)        ║
+  ║    a build                             ║
+  ║    a drop-out and crash                ║
+  ║    a pickup                            ║
+  ║    stop and slam                       ║
+  ║    a push                              ║
+  ║    stops                               ║
+  ║    a walk in the bass                  ║
+  ║    straight in                         ║
+  ║                                        ║
+  ╚════════════════════════════════════════╝
+    ESC  cancel   ↑↓  move   ENTER  choose
+  ```
+
+  The Form tab with Who plays opened:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┘      └──────┴─────────────┴───────┴──────────────────────────────────┐
+  │   Song                  │ CHORUS-1                                           │
+  │   intro     4 ██░░░░░░  │                                                    │
+  │   verse-1  16 ████░░░░  │   Chords         the song's ▾                      │
+  │ ▶ chorus-1  8 ██████░░  │   In front       vocal (from subgenre) ▾           │
+  │   verse-2  16 █████░░░  │   Answered by    guitar-1 (from subgenre) ▾        │
+  │   chorus-2  8 ███████░  │ ▶ - Who plays                                      │
+  │   bridge    8 ███░░░░░  │     vocal        ▣                                 │
+  │   chorus-3 16 ████████  │     guitar-1     ▣      guitar-2   ▣               │
+  │   ending    4 ███░░░░░  │     bass         ▣      drums      ▣               │
+  │   + (New)               │     keys         □  (from energy)                  │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to list   ↑↓  move   Space/ENTER  open or close   L  listen
+    PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Band tab on the band as a whole:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┘      └─────────────┴───────┴──────────────────────────────────┐
+  │ ▶ Band                  │ THE BAND                                           │
+  │   vocal                 │                                                    │
+  │   guitar-1              │ ▶ Size           full band (from subgenre) ▾       │
+  │   guitar-2              │   Performance    ██████░░░░  tight to loose        │
+  │   bass                  │   Sounds         General MIDI ▾                    │
+  │   drums                 │                                                    │
+  │   keys                  │   6 players: the tune, the answer, the chords,     │
+  │   + (New)               │   the bass, the time, a color                      │
+  │                         │                                                    │
+  │                         │                                                    │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Band tab on one player:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┘      └─────────────┴───────┴──────────────────────────────────┐
+  │   Band                  │ GUITAR-1                                           │
+  │   vocal                 │                                                    │
+  │ ▶ guitar-1              │ ▶ Plays          ▣                                 │
+  │   guitar-2              │   Type           the busy one (from subgenre) ▾    │
+  │   bass                  │   Job            the answer (from subgenre) ▾      │
+  │   drums                 │   Sound          overdriven guitar (from band) ▾   │
+  │   keys                  │                                                    │
+  │   + (New)               │   states: out, light, medium, strong, full         │
+  │                         │   figures: 3, drawn from the seed                  │
+  │                         │                                                    │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Band tab on the drums:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┘      └─────────────┴───────┴──────────────────────────────────┐
+  │   Band                  │ DRUMS                                              │
+  │   vocal                 │                                                    │
+  │   guitar-1              │ ▶ Plays          ▣                                 │
+  │   guitar-2              │   Type           the one who anchors ▾             │
+  │   bass                  │   Played by      a person (from subgenre) ▾        │
+  │ ▶ drums                 │   Sound          standard kit (from band) ▾        │
+  │   keys                  │   Kit            6 pieces (from subgenre) ▾        │
+  │   + (New)               │                                                    │
+  │                         │                                                    │
+  │                         │                                                    │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Type picker:
+
+  ```
+  ╔════════════════════════════════════════╗
+  ║  Type (guitar-1)                       ║
+  ║                                        ║
+  ║  ▶ the busy one (from subgenre)        ║
+  ║    the one who anchors                 ║
+  ║    the melodic one                     ║
+  ║    the one who leaves most out         ║
+  ║    the one who shows off               ║
+  ║                                        ║
+  ╚════════════════════════════════════════╝
+    ESC  cancel   ↑↓  move   ENTER  choose
+  ```
+
+  The Composition tab on Chords:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┴──────┘             └───────┴──────────────────────────────────┐
+  │ ▶ Chords                │ CHORDS                                             │
+  │   Main idea             │                                                    │
+  │   verse melody          │ ▶ Progression    I V vi IV (from subgenre) ▾       │
+  │   chorus melody         │                                                    │
+  │   bridge melody         │   verse          E    B    C#m  A                  │
+  │   intro statement       │   chorus         A    E    B    B                  │
+  │   ending statement      │   bridge         C#m  A    E    B7                 │
+  │                         │   ending         A    B    E                       │
+  │                         │                                                    │
+  │                         │   each section closes into the next                │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   [  dec   ]  inc   ENTER  choose
+    Bksp  from subgenre   PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Composition tab on the main idea:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┴──────┘             └───────┴──────────────────────────────────┐
+  │   Chords                │ MAIN IDEA                                          │
+  │ ▶ Main idea             │                                                    │
+  │   verse melody          │ ▶ Kind           a sung hook (from subgenre) ▾     │
+  │   chorus melody         │   Carried by     vocal (from band) ▾               │
+  │   bridge melody         │   Shape          rises, then falls ▾               │
+  │   intro statement       │   Starts         just after the beat ▾             │
+  │   ending statement      │   Notes          ████░░  5                         │
+  │                         │   Reaches        a fifth above home ▾              │
+  │                         │   Ends           hanging ▾                         │
+  │                         │   L Listen   B With Band   T Another Take          │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to list   ↑↓  move   [  dec   ]  inc   ENTER  choose   Bksp  default
+    PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Another take dialog:
+
+  ```
+  ╔════════════════════════════════════════╗
+  ║  Another take (main idea)?             ║
+  ║                                        ║
+  ║  ▶ the same rhythm, new notes          ║
+  ║    the same notes, a new rhythm        ║
+  ║    something else                      ║
+  ║                                        ║
+  ╚════════════════════════════════════════╝
+    ESC  cancel   ↑↓  move   ENTER  choose
+  ```
+
+  The Composition tab on a melody:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┴──────┘             └───────┴──────────────────────────────────┐
+  │   Chords                │ CHORUS MELODY                                      │
+  │   Main idea             │                                                    │
+  │   verse melody          │   B4 │        ■■■             │                    │
+  │ ▶ chorus melody         │   G#4│    ■■■■   ■■■■         │                    │
+  │   bridge melody         │   E4 │■■■■            ■■■■■■■■│                    │
+  │   intro statement       │      1        2       3       4                    │
+  │   ending statement      │   written by the wizard: holds the main idea       │
+  │                         │                                                    │
+  │                         │   L Listen   B With Band                           │
+  │                         │   T Another Take   E Edit Notes                    │
+  │                         │                                                    │
+  │                                                                              │
+  │ PgUp < Back   PgDn Next >                                                    │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to list   ←↑↓→  move   ENTER  press
+    PgUp  back   PgDn  next   Tab  to tabs
+  ```
+
+  The Apply tab:
+
+  ```
+   SONG WIZARD                       llamatron  set: tour.yml   ● unsaved changes
+                                                song: untitled
+   NEW SONG WIZARD: song-1
+  ┌───────┬──────┬──────┬─────────────┬───────┐
+  │ Genre │ Form │ Band │ Composition │ Apply │
+  ├───────┴──────┴──────┴─────────────┘       └──────────────────────────────────┐
+  │ APPLY                                                                        │
+  │                                                                              │
+  │   Song      song-1                Genre    Rock, driving rock                │
+  │   Key       E Major               Tempo    128      Length   2:30            │
+  │   Form      intro verse chorus verse chorus bridge chorus chorus ending      │
+  │   Band      vocal: voice oohs      guitar-1: overdriven guitar               │
+  │             guitar-2: clean guitar bass: picked bass                         │
+  │             drums: standard kit    keys: organ                               │
+  │                                                                              │
+  │   [ Apply ]   writes the song as one undo step, then shows Arrange           │
+  │                                                                              │
+  │                                                                              │
+  │ PgUp < Back                                                                  │
+  └──────────────────────────────────────────────────────────────────────────────┘
+
+  ────────────────────────────────────────────────────────────────────────────────
+    ESC  to tabs   ↑↓  move   ENTER  apply   PgUp  back   Tab  to tabs
+  ```
+
+- WIZ-40 **How a song is written into llamatron's objects**: guide tracks, a scene a section, a pattern a player's state,
+  and the generators that play them.
+- WIZ-60 **The musical checks**, and listening.
+
+## Beyond the Design
+
+- WIZ-5 **The read head in a melody's notes**: while a melody's notes are edited and Listen is pressed, the editor shows
+  the read head as the piano roll does.
+- WIZ-11 **A chorus edited by hand, quoted**: the intro, a bridge and a solo quoting a chorus whose notes a person edited.
+- WIZ-14 **A second Part** on the page (the list of Parts, the arc, transitions); the model already has the Part level. Main
+  ideas beyond one in a Part, and a later Part referring to an earlier one's main idea.
+- WIZ-15 **Section kinds still to write**: a recall of an earlier melody refitted to the key and tempo; a chain of
+  fragments.
+- WIZ-19 **The Scale field** offering every scale; a meter changing inside a song.
+- WIZ-20 **The documentation**, deep and complete, held back until release; the wizard stays out of the documents for
+  people until the user says it is ready.
+- WIZ-23 **Twin leads and trading**: harmonized hooks and two leads at once; trading the tune, and Interplay in the solo.
+- WIZ-25 **A stronger Humanize generator** for the wizard to use.
+- WIZ-37 **The hook in classical**, where it is a motif with another name and options of its own.
 - WIZ-46 **A section's place on the line of fifths**: each section moved up to two places either way, chords and tune
-  together, such as a verse in major with a mixolydian chorus, or a flatward bVI bVII I closing a chorus.
-- WIZ-47 **Tension beside Energy**: a second dimension of a song's plan, tension apart from loudness, so that a chorus may be
-  loud but settled and a bridge quieter but uneasy; to be discussed with the user before it is designed.
-- WIZ-48 **Smaller rock habits**: a bar added before a chorus to make a listener wait; the tune centered on 1 or on 5, drawn by
-  shares; more repeated notes in verses; and a report comparing each family's chord shares with the measured ones.
+  together, such as a verse in major with a mixolydian chorus.
+- WIZ-53 **More than two guitarists**: a third guitarist doubling the chords an octave apart or in another voicing,
+  playing an acoustic guitar under electric ones, or joining the lead in a tune harmonized in thirds; the solo passing
+  between two lead players. Undecided: whether the count alone is chosen and the genre decides what the extra player does,
+  or the person picks the extra player's job.
+- WIZ-55 **The wizard's unfinished parts**: key changes for a longer song, asking the person about them; stages inside one
+  long solo with the band rising a step a stage, a second player trading, a jam on a vamp, the drum solo's named stages
+  and a closing solo that jumps the tempo.
+- WIZ-61 **Remaking one section**: the wizard reopened on a song it made, to write one section again.
 
 ## Genres
 
-- Classical (S20), then the other styles (S4, S18).
-- S48: country, then rock subgenres (pop punk, emo, ska punk, power pop, yacht rock), jazz last, template corrections from
-  corpus measures first. "Ska" as a subgenre (which genre holds it, asked).
-- "Soundtrack" with "adventure score" and "synth score" (S52).
-- "TV sitcom" and "music box" (S53): proposals for subgenres, bands and forms, then templates. "TV epic": web research first.
+- Classical, then the other styles.
+- Country, then rock subgenres (pop punk, emo, ska punk, power pop, yacht rock), jazz last, template corrections from corpus
+  measures first. "Ska" as a subgenre (which genre holds it, asked).
+- "Soundtrack" with "adventure score" and "synth score".
+- "TV sitcom" and "music box": proposals for subgenres, bands and forms, then templates. "TV epic": web research first.
 - The obvious subgenres and genres missing: a discussion.
-- 916: confirm the trade's numbers after hearing the sets.
+- WIZ-51 **A Hip Hop genre**: a style template for hip hop, with its subgenres, from clean research, with nobody named. It
+  would lean on drum breaks and loops and on a voice part that is rhythm more than tune.
+- WIZ-52 **An Archaic genre**: old styles as a genre, with subgenres such as plainchant (one unaccompanied line in a church
+  mode, free of a beat), harp music, renaissance songs and dances, and whatever else of early music fits (medieval dance
+  tunes, lute songs, rounds, a drone under a tune). Each from clean research and from what the public-domain corpus can be
+  measured for, with nobody named. It would want music with no meter, the church modes as scale choices, a band of one
+  line or of voices alone, and no drums.
+- WIZ-54 **Jamming: a song interpreted and stretched out**: jam music not as a genre or a set of sounds but as a way of
+  interpreting a song, stretching it out in interesting ways. To be discussed further. Agreed in principle: something a
+  song of any rock or blues subgenre can do, a long section on one or two chords with rising Energy and the lead passing
+  between players, of two kinds, inside the song (the song's chords, quiet to a peak) and outside it (a new groove in a
+  mode, a change of key, a return); jams can be long. The "southern epic" ending, a jump in tempo and a long outro, goes
+  with it. The notes are `.claude/notes/music_theory/genres/JAM.md`.
 
 ## More Wizard Ideas
 
-- WIZ-49 **The wizard's three modes: Song, Chord Jam and MIDI**: The wizard opens on a choice of mode, the modes sharing as many
-  panels and as much of the engine as they can. To discuss how it works before anything is built. 1. Song: the song wizard
-  as it is. 2. Chord Jam: open-source chord progressions brought in, some as long as 64 bars; the person chooses the
-  accompaniment, and the wizard makes a song of the progression. 3. MIDI: now the Import Wizard, Quick, Selective and Import for Mashup, a mostly complete first draft proposed, its
-  numbered naming: scenes named `S01 A, bars 1-8`, each run of scenes in one key sharing a scale named
-  after the scene that begins it, `S01_C_major`, a new one at every key change and every return, patterns in the group
-  of the letter of the first scene that plays them and named after it, `a1`, `a2`, and each clip named after its
-  scene's number and its patterns, `S01:a1,a2`, up to 60 characters; agreed and planned in
-  .claude/planning/DESIGNS.md ("The Import Wizard"). What stays an idea: where the corpus is installed, browsing it, not
-  with a file picker but a browser built for it, pleasant to look through, so that a person reaches something like a hip-hop
-  version of Drunken Sailor in a few steps; what a user may download and browse of the corpus, given each source's terms, is
-  settled first. 4. A chord-chart app's charts, like the import but different: a chart holds chords and a form rather than
+- WIZ-49 **The wizard's modes: Song, Chord Jam and charts**: the wizard opens on a choice of mode, the modes sharing as many
+  panels and as much of the engine as they can; to discuss before anything is built. 1. Song: the song wizard. 2. Chord
+  Jam: open-source chord progressions brought in, some as long as 64 bars; the person chooses the accompaniment, and the
+  wizard makes a song of the progression. 3. A chord-chart app's charts: a chart holds chords and a form rather than
   notes, so its chords are broken into scenes by the chart's sections and repeats, prompting where the chart leaves it
   unclear, and accompaniment is added as Chord Jam does. Claude may need to download a sample file to see the format.
-- WIZ-50 **The song wizard's drummers refined**: the drummers refined: what each complexity adds in each style, how a drummer opens up from section to
-  section, the fills and where they come. The decorations are in each style template's `players` block
-  (`.claude/features/SONG_WIZARD.md`).
-- WIZ-51 **A Hip Hop genre for the song wizard**: The user's ask: a style template for hip hop, with its subgenres, from clean
-  research, with nobody named. It would lean on drum breaks and loops (the queue's talk about breaks comes first) and on a
-  voice part that is rhythm more than tune, which the melody engines do not make yet.
-- WIZ-52 **An Archaic genre for the wizard**: The user's ask: old styles as a genre of the wizard, with subgenres such as
-  plainchant (one unaccompanied line in a church mode, free of a beat), harp music, renaissance songs and dances, and
-  whatever else of early music fits (medieval dance tunes, lute songs, rounds, a drone under a tune). Each from clean
-  research and from what the public-domain corpus can be measured for, with nobody named. It would want things the arranger
-  lacks today: music with no meter, the church modes as scale choices, a band of one line or of voices alone, and no drums.
-- WIZ-53 **The song wizard's band has more than two guitarists**: The Band's Guitarists field offers 1 or 2 today. More is a common
-  band and would mean something to the music, not only a number: a third guitarist can double the chords an octave apart or
-  in another voicing, play an acoustic guitar under electric ones, or join the lead in a tune harmonized in thirds, two
-  leads at once. Each of those is a way of playing to write for the genres that have it, and the solo could then pass
-  between two lead players. Undecided: whether the count alone is chosen and the genre decides what the extra player does,
-  or the person picks the extra player's job.
-- WIZ-54 **Jamming: a song interpreted and stretched out**: The user sees jam music not as a genre or a set of sounds but as a way
-  of interpreting a song: stretching the song out in interesting ways. To be discussed further. What is agreed in
-  principle: a jam would be something a song of any rock or blues subgenre can do, a long section
-  on one or two chords with rising Intensity and the lead passing between players, of two kinds, inside the song (the song's
-  chords, quiet to a peak) and outside the song (a new groove in a mode, a change of key, a return); jams can be long. The
-  "southern epic" ending, a jump in tempo and a long outro, goes with it. The notes are
-  `.claude/notes/music_theory/genres/JAM.md`. Touches the wizard's section kinds, the Interplay plan and Intensity.
-
-- WIZ-55 **The wizard's unfinished parts**: key changes for a longer song, asking the person about them; in a progression, a
-  quality for every degree, a chord over two bars and a progression's own length; in a solo, stages inside one long solo
-  with the band rising a step a stage, a second player trading, a jam on a vamp, the drum solo's named stages and a
-  closing solo that jumps the tempo; in a riff, a tail that changes into the next chord, the riff thinned to muted roots
-  under the voice, and the guitar alone saying it before the band.
+  Where the corpus is installed and browsing it, not with a file picker but a browser built for it, with what a user may
+  download settled first by each source's terms.
