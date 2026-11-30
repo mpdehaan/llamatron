@@ -1633,9 +1633,10 @@ impl Page for PatternEditor {
         }
         if item.is(&Keys::BACK) {
             app.go_back();
-        } else if item.is(&RollKeys::MOVE) {
+        } else if item.is(&RollKeys::MOVE) && self.on_roll(app) {
+            // The arrows are one shared entry, answered by the view the cursor is in.
             self.move_roll(app, key);
-        } else if item.is(&RollKeys::ENDS) {
+        } else if item.is(&RollKeys::ENDS) && self.on_roll(app) {
             self.jump_to_end(app, item.step_of(key));
         } else if item.is(&Keys::TO_EDITOR) || item.is(&Keys::TO_ROLL) {
             app.session.on_roll = !app.session.on_roll;
