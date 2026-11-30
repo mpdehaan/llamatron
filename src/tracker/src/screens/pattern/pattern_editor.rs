@@ -5,8 +5,7 @@
 //! as bars, under a header of the pattern's settings and over a line describing the cursor's step. The rows view is not
 //! ported yet, and the page says so while it shows.
 //!
-//! The pattern editor's grids are a bespoke layout, drawn by hand on the canvas, since no widget
-//! draws a piano roll.
+//! The step grid and roll grid widgets draw the editor's two grids; the editor says what their parts hold.
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -1384,7 +1383,7 @@ fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
             let mut padded: Vec<String> = cells[..cells.len() - 1]
                 .iter()
                 .enumerate()
-                .map(|(column, cell)| format!("{cell:<width$}", width = widths[&column]))
+                .map(|(column, cell)| fit(cell, widths[&column]))
                 .collect();
             padded.push(cells[cells.len() - 1].clone());
             format!(

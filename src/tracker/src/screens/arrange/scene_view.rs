@@ -9,7 +9,7 @@
 //! the tracks in their colors; the chord heard on each beat and its numeral; the roll, a row for every key and the drums
 //! in lanes at its foot; a sidebar of each track's details; and a line naming the notes under the cursor.
 //!
-//! A bespoke layout, drawn by hand on the canvas, since no widget draws a roll of every track's notes in their colors.
+//! The scene roll widget draws the roll; the view says what each column shows.
 
 use std::cell::{Cell, RefCell};
 
@@ -26,7 +26,7 @@ use llamatron_strings::{marks, named};
 
 use crate::app::App;
 use crate::drawing::Style as Styles;
-use crate::drawing::LINE_CHARACTER;
+use crate::drawing::{fit, BoxCharacters, DASHED_BAR, LINE_CHARACTER};
 use crate::heard_chords::{beat_chords, HeardNote};
 use crate::scene_notes::{
     chord_scale, effective_values, scene_notes, Effective, SceneNote, SceneNotes,
@@ -70,8 +70,6 @@ const VIEWS: usize = 2;
 const NOTE_CHARACTER: char = '█';
 const OVERLAP_CHARACTER: char = 'X';
 const READING_CHARACTER: char = '░';
-const BAR_CHARACTER: char = '┊';
-const DIVIDER_CHARACTER: &str = "│";
 /// The colors: a count of three tracks or more in black, the lines and labels dim, and the band purple while the view is
 /// as written and the splash's blue while it is as played.
 const COUNT_COLOR: (u8, u8, u8) = (0, 0, 0);
@@ -541,7 +539,7 @@ impl SceneView {
         let pad = true;
         for (line, side) in body.iter_mut().zip(sidebar) {
             let mut joined = cut(line, body_width, pad);
-            joined.append(DIVIDER_CHARACTER, Styles::DIM);
+            joined.append(BoxCharacters::BAR, Styles::DIM);
             joined.append_text(&side);
             *line = joined;
         }
@@ -745,7 +743,7 @@ impl SceneView {
         tracks.sort_unstable();
         tracks.dedup();
         // A bar's line, where no note sounds, stands in the column's first cell alone.
-        let fill = if found.is_empty() && character == BAR_CHARACTER {
+        let fill = if found.is_empty() && character == DASHED_BAR {
             Fill::First
         } else {
             Fill::Every
@@ -768,7 +766,7 @@ impl SceneView {
                     .chars()
                     .take(LABEL_COLUMNS - 1)
                     .collect();
-                return Text::with_style(&format!("{name:<LABEL_COLUMNS$}"), label);
+                return Text::with_style(&fit(&name, LABEL_COLUMNS), label);
             }
             RollRow::Key(pitch) => pitch,
         };
@@ -847,7 +845,7 @@ fn ruled_cell(key: RollRow, column: i64, bar_columns: i64) -> (char, Option<Styl
         return (LINE_CHARACTER, Some(color_style(LINE_COLOR, None)));
     }
     if column % bar_columns == 0 {
-        return (BAR_CHARACTER, Some(color_style(LINE_COLOR, None)));
+        return (DASHED_BAR, Some(color_style(LINE_COLOR, None)));
     }
     (SPACE, None)
 }
