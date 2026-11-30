@@ -7,9 +7,9 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
+use crate::dialogs::Answer;
 use crate::keybindings::KeyClass;
-use crate::screens::dialogs::Answer;
-use crate::screens::set::grooves_page::is_factory;
+use crate::pages::set::grooves_page::is_factory;
 use crate::ui::app::App;
 use crate::ui::drawing::{self, Style};
 use crate::ui::keys::{arrows_joined, in_order, KeyItem};

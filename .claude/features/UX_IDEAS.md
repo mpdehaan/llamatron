@@ -72,7 +72,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   info on its own key, which Claude would choose. Whether a set of several songs lists them all, or the first few with a
   count, since the dialog has to fit an 80 by 24 console.
 - UX-26 **The file picker, shared and better**: Every file picker is one: the Open page
-  (`src/tracker/src/screens/set/open_page.rs`, which starts in `examples/`), the MIDI import's, and any later one, the same page given what
+  (`src/tracker/src/pages/set/open_page.rs`, which starts in `examples/`), the MIDI import's, and any later one, the same page given what
   files it shows and where it starts. The files people want may be far outside the tracker's directory, so it needs to get
   there quickly: a full path typed in, with `~` for the home directory, and perhaps recent directories and recent files. The
   MIDI import starts in the home directory until this is designed. Undecided: which of those, and how a typed path is
@@ -146,7 +146,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   the user: what a person wants to see when borrowing a chord, such as the chord each scale would give on the step rather
   than the scale's name; whether the categories stay; and how the list fits beside the other four, which take the 72 columns
   an 80-column console leaves now that the dialog has a DOUBLE list. For the code: the scale list and its flyouts in
-  src/tracker/src/screens/chord_dialog.rs.
+  src/tracker/src/pages/chord_dialog.rs.
 - UX-40 **Playing lights on the list pages**: While a song plays in real time, the Patterns page lights a playing mark beside each
   pattern that a playing clip is playing at that moment, and the Generators and Chains pages do the same for each generator
   and chain that is active in a clip that is playing. It would use the lights Arrange already has, so that the same mark
@@ -220,7 +220,7 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   +=`, would open a dialog with a gauge, the way ENTER on the Chord row opens the chord picker, so that a value can be
   picked by sight, with the arrows moving along the gauge and digits still typing. The register note and velocity rows are
   toggles, so they'd have no such dialog. The user wants example sketches first, drawn the way the pattern editor sketches
-  were, before deciding. What it would mean for the code: a dialog in `src/tracker/src/screens/dialogs/` drawn from the gauge
+  were, before deciding. What it would mean for the code: a dialog in `src/tracker/src/dialogs/` drawn from the gauge
   pieces the Degree row and `SignedGauge` already have, and an ENTER key on `NumberRow`, `ControlRow`, `CcRow` and
   `OctaveRow`, which today only take digits and `+/-`.
 - UX-60 **J for Jump, everywhere**: `J` (Jump) is the one key that jumps from a field to the page of what it names, reserved

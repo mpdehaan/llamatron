@@ -7,6 +7,4 @@
 pub mod drawing;
 pub mod gauges;
 pub mod nodes;
-pub mod pattern_grid;
-pub mod statements;
 pub mod tab_box;
