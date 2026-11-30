@@ -29,12 +29,13 @@ use crate::screens::generators::chain_editor::ChainEditor;
 use crate::screens::generators::plugin_editor::PluginEditor;
 use crate::screens::list_page::ListPage;
 use crate::screens::list_page::MOST_USES_SHOWN;
-use crate::screens::list_page::{column_sizes, row_line, shown_around, ListColumn};
+use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place};
 use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::uses::uses_of;
+use crate::widgets::viewport::Window;
 
 /// The lines over the list, its headings and the blank line under them.
 const HEADING_LINES: usize = 2;
@@ -562,7 +563,7 @@ impl Page for GeneratorsPage {
             return lines;
         }
         let at = matches.iter().position(|each| *each == place).unwrap_or(0);
-        for index in shown_around(
+        for index in Window::centered_on(
             matches.len(),
             at,
             height.saturating_sub(HEADING_LINES).max(1),

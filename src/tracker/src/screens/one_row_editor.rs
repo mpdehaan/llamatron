@@ -17,6 +17,8 @@ use crate::page::{Duration, Page};
 use crate::stepping::{arrow_step, stepped_place, Direction, Step};
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::viewport::Follow;
+use crate::widgets::viewport::Window;
 
 /// How wide the grid's label column is, and the room kept beside the grid.
 const LABEL_WIDTH: usize = 8;
@@ -303,15 +305,15 @@ impl<R: OneRow> OneRowEditor<R> {
 
     /// Move the window of steps so that the cursor's step is in it, and return its first and last steps.
     fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let step = self.step.get();
-        let mut first = self.first_step.get().min(count.saturating_sub(shown));
-        if step < first {
-            first = step;
-        } else if step >= first + shown {
-            first = step + 1 - shown;
-        }
-        self.first_step.set(first);
-        (first, (first + shown).min(count))
+        let window = Window {
+            count,
+            room: shown,
+            start: self.first_step.get(),
+            important: self.step.get(),
+        };
+        let steps = window.shown(Follow::LeastScroll);
+        self.first_step.set(steps.start);
+        (steps.start, steps.end)
     }
 
     fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
