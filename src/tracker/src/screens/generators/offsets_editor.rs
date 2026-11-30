@@ -5,6 +5,7 @@
 //! offsets in a row, each step's offset a bar rising or falling from the zero line, a blank step silent.
 
 use llamatron_model::file::data::Data;
+use llamatron_names::units::HALVES;
 use llamatron_names::{fill, words};
 use llamatron_strings::{labels, marks, messages, named};
 
@@ -236,8 +237,8 @@ impl OneRow for OffsetsEditor {
             step,
         } = window;
         let offsets = self.offsets(app);
-        let levels = (height.saturating_sub(LINES_AROUND_GAUGE) / crate::text::HALVES)
-            .clamp(1, MAX_GAUGE_LEVELS) as i64;
+        let levels =
+            (height.saturating_sub(LINES_AROUND_GAUGE) / HALVES).clamp(1, MAX_GAUGE_LEVELS) as i64;
         let count = last - first;
         let step_text = |place: usize| {
             if place == step {

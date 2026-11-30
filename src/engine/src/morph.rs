@@ -15,11 +15,10 @@ use llamatron_strings::named;
 use crate::clip::{Clip, Control};
 use crate::error::{RenderError, Rendered};
 use crate::sound::Sound;
+use crate::units::HALVES;
 
 const AMOUNT_PRECISION: i128 = 1_000_000;
 const ALL_OF_THE_TARGET: i128 = 100;
-/// The halves a middle morph splits the clip into.
-const HALVES: i128 = 2;
 
 pub struct Blend<'c> {
     pub target: &'c Clip,

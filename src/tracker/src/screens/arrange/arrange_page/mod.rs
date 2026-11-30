@@ -22,6 +22,7 @@ use llamatron_model::objects::song::{ClipSlot, Scene};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::{ClipSlotSetting, SceneSetting, TrackSetting};
 use llamatron_names::characters;
+use llamatron_names::units::HALVES;
 use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
@@ -77,14 +78,12 @@ const HEADER_LINES: usize = 4;
 const SCENE_LINES: usize = 5;
 const LINES_UNDER_A_SCENE: usize = 2;
 /// A frame's two sides; the line of a cell its bar and play button stand on; a track's heading's first details line and
-/// the lines under its details; the lines under the track names in the header; and the halves either side of a
-/// centered name.
+/// the lines under its details; and the lines under the track names in the header.
 const FRAME_SIDES: usize = 2;
 const BAR_LINE: usize = 2;
 const FIRST_TRACK_DETAIL_LINE: usize = 2;
 const LINES_UNDER_A_TRACK: usize = 2;
 const LINES_UNDER_THE_NAMES: usize = 3;
-const HALVES: usize = 2;
 const FRAME_ROOM: usize = 2;
 const COLUMN_EXTRA: usize = 2 * FRAME_ROOM + 1;
 /// In the details view, the room a column keeps beside its text: a space before a clip's name and one after; the indent of a

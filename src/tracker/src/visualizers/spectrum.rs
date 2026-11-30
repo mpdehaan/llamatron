@@ -10,6 +10,7 @@
 //! eight steps a row, colored up its height from green through yellow to red, held under a ceiling so that it never
 //! glares. A cap above each bar marks its highest recent level, hangs a moment and drops slowly.
 
+use llamatron_names::units::PAIR;
 use llamatron_names::words;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
@@ -24,8 +25,6 @@ pub const OPTION: &str = words::SPECTRUM;
 const BAR_COLUMNS: usize = 2;
 /// The fewest rows a gradient spreads over, its two ends.
 const FEWEST_ROWS: usize = 2;
-/// Two neighboring colors of the gradient, a value blended between.
-const PAIR: usize = 2;
 const GAP_COLUMNS: usize = 1;
 const LOWEST_PITCH: i64 = 28;
 const HIGHEST_PITCH: i64 = 100;

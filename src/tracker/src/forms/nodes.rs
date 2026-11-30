@@ -6,6 +6,7 @@
 //! is handed that as an Edit to store, by the field's id, so that a setting's behavior is said once, in its kind.
 
 use llamatron_names::characters;
+use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
 use crate::keybindings::ValueField as ValueKeys;
@@ -180,7 +181,7 @@ pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
     let place = values
         .iter()
         .position(|value| value == current)
-        .unwrap_or(values.len() / crate::text::HALVES) as i64;
+        .unwrap_or(values.len() / HALVES) as i64;
     values[(place + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }
 

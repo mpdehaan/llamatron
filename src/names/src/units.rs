@@ -14,3 +14,7 @@ pub const UNCHANGED_PERCENT: i64 = PERCENT;
 pub const MILLISECONDS_A_SECOND: i64 = 1000;
 pub const SECONDS_A_MINUTE: i64 = 60;
 pub const QUARTERS_A_WHOLE_NOTE: i64 = 4;
+/// The two halves a thing is cut into, by which a length is divided to take its half or find its middle.
+pub const HALVES: usize = 2;
+/// The two neighbors of a pair, such as the width of a window over a list that compares each item with the next.
+pub const PAIR: usize = 2;

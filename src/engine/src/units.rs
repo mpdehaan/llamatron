@@ -13,6 +13,8 @@ pub const PERCENT: i128 = units::PERCENT as i128;
 pub const UNCHANGED_PERCENT: i128 = units::UNCHANGED_PERCENT as i128;
 pub const QUARTERS_A_WHOLE_NOTE: i128 = units::QUARTERS_A_WHOLE_NOTE as i128;
 pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
+/// The two halves a thing is cut into, in the exact numbers the engine reckons in.
+pub const HALVES: i128 = units::HALVES as i128;
 /// A percentage of a value, such as a scene's tempo of its song's.
 pub fn percent_of(
     value: llamatron_math::Rational,

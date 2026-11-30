@@ -5,14 +5,10 @@
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
 use llamatron_names::characters;
+use llamatron_names::units::{HALVES, PAIR};
 use unicode_width::UnicodeWidthChar;
 
 use crate::style::Style;
-
-/// Halves, the two sides of a room a centered thing stands between.
-pub const HALVES: usize = 2;
-/// Two neighboring edges, between which a run of one style lies.
-const PAIR: usize = 2;
 
 /// Where a thing of a length starts to stand centered in a room, the room left over split between its two sides, the
 /// odd cell after it.
