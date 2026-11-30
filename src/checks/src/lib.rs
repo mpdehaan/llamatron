@@ -1,14 +1,84 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the commit check's readers of the Rust source share: the walk of the source's files.
+//! What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change
+//! adds.
 // Every item another module uses says what its name and signature cannot (.claude/rules/RUST.md).
 #![warn(missing_docs)]
 
-use llamatron_names::words;
+use std::collections::{BTreeMap, BTreeSet};
+use std::process::Command;
+
+use llamatron_names::{characters, words};
 
 /// The folder of the build's output, never read.
 const BUILT_FOLDER: &str = words::TARGET;
+/// The folder of the program's source, which a change's lines are read in.
+pub const RUST_FOLDER: &str = words::SRC;
+/// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
+/// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
+const GIT: &str = words::GIT;
+const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
+const UNTRACKED_ARGUMENTS: [&str; 5] = [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "--",
+    RUST_FOLDER,
+];
+const ADDED_FILE: &str = "+++ b/";
+const OTHER_FILE: &str = "+++ ";
+const HUNK: &str = "@@";
+const HUNK_START: char = '+';
+const ADDED_LINE: &str = "+";
+/// The comma between a hunk's first line and its count of lines, such as +12,3.
+const HUNK_COUNT_SEPARATOR: char = ',';
+
+/// The lines of the source the working tree adds to the last commit, by file; a file git does not track yet is read
+/// whole, as None.
+pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
+    let mut lines: BTreeMap<String, Option<BTreeSet<usize>>> = BTreeMap::new();
+    let (mut path, mut number) = (None::<String>, 0);
+    for line in git(&DIFF_ARGUMENTS).lines() {
+        if let Some(file) = line.strip_prefix(ADDED_FILE) {
+            path = Some(file.to_string());
+        } else if line.starts_with(OTHER_FILE) {
+            path = None;
+        } else if line.starts_with(HUNK) {
+            number = hunk_start(line);
+        } else if line.starts_with(ADDED_LINE) {
+            if let Some(file) = &path {
+                let added = lines
+                    .entry(file.clone())
+                    .or_insert_with(|| Some(BTreeSet::new()));
+                added.get_or_insert_with(BTreeSet::new).insert(number);
+            }
+            number += 1;
+        }
+    }
+    for file in git(&UNTRACKED_ARGUMENTS).lines() {
+        lines.insert(file.to_string(), None);
+    }
+    lines
+}
+
+/// The first line a hunk adds, from its header, such as the 12 of `@@ -10,2 +12,3 @@`.
+fn hunk_start(header: &str) -> usize {
+    let start = header
+        .split(characters::SPACE)
+        .find_map(|part| part.strip_prefix(HUNK_START));
+    let first = start.and_then(|start| start.split(HUNK_COUNT_SEPARATOR).next());
+    first.and_then(|first| first.parse().ok()).unwrap_or(0)
+}
+
+/// What a git command prints.
+fn git(arguments: &[&str]) -> String {
+    Command::new(GIT)
+        .args(arguments)
+        .output()
+        .map(|output| String::from_utf8_lossy(&output.stdout).to_string())
+        .unwrap_or_default()
+}
 
 /// Every file under a folder and its folders, the build's output left out.
 pub fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {

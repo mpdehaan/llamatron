@@ -57,6 +57,8 @@ if [ -n "$changed" ]; then
     "$built/check-retired-names"
     # The shape lints' limits in each crate's clippy.toml only go down (.claude/rules/RUST.md, RU5).
     "$built/check-lint-limits"
+    # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/STYLE.md, S2).
+    "$built/check-touched-functions"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
