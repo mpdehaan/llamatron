@@ -5,15 +5,15 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Rules
 
-- OTH-1 **Each oscillator its own implementation**: every oscillator type implements one trait, chosen through the registry,
-  in place of one enum matched on its kind, and likewise for effects and filters, timed against the headroom tool and
-  kept as the enum where dispatch costs time; discussed before it is designed.
-- OTH-2 **The settings pages' shared trait narrowed**: the optional hooks of the settings pages' shared trait, which grow with
-  each page's quirk, gathered into a few named capabilities or carried by the fields themselves; discussed, with a list
-  of the hooks and their users, before it is designed.
-- OTH-3 **The readers on their objects, and the Realizer by subject**: the functions of `model/src/objects/reading.rs` move
-  onto the objects they read, and the Realizer is split into its tempo ramps, strums, chains and timelines, every export
-  byte for byte the same and its timing measured; discussed before it is designed.
+- OTH-1 **Each oscillator its own implementation**: each oscillator type a struct in its own folder implementing one
+  oscillator trait, its code never in a giant match on the kind; the voice holds its type and calls it, chosen once
+  through the registry; likewise for effects and filters, every WAV export byte for byte the same.
+- OTH-2 **The settings pages' shared trait narrowed**: the optional hooks of the settings pages' shared trait gathered
+  in the cleanest way: the hooks about one field carried by the field, the rest gathered into a few named capabilities
+  a page offers or does not (naming, its own keys, lists).
+- OTH-3 **The readers on their objects, and the Realizer by subject**: the accessors of `model/src/objects/reading.rs`
+  move into each object's own file, and the Realizer is split into modules by subject (its tempo ramps, strums, chains
+  and the draws' timelines), one commit a step, every export byte for byte the same and the render's time measured.
 - OTH-4 **Constants of one meaning defined once**: after the expert reviews are discussed, an agent reads every constant in
   the program for those defined twice with one meaning, and plans how to define each once without breaking anything,
   never joining constants whose values only happen to agree: the texts above all, the numbers too. The local
