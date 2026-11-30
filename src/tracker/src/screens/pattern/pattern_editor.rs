@@ -57,7 +57,7 @@ use crate::screens::listening::pattern_listen_key;
 use crate::screens::listening::sounding_step;
 use crate::screens::listening::stop_listening_to_pattern;
 use crate::screens::listening::ListenKey;
-use crate::screens::pattern::rows_view::{RowEdit, RowKey};
+use crate::screens::pattern::rows_view::{GridView, RowEdit, RowKey};
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::stepping::{stepped_place, Direction, Step};
@@ -1170,7 +1170,15 @@ impl PatternEditor {
             });
         let mut grid_lines = vec![
             self.rule(RuleKind::Top, &window, None),
-            grid::step_numbers_line(first, last, &beats, sounding, label_width),
+            grid::step_numbers_line(
+                grid::StepSpan {
+                    first,
+                    last,
+                    beats: &beats,
+                },
+                sounding,
+                label_width,
+            ),
             self.rule(RuleKind::Heading, &window, boxed_beside(&pitches[..1])),
         ];
         for (place, each) in pitches.iter().enumerate() {
@@ -1272,14 +1280,17 @@ impl PatternEditor {
         let beats = self.beats(app, &roll);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
         let sounding = sounding_step(app, &self.name);
-        lines.extend(rows.grid_lines(
-            &shown,
-            &cursor,
-            self.step.get(),
-            (first, last, &beats),
+        let view = GridView {
+            span: grid::StepSpan {
+                first,
+                last,
+                beats: &beats,
+            },
+            step: self.step.get(),
             label_width,
             sounding,
-        ));
+        };
+        lines.extend(rows.grid_lines(&shown, &cursor, &view));
         self.with_description(app, &roll, lines, width, height)
     }
 

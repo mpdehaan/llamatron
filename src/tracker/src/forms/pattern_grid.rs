@@ -8,8 +8,12 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::{fit, fit_aligned, Align, BoxCharacters as Box, Style, SPACE};
+use crate::drawing::{fit, fit_aligned, Align, Style, SPACE};
 use crate::text::{cell_width, Text};
+use crate::widgets::boxes::junction;
+use crate::widgets::boxes::Arms;
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Frame;
 
 /// A note's bar drawn solid, shaded and hollow: the full and heavy shade blocks, and their hollow forms.
 const FULL_BLOCK: char = '█';
@@ -64,123 +68,158 @@ pub struct Rule {
     pub joints: bool,
 }
 
+/// Which ways a rule's corners or joints reach from it: up into the row over it, down into the row under it.
+#[derive(Clone, Copy)]
+struct Reach {
+    up: bool,
+    down: bool,
+}
+
+impl Reach {
+    const UP: Reach = Reach {
+        up: true,
+        down: false,
+    };
+    const DOWN: Reach = Reach {
+        up: false,
+        down: true,
+    };
+    const BOTH: Reach = Reach {
+        up: true,
+        down: true,
+    };
+
+    /// The arms reaching this way, of a weight.
+    fn arms(self, weight: Weight) -> Arms {
+        let arm = |reaches: bool| if reaches { weight } else { Weight::None };
+        Arms {
+            up: arm(self.up),
+            down: arm(self.down),
+            ..Arms::default()
+        }
+    }
+}
+
+/// A rule kind's shape: the rule's weight, which ways its two ends and its joints reach, and whether the cursor's step
+/// can be boxed on it.
+struct RuleShape {
+    weight: Weight,
+    ends: Reach,
+    joints: Reach,
+    boxes: bool,
+}
+
+impl RuleKind {
+    fn shape(self) -> RuleShape {
+        let (weight, ends, joints, boxes) = match self {
+            RuleKind::Top => (Weight::Light, Reach::DOWN, Reach::DOWN, false),
+            RuleKind::Inner => (Weight::Light, Reach::BOTH, Reach::BOTH, true),
+            RuleKind::Bottom => (Weight::Light, Reach::UP, Reach::UP, true),
+            RuleKind::Closing => (Weight::Light, Reach::BOTH, Reach::UP, false),
+            RuleKind::Opening => (Weight::Light, Reach::BOTH, Reach::DOWN, false),
+            RuleKind::Plain => (Weight::Light, Reach::BOTH, Reach::BOTH, false),
+            RuleKind::Heading => (Weight::Double, Reach::BOTH, Reach::BOTH, true),
+        };
+        RuleShape {
+            weight,
+            ends,
+            joints,
+            boxes,
+        }
+    }
+}
+
+/// The arms reaching left and right of a weight, either or both.
+fn sideways(left: Weight, right: Weight) -> Arms {
+    Arms {
+        left,
+        right,
+        ..Arms::default()
+    }
+}
+
+/// A rule across the grid, its characters worked out from its kind's shape: a beat's joint double up and down, and the
+/// boxed cursor step's joints and run double all round, as the box drawn around it is.
 pub fn rule_line(rule: &Rule, label_width: usize) -> Text {
-    use RuleKind::{Bottom, Closing, Heading, Inner, Opening, Plain, Top};
-    let (left, tee, beat_tee, right, character, boxed_tee, boxed_right) = match rule.kind {
-        Top => (
-            Box::TOP_LEFT,
-            Box::TOP_TEE,
-            Box::DOUBLE_TOP_TEE,
-            Box::TOP_RIGHT,
-            Box::RULE,
-            "",
-            "",
-        ),
-        Inner => (
-            Box::LEFT_TEE,
-            Box::CROSS,
-            Box::DOUBLE_CROSS,
-            Box::RIGHT_TEE,
-            Box::RULE,
-            Box::DOUBLE_RULE_DOUBLE_CROSS,
-            Box::DOUBLE_RULE_DOUBLE_RIGHT_TEE,
-        ),
-        Bottom => (
-            Box::BOTTOM_LEFT,
-            Box::BOTTOM_TEE,
-            Box::DOUBLE_BOTTOM_TEE,
-            Box::BOTTOM_RIGHT,
-            Box::RULE,
-            Box::DOUBLE_RULE_DOUBLE_BOTTOM_TEE,
-            Box::DOUBLE_BOTTOM_RIGHT,
-        ),
-        Closing => (
-            Box::LEFT_TEE,
-            Box::BOTTOM_TEE,
-            Box::DOUBLE_BOTTOM_TEE,
-            Box::RIGHT_TEE,
-            Box::RULE,
-            "",
-            "",
-        ),
-        Opening => (
-            Box::LEFT_TEE,
-            Box::TOP_TEE,
-            Box::DOUBLE_TOP_TEE,
-            Box::RIGHT_TEE,
-            Box::RULE,
-            "",
-            "",
-        ),
-        Plain => (
-            Box::LEFT_TEE,
-            Box::CROSS,
-            Box::DOUBLE_CROSS,
-            Box::RIGHT_TEE,
-            Box::RULE,
-            "",
-            "",
-        ),
-        Heading => (
-            Box::DOUBLE_RULE_LEFT_TEE,
-            Box::DOUBLE_RULE_CROSS,
-            Box::DOUBLE_RULE_DOUBLE_CROSS,
-            Box::DOUBLE_RULE_RIGHT_TEE,
-            Box::DOUBLE_RULE,
-            Box::DOUBLE_RULE_DOUBLE_CROSS,
-            Box::DOUBLE_RULE_DOUBLE_RIGHT_TEE,
-        ),
+    let shape = rule.kind.shape();
+    let weight = shape.weight;
+    let run = junction(Arms::across(weight));
+    let joint = |up_down: Weight, across: Weight| {
+        junction(shape.joints.arms(up_down).with(Arms::across(across)))
+    };
+    let boxed_joint = if shape.boxes {
+        joint(Weight::Double, Weight::Double)
+    } else {
+        ""
     };
     let mut line = Text::default();
-    line.append(
-        &format!("{left}{}", character.repeat(label_width)),
-        Style::DIM,
+    let left = junction(
+        shape
+            .ends
+            .arms(Weight::Light)
+            .with(sideways(Weight::None, weight)),
     );
+    line.append(&format!("{left}{}", run.repeat(label_width)), Style::DIM);
     for step in rule.first..rule.last {
         if rule
             .boxed
             .is_some_and(|boxed| step == boxed || step == boxed + 1)
         {
-            line.append(boxed_tee, Style::PLAIN);
+            line.append(boxed_joint, Style::PLAIN);
         } else if !rule.joints {
-            line.append(character, Style::DIM);
+            line.append(run, Style::DIM);
         } else if rule.beats.contains(&step) {
-            line.append(beat_tee, Style::PLAIN);
+            line.append(joint(Weight::Double, weight), Style::PLAIN);
         } else {
-            line.append(tee, Style::DIM);
+            line.append(joint(Weight::Light, weight), Style::DIM);
         }
         if rule.boxed == Some(step) {
-            line.append(&Box::DOUBLE_RULE.repeat(CELL_WIDTH), Style::SELECTED_EDGE);
+            let double_run = Frame::of(Weight::Double).run(CELL_WIDTH);
+            line.append(&double_run, Style::SELECTED_EDGE);
         } else {
-            line.append(&character.repeat(CELL_WIDTH), Style::DIM);
+            line.append(&run.repeat(CELL_WIDTH), Style::DIM);
         }
     }
-    if rule.boxed.is_some_and(|boxed| boxed + 1 == rule.last) {
-        line.append(boxed_right, Style::PLAIN);
+    let ends_boxed = rule.boxed.is_some_and(|boxed| boxed + 1 == rule.last);
+    if ends_boxed && shape.boxes {
+        let right = shape
+            .ends
+            .arms(Weight::Double)
+            .with(sideways(Weight::Double, Weight::None));
+        line.append(junction(right), Style::PLAIN);
+    } else if ends_boxed {
+        line.append("", Style::PLAIN);
     } else {
-        line.append(right, Style::DIM);
+        let right = shape
+            .ends
+            .arms(Weight::Light)
+            .with(sideways(weight, Weight::None));
+        line.append(junction(right), Style::DIM);
     }
     line
 }
 
 fn append_edge(line: &mut Text, step: usize, beats: &[usize]) {
     if beats.contains(&step) {
-        line.append(Box::DOUBLE_BAR, Style::PLAIN);
+        line.append(Frame::of(Weight::Double).bar(), Style::PLAIN);
     } else {
-        line.append(Box::BAR, Style::DIM);
+        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
     }
 }
 
+/// The steps of the grid on screen: the first, the one they end before, and those that start a beat.
+#[derive(Clone, Copy)]
+pub struct StepSpan<'a> {
+    pub first: usize,
+    pub last: usize,
+    pub beats: &'a [usize],
+}
+
 /// The line of step numbers, the step that sounds in the read head's light, a beat's bold.
-pub fn step_numbers_line(
-    first: usize,
-    last: usize,
-    beats: &[usize],
-    sounding: Option<usize>,
-    label_width: usize,
-) -> Text {
+pub fn step_numbers_line(span: StepSpan<'_>, sounding: Option<usize>, label_width: usize) -> Text {
+    let StepSpan { first, last, beats } = span;
     let mut head = Text::default();
-    head.append(Box::BAR, Style::DIM);
+    head.append(Frame::of(Weight::Light).bar(), Style::DIM);
     head.append(&fit(labels::MSG_STEP_HEADING, label_width), Style::BOLD);
     for step in first..last {
         append_edge(&mut head, step, beats);
@@ -196,7 +235,7 @@ pub fn step_numbers_line(
             style,
         );
     }
-    head.append(Box::BAR, Style::DIM);
+    head.append(Frame::of(Weight::Light).bar(), Style::DIM);
     head
 }
 
@@ -218,7 +257,7 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     for (number, label) in row.labels.iter().enumerate() {
         let mut line = Text::default();
-        line.append(Box::BAR, Style::DIM);
+        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
         line.append(
             &fit(&format!("{SPACE}{label}"), label_width),
             row.label_kinds[number].style(),
@@ -228,7 +267,7 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
                 &SPACE.repeat((row.last - row.first) * (CELL_WIDTH + 1)),
                 Style::PLAIN,
             );
-            line.append(Box::BAR, Style::DIM);
+            line.append(Frame::of(Weight::Light).bar(), Style::DIM);
             lines.push(line);
             continue;
         }
@@ -248,7 +287,7 @@ pub fn row_lines(row: &RowLines, label_width: usize) -> Vec<Text> {
             };
             line.append(&text, style);
         }
-        line.append(Box::BAR, Style::DIM);
+        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
         lines.push(line);
     }
     lines
@@ -307,7 +346,7 @@ pub struct RollRow {
 
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
-    line.append(Box::BAR, Style::DIM);
+    line.append(Frame::of(Weight::Light).bar(), Style::DIM);
     line.append(
         &fit(&format!("{SPACE}{}", row.label), label_width),
         row.label_kind.style(),
@@ -315,10 +354,10 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     for (step, edge, cell) in &row.steps {
         match edge {
             Edge::Divider if row.beats.contains(step) => {
-                line.append(Box::DOUBLE_BAR, Style::PLAIN);
+                line.append(Frame::of(Weight::Double).bar(), Style::PLAIN);
             }
             Edge::Divider => {
-                line.append(Box::BAR, Style::DIM);
+                line.append(Frame::of(Weight::Light).bar(), Style::DIM);
             }
             Edge::Note => {
                 line.append(marks::MSG_NOTE_EDGE, Style::PLAIN);
@@ -330,7 +369,7 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
                 line.append(marks::MSG_GHOST_LINE, Style::CHORD_NOTE);
             }
             Edge::Cursor => {
-                line.append(Box::DOUBLE_BAR, Style::SELECTED_EDGE);
+                line.append(Frame::of(Weight::Double).bar(), Style::SELECTED_EDGE);
             }
         }
         if cell.kind == CellKind::OutOfRange {
@@ -340,9 +379,9 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
         }
     }
     if row.last_edge == Edge::Cursor {
-        line.append(Box::DOUBLE_BAR, Style::SELECTED_EDGE);
+        line.append(Frame::of(Weight::Double).bar(), Style::SELECTED_EDGE);
     } else {
-        line.append(Box::BAR, Style::DIM);
+        line.append(Frame::of(Weight::Light).bar(), Style::DIM);
     }
     line
 }
