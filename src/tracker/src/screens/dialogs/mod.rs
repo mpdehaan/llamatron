@@ -29,10 +29,13 @@ pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
 pub use sound::{Sound, SoundDialog};
 
 use crate::app::App;
-use crate::drawing::{legend, BoxCharacters as Boxes, Style, SPACE};
+use crate::drawing::{legend, Style, SPACE};
 use crate::keys::KeyItem;
 use crate::text::cell_width;
 use crate::text::{centered_start, Text};
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Edge;
+use crate::widgets::frame::Frame;
 
 /// How wide a dialog's box is unless what it holds needs more, and the room it keeps from the screen's sides.
 const DIALOG_WIDTH: usize = 70;
@@ -143,28 +146,19 @@ pub(crate) fn sized_contents(
 /// Lines inside a heavy box of a width.
 pub(crate) fn box_lines(held: &[Text], width: usize) -> Vec<Text> {
     let inner = width - DIALOG_MARGIN;
-    let mut boxed = vec![Text::plain(&format!(
-        "{}{}{}",
-        Boxes::HEAVY_TOP_LEFT,
-        Boxes::HEAVY_RULE.repeat(width - BOX_SIDES),
-        Boxes::HEAVY_TOP_RIGHT
-    ))];
+    let frame = Frame::of(Weight::Heavy);
+    let mut boxed = vec![Text::plain(&frame.edge(Edge::Top, width - BOX_SIDES))];
     for line in held {
-        let mut framed = Text::plain(&format!("{}{SPACE}", Boxes::HEAVY_BAR));
+        let mut framed = Text::plain(&format!("{}{SPACE}", frame.bar()));
         let room = inner.saturating_sub(line.cell_len());
         framed.append_text(line);
         framed.append(
-            &format!("{}{SPACE}{}", SPACE.repeat(room), Boxes::HEAVY_BAR),
+            &format!("{}{SPACE}{}", SPACE.repeat(room), frame.bar()),
             Style::PLAIN,
         );
         boxed.push(framed);
     }
-    boxed.push(Text::plain(&format!(
-        "{}{}{}",
-        Boxes::HEAVY_BOTTOM_LEFT,
-        Boxes::HEAVY_RULE.repeat(width - BOX_SIDES),
-        Boxes::HEAVY_BOTTOM_RIGHT
-    )));
+    boxed.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
     boxed
 }
 

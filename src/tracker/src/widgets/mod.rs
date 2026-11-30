@@ -4,5 +4,7 @@
 //! The standard widgets every page and dialog is built from, and the low layer under them: the geometry of the
 //! screen in cells, and the one viewport every scrolled thing follows its cursor by.
 
+pub mod boxes;
+pub mod frame;
 pub mod geometry;
 pub mod viewport;
