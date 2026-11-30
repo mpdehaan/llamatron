@@ -28,27 +28,33 @@ const HALF_STEP_UP: i64 = 1;
 /// The notes of a scale where the roll's scale isn't known, which a Bass counts in.
 const DIATONIC_NOTES: i64 = 7;
 const SHARP: &str = "#";
-const FLAT: &str = file_format::Accidental::FLAT;
 
 /// The half steps a sharp or flat moves a note.
 fn accidental_steps(accidental: Option<&str>) -> i64 {
     match accidental {
         Some(SHARP) => 1,
-        Some(FLAT) => -1,
+        Some(file_format::Accidental::FLAT) => -1,
         _ => 0,
     }
+}
+
+/// A note of a scale as a pattern writes it: its degree, its octave, and its sharp or flat, if any.
+#[derive(Clone, Copy)]
+pub struct ScaleNote<'a> {
+    pub degree: i64,
+    pub octave: i64,
+    pub accidental: Option<&'a str>,
 }
 
 /// The degree, octave and accidental of the note so many half steps above a degree of a scale: a note on a scale note is
 /// that degree; one a half step above a scale note is that degree sharpened, or the next degree flattened where it is a
 /// half step below that; and a note that is neither, in a scale with a wide gap, is None, since no row can show it.
-pub fn degree_above(
-    scale: &ChordScale,
-    degree: i64,
-    octave: i64,
-    accidental: Option<&str>,
-    half_steps: i64,
-) -> Option<Tone> {
+pub fn degree_above(scale: &ChordScale, from: &ScaleNote<'_>, half_steps: i64) -> Option<Tone> {
+    let ScaleNote {
+        degree,
+        octave,
+        accidental,
+    } = *from;
     let steps = &scale.shape;
     let length = steps.len() as i64;
     let (octaves_up, place) = (
@@ -86,7 +92,7 @@ pub fn degree_above(
         return Some((
             place_above + MIN_DEGREE,
             tone_octave + octaves_more,
-            Some(FLAT.to_string()),
+            Some(file_format::Accidental::FLAT.to_string()),
         ));
     }
     None
@@ -130,7 +136,12 @@ pub fn chord_tones(
     let (tones, inverted) = match text(pattern, Row::CHORD, step) {
         None => (Vec::new(), false),
         Some(symbol) => {
-            let Some(tones) = tones_above(pattern, step, &root, &symbol, scale, omitted) else {
+            let chord = StepChord {
+                root: &root,
+                symbol: &symbol,
+                omitted,
+            };
+            let Some(tones) = tones_above(pattern, step, &chord, scale) else {
                 return Vec::new();
             };
             if omitted.contains(&file_format::ScaleSetting::ROOT) {
@@ -153,16 +164,34 @@ pub fn chord_tones(
     with_bass_tones(&root, tones, inverted, &bass)
 }
 
+/// The chord a step asks for: its root, its symbol, and the roles its Omit row leaves out.
+#[derive(Clone, Copy)]
+struct StepChord<'c> {
+    root: &'c Tone,
+    symbol: &'c str,
+    omitted: &'c [&'c str],
+}
+
+/// What a chord borrows from outside the roll's scale: its tensions, and the scale type it is worked out in, if any.
+#[derive(Clone, Copy)]
+struct Borrowing<'b> {
+    tensions: &'b [String],
+    kind: Option<&'b str>,
+}
+
 /// The tones a step's chord adds above its root, its Omit row's roles left out, or None where the scale a named chord needs
 /// isn't known.
 fn tones_above(
     pattern: &Pattern,
     step: usize,
-    root: &Tone,
-    symbol: &str,
+    chord: &StepChord<'_>,
     scale: Option<&ChordScale>,
-    omitted: &[&str],
 ) -> Option<Vec<Tone>> {
+    let StepChord {
+        root,
+        symbol,
+        omitted,
+    } = *chord;
     let (degree, octave, accidental) = root.clone();
     let tensions: Vec<String> = value(pattern, Row::TENSION, step)
         .and_then(Data::as_list)
@@ -173,15 +202,13 @@ fn tones_above(
                 .collect()
         });
     let kind = text(pattern, Row::CHORD_SCALE, step);
-    if let (Some(scale), true) = (scale, !tensions.is_empty() || kind.is_some()) {
-        return Some(tones_leaving_the_scale(
-            scale,
-            root,
-            symbol,
-            &tensions,
-            kind.as_deref(),
-            omitted,
-        ));
+    let leaves_the_scale = !tensions.is_empty() || kind.is_some();
+    if let Some(scale) = scale.filter(|_| leaves_the_scale) {
+        let borrowing = Borrowing {
+            tensions: &tensions,
+            kind: kind.as_deref(),
+        };
+        return Some(tones_leaving_the_scale(scale, chord, &borrowing));
     }
     if let Some((_, places)) = SCALE_CHORDS.iter().find(|(name, _)| *name == symbol) {
         let role = |above: i64| {
@@ -202,11 +229,16 @@ fn tones_above(
     }
     let scale = scale?;
     let half_steps = llamatron_engine::tables::fixed_chord(symbol)?;
+    let root = ScaleNote {
+        degree,
+        octave,
+        accidental: accidental.as_deref(),
+    };
     Some(
         half_steps
             .iter()
             .filter(|steps| role_of(**steps).is_none_or(|role| !omitted.contains(&role)))
-            .filter_map(|steps| degree_above(scale, degree, octave, accidental.as_deref(), *steps))
+            .filter_map(|steps| degree_above(scale, &root, *steps))
             .collect(),
     )
 }
@@ -216,12 +248,15 @@ fn tones_above(
 /// degrees, sharpened or flattened where it lies between two. A borrowed root that is not the note drawn is a tone too.
 fn tones_leaving_the_scale(
     scale: &ChordScale,
-    root: &Tone,
-    symbol: &str,
-    tensions: &[String],
-    kind: Option<&str>,
-    omitted: &[&str],
+    chord: &StepChord<'_>,
+    borrowing: &Borrowing<'_>,
 ) -> Vec<Tone> {
+    let StepChord {
+        root,
+        symbol,
+        omitted,
+    } = *chord;
+    let Borrowing { tensions, kind } = *borrowing;
     let (degree, octave, accidental) = root.clone();
     let source = borrowed(Some(scale), kind).unwrap_or_else(|| scale.clone());
     let at = |shape: &[i64]| {
@@ -243,9 +278,14 @@ fn tones_leaving_the_scale(
     if root_steps != at(&scale.shape) {
         above.insert(0, 0);
     }
+    let first = ScaleNote {
+        degree: MIN_DEGREE,
+        octave,
+        accidental: None,
+    };
     above
         .iter()
-        .filter_map(|steps| degree_above(scale, MIN_DEGREE, octave, None, root_steps + steps))
+        .filter_map(|steps| degree_above(scale, &first, root_steps + steps))
         .collect()
 }
 
@@ -331,7 +371,7 @@ fn bass_tones(
     let (degree, octave, _) = root;
     let total = degree - MIN_DEGREE + steps;
     let accidental = match half_steps {
-        HALF_STEP_DOWN => Some(FLAT.to_string()),
+        HALF_STEP_DOWN => Some(file_format::Accidental::FLAT.to_string()),
         HALF_STEP_UP => Some(SHARP.to_string()),
         _ => None,
     };
