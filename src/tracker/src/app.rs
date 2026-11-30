@@ -23,6 +23,7 @@ use crate::screens::not_ported::NotPorted;
 use crate::screens::pattern::rows_view::OPEN_AT_START;
 use crate::screens::set::open_page::OpenPage;
 use crate::text::Text;
+use crate::widgets::dialog::fitted_to_height;
 use crate::widgets::dialog::laid_over;
 use crate::widgets::dialog::Asks;
 use crate::widgets::geometry::Size;
@@ -549,12 +550,8 @@ impl Tracker {
             }
         }
         for dialog in self.pages.iter().skip(under + 1) {
-            laid_over(
-                &mut lines,
-                &dialog.dialog_lines(&self.app, width),
-                width,
-                dialog.dialog_shift(),
-            );
+            let boxed = fitted_to_height(dialog.dialog_lines(&self.app, width), height);
+            laid_over(&mut lines, &boxed, width, dialog.dialog_shift());
         }
         lines
     }
