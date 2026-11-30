@@ -7,11 +7,12 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
-use crate::text::Text;
+use crate::drawing::{cursor_mark, padded};
+use crate::text::{self, Text};
 use crate::widgets::geometry::Size;
 use crate::widgets::label::Label;
 use crate::widgets::map::Map;
-use crate::widgets::theme::Role;
+use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
 /// Whether a section starts open, before a person opens or closes it.
@@ -62,6 +63,19 @@ impl SectionHeading {
             (None, InsideSet::Yes) => marks::MSG_SECTION_SET.to_string(),
             (None, InsideSet::No) => String::new(),
         }
+    }
+
+    /// The heading's line on a page of rows: the cursor's mark, its label, open or closed, bold in a column of a width,
+    /// then what it says, dim.
+    pub fn line(&self, open: bool, here: bool, label_width: usize) -> Text {
+        let mut line = Text::default();
+        line.append(cursor_mark(here), style_of(Role::Plain));
+        line.append(
+            &text::padded(&self.drawn_label(open), label_width),
+            style_of(Role::Heading),
+        );
+        line.append(&padded(&self.shown()), style_of(Role::Remark));
+        line
     }
 
     /// The heading's label, closed as it starts or open, by its heading role.

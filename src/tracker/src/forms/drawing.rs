@@ -9,7 +9,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
 use crate::drawing::{cursor_mark, padded, Style, INDENT, SPACE};
-use crate::forms::nodes::{Drawn, Field};
+use crate::forms::nodes::{Drawn, Field, Kind};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::button::Button;
@@ -62,16 +62,10 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
             let row = ButtonRow::new(vec![button], here.then_some(0));
             row.boxed_lines().iter().map(indented).collect()
         }
-        Drawn::Heading => {
-            let mut line = Text::default();
-            line.append(cursor_mark(here), Style::PLAIN);
-            line.append(
-                &ljust(&field.drawn_label((looks.open)(field)), label_width),
-                Style::BOLD,
-            );
-            line.append(&padded(&field.heading_value()), Style::DIM);
-            vec![line]
-        }
+        Drawn::Heading => match &field.kind {
+            Kind::Heading(heading) => vec![heading.line((looks.open)(field), here, label_width)],
+            _ => Vec::new(),
+        },
         Drawn::Cells => vec![cells_line(field, looks, here, label_width)],
         Drawn::TableRow { widths } => vec![table_row_line(field, looks, here, label_width, widths)],
         Drawn::CaptionedTableRow {
