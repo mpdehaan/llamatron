@@ -12,6 +12,7 @@ use llamatron_model::objects::song::{Scene, Song};
 use llamatron_model::schema::tables::file_format::{
     SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
 };
+use llamatron_model::schema::tables::limits::MIN_RAMP_BARS;
 use llamatron_model::schema::tables::limits::{
     MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
 };
@@ -46,7 +47,6 @@ const LAUNCH_TOGETHER: usize = 3;
 const SCALE: usize = 4;
 const GROOVE: usize = 5;
 const TEMPO: usize = 6;
-const MIN_RAMP_BARS: i64 = 1;
 
 pub struct ScenePage {
     pub index: usize,

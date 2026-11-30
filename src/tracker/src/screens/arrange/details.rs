@@ -15,6 +15,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{ClipSlot, Scene, Song, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_FOLLOW_ACTION;
+use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, Section, SetlistSetting, SongSetting, TrackSetting,
     PLACED_SHAPES, TEMPO_RAMP_SETTINGS, VELOCITY_SETTINGS,
@@ -38,7 +39,6 @@ use crate::themes::{self, Color};
 pub const DETAIL_WIDTH: usize = 24;
 /// What the + under a cell's chains adds, which names no section.
 pub const ADD_CHAIN: &str = "add chain";
-const DEFAULT_REPEAT: i64 = 1;
 
 /// What a line of details names, which ENTER opens: a section's thing by its name, a chain by its place among the cell's.
 #[derive(Clone, Debug, PartialEq)]

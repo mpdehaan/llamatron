@@ -19,10 +19,12 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Row, Section};
+use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::Note;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::characters;
+use llamatron_names::file_format::LIVE_OCTAVE_OFFSET;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
@@ -55,7 +57,7 @@ use crate::screens::listening::pattern_listen_key;
 use crate::screens::listening::sounding_step;
 use crate::screens::listening::stop_listening_to_pattern;
 use crate::screens::listening::ListenKey;
-use crate::screens::pattern::rows_view::RowEdit;
+use crate::screens::pattern::rows_view::{RowEdit, RowKey};
 use crate::screens::pattern::rows_view::{RowName, Rows};
 use crate::settings::{named_in, octave_labels, shown_octave};
 use crate::stepping::{stepped_place, Direction, Step};
@@ -67,12 +69,8 @@ use crate::themes::{self, Color};
 /// window and of a column; and two neighboring pitches.
 const DIATONIC_NOTES: usize = 7;
 const LABEL_GAP: usize = 2;
-const MOST_GATE: i128 = 4;
 const HALVES: usize = 2;
 const PAIR: usize = 2;
-
-/// How far the octaves Live labels stand from the octaves as numbered otherwise.
-const LIVE_OCTAVE_OFFSET: i64 = 2;
 
 /// The lines the roll's header, rules, numbers and description take around its rows, and the fewest rows it shows.
 const LINES_AROUND_ROWS: usize = 7;
@@ -784,8 +782,11 @@ impl PatternEditor {
         let entry_size = pattern_entry
             .or(entry)
             .and_then(|value| {
-                llamatron_model::schema::checking::written_length(value, Rational::whole(MOST_GATE))
-                    .ok()
+                llamatron_model::schema::checking::written_length(
+                    value,
+                    Rational::whole(i128::from(MAX_GATE)),
+                )
+                .ok()
             })
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() {
@@ -1036,8 +1037,11 @@ impl PatternEditor {
                 });
         let gate_now = value(roll.pattern, Row::GATE, step)
             .and_then(|gate| {
-                llamatron_model::schema::checking::written_length(gate, Rational::whole(MOST_GATE))
-                    .ok()
+                llamatron_model::schema::checking::written_length(
+                    gate,
+                    Rational::whole(i128::from(MAX_GATE)),
+                )
+                .ok()
             })
             .unwrap_or(roll.step_size);
         let dot = value(roll.pattern, Row::DOT, step)
@@ -1774,7 +1778,15 @@ impl PatternEditor {
                 return;
             }
             let typed = self.typed.borrow().clone();
-            rows.edit(name, step, item, key, &typed)
+            rows.edit(
+                name,
+                step,
+                &RowKey {
+                    item,
+                    key,
+                    typed: &typed,
+                },
+            )
         };
         self.apply_row_edit(app, step, edit);
     }

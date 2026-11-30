@@ -7,6 +7,9 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::defaults::DEFAULT_OCTAVE;
+use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
+use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
     SongSetting, TrackSetting,
@@ -14,15 +17,10 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{named, names};
 
-/// The set's own settings: each step a sixteenth, new notes in octave 5 and drums in 3, octaves labeled as Live does.
-const STEP_SIZE: &str = "1/16";
-const DEFAULT_OCTAVE: i128 = 5;
 const DEFAULT_DRUM_OCTAVE: i128 =
     llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
 /// The scale: C major.
 const ROOT: &str = "C";
-/// The song's tempo, and the pattern's length and the steps of it that sound the root, one a beat.
-const TEMPO: i128 = 120;
 const STEPS: usize = 16;
 const STEPS_A_BEAT: usize = 4;
 const ROOT_DEGREE: i128 = 1;
@@ -37,12 +35,29 @@ fn first_named(template: &str, word: &str) -> String {
     )
 }
 
+/// The names a new set's song is made of: its main and drum tracks, named for their instruments, its scene, the
+/// pattern the main track plays, and the scale.
+struct NewSongNames<'a> {
+    main: &'a str,
+    drum: &'a str,
+    scene: &'a str,
+    pattern: &'a str,
+    scale: &'a str,
+}
+
 /// The new song: its tempo and scale, a main track and a drum track each playing its instrument, and one scene whose
 /// main track plays the new pattern.
-fn new_song(main: &str, drum: &str, scene: &str, pattern: &str, scale: &str) -> Data {
+fn new_song(names_of: &NewSongNames<'_>) -> Data {
+    let NewSongNames {
+        main,
+        drum,
+        scene,
+        pattern,
+        scale,
+    } = *names_of;
     Data::map_of(vec![
         (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
-        (SongSetting::TEMPO, Data::Whole(TEMPO)),
+        (SongSetting::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
         (SongSetting::SCALE, Data::text(scale)),
         (
             Section::TRACKS,
@@ -102,10 +117,19 @@ pub fn new_set(main_instrument: Data, drum_instrument: Data) -> Result<Setlist, 
         }
         settings
     };
-    let song = new_song(&main, &drum, &scene, &pattern, &scale);
+    let song = new_song(&NewSongNames {
+        main: &main,
+        drum: &drum,
+        scene: &scene,
+        pattern: &pattern,
+        scale: &scale,
+    });
     let set = Data::map_of(vec![
-        (SetlistSetting::STEP_SIZE, Data::text(STEP_SIZE)),
-        (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(DEFAULT_OCTAVE)),
+        (SetlistSetting::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
+        (
+            SetlistSetting::DEFAULT_OCTAVE,
+            Data::Whole(i128::from(DEFAULT_OCTAVE)),
+        ),
         (
             SetlistSetting::DEFAULT_DRUM_OCTAVE,
             Data::Whole(DEFAULT_DRUM_OCTAVE),

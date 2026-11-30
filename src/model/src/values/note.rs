@@ -14,8 +14,10 @@ use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::reprs;
 use llamatron_strings::{errors, named, Value};
 
+use crate::schema::tables::limits::MAX_OCTAVE;
+use crate::schema::tables::limits::MIN_OCTAVE;
 use crate::values::tables::note::{
-    FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, MAX_OCTAVE, MIN_OCTAVE, SEMITONES_ABOVE_C, SHARP_NAMES,
+    FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use crate::ValueError;
 

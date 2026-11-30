@@ -9,6 +9,8 @@
 use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
+use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_names::fill;
 use llamatron_names::midi::MIDDLE_C;
 use llamatron_strings::named;
@@ -26,11 +28,9 @@ const HAND_SHARE: f64 = 0.1;
 const MONOPHONIC_SOUNDS: [(i64, i64); 4] = [(33, 45), (53, 56), (57, 62), (65, 89)];
 const CC_PRIORITY: [i64; 3] = [1, 7, 64];
 const FIRST_CHANNEL_MODE: i64 = 120;
-const MAX_GATE: i128 = 4;
 /// An overlap is a slur under half the earlier note; the note after the next, two on; and the CC lanes a pattern has.
 const LEGATO_SHARE: i128 = 2;
 const NEXT_BUT_ONE: usize = 2;
-const CC_LANES: usize = 4;
 
 /// One thing a voice plays: when it starts and ends, its pitches lowest first, its velocity, and as a chord its symbol, its
 /// inversion and its root, with its Double, Omit, Bass and Tension; whether it glides into the next, and whether it rings on
@@ -523,7 +523,7 @@ impl Voices<'_> {
 }
 
 fn can_ring(held: &Played, under: &Played) -> bool {
-    held.end - held.start <= Rational::whole(MAX_GATE)
+    held.end - held.start <= Rational::whole(i128::from(MAX_GATE))
         && !held
             .pitches
             .iter()

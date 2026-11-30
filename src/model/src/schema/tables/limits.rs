@@ -48,6 +48,7 @@ pub const MAX_STEP_SIZE: i64 = 4;
 pub const MAX_GATE: i64 = 4;
 pub const MAX_TRANSPOSE: i64 = 24;
 pub const MAX_STEPS: i64 = 4096;
+pub const CC_LANES: usize = 4;
 pub const MIN_GROOVE_AMOUNT: i64 = -50;
 pub const MAX_GROOVE_AMOUNT: i64 = 50;
 pub const MIN_GROOVE_CELLS: i64 = 1;

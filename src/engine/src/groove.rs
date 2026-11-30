@@ -10,6 +10,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::named::Groove as WrittenGroove;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::checking::written_length;
+use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_names::fill;
 use llamatron_names::words;
@@ -18,8 +19,6 @@ use llamatron_strings::named;
 
 use crate::error::{RenderError, Rendered};
 use crate::units::PERCENT;
-
-const DEFAULT_CELL_LENGTH: &str = "1/16";
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
 pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
@@ -102,7 +101,7 @@ impl Groove {
         let text = written
             .get_cell_length()
             .cloned()
-            .unwrap_or(Data::text(DEFAULT_CELL_LENGTH));
+            .unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
             .map_err(|problem| RenderError::Refused(problem.message))?;
         let cells: Vec<i64> = written
