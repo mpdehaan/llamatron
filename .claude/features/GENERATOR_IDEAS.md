@@ -7,7 +7,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 - GEN-2 **A generator as a self-contained plugin**: Its strings, key bindings, editor page, help, limits, file names, tools,
   screenshots and tests in its own folder; a design from what removing Euclid touched.
-- GEN-4 **A generator's preview** (DESIGNS.md, "GEN-4").
 - GEN-5 **Pattern generators on the Patterns page**: Tools on the Patterns page that write a new pattern, or fill one in, from a
   few choices: a melody, a bassline, a chord progression, a drum beat and so on. They'd be different from today's
   generators, which change a clip at render time in a chain: these would write ordinary steps into a pattern once, which can

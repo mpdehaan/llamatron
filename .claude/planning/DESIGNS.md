@@ -2,47 +2,20 @@
 
 What the user agreed and is not built yet, so that a design survives a conversation being summarized. Each section's
 heading starts with its idea's ID in `.claude/features/`, and each item is a bullet with an ID of its own, the idea's
-ID and a number (`OTH-8.3`), never reused. A section leaves once built, once its idea is dropped or once replaced, and
+ID and a number (`OTH-9.3`), never reused. A section leaves once built, once its idea is dropped or once replaced, and
 a built item is taken out as it lands (`.claude/rules/COMMUNICATION.md`, `I6`). The song wizard's designs are in
 `.claude/planning/WIZARD_DESIGNS.md`; the order of work is `.claude/planning/QUEUE.md`.
 
-## GEN-4 A generator's preview
+## OTH-9 Transposition on an instrument, a track and a scene
 
-- GEN-4.1 Every generator's page gets an optional setting naming a preview pattern; the Listen key on that page plays
-  the generator as if applied to that pattern, as the other listening pages play theirs.
-- GEN-4.2 With no preview pattern set, the key opens a dialog titled "Generator Preview" saying to assign a preview
-  pattern to use the feature.
-- GEN-4.3 Not yet designed in detail: a mockup and its implications are discussed first.
-
-## OTH-8 A clip's list of patterns
-
-Built: the file, playback, Pattern order, Repeat counting passes of the list, statements ending a pass, and Fracture.
-
-- OTH-8.1 The clip's Direction field is shown as "Step direction", directly under Pattern order: the direction of the
-  steps inside whichever pattern comes next, replacing each pattern's own, or "(pattern)" for each pattern's own.
-- OTH-8.2 On the clip page, the Pattern field becomes a Patterns list with a `+` row: `A` and ENTER on `+` add, Bksp
-  takes a pattern out of the list and never deletes it, `M` moves, ENTER on a row opens that pattern in the pattern
-  editor. Pattern order is a field before Repeat.
-- OTH-8.3 Adding opens a dialog, Add Pattern, of two choices: "Choose an existing pattern", the pattern picker, and "New
-  pattern", a prompt for a name filled in with the track's name and the next free number, which makes a blank pattern.
-- OTH-8.4 On Arrange, a clip's cell shows the clip's name when it has one, and otherwise the first pattern's name and a
-  count of the rest, `riff-a +3`. ENTER on a clip with one pattern opens it as today; with several, the clip page with
-  the cursor on the list.
-- OTH-8.5 Listen plays the whole list, a rename updates every list, deleting a pattern a list names is refused, and the
-  length bars show the list's whole length.
-- OTH-8.6 Still read from the first pattern only: the clip's time signature, Rush and Drag's step, and the octave of
-  the scale's root. Morph To morphs the whole pass toward its pattern, read round and round when shorter.
-- OTH-8.7 A demo of the lists, built from riff ideas, is discussed with the user.
-
-## OTH-9 Shifts on an instrument, a track and a scene
-
-- OTH-9.1 Three settings, each on an instrument, a track and a scene, each 0 unless set, built in this order: an Octave
-  shift, every note moved by whole octaves, -4 to 4; a Scale step shift, the same in steps of the scale; a Semitone
-  shift, the same in half steps.
-- OTH-9.2 The three places add together: a note played by an instrument shifted 1, on a track shifted 1, in a scene
-  shifted -1, moves by 1. None of them touches a drum track.
-- OTH-9.3 A track already has Transpose, in half steps: when the semitone shift is reached, the user is asked whether
-  the track's semitone shift is that setting or replaces it. The ranges of the scale step and semitone shifts are asked.
+- OTH-9.1 Three settings, each on an instrument, a track and a scene, each 0 unless set, built in this order: an octave
+  transposition, every note moved by whole octaves, -4 to 4; a diatonic transposition, the same in steps of the scale;
+  a chromatic transposition, the same in half steps.
+- OTH-9.2 The three places add together: a note played by an instrument transposed up 1, on a track transposed up 1,
+  in a scene transposed down 1, moves up 1. None of them touches a drum track.
+- OTH-9.3 A track already has Transpose, in half steps: when the chromatic transposition is reached, the user is asked
+  whether the track's chromatic transposition is that setting or replaces it. The ranges of the diatonic and chromatic
+  transpositions are asked.
 
 ## OTH-29 The Rust testing strategy
 

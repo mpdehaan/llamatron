@@ -33,10 +33,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 ## The Model
 
-- OTH-8 **A clip's list of patterns** (DESIGNS.md); a Repeat Behavior idea may change what Repeat counts; a clip's other pattern by a
-  table, thought over on top of it.
-- OTH-9 **Shifts** on an instrument, a track and a scene: octave, then scale step, then semitone; then **velocity adjust**
-  (DESIGNS.md).
+- OTH-9 **Transposition** on an instrument, a track and a scene: by octave, then diatonic (by scale step), then chromatic
+  (by semitone); then **velocity adjust** (DESIGNS.md).
 - OTH-11 **Drum-kit sequencing**, each its own discussion: a kit-wide accent lane, hit-restarted modulation across tracks, a
   kit grid, rolls with rate and swell, a control track, clip start and length, layering and choke on any instrument.
 
