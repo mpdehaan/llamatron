@@ -13,6 +13,11 @@ use llamatron_strings::marks;
 use crate::drawing::{BoxCharacters as Box, Canvas, Style};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::boxes::junction;
+use crate::widgets::boxes::Arms;
+use crate::widgets::boxes::Weight;
+use crate::widgets::frame::Edge;
+use crate::widgets::frame::Frame;
 
 /// How a piece of text is drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -128,46 +133,24 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             } else {
                 (Style::DETAILS_DIVIDER, Style::GRID_FRAME)
             };
+            let (light, double) = (
+                Frame::of(Weight::Light).bar(),
+                Frame::of(Weight::Double).bar(),
+            );
             canvas.write(
                 *double_at as i64,
-                if *faint { Box::BAR } else { Box::DOUBLE_BAR },
+                if *faint { light } else { double },
                 frame,
             );
             for column in columns {
                 if Some(*column) == *drums_at {
-                    canvas.write(*column as i64, Box::DOUBLE_BAR, frame);
+                    canvas.write(*column as i64, double, frame);
                 } else {
-                    canvas.write(*column as i64, Box::BAR, style);
+                    canvas.write(*column as i64, light, style);
                 }
             }
         }
-        Piece::Rule {
-            end,
-            double_at,
-            crosses,
-            drums_at,
-            framing,
-        } => {
-            let style = if *framing {
-                Style::GRID_FRAME
-            } else {
-                Style::DETAILS_DIVIDER
-            };
-            canvas.write(0, &Box::RULE.repeat(*end), style);
-            canvas.write(*double_at as i64, Box::DOUBLE_CROSS, Style::GRID_FRAME);
-            for column in crosses {
-                if Some(*column) == *drums_at {
-                    canvas.write(*column as i64, Box::DOUBLE_CROSS, Style::GRID_FRAME);
-                } else {
-                    canvas.write(*column as i64, Box::CROSS, style);
-                }
-            }
-            if Some(*end) == *drums_at {
-                canvas.write(*end as i64, Box::DOUBLE_RIGHT_TEE, Style::GRID_FRAME);
-            } else {
-                canvas.write(*end as i64, Box::RIGHT_TEE, style);
-            }
-        }
+        Piece::Rule { .. } => draw_rule(canvas, piece),
         Piece::More { column } => canvas.write(*column as i64, Box::MORE, Style::DIM),
         Piece::Detail {
             column,
@@ -202,33 +185,63 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
     }
 }
 
+/// A rule across the grid: light, each column's edge running through it at its own weight, ending in a tee.
+fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
+    let Piece::Rule {
+        end,
+        double_at,
+        crosses,
+        drums_at,
+        framing,
+    } = piece
+    else {
+        return;
+    };
+    let style = if *framing {
+        Style::GRID_FRAME
+    } else {
+        Style::DETAILS_DIVIDER
+    };
+    // The rule is light; where it crosses a column's edge, the edge's weight runs through the joint.
+    let across = Arms::across(Weight::Light);
+    let crossing = |weight: Weight| junction(across.with(Arms::along(weight)));
+    let ending = |weight: Weight| {
+        junction(Arms {
+            right: Weight::None,
+            ..across.with(Arms::along(weight))
+        })
+    };
+    canvas.write(0, &Frame::of(Weight::Light).run(*end), style);
+    canvas.write(
+        *double_at as i64,
+        crossing(Weight::Double),
+        Style::GRID_FRAME,
+    );
+    for column in crosses {
+        if Some(*column) == *drums_at {
+            canvas.write(*column as i64, crossing(Weight::Double), Style::GRID_FRAME);
+        } else {
+            canvas.write(*column as i64, crossing(Weight::Light), style);
+        }
+    }
+    if Some(*end) == *drums_at {
+        canvas.write(*end as i64, ending(Weight::Double), Style::GRID_FRAME);
+    } else {
+        canvas.write(*end as i64, ending(Weight::Light), style);
+    }
+}
+
 fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
     let inner = frame.right - frame.left - 1;
     let (left, right) = (frame.left as i64, frame.right as i64);
-    canvases[frame.top].write(
-        left,
-        &format!(
-            "{}{}{}",
-            Box::DOUBLE_TOP_LEFT,
-            Box::DOUBLE_RULE.repeat(inner),
-            Box::DOUBLE_TOP_RIGHT
-        ),
-        frame.style,
-    );
+    let double = Frame::of(Weight::Double);
+    canvases[frame.top].write(left, &double.edge(Edge::Top, inner), frame.style);
     for line in canvases.iter_mut().skip(frame.top + 1).take(frame.inside) {
-        line.write(left, Box::DOUBLE_BAR, frame.style);
-        line.write(right, Box::DOUBLE_BAR, frame.style);
+        line.write(left, double.bar(), frame.style);
+        line.write(right, double.bar(), frame.style);
     }
-    canvases[frame.top + 1 + frame.inside].write(
-        left,
-        &format!(
-            "{}{}{}",
-            Box::DOUBLE_BOTTOM_LEFT,
-            Box::DOUBLE_RULE.repeat(inner),
-            Box::DOUBLE_BOTTOM_RIGHT
-        ),
-        frame.style,
-    );
+    let bottom = frame.top + 1 + frame.inside;
+    canvases[bottom].write(left, &double.edge(Edge::Bottom, inner), frame.style);
 }
 
 const FULL_BLOCK: char = '█';
