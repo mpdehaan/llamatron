@@ -229,6 +229,72 @@ gating distortion is wanted. A dither amount, from none to full TPDF, is a usefu
 converter". Subtractive dither (the same noise subtracted after the converter) removes the hiss while keeping the
 linearising effect; a software crusher can do this exactly, since it knows its noise.
 
+### 3.5 Rounding at the tick, and rounding with no clock
+
+A converter rounds the sample it has just taken. In the path of section
+1 that puts the rounding at the clock's tick, on the held value, before
+the hold's step is band-limited, and the order is not a detail.
+
+**Why the order matters.** The fractional hold of 2.3 spreads each jump
+over two host samples with values that lie between the old level and
+the new: those in-between values are the band-limiting. A rounding
+placed after the hold snaps them back onto the grid of codes. At twelve
+bits the snap is small beside the jump; at four bits the grid is as
+coarse as the corrections themselves, each is moved to the nearest code,
+and the staircase leaves the effect as hard-edged, and as aliased
+against the host's rate, as if 2.3 had never been applied. The result is
+the roughness of 2.2 again, strongest at low Bits, which is exactly
+where a crusher is used.
+
+**The right order**, on a tick, with `S` half the number of codes:
+
+```
+fresh = the input at the tick's time                    (2.3)
+code  = round(fresh * S + dither), held within the codes
+value = code / S                                        or the converter's table (4.3)
+jump  = value - held;    held = value
+this += jump * blep_this(t);    next += jump * blep_next(t)
+```
+
+Every held level is a code; only the two samples round each tick carry
+values off the grid, and those are the edge's band-limited shape. The
+dither is drawn once a tick, not once a host sample, so its hiss is
+white up to the clock and falls with the hold's own droop above it, as a
+converter's does. Nothing is added to the cost: the rounding moves from
+every sample to every tick.
+
+**With no rate reduction** there is no tick, and rounding every host
+sample is a staircase curve run at the host's rate (section 9, fifth
+row). Its exact band-limit over one sample is the antiderivative form.
+For rounding to a step `q`, with `m = round(x / q)`:
+
+```
+Q(x) = q m
+F(x) = q m x - q^2 m^2 / 2            continuous across every step; beyond the last
+                                      code c, F continues with the slope c
+y[n] = ( F(x[n] + d) - F(x[n-1] + d) ) / ( x[n] - x[n-1] )
+       or Q( (x[n] + x[n-1]) / 2 + d )   when the two inputs are within a millionth
+```
+
+`d` is the sample's dither, held across the sample while the signal
+moves along its line: the average of what a dithered converter clocked
+at the host's rate would have put out over that sample. The output is no
+longer on the grid, and should not be; what is heard is the same
+staircase distortion with its fold-back lowered by one power of the
+harmonic number (`QUALITY_RESEARCH.md`, section 4.1). At very low Bits,
+where the staircase is nearly a square, the form is run at twice the
+rate as well. A table curve takes the same form through its prefix sums
+(4.3). Cost: two roundings, a division and a compare, about ten
+operations a sample.
+
+**Measuring it.** A crushed sine is periodic, so the bins of
+`QUALITY_RESEARCH.md`, section 1.8, apply with the clock off: a 5 kHz
+sine at four bits, the energy off the harmonics before and after. With
+the clock on, the wanted aliases stand at sums and differences of the
+clock's and the sine's multiples; choosing both on the transform's bins
+puts every wanted component on a known bin, and what lies elsewhere is
+the fold-back against the host that this section removes.
+
 ## 4. Bit Manipulation
 
 ### 4.1 A code is a sum of square waves of the input

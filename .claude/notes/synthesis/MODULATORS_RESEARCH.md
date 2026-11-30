@@ -470,3 +470,68 @@ a callback:
   LFO shared by the instrument, a chaotic modulator) are computed once and read by every voice.
 - `sst-basic-blocks/mod-matrix/` (GPL-3.0-or-later) is an open, header-only matrix designed for real-time use, with
   compile-time-sized storage and per-voice and monophonic routing.
+
+### 9.1 Sources that arrive in steps
+
+Two kinds of source reach a matrix as a staircase: a controller, which
+is a message now and then, and a stepped shape (a sample-and-hold, a
+held random value, a quantized anything). Left as they come, each step
+is a click on any destination that multiplies the sound, and a "zipper"
+on any that tunes it.
+
+**A controller is coarse in value and in time.** A 7-bit controller has
+128 values, so one step is 1/127 of the range: on a level, a jump of
+0.07 dB, which is inaudible once but a buzz when a hand sweeps the
+control and sends thirty to a hundred of them a second; on a cutoff
+with four octaves of reach, 38 cents a step, plainly a staircase on a
+resonant filter. And the steps arrive when the messages do, at the
+edges of the host's blocks unless each carries its own time. Three
+smoothers, in rising order of quality:
+
+- **A one-pole** of 5 to 20 ms on the value. Simple and always stable;
+  it turns each step into a small exponential, so a steady sweep comes
+  out with a ripple at the message rate riding on it, smaller the
+  longer the smoother and the slower the control then feels.
+- **A ramp to each new value** over the time since the last message
+  (bounded, 2 to 50 ms): a steady sweep comes out as a straight line
+  with no ripple at all, one message late. This is what a sweep was
+  before it was sampled into messages, and is the form to prefer.
+- **A two-pole, critically damped** follower, for a control that should
+  feel weighted: no corner where a ramp starts or stops.
+
+Each is worked out at the control rate and interpolated to the sample
+where the destination is one that clicks; the smoothed value, not the
+raw one, is what every route reads, so that one controller feeding two
+routes moves them together. A controller that is meant to switch (a
+pedal, a step count) is not smoothed, and the source says which it is.
+Messages are applied at their own time within the block where the host
+gives one, since a ramp that starts at a block's edge jitters by up to
+the block's length. A 14-bit controller or a pitch bend, with 16,384
+values, needs the smoother only for its timing.
+
+**A stepped shape** is softened where it is used, not where it is made
+(`QUALITY_RESEARCH.md`, section 10.2): the same shape wants its steps
+whole on pitch and rounded on level. The matrix therefore holds the
+smoother for each destination, after the sum of that destination's
+routes, of a length that belongs to the destination:
+
+| Destination | Smoother after the sum |
+| --- | --- |
+| Level, pan, mix | 2 to 5 ms, a raised-cosine ramp or a one-pole |
+| Cutoff, resonance | 1 to 3 ms |
+| Pitch, an oscillator's shape | none, or under 1 ms |
+| A delay's time | the delay's own glide (`DELAYS.md`) |
+
+A smoother after the sum also covers what no source's own slew can: two
+routes whose steps coincide, and a route's amount changed while a note
+sounds. Its length is short enough that an envelope's fastest attack
+passes unhurt only if the envelope's own route goes round it; so the
+smoother is applied to the stepped and the controller-fed part of the
+sum, and envelopes, which are already continuous, are added after.
+
+Cost: one to five operations a sample for each smoothed destination.
+Tests: a stepped shape at full depth on the level of a steady sine
+leaves no energy above a stated bound outside the sine's own skirt; a
+controller swept at a steady rate gives a straight line; the same
+performance at two block sizes gives the same samples.
+

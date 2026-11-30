@@ -197,6 +197,45 @@ clocked at 10 kHz delays 205 ms.
   lowers a loop and output low pass as the time grows (f_c ≈ k · N / (2 t)), adds noise scaled by time, saturation and
   a compander: about 30 to 40 flops, losing the true aliasing grit and exact bandwidth behavior.
 
+### Short Delays: Many Ticks in a Sample
+
+The variable-rate model works tick by tick, and the ticks in one host
+sample are `2 f_clock / f_s`, which for a chain of N stages set to a
+delay t is `N / (t f_s)`. A long echo is a tick every few samples; a
+short delay is many ticks a sample, and a model that allows at most M of
+them cannot go shorter than `t = N / (M f_s)`:
+
+| Stages | Shortest delay at 2 ticks a sample | At 8 | At 16 |
+| --- | --- | --- | --- |
+| 4096 | 42.7 ms | 10.7 ms | 5.3 ms |
+| 1024 | 10.7 ms | 2.7 ms | 1.3 ms |
+| 512 | 5.3 ms | 1.3 ms | 0.67 ms |
+
+(at 48 kHz.) The doubling echoes, the slap and the chorus and flanger
+range of the devices this models all lie in the right-hand columns, so
+the cap is a limit on what the effect can be, and each doubling of it
+doubles only the worst case's cost: a tick is a complex rotation for
+each filter section and a bucket, about 25 flops, so 16 ticks are about
+400 flops a sample, reached only at the shortest times.
+
+Above a certain clock the ticks stop mattering. When `f_clock` is at or
+over the host's rate the chip samples faster than the host does: there
+is nothing in the host's signal for it to alias, and its staircase's
+images lie above the band. What is left of the device is linear and
+fixed, its two filters, and the parts that never depended on the clock:
+the companding, the saturation and the noise. So above that clock an
+ordinary line with a four-point fractional read ("Reading Between
+Samples"), between the same two filters realized as fixed sections at
+the host's rate, gives the same sound for a few dozen flops, and the two
+models are crossfaded over the octave of clock below it, where the tick model
+is still within its cap. Whether "the same" holds is measured, not
+assumed: both models are run on one input at a clock in the crossover,
+and their difference is to lie under the device's own noise.
+
+The wow and flutter of the clock carry over unchanged, as motion of the
+read's time; the bucket count no longer appears, since at these clocks
+it no longer colors anything.
+
 ## Open Implementations Read
 
 | Project | License | What it shows |

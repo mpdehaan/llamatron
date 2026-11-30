@@ -655,6 +655,30 @@ y[n] = +(y[n-p] + y[n-p-1]) / 2     with probability b
   a sample unaveraged with probability `1 - 1/S`, lengthens it `S`-fold.
 - The random signs come from the voice's seeded generator, one draw a
   sample, so a hit repeats exactly in a render and differs from the next.
+- **Tuning.** A loop of a whole number of samples plays only the
+  pitches `fs / (p + 1/2)`. Rounding the wanted period to the nearest
+  `p` is wrong by up to half a sample, `1200 log2(1 + 1 / (2 P))` cents
+  for a period of `P` samples: 4.5 cents at 250 Hz, 18 at 1 kHz and 71
+  at 4 kHz, at 48 kHz, and different for every note, so a tuned drum is
+  out of tune with itself across the keyboard. The averager's own delay
+  must be counted too: weighted `a` and `1 - a` in place of two halves,
+  it delays low frequencies by `1 - a` of a sample, so a brighter
+  setting is also a sharper one. The loop is made exact by a
+  first-order all-pass for the fraction (`SYNTHESIS_KINDS_RESEARCH.md`,
+  section 1.3), or by a four-point fractional read (`DELAYS.md`), set to
+  the wanted period less the loop filter's delay.
+- **A pitch that moves** while the loop sounds, a drop at the strike,
+  is a read point that glides (`DELAYS.md`, "Changing a Delay Time"),
+  never the loop's contents stretched to a new length: each stretch by
+  straight lines is a low-pass, and a sweep made of many of them dulls
+  the drum by an amount that depends on how often the length was
+  changed.
+- **The loop has a rate of its own.** Its loss is so much a pass and its
+  signs one draw a sample, so the decay above goes as `p^3 / fs`: the
+  same drum at 44.1 and at 48 kHz is two different drums, and run at a
+  multiple of the rate, as other rendered hits are (`QUALITY_RESEARCH.md`,
+  section 9.10), it would ring many times longer. The loop is run at one
+  fixed rate whatever the output's, and its output resampled once.
 - **Beyond the 1983 forms**, each a filter in the same loop: a second,
   shorter loop in series (two pitches, a body under a head); a band-pass
   in place of the averager (a pitched, metallic shell); a soft clip on

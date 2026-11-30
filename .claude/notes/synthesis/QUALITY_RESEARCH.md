@@ -10,6 +10,18 @@ oscillators and tone controls. Each section gives the principle, the
 algorithm, the open implementations that realize it (with their licenses), and the cost and hazards in a real-time
 audio callback that must not allocate or lock. Costs are counted per sample per voice at 44.1 or 48 kHz unless stated.
 
+For the parts every voice is built from, the chapter goes on to what a
+builder codes from: the step and corner residuals in full (1.8), each
+imperfection of an oscillator as an algorithm (2.2), the mixer, ring
+modulator and feedback loop before the filter (2.3), the diode ladder,
+the transconductance cascade, the two-pole with a clipped loop and the
+state-variable filter each solved step by step, with their tests and
+costs (3.15 to 3.19), converters that fall short (4.5), an amplifier's
+curve with both its antiderivatives (5.6), emphasis and a moving bias
+(6.3), the gate's filter from its own two states (8.3), a drum hit
+rendered at its best (9.10), a step that does not click (10.2) and the
+tone control's circuit response (11.1).
+
 Sources are papers (cited by author, title or a plain description of it, and year) and open code under licenses
 compatible with GPLv3. Where a paper's title names a commercial instrument, the title is paraphrased.
 
@@ -221,6 +233,95 @@ Cost: the route itself is one multiply-add a sample; the direction logic a
 few branches; the honest cost is the oversampling, twice or four times the
 carrier's, about 30 to 60 operations a sample for one carrier.
 
+### 1.8 The four-point residuals in full, and what each method leaves
+
+The four-point corrections of section 1.2 are the integrals of the cubic
+B-spline, and they are short enough to write out. With `s` the distance
+from the event in samples, `0 <= s < 2`:
+
+```
+step residual    B(s) = (2 - s)^4 / 24                             1 <= s < 2
+                 B(s) = 1/2 + (-4 s + 2 s^3 - 0.75 s^4) / 6        0 <= s < 1
+ramp residual    R(s) = (2 - s)^5 / 120                            1 <= s < 2
+                 R(s) = 1/120 + 0.225 - s/2
+                        + (2 s^2 - 0.5 s^4 + 0.15 s^5) / 6         0 <= s < 1
+```
+
+A jump of `d` adds `+d B(s)` to each of the two samples before the event
+and `-d B(s)` to each of the two after it; a change of slope `ds` (per
+sample) adds `ds R(s)` to all four. `B(0)` is one half, so the two sides
+meet in the middle of the jump, and `R` is the integral of `B` from `s` to
+2, which is why a corner needs no second derivation. The four samples
+reach two either side, so the method holds while an oscillator's step is
+under a quarter of a cycle a sample; above that the two-point form of
+section 1.6 takes over, and the change between them is a place to test.
+
+**What it leaves, worked out.** Correcting a jump this way is the same as
+convolving the ideal wave with the cubic B-spline before sampling it, so
+every partial, wanted or folded, is weighted by the spline's response at
+the frequency it had before folding, `sinc^4(f / fs)`. That one curve
+gives both the droop of the wanted harmonics and the level of every stray
+tone, against the partial's own `1/n` level:
+
+| A partial at | Is heard at (48 kHz) | Weighted by |
+| --- | --- | --- |
+| 5 kHz | 5 kHz | -0.6 dB |
+| 10 kHz | 10 kHz | -2.5 dB |
+| 15 kHz | 15 kHz | -5.8 dB |
+| 20 kHz | 20 kHz | -10.6 dB |
+| 28 kHz | 20 kHz, folded | -22 dB |
+| 38 kHz | 10 kHz, folded | -49 dB |
+| 43 kHz | 5 kHz, folded | -75 dB |
+
+Read as a design: the fold-back that lands low, where the ear is keenest
+and nothing masks it, is very well suppressed; what lands in the top
+octave is not, and the wanted top octave is dulled by 3 to 10 dB. Three
+remedies, in order of cost:
+
+- **Make up the droop.** A three-tap filter `(-a, 1 + 2a, -a)` after the
+  oscillator, `a` near 0.2, has the response `1 + 2a (1 - cos w)` and
+  holds the sum within 0.3 dB to 10 kHz (-2 dB at 15 kHz). It lifts the
+  folded tones by the same amounts, so it is a tone choice, not a cure.
+  Three operations.
+- **Run the oscillator at twice the rate** and halve it through the
+  last-stage filters of section 4.2. The same curve is then read against
+  96 kHz: the wanted harmonics droop 0.6 dB at 10 kHz and 2.5 dB at 20
+  kHz, and nothing can fold under 20 kHz that began under 76 kHz, where
+  the weight is -49 dB; a tone folding to 10 kHz began at 86 kHz and
+  carries -75 dB. Twice the oscillator's arithmetic and one decimator,
+  which an instrument shares between its voices (section 4.3). This is
+  the step that the room of a recent processor pays for first, since it
+  also gives the mixer, the ring modulator and the filter a clean signal
+  already at the rate they want (section 2.3).
+- **A tabulated or elliptic step** (section 1.2) where the last 20 dB at
+  the top matter: a synced lead held high, or a source for linear FM.
+
+**Designing a tabulated minimum-phase step**, for a builder who wants
+one: (1) a low-pass prototype, a sinc cut off at 0.9 of Nyquist under a
+Blackman-Harris window, 16 zero crossings long, at 64 times the rate
+(about a thousand points; the window sets the rejection near 90 dB and
+the length the width of the transition); (2) made minimum phase through
+the cepstrum: the logarithm of its magnitude spectrum, transformed back,
+its negative-time half folded onto the positive, transformed forward and
+exponentiated; (3) summed from the start and divided by its last value,
+which makes the step; (4) less a unit step, which leaves the residual
+that is stored. An event at fractional time `t` adds the residual, read
+at phase `t` with a linear blend between the two nearest of the 64
+phases, into a ring of 32 samples from which each output sample is taken.
+Because the step is minimum phase the correction begins at the event and
+the oscillator needs no delay. The whole table is built once, when the
+program starts.
+
+**Measuring any of them (SY6).** A note is chosen whose every partial
+falls exactly on a bin of the transform: `f0 = p fs / N` for a length `N`
+a power of two and an odd `p`. Harmonic `n` then sits on bin `n p`, and a
+partial folded from above the band on some other bin, with no window and
+no leakage, so the stray energy is the sum over every bin that is not a
+multiple of `p`. Swept over notes from 1 to 8 kHz it gives one curve for
+each method, and the figures of this section and of the table in 1.5 are
+the curve to expect. The measurement must be taken with the oscillator's
+drift and jitter off, since both move energy off the bins by design.
+
 ## 2. Analog Drift and Imperfection
 
 What makes several analog oscillators sound alive is not one wobble but several independent imperfections, each at
@@ -293,6 +394,192 @@ the instrument's character and is worth a shown setting.
 Cost: drift and jitter are control-rate or once-per-cycle operations; the per-sample cost is nil beyond the phase
 increment. The hazard is seeding: for bit-identical offline renders, each random source needs a deterministic seed
 derived from the instrument and note, never from a clock.
+
+### 2.2 Each imperfection as an algorithm
+
+The list at the head of this section says what to model; this is how,
+with the sizes worked out. Everything here runs at the control rate or
+once a cycle, so an oscillator with all of it costs what one with none
+does.
+
+**Drift is filtered noise, never a sum of sines.** Two slow sines repeat:
+their pattern returns after the common period, and three oscillators
+drifting by sines beat in a figure the ear learns within a minute.
+Low-passed noise does not repeat. Its exact form, for an update every
+`dt` seconds:
+
+```
+x <- a x + sigma sqrt(1 - a^2) n        a = e^(-dt / tau)
+```
+
+with `n` a draw of unit variance (a uniform draw from -1 to 1 times the
+square root of 3 serves). Whatever `dt` is, `x` has the spread `sigma`
+and its memory fades as `e^(-t / tau)`; its spectrum is flat below `1 /
+(2 pi tau)` and falls 6 dB an octave above. Three points make it right:
+
+- **Two layers.** A slow one, `tau` of 10 to 30 seconds and a spread of 1
+  to 3 cents, is the temperature; a quicker one, `tau` near a second and
+  a third of the spread, is the supply and the room. One layer alone
+  sounds either static or nervous.
+- **A shared part.** Oscillators in one case warm together. Each one's
+  drift is `sqrt(r) c + sqrt(1 - r) e`, with `c` common to the
+  instrument, `e` its own and `r` about a third; the square roots keep
+  every oscillator's spread at `sigma` while their differences, which
+  are what beats, shrink by the square root of `1 - r`.
+- **Started in its steady state.** The first value is drawn at the
+  spread `sigma`, seeded, so that a render needs no warming up; and the
+  updates fall on a fixed grid counted from the instrument's start (every
+  64 samples, say), so that the drift does not depend on how the host
+  cuts its blocks.
+
+A cold instrument is the same process with a larger spread that settles,
+`sigma (1 + A e^(-t / T))`, and a tuning offset that settles with it. In
+a circuit `T` is 5 to 20 minutes; a model that compresses it to half a
+minute so that it is heard within a song says so on its page.
+
+**Jitter is drawn once a cycle.** At each wrap the next period is `P (1 +
+j n)`, `j` between 0.0001 and 0.001. The phase then walks at random, and
+the oscillator's line is no longer a line but a narrow peak whose width
+at half height is
+
+```
+width = 2 pi j^2 f0        (1 thousandth at 440 Hz: 0.003 Hz)
+```
+
+so two oscillators in unison lose step with each other over a minute or
+two, not over a bar. White jitter of this size is therefore a faint
+noise skirt and nothing more; the unevenness a player hears in a unison
+within seconds is the quicker drift layer above. Both belong, and the
+jitter must be drawn at the wrap and held for the cycle: noise added to
+the frequency at every sample is the same skirt at many times the cost,
+and filtered noise added there is a third drift layer under another
+name.
+
+**The reset's time is tuning before it is tone.** A saw core's capacitor
+takes a time `w` to discharge, during which it is not charging, so the
+period is the ramp's plus `w` and the pitch falls short by the share `f0
+w`:
+
+```
+cents flat = 1731 f0 w        (w of 3 microseconds: 2.6 cents at 500 Hz,
+                               10 at 2 kHz, 21 at 4 kHz)
+```
+
+linear in frequency, where the converter's own slip (item 4 above) goes
+as its square. Circuits trim it out at one frequency with a correction
+fed forward; an untrimmed or worn unit keeps it. As tone the reset is a
+low-pass `sinc(f w)`: nothing at 3 microseconds (0.05 dB at 20 kHz), half
+a decibel at 20 kHz for 10 microseconds, and a null at 20 kHz for 50. In
+a corrected oscillator the fall is drawn as two corners, at the start and
+the end of the fall, each a ramp residual (section 1.8), in place of one
+step: with `w` in samples and `i` the phase's step, the slope changes by
+`-(2 / w + 2 i)` where the fall begins and by the same, positive, where
+it ends.
+
+**Curvature shows in what is made from the saw.** A current source of
+finite output resistance charges along `(1 - e^(-c p)) / (1 - e^(-c))`
+over the phase `p`, close to `p + (c / 2) p (1 - p)` for a small droop
+`c`. On the saw itself this adds, to harmonic `k`, a part `c / (2 pi k)`
+of that harmonic's own size, a quarter turn out of phase: for a droop of
+5%, under 1% at the fundamental and less above, which is not heard. It is
+heard downstream: a triangle folded from the curved saw is no longer
+symmetric and gains even harmonics of about that size, and a comparator
+set at the middle switches at `p = 1/2 - c / 8`, so a square's width is
+off by `c / 8`.
+
+**A pulse's width, and what its error makes.** A square whose width is
+off by `e` has a second harmonic at `pi e` of its fundamental: -30 dB for
+an error of 1%, -44 dB for 0.2%. A width that wanders by a few tenths of
+a percent, drift of its own from the same process as above, is the
+"almost a square" of every analog instrument.
+
+**The coupling capacitor's tilt.** A one-pole high-pass at `fc` after the
+oscillator lets the flat top of a square at `f0` sag by `1 - e^(-pi fc /
+f0)` over each half cycle: a quarter of its height at 55 Hz through a 5
+Hz capacitor, 3% at 440 Hz. It changes a low square's sound and its peak
+level (the tilted wave peaks higher), and it costs three operations.
+
+**Tests.** The drift's spread and its correlation at a lag of `tau`
+(`1/e` of the spread squared), measured over a long seeded run and again
+with the block size changed, which must give the same samples; the
+tuning at 500 Hz and 4 kHz against the reset's formula; the second
+harmonic of a square against its width error; and for the whole, two
+oscillators a hertz apart in unison, the times between the beat's nulls
+measured: their spread is zero for exact oscillators and is the number
+that says how alive the pair sounds.
+
+### 2.3 A mixer that overloads, a ring modulator and a loop
+
+Between the oscillators and the filter of a monophonic instrument stand
+three things that are not linear, and each needs more than the
+oscillators' rate.
+
+**The ring modulator needs exactly twice.** The product of two signals
+that end at `B` ends at `2B`: every pair of partials makes its sum. Two
+band-limited oscillators at 48 kHz end at 24 kHz, so their product
+reaches 48 kHz and half of it folds. Formed at twice the rate, from
+signals that are clean at that rate, the product ends just at the new
+Nyquist and nothing folds at all: twice is not an approximation here but
+the whole answer. The product's low side, the difference tones, is where
+the sound is, and it is the folded sum tones landing among them that
+make a naive ring modulator sound cheap. A circuit adds two things a
+model may: a little of each input leaking through (40 to 60 dB down),
+and its own soft limit on each input before the product.
+
+**The mixer's curve is a shaper of a dense signal.** Three oscillators
+at full level drive a `tanh` to two or three times its knee. The inputs
+are rich, so the curve makes not only harmonics of each partial but sums
+and differences of every pair, and the rule of section 4.1 holds for the
+highest of them. The curve is memoryless and outside any zero-delay
+loop, so it takes first-order antiderivative anti-aliasing (section 5.1,
+with `ln cosh` as the antiderivative) at four times the rate: by that
+rule the rate buys two octaves of the harmonics' fall and the
+antiderivative one more power of it, over the bare curve at the base
+rate.
+
+**Where the rate comes from.** The oscillators are generated at twice
+the rate (section 1.8); the ring product is formed there; the sum is
+raised once more through the lightest half-band of section 4.2 and
+shaped; and the filter, which already runs at four or eight times, takes
+it from there without coming down in between. One decimator, at the
+filter's output, serves the whole voice.
+
+**A loop from the output back to the mixer.** The old patch takes the
+instrument's output, after its filter and amplifier, back to a spare
+mixer input. Three properties of that path decide how a model must be
+built:
+
+- *It passes no DC*, because the output is coupled through capacitors.
+- *The filter is inside it*, with a delay of a millisecond or more at
+  the cutoff, so the loop's fastest motion is set by the filter.
+- *It opens when the amplifier closes*, so it is silent between notes.
+
+A model that instead returns the mixer's own output through one sample
+of delay has none of the three. With a curve of unit slope and a loop
+gain `G` above one, the map `y <- tanh(p (m + G y)) / p` has, at no
+input, an unstable rest at zero and two stable states at the roots of `y
+= tanh(p G y) / p` (plus and minus 0.72 for `p` of 1.2 and `G` of 1.5):
+it is a comparator with hysteresis that latches to one side and stays
+there in silence, biasing every later note, and its switching is timed
+by the sample period, so its tone changes with the sample rate. The
+remedy is the circuit's own shape: the fed-back signal is the voice's
+output of the sample before, taken after the filter and the amplifier,
+through a one-pole high-pass of 5 to 30 Hz. The one sample of delay that
+remains is then small beside the filter's own, the loop cannot hold a
+level, and it stops with the note. At the oversampled rate that sample
+is a quarter or an eighth as long again.
+
+**Tests.** A ring product of two sines near 15 kHz holds no component
+that is not their sum or difference; the mixer's stray energy by the
+method of 1.8, with three oscillators at full; the loop at full
+Feedback returns to silence within a stated time of the note's end, at
+every sample rate, and its spectrum at 44.1 and 96 kHz agrees to a
+stated margin.
+
+Cost, for one voice: the oscillators at twice the rate about twice
+their own cost; the half-band up, the antiderivative curve at four
+times, about 60 to 100 operations a sample together; nothing more for
+the decimation where the filter follows at the high rate.
 
 ## 3. Zero-Delay-Feedback Filters
 
@@ -380,6 +667,19 @@ Vital's `src/synthesis/filters/diode_filter.cpp` (GPL-3.0); Open303 by Robin Sch
 machine's measured response with tuned coefficients, a feedback high-pass and post-filter all-pass, high-pass and notch
 for the circuit's coupling.
 
+Two different things go by the name of a diode ladder model, and they
+are not to be confused. A **fitted linear model** is four explicit stages
+with one sample of delay in the loop, its coefficients polynomials in the
+cutoff chosen so that the peak lands where one machine's does; it has no
+curve in its loop, so it reproduces the machine's sweep and its coupling
+filters but none of its change with level, and any drive must come from a
+shaper placed before it. A **nonlinear network model** solves the diodes
+themselves (section 3.10, and step by step in 3.15) and has the type's
+character: the resonance that distorts before the note does. The first is
+a tenth of the second's cost; where the processor allows, the second is
+the instrument, and the fitted model's measured maps of the cutoff and
+the envelope stay in use around it.
+
 ### 3.6 OTA cascades, Sallen-Key and state-variable characters
 
 - **OTA cascade.** Four buffered OTA-C one-poles: like the transistor ladder, but each stage's saturation is at its
@@ -389,8 +689,21 @@ for the circuit's coupling.
   `sst-filters`' Sallen-Key header (GPL-3.0-or-later, after Odin 2 by TheWaveWarden, GPL-3.0-or-later, after Will
   Pirkle's design) solves it in zero-delay form with a saturator on the loop.
 - **Saturating SVF.** Clipping the band-pass integrator's state (`sst-filters/ResonanceWarp.h`, GPL-3.0-or-later)
-  holds a loud resonant peak round. An alternative character, of the 1970s two-pole SVF polysynths, saturates the
-  feedback path through a tanh so that resonance compresses with level.
+  holds a loud resonant peak round. The circuits of the 1970s two-pole
+  SVF polysynths compress their resonance with level in one of two ways:
+  each integrator's input saturates (an OTA integrator, section 3.12), or
+  a pair of diodes across the damping path conducts as the band-pass
+  grows and adds damping. A `tanh` that limits the damping path itself
+  does the opposite, since the damping then falls behind a growing peak,
+  and is not a model of either.
+
+Each of these is given three ways in this chapter: the cheap linearized
+form of 3.3, which solves the loop as if linear and bends it afterwards
+or from the last sample's values; the circuit's equations (3.11 to 3.13);
+and, in 3.16 to 3.18, the Newton solve that makes those equations a
+filter. The cheap form is recognizably weaker in one respect: its
+saturation cannot change the loop's own gain within the sample, so the
+peak neither compresses nor detunes with level as the circuit's does.
 
 ### 3.7 Coefficient computation
 
@@ -846,6 +1159,363 @@ click. It applies as it stands to the OTA cascade and the transistor
 ladder; the diode ladder's rungs are not buffered, so its taps are not
 powers of one stage and the table does not hold for it.
 
+### 3.15 The diode ladder solved, step by step
+
+Section 3.10 gives the diode ladder's equations and what follows from
+them; this is the sample's work, written so that it can be coded from the
+page. Voltages are in units of twice the thermal voltage, `s1` to `s4`
+are the four capacitors' states, `sh` the state of the high-pass in the
+feedback path, and
+
+```
+g  = tan(pi fc / fs) / 0.0745        fs the running rate
+gh = tan(pi fh / fs)                 fh the feedback high-pass, 100 to 200 Hz
+```
+
+The division by 0.0745 puts the response's 3 dB point, without feedback,
+at `fc` exactly, since the tangent warps `fc` itself (3.10: the corner
+stands at 0.0745 of the network's own frequency). The unknowns are the
+four rung voltages `y1` to `y4`. One Newton pass, from a guess `y`:
+
+```
+h  = (k y4 - sh) / (1 + gh)                      the fed-back signal, high-passed
+t0 = tanh(x - h)     t1 = tanh(y1 - y2)    t2 = tanh(y2 - y3)
+t3 = tanh(y3 - y4)   t4 = tanh(y4)         dj = 1 - tj^2
+
+R1 = y1 - s1 - g   (t0 - t1)
+R2 = y2 - s2 - g/2 (t1 - t2)
+R3 = y3 - s3 - g/2 (t2 - t3)
+R4 = y4 - s4 - g/2 (t3 - t4)
+
+      | 1 + g d1     -g d1             0                c              |
+J  =  | -g/2 d1      1 + g/2 (d1+d2)   -g/2 d2          0              |
+      | 0            -g/2 d2           1 + g/2 (d2+d3)  -g/2 d3        |
+      | 0            0                 -g/2 d3          1 + g/2 (d3+d4)|
+
+c  = g k d0 / (1 + gh)
+```
+
+`J` is tridiagonal but for `c`, the feedback, in its corner. Call the
+tridiagonal part `T`. The step `D`, which solves `J D = -R`, comes from
+two solves with `T` that share one elimination:
+
+```
+solve T z = -R   and   T q = (1, 0, 0, 0)        Thomas's algorithm: one sweep down
+                                                 the three lower entries, both right
+                                                 sides carried, one sweep back up
+D = z - q (c z4) / (1 + c q4)                    Sherman and Morrison's formula
+y <- y + D
+```
+
+The first guess is the line through the last two samples' solutions; a
+pass that moves no rung by more than the tolerance of `LADDER.md`, a
+ten-thousandth of a unit, ends the sample, and four passes are the most.
+Then the states move on:
+
+```
+h  = (k y4 - sh) / (1 + gh);    sh <- sh + 2 gh h
+si <- 2 yi - si                                  for each rung
+out = y4, made up for the passband as below
+```
+
+Five tangents a pass, in the rational form of `LADDER.md`, their slopes
+free, and about 45 operations and four divisions for the solve: some 90
+operations a pass. In a trial of these equations in double precision for
+this chapter, at four times 48 kHz, a saw at four times the knee through
+`k = 14` took 1.2 passes a sample on average and never more than three,
+and an impulse through `k = 16` at cutoffs of 300 Hz, 3 kHz and 12 kHz
+rang and died away entirely within two seconds (SY9); both are to be
+measured again on the built filter, in its own precision.
+
+What surrounds the core:
+
+- **Resonance** is `k` from 0 to 16, on a curve that gives the top of the
+  knob its room (the fitted model's skew, `(1 - e^(-3r)) / (1 - e^-3)`,
+  serves). The peak moves up with `k` (3.10); the machine's does too.
+- **Level.** With the feedback rolled off below `fh` the bass under it
+  passes whole, while the band above loses `1 / (1 + k)`: the make-up
+  wanted is a share of `1 + k` chosen by ear, less than the whole, or the
+  bass grows as Resonance rises.
+- **The input's scale** decides how soon the resonance sizzles, exactly
+  as for the transistor ladder (`LADDER.md`, "The Input's Scale and
+  Drive's Knob"), and is set by the same experiment: the peak's height
+  over a quiet and a loud saw.
+- **The filters after it.** The measured all-pass, high-pass and notch
+  that the fitted model places after its ladder stand for the machine's
+  coupling and belong to the instrument whichever core is used; they are
+  linear and run at the base rate.
+- **A unit of its own.** The three equal capacitors differ by their
+  tolerance and the first is not exactly half; each diode pair is
+  mismatched by a millivolt or two, an offset `o` of 0.02 to 0.05 inside
+  its tangent, written `tanh(u + o) - tanh(o)` so that silence stays
+  silent. Each `g` in the residuals and the matrix then carries its own
+  capacitor, as `LADDER.md` shows for the transistor ladder.
+- **Rate.** Four times at rest and eight when driven, through the
+  half-bands of section 4.2. The curves see differences of neighbors,
+  which are small until the resonance rings, so this filter aliases
+  less than the transistor ladder at the same Drive and more at the same
+  Resonance.
+
+### 3.16 The cascade of transconductance stages, solved
+
+Each stage of section 3.6's cascade is an amplifier whose output current,
+the tangent of the difference between its input and its own output,
+charges a capacitor that a buffer reads:
+
+```
+dvi/dt = w tanh(ui - vi),        u1 = x - k v4,   ui = v(i-1)
+```
+
+One tangent a stage, of a difference, where the transistor ladder's stage
+has the difference of two tangents. The two are the same filter for
+small signals and unlike for large:
+
+- **A stage slews.** However far its input leads, a stage's output moves
+  no faster than `w`. A loud, fast edge is rounded into a ramp, and the
+  cutoff falls as the level rises; a loud, slow signal, which every stage
+  follows closely, passes clean. The transistor ladder bends a loud low
+  note; this filter does not.
+- **A stage's voltage is not held.** Nothing limits how far a capacitor
+  charges, only how fast. The resonance compresses because a slewing loop
+  loses gain, never because a voltage reaches a ceiling.
+- So a model that scales each stage by the saturation of its own
+  *output* (the linearized form of 3.3 with the transistor ladder's law)
+  squashes loud low notes that the circuit passes, and leaves fast edges
+  that the circuit rounds: it has the wrong law, however it is solved.
+
+With `ti = tanh(ui - vi)` and `di = 1 - ti^2`, the trapezoidal equations
+`vi = si + g ti` have the residual and the cyclic matrix of `LADDER.md`
+with
+
+```
+ai = 1 + g di          the diagonal
+bi = g di              the stage before, i = 2 to 4
+c  = g k d1            the last stage entering the first
+```
+
+and its forward sweep solves them unchanged: four tangents a pass,
+against the ladder's five to eight, and the same five divisions. In a
+trial of these equations for this chapter (four times 48 kHz, tolerance
+a ten-thousandth) an undriven sample took one pass and a saw at four
+times the knee two; at `k = 3.9` an impulse's ring died at every cutoff
+tried.
+
+- **Scale.** A transconductance stage is linear to about a third of its
+  knee, and circuits divide the signal down to reach it; full level
+  placed at 0.3 to 0.5 of a unit gives the clean, slightly rounded sound
+  of the type, and Drive raises it from there.
+- **Offsets.** A stage's input offset `o`, 0.01 to 0.1 of a unit from the
+  amplifier's few millivolts, sits inside the tangent, `tanh(ui - vi +
+  o)`. At rest each stage then stands `o` above its input, so the
+  output carries the sum of the four: the states start at those rest
+  values, so that a note does not begin with a thump, and the sum is
+  taken off the output. What remains is the even harmonics an offset
+  gives a slewing stage.
+- **Other slopes** are the taps of section 3.14, which holds for this
+  cascade as it stands.
+
+### 3.17 The two-pole with a clipped loop, solved
+
+Section 3.11's two-pole in the form a solver needs. Its two states are
+the two capacitors' voltages, `q1 = va - A(vb) - xb` and `q2 = vb - xh`,
+its unknowns the two node voltages, and `e(v)` the current through an
+element: `tanh(v)` where the element is a diode string or a
+transconductance stage, `v` itself where it is a resistor.
+
+```
+R1 = va - A(vb) - xb - s1 - g ( e(xl - va) - e(va - vb) )
+R2 = vb - xh - s2 - g e(va - vb)
+
+J  = | 1 + g (da + dab)     -A'(vb) - g dab |        da  = e'(xl - va)
+     | -g dab                1 + g dab      |        dab = e'(va - vb)
+
+D  = -J^-1 R          by Cramer's rule, one division
+states:   s1 <- 2 q1 - s1,    s2 <- 2 q2 - s2
+```
+
+The determinant, for linear elements and an unclipped amplifier of gain
+`K`, is `1 + (3 - K) g + g^2`: the denominator of 3.11 seen through the
+trapezoidal rule, positive for every `K` under 3, which is a check on a
+build.
+
+**The amplifier's clip is the voice.** In the form of this circuit whose
+loop is limited by a pair of diodes back to back across the feedback
+amplifier, the amplifier's output `A` for an input `v` solves
+
+```
+A + b sinh(A / c) = K v
+```
+
+with `c` the diodes' knee and `b` their leakage against the feedback
+resistor, both in the model's units. Below the knee `A` is `K v`; above
+it `A` grows only as a logarithm, so the loop's gain falls as the peak
+rises: the resonance compresses, and since the clip is inside the loop
+it squares the peak, the scream of the type. `A(v)` is monotonic, so it
+and its slope `A' = K / (1 + (b / c) cosh(A / c))` are tabulated once
+against `K v` and read with a linear blend; no iteration of its own is
+needed in the loop.
+
+**With resistors, one unknown.** Where the two elements are linear the
+first equation gives `va` outright, and the second becomes one equation
+in `vb`,
+
+```
+F(vb) = (1 + g) vb - xh - s2 - g ( A(vb) + xb + s1 + g xl + g vb ) / (1 + 2g)
+```
+
+whose slope `(1 + (3 - A') g + g^2) / (1 + 2g)` is positive wherever `A'`
+is under 3: one root, found by Newton's method from the last sample's
+value in one or two passes, or bracketed. This is the clean, cheap model
+of the plain circuit; the diode-string form of 3.11 needs the full pair.
+
+**Why every unit resonates differently.** With two equal resistors `R`,
+a feedback capacitor `C1` and a grounded one `C2`, the damping of this
+circuit is
+
+```
+2 / (R C1) + (1 - K) / (R C2)        which is (3 - K) / (R C) when they match
+```
+
+so a mismatch of `e1` and `e2` between the capacitors moves it by about
+`-2 e1 - (1 - K) e2` against a damping that, at high resonance, is itself
+only 0.1: capacitors each 1% from their value take a Q of 10 anywhere
+from 7 to 16. The
+circuit is known for this sensitivity. For a model it means two things:
+the spread between units is drawn small, a few tenths of a percent, or a
+unit is another filter; and the ceiling on `K` is worked out from the
+drawn parts, so that the least damping is the same in every unit and the
+ring always dies (SY9).
+
+Cost: three curves a pass and the 2 by 2 solve, about 45 operations;
+about 15 for the one-unknown form.
+
+### 3.18 A state-variable filter that saturates safely
+
+A linear state-variable filter (3.2) is the cleanest filter there is and
+needs no solver. The question is what to do when its peak outgrows the
+headroom, and there are three answers of rising merit.
+
+- **Clip a state after the solve.** The band-pass integrator's state is
+  passed through a soft limit once the sample has been solved as if
+  linear. It holds the peak, but it is a curve applied at the sample
+  rate to a signal that then recirculates: its harmonics are born at
+  that rate and fold, so the filter must run at twice the rate or more
+  whenever the peak *can* reach the limit, which is at any Resonance once
+  a loud input sits on the cutoff, not only when Drive is set.
+- **Saturate each integrator's input, and solve it.** This is the
+  circuit of 3.12, and it reduces to one unknown. With `L` the level at
+  which an integrator runs out, `d` the damping and the band-pass `bp`
+  as the unknown:
+
+  ```
+  lp = s2 + g L tanh(bp / L)
+  hp = x - d bp - lp
+  F(bp) = bp - s1 - g L tanh(hp / L)
+  F'(bp) = 1 + g d e1 + g^2 e1 e2        e1 = sech^2(hp / L), e2 = sech^2(bp / L)
+
+  bp <- bp - F / F'                      until it moves less than the tolerance
+  s1 <- bp + g L tanh(hp / L);   s2 <- lp + g L tanh(bp / L)
+  ```
+
+  `F'` is never under one, so `F` rises steadily and has one root: the
+  iteration cannot wander, and one or two passes from the last sample's
+  `bp` meet it (two for a saw at eight times `L`, in a trial for this
+  chapter). As `L` grows the tangents become straight lines and the
+  filter is 3.2's exactly, so one model serves from clean to broken with
+  `L` as its Drive: at four times full scale it is linear to the ear, at
+  full scale the peak rounds and detunes downward, below that it breaks
+  up as 3.12 describes. Low is `lp`, band `d bp`, high `hp`, notch `x - d
+  bp`.
+- **Add damping that grows with the peak**, a diode pair across the
+  damping path: `hp = x - d bp - b sinh(bp / c) - lp`. It holds the peak
+  without slewing, a rounder limit that keeps the tuning; the same scalar
+  solve, with `F'` larger by the diodes' slope.
+
+By SY9 the damping has a floor (0.05, a Q of 20); with it, the saturating
+integrators only ever remove energy and the ring from an impulse dies at
+every setting, as the same trial confirmed at 300 Hz, 3 kHz and 12 kHz.
+A slewing peak is a triangle, whose harmonics fall as `1/n^2` (section
+4.1), so this filter wants four times the rate when it can saturate and
+eight when driven hard. Cost: two tangents a pass, about 30 operations.
+
+### 3.19 Running any of these filters
+
+What is common to every filter above, and decides as much of the sound as
+the solver does.
+
+**Coefficients every sample.** A cutoff worked out every fourth sample
+and held is a staircase: under a sweep of `r` octaves a second each stair
+is `4 r / fs` octaves high, and the error, a sawtooth at a quarter of the
+rate, modulates the filter. For a peak of quality `Q` the level near the
+cutoff moves by about `Q` times the stair's share of the frequency, so an
+envelope sweeping ten octaves a second through a Q of 10 puts sidebands
+roughly 60 dB under the peak, 12 kHz either side of it, by this
+estimate; an audio-rate route makes the stairs many times taller. The
+rational tangent of 3.7 every sample costs about 11 ns and removes the
+question; the half-measure, the tangent every fourth sample and a
+straight line for `g` between, leaves only the curve's bend across four
+samples, an error that falls as the square of the stair, for the price
+of an addition.
+
+**The rate follows what can be reached, not what is set.** Whether a
+filter needs the high rate depends on the highest Resonance and Drive it
+can be given while it sounds: the set value plus the reach of every
+route that moves it. That bound is known when the instrument is
+compiled, so the rate is chosen then, for the worst case, and never
+changes while a note sounds (section 4.3 says what a change mid-note
+would need).
+
+**Every type is a unit.** Spread and drift (section 2.1, `LADDER.md`) are
+not the ladder's alone:
+
+| Filter | What differs between units | Seeded spread |
+| --- | --- | --- |
+| Diode ladder | four capacitors; each pair's match; the high-pass's corner | 2% each; offsets 0.02 to 0.05; 10% |
+| Transconductance cascade | four capacitors; each stage's gain; each input offset | 1 to 2%; 2 to 5%; 0.01 to 0.1 |
+| Two-pole with a clipped loop | two capacitors; the diodes' knee and its two sides | 0.2 to 0.5%; 5%, and 2% between sides |
+| State-variable | two integrators' rates; the damping | 1 to 2% each (a peak 1% off its pitch); 2 to 5% |
+
+and the cutoff of each drifts with temperature as the ladder's does,
+through whatever sets its control current. The offsets and the unequal
+sides of a clip are what give a filter even harmonics; a matched model
+has only odd ones and sounds sterile for it.
+
+**Tests that hold each one (SY6, SY7, SY9).**
+
+- *It dies.* An impulse at full Resonance and full Drive, at cutoffs from
+  the lowest to the highest, rings and falls under -100 dB within a
+  stated time; silence in gives silence out.
+- *It is clean.* The stray energy of a 5 kHz sine through it, by the bins
+  of section 1.8, at three Drives, as `LADDER.md`'s table.
+- *It compresses.* The peak's height over the note for a saw at -30, -12
+  and 0 dB: a nonlinear loop gives a falling curve, a linearized one a
+  flat line. This single curve tells the solved filter from the cheap
+  one.
+- *It detunes as its circuit does.* The peak's frequency against the
+  input's level: falling for the slewing types, steady for the ladders.
+- *The solver's budget.* The most passes any sample took over a sweep of
+  every setting, and the share of samples that took the last allowed.
+- *They differ.* The distance between any two types' spectra on the same
+  note at the same settings stays above a floor.
+
+**What each costs.** In operations a sample for one voice, a pass counted
+from the curves and the solve, with the passes this chapter's trials
+took; the times are scaled from the transistor ladder's measured 205 and
+450 ns (`LADDER.md`) and are estimates until each is timed:
+
+| Filter | A pass | At 4x, at rest | At 8x, driven |
+| --- | --- | --- | --- |
+| Diode ladder, tridiagonal Newton | 90 | 430, about 220 ns | 1,100, about 550 ns |
+| Transconductance cascade, Newton | 60 | 250, about 130 ns | 950, about 480 ns |
+| Two-pole with a clipped loop, 2 by 2 | 45 | 200, about 100 ns | 700, about 350 ns |
+| The same, linear elements, one unknown | 15 | 80, about 40 ns | 250, about 130 ns |
+| State-variable, saturating integrators | 30 | 130, about 65 ns | 480, about 240 ns |
+| Any of them linearized at 1x or 2x | 20 to 40 | 30 to 80 ns at their own rate | |
+
+At 48 kHz a core has 20,800 ns a sample, so the dearest row, with an
+oscillator section and an amplifier, still leaves some thirty voices a
+core.
+
 ## 4. Oversampling
 
 A nonlinearity inside a filter loop, or a driven shaper, generates harmonics above Nyquist. Oversampling runs the
@@ -1021,6 +1691,42 @@ lead to expect, to be confirmed by the spectrum test for each filter
 and 8x when driven is affordable for every filter; 16x is worth offering
 for offline export, where time is free.
 
+### 4.5 Two converters that fall short, in numbers
+
+A filter run at a high rate is only as clean as the way up and the way
+down, and two cheap choices are common enough to be worth their figures,
+both for four times 48 kHz.
+
+**Up by straight lines.** Joining the input's samples with lines is a
+triangular kernel, whose response is `sinc^2(f / 48 kHz)`. It droops the
+wanted band by 1.3 dB at 10 kHz and 5.3 dB at 20 kHz, and it leaves the
+images round 48 kHz standing: a partial at 10 kHz has an image at 38 kHz
+23 dB under it, one at 20 kHz an image at 28 kHz only 6 dB under. A
+curve inside the filter then mixes the images with the sound and lays
+the differences back into the band. The lightest half-band of 4.2, used
+twice, costs nine multiplications for each input sample and puts every
+image 77 dB down.
+
+**Down by a fourth-order low-pass.** Two Butterworth sections at 19.2 kHz
+(0.4 of the base rate) pass `1 / sqrt(1 + (f / 19.2 kHz)^8)`:
+
+| Content at | Folds to | Passed at |
+| --- | --- | --- |
+| 15 kHz | stays | -0.6 dB |
+| 19.2 kHz | stays | -3 dB |
+| 24 kHz | the band's edge | -8 dB |
+| 28.8 kHz | 19.2 kHz | -14 dB |
+| 38.4 kHz | 9.6 kHz | -24 dB |
+| 43.2 kHz | 4.8 kHz | -28 dB |
+
+so what a driven filter makes between 24 and 72 kHz returns into the
+band only 8 to 46 dB down, and the top of the wanted band is dulled as
+well. A cascade of two half-bands (the light row, then a last-stage row)
+holds all of it under -70 dB with a flat passband to 19.2 kHz, for ten
+multiplications for each output sample. No filter that runs at a high
+rate should come down through anything less; the measure is section
+1.8's bins, on a 5 kHz sine at full Drive, before and after.
+
 ## 5. Antiderivative Anti-Aliasing (ADAA)
 
 ### 5.1 First order
@@ -1074,6 +1780,80 @@ First-order ADAA costs one evaluation of `F` per sample (instead of `f`), a subt
 reciprocal), and a branch for the fallback: about two to three times the bare shaper. With `ln cosh`, the `ln` and
 `exp` dominate; a tabulated `F` brings it down to two reads and a lerp.
 
+### 5.6 An amplifier's curve, in full
+
+A voice's amplifier that saturates is a memoryless curve outside every
+loop, the case antiderivatives were made for; and it is the last curve
+before the output, so nothing after it hides what folds. The rational
+soft limit of 5.3 is the natural curve, since both its antiderivatives
+are closed forms with one logarithm and one arctangent between them.
+Held at one beyond three, where it arrives with no slope:
+
+```
+f(x)  = x (27 + x^2) / (27 + 9 x^2)                          |x| <= 3
+      = sign(x)                                              beyond
+F(x)  = x^2 / 18 + (4/3) ln(x^2 + 3)                         |x| <= 3
+      = F(3) + |x| - 3                                       beyond
+F2(x) = x^3 / 54
+        + (4/3) ( x ln(x^2 + 3) - 2 x
+                  + 2 sqrt(3) atan(x / sqrt(3)) )            |x| <= 3
+      = sign(x) ( F2(3) + F(3) (|x| - 3)
+                  + (|x| - 3)^2 / 2 )                        beyond
+
+F(3) = 3.813208866,   F2(3) = 7.276424904
+```
+
+(`F2` differentiates to `F` and `F` to `f`, checked numerically for this
+chapter; `F` is even and `F2` odd.) The second-order form of 5.2, written
+out with its guards (Bilbao, Esqueda, Parker and Välimäki, 2017):
+
+```
+D(a, b) = (F2(a) - F2(b)) / (a - b)          or F((a + b) / 2) when a is near b
+y[n]    = 2 ( D(x[n], x[n-1]) - D(x[n-1], x[n-2]) ) / (x[n] - x[n-2])
+
+when x[n] is near x[n-2]:    m = (x[n] + x[n-2]) / 2,   e = m - x[n-1]
+    y[n] = (2 / e) ( F(m) + (F2(x[n-1]) - F2(m)) / e )
+    or f((m + x[n-1]) / 2) when e is near zero too
+```
+
+"Near" is a thousandth or so in double precision: the second-order
+differences lose twice the digits the first-order one does. It delays
+the sound by one sample.
+
+Where the curve stands against the gain decides which amplifier it is:
+
+- **Curve after the gain** (an output stage that clips): the shaper sees
+  the envelope times the signal, so a note is dirty while it is loud and
+  cleans as it fades. The antiderivative form is applied to the product.
+- **Curve before the gain** (a transconductance amplifier, whose control
+  current scales the output of a differential pair): the pair sees the
+  input alone, so the distortion depends on how hot the amplifier is fed
+  and not on the envelope; a note's quiet tail is exactly as colored as
+  its attack. `y = gain * f(p x) / p`. A model that shapes after the gain
+  and calls itself this type has the other type's behavior.
+- **One side unlike the other** (a single transistor stage, or a pair
+  with an offset): `f(x + b) - f(b)`, whose antiderivative is `F(x + b)
+  - f(b) x` and second `F2(x + b) - f(b) x^2 / 2`. For a `tanh` and a tone
+  of amplitude `A` in the curve's units the second harmonic stands at
+  about `tanh(b) A / 2` of the fundamental: 5% for a bias of 0.2 and a
+  tone at half the knee. The offset it makes is removed by the output's
+  coupling.
+- **The control leaks.** An offset `o` at a transconductance amplifier's
+  input is multiplied by the gain like any signal, so the output carries
+  `o` times the envelope: a small thump at a fast attack, decaying
+  through the coupling capacitor. It is the type's click, a few
+  hundredths of a unit, and a shown setting if it is modeled (SY11).
+
+By section 4.1's rule first order adds one power to the harmonics' fall
+and second order two; the soft limit pushed to five times its knee is
+nearly a square, so the amplifier wants second order, or first order
+inside a voice that is already at twice the rate or more, where the
+curve is applied before the voice's one decimation at no further cost.
+Cost: first order a logarithm and a division, about 15 to 25 ns; second
+order two logarithms' worth and an arctangent, 30 to 50 ns; both
+estimates, to be timed. The test is section 1.8's: a 5 kHz sine at full
+push, stray energy before and after.
+
 ## 6. Distortion, Bitcrushing and Their Character
 
 ### 6.1 Drive
@@ -1108,6 +1888,52 @@ A bitcrusher combines two degradations:
   input), a zero-order hold at the output (a sinc droop, about -4 dB at the low rate's Nyquist) and an analog
   reconstruction low-pass that rounded the steps; 8-bit telephone-style companders (mu-law, A-law) made quantization
   noise follow the signal level. Each is a filter or a curve and cheap.
+
+### 6.3 Emphasis and a moving bias, as algorithms
+
+The two parts of 6.1 that turn one anti-aliased curve into a voiced
+drive, each a few operations at the base rate.
+
+**An emphasis pair that cancels exactly.** A first-order shelf before
+the curve and its inverse after. In the trapezoidal form of section 3.1,
+with `g = tan(pi f / fs)` and a gain `A` above the corner:
+
+```
+before:   G = g / (1 + g)
+          lp = s + G (x - s);    u = A x + (1 - A) lp;    s <- 2 lp - s
+after:    y  = (v - (1 - A) t / (1 + g)) / (A + (1 - A) G)
+          lp = t + G (y - t);    t <- 2 lp - t
+```
+
+(`s` and `t` are the two filters' states; `v` is what the curve gives
+back, and the second line is the first solved for its input.)
+
+The pair is flat when the curve between is not driven, at any setting
+and under any motion of `f` or `A`, since the second is the first's
+inverse state for state. With `A` above one the highs are driven harder
+than the lows, so the bass stays whole and the top breaks up, and what
+the curve adds up there is turned down again after it; with `A` below
+one the bass distorts and the top stays clean. `f` between 300 Hz and 1
+kHz and `A` within 12 dB cover the useful voices. The curve's
+anti-aliasing is untouched, since both filters are linear.
+
+**A bias that follows the level.** The curve is `f(u + b) - f(b)` with
+
+```
+e <- e + c (|u| - e)        c the attack's coefficient while |u| > e, the release's else
+b = b0 + k e
+```
+
+an attack of 2 to 10 ms, a release of 50 to 200 ms, `k` of 0.1 to 0.5 of
+a unit at full level. Loud passages lean further to one side, gaining
+second harmonic and losing a little level, and recover as they fade:
+the motion of a stage whose coupling capacitor is charged by its own
+overload. Because `b` moves far more slowly than the sound, the
+antiderivative form holds with `b` taken as constant across each
+sample. The offset `f(b)` moves with it and is taken out by a high-pass
+of 5 to 20 Hz after the curve; before the curve the high-pass would do
+nothing. Both `b0` and `k` are shown settings or fixed by the drive's
+type (SY11).
 
 ## 7. Envelopes
 
@@ -1398,6 +2224,80 @@ direction each property is known to move, to be set by ear:
 The whole of it is a second one-pole and a handful of multiplications at
 the control rate: no cost that can be measured against the gate's filter.
 
+### 8.3 The gate's filter from its two states
+
+A generic one-pole or two-pole whose cutoff follows the cell gives the
+gate's motion but not its shape: the circuit's poles sit apart, its level
+and cutoff are tied by one resistor, and its resonance has a limit that
+moves. All three come free with the circuit's own equations, which are
+two. With `va` the node between the cells, `vb` the output node and `a`
+the feedback gain (zero where there is no `C3`), Kirchhoff's law at the
+two nodes of 8.1's circuit gives
+
+```
+(C2 + C3) dva/dt - a C3 dvb/dt = (x - 2 va + vb) / Rf
+C1 dvb/dt                      = (va - vb) / Rf - vb / Ra
+```
+
+whose transfer function is 8.1's, term for term. The second line gives
+`dvb/dt` outright, so the first has no hidden third state:
+
+```
+dvb/dt = m21 va + m22 vb                    m21 = 1 / (Rf C1)
+                                            m22 = -1 / (Rf C1) - 1 / (Ra C1)
+dva/dt = m11 va + m12 vb + b1 x             r   = a C3 / (C2 + C3)
+                                            m11 = -2 / (Rf (C2 + C3)) + r m21
+                                            m12 =  1 / (Rf (C2 + C3)) + r m22
+                                            b1  =  1 / (Rf (C2 + C3))
+```
+
+Each sample, with `h` half the sample period, the entries worked out
+from the cell's resistance now, and `s` the pair of states:
+
+```
+solve   | 1 - h m11    -h m12   | | va |   | s1 + h b1 x |
+        | -h m21     1 - h m22  | | vb | = | s2          |      Cramer's rule
+then    s1 <- va + h (m11 va + m12 vb + b1 x)
+        s2 <- vb + h (m21 va + m22 vb)
+out = vb
+```
+
+This is the trapezoidal rule with the states kept as the capacitors'
+own, so `Rf` may change at every sample without the output growing: in a
+trial for this chapter the cell was swept over three decades at 3 kHz
+with the resonance at nine tenths of its limit, and the output of a
+full-scale square stayed under twice full scale.
+
+- **The resonance** is `a = share * a_max(Rf)` with 8.1's `a_max`, worked
+  out with the entries, so that a Resonance setting means the same
+  nearness to the limit wherever the cell stands.
+- **A fully lit cell is stiff.** At 1.45 kilohms the circuit's corner is
+  near 234 kHz. The trapezoidal rule turns any pole far above the rate
+  into one near -1: the gate then answers a step with a ripple at half
+  the sample rate (the same trial, a step of one at 48 kHz: 0.76, 1.13,
+  0.93, 1.04, 0.98) and stands 3.5 dB down at 20 kHz when it should be
+  open. The ripple is above hearing in itself, but it lifts peaks by an
+  eighth, and any curve after the gate folds it into the band. A floor
+  on the small capacitor that slows its pole was tried and is worse: it
+  takes 1.5 dB at 10 kHz at the base rate. The cure is the rate: at four
+  times 48 kHz the same step reads 0.43, 0.95, 1.00, with no ripple, and
+  the open gate is 0.65 dB down at 20 kHz. A gate belongs with the
+  voice's filter at the high rate, before the one decimation.
+- **The entries every sample.** They are a division and a few products,
+  far cheaper than a tangent, so there is no reason to hold them over
+  several samples, and a struck gate, whose cell moves fastest in its
+  first millisecond, is exactly where a held coefficient is heard.
+- **Two cells unlike** (8.2) are two values of `Rf` in the first
+  equation's terms: `(x - va) / Rf1 - (va - vb) / Rf2`.
+
+Cost: about 30 operations and two divisions a step, the same as the
+generic two-pole it replaces, four times over at the high rate. Tests:
+the level at DC against `Ra / (Ra + 2 Rf)` over the cell's range; the
+corner at one megohm near 340 Hz in the combined mode; the slope one
+octave above the corner nearer 6 than 12 dB; a strike's ring dying at
+every Resonance; and an open gate's step without ripple at the rate it
+runs at.
+
 ## 9. The Analog Drum Circuits
 
 ### 9.1 The bridged-T bass drum
@@ -1636,6 +2536,88 @@ Cost: 30 to 150 operations a sample for each sounding drum, the hats and
 cymbals the dearest (six corrected squares and two filter paths); a kit of
 eight voices all ringing is about 600, a hundredth of a core.
 
+### 9.10 A hit rendered once, as well as it can be
+
+Where a hit is rendered whole on another thread and replayed (9.5), its
+cost in the callback is a table read whatever the render does. Quality
+is then free, and the render should take all of it.
+
+**The rate.** Every hit is made at eight times the output rate, in
+double precision, and brought down once (the loop drums of
+`ENGINES_RESEARCH.md`, section 13.2, excepted: their loop has a rate of
+its own). A four-second hit is a million
+and a half samples at a hundred or so operations each: a tenth of a
+second of one core, off the callback, done when the kit is loaded or a
+knob comes to rest. The way down is the recursive half-band cascade of
+section 4.2, its steep 133 dB row last. The linear-phase filters of that
+section are the wrong choice for a drum, since a symmetric filter rings
+before a click as well as after it and smears the one instant a drum is
+for; the recursive filter rings only after.
+
+**What the rate alone does not clean.** A plain square at eight times 48
+kHz still folds every harmonic above 364 kHz, each standing at `1/n` of
+the fundamental: for a hat's squares near 800 Hz those are harmonics
+past the 450th, 53 dB down each and hundreds of them, landing through
+the band the hat's filter passes. The two-point residual of section 1.6
+at the high rate puts them out of reach. A square made by a logic
+inverter with a capacitor is an analog wave with edges at any instant;
+nothing about it is sampled, so no fold-back belongs to it (SY2), and a
+model that leaves the squares uncorrected "for the digital edge"
+misreads the circuit. Likewise every curve in a drum (the diode clip in
+the bass drum's feedback, the amplifier's uneven halves, a final clip)
+is a shaper with corners; at eight times the rate with the first-order
+antiderivative form of section 5 its strays are far under any tail.
+
+**The bass drum as its circuit**, in the rotation of 9.6, one sample:
+
+```
+e  = the strike: a 1 ms pulse through a one-pole of 0.2 ms, scaled by accent
+p  = the attack's push: a 6 ms pulse through a one-pole
+q  = diode(v), the drum's own motion through the uneven clip of 9.1
+w  = w0 (1 + ap p + aq q)                   the frequency, moved by both
+c, s = cos(w T), sin(w T);   r = e^(-T / tau)
+u, v <- r (c u + s v) + e,   r (c v - s u)
+out = u + tone * (e through a low-pass)     the click mixed in
+```
+
+The sweep is `aq q`: it lasts as long as the drum is loud, so a harder
+hit sweeps further and longer, where a sine multiplied by a fixed curve
+sweeps the same at every velocity. `tau` is Decay alone and `w0` Pitch
+alone (9.6). A sine with an exponential pitch curve and an exponential
+level is a different, later instrument (9.4's synth tom) and is worth
+keeping beside this one under its own name.
+
+**The snare** is two such resonators (their ratio near 1.8, drawn a
+little apart per kit) struck by one pulse, and noise through a
+high-pass with an envelope of its own, the two mixed by one control; the
+noise is not shaped by the shell's envelope.
+
+**Metal** takes the two pieces of 9.3 that a plain decay lacks:
+
+```
+two-stage decay:   L <- L e^(-T / t1) while L is above half, else L e^(-T / t2)
+                   with t2 a third to a half of t1
+uneven amplifier:  y = clip( 4 x L ) for x above zero,  clip( 0.1 x L ) below
+```
+
+The first is the choke that makes a closed hat stop and not fade; the
+second turns the band-passed squares' beating into the sum and
+difference tones that read as metal, and is where most of a hat's
+brightness is made, after the filter.
+
+**Measuring a sound with no harmonics (SY6).** The bins of section 1.8
+need a periodic sound. A drum is measured against itself: the same hit,
+from the same seed, is rendered at 32 times the rate and brought down
+through a 140 dB filter, and the difference between that and the hit as
+shipped, taken after aligning the two, is the stray energy, given in
+decibels under the hit's own level, band by band. Each step of this
+section is a number on that scale before and after.
+
+**The seed and the rate.** A noise source drawn once a sample gives a
+different sequence at a different rate. The hit's noise is drawn at one
+fixed rate, whatever the output's, and raised to the render's rate, so
+that a kit sounds the same at 44.1 and 48 kHz and a render repeats.
+
 ## 10. Low-Frequency Oscillators
 
 - **Discontinuous shapes.** A square or saw LFO jumping instantly clicks when it moves amplitude or a cutoff. A slew of
@@ -1707,6 +2689,38 @@ operations a lane a sample, 40 to 80 for eight lanes with four shapes
 each if all are read, so only the shapes that a route reads are worked
 out.
 
+### 10.2 A held step that does not click
+
+A sample-and-hold shape jumps by up to its whole range in no time. On
+pitch that is the point. On an amplifier's level or a filter's cutoff
+the jump multiplies the sound by a step, and a step in a product is a
+click whose size is the sound's own level at that instant times the
+jump: at a depth of half, a click 6 dB under the note at every step.
+Three ways to take the edge off, by what they keep:
+
+- **A one-pole** of time `t` after the shape, `y <- y + (x - y) (1 -
+  e^(-T / t))`: the cheapest. It reaches 95% of the step after `3 t`, so
+  at `t` of 1 ms a step is done in 3 ms, short against any musical rate,
+  and the click's spectrum is rolled off above `1 / (2 pi t)`, 160 Hz at
+  1 ms: a soft thud under most notes, gone at 3 to 5 ms. It never quite
+  arrives, which at fast rates shrinks the shape's range.
+- **A raised-cosine ramp** of fixed length `d` from the old value to the
+  new, `old + (new - old) (1 - cos(pi t / d)) / 2`: it arrives exactly,
+  has no corner at either end, and its spectrum falls 18 dB an octave
+  above `1 / d`. The better step where the processor allows, since the
+  shape keeps its values. `d` of 2 to 5 ms; at rates whose period is
+  under `2 d` the ramp is shortened to half the period.
+- **The step residual** of section 1.6, where the shape runs at audio
+  rate and must stay a staircase (section 10.1's crossfade between the
+  two regimes applies here as to a square).
+
+The slew belongs to the destination as much as to the source: the same
+shape wants its steps whole on pitch and softened on level, so the
+softening is a property of the route (the modulation matrix's smoother,
+`MODULATORS_RESEARCH.md`, section 9.1), with the shape's own slew a
+shown setting where there is one. Cost: one to five operations a sample
+for each softened route.
+
 ## 11. The Baxandall Tone Control
 
 Peter Baxandall's 1952 circuit places bass and treble networks in the feedback of an inverting amplifier. Its response
@@ -1721,6 +2735,79 @@ a few points.
 High shelves near Nyquist suffer the bilinear transform's cramping: the response is forced to its Nyquist value too
 early. Martin Vicanek's matched designs ("Matched second order digital filters", 2016, with first-order companions in the
 same series of notes) match the analog magnitude at Nyquist and keep a treble shelf at 10 kHz true at 48 kHz.
+
+### 11.1 The circuit's own response
+
+What follows is the nodal analysis for the common active form, worked
+out for this chapter, with an ideal amplifier and a source of no
+resistance. Each control is a potentiometer whose ends go to the input
+and to the amplifier's output and whose wiper goes, through a resistor,
+to the amplifier's inverting input, which the amplifier holds at zero.
+Call the impedance from the input to a wiper `Z1`, from the wiper to
+the output `Z2`, and the wiper's resistor `Rw`. The wiper stands at
+
+```
+vw = (Vin / Z1 + Vout / Z2) / S,        S = 1 / Z1 + 1 / Z2 + 1 / Rw
+```
+
+and the currents the two wipers send into the inverting input sum to
+nothing, which gives the whole response:
+
+```
+            (1 / Z1b) / (Rwb Sb)  +  (1 / Z1t) / (Rwt St)
+H(s) = -  -------------------------------------------------
+            (1 / Z2b) / (Rwb Sb)  +  (1 / Z2t) / (Rwt St)
+```
+
+with `b` for the bass network and `t` for the treble. For a bass control
+at position `x` (from 0, full boost, to 1, full cut) of a potentiometer
+`P`, with an end resistor `R1` each side and a capacitor `C` across each
+half of the track, and a treble control at `y` of a potentiometer `Pt`
+reached through a capacitor `Ct` at each end:
+
+```
+Z1b = R1 + x P / (1 + s x P C)            Z2b = R1 + (1 - x) P / (1 + s (1 - x) P C)
+Z1t = 1 / (s Ct) + y Pt                   Z2t = 1 / (s Ct) + (1 - y) Pt
+```
+
+A control alone gives `H = -Z2 / Z1`, whatever its wiper's resistor. For
+the bass control that is
+
+```
+        (R1 + (1-x) P) + s R1 (1-x) P C       1 + s x P C
+H = - ---------------------------------- * -------------------
+        (R1 + x P)     + s R1 x P C           1 + s (1-x) P C
+```
+
+from which the character can be read:
+
+- **Flat at the middle exactly**: at `x = 1/2` the numerator and
+  denominator are the same.
+- **The most boost is `(R1 + P) / R1`** at DC, with one pole at `1 / (2
+  pi P C)` and one zero `(R1 + P) / R1` times higher: a first-order
+  shelf, as the simple model has it.
+- **In between it is second order, and its corner moves.** The lower
+  corner is `1 / (2 pi (1 - x) P C)` while boosting, so a small boost
+  starts at twice the frequency a full one does and reaches less far
+  down: a little bass lift fattens the low mids, a full one reaches the
+  bottom octave. Two shelves of fixed corner cannot do this; a shelf
+  whose corner follows `1 / (1 - x)` nearly can, which is the cheap
+  model done well.
+- **The two controls lean on each other** only through the weights `1 /
+  (Rw S)`, which is why the wipers' resistors are there; with them the
+  interaction is a decibel or so in the middle of the band at extreme
+  settings.
+
+A faithful model evaluates the full `H` (order four in general) as its
+coefficients, each time a control moves, and maps it by the bilinear
+transform with the treble corner prewarped, as two second-order sections
+after factoring, or fits two first-order shelves and a broad bell to it
+at a dozen frequencies by least squares, which is within a few tenths
+of a decibel and needs no factoring. Either way the coefficients are
+smoothed as they move, and the cost while playing is two sections, about
+18 operations a sample, against the two one-poles' 8. The test is the
+response itself, measured by a swept sine at each of a grid of control
+positions against `H` evaluated directly.
 
 ## 12. Numerical Hygiene in the Callback
 
