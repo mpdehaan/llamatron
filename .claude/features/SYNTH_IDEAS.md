@@ -139,6 +139,8 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   section 7): a lush hall of small tanks whose delay lengths wander at random so its modes never settle, with bass and
   treble decay set as ratios of the middle's (7.3, 7.4); and a dense, smooth room and plate of many echoes from its
   first moment, its early reflections apart from its tail (7.2, 7.6). Its chapter is written first.
+- SYN-102 **MechaDrum's crash**: a crash cymbal among MechaDrum's machines, struck once to mark a section's first beat
+  and ringing on for seconds, for the drops and section starts of electronic and band music on the built-in synths.
 - SYN-34 **A brass synth**, somewhat after Stringy, for the bright, stabbing synth brass of early-1980s rock and pop keyboard anthems,
   as simple as the vintage brass ensemble keyboards (research which to follow).
 - SYN-35 **Brass and wind** among the physical modeling ideas.
