@@ -37,8 +37,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   table, thought over on top of it.
 - OTH-9 **Shifts** on an instrument, a track and a scene: octave, then scale step, then semitone; then **velocity adjust**
   (DESIGNS.md).
-- OTH-10 **Enabled** on a generator and a chain, and on a track and an instrument; **Skip over** on a scene; the song wizard's button
-  on the main screen: each a discussion.
 - OTH-11 **Drum-kit sequencing**, each its own discussion: a kit-wide accent lane, hit-restarted modulation across tracks, a
   kit grid, rolls with rate and swell, a control track, clip start and length, layering and choke on any instrument.
 
@@ -46,10 +44,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
 
 - OTH-13 **An offline video export** through the visualizer, extra-tight timing without the recorder, a visualizer chosen, an accurate
   progress bar.
-- OTH-14 **The corpus browser** (a tree by source, genre, composer and work, importing a piece into a song) and a Download / Reinstall
-  of the collection, as a later source for the Import Wizard.
-- OTH-15 **The remaining visualizer modes**: Llamas, Hypercube, Pipes, Maze, Mystify, Laser Llama, Mandelbrot and Digital
-  rain, each from the retired program's intent; Mystify is renamed Polygons, the set file's word `polygons`.
 - OTH-16 **CoreMIDI's -304** (MIDIClientCreate refused): watch whether it returns.
 - OTH-17 **The Hue Bridge Pro lighting**: A subject to discuss.
 
@@ -188,11 +182,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   Which of them belong in the munge dialog, which are really pattern generators (see "Pattern generators on the Patterns
   page", which already has notes for pattern builders, and "Transforms that enrich a melody") and which want a key of their
   own is the thing to decide.
-- OTH-50 **The JazzStandards collection in the corpus and the Public Domain Library**: The fetch script for the library gains
-  https://github.com/mikeoliphant/JazzStandards, and the Import Wizard's library browser can import from it. Undecided: the
-  collection's license and what it holds (chord charts of standards, many of them copyrighted songs, so that the chords may
-  be measured and imported while no melody is), checked before it is fetched; how its charts become a song, chords alone or
-  with a bass and drums the import writes; and how the browser files it, by composer or by title.
 - OTH-51 **A visualizer called Chords**: A visualizer mode named Chords, placed right after Piano Roll and before Spectrum in the
   order the modes step through. Each chord heard while the song plays gets a block with its chord's name written on it, the
   blocks gathering in the order first played from the upper right. When a chord sounds, its block lights up around its edge
@@ -440,11 +429,6 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   and not from memory; a generator naming a slot, as the guitar generators' muted strokes would; whether a ready-made map
   ships for any plugin, which depends on what may be said about a product's layout; and a demo, which waits for the user's
   word.
-- OTH-92 **One song per movement, when the Import Wizard brings in a suite or a multi-movement work**: The professor's advice for
-  the Import Wizard: a suite or a multi-movement work comes in as one song per movement or dance in one set, since each
-  movement has its own tempo, key and form. Waits for a way for a song to go on to the next song of the set when it ends (a
-  song advance), which llamatron doesn't have and which would be tiresome to set up by hand; until then the import makes one
-  song.
 
 ## The Rust Expert's Review
 
