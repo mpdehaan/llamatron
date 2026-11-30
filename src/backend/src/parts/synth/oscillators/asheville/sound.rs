@@ -23,7 +23,7 @@ use llamatron_names::{spec, words};
 use rmpv::Value;
 
 use crate::dsp::blep::{pulse, saw, triangle};
-use crate::dsp::{signed_draw, GOLDEN_GAMMA, NOISE_SEED_SCALE};
+use crate::dsp::{signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, TWICE};
 use crate::parts::synth::oscillators::{frequency_of, Moves, OscillatorState};
 use crate::parts::synth::speeds as lfo_speed;
 use crate::protocol::values::{number, truth, word};
@@ -33,10 +33,6 @@ use crate::protocol::values::{number, truth, word};
 /// How many oscillators Asheville has, and the slow wanderings of each.
 pub const OSCILLATOR_COUNT: usize = 3;
 const WANDERINGS: usize = 2;
-/// Half, a square's width and an even mix.
-const HALF: f64 = 0.5;
-/// Twice, by which a share from 0 to 1 becomes one from -1 to 1.
-const TWICE: f64 = 2.0;
 /// The smooth step's curve, three times the square less twice the cube.
 const SMOOTH_SQUARE: f64 = 3.0;
 const SMOOTH_CUBE: f64 = 2.0;

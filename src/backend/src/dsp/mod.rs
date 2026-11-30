@@ -17,6 +17,7 @@ pub mod testing;
 
 use std::f64::consts::TAU;
 
+use llamatron_names::units::PAIR;
 use llamatron_names::{midi, units};
 
 /// A hundred percent, the seconds of a minute and the quarter notes of a whole note, as the synthesis reckons them.
@@ -53,8 +54,13 @@ pub const NOISE_SEED_SCALE: f64 = 1e9;
 /// How a Unipolar route of a source from -1 to 1 moves its destination from 0 to its amount: by half the amount, lifted
 /// by half.
 pub const UNIPOLAR_HALVING: f64 = 2.0;
-/// Twice, as a biquad's cosine and Q are doubled in its coefficients, and half, as its zeros are halved.
-const TWICE: f64 = 2.0;
+/// Twice, by which the sound code doubles a value: a biquad's cosine and Q, a share from 0 to 1 made one from -1 to 1,
+/// a trapezoidal integrator's step.
+pub const TWICE: f64 = 2.0;
+/// Half, by which the sound code halves a value: the mean of two, half a cycle, an even mix.
+pub const HALF: f64 = 0.5;
+/// The power a value is raised to when squared, for its energy or to give a knob's top more of its range.
+pub const SQUARED: i32 = 2;
 /// A biquad's coefficients, three a side.
 const COEFFICIENTS: usize = 3;
 /// The golden ratio's bits, SplitMix64's step: every seeded source in the backend steps or mixes by it.
@@ -201,9 +207,6 @@ pub fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
         }
     }
 }
-
-/// The sections of a pair.
-const PAIR: usize = 2;
 
 /// A band pass as the drum recipes ask for it: two sections of a center and Q, steeper than one, as a fourth-order band
 /// pass is.

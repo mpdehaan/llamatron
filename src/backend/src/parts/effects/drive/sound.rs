@@ -22,6 +22,7 @@ use llamatron_names::spec;
 
 use crate::dsp::oversample::{LinearHalfband, SteepDecimator};
 use crate::dsp::saturation::{log_cosh, CLOSEST_INPUTS};
+use crate::dsp::SQUARED;
 
 const MOST_GAIN: f64 = 20.0;
 /// Halving and twice, the curves' own constants: a fold's quarter turn and a wrap's span of -1 to 1; and half, where a
@@ -29,8 +30,6 @@ const MOST_GAIN: f64 = 20.0;
 const HALVING: f64 = 2.0;
 const WRAP_SPAN: f64 = 2.0;
 const HARD_KNEE: f64 = 0.5;
-/// A power taken of a sample for its energy.
-const SQUARED: i32 = 2;
 const MOST_FOLDING_GAIN: f64 = 4.0;
 const WARM_LEAN: f64 = 0.3;
 
@@ -258,8 +257,8 @@ impl Drive {
 mod tests {
     use super::*;
     use crate::dsp::spectrum::stray_decibels_under;
+    use crate::dsp::testing::SECOND;
 
-    const RATE: usize = 48_000;
     /// The note the tests play, its loud level, and a curve's Amount where the tests push it.
     const NOTE: usize = 220;
     const LOUD: f64 = 0.9;
@@ -274,8 +273,8 @@ mod tests {
 
     /// Two seconds of a loud sine at a whole number of hertz.
     fn sine(hertz: usize, amplitude: f64) -> Vec<f64> {
-        (0..RATE + RATE)
-            .map(|place| amplitude * (TAU * hertz as f64 * place as f64 / RATE as f64).sin())
+        (0..SECOND + SECOND)
+            .map(|place| amplitude * (TAU * hertz as f64 * place as f64 / SECOND as f64).sin())
             .collect()
     }
 
@@ -296,7 +295,7 @@ mod tests {
         let most_stray = -40.0;
         let input = sine(hertz, PUSHED);
         for curve in CURVES {
-            let stray = stray_decibels_under(&driven(curve, &input), RATE, hertz, heard_under);
+            let stray = stray_decibels_under(&driven(curve, &input), SECOND, hertz, heard_under);
             assert!(stray < most_stray, "curve {:?}: {stray:.1} dB", curve as u8);
         }
     }
@@ -331,7 +330,7 @@ mod tests {
                     .map(|sample| drive.process(*sample, 1.0) as f32)
                     .collect();
                 let decibels =
-                    crate::dsp::DECIBELS_A_DECADE * (loudness(&out[RATE..]) / kept).log10();
+                    crate::dsp::DECIBELS_A_DECADE * (loudness(&out[SECOND..]) / kept).log10();
                 assert!(
                     decibels.abs() < 1.0,
                     "curve {:?} at {amount}: {decibels:.2} dB",
@@ -356,7 +355,7 @@ mod tests {
                 curve as u8
             );
             let mut quiet = Drive::new(curve, 1.0);
-            let loudest_silence = (0..RATE)
+            let loudest_silence = (0..SECOND)
                 .map(|_| quiet.process(0.0, 1.0))
                 .fold(0.0f64, |most, sample| most.max(sample.abs()));
             let silent = 1e-9;
@@ -373,7 +372,7 @@ mod tests {
             .iter()
             .map(|sample| dry.process(*sample, 0.0))
             .collect();
-        let loudest = out[RATE..]
+        let loudest = out[SECOND..]
             .iter()
             .fold(0.0f64, |most, sample| most.max(sample.abs()));
         assert!((loudest - level).abs() < near, "{loudest}");
@@ -409,7 +408,7 @@ mod tests {
             .iter()
             .map(|sample| drive.process(*sample, 1.0))
             .collect();
-        let late = &out[RATE..];
+        let late = &out[SECOND..];
         let offset = late.iter().sum::<f64>() / late.len() as f64;
         let no_offset = 1e-3;
         assert!(offset.abs() < no_offset, "{offset}");

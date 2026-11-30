@@ -37,6 +37,7 @@ use crate::dsp::{
     self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE,
     SEMITONES_AN_OCTAVE,
 };
+use crate::dsp::{HALF, SQUARED, TWICE};
 use crate::registry::{self, Entry};
 
 /// The knob's middle, where a knob a spec leaves out stands; each knob's place among the five; and a velocity's top.
@@ -54,8 +55,6 @@ const FEWEST_SPREAD_SAMPLES: usize = 2;
 /// How much longer a hit runs than its decay, and a little more, so that its tail is never cut.
 const TAIL_STRETCH: f64 = 1.2;
 const TAIL_PAD_SECONDS: f64 = 0.01;
-/// Half, as a raised cosine's mean and a mix's even share.
-const HALF: f64 = 0.5;
 /// The share of the sample rate under which every tone and band pass is kept, clear of the top.
 const HIGHEST_SHARE: f64 = 0.45;
 /// Where clipping turns hard: past this gain the clipped wave is pushed a little further, squaring it.
@@ -301,14 +300,9 @@ fn noise_burst(
     }
 }
 
-/// A power of two, by which a knob's share is squared to give its top more of its range.
-const SQUARED: i32 = 2;
 /// The second and third harmonics, by their numbers.
 const SECOND_HARMONIC: f64 = 2.0;
 const THIRD_HARMONIC: f64 = 3.0;
-/// Twice: a triangle's scale from an arcsine, and the factor by which Color's first half reaches a morphing wave's
-/// triangle and its second its square.
-const TWICE: f64 = 2.0;
 
 #[cfg(test)]
 mod tests {

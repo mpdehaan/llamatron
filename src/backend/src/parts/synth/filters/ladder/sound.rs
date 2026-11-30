@@ -26,7 +26,7 @@ use std::f64::consts::TAU;
 
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::oversample::Halfband;
-use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE};
+use crate::dsp::{flushed, signed_draw, GOLDEN_GAMMA, HIGHEST_SHARE, NOISE_SEED_SCALE, TWICE};
 
 /// The ladder's stages.
 pub const STAGES: usize = 4;
@@ -36,9 +36,6 @@ const TANH_TOP: [f64; 3] = [135_135.0, 17_325.0, 378.0];
 const TANH_BOTTOM: [f64; 4] = [135_135.0, 62_370.0, 3_150.0, 28.0];
 /// Where the units' xorshift starts again if its state is ever empty.
 const XORSHIFT_RESTART: u64 = 0x2545_F491_4F6C_DD1D;
-/// Twice: a trapezoidal integrator's and a straight line's step, and the halving of a uniform draw to a share and of
-/// the drift's pull.
-const TWICE: f64 = 2.0;
 /// A uniform draw from -1 to 1 spreads by one over the root of three.
 const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
 /// How many halfbands the stages run behind, each doubling the rate: three, eight times the rate, when Drive pushes

@@ -600,10 +600,8 @@ mod tests {
     /// filter's loudness is read by.
     const TRIED_CUTOFF: f64 = 1000.0;
     const QUIET_LEVEL: f64 = 0.1;
-    /// The level of the tones the tests' spectra are read from, half of full scale, and the sample rate as a whole
-    /// number, as the spectrum reads it.
+    /// The level of the tones the tests' spectra are read from, half of full scale.
     const TONE_LEVEL: f64 = 0.5;
-    const WHOLE_RATE: usize = 48_000;
     /// The second and third harmonics, by their numbers.
     const SECOND_HARMONIC: usize = 2;
     const THIRD_HARMONIC: usize = 3;
@@ -771,7 +769,7 @@ mod tests {
                     filter.process(&mut state, sine(hertz as f64, loud, place), 0.0, 0.0) as f32
                 })
                 .collect();
-            let stray = stray_decibels(&out, WHOLE_RATE, hertz);
+            let stray = stray_decibels(&out, SECOND, hertz);
             assert!(stray < most_stray, "{kind}: {stray:.1} dB");
         }
     }
@@ -815,7 +813,7 @@ mod tests {
                         as f32
                 })
                 .collect();
-            harmonic_decibels(&out, WHOLE_RATE, hertz, SECOND_HARMONIC)
+            harmonic_decibels(&out, SECOND, hertz, SECOND_HARMONIC)
         };
         let matched = LadderUnit::matched();
         assert!(
@@ -836,7 +834,7 @@ mod tests {
                 filter.process(&mut state, sine(hertz as f64, TONE_LEVEL, place), 0.0, 0.0) as f32
             })
             .collect();
-        harmonic_decibels(&out, WHOLE_RATE, hertz, THIRD_HARMONIC)
+        harmonic_decibels(&out, SECOND, hertz, THIRD_HARMONIC)
     }
 
     /// The Ladder's grit rises with Drive at every quarter turn of the knob.
@@ -867,7 +865,7 @@ mod tests {
         let out: Vec<f32> = (0..TWO_SECONDS)
             .map(|place| filter.process(&mut state, saw(place), 0.0, 0.0) as f32)
             .collect();
-        let peak = harmonic_decibels(&out, WHOLE_RATE, hertz, near_cutoff);
+        let peak = harmonic_decibels(&out, SECOND, hertz, near_cutoff);
         assert!(peak > stands_out, "{peak:.1} dB over the note");
     }
 

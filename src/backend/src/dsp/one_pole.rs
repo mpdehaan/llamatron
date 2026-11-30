@@ -6,10 +6,7 @@
 
 use std::f64::consts::{PI, TAU};
 
-use crate::dsp::flushed;
-
-/// Half, by which a high pass's gain is the mean of one and its pole.
-const HALF: f64 = 0.5;
+use crate::dsp::{flushed, HALF};
 
 /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `OnePoleFilter` in HIGHPASS mode.
 /// A one-pole high-pass, as Open303 makes one: its coefficients and what it keeps.
