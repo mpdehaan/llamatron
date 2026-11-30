@@ -70,5 +70,7 @@ if [ "$(uname -s)" = 'Darwin' ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null 
         exit 1
     fi
 fi
-cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker
+# The development tools are built with llamatron, so that nothing they read, measure or show comes from a build older
+# than the code (.claude/rules/COMMUNICATION.md, B9).
+cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-compare -p llamatron-checks
 echo 'llamatron is built: ./llamatron.sh opens it.'

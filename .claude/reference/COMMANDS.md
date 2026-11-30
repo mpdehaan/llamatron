@@ -16,7 +16,8 @@ holds the retired Python program and its frozen answers, read-only, and none of 
 ```
 sh setup.sh                    # once: make offered through Homebrew where missing, .venv for the tools from python/requirements.txt, then sh build.sh
 make                           # the Makefile's targets, each a short wrapper of a script, with what it does
-sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build;
+sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
+                               #   with the development tools (llamatron-compare and the checks), which refuse to run when older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
 ```

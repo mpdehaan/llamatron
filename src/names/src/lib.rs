@@ -22,3 +22,4 @@ pub mod units;
 pub mod wav;
 pub mod wire;
 pub mod words;
+pub mod workspace;
