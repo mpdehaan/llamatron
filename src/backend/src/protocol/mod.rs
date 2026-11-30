@@ -17,7 +17,6 @@ pub mod values;
 use std::io::{self, Read, Write};
 
 use llamatron_names::fill;
-use llamatron_names::wire;
 use llamatron_strings::errors;
 use llamatron_strings::named;
 use rmpv::Value;
@@ -25,20 +24,6 @@ use rmpv::Value;
 /// The bytes of a message's length, before the message.
 const LENGTH_BYTES: usize = 4;
 
-pub const READY: &str = wire::READY;
-pub const FAILED: &str = wire::FAILED;
-pub const LOAD: &str = wire::LOAD;
-pub const STATISTICS: &str = wire::STATISTICS;
-pub const RENDERED: &str = wire::RENDERED;
-pub const INSTRUMENT: &str = wire::INSTRUMENT;
-pub const NOTES: &str = wire::NOTES;
-pub const SILENCE: &str = wire::SILENCE;
-pub const CLOSE: &str = wire::CLOSE;
-pub const RENDER: &str = wire::RENDER;
-pub const SOUNDFONT: &str = wire::SOUNDFONT;
-pub const SOUNDFONT_READY: &str = wire::SOUNDFONT_READY;
-pub const MIDI: &str = wire::MIDI;
-pub const FORGET_MIDI: &str = wire::FORGET_MIDI;
 /// The longest message the daemon reads, past which the stream is taken to be broken.
 const LONGEST_MESSAGE: usize = 64 << 20;
 
@@ -109,13 +94,15 @@ impl Inbox for std::sync::mpsc::Receiver<Value> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_names::wire;
+
     use super::*;
 
     #[test]
     fn a_message_reads_back_as_written() {
         let (at, instrument, pitch, velocity) = (1.5, 3, 60, 100);
         let sent = message(
-            NOTES,
+            wire::NOTES,
             vec![Value::Array(vec![Value::Array(vec![
                 at.into(),
                 0.into(),
