@@ -22,4 +22,3 @@ pub mod one_row_editor;
 pub mod pattern;
 pub mod rename;
 pub mod set;
-pub mod title_card;

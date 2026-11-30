@@ -35,6 +35,7 @@ pub mod tab_box;
 pub mod table;
 pub mod text_field;
 pub mod theme;
+pub mod title_card;
 pub mod toggle;
 pub mod tree_view;
 pub mod vertical_gauge;

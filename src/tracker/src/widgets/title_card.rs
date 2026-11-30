@@ -9,8 +9,7 @@
 //! shown for a set time fades to black over its last moments. The letters are drawn twice as wide where the screen has
 //! room, since a terminal's cells are about twice as tall as they are wide.
 //!
-//! The title card is a bespoke layout, drawn by hand on the canvas, since its letters are drawn
-//! as pictures.
+//! The title card is a widget of its own, filling the area it is given, since its letters are drawn as pictures.
 
 use std::f64::consts::{PI, TAU};
 
@@ -22,6 +21,9 @@ use crate::style::Style;
 use crate::text::cell_width;
 use crate::text::{centered_start, Text};
 use crate::visualizers::picture::CHANNELS;
+use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
+use crate::widgets::Widget;
 
 /// Two: the halves of a raised cosine and a sweep's there and back; and the square a light's falloff is taken to.
 const TWO: f64 = 2.0;
@@ -212,86 +214,196 @@ fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
 /// The title's lines for a screen width by height at a moment, fading out over its last moments when it is shown for
 /// seconds.
 pub fn title_lines(width: usize, height: usize, elapsed: f64, seconds: Option<f64>) -> Vec<Text> {
-    drawn_title(width, height, elapsed, seconds, false)
+    let card = TitleCard {
+        height,
+        elapsed,
+        seconds,
+        prompt: Prompt::Hidden,
+    };
+    card.draw(width, &mut Map::default())
 }
 
 /// The start screen's lines: the title with "Press ENTER to Start" under it, pulsing once the scanner is gone, shown until
 /// ENTER.
 pub fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
-    drawn_title(width, height, elapsed, None, true)
+    let card = TitleCard {
+        height,
+        elapsed,
+        seconds: None,
+        prompt: Prompt::Shown,
+    };
+    card.draw(width, &mut Map::default())
 }
 
-/// The title's lines, with the start screen's prompt or without.
-fn drawn_title(
-    width: usize,
-    height: usize,
-    elapsed: f64,
-    seconds: Option<f64>,
-    prompt: bool,
-) -> Vec<Text> {
-    let word = about::MSG_SPLASH_WORD;
-    let scale = if words_width(word, WIDE) <= width {
-        WIDE
-    } else {
-        NARROW
-    };
-    let letters_width = words_width(word, scale);
-    let left = centered_start(width, letters_width);
-    let tall = if prompt { PROMPT_ROW } else { ADDRESS_ROW } + 1;
-    let top = centered_start(height, tall);
-    let fade = fade_level(elapsed, seconds);
-    let letters_level = eased(elapsed / FADE_IN_SECONDS) * fade;
-    let letter_style = shaded(TITLE_BLUE, letters_level);
-    let mut cells: Vec<Vec<Cell>> = vec![vec![None; width]; height];
-    let count = cell_width(word);
-    let mut column = left;
-    for (place, letter) in word.chars().enumerate() {
-        let rows = scaled_letter(letter, scale);
-        let lift = wave_offset(elapsed, place, count);
-        for (row, text) in rows.iter().enumerate() {
-            let line = top as i64 + row as i64 - lift;
-            if line < 0 || line >= height as i64 {
-                continue;
+/// Whether the start screen's prompt stands under the title.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Prompt {
+    Shown,
+    Hidden,
+}
+
+/// The title card widget, filling the screen it is drawn on: its height, the seconds since it began, the seconds it
+/// is shown for where it fades out, and whether the start screen's prompt shows.
+pub struct TitleCard {
+    pub height: usize,
+    pub elapsed: f64,
+    pub seconds: Option<f64>,
+    pub prompt: Prompt,
+}
+
+/// Where the title stands at a width: the letters' scale and width, their left column and top line, and the level the
+/// whole card has faded to.
+struct Layout {
+    scale: usize,
+    letters_width: usize,
+    left: usize,
+    top: usize,
+    fade: f64,
+}
+
+/// One row of a letter's picture to put on the card: the line it falls on, which may be off the card while the letter
+/// rides its wave, its first column, its text and its style.
+struct LetterRow<'a> {
+    line: i64,
+    column: usize,
+    text: &'a str,
+    style: &'a str,
+}
+
+impl TitleCard {
+    /// Where the title stands at a width, the letters drawn wide where the width has room for them.
+    fn layout(&self, width: usize) -> Layout {
+        let word = about::MSG_SPLASH_WORD;
+        let scale = if words_width(word, WIDE) <= width {
+            WIDE
+        } else {
+            NARROW
+        };
+        let letters_width = words_width(word, scale);
+        Layout {
+            scale,
+            letters_width,
+            left: centered_start(width, letters_width),
+            top: centered_start(self.height, self.rows_tall()),
+            fade: fade_level(self.elapsed, self.seconds),
+        }
+    }
+
+    /// The rows the title takes, down to its address, or to the prompt where it shows.
+    fn rows_tall(&self) -> usize {
+        let last = match self.prompt {
+            Prompt::Shown => PROMPT_ROW,
+            Prompt::Hidden => ADDRESS_ROW,
+        };
+        last + 1
+    }
+
+    /// The card's lines at a width: the letters and the scanner on black, then the address and the prompt over them.
+    fn lines(&self, width: usize) -> Vec<Text> {
+        let layout = self.layout(width);
+        let mut cells: Vec<Vec<Cell>> = vec![vec![None; width]; self.height];
+        self.put_letters(&layout, &mut cells);
+        self.put_scanner(&layout, &mut cells);
+        let mut lines: Vec<Text> = cells.iter().map(|row| drawn_line(row)).collect();
+        self.put_address(&layout, width, &mut lines);
+        self.put_prompt(&layout, width, &mut lines);
+        lines
+    }
+
+    /// The word's letters, each riding its wave as it comes in, faded in together.
+    fn put_letters(&self, layout: &Layout, cells: &mut [Vec<Cell>]) {
+        let word = about::MSG_SPLASH_WORD;
+        let style = shaded(
+            TITLE_BLUE,
+            eased(self.elapsed / FADE_IN_SECONDS) * layout.fade,
+        );
+        let count = cell_width(word);
+        let mut column = layout.left;
+        for (place, letter) in word.chars().enumerate() {
+            let rows = scaled_letter(letter, layout.scale);
+            let lift = wave_offset(self.elapsed, place, count);
+            for (row, text) in rows.iter().enumerate() {
+                let letter_row = LetterRow {
+                    line: layout.top as i64 + row as i64 - lift,
+                    column,
+                    text,
+                    style: &style,
+                };
+                put_row(cells, &letter_row);
             }
-            for (offset, character) in text.chars().enumerate() {
-                if character != SPACE && column + offset < width {
-                    cells[line as usize][column + offset] = Some((character, letter_style.clone()));
-                }
+            column += rows.first().map_or(0, |row| cell_width(row)) + LETTER_GAP * layout.scale;
+        }
+    }
+
+    /// The scanner's glow under the letters, as far across as it has swept.
+    fn put_scanner(&self, layout: &Layout, cells: &mut [Vec<Cell>]) {
+        let Some(line) = cells.get_mut(layout.top + SCANNER_ROW) else {
+            return;
+        };
+        let block = about::MSG_BLOCK.chars().next().unwrap_or(SPACE);
+        for offset in 0..layout.letters_width {
+            let level = scanner_level(offset, layout.letters_width, self.elapsed);
+            let at = layout.left + offset;
+            if level > 0.0 && at < line.len() {
+                line[at] = Some((block, shaded(SCANNER_BLUE, level * layout.fade)));
             }
         }
-        column += rows.first().map_or(0, |row| cell_width(row)) + LETTER_GAP * scale;
     }
-    let scanner_line = top + SCANNER_ROW;
-    let block = about::MSG_BLOCK.chars().next().unwrap_or(SPACE);
-    if scanner_line < height {
-        for offset in 0..letters_width {
-            let level = scanner_level(offset, letters_width, elapsed);
-            if level > 0.0 && left + offset < width {
-                cells[scanner_line][left + offset] =
-                    Some((block, shaded(SCANNER_BLUE, level * fade)));
-            }
+
+    /// The address, fading in as the letters settle.
+    fn put_address(&self, layout: &Layout, width: usize, lines: &mut [Text]) {
+        let Some(line) = lines.get_mut(layout.top + ADDRESS_ROW) else {
+            return;
+        };
+        let level = eased((self.elapsed - settled_at()) / ADDRESS_FADE_SECONDS) * layout.fade;
+        *line = centered_text(about::MSG_SPLASH_ADDRESS, width, ADDRESS_BLUE, level);
+    }
+
+    /// The start screen's prompt, pulsing between its dimmest and brightest blue, where it shows.
+    fn put_prompt(&self, layout: &Layout, width: usize, lines: &mut [Text]) {
+        if self.prompt == Prompt::Hidden {
+            return;
         }
-    }
-    let mut lines: Vec<Text> = cells.iter().map(|row| drawn_line(row)).collect();
-    let address_line = top + ADDRESS_ROW;
-    if address_line < height {
-        let level = eased((elapsed - settled_at()) / ADDRESS_FADE_SECONDS) * fade;
-        lines[address_line] = centered_text(about::MSG_SPLASH_ADDRESS, width, ADDRESS_BLUE, level);
-    }
-    let prompt_line = top + PROMPT_ROW;
-    if prompt && prompt_line < height {
-        let level = prompt_level(elapsed);
+        let Some(line) = lines.get_mut(layout.top + PROMPT_ROW) else {
+            return;
+        };
+        let level = prompt_level(self.elapsed);
         let color: Rgb = std::array::from_fn(|channel| {
             PROMPT_DIM[channel] + (PROMPT_BRIGHT[channel] - PROMPT_DIM[channel]) * level
         });
-        lines[prompt_line] = centered_text(
-            about::MSG_START_PROMPT,
-            width,
-            color,
-            (level * PROMPT_LETTERS_LEAD).min(1.0) * fade,
-        );
+        let letters = (level * PROMPT_LETTERS_LEAD).min(1.0) * layout.fade;
+        *line = centered_text(about::MSG_START_PROMPT, width, color, letters);
     }
-    lines
+}
+
+/// A row of a letter's picture put on the card, its blanks leaving the black under them, and nothing of it where its
+/// line or a column falls off the card.
+fn put_row(cells: &mut [Vec<Cell>], row: &LetterRow<'_>) {
+    let Ok(line) = usize::try_from(row.line) else {
+        return;
+    };
+    let Some(cells_line) = cells.get_mut(line) else {
+        return;
+    };
+    for (offset, character) in row.text.chars().enumerate() {
+        let at = row.column + offset;
+        if character != SPACE && at < cells_line.len() {
+            cells_line[at] = Some((character, row.style.to_string()));
+        }
+    }
+}
+
+impl Widget for TitleCard {
+    fn measure(&self, width: usize) -> Size {
+        Size {
+            width,
+            height: self.height,
+        }
+    }
+
+    fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
+        self.lines(width)
+    }
 }
 
 #[cfg(test)]
@@ -306,6 +418,13 @@ mod tests {
         let lines = title_lines(width, height, settled, None);
         assert_eq!(lines.len(), height);
         assert!(lines.iter().all(|line| line.cell_len() == width));
+        let card = TitleCard {
+            height,
+            elapsed: settled,
+            seconds: None,
+            prompt: Prompt::Hidden,
+        };
+        assert_eq!(card.measure(width), Size { width, height });
         assert!(lines
             .iter()
             .any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
