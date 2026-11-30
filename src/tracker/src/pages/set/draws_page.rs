@@ -18,6 +18,7 @@ use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 
 const DEFAULT_SLOT_COUNT: usize = 8;
@@ -180,7 +181,7 @@ impl DrawsPage {
     }
 }
 
-impl Form for DrawsPage {
+impl Identity for DrawsPage {
     fn name(&self) -> &'static str {
         "DrawsPage"
     }
@@ -196,7 +197,9 @@ impl Form for DrawsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::DRAWS)
     }
+}
 
+impl Form for DrawsPage {
     fn form(&self, app: &App) -> Vec<Node> {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {

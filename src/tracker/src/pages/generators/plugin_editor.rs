@@ -34,6 +34,7 @@ use crate::tables::generator_views::{
     VIEWS,
 };
 use crate::ui::app::App;
+use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{Breadth, WordedGauge};
@@ -1241,20 +1242,7 @@ impl PluginEditor {
     }
 }
 
-impl Form for PluginEditor {
-    /// ENTER on the Name field and F2 ask for a new name for the generator, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        let label = listed_kinds()
-            .into_iter()
-            .find(|(kind, ..)| *kind == self.kind)
-            .map_or("", |(_, _, label)| label);
-        let prompt = named(
-            messages::MSG_RENAME_GENERATOR_PROMPT,
-            &[(fill::LABEL, label.into())],
-        );
-        ask_rename(app, self.section(), &self.name, &prompt);
-        Some(())
-    }
+impl Identity for PluginEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = self.section();
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -1268,21 +1256,8 @@ impl Form for PluginEditor {
         "PluginEditor"
     }
 
-    fn edited_kind(&self) -> String {
-        self.kind.to_string()
-    }
-
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
-    }
-
-    fn slot_keys(
-        &self,
-    ) -> Option<(
-        &'static crate::keybindings::Binding,
-        &'static crate::keybindings::Binding,
-    )> {
-        Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -1310,6 +1285,35 @@ impl Form for PluginEditor {
 
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
+    }
+}
+
+impl Form for PluginEditor {
+    /// ENTER on the Name field and F2 ask for a new name for the generator, refusing an empty one or one already taken.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        let label = listed_kinds()
+            .into_iter()
+            .find(|(kind, ..)| *kind == self.kind)
+            .map_or("", |(_, _, label)| label);
+        let prompt = named(
+            messages::MSG_RENAME_GENERATOR_PROMPT,
+            &[(fill::LABEL, label.into())],
+        );
+        ask_rename(app, self.section(), &self.name, &prompt);
+        Some(())
+    }
+
+    fn edited_kind(&self) -> String {
+        self.kind.to_string()
+    }
+
+    fn slot_keys(
+        &self,
+    ) -> Option<(
+        &'static crate::keybindings::Binding,
+        &'static crate::keybindings::Binding,
+    )> {
+        Some((&Keys::SLOT_LESS, &Keys::SLOT_MORE))
     }
 
     fn form(&self, app: &App) -> Vec<Node> {

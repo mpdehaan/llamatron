@@ -19,7 +19,7 @@ use crate::pages::not_ported::NOT_PORTED;
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Duration, Page};
+use crate::ui::page::{Duration, Identity, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -49,35 +49,15 @@ pub enum Node {
     TabBox(TabBox),
 }
 
-/// What a page of settings says of itself: its form, and what its edits do.
-pub trait Form {
+/// What a page of settings says of itself, besides what names and places it: its form, and what its edits do.
+pub trait Form: Identity {
     /// The kind of thing the page edits, where one page edits several kinds, as the plugin editor does each kind of
     /// generator, so that a walk of the program tells their fields apart; nothing where the page edits one kind.
     fn edited_kind(&self) -> String {
         String::new()
     }
 
-    /// Keep showing the same thing after a step renamed it, and say whether the thing is still in the set (the page's own).
-    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
-    fn still_exists(&self, _app: &App) -> bool {
-        true
-    }
-
-    /// The page's name, as the frozen screens' tour records it.
-    fn name(&self) -> &'static str;
-    fn class(&self) -> &'static KeyClass;
-    fn crumbs(&self, app: &App) -> Vec<String>;
-    fn theme(&self) -> Option<Color>;
     fn form(&self, app: &App) -> Vec<Node>;
-
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
-    }
-
-    /// What the theme's stripe says, where that is more than the page's own crumb in capitals.
-    fn caption(&self, _app: &App) -> Option<String> {
-        None
-    }
 
     /// The lines under the settings and buttons.
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {

@@ -47,6 +47,7 @@ use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::page::{clock, Duration};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
@@ -754,30 +755,7 @@ impl ClipPage {
     }
 }
 
-impl Form for ClipPage {
-    /// ENTER on the Name field and F2 ask for the clip's own name, up to a clip's longer limit; clips may share names.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        let name = self
-            .clip_slot(app)
-            .map(Self::name_shown)
-            .unwrap_or_default();
-        let (index, track) = (self.index, self.track.clone());
-        let store = Box::new(move |app: &mut App, new: &str| {
-            let value = Some(Data::text(new));
-            arrange_tabs::write_in_song(app, |song| {
-                song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone());
-            });
-        });
-        ask_song_name(
-            app,
-            messages::MSG_RENAME_CLIP_PROMPT,
-            &name,
-            MAX_CLIP_NAME_LENGTH as usize,
-            Vec::new(),
-            store,
-        );
-        Some(())
-    }
+impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         crate::ui::page::follow_name(&mut self.track, Section::TRACKS, renames);
     }
@@ -840,6 +818,32 @@ impl Form for ClipPage {
             Lengths::of(app.document.get_setlist(), app.document.song())
                 .clip_seconds(self.index, &self.track),
         )
+    }
+}
+
+impl Form for ClipPage {
+    /// ENTER on the Name field and F2 ask for the clip's own name, up to a clip's longer limit; clips may share names.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        let name = self
+            .clip_slot(app)
+            .map(Self::name_shown)
+            .unwrap_or_default();
+        let (index, track) = (self.index, self.track.clone());
+        let store = Box::new(move |app: &mut App, new: &str| {
+            let value = Some(Data::text(new));
+            arrange_tabs::write_in_song(app, |song| {
+                song.set_clip_written(index, &track, ClipSlotSetting::NAME, value.clone());
+            });
+        });
+        ask_song_name(
+            app,
+            messages::MSG_RENAME_CLIP_PROMPT,
+            &name,
+            MAX_CLIP_NAME_LENGTH as usize,
+            Vec::new(),
+            store,
+        );
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {

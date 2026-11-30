@@ -17,7 +17,7 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
-use crate::ui::page::{Duration, Page};
+use crate::ui::page::{Duration, Identity, Page};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
@@ -33,24 +33,10 @@ pub(crate) const HEADING_LINES: usize = 2;
 /// A row: what it is, by its key, and its columns' text.
 pub type Row = (String, Vec<String>);
 
-/// What a list page says of itself.
-pub trait Listing {
-    /// Keep showing the same thing after a step renamed it, and say whether the thing is still in the set (the page's own).
-    fn follow_renames(&mut self, _renames: &crate::history::Renames) {}
-    fn still_exists(&self, _app: &App) -> bool {
-        true
-    }
-
-    fn name(&self) -> &'static str;
-    fn class(&self) -> &'static KeyClass;
-    fn crumbs(&self, app: &App) -> Vec<String>;
-    fn theme(&self) -> Option<Color>;
+/// What a list page says of itself, besides what names and places it.
+pub trait Listing: Identity {
     fn columns(&self) -> &[ListColumn];
     fn rows(&self, app: &App) -> Vec<Row>;
-
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
-    }
 
     /// Whether the page adds, with a + row at the bottom.
     fn can_add(&self) -> bool {
@@ -81,11 +67,6 @@ pub trait Listing {
         key: &str,
         row: Option<&str>,
     ) -> Option<String>;
-
-    /// What the theme's stripe says, where that is more than the page's own crumb in capitals.
-    fn caption(&self, _app: &App) -> Option<String> {
-        None
-    }
 
     /// The keys the page has wherever its cursor is, after its rows' own.
     fn always_keys(&self, _app: &App) -> Vec<KeyItem> {

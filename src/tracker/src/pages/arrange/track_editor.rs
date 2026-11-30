@@ -28,6 +28,7 @@ use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
+use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -329,17 +330,7 @@ impl TrackEditor {
     }
 }
 
-impl Form for TrackEditor {
-    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        ask_rename(
-            app,
-            Section::TRACKS,
-            &self.name,
-            messages::MSG_RENAME_TRACK_PROMPT,
-        );
-        Some(())
-    }
+impl Identity for TrackEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::TRACKS;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -380,6 +371,19 @@ impl Form for TrackEditor {
 
     fn theme(&self) -> Option<Color> {
         Some(themes::FROM_ARRANGE)
+    }
+}
+
+impl Form for TrackEditor {
+    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        ask_rename(
+            app,
+            Section::TRACKS,
+            &self.name,
+            messages::MSG_RENAME_TRACK_PROMPT,
+        );
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
