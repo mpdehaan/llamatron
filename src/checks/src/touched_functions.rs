@@ -16,6 +16,11 @@ use std::collections::BTreeSet;
 use std::process::ExitCode;
 
 use llamatron_checks::added_lines;
+use llamatron_checks::BUILT;
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
+use llamatron_checks::RUST_SUFFIX;
+use llamatron_checks::SAMPLES;
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
@@ -25,11 +30,6 @@ use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, Lit, Signature};
 /// The most parameters a function takes, `self` among them, and the most blocks deep its body goes.
 const MOST_PARAMETERS: usize = 4;
 const MOST_DEPTH: usize = 3;
-/// The attribute that exempts; and a Rust file's suffix, built output and the checks' own samples, which break the rules
-/// on purpose, never read in a change.
-const RUST_SUFFIX: &str = ".rs";
-const BUILT: &str = "/target/";
-const SAMPLES: &str = "src/checks/tests/data/";
 /// The methods that store the value they are given rather than choose what they do by it, and the types that hold a
 /// value they are made with, by the start of their names.
 const STORING_METHODS: [&str; 4] = [words::STORE, words::SWAP, words::SET, words::PUSH];
@@ -41,9 +41,6 @@ const BARE_YES_OR_NO: &str =
     "passes a bare true or false: a named let or a two-value enum says what it means (S8)";
 const TOO_DEEP: &str =
     "goes more than three blocks deep: a turn of a loop or a block is a function of its own (S4)";
-/// The exit codes: something reported, and a file that cannot be read.
-const REPORTED: u8 = 1;
-const FAILED: u8 = 2;
 
 /// A function's breakages, by what it breaks.
 struct Breakages {

@@ -15,6 +15,12 @@
 use std::process::ExitCode;
 
 use llamatron_checks::every_file;
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
+use llamatron_checks::RUST_SUFFIX;
+use llamatron_checks::SAMPLES;
+use llamatron_checks::UNPARSED;
+use llamatron_checks::UNREADABLE;
 use llamatron_names::words;
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
@@ -25,8 +31,6 @@ const PAGES_FOLDER: &str = "src/tracker/src/screens";
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
 const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
 const WIDGETS_FLAG: &str = "--widgets";
-const SAMPLES: &str = "src/checks/tests/data/";
-const RUST_SUFFIX: &str = ".rs";
 /// The bespoke layouts, which draw their bodies by hand on the canvas,: Arrange's grid, its
 /// details and Scene View, the pattern editor's grids, the main screen's cells and the title card; a path ending in a
 /// slash is a folder, every file in it bespoke.
@@ -56,10 +60,6 @@ const COUNTS_CHARACTERS: &str =
     "counts characters: a width is in cells, by the one cell-width function";
 const ALIGNS_TEXT: &str = "pads or aligns text with a format's width: a widget pads, in cells";
 const DRAWS_BOXES: &str = "writes a box character: a frame or grid builder draws boxes";
-const UNREADABLE: &str = "cannot be read";
-const UNPARSED: &str = "cannot be parsed";
-const REPORTED: u8 = 1;
-const FAILED: u8 = 2;
 
 /// Whether a text holds a box-drawing character.
 fn holds_box(text: &str) -> bool {

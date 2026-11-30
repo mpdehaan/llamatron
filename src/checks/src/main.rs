@@ -24,6 +24,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
+use llamatron_checks::BUILT;
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
+use llamatron_checks::RUST_SUFFIX;
+use llamatron_checks::UNPARSED;
+use llamatron_checks::UNREADABLE;
 use llamatron_checks::{added_lines, every_file, RUST_FOLDER};
 use llamatron_names::characters;
 use llamatron_names::words;
@@ -65,21 +71,14 @@ const FORMAT_THIRD: [&str; 4] = [
 const FIRST_PLACE: usize = 0;
 const SECOND_PLACE: usize = 1;
 const THIRD_PLACE: usize = 2;
-/// What the check prints when a file cannot be read or parsed, and when a literal is typed in place; its exits.
-const UNREADABLE: &str = "cannot be read";
-const UNPARSED: &str = "cannot be parsed";
 /// The comma between the literals one line types in place.
 const LITERALS_JOIN: &str = ", ";
 const TYPED_IN_PLACE: &str = "typed in place: name it (.claude/rules/STYLE.md)";
 const COUNTED: &str = "lines type a value in place";
-const REPORTED: u8 = 1;
-const FAILED: u8 = 2;
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-const RUST_SUFFIX: &str = ".rs";
-const BUILT: &str = "/target/";
 const DEFINING_PLACES: [&str; 8] = [
     "src/names/",
     "src/strings/src/texts/",

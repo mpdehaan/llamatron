@@ -14,13 +14,16 @@
 use std::process::ExitCode;
 
 use llamatron_checks::every_file;
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
+use llamatron_checks::RUST_SUFFIX;
+use llamatron_checks::SAMPLES;
+use llamatron_checks::UNPARSED;
+use llamatron_checks::UNREADABLE;
 use llamatron_names::words;
 use syn::visit::Visit;
 use syn::Ident;
 
-/// The folder read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const SAMPLES: &str = "src/checks/tests/data/";
-const RUST_SUFFIX: &str = ".rs";
 /// What speaks of the retired program by its nature: the comparisons with its frozen answers, the screen tour, and
 /// this check, which names what it looks for.
 const EXEMPT: [&str; 3] = [
@@ -39,10 +42,6 @@ const PATH_CHARACTERS: [char; 3] = ['/', '_', '.'];
 /// What a report says, and what the check exits with where it reports anything or cannot read a file.
 const NAMES_IT: &str = "a name holds the word python: name it for what it does";
 const SPEAKS_OF_IT: &str = "a comment speaks of the retired program or names one of its files";
-const UNREADABLE: &str = "cannot be read";
-const UNPARSED: &str = "cannot be parsed";
-const REPORTED: u8 = 1;
-const FAILED: u8 = 2;
 
 /// The names of a file that hold the retired word, by line.
 #[derive(Default)]

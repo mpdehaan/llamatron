@@ -13,6 +13,20 @@ use llamatron_names::{characters, words};
 
 /// The folder of the program's source, which a change's lines are read in.
 pub const RUST_FOLDER: &str = words::SRC;
+/// A Rust file's suffix.
+pub const RUST_SUFFIX: &str = ".rs";
+/// The build's own folder, which no check reads.
+pub const BUILT: &str = "/target/";
+/// The checks' samples, which hold what each check must find and so are passed over when the program is checked.
+pub const SAMPLES: &str = "src/checks/tests/data/";
+/// What a check says of a file it cannot read.
+pub const UNREADABLE: &str = "cannot be read";
+/// What a check says of a file it cannot parse.
+pub const UNPARSED: &str = "cannot be parsed";
+/// The exit code of a check that reported something, which the commit check reads.
+pub const REPORTED: u8 = 1;
+/// The exit code of a check that failed to run.
+pub const FAILED: u8 = 2;
 /// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
 /// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
 const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];

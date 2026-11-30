@@ -13,6 +13,8 @@
 
 use std::process::{Command, ExitCode};
 
+use llamatron_checks::FAILED;
+use llamatron_checks::REPORTED;
 use llamatron_names::words;
 use toml_edit::DocumentMut;
 
@@ -30,8 +32,6 @@ const PATH_SEPARATOR: char = '/';
 /// read.
 const RAISED: &str = "is raised: the shape lints' limits only go down";
 const UNREADABLE: &str = "cannot be read as TOML";
-const REPORTED: u8 = 1;
-const FAILED: u8 = 2;
 
 /// Each limit a text of TOML holds, by name, where it holds it as a whole number.
 fn limits_of(text: &str) -> Result<Vec<(&'static str, i64)>, String> {
