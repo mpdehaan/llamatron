@@ -11,9 +11,12 @@ use llamatron_names::words;
 use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 
-pub const ELLIPSIS: char = '…';
+/// A blank cell as text; a page's indent; and the two drawing characters several bespoke bodies draw with, a solid
+/// block and a light horizontal line.
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
+pub const FULL_BLOCK: char = '█';
+pub const LINE_CHARACTER: char = '─';
 /// The cursor's mark, drawn in the cursor's color; and the mark of a list's chosen value where the cursor is in another
 /// list beside it, as on the Chord dialog.
 pub const SELECTED_MARK: &str = "❯ ";
@@ -158,7 +161,7 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
             return String::new();
         }
         let mut cut: String = characters[..width - 1].iter().collect();
-        cut.push(ELLIPSIS);
+        cut.push(characters::ELLIPSIS);
         return cut;
     }
     let room = width - characters.len();

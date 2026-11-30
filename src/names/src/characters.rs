@@ -5,6 +5,11 @@
 //! share a character are two constants, such as the underscore between a name's words and the one a number groups its
 //! digits with.
 
+/// The bases digits are read and written in: decimal, and hexadecimal, as a color or a character's escape writes it.
+pub const DECIMAL_RADIX: u32 = 10;
+pub const HEX_RADIX: u32 = 16;
+/// The first character a JSON or Python repr writes as itself, the space; those before it are written as escapes.
+pub const FIRST_PRINTABLE: u32 = 0x20;
 /// The blank between words, and a cell with nothing drawn in it.
 pub const SPACE: char = ' ';
 /// The end of a line of text.
