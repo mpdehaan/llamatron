@@ -1111,6 +1111,12 @@ impl FollowAction {
 }
 
 pub static FOLLOW_ACTION_CHOICES: &[&str] = &["with_scene", "next", "off"];
+/// Where a clip's morph sweeps in from, in the order its picker lists them.
+pub static MORPH_STYLE_CHOICES: &[&str] = &[
+    crate::words::LEFT,
+    crate::words::MIDDLE,
+    crate::words::RIGHT,
+];
 pub struct OctaveLabels;
 
 impl OctaveLabels {
