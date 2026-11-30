@@ -31,6 +31,7 @@ use crate::screens::set::grooves_page::groove_names;
 use crate::settings::{named_in, shown_octave};
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::from_above::{Above, FromAbove};
 
 const MOST_TRACK_ACCENT: i64 = 127;
 const CC_FIELDS_FROM: usize = 100;
@@ -423,10 +424,11 @@ fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
                     .get_written(SongSetting::GROOVE)
                     .and_then(Data::as_str)
                     .unwrap_or(file_format::MatrixSource::NONE);
-                named(
-                    marks::MSG_SONG_GROOVE_SHOWN,
-                    &[(fill::GROOVE, song_groove.into())],
-                )
+                FromAbove {
+                    value: song_groove,
+                    above: Above::Song,
+                }
+                .shown()
             }
         }
         Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
@@ -490,23 +492,6 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
             .with_enter(legends::What::EDIT)
             .with_clear(&shown_octave(setlist, default).to_string())
     };
-    let velocity_above = song.default_velocity_of(track, setlist);
-    let has_instrument = song.instrument_of(track, setlist).is_some();
-    let velocity_shown = if track.get_default_velocity().is_some() {
-        None
-    } else if has_instrument {
-        Some(named(
-            marks::MSG_FROM_INSTRUMENT_SHOWN,
-            &[(fill::VALUE, velocity_above.into())],
-        ))
-    } else {
-        Some(velocity_above.to_string())
-    };
-    let velocity_cleared = if has_instrument {
-        legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
-    } else {
-        MAX_VELOCITY.to_string()
-    };
     let accent = song.accent_of(track, setlist);
     let percent = track
         .get_written(TrackSetting::VELOCITY)
@@ -521,16 +506,7 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
             highest,
             MAX_OCTAVE,
         ),
-        Field::number(NumberField {
-            id: next(),
-            label: labels::MSG_DEFAULT_VELOCITY_LABEL,
-            number: Some(velocity_above),
-            lowest: Some(MIN_VELOCITY),
-            highest: Some(MAX_VELOCITY),
-            start: velocity_above,
-            shown: velocity_shown,
-        })
-        .with_clear(&velocity_cleared),
+        default_velocity_field(app, track, next()),
         Field::number(NumberField {
             id: next(),
             label: labels::MSG_ACCENT_LABEL,
@@ -564,6 +540,42 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
             &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
         )),
     ]
+}
+
+/// A track's Default velocity under an id: its own, or its instrument's where it sets none, shown as from the
+/// instrument, which Bksp gives back; a track with no instrument falls back to the highest velocity.
+fn default_velocity_field(app: &App, track: &Track, id: usize) -> Field {
+    let song = app.document.song();
+    let setlist = app.document.get_setlist();
+    let velocity_above = song.default_velocity_of(track, setlist);
+    let has_instrument = song.instrument_of(track, setlist).is_some();
+    let velocity_shown = if track.get_default_velocity().is_some() {
+        None
+    } else if has_instrument {
+        let instrument_velocity = velocity_above.to_string();
+        let from_instrument = FromAbove {
+            value: &instrument_velocity,
+            above: Above::Instrument,
+        };
+        Some(from_instrument.shown())
+    } else {
+        Some(velocity_above.to_string())
+    };
+    let velocity_cleared = if has_instrument {
+        legends::MSG_FROM_INSTRUMENT_WHAT.to_string()
+    } else {
+        MAX_VELOCITY.to_string()
+    };
+    Field::number(NumberField {
+        id,
+        label: labels::MSG_DEFAULT_VELOCITY_LABEL,
+        number: Some(velocity_above),
+        lowest: Some(MIN_VELOCITY),
+        highest: Some(MAX_VELOCITY),
+        start: velocity_above,
+        shown: velocity_shown,
+    })
+    .with_clear(&velocity_cleared)
 }
 
 /// A track's Transpose: half steps up or down, shown with their sign; a drum track's notes are drums and do not move.

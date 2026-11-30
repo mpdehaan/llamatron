@@ -53,6 +53,7 @@ use crate::stepping::Step;
 use crate::text::Text;
 use crate::text::{cell_width, padded};
 use crate::themes::{self, Color};
+use crate::widgets::from_above::{Above, FromAbove};
 
 /// The fewest plays a clip morphs across, two.
 const REPEATED: i64 = 2;
@@ -536,10 +537,11 @@ impl ClipPage {
                 let cut: String = name.chars().take(MAX_NAME_LENGTH as usize - 1).collect();
                 format!("{cut}{}", marks::MSG_NAME_CUT)
             }
-            None => named(
-                marks::MSG_CLIP_NAMED_FOR_PATTERN,
-                &[(fill::PATTERN, clip.first_pattern_name().as_str().into())],
-            ),
+            None => FromAbove {
+                value: &clip.first_pattern_name(),
+                above: Above::Pattern,
+            }
+            .shown(),
         }
     }
 
@@ -576,10 +578,11 @@ impl ClipPage {
             .get_pattern(&clip.first_pattern_name())
             .and_then(|pattern| pattern.get_direction())
             .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
-        named(
-            marks::MSG_PATTERN_DIRECTION_SHOWN,
-            &[(fill::DIRECTION, words(&direction).as_str().into())],
-        )
+        FromAbove {
+            value: &words(&direction),
+            above: Above::Pattern,
+        }
+        .shown()
     }
 
     fn settings_tab(&self, app: &App, clip: &ClipSlot) -> Tab {
@@ -635,10 +638,11 @@ impl ClipPage {
                 let scale = scene_scale
                     .or_else(|| app.document.song().get_scale_name())
                     .unwrap_or_else(|| messages::MSG_NO_SCALE.to_string());
-                named(
-                    marks::MSG_SCENE_SCALE_SHOWN,
-                    &[(fill::SCALE, scale.as_str().into())],
-                )
+                FromAbove {
+                    value: &scale,
+                    above: Above::Scene,
+                }
+                .shown()
             }
         };
         let grab = clip
@@ -1047,10 +1051,11 @@ fn follow_action_field(setlist: &Setlist, clip: &ClipSlot) -> Field {
         .to_string();
     let action_name = named_in(labels::MSG_FOLLOW_ACTION_NAMES, &action);
     let shown = if written_action.is_none() {
-        named(
-            marks::MSG_FROM_SET_SHOWN,
-            &[(fill::VALUE, action_name.as_str().into())],
-        )
+        FromAbove {
+            value: &action_name,
+            above: Above::Set,
+        }
+        .shown()
     } else {
         action_name
     };
@@ -1160,10 +1165,11 @@ mod tests {
             "the cursor on Name"
         );
         tracker.press(first_key(&FieldKeys::ENTER));
-        let shown = named(
-            marks::MSG_CLIP_NAMED_FOR_PATTERN,
-            &[(fill::PATTERN, spec::TUNE.into())],
-        );
+        let shown = FromAbove {
+            value: spec::TUNE,
+            above: Above::Pattern,
+        }
+        .shown();
         for _ in shown.chars() {
             tracker.press(first_key(&PromptKeys::ERASE));
         }
