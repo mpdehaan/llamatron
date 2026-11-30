@@ -77,17 +77,24 @@ impl MatrixOffers {
 
     /// The shown name of the type the part a Mod Matrix name reads holds, a Modulators slot or an envelope: "Snail" for
     /// `lfo1` where slot 1 holds a Snail; None for a name of no such part or an envelope that is off.
-    fn type_read(&self, name: &str) -> Option<&str> {
+    fn type_read(&self, name: &str) -> Option<SlotType<'_>> {
         if let Some(number) = modulators::slot_read(name) {
             let held = self.slot_types.get(number.checked_sub(1)?)?;
-            return Some(held.as_str());
+            let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
+            return Some(SlotType {
+                slot,
+                kind: held.as_str(),
+            });
         }
-        let (_, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
-        *held
+        let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
+        Some(SlotType {
+            slot: named_in(labels::MSG_MATRIX_SOURCE_NAMES, part),
+            kind: (*held)?,
+        })
     }
 
-    /// A picker's names for some Mod Matrix choices: each as the cell shows it, and after one from a Modulators slot or
-    /// an envelope the type it holds, "Mod 1 (Snail)", so that the list tells the slots apart.
+    /// A picker's names for some Mod Matrix choices: each as the cell shows it, the Modulators slot or envelope it
+    /// reads named with the type it holds, "Mod 1 (Snail) / Slow X", so that the list tells the slots apart.
     fn picker_names(&self, choices: &[&str], shown: &[String]) -> Vec<String> {
         choices
             .iter()
@@ -96,16 +103,32 @@ impl MatrixOffers {
             .collect()
     }
 
-    /// One choice's name in a picker: as the cell shows it, with the type its part holds where it reads one.
+    /// One choice's name in a picker: as the cell shows it, its first part, the slot it reads, followed by the type the
+    /// slot holds, and the rest after: "Mod 1 (Snail) / Slow X".
     fn picker_name(&self, choice: &str, shown: &str) -> String {
-        let Some(kind) = self.type_read(choice) else {
+        let Some(read) = self.type_read(choice) else {
             return shown.to_string();
         };
-        named(
+        let Some(rest) = shown.strip_prefix(&read.slot) else {
+            return shown.to_string();
+        };
+        let mut name = named(
             synths::MSG_MATRIX_CHOICE_WITH_TYPE,
-            &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
-        )
+            &[
+                (fill::NAME, read.slot.as_str().into()),
+                (fill::KIND, read.kind.into()),
+            ],
+        );
+        name.push_str(rest);
+        name
     }
+}
+
+/// The part a Mod Matrix name reads, by the name the matrix gives it, "Mod 1" or "Env 1", and the shown name of the
+/// type it holds.
+struct SlotType<'a> {
+    slot: String,
+    kind: &'a str,
 }
 
 /// The shown name of the type each Modulators slot holds, slot 1 first.

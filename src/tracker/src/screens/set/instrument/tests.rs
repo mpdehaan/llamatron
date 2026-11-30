@@ -927,8 +927,9 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
     }
 }
 
-/// The Mod Matrix's pickers name the type each Modulators slot and envelope holds, "Mod 1 (Snail)" and "Env 1 (ADSR)",
-/// for its source and for its destinations, while the cell holding the choice shows its short name alone.
+/// The Mod Matrix's pickers name the type each Modulators slot and envelope holds right after the slot, "Mod 1 (Snail) /
+/// Slow X" and "Env 1 (ADSR)", for its sources and its destinations, while the cell holding the choice shows its short
+/// name alone.
 #[test]
 fn the_matrix_pickers_name_each_slots_type() {
     use llamatron_backend::parts::synth::envelopes::adsr::ADSR;
@@ -958,11 +959,13 @@ fn the_matrix_pickers_name_each_slots_type() {
     };
     let source = InstrumentEditor::source_field(&cell, &offers);
     let sources = listed(&source);
+    let first_slot = 1;
+    let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, first_slot.into())]);
+    let snail_slot = with_type(&slot, SNAIL.shown_name);
+    let after_slot = |shown: &str| shown.strip_prefix(&slot).unwrap_or_default().to_string();
     let snail_output = source_name(spec::LFO1_SLOW_X);
-    assert!(
-        sources.contains(&with_type(&snail_output, SNAIL.shown_name)),
-        "{sources:?}"
-    );
+    let typed_output = snail_slot.clone() + &after_slot(&snail_output);
+    assert!(sources.contains(&typed_output), "{sources:?}");
     let envelope = source_name(spec::ENV1);
     assert!(
         sources.contains(&with_type(&envelope, ADSR.shown_name)),
@@ -976,7 +979,9 @@ fn the_matrix_pickers_name_each_slots_type() {
         &offers,
     );
     let snail_input = named_in(labels::MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
-    assert!(listed(&destination).contains(&with_type(&snail_input, SNAIL.shown_name)));
+    let typed_input = snail_slot + &after_slot(&snail_input);
+    let destinations = listed(&destination);
+    assert!(destinations.contains(&typed_input), "{destinations:?}");
 }
 
 /// The Mod Matrix offers each oscillator by its number: Osc 1 alone on an engine of one oscillator, Osc 1 to Osc 3 on
