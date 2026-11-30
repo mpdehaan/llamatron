@@ -10,9 +10,9 @@ use llamatron_names::fill;
 use llamatron_strings::{messages, named};
 
 use crate::document::Document;
-use crate::screens::arrange::arrange_page::play_through;
-use crate::screens::arrange::arrange_page::scene_name;
-use crate::screens::set::open_page::offer_corrected;
+use crate::pages::arrange::arrange_page::play_through;
+use crate::pages::arrange::arrange_page::scene_name;
+use crate::pages::set::open_page::offer_corrected;
 use crate::ui::app::Tracker;
 use crate::ui::launch::{Launch, Running};
 use crate::ui::terminal;

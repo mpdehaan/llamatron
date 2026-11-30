@@ -7,18 +7,18 @@
 use llamatron_names::characters;
 use llamatron_names::fill;
 
+use crate::dialogs::about::AboutDialog;
+use crate::dialogs::Answer;
+use crate::dialogs::HelpDialog;
+use crate::dialogs::{ConfirmDialog, OpensOn};
 use crate::document::Document;
 use crate::keybindings::Page as PageKeys;
-use crate::screens::about_dialog::AboutDialog;
-use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::HelpDialog;
-use crate::screens::dialogs::{ConfirmDialog, OpensOn};
-use crate::screens::listening::is_previewing;
-use crate::screens::listening::stop_every_preview;
-use crate::screens::main_page::MainPage;
-use crate::screens::not_ported::NotPorted;
-use crate::screens::pattern::rows_view::OPEN_AT_START;
-use crate::screens::set::open_page::OpenPage;
+use crate::pages::listening::is_previewing;
+use crate::pages::listening::stop_every_preview;
+use crate::pages::main_page::MainPage;
+use crate::pages::not_ported::NotPorted;
+use crate::pages::pattern::rows_view::OPEN_AT_START;
+use crate::pages::set::open_page::OpenPage;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::{page_drawn, Drawn, Page};
 use crate::ui::page_stack::PageStack;

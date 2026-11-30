@@ -21,7 +21,7 @@ SPEC.loader.exec_module(CHECK)
 CHAINED_BUILD = "sh build.sh; git status"
 REDIRECT_INTO_REPOSITORY = "echo text > src/written.rs"
 # Commands the check passes.
-QUOTED_ARROW = 'grep -n "(MORPH_TO, Edit::Enter) =>" src/tracker/src/screens/arrange/clip_page.rs'
+QUOTED_ARROW = 'grep -n "(MORPH_TO, Edit::Enter) =>" src/tracker/src/pages/arrange/clip_page.rs'
 BUILD_ALONE = "sh build.sh > /tmp/claude/llamatron/build.log 2>&1"
 
 

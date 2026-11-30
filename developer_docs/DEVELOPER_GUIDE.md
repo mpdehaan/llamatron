@@ -57,7 +57,7 @@ project.
 | How a song plays into notes | `src/engine/src/realizer.rs`, `src/engine/src/clip_player.rs`, `src/engine/src/pattern_player.rs` |
 | A generator | `src/engine/src/generators/` |
 | An export | `src/exporters/src/` |
-| A page or a dialog | `src/tracker/src/screens/`, in folders by what the page edits |
+| A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |
 | A key | `src/tracker/src/tables/keybindings.rs` |
 | A word the program shows | `src/strings/src/texts/` |
 | Real-time playback | `src/tracker/src/playback/realtime/` and `src/backend/` |
@@ -93,10 +93,10 @@ every change is checked by the schema and becomes one step of undo.
 Most pages that edit a thing are settings pages: a column of fields, perhaps
 tabs, and buttons. A settings page is written as a form, which says what it
 shows and what each edit stores, and `FieldPage`
-(`src/tracker/src/screens/field_page.rs`) does the rest: drawing, moving the
+(`src/tracker/src/pages/field_page.rs`) does the rest: drawing, moving the
 cursor, the keys every field shares, typing, picking and clearing. The Scale
 page is a small example to read first
-(`src/tracker/src/screens/set/scale_page.rs`). A new settings page needs:
+(`src/tracker/src/pages/set/scale_page.rs`). A new settings page needs:
 
 1. A type holding what the page edits, such as the scale's name, which
    implements `Form`: its name, its key class, its crumbs, its theme, its form

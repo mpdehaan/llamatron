@@ -1,0 +1,653 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A scene's page: its name, then its settings in tabs:
+//! what it plays, its velocity, its tempo ramps, its shapes, the draws it resets and its other generators; under them,
+//! how long it plays.
+
+use llamatron_engine::units::{percent_of, DEFAULT_TEMPO};
+use llamatron_math::rational::Rational;
+use llamatron_model::file::data::Data;
+use llamatron_model::objects::song::{Scene, Song};
+use llamatron_model::schema::tables::file_format::{
+    SceneSetting, SongSetting, RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS,
+};
+use llamatron_model::schema::tables::limits::MIN_RAMP_BARS;
+use llamatron_model::schema::tables::limits::{
+    MAX_NAME_LENGTH, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT,
+};
+#[cfg(test)]
+use llamatron_names::words;
+use llamatron_names::{file_format, fill};
+use llamatron_strings::{labels, legends, marks, messages, named, names};
+
+use crate::dialogs::rename::ask_song_name;
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::forms::tab_box::{columns_of_sections, Tab, TabBox, TabColumn};
+use crate::keybindings::{KeyClass, ScenePage as Keys};
+use crate::music::lengths::Lengths;
+use crate::pages::arrange::arrange_tabs::{
+    self, bars_shown, labeled, percent_shown, AS_WRITTEN, TEMPO_RAMP_IDS,
+};
+use crate::pages::field_page::{Form, Node};
+use crate::pages::generators::generator_list_page::GeneratorListPage;
+use crate::pages::generators::generator_list_page::Holder;
+use crate::pages::list_page::ListPage;
+use crate::settings::named_in;
+use crate::ui::app::App;
+use crate::ui::drawing::Style;
+use crate::ui::page::{clock, Duration};
+use crate::ui::text::Text;
+use crate::ui::themes::{self, Color};
+use crate::widgets::from_above::{Above, FromAbove};
+
+const NAME: usize = 0;
+const SECTION: usize = 1;
+const REPEAT: usize = 2;
+const LAUNCH_TOGETHER: usize = 3;
+const SCALE: usize = 4;
+const GROOVE: usize = 5;
+const TEMPO: usize = 6;
+
+pub struct ScenePage {
+    pub index: usize,
+}
+
+/// A tempo as text, whole where it is, as 120 or 120.5.
+fn tempo_text(tempo: Rational) -> String {
+    if tempo.denominator() == 1 {
+        tempo.numerator().to_string()
+    } else {
+        llamatron_strings::fill::shortest_float(tempo.to_float())
+    }
+}
+
+/// A percentage of a tempo.
+fn scaled(tempo: Rational, percent: Rational) -> Rational {
+    percent_of(tempo, percent)
+}
+
+fn rational(value: Option<&Data>) -> Option<Rational> {
+    value
+        .filter(|value| !value.is_null())
+        .and_then(|value| llamatron_model::schema::checking::number(value).ok())
+}
+
+fn percent_text(percent: Rational) -> String {
+    if percent.denominator() == 1 {
+        percent_shown(percent.numerator() as i64)
+    } else {
+        named(
+            marks::MSG_PART_PERCENT_SHOWN,
+            &[(fill::PERCENT, percent.to_float().into())],
+        )
+    }
+}
+
+impl ScenePage {
+    /// Write one of the scene's settings, or take it out of the file with None.
+    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
+        arrange_tabs::write_in_song(app, |song| {
+            song.set_scene_written(self.index, setting, value);
+        });
+    }
+
+    /// Store what a key did to one of the scene's fields; false where the field writes nothing so.
+    fn write_edit(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
+        let Some(scene) = self.scene(app) else {
+            return false;
+        };
+        match (id, edit) {
+            (SECTION, Edit::Choice(chosen)) => self.write(
+                app,
+                SceneSetting::SECTION,
+                (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen)),
+            ),
+            (REPEAT, Edit::Number(repeat)) => self.write(
+                app,
+                SceneSetting::REPEAT,
+                (*repeat != 1).then_some(Data::whole(*repeat)),
+            ),
+            (LAUNCH_TOGETHER, Edit::Toggle(on)) => self.write(
+                app,
+                SceneSetting::LAUNCH_TOGETHER,
+                (!on).then_some(Data::Bool(false)),
+            ),
+            (SCALE, Edit::Clear) => self.write(app, SceneSetting::SCALE, None),
+            (SCALE, Edit::Enter) => {
+                let scales = arrange_tabs::scale_names(app);
+                let current = scene
+                    .get_written(SceneSetting::SCALE)
+                    .and_then(Data::as_str)
+                    .map(str::to_string);
+                arrange_tabs::ask_name_or_above(
+                    app,
+                    messages::MSG_SCENE_SCALE_TITLE,
+                    labels::MSG_SONG_OPTION,
+                    scales,
+                    current.as_deref(),
+                );
+            }
+            (SCALE, Edit::Choice(chosen)) => {
+                self.write(app, SceneSetting::SCALE, arrange_tabs::chosen_name(chosen));
+            }
+            (GROOVE, Edit::Enter) => {
+                let current = scene.get_written(SceneSetting::GROOVE).cloned();
+                arrange_tabs::ask_groove(
+                    app,
+                    messages::MSG_SCENE_GROOVE_TITLE,
+                    labels::MSG_SONG_OPTION,
+                    current.as_ref(),
+                );
+            }
+            (GROOVE, Edit::Choice(chosen)) => self.write(
+                app,
+                SceneSetting::GROOVE,
+                arrange_tabs::groove_answer(chosen),
+            ),
+            (GROOVE, Edit::Adjust(offset)) => {
+                let chosen = arrange_tabs::groove_choice_after(
+                    app,
+                    scene.get_written(SceneSetting::GROOVE),
+                    *offset,
+                );
+                self.write(app, SceneSetting::GROOVE, chosen);
+            }
+            (GROOVE, Edit::Clear) => self.write(app, SceneSetting::GROOVE, None),
+            (TEMPO, Edit::Number(percent)) => {
+                self.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
+            }
+            (TEMPO, Edit::Clear) => self.write(app, SceneSetting::TEMPO, None),
+            (reset, Edit::Toggle(on))
+                if (arrange_tabs::RESET_IDS..arrange_tabs::GENERATORS).contains(&reset) =>
+            {
+                let draws = arrange_tabs::draws_with_values(app.document.song());
+                let Some(draw) = draws.get(reset - arrange_tabs::RESET_IDS) else {
+                    return false;
+                };
+                let value = arrange_tabs::resets_after(
+                    scene.get_written(SceneSetting::RESET_DRAWS),
+                    draw,
+                    *on,
+                );
+                self.write(app, SceneSetting::RESET_DRAWS, value);
+            }
+            _ => {
+                let Some(field) = arrange_tabs::field_of(&self.form(app), id) else {
+                    return false;
+                };
+                let (Some(setting), Some(value)) = (field.writes.clone(), field.written(edit))
+                else {
+                    return false;
+                };
+                self.write(app, &setting, value);
+            }
+        }
+        true
+    }
+
+    fn scene<'a>(&self, app: &'a App) -> Option<&'a Scene> {
+        app.document.song().scenes().get(self.index)
+    }
+
+    fn scene_name(&self, app: &App) -> String {
+        self.scene(app)
+            .and_then(Scene::get_name)
+            .unwrap_or_else(|| {
+                named(
+                    names::MSG_NEW_SCENE_NAME,
+                    &[(fill::NUMBER, (self.index + 1).into())],
+                )
+            })
+    }
+
+    fn song_tempo(app: &App) -> Rational {
+        rational(app.document.song().get_written(SongSetting::TEMPO))
+            .unwrap_or(Rational::whole(DEFAULT_TEMPO))
+    }
+
+    /// The tempo the scene plays at: the song's, scaled by its own percentage where it has one.
+    fn played_tempo(app: &App, scene: &Scene) -> Rational {
+        let song = Self::song_tempo(app);
+        rational(scene.get_written(SceneSetting::TEMPO))
+            .map_or(song, |percent| scaled(song, percent))
+    }
+
+    fn settings_tab(&self, app: &App, scene: &Scene) -> Tab {
+        let song = app.document.song();
+        let section = scene
+            .get_written(SceneSetting::SECTION)
+            .and_then(Data::as_str)
+            .unwrap_or(marks::MSG_NONE_SHOWN)
+            .to_string();
+        let mut sections = vec![marks::MSG_NONE_SHOWN.to_string()];
+        sections.extend(SECTION_KINDS.iter().map(|kind| kind.to_string()));
+        let repeat = scene
+            .get_written(SceneSetting::REPEAT)
+            .and_then(Data::as_i64)
+            .unwrap_or(1);
+        let together = !matches!(
+            scene.get_written(SceneSetting::LAUNCH_TOGETHER),
+            Some(Data::Bool(false))
+        );
+        let scale = match scene
+            .get_written(SceneSetting::SCALE)
+            .and_then(Data::as_str)
+        {
+            Some(name) => name.to_string(),
+            None => {
+                let song_scale = song
+                    .get_scale_name()
+                    .unwrap_or_else(|| messages::MSG_NO_SCALE.to_string());
+                FromAbove {
+                    value: &song_scale,
+                    above: Above::Song,
+                }
+                .shown()
+            }
+        };
+        let groove = groove_shown(song, scene);
+        let playing = vec![
+            Field::choice(ChoiceField {
+                id: SECTION,
+                label: labels::MSG_SCENE_SECTION_LABEL,
+                choices: sections,
+                current: &section,
+                ..ChoiceField::default()
+            }),
+            Field::number(NumberField {
+                id: REPEAT,
+                label: labels::MSG_REPEAT_LABEL,
+                number: Some(repeat),
+                lowest: Some(1),
+                highest: Some(MAX_SCENE_REPEAT),
+                start: 1,
+                ..NumberField::default()
+            }),
+            Field::toggle(LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, together),
+            Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
+                .with_enter(legends::What::CHOOSE)
+                .with_clear(legends::MSG_FROM_SONG_WHAT),
+            Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
+                .with_adjust()
+                .with_enter(legends::What::CHOOSE)
+                .with_clear(legends::MSG_FROM_SONG_WHAT),
+            Self::tempo_field(app, scene),
+        ];
+        Tab::new(
+            labels::MSG_SETTINGS_TAB,
+            vec![TabColumn::new(Some(labels::MSG_PLAYING_HEADING), playing)],
+        )
+    }
+
+    /// The scene's Tempo: a percent of the song's, shown with the tempo it plays at, or the song's own.
+    fn tempo_field(app: &App, scene: &Scene) -> Field {
+        let percent = rational(scene.get_written(SceneSetting::TEMPO));
+        let tempo_shown = match percent {
+            None => {
+                let song_tempo = tempo_text(Self::song_tempo(app));
+                let tempo = named(
+                    marks::MSG_TEMPO_SHOWN,
+                    &[(fill::TEMPO, song_tempo.as_str().into())],
+                );
+                FromAbove {
+                    value: &tempo,
+                    above: Above::Song,
+                }
+                .shown()
+            }
+            Some(percent) => named(
+                marks::MSG_TEMPO_PERCENT_SHOWN,
+                &[
+                    (fill::PERCENT, percent_text(percent).as_str().into()),
+                    (
+                        fill::TEMPO,
+                        tempo_text(Self::played_tempo(app, scene)).as_str().into(),
+                    ),
+                ],
+            ),
+        };
+        let tempo_number = percent.map(|percent| percent.to_float().round() as i64);
+        Field::number(NumberField {
+            id: TEMPO,
+            label: labels::MSG_TEMPO_LABEL,
+            number: tempo_number,
+            lowest: Some(MIN_TEMPO_PERCENT),
+            highest: Some(MAX_TEMPO_PERCENT),
+            start: AS_WRITTEN,
+            shown: Some(tempo_shown),
+        })
+        .with_clear(legends::MSG_FROM_SONG_WHAT)
+    }
+
+    fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> Tab {
+        let played = Self::played_tempo(app, scene);
+        let blank = named(
+            marks::MSG_TEMPO_PERCENT_SHOWN,
+            &[
+                (fill::PERCENT, percent_shown(AS_WRITTEN).as_str().into()),
+                (fill::TEMPO, tempo_text(played).as_str().into()),
+            ],
+        );
+        let mut fields = Vec::new();
+        let mut id = TEMPO_RAMP_IDS;
+        for way in RAMP_WAYS {
+            let setting = |part: &str| labeled(TEMPO_RAMP_SETTINGS, way, part);
+            let over = scene
+                .get_written(setting(file_format::RampPart::OVER))
+                .and_then(Data::as_i64);
+            let ramps = over.is_some()
+                && [file_format::RampPart::START, file_format::RampPart::END]
+                    .iter()
+                    .any(|part| rational(scene.get_written(setting(part))).is_some());
+            id += 1;
+            let heading = named_in(labels::MSG_RAMP_HEADINGS, way);
+            fields.push(Field::heading(id, &heading, ramps));
+            for part in [file_format::RampPart::START, file_format::RampPart::END] {
+                id += 1;
+                let number = rational(scene.get_written(setting(part)));
+                let shown = match number {
+                    None => blank.clone(),
+                    Some(percent) => named(
+                        marks::MSG_TEMPO_PERCENT_SHOWN,
+                        &[
+                            (fill::PERCENT, percent_text(percent).as_str().into()),
+                            (
+                                fill::TEMPO,
+                                tempo_text(scaled(played, percent)).as_str().into(),
+                            ),
+                        ],
+                    ),
+                };
+                fields.push(
+                    Field::number(NumberField {
+                        id,
+                        label: labeled(labels::MSG_TEMPO_RAMP_LABELS, way, part),
+                        number: number.map(|percent| percent.to_float().round() as i64),
+                        lowest: Some(MIN_TEMPO_PERCENT),
+                        highest: Some(MAX_TEMPO_PERCENT),
+                        start: AS_WRITTEN,
+                        shown: Some(shown),
+                    })
+                    .with_clear(&blank)
+                    .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
+                    .writing(setting(part)),
+                );
+            }
+            id += 1;
+            let shown = over.map_or(marks::MSG_NONE_SHOWN.to_string(), bars_shown);
+            fields.push(
+                Field::number(NumberField {
+                    id,
+                    label: labeled(
+                        labels::MSG_TEMPO_RAMP_LABELS,
+                        way,
+                        file_format::RampPart::OVER,
+                    ),
+                    number: over,
+                    lowest: Some(MIN_RAMP_BARS),
+                    highest: Some(MAX_RAMP_BARS),
+                    start: MIN_RAMP_BARS,
+                    shown: Some(shown),
+                })
+                .with_clear(marks::MSG_NONE_SHOWN)
+                .with_shown_label(&named_in(
+                    labels::MSG_RAMP_PART_LABELS,
+                    file_format::RampPart::OVER,
+                ))
+                .writing(setting(file_format::RampPart::OVER)),
+            );
+        }
+        Tab::new(labels::MSG_TEMPO_RAMPS_TAB, columns_of_sections(fields))
+    }
+}
+
+impl Form for ScenePage {
+    /// ENTER on the Name field and F2 ask for the scene's new name, refusing one another scene of the song has.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        let name = self.scene_name(app);
+        let taken: Vec<String> = app
+            .document
+            .song()
+            .scenes()
+            .iter()
+            .enumerate()
+            .filter(|(place, _)| *place != self.index)
+            .filter_map(|(_, scene)| scene.get_name())
+            .collect();
+        let index = self.index;
+        let store = Box::new(move |app: &mut App, new: &str| {
+            let value = Some(Data::text(new));
+            arrange_tabs::write_in_song(app, |song| {
+                song.set_scene_written(index, SceneSetting::NAME, value.clone());
+            });
+        });
+        ask_song_name(
+            app,
+            messages::MSG_RENAME_SCENE_PROMPT,
+            &name,
+            MAX_NAME_LENGTH as usize,
+            taken,
+            store,
+        );
+        Some(())
+    }
+    fn name(&self) -> &'static str {
+        "ScenePage"
+    }
+
+    fn class(&self) -> &'static KeyClass {
+        &Keys::CLASS
+    }
+
+    fn crumbs(&self, app: &App) -> Vec<String> {
+        vec![
+            labels::Crumb::ARRANGE.to_string(),
+            named(
+                labels::MSG_SCENE_CRUMB,
+                &[(fill::NAME, self.scene_name(app).as_str().into())],
+            ),
+        ]
+    }
+
+    fn caption(&self, app: &App) -> Option<String> {
+        let what = labels::MSG_SCENE_CAPTION_WORD.to_uppercase();
+        Some(named(
+            labels::MSG_EDITING_CAPTION,
+            &[
+                (fill::WHAT, what.as_str().into()),
+                (fill::NAME, self.scene_name(app).as_str().into()),
+            ],
+        ))
+    }
+
+    fn theme(&self) -> Option<Color> {
+        Some(themes::FROM_ARRANGE)
+    }
+
+    fn duration(&self, app: &App) -> Duration {
+        Duration::Seconds(
+            Lengths::of(app.document.get_setlist(), app.document.song()).scene_seconds(self.index),
+        )
+    }
+
+    fn form(&self, app: &App) -> Vec<Node> {
+        let Some(scene) = self.scene(app) else {
+            return Vec::new();
+        };
+        let data = scene.to_data();
+        let own = |name: &str| scene.get_written(name).and_then(Data::as_i64);
+        let above = |_: &str| None;
+        let tabs = vec![
+            self.settings_tab(app, scene),
+            arrange_tabs::velocity_tab(&own, &above),
+            self.tempo_ramps_tab(app, scene),
+            arrange_tabs::shapes_tab(app, &data),
+            arrange_tabs::reset_draws_tab(
+                app.document.song(),
+                scene.get_written(SceneSetting::RESET_DRAWS),
+            ),
+            arrange_tabs::generators_tab(app, scene.get_written(SceneSetting::CHAINS)),
+        ];
+        let name = scene.get_name().unwrap_or_default();
+        vec![
+            Node::Field(Box::new(Field::name(NAME, &name))),
+            Node::TabBox(TabBox {
+                label: labels::MSG_TABS_LABEL.to_string(),
+                tabs,
+            }),
+        ]
+    }
+
+    fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
+        let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
+        let length = clock(lengths.scene_seconds(self.index));
+        let mut lines = vec![Text::styled(
+            &named(
+                messages::MSG_SCENE_LENGTH_NOTE,
+                &[(fill::LENGTH, length.as_str().into())],
+            ),
+            Style::DIM,
+        )];
+        lines.extend(crate::music::lengths::problem_line(
+            &lengths, self.index, width,
+        ));
+        lines
+    }
+
+    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
+        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
+        let picks = matches!(id, SCALE | GROOVE);
+        if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
+            return;
+        }
+        if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
+            app.show_page(Box::new(ListPage::new(GeneratorListPage {
+                holder: Holder::Scene(self.index),
+                opener_crumbs: self.crumbs(app),
+            })));
+        }
+    }
+}
+
+/// The groove a scene's field shows: its own, off, or the song's where it has none.
+fn groove_shown(song: &Song, scene: &Scene) -> String {
+    match scene.get_written(SceneSetting::GROOVE) {
+        None | Some(Data::Null) => {
+            let song_groove = song
+                .get_written(SongSetting::GROOVE)
+                .and_then(Data::as_str)
+                .unwrap_or(file_format::MatrixSource::NONE);
+            FromAbove {
+                value: song_groove,
+                above: Above::Song,
+            }
+            .shown()
+        }
+        Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
+        Some(value) => value.as_str().unwrap_or("").to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_model::objects::setlist::Setlist;
+
+    use super::*;
+    use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
+    use crate::pages::field_page::FieldPage;
+    use crate::testing::screen_reader::Screen;
+    use crate::ui::app::Tracker;
+    use crate::ui::keys::first_key;
+
+    /// A song of one track and two scenes, intro and verse.
+    const TWO_SCENE_SET: &str =
+        include_str!("../../../../../src/tracker/tests/data/two_scene_set.yml");
+
+    /// Type a new name into the rename prompt over the old one, and press ENTER.
+    fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
+        for _ in old.chars() {
+            tracker.press(first_key(&PromptKeys::ERASE));
+        }
+        for character in new.chars() {
+            tracker.press(&character.to_string());
+        }
+        tracker.press(first_key(&PromptKeys::DONE));
+    }
+
+    fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
+        tracker
+            .app
+            .document
+            .song()
+            .scenes()
+            .iter()
+            .map(Scene::get_name)
+            .collect()
+    }
+
+    /// ENTER on the scene page's Name renames the scene, and a name another scene has is refused.
+    #[test]
+    fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
+        let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        tracker
+            .app
+            .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+        tracker.settle();
+        assert!(
+            tracker
+                .top()
+                .place_kind(&tracker.app)
+                .ends_with(labels::MSG_NAME_LABEL),
+            "the cursor on Name"
+        );
+        tracker.press(first_key(&FieldKeys::ENTER));
+        type_name(&mut tracker, file_format::SectionKind::INTRO, words::DAWN);
+        assert_eq!(
+            scene_names(&tracker),
+            vec![
+                Some(words::DAWN.to_string()),
+                Some(file_format::SectionKind::VERSE.to_string())
+            ]
+        );
+        tracker.press(llamatron_names::keys::F2);
+        type_name(&mut tracker, words::DAWN, file_format::SectionKind::VERSE);
+        assert_eq!(
+            scene_names(&tracker),
+            vec![
+                Some(words::DAWN.to_string()),
+                Some(file_format::SectionKind::VERSE.to_string())
+            ]
+        );
+    }
+
+    /// A scene that cannot be played says why under its settings, after its length.
+    #[test]
+    fn a_scene_that_cannot_play_says_why() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/refused/every_clip_loops.yml");
+        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
+        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        tracker
+            .app
+            .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+        tracker.settle();
+        let shown = named(messages::MSG_PROBLEM_NOTE, &[(fill::PROBLEM, "".into())]);
+        // The remarks stand under every setting, below the bottom of 80x24.
+        let screen = Screen::at(
+            &tracker,
+            crate::ui::app::LARGE_WIDTH,
+            crate::ui::app::LARGE_HEIGHT,
+        );
+        assert!(
+            screen
+                .lines()
+                .iter()
+                .any(|line| line.starts_with(shown.trim_end())),
+            "{:#?}",
+            screen.lines()
+        );
+    }
+}

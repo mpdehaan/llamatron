@@ -13,9 +13,7 @@ use llamatron_names::name_templates;
 use llamatron_names::{fill, words};
 use llamatron_strings::{errors, messages, named, names};
 
-use crate::screens::dialogs::{
-    Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES,
-};
+use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES};
 use crate::ui::app::App;
 use crate::uses::scene_label;
 use crate::widgets::dialog::Asks;

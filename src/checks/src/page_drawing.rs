@@ -4,7 +4,7 @@
 //! The check of how pages draw (.claude/rules/UX_DRAWING.md, "Drawing"): a page says what to show and the shared widgets how,
 //! so no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
-//! its own. It reads the pages of `src/tracker/src/screens/` by their syntax trees, and the widgets of
+//! its own. It reads the pages of `src/tracker/src/pages/` by their syntax trees, and the widgets of
 //! `src/tracker/src/forms/` for character counts alone, since padding text and drawing boxes are a widget's own work.
 //!
 //! Run with no arguments, it reads every page and widget; with files named, each of them as a page, or, after
@@ -27,7 +27,7 @@ use syn::visit::Visit;
 use syn::{Expr, ExprMethodCall, Lit, Macro};
 
 /// The pages read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const PAGES_FOLDER: &str = "src/tracker/src/screens";
+const PAGES_FOLDER: &str = "src/tracker/src/pages";
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
 const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
 const WIDGETS_FLAG: &str = "--widgets";

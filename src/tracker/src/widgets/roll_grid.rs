@@ -5,7 +5,7 @@
 //! of step numbers, each pitch's row of cells, the read head down the sounding step, a light over each keyswitched step,
 //! and the cursor's cell reported in the map. The pattern editor says what each part holds, and the grid draws it.
 
-use crate::forms::pattern_grid::{
+use crate::pages::pattern::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, RollRow,
     Rule, StepSpan, CELL_WIDTH, EDGE_WIDTH, MARK_COLUMN,
 };
@@ -133,7 +133,7 @@ mod tests {
     use llamatron_strings::marks;
 
     use super::*;
-    use crate::forms::pattern_grid::{CellKind, Edge, LabelKind, RollCell, RuleKind};
+    use crate::pages::pattern::pattern_grid::{CellKind, Edge, LabelKind, RollCell, RuleKind};
 
     /// A made-up roll of four steps and one pitch under its rules, the cursor on step 2 of the pitch, step 1
     /// switching keys.

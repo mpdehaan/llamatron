@@ -21,7 +21,7 @@ use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, keys, words};
 use llamatron_strings::named;
 
-use crate::screens::dialogs::MessageDialog;
+use crate::dialogs::MessageDialog;
 use crate::ui::app::Tracker;
 use crate::ui::launch::{Launch, Running, Tick};
 use crate::ui::startup::{start, ARRANGE_PAGE};

@@ -22,7 +22,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{marks, named};
 
 use crate::music::chord_text::ChordScale;
-use crate::screens::set::scale_page::scale_notes;
+use crate::pages::set::scale_page::scale_notes;
 
 /// How many pitch classes may sound in a beat besides its chord, as a melody's passing notes, and the share of the beat a
 /// note of the chord sounds through beyond, so that a passing note can't be one.
