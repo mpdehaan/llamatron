@@ -73,25 +73,19 @@ use crate::themes::{self, Color};
 const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;
 /// A Mod Matrix route's Polarity that moves its destination from nothing to its amount.
-const UNIPOLAR: &str = spec::UNIPOLAR;
 const MAX_PERCENT: i64 = 100;
 const DEFAULT_ACCENT: i64 = 0;
 const TENTHS: i64 = 10;
-const MIDI: &str = file_format::InstrumentKind::MIDI;
-const BUILT_IN: &str = file_format::TrackSetting::BUILT_IN;
 /// The engines the Engine tab offers, in order: off, an outside MIDI device, FluidSynth, the built-in synths.
-const OFF: &str = spec::OFF;
-const FLUIDSYNTH: &str = words::FLUIDSYNTH;
-const LLAMASYNTH: &str = words::LLAMASYNTH;
-const ENGINES: &[&str] = &[OFF, MIDI, FLUIDSYNTH, LLAMASYNTH];
-/// The instrument's two roles.
-const NORMAL: &str = file_format::InstrumentRole::NORMAL;
-const PERCUSSION: &str = spec::PERCUSSION;
-const ARPEGGIO: &str = spec::ARPEGGIO;
+const ENGINES: &[&str] = &[
+    spec::OFF,
+    file_format::InstrumentKind::MIDI,
+    words::FLUIDSYNTH,
+    words::LLAMASYNTH,
+];
 /// A Mod Matrix source that is a MIDI CC is `cc` and its number; the picker's entry that asks for one; the CC it asks
 /// with first, the filter's cutoff by custom, and the highest CC.
 const CONTROL_PREFIX: &str = spec::CC;
-const MIDI_CC_CHOICE: &str = words::MIDI_CC;
 const DEFAULT_CC: i64 = 74;
 
 /// The CC number a Mod Matrix source names, such as 74 for `cc74`, or None for any other source.
@@ -163,7 +157,6 @@ fn flag(value: &Data) -> bool {
 
 /// A choice among values, each shown by its name.
 /// The part whose types are filters, and how a choice that is no name, such as (none), begins.
-const FILTER_PART: &str = spec::FILTER;
 const NOT_A_NAME: char = '(';
 
 /// A part's types, each with its name, in the order its picker lists them: the filter's and the envelopes' by name, as a
@@ -173,7 +166,7 @@ fn listed_types(part: &str) -> Vec<(&'static str, String)> {
         .into_iter()
         .map(|(kind, name)| (kind, name.to_string()))
         .collect();
-    if part == FILTER_PART || ENVELOPE_PARTS.contains(&part) {
+    if part == spec::FILTER || ENVELOPE_PARTS.contains(&part) {
         types.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
     }
     types
@@ -239,15 +232,6 @@ const HERTZ_STRIDES: Strides = (
     500,
 );
 
-/// The envelopes wired to the Amp and to the filter, and the voice's connections the Envelopes tab shows at the foot
-/// of their columns, To Amp and To Filter.
-const AMP_ENVELOPE: &str = spec::ENV1;
-const FILTER_ENVELOPE: &str = spec::ENV2;
-const DISCONNECT_AMP: &str = spec::DISCONNECT_AMP;
-const DISCONNECT_FILTER: &str = spec::DISCONNECT_FILTER;
-/// An envelope that is off.
-const NO_ENVELOPE: &str = spec::NONE;
-
 /// Ids for the fields, counting on, with what each that writes writes.
 #[derive(Default)]
 struct Ids {
@@ -266,6 +250,24 @@ impl Ids {
         self.writes.push((id, write));
         id
     }
+}
+
+/// The instrument the page shows, and its sound.
+pub(super) struct Shown<'a> {
+    pub instrument: &'a Instrument,
+    pub sound: &'a Sound,
+}
+
+/// What a field writes, and the value it writes, or None to leave the setting out.
+struct FieldWrite {
+    write: Write,
+    value: Option<Data>,
+}
+
+/// An edit of one part's setting, by the part's name.
+struct PartEdit {
+    part: &'static str,
+    edit: Edit,
 }
 
 impl InstrumentEditor {
@@ -297,7 +299,8 @@ impl InstrumentEditor {
 
     /// Write a value where a field writes it: one of the instrument's own settings, a Keyswitch lead of 0 left out, the
     /// engine and whether it is percussion asked of their own methods, or a setting of its sound.
-    fn write_value(&self, app: &mut App, sound: &Sound, write: Write, value: Option<Data>) {
+    fn write_value(&self, app: &mut App, sound: &Sound, written: FieldWrite) {
+        let FieldWrite { write, value } = written;
         match write {
             Write::Setting(setting) if setting == InstrumentSetting::KEYSWITCH_LEAD => {
                 let value = value.filter(|value| value.as_whole() != Some(0));
@@ -309,7 +312,7 @@ impl InstrumentEditor {
                 let engine = value
                     .as_ref()
                     .and_then(Data::as_str)
-                    .unwrap_or(MIDI)
+                    .unwrap_or(file_format::InstrumentKind::MIDI)
                     .to_string();
                 let device = self
                     .instrument(app)
@@ -364,13 +367,14 @@ impl InstrumentEditor {
 
     /// The SID's Arpeggio: ENTER types its semitones apart by spaces, refused on the status line unless whole numbers in
     /// range and few enough, and Bksp clears it back to none.
-    fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part: &'static str, edit: Edit) {
+    fn edit_arpeggio(&self, app: &mut App, sound: &Sound, part_edit: PartEdit) {
         use llamatron_model::schema::tables::limits::{MAX_ARPEGGIO_STEPS, MAX_INTERVAL};
+        let PartEdit { part, edit } = part_edit;
         let steps: Vec<i64> = match edit {
             Edit::Enter => {
                 let typed: Vec<String> =
                     sound
-                        .part_value(part, ARPEGGIO)
+                        .part_value(part, spec::ARPEGGIO)
                         .as_list()
                         .map_or(Vec::new(), |steps| {
                             steps
@@ -411,7 +415,7 @@ impl InstrumentEditor {
             _ => return,
         };
         let value = Data::List(steps.into_iter().map(Data::whole).collect());
-        let changed = sound.with_part_value(part, ARPEGGIO, value);
+        let changed = sound.with_part_value(part, spec::ARPEGGIO, value);
         change_instrument(app, &self.name, |instrument| {
             instrument.set_written(InstrumentSetting::SOUND, Some(changed));
         });
@@ -421,13 +425,15 @@ impl InstrumentEditor {
     /// device, as one step to undo; what the other engines' fields hold is kept.
     fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
         let kind = match engine {
-            OFF => Some(Data::text(OFF)),
-            LLAMASYNTH => Some(Data::text(BUILT_IN)),
+            spec::OFF => Some(Data::text(spec::OFF)),
+            words::LLAMASYNTH => Some(Data::text(file_format::TrackSetting::BUILT_IN)),
             _ => None,
         };
         let device = match engine {
-            FLUIDSYNTH => Some(Data::text(FLUIDSYNTH_DEVICE)),
-            MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
+            words::FLUIDSYNTH => Some(Data::text(FLUIDSYNTH_DEVICE)),
+            file_format::InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => {
+                None
+            }
             _ => device.map(|device| Data::text(&device)),
         };
         change_instrument(app, &self.name, |instrument| {
@@ -457,7 +463,11 @@ impl InstrumentEditor {
             ));
             return;
         }
-        let role = if on { PERCUSSION } else { NORMAL };
+        let role = if on {
+            spec::PERCUSSION
+        } else {
+            file_format::InstrumentRole::NORMAL
+        };
         let first_engine = ENGINES_OF_ROLE
             .iter()
             .find(|(found, _)| *found == role)
@@ -622,9 +632,16 @@ impl InstrumentEditor {
         // The synth's own tabs follow the Engine tab only where LlamaSynth plays the instrument.
         let mut tabs = vec![
             settings_tab,
-            self.engine_tab(app, instrument, &sound, &mut ids),
+            self.engine_tab(
+                app,
+                &Shown {
+                    instrument,
+                    sound: &sound,
+                },
+                &mut ids,
+            ),
         ];
-        if Self::engine_of(instrument) == LLAMASYNTH {
+        if Self::engine_of(instrument) == words::LLAMASYNTH {
             tabs.extend([
                 Self::oscillators_tab(&sound, &mut ids),
                 Self::envelopes_tab(&sound, &mut ids),
@@ -715,7 +732,7 @@ impl InstrumentEditor {
         instrument
             .get_written(InstrumentSetting::KIND)
             .and_then(Data::as_str)
-            .unwrap_or(MIDI)
+            .unwrap_or(file_format::InstrumentKind::MIDI)
             .to_string()
     }
 
@@ -735,13 +752,20 @@ impl InstrumentEditor {
             .map(|(_, track)| track.is_drum())
             .collect();
         if let Some(drum) = tracks.first() {
-            return if *drum { PERCUSSION } else { NORMAL }.to_string();
+            return if *drum {
+                spec::PERCUSSION
+            } else {
+                file_format::InstrumentRole::NORMAL
+            }
+            .to_string();
         }
         let plays = oscillator_types::plays(&sound.part_type(spec::OSCILLATORS));
-        if Self::kind(instrument) == BUILT_IN && plays == oscillator_types::Plays::Hits {
-            return PERCUSSION.to_string();
+        if Self::kind(instrument) == file_format::TrackSetting::BUILT_IN
+            && plays == oscillator_types::Plays::Hits
+        {
+            return spec::PERCUSSION.to_string();
         }
-        NORMAL.to_string()
+        file_format::InstrumentRole::NORMAL.to_string()
     }
 
     /// The engine that plays an instrument, from its Kind and Device: off, an outside MIDI device, FluidSynth, or the
@@ -751,10 +775,10 @@ impl InstrumentEditor {
             .get_written(InstrumentSetting::DEVICE)
             .and_then(Data::as_str);
         match Self::kind(instrument).as_str() {
-            OFF => OFF,
-            BUILT_IN => LLAMASYNTH,
-            _ if device == Some(FLUIDSYNTH_DEVICE) => FLUIDSYNTH,
-            _ => MIDI,
+            spec::OFF => spec::OFF,
+            file_format::TrackSetting::BUILT_IN => words::LLAMASYNTH,
+            _ if device == Some(FLUIDSYNTH_DEVICE) => words::FLUIDSYNTH,
+            _ => file_format::InstrumentKind::MIDI,
         }
     }
 }
@@ -880,8 +904,8 @@ impl Form for InstrumentEditor {
             self.choose_device(app, edit);
             return;
         }
-        if let Write::Part(part, ARPEGGIO) = write {
-            self.edit_arpeggio(app, &sound, part, edit);
+        if let Write::Part(part, spec::ARPEGGIO) = write {
+            self.edit_arpeggio(app, &sound, PartEdit { part, edit });
             return;
         }
         if let Some(read) = controlled_by_cc(write, &edit, &sound) {
@@ -898,7 +922,7 @@ impl Form for InstrumentEditor {
         let Some(value) = value_of(edit, write, gm_sound) else {
             return;
         };
-        self.write_value(app, &sound, write, value);
+        self.write_value(app, &sound, FieldWrite { write, value });
     }
 }
 
@@ -987,7 +1011,7 @@ fn controlled_by_cc(write: Write, edit: &Edit, sound: &Sound) -> Option<ReadsCc>
         (
             Write::Item(spec::MATRIX, number, name @ (spec::SOURCE | spec::VIA)),
             Edit::Choice(chosen),
-        ) if chosen == MIDI_CC_CHOICE => {
+        ) if chosen == words::MIDI_CC => {
             let read = text(&sound.matrix_setting(number, name));
             (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
         }

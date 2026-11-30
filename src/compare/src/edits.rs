@@ -153,14 +153,14 @@ pub(super) fn scene_edits(
     results.push(edit_of(
         words::ADD_SCENE,
         song,
-        ADDED,
-        added_scene(data, song, 0, ADDED),
+        words::ADDED,
+        added_scene(data, song, 0, words::ADDED),
     ));
     results.push(edit_of(
         words::COPY_SCENE,
         song,
-        ADDED,
-        copied_scene(data, song, 0, ADDED),
+        words::ADDED,
+        copied_scene(data, song, 0, words::ADDED),
     ));
     results.push(edit_of(
         words::REMOVE_SCENE,
@@ -267,7 +267,7 @@ pub(super) fn song_edits(
 fn track_additions(data: &Data, song: &str) -> Vec<Data> {
     use llamatron_model::objects::edits::{added_track, NewTrack};
     let at_the_end = NewTrack {
-        name: ADDED,
+        name: words::ADDED,
         place: None,
         drum: false,
     };
@@ -279,15 +279,12 @@ fn track_additions(data: &Data, song: &str) -> Vec<Data> {
         edit_of(
             words::ADD_TRACK,
             song,
-            ADDED,
+            words::ADDED,
             added_track(data, song, &track, None),
         )
     };
     vec![added(at_the_end), added(at_the_start)]
 }
-
-/// The name the edits step gives a scene or a track it adds.
-pub(super) const ADDED: &str = words::ADDED;
 
 /// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;

@@ -11,7 +11,7 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::app::App;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::keys::KeyItem;
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
 use crate::themes::{self, Color};
 
 const CELL_WIDTH: usize = 6;
@@ -198,7 +198,8 @@ impl OneRow for OffsetsEditor {
     }
 
     /// Space and ENTER make a step silent, or play its note unmoved again.
-    fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, step: usize) {
+    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let RowPress { item, step, .. } = *press;
         if item.is(&Keys::SILENT) || item.is(&Keys::PLAY) {
             let here = self.offsets(app).get(step).copied().flatten();
             let value = if here.is_none() {

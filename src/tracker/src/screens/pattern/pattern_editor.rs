@@ -26,7 +26,6 @@ use llamatron_names::characters;
 #[cfg(test)]
 use llamatron_names::spec;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-#[cfg(test)]
 use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -1252,7 +1251,7 @@ impl PatternEditor {
         let shown = rows.scrolled_shown(height, place, &self.first_row);
         let section = rows.section_of(&cursor);
         let hint = match section {
-            Some(section) if section == super::rows_view::KEYSWITCH => {
+            Some(section) if section == words::KEYSWITCH_SECTION => {
                 Some(rows.keyswitch_hint.clone())
             }
             _ => section
@@ -1477,7 +1476,7 @@ impl PatternEditor {
 impl Page for PatternEditor {
     /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
     fn go_to_row(&mut self, _app: &App, row: &str) {
-        if row == super::whole_pattern::TOP {
+        if row == words::TOP {
             self.row.set(0);
             self.first_row.set(0);
         } else if let Ok(step) = row.parse() {

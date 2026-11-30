@@ -354,8 +354,6 @@ const RESTART_ROWS: [&str; 5] = [
     Row::RESTART_C4,
     Row::RESTART_C5,
 ];
-const TIE: &str = Row::TIE;
-const VELOCITY: &str = Row::VELOCITY;
 
 /// A step's value as a step of its own may hold it: a list is a copy, so that two steps never share one.
 fn own_step_value(value: &Data) -> Data {
@@ -419,10 +417,10 @@ impl Pattern {
                 values[step] = blank(row);
             }
         }
-        if let Some(Some(ties)) = Self::place_of(TIE).map(|place| &mut self.rows[place]) {
+        if let Some(Some(ties)) = Self::place_of(Row::TIE).map(|place| &mut self.rows[place]) {
             let mut later = step + 1;
             while later < ties.len() && truthy(&ties[later]) {
-                ties[later] = blank(TIE);
+                ties[later] = blank(Row::TIE);
                 later += 1;
             }
         }
@@ -659,7 +657,8 @@ impl Pattern {
 
     /// Fill the blank velocities between two typed ones, on the steps that play a note.
     pub fn smooth_velocity(&mut self) {
-        self.smooth_rows(&[VELOCITY], true);
+        let notes_only = true;
+        self.smooth_rows(&[Row::VELOCITY], notes_only);
     }
 
     /// Blank everything a step holds but which notes it plays: its degree, octave, sharp or flat and chord stay.

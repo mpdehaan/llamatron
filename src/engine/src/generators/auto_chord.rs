@@ -18,8 +18,6 @@ use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{triad_above, NoteSound, Sound};
 
-/// The chords Auto chord builds, as the file names them.
-pub const FROM_SCALE: &str = words::FROM_SCALE;
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
     (file_format::Quality::MAJOR, [4, 7]),
@@ -153,7 +151,7 @@ mod tests {
             ScaleType::named(file_format::Quality::MAJOR).expect(file_format::Quality::MAJOR),
         );
         let from_scale = AutoChord {
-            chord: FROM_SCALE.to_string(),
+            chord: words::FROM_SCALE.to_string(),
             on_top: false,
         };
         let c = c4();

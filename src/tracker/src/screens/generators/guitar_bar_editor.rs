@@ -16,19 +16,16 @@ use crate::keys::KeyItem;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::ChoiceDialog;
 use crate::screens::generators::plugin_editor::caption_word;
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
 use crate::settings::named_in;
 use crate::tables::choices::{DEFAULT_READY_BAR, READY_BARS};
 use crate::text::Text;
 use crate::themes::{self, Color};
 
-const KIND: &str = words::GUITARIFY;
-const SECTION: &str = words::GUITARIFIES;
 const CELL_WIDTH: usize = 3;
 const MOST_CELLS: usize = 32;
 /// The cell lengths S steps through, in order.
 const CELL_LENGTHS: [&str; 5] = ["1/4", "1/8", "1/16", "1/12", "1/32"];
-const NOTHING: &str = file_format::Stroke::NOTHING;
 
 /// A bar of strokes: a stroke a cell, whether each is accented, and how long a cell lasts.
 pub struct GuitarBar {
@@ -89,7 +86,7 @@ pub struct GuitarBarEditor {
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
         let setlist = app.document.get_setlist();
-        let settings = setlist.get_generator(SECTION, &self.name);
+        let settings = setlist.get_generator(words::GUITARIFIES, &self.name);
         GuitarBar::of(&|name| {
             settings
                 .and_then(|settings| settings.get_written(name))
@@ -101,7 +98,7 @@ impl GuitarBarEditor {
     fn store(&self, app: &mut App, bar: GuitarBar) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(SECTION, &name) {
+            if let Some(settings) = setlist.get_generator_mut(words::GUITARIFIES, &name) {
                 settings.set_written(
                     file_format::GuitarifySetting::BAR,
                     Some(Data::List(
@@ -170,12 +167,12 @@ impl GuitarBarEditor {
 
 impl OneRow for GuitarBarEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = SECTION;
+        let section = words::GUITARIFIES;
         crate::page::follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, SECTION, &self.name)
+        crate::page::named_exists(app, words::GUITARIFIES, &self.name)
     }
 
     fn name(&self) -> &'static str {
@@ -198,7 +195,7 @@ impl OneRow for GuitarBarEditor {
     }
 
     fn caption(&self, _app: &App) -> String {
-        let what = caption_word(KIND).to_uppercase();
+        let what = caption_word(words::GUITARIFY).to_uppercase();
         named(
             labels::MSG_EDITING_CAPTION,
             &[
@@ -261,7 +258,8 @@ impl OneRow for GuitarBarEditor {
         .collect()
     }
 
-    fn press_more(&mut self, app: &mut App, item: &KeyItem, _key: &str, step: usize) {
+    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let RowPress { item, step, .. } = *press;
         let mut bar = self.bar(app);
         let strokes: Vec<String> = STROKES.iter().map(|stroke| stroke.to_string()).collect();
         if item.is(&Keys::LESS) || item.is(&Keys::MORE) {
@@ -270,8 +268,10 @@ impl OneRow for GuitarBarEditor {
         } else if item.is(&Keys::ACCENT) {
             bar.accents[step] = !bar.accents[step];
         } else if item.is(&Keys::INSERT_CELL) {
-            bar.strokes.insert(step, NOTHING.to_string());
-            bar.accents.insert(step, false);
+            bar.strokes
+                .insert(step, file_format::Stroke::NOTHING.to_string());
+            let accented = false;
+            bar.accents.insert(step, accented);
         } else if item.is(&Keys::REMOVE_CELL) {
             bar.strokes.remove(step);
             bar.accents.remove(step);

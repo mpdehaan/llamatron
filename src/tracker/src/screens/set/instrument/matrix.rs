@@ -6,12 +6,13 @@
 use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_backend::parts::synth::{modulators, oscillators};
 use llamatron_names::midi::MAX_CC_NUMBER;
+use llamatron_names::words;
 
 use super::{
     chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
     text, ChoiceField, Data, Field, Ids, InstrumentEditor, NumberField, Sound, Tab, TabColumn,
     Write, BIPOLAR_SOURCES, DEFAULT_CC, LFO_COUNT, MATRIX_DESTINATIONS, MATRIX_POLARITIES,
-    MATRIX_SLOTS, MATRIX_SOURCES, MIDI_CC_CHOICE, SOURCES_ONLY, UNIPOLAR,
+    MATRIX_SLOTS, MATRIX_SOURCES, SOURCES_ONLY,
 };
 use crate::forms::drawing::{table_widths, TableColumn};
 
@@ -87,17 +88,26 @@ fn every_name(offers: llamatron_backend::parts::Offers) -> Vec<String> {
         .collect()
 }
 
+/// A Mod Matrix slot's Source or Via cell: its field's id, its label, the source it holds, and whether it is the Via,
+/// which offers no source that is a Source only.
+pub(super) struct SourceCell<'a> {
+    pub id: usize,
+    pub label: &'a str,
+    pub current: &'a str,
+    pub via: bool,
+}
+
 impl InstrumentEditor {
     /// A Mod Matrix slot's Source or Via: the usual sources, then MIDI CC, whose number stands on a row under the slot.
     /// The oscillators and each Modulators slot give the sources their types offer; Per Note S&H, held for the whole
     /// note, is a source and never a Via.
-    pub(super) fn source_field(
-        id: usize,
-        label: &str,
-        current: &str,
-        via: bool,
-        offers: &MatrixOffers,
-    ) -> Field {
+    pub(super) fn source_field(cell: &SourceCell<'_>, offers: &MatrixOffers) -> Field {
+        let SourceCell {
+            id,
+            label,
+            current,
+            via,
+        } = *cell;
         let sources: Vec<&str> = MATRIX_SOURCES
             .iter()
             .copied()
@@ -111,7 +121,7 @@ impl InstrumentEditor {
         let cc_choice = if control_number(current).is_some() {
             current
         } else {
-            MIDI_CC_CHOICE
+            words::MIDI_CC
         };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
@@ -152,7 +162,7 @@ impl InstrumentEditor {
     /// A Mod Matrix amount as the range it moves its destination over: from minus it to plus it for a Bipolar route of a
     /// source that swings both ways, else from nothing to it.
     pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
-        let both_ways = polarity != UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
+        let both_ways = polarity != spec::UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
         let low = if both_ways { -amount } else { 0 };
         let (low, high) = (Self::amount_shown(low), Self::amount_shown(amount));
         named(
@@ -422,25 +432,24 @@ impl Lane<'_> {
 
     /// The lane's Source cell.
     fn source_cell(&self, ids: &mut Ids) -> Field {
-        InstrumentEditor::source_field(
-            ids.at(self.write(spec::SOURCE)),
-            &self.label(slot::SOURCE.label),
-            &text(&self.value(spec::SOURCE)),
-            false,
-            self.offers,
-        )
+        let cell = SourceCell {
+            id: ids.at(self.write(spec::SOURCE)),
+            label: &self.label(slot::SOURCE.label),
+            current: &text(&self.value(spec::SOURCE)),
+            via: false,
+        };
+        InstrumentEditor::source_field(&cell, self.offers)
     }
 
     /// The lane's Via cell, which offers no source that is a Source only.
     fn via_cell(&self, ids: &mut Ids) -> Field {
-        let via = true;
-        InstrumentEditor::source_field(
-            ids.at(self.write(spec::VIA)),
-            &self.label(slot::VIA.label),
-            &text(&self.value(spec::VIA)),
-            via,
-            self.offers,
-        )
+        let cell = SourceCell {
+            id: ids.at(self.write(spec::VIA)),
+            label: &self.label(slot::VIA.label),
+            current: &text(&self.value(spec::VIA)),
+            via: true,
+        };
+        InstrumentEditor::source_field(&cell, self.offers)
     }
 
     /// The lane's Moves cell.

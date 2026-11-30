@@ -21,7 +21,7 @@ use crate::chord_text::{borrowed, chord_half_steps, in_title_case, ChordInWords,
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::{caption_word, ROMAN_NUMERALS};
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow};
+use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
 use crate::stepping::{arrow_step, stepped_place};
 use crate::tables::choices::SCALE_TYPES_IN_ORDER;
 use crate::themes::{self, Color};
@@ -661,7 +661,8 @@ impl OneRow for ChordsEditor {
         keys
     }
 
-    fn press_more(&mut self, app: &mut App, item: &KeyItem, key: &str, step: usize) {
+    fn press_more(&mut self, app: &mut App, press: &RowPress<'_>) {
+        let RowPress { item, key, step } = *press;
         if item.is(&Keys::MOVE) {
             self.edited_row = stepped_place(self.edited_row, EDITED_ROWS, arrow_step(key));
         } else if item.is(&Keys::LESS) {
