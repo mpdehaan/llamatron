@@ -8,7 +8,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::drawing::{cursor_mark, padded, SPACE};
+use crate::drawing::{cursor_text, padded, SPACE};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::{Edge, Frame};
@@ -126,7 +126,7 @@ impl ButtonRow {
         let mut lines = Vec::new();
         for (place, button) in self.buttons.iter().enumerate() {
             let here = self.selected == Some(place);
-            let mut line = Text::plain(cursor_mark(here));
+            let mut line = cursor_text(here);
             let name = named(
                 marks::MSG_STACKED_BUTTON,
                 &[(fill::NAME, button.label.as_str().into())],

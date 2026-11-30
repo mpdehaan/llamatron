@@ -8,7 +8,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{legends, marks, named};
 
-use crate::drawing::{cursor_mark, padded, Style, INDENT, SPACE};
+use crate::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::forms::drawing::TABLE_CELL_GAP;
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::nodes::Field;
@@ -623,7 +623,7 @@ fn beside_lines(
         let here = beside.field.is_some() && cursor == Some(stopping);
         let used = line.cell_len();
         line.append(&SPACE.repeat(main_width.saturating_sub(used)), Style::PLAIN);
-        line.append(cursor_mark(here), Style::PLAIN);
+        line.append_text(&cursor_text(here));
         let label_style = if here { Style::BOLD } else { Style::PLAIN };
         match &beside.field {
             Some(field) => {

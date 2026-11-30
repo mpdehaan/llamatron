@@ -8,7 +8,7 @@ use llamatron_strings::labels;
 
 use super::{Answer, ChoiceDialog, Then};
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style};
+use crate::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -109,10 +109,8 @@ impl ExportDialog {
             Style::DIM,
         )];
         for (place, text) in labels::MSG_MIDI_EXPORT_CHOICES.iter().enumerate() {
-            lines.push(Text::plain(&fit(
-                &format!("{}{text}", cursor_mark(place == self.flyout_place)),
-                width,
-            )));
+            let here = place == self.flyout_place;
+            lines.push(marked_row(here, text, width, Style::PLAIN));
         }
         Some(lines)
     }

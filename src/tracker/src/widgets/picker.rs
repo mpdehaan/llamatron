@@ -7,7 +7,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use crate::drawing::{cursor_mark, fit, Style, SPACE};
+use crate::drawing::{fit, marked_row, Style, SPACE};
 use crate::text::Text;
 use crate::widgets::viewport::Window;
 
@@ -44,8 +44,7 @@ impl Picker {
     /// One row's line: the cursor's mark and its text, fitted to a width.
     fn line(&self, place: usize, width: usize) -> Text {
         let row = &self.rows[place];
-        let marked = format!("{}{}", cursor_mark(place == self.cursor), row.text);
-        Text::styled(&fit(&marked, width), row.style)
+        marked_row(place == self.cursor, &row.text, width, row.style)
     }
 }
 
@@ -64,6 +63,7 @@ pub fn search_line(typed: &str, width: usize) -> Option<Text> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drawing::cursor_mark;
     use crate::text::cell_width;
 
     #[test]
