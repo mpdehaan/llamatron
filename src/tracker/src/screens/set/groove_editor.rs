@@ -18,12 +18,13 @@ use crate::app::App;
 use crate::drawing::Style;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
-use crate::screens::one_row_editor::{Edge, GridLine, OneRow, RowPress};
+use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
 use crate::screens::rename::ask_rename;
 use crate::screens::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::frame::Edge;
 
 const CELL_WIDTH: usize = 5;
 /// How long a groove's cell can be, in the order S steps through them.
@@ -242,10 +243,11 @@ impl OneRow for GrooveEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, bool, bool) -> GridLine,
-        window: (usize, usize, usize),
-        step: usize,
+        window: RowWindow,
     ) -> Vec<GridLine> {
-        let (first, last, _) = window;
+        let RowWindow {
+            first, last, step, ..
+        } = window;
         let (cells, length) = groove_of(app, &self.name);
         let title = named(
             marks::MSG_GROOVE_NAME_SHOWN,

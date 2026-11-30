@@ -24,6 +24,7 @@ use crate::screens::not_ported::NotPorted;
 use crate::screens::pattern::rows_view::OPEN_AT_START;
 use crate::screens::set::open_page::OpenPage;
 use crate::text::Text;
+use crate::widgets::geometry::Size;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.
 pub const SMALL_WIDTH: usize = 80;
@@ -535,7 +536,7 @@ impl Tracker {
         while lines.len() < height {
             lines.push(Text::default());
         }
-        lines = page.over_screen(&self.app, lines, width, height);
+        lines = page.over_screen(&self.app, lines, Size { width, height });
         if under + 1 < self.pages.count() {
             // Under a dialog the page's lines reach across the screen in the plain style, as a modal screen lays them.
             for line in lines.iter_mut() {

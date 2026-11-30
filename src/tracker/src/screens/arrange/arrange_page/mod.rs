@@ -38,6 +38,7 @@ use crate::screens::arrange::details::{
 };
 use crate::screens::arrange::grid::{arrange_lines, CellFrame, Kind, LengthBar, Piece};
 use crate::screens::arrange::scene_page::ScenePage;
+use crate::screens::arrange::scene_view::InsetDrawn;
 use crate::screens::arrange::scene_view::SceneView;
 use crate::screens::arrange::track_editor::TrackEditor;
 use crate::screens::dialogs::MessageDialog;
@@ -49,6 +50,7 @@ use crate::text::Text;
 use crate::themes::Color;
 use crate::visualizers::showing::Showing;
 use crate::visualizers::{self};
+use crate::widgets::geometry::Size;
 
 const HEADER_ROW: i64 = -1;
 const SCENE_COLUMN: usize = 0;
@@ -1449,7 +1451,7 @@ impl Page for ArrangePage {
         vec![labels::Crumb::ARRANGE.to_string()]
     }
 
-    fn over_screen(&self, app: &App, screen: Vec<Text>, width: usize, height: usize) -> Vec<Text> {
+    fn over_screen(&self, app: &App, screen: Vec<Text>, size: Size) -> Vec<Text> {
         let Some(inset) = &self.inset else {
             return screen;
         };
@@ -1470,7 +1472,12 @@ impl Page for ArrangePage {
                 (fill::WHAT, Keys::ESCAPE_INSET.what.into()),
             ],
         );
-        inset.drawn_over(app, screen, width, height, &title, &closing)
+        let drawn = InsetDrawn {
+            size,
+            title: &title,
+            closing: &closing,
+        };
+        inset.drawn_over(app, screen, &drawn)
     }
 
     fn theme(&self) -> Option<Color> {
