@@ -64,7 +64,7 @@ impl TabColumn {
 
 /// Where a field of a tab is drawn: its band of columns, its column among the band's, and the line its cursor stands on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Spot {
+pub struct TabPosition {
     pub band: i64,
     pub column: i64,
     pub line: i64,
@@ -171,20 +171,20 @@ pub fn columns_of_sections(fields: Vec<Field>) -> Vec<TabColumn> {
     columns
 }
 
-fn column_places(spots: &[Spot], band: i64, column: i64) -> Vec<usize> {
+fn column_places(spots: &[TabPosition], band: i64, column: i64) -> Vec<usize> {
     (0..spots.len())
         .filter(|place| spots[*place].band == band && spots[*place].column == column)
         .collect()
 }
 
-fn bands_in(spots: &[Spot]) -> Vec<i64> {
+fn bands_in(spots: &[TabPosition]) -> Vec<i64> {
     let mut bands: Vec<i64> = spots.iter().map(|spot| spot.band).collect();
     bands.sort();
     bands.dedup();
     bands
 }
 
-fn column_near(spots: &[Spot], band: i64, column: i64) -> i64 {
+fn column_near(spots: &[TabPosition], band: i64, column: i64) -> i64 {
     let mut columns: Vec<i64> = spots
         .iter()
         .filter(|spot| spot.band == band)
@@ -200,7 +200,7 @@ fn column_near(spots: &[Spot], band: i64, column: i64) -> i64 {
 }
 
 /// Where Down leads from the field at a place.
-pub fn spot_below(spots: &[Spot], here: usize) -> i64 {
+pub fn spot_below(spots: &[TabPosition], here: usize) -> i64 {
     let spot = spots[here];
     if let Some(later) = column_places(spots, spot.band, spot.column)
         .into_iter()
@@ -215,7 +215,7 @@ pub fn spot_below(spots: &[Spot], here: usize) -> i64 {
 }
 
 /// Where Up leads from the field at a place.
-pub fn spot_above(spots: &[Spot], here: usize) -> i64 {
+pub fn spot_above(spots: &[TabPosition], here: usize) -> i64 {
     let spot = spots[here];
     if let Some(earlier) = column_places(spots, spot.band, spot.column)
         .into_iter()
@@ -232,21 +232,21 @@ pub fn spot_above(spots: &[Spot], here: usize) -> i64 {
 }
 
 /// The place among some whose field stands nearest a line, the higher of two as near, or None where there are none.
-fn nearest(spots: &[Spot], places: Vec<usize>, line: i64) -> Option<usize> {
+fn nearest(spots: &[TabPosition], places: Vec<usize>, line: i64) -> Option<usize> {
     places
         .into_iter()
         .min_by_key(|place| ((spots[*place].line - line).abs(), spots[*place].line))
 }
 
 /// Where Left or Right leads from the field at a place: the nearest field of the column beside, or the same place.
-pub fn spot_beside(spots: &[Spot], here: usize, step: Step) -> usize {
+pub fn spot_beside(spots: &[TabPosition], here: usize, step: Step) -> usize {
     let spot = spots[here];
     let places = column_places(spots, spot.band, spot.column + step.offset());
     nearest(spots, places, spot.line).unwrap_or(here)
 }
 
 /// The place of the field standing where a spot of another tab stood.
-pub fn spot_like(spots: &[Spot], spot: Spot) -> usize {
+pub fn spot_like(spots: &[TabPosition], spot: TabPosition) -> usize {
     let mut bands = bands_in(spots);
     bands.sort_by_key(|band| (band - spot.band).abs());
     for band in bands {
@@ -258,7 +258,7 @@ pub fn spot_like(spots: &[Spot], spot: Spot) -> usize {
     0
 }
 
-pub fn has_columns_beside(spots: &[Spot], here: usize) -> bool {
+pub fn has_columns_beside(spots: &[TabPosition], here: usize) -> bool {
     let spot = spots[here];
     spots
         .iter()
@@ -267,7 +267,7 @@ pub fn has_columns_beside(spots: &[Spot], here: usize) -> bool {
 
 /// Where Up from under the box leads: the last field of the first column of the last band, or None for a tab with no
 /// fields.
-pub fn spot_from_below(spots: &[Spot]) -> Option<usize> {
+pub fn spot_from_below(spots: &[TabPosition]) -> Option<usize> {
     let band = *bands_in(spots).last()?;
     column_places(spots, band, 0).last().copied()
 }

@@ -18,6 +18,38 @@ pub struct TableColumn<'a> {
     pub picks: bool,
 }
 
+impl<'a> TableColumn<'a> {
+    /// A column as wide as its heading or its widest value, a picker's with room for its suffix, every value it can
+    /// show counted, so that it never moves as its values change (`UX_DRAWING.md`'s `SP6`).
+    pub fn fitting(heading: &'a str, values: &[String], picks: bool) -> TableColumn<'a> {
+        let suffix = if picks {
+            cell_width(&picker_suffix())
+        } else {
+            0
+        };
+        let widest = values.iter().map(|value| cell_width(value) + suffix).max();
+        let width = widest.unwrap_or(0).max(cell_width(heading));
+        TableColumn {
+            heading,
+            width: Some(width),
+            picks,
+        }
+    }
+}
+
+/// Each column's width, none for one taking the room the others leave.
+pub fn widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
+    columns
+        .iter()
+        .map(|column| column.width.unwrap_or(0))
+        .collect()
+}
+
+/// What follows a picker's value in a settings table's cell: a space and the picker's mark (`UX_DRAWING.md`'s `SP6`).
+pub fn picker_suffix() -> String {
+    format!("{SPACE}{}", marks::MSG_PICKER_MARK)
+}
+
 /// One cell's value as shown, and its style.
 pub struct TableCell {
     pub text: String,
@@ -196,5 +228,24 @@ mod tests {
         assert!(!lines[1].text().contains(cursor_mark(here)));
         let heading = on_name.heading_line(width);
         assert!(heading.text().contains(COLUMNS[1].heading));
+    }
+
+    /// A column fitted to its values is as wide as its heading or its widest value, a picker's with room for its suffix,
+    /// every value counted whichever one a cell shows now.
+    #[test]
+    fn a_fitted_column_is_as_wide_as_its_widest_value_or_heading() {
+        let (wide, narrow) = ("a long value", "x");
+        let heading = "Heading of a column";
+        let (picks, does_not_pick) = (true, false);
+        let values = [wide.to_string(), narrow.to_string()];
+        let columns = [
+            TableColumn::fitting(narrow, &values, picks),
+            TableColumn::fitting(heading, &[narrow.to_string()], does_not_pick),
+        ];
+        let expected = [
+            cell_width(wide) + cell_width(&picker_suffix()),
+            cell_width(heading),
+        ];
+        assert_eq!(widths(&columns), expected);
     }
 }

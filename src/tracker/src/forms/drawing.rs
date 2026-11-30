@@ -18,6 +18,7 @@ use crate::widgets::controls::setting::Settable;
 use crate::widgets::controls::setting::SettingLine;
 use crate::widgets::panels::frame::Edge;
 use crate::widgets::panels::frame::Frame;
+use crate::widgets::panels::table::picker_suffix;
 use crate::widgets::viewport::Window;
 
 const CELL_GAP: &str = "  ";
@@ -243,41 +244,6 @@ fn table_row_line(row: &Field, looks: &Looks<'_>, place: FieldPlace, widths: &[u
         line.append(TABLE_CELL_GAP, Style::PLAIN);
     }
     line
-}
-
-/// What follows a picker's value in a table's cell: a space and the picker's mark.
-pub(crate) fn picker_suffix() -> String {
-    format!("{SPACE}{}", marks::MSG_PICKER_MARK)
-}
-
-/// One column of a table of settings, as its widths are worked out: its heading, every value its cells can show, and
-/// whether its cells are pickers.
-pub struct TableColumn<'a> {
-    pub heading: &'a str,
-    pub values: Vec<String>,
-    pub picker: bool,
-}
-
-/// Each column's width in a table of settings: its heading's, or its widest value's with a picker's mark, every value
-/// it can show counted, so that the columns never move as values change.
-pub fn table_widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
-    columns
-        .iter()
-        .map(|column| {
-            let mark = if column.picker {
-                cell_width(&picker_suffix())
-            } else {
-                0
-            };
-            let widest = column
-                .values
-                .iter()
-                .map(|value| cell_width(value) + mark)
-                .max()
-                .unwrap_or(0);
-            widest.max(cell_width(column.heading))
-        })
-        .collect()
 }
 
 fn slot_text(value: &str) -> String {
