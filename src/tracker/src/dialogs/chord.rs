@@ -26,12 +26,12 @@ use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_direction, stepped_place, Direction};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::dialog::Heading;
-use crate::widgets::dialog::DIALOG_MARGIN;
-use crate::widgets::dialog::FLYOUT_SHIFT;
-use crate::widgets::legend::Legend;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::Heading;
+use crate::widgets::panels::dialog::DIALOG_MARGIN;
+use crate::widgets::panels::dialog::FLYOUT_SHIFT;
+use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::Window;
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings

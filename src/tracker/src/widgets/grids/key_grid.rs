@@ -12,9 +12,9 @@ use crate::ui::drawing::{padded, Canvas, Style};
 use crate::ui::style::Style as RichStyle;
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
+use crate::widgets::panels::frame::{Edge, Frame};
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 

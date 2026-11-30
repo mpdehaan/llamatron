@@ -15,11 +15,11 @@ use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::ui::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
-use crate::widgets::choice_field::Choice;
-use crate::widgets::field_column::FieldColumn;
-use crate::widgets::frame::BOX_SIDES;
-use crate::widgets::frame::{Edge, Frame};
-use crate::widgets::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
+use crate::widgets::controls::choice_field::Choice;
+use crate::widgets::panels::field_column::FieldColumn;
+use crate::widgets::panels::frame::BOX_SIDES;
+use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
 use crate::widgets::viewport::{Follow, Window};
 
 /// The space between two columns of a band.

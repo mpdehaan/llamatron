@@ -17,8 +17,8 @@ use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
 
 /// A line to type a name or a number on, the cursor moved by Left and Right.
 pub struct PromptDialog {

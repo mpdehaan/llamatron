@@ -72,11 +72,11 @@ use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::themes::{self, Color};
-use crate::widgets::dialog::Asks;
-use crate::widgets::horizontal_gauge::{
+use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
 };
-use crate::widgets::number_field::{Strides, STEPS_OF_ONE};
+use crate::widgets::controls::number_field::{Strides, STEPS_OF_ONE};
+use crate::widgets::panels::dialog::Asks;
 
 const NAME: usize = 0;
 const BLOCK_CELLS: usize = 8;

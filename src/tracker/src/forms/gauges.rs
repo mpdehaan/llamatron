@@ -8,7 +8,9 @@ use llamatron_names::fill;
 use llamatron_strings::{named, synths};
 
 use crate::forms::nodes::{Field, NumberField};
-use crate::widgets::horizontal_gauge::{Breadth, HorizontalGauge, WordedGauge, GAUGE_CELLS};
+use crate::widgets::controls::horizontal_gauge::{
+    Breadth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
+};
 
 /// Hertz as a rate is read: tenths below ten, whole hertz below a thousand, then kilohertz.
 pub(crate) fn hertz_shown(hertz: f64) -> String {

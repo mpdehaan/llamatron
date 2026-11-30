@@ -33,11 +33,11 @@ use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
-use crate::widgets::list::{ListColumn, ListTable};
-use crate::widgets::picker::completed_from;
-use crate::widgets::tab_bar::{boxed_tabs, TabBar};
-use crate::widgets::tab_box::inner_width;
-use crate::widgets::tab_box::TAB_ROW_LINES;
+use crate::widgets::panels::list::{ListColumn, ListTable};
+use crate::widgets::panels::picker::completed_from;
+use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
+use crate::widgets::panels::tab_box::inner_width;
+use crate::widgets::panels::tab_box::TAB_ROW_LINES;
 use crate::widgets::viewport::Window;
 
 const COLUMNS: [ListColumn; 5] = [

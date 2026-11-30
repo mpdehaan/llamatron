@@ -21,9 +21,9 @@ use crate::ui::page::{Duration, Page};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
-use crate::widgets::dialog::Asks;
-use crate::widgets::list::{ListColumn, ListTable};
-use crate::widgets::list_cursor::{ListCursor, ListRows};
+use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
 use crate::widgets::Pressed;
 

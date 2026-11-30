@@ -14,9 +14,9 @@ use crate::ui::keys::KeyItem;
 use crate::ui::page::Page;
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
-use crate::widgets::dialog::Asks;
-use crate::widgets::dialog::Dialog;
-use crate::widgets::dialog::FLYOUT_SHIFT;
+use crate::widgets::panels::dialog::Asks;
+use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::FLYOUT_SHIFT;
 
 /// What the export dialog answers, by its place among these: each kind of export.
 pub const EXPORT_CHOICES: [&str; 6] = [

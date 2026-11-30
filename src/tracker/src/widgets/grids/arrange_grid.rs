@@ -14,10 +14,10 @@ use crate::ui::text::Text;
 use crate::widgets::boxes::junction;
 use crate::widgets::boxes::Arms;
 use crate::widgets::boxes::Weight;
-use crate::widgets::frame::Edge;
-use crate::widgets::frame::Frame;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
+use crate::widgets::panels::frame::Edge;
+use crate::widgets::panels::frame::Frame;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 

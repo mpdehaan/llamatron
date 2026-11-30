@@ -65,10 +65,10 @@ use crate::ui::stepping::{stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
+use crate::widgets::controls::setting::LABEL_GAP;
+use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
 use crate::widgets::map::Map;
-use crate::widgets::roll_grid::{RollGrid, RollPart};
-use crate::widgets::setting::LABEL_GAP;
-use crate::widgets::tree_view::heading_from;
+use crate::widgets::panels::tree_view::heading_from;
 use crate::widgets::viewport::{self, Follow};
 use crate::widgets::Widget;
 
@@ -2482,7 +2482,7 @@ fn step_keyboard(
     words: &crate::music::chord_text::ChordInWords,
     choice: &crate::dialogs::chord::ChordChoice,
 ) -> Option<Vec<Text>> {
-    use crate::widgets::keyboard::{chord_keys, Keyboard, KeyboardView};
+    use crate::widgets::grids::keyboard::{chord_keys, Keyboard, KeyboardView};
     use crate::widgets::map::Map;
     use crate::widgets::Widget;
     let setlist = app.document.get_setlist();
