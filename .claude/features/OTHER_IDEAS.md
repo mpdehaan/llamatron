@@ -443,9 +443,8 @@ Each agreed with the user; each proved with every export byte for byte the same 
 - OTH-95 **Key handling as a list of keys**: each key of a `press` function one line calling a method named for what it
   does, in the list page's `press_named`, the Generators page's, the keyswitch map's, the grouped choice dialog's and
   the piano roll's `press_roll`.
-- OTH-98 **The realizer made plain**: `decide`'s closure called where it is written becomes a named function called before
-  the guess is removed; whether a row takes draws is asked of the row's description, not read from its name's ending;
-  then, designed first, the five caches always used together become one type with methods.
+- OTH-98 **The realizer's caches as one type**: designed first, the five caches the realizer always uses together become
+  one type with methods.
 - OTH-99 **A note's onset worked out once**: the start moved by groove and nudge, written twice in `timed_events`, becomes
   `clip.onset_at(start)`, and the function is split into its three passes.
 - OTH-100 **Typed-number prompts sharing their parsing**: `PromptDialog::for_number(title, shown, range, then)` and a length

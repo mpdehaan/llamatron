@@ -20,6 +20,7 @@ use llamatron_model::schema::tables::file_format::{
 };
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::schema::tables::plugins::PLUGINS;
+use llamatron_model::schema::tables::rows::ROW_DESCRIPTIONS;
 use llamatron_names::name_templates;
 use llamatron_names::{file_format, fill, spec, words};
 use llamatron_strings::{errors, named, names};
@@ -1047,35 +1048,33 @@ impl<'a> SongRealizer<'a> {
             number,
             fixed.iter().copied().max().unwrap_or(Rational::ZERO),
         );
-        let drawn = self.register_chooser.borrow().clone();
+        let deciding = Deciding {
+            scene,
+            start,
+            draws,
+            ending: &ending,
+            filling: &filling,
+            fixed: &fixed,
+            drawn: self.register_chooser.borrow().clone(),
+        };
+        let result = self.settled_timeline(&deciding);
+        self.guesses.borrow_mut().remove(&number);
+        result
+    }
+
+    /// The rounds of deciding a scene: its ending clips played, its length and filling clips worked out from them, and
+    /// a timeline made from what every clip draws, round after round until a round changes nothing.
+    fn settled_timeline(&self, deciding: &Deciding<'_, 'a>) -> Rendered<Timeline> {
+        let scene = deciding.scene;
+        let number = scene.number;
         let mut settled: Option<(Vec<Change>, Vec<Rational>)> = None;
-        let result = (|| loop {
-            let mut plays = Vec::new();
-            for track in &ending {
-                plays.push((track.to_string(), self.tried(scene, track)?));
-            }
-            self.counted
+        loop {
+            let lengths = self.ending_lengths(scene, deciding.ending)?;
+            let longest = deciding.fixed.iter().chain(&lengths).copied().max();
+            self.lengths
                 .borrow_mut()
-                .retain(|(found, _), _| *found != number);
-            let mut lengths = Vec::new();
-            for (track, play) in plays {
-                let length = play.0.total_length()?;
-                self.decided
-                    .borrow_mut()
-                    .insert((number, track.clone()), length);
-                self.counted.borrow_mut().insert((number, track), play);
-                lengths.push(length);
-            }
-            self.lengths.borrow_mut().insert(
-                number,
-                fixed
-                    .iter()
-                    .chain(&lengths)
-                    .copied()
-                    .max()
-                    .unwrap_or(Rational::ZERO),
-            );
-            for track in &filling {
+                .insert(number, longest.unwrap_or(Rational::ZERO));
+            for track in deciding.filling {
                 let play = self.tried(scene, track)?;
                 self.counted
                     .borrow_mut()
@@ -1083,12 +1082,12 @@ impl<'a> SongRealizer<'a> {
             }
             let changes = self.scene_changes(scene)?;
             // Every round draws the draws' random values from the same place, so that the same changes make the same timeline.
-            *self.register_chooser.borrow_mut() = drawn.clone();
+            *self.register_chooser.borrow_mut() = deciding.drawn.clone();
             let timeline = Timeline::new(
-                start,
+                deciding.start,
                 &changes,
                 &mut self.register_chooser.borrow_mut(),
-                draws,
+                deciding.draws,
             );
             let found = (changes, lengths);
             if settled.as_ref() == Some(&found) {
@@ -1098,9 +1097,29 @@ impl<'a> SongRealizer<'a> {
             self.guesses
                 .borrow_mut()
                 .insert(number, Guess::Trial(Rc::new(timeline)));
-        })();
-        self.guesses.borrow_mut().remove(&number);
-        result
+        }
+    }
+
+    /// One round's plays of the clips that end their scene, each kept as counted and decided, and their lengths.
+    fn ending_lengths(&self, scene: &WrittenScene<'a>, ending: &[&str]) -> Rendered<Vec<Rational>> {
+        let number = scene.number;
+        let mut plays = Vec::new();
+        for track in ending {
+            plays.push((track.to_string(), self.tried(scene, track)?));
+        }
+        self.counted
+            .borrow_mut()
+            .retain(|(found, _), _| *found != number);
+        let mut lengths = Vec::new();
+        for (track, play) in plays {
+            let length = play.0.total_length()?;
+            self.decided
+                .borrow_mut()
+                .insert((number, track.clone()), length);
+            self.counted.borrow_mut().insert((number, track), play);
+            lengths.push(length);
+        }
+        Ok(lengths)
     }
 
     /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
@@ -1754,6 +1773,19 @@ const RESTART_REGISTER_ROW: &str = file_format::Row::RESTART_C1;
 /// A clip played to count what its steps draw, with what they draw.
 type Counted = (Clip, Vec<Change>);
 
+/// What deciding a scene works from: the scene, the draws' values at its start and how the song draws them, the tracks
+/// whose clips end the scene and those that fill it, the lengths fixed without playing, and where the draws' random
+/// values start each round.
+struct Deciding<'s, 'a> {
+    scene: &'s WrittenScene<'a>,
+    start: Values,
+    draws: Option<&'s DrawPlay>,
+    ending: &'s [&'s str],
+    filling: &'s [&'s str],
+    fixed: &'s [Rational],
+    drawn: MersenneTwister,
+}
+
 /// How a scene still being settled guesses the draws its clips read: as if no other track drew, or from the timeline the last
 /// round made.
 enum Guess {
@@ -1784,19 +1816,14 @@ fn song_draws(song: &Song) -> Vec<Draw> {
 /// Whether playing any song of a set can take a draw: a pattern that uses a draw or holds a statement, which reads one, or a
 /// song whose draw holding a value redraws in conditions.
 fn takes_draws(setlist: &Setlist) -> bool {
-    let draw_row = |row: &str| {
-        row.ends_with("_note")
-            || row.ends_with("_velocity")
-            || row.ends_with("_reset")
-            || row.contains("_c")
-    };
     let patterns = setlist
         .items(Section::PATTERNS)
         .iter()
         .any(|(_, item)| match item {
-            Item::Pattern(pattern) => file_format::PATTERN_ROWS
+            Item::Pattern(pattern) => ROW_DESCRIPTIONS
                 .iter()
-                .filter(|row| draw_row(row) && **row != file_format::Row::RATCHET_OFFSET)
+                .filter(|described| described.reads_draws)
+                .map(|described| described.name)
                 .any(|row| {
                     pattern.row(row).is_some_and(|values| {
                         values.iter().any(|value| {
