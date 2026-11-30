@@ -31,10 +31,9 @@ const PAGES_FOLDER: &str = "src/tracker/src/screens";
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
 const WIDGETS_FOLDER: &str = "src/tracker/src/forms";
 const WIDGETS_FLAG: &str = "--widgets";
-/// The bespoke layouts, which draw their bodies by hand on the canvas,: Arrange's grid, its
-/// details and Scene View, the pattern editor's grids, the main screen's cells and the title card; a path ending in a
-/// slash is a folder, every file in it bespoke.
-const BESPOKE: [&str; 8] = [
+/// The bespoke layouts, which draw their bodies by hand on the canvas: Arrange's grid, its details and Scene View, the
+/// pattern editor's grids and the main screen's cells; a path ending in a slash is a folder, every file in it bespoke.
+const BESPOKE: [&str; 7] = [
     "src/tracker/src/screens/arrange/arrange_page/",
     "src/tracker/src/screens/arrange/grid.rs",
     "src/tracker/src/screens/arrange/details.rs",
@@ -42,7 +41,6 @@ const BESPOKE: [&str; 8] = [
     "src/tracker/src/screens/pattern/pattern_editor.rs",
     "src/tracker/src/screens/pattern/rows_view.rs",
     "src/tracker/src/screens/main_page.rs",
-    "src/tracker/src/screens/title_card.rs",
 ];
 /// What ends a path that names a folder.
 const FOLDER_MARK: char = '/';
