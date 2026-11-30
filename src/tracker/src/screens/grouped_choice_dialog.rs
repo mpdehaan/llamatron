@@ -85,7 +85,7 @@ impl GroupedChoiceDialog {
     }
 
     fn searching(&self) -> bool {
-        !self.choices.typed.is_empty()
+        !self.choices.list.typed.is_empty()
     }
 
     /// Move to the heading before or after the cursor, staying put at either end.
@@ -163,7 +163,7 @@ impl GroupedChoiceDialog {
         };
         named(
             marks::MSG_GROUPED_CHOICE,
-            &[(fill::NAME, self.choices.options[place].as_str().into())],
+            &[(fill::NAME, self.choices.list.options[place].as_str().into())],
         )
     }
 
@@ -215,7 +215,7 @@ impl Page for GroupedChoiceDialog {
             self.choices.press(app, item, key);
             // Erasing the last typed character shows the headings again, the cursor on the choice the search was on.
             if !self.searching() {
-                self.row = self.row_showing(self.choices.current);
+                self.row = self.row_showing(self.choices.list.current);
             }
             return;
         }

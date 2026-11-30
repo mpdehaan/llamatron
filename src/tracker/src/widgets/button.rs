@@ -201,7 +201,7 @@ impl Widget for ButtonRow {
         }
     }
 
-    fn press(&mut self, _key: &crate::keys::KeyItem) -> Pressed {
+    fn press(&mut self, _item: &crate::keys::KeyItem, _key: &str) -> Pressed {
         Pressed::Passed
     }
 }

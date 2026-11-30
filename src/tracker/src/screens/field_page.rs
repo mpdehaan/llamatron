@@ -301,7 +301,7 @@ impl<F: Form> FieldPage<F> {
             } => {
                 self.asking = Some((id, Asking::Choice(choices)));
                 let mut dialog = ChoiceDialog::new(&title, options, current);
-                dialog.headings = headings;
+                dialog.list.headings = headings;
                 app.show_page(Box::new(dialog));
             }
             Edit::AskGrid {

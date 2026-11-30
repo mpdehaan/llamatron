@@ -8,7 +8,7 @@ use llamatron_names::fill;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
-use super::{completed_from, Answer};
+use super::Answer;
 use crate::app::App;
 use crate::drawing::{fit, marked_row, Style, SPACE};
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
@@ -20,6 +20,7 @@ use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::dialog::FLYOUT_SHIFT;
 use crate::widgets::legend::Legend;
+use crate::widgets::picker::completed_from;
 use crate::widgets::viewport::Window;
 
 /// How many rows the sound dialog shows at once, the list scrolling to keep the cursor's in view, so that the dialog fits an

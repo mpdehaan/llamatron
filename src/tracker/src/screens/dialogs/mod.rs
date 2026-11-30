@@ -29,13 +29,11 @@ pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
 pub use sound::{Sound, SoundDialog};
 
 use crate::app::App;
-use crate::text::{cell_width, Text};
+use crate::text::Text;
 use crate::widgets::button::ButtonRow;
 
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
-/// How many choices a choice dialog shows at once.
-const SHOWN_CHOICES: usize = 12;
 
 /// What a dialog answers: the place of the choice picked, or the text typed.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,32 +60,4 @@ fn message_lines(
     lines.push(Text::default());
     lines.extend(ButtonRow::named(buttons, Some(selected)).boxed_lines());
     lines
-}
-
-/// What was typed completed as far as every label found agrees, ignoring case.
-pub(crate) fn completed_from(labels: &[String], typed: &str) -> String {
-    let lowered = typed.to_lowercase();
-    if labels.is_empty()
-        || !labels
-            .iter()
-            .all(|label| label.to_lowercase().starts_with(&lowered))
-    {
-        return typed.to_string();
-    }
-    let first: Vec<char> = labels[0].chars().collect();
-    let mut length = cell_width(typed);
-    while length < first.len() {
-        let longer: String = first[..length + 1]
-            .iter()
-            .collect::<String>()
-            .to_lowercase();
-        if !labels
-            .iter()
-            .all(|label| label.to_lowercase().starts_with(&longer))
-        {
-            break;
-        }
-        length += 1;
-    }
-    first[..length].iter().collect()
 }

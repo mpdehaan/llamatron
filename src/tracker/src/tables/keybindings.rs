@@ -3359,8 +3359,9 @@ pub mod PromptDialog {
 }
 
 /// A picker, which searches as you type: Tab completes and Bksp erases once something is typed.
-pub mod ChoiceDialog {
-    pub use super::Dialog::CANCEL;
+/// The picker widget: Up and Down move among the choices the search keeps, ENTER chooses, typing searches, Bksp erases
+/// and Tab completes what is typed; every picker answers them alike.
+pub mod Picker {
     use super::{keys, Binding, KeyClass, KeyName, What};
     pub static CHOOSE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHOOSE);
     pub static COMPLETE: Binding = Binding::one(keys::TAB, KeyName::TAB, What::COMPLETE);
@@ -3368,6 +3369,19 @@ pub mod ChoiceDialog {
     pub static MOVE: Binding = Binding::many(&[keys::UP, keys::DOWN], KeyName::UP_DOWN, What::MOVE);
     pub static SEARCH: Binding =
         Binding::many(keys::SEARCH_TYPES, KeyName::SEARCH_CHARACTERS, What::SEARCH);
+    pub static IN_HELP: &[&Binding] = &[&MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
+    pub static IN_LEGEND: &[&Binding] = &[&MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
+    pub static CLASS: KeyClass = KeyClass {
+        name: "Picker",
+        in_help: IN_HELP,
+        in_legend: IN_LEGEND,
+    };
+}
+
+pub mod ChoiceDialog {
+    pub use super::Dialog::CANCEL;
+    pub use super::Picker::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
+    use super::{Binding, KeyClass};
     pub static IN_HELP: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static IN_LEGEND: &[&Binding] = &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE];
     pub static CLASS: KeyClass = KeyClass {

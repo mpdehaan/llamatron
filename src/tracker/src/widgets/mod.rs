@@ -69,8 +69,9 @@ pub trait Widget {
         Vec::new()
     }
 
-    /// Do what a key does to the widget.
-    fn press(&mut self, _key: &KeyItem) -> Pressed {
+    /// Do what a key does to the widget: the binding pressed, and the key itself, which an arrow's direction or a typed
+    /// character needs.
+    fn press(&mut self, _item: &KeyItem, _key: &str) -> Pressed {
         Pressed::Passed
     }
 }
