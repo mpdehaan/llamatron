@@ -81,4 +81,3 @@ When a question waits on the user, do synth work that needs no mockup, or the so
   driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
   character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
-- OTH-4 Constants of one meaning defined once, from the review's list in `.claude/notes/code/CONSTANTS_REVIEW.md`.
