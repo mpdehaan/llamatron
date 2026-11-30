@@ -161,6 +161,20 @@ fn box_lines(held: &[Text], width: usize) -> Vec<Text> {
     boxed
 }
 
+/// A dialog's box fitted to the screen's height: where it is taller, its top and bottom edges are kept and its inside
+/// is shown from its first line, as much as fits between them, so that no edge is ever lost.
+pub fn fitted_to_height(boxed: Vec<Text>, height: usize) -> Vec<Text> {
+    let edges = BOX_SIDES;
+    if boxed.len() <= height || height <= edges {
+        return boxed;
+    }
+    let mut lines = boxed;
+    let bottom = lines.pop();
+    lines.truncate(height - 1);
+    lines.extend(bottom);
+    lines
+}
+
 /// One box drawn over another of the same width, FLYOUT_SHIFT down and to the right, covering what lies under it.
 fn stacked(under: &[Text], over: &[Text]) -> Vec<Text> {
     let shift = SPACE.repeat(FLYOUT_SHIFT);
@@ -200,5 +214,35 @@ pub fn laid_over(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize)
         laid.append_text(piece);
         laid.append_text(&padded.slice(left + piece.cell_len(), padded.cell_len()));
         *line = laid;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::{SMALL_HEIGHT, SMALL_WIDTH};
+    use crate::drawing::BoxCharacters as Box;
+    use crate::widgets::geometry::Size;
+
+    #[test]
+    fn a_dialog_taller_than_the_screen_keeps_both_its_edges() {
+        let many = 30;
+        let lines: Vec<String> = (0..many).map(|line| format!("line {line}")).collect();
+        let shown = |_: usize| lines.iter().map(|line| Text::plain(line)).collect();
+        let title = "Many lines";
+        let dialog = Dialog::titled(title, Asks::ToConfirm, &shown, &[]);
+        let screen = Size {
+            width: SMALL_WIDTH,
+            height: SMALL_HEIGHT,
+        };
+        let boxed = fitted_to_height(dialog.drawn(screen.width), screen.height);
+        assert_eq!(boxed.len(), screen.height);
+        assert!(boxed[0].text().starts_with(Box::HEAVY_TOP_LEFT));
+        assert!(boxed[screen.height - 1]
+            .text()
+            .starts_with(Box::HEAVY_BOTTOM_LEFT));
+        let short = |_: usize| vec![Text::plain(title)];
+        let fits = Dialog::titled(title, Asks::ToConfirm, &short, &[]).drawn(screen.width);
+        assert_eq!(fitted_to_height(fits.clone(), screen.height), fits);
     }
 }
