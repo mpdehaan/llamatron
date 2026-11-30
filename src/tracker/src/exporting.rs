@@ -13,9 +13,10 @@ use llamatron_strings::{errors, messages, named, names};
 
 use crate::app::App;
 use crate::screens::dialogs::{
-    Answer, Asks, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES,
+    Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES,
 };
 use crate::uses::scene_label;
+use crate::widgets::dialog::Asks;
 
 /// The digits a stem's number is written with.
 const STEM_DIGITS: usize = 3;

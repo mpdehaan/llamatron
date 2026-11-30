@@ -5,12 +5,14 @@
 
 use llamatron_strings::labels;
 
-use super::{dialog_box, message_lines};
+use super::message_lines;
 use crate::app::App;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 
 /// A dialog that says one thing and waits for OK.
 pub struct MessageDialog {
@@ -53,13 +55,13 @@ impl Page for MessageDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(
+        Dialog::titled(
             &self.title,
-            false,
+            Asks::ToConfirm,
             &|inner| message_lines(&self.messages, &[labels::MSG_OK_BUTTON], 0, inner),
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

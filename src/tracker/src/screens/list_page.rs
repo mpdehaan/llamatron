@@ -19,12 +19,13 @@ use crate::page::{Duration, Page};
 use crate::screens::dialogs::completed_from;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::MessageDialog;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::rename::ask_rename;
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::Color;
+use crate::widgets::dialog::Asks;
 use crate::widgets::viewport::Window;
 
 /// The cursor's mark and the gaps around a list's columns; the narrowest a name's column becomes; and the lines over the

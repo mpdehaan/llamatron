@@ -13,10 +13,9 @@ use crate::keys::KeyItem;
 use crate::page::{page_lines, Page};
 use crate::page_stack::PageStack;
 use crate::screens::about_dialog::AboutDialog;
-use crate::screens::dialogs::laid_over;
 use crate::screens::dialogs::Answer;
 use crate::screens::dialogs::HelpDialog;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::screens::listening::is_previewing;
 use crate::screens::listening::stop_every_preview;
 use crate::screens::main_page::MainPage;
@@ -24,6 +23,8 @@ use crate::screens::not_ported::NotPorted;
 use crate::screens::pattern::rows_view::OPEN_AT_START;
 use crate::screens::set::open_page::OpenPage;
 use crate::text::Text;
+use crate::widgets::dialog::laid_over;
+use crate::widgets::dialog::Asks;
 use crate::widgets::geometry::Size;
 
 /// The smallest screen every page fits, and the large one every page is checked at too.

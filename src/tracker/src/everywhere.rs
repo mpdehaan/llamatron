@@ -13,8 +13,9 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::app::App;
 use crate::screens::dialogs::{
-    Answer, Asks, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
+    Answer, ConfirmDialog, MessageDialog, OpensOn, PromptDialog, QuitDialog, SAVE_THEN_QUIT,
 };
+use crate::widgets::dialog::Asks;
 
 /// Where Save as offers to save a set that has no file yet.
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";

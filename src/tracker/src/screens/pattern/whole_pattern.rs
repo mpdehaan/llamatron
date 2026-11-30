@@ -23,13 +23,14 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
 use crate::app::App;
 use crate::screens::dialogs::{
-    typed_integer, typed_length, Answer, Asks, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn,
+    typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn,
     PromptDialog,
 };
 use crate::screens::grouped_choice_dialog::GroupedChoiceDialog;
 use crate::screens::rename::ask_rename;
 use crate::settings::sorted_names;
 use crate::text::{cell_width, padded};
+use crate::widgets::dialog::Asks;
 
 /// The fewest steps a pattern is rolled or split into.
 const FIRST_ROLL: usize = 1;

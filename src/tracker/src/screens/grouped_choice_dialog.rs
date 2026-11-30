@@ -13,9 +13,11 @@ use crate::drawing::{cursor_mark, fit, Style};
 use crate::keybindings::{GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::{dialog_box, Answer, ChoiceDialog, Then};
+use crate::screens::dialogs::{Answer, ChoiceDialog, Then};
 use crate::stepping::{arrow_step, stepped_place, Step};
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::viewport::Window;
 
 /// How many rows the list shows around the cursor, as every picker does.
@@ -240,13 +242,13 @@ impl Page for GroupedChoiceDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        dialog_box(
+        Dialog::titled(
             &self.choices.title,
-            false,
+            Asks::ToConfirm,
             &|inner| self.lines(inner),
             &keys,
-            width,
         )
+        .drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

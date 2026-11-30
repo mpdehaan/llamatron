@@ -19,11 +19,12 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::KeyItem;
 use crate::page::Page;
 use crate::screens::dialogs::Answer;
-use crate::screens::dialogs::{Asks, ConfirmDialog, OpensOn};
+use crate::screens::dialogs::{ConfirmDialog, OpensOn};
 use crate::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
 use crate::themes::{self, Color};
+use crate::widgets::dialog::Asks;
 
 /// The room kept at the right of the line being typed, its indent and the cursor's cell; and the margin a line is
 /// wrapped inside, its indent either side.

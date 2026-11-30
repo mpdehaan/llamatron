@@ -6,7 +6,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{marks, named};
 
-use super::{framed_dialog, Answer, Then, CHOICE_ROOM, CHOICE_SPACES, TITLE_GAP};
+use super::{Answer, Then, CHOICE_ROOM, CHOICE_SPACES, TITLE_GAP};
 use crate::app::App;
 use crate::drawing::{fit, Style, SPACE};
 use crate::forms::nodes::GridCell;
@@ -16,6 +16,9 @@ use crate::page::Page;
 use crate::stepping::{arrow_direction, Step};
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::dialog::Dialog;
+use crate::widgets::dialog::Heading;
+use crate::widgets::dialog::DIALOG_WIDTH;
 
 /// A page of a grid picker: its name on the top line, or none where the grid is all one page, and its rows of cells.
 pub type GridPage = (Option<String>, Vec<Vec<GridCell>>);
@@ -375,12 +378,13 @@ impl Page for GridChoiceDialog {
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::keys::in_order(self.class(), self.keys(app));
-        framed_dialog(
-            &|inner| self.heading(inner),
-            &|inner| self.lines(inner),
-            &keys,
-            width,
-        )
+        let dialog = Dialog {
+            heading: Heading::Made(&|inner| self.heading(inner)),
+            lines: &|inner| self.lines(inner),
+            keys: &keys,
+            wanted_width: DIALOG_WIDTH,
+        };
+        dialog.drawn(width)
     }
 
     fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {

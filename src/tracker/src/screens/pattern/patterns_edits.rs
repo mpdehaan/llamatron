@@ -18,11 +18,12 @@ use super::{Listed, PatternTab, PatternsPage};
 use crate::app::App;
 use crate::keybindings::PatternsPage as Keys;
 use crate::keys::KeyItem;
-use crate::screens::dialogs::{Answer, Asks, ChoiceDialog, ConfirmDialog, OpensOn, PromptDialog};
+use crate::screens::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, PromptDialog};
 use crate::screens::list_page::delete_after_checks;
 use crate::screens::new_pattern_dialog::NewPatternDialog;
 use crate::screens::pattern::open_pattern;
 use crate::screens::rename::ask_rename;
+use crate::widgets::dialog::Asks;
 
 /// How the cursor request names a pattern's row, and a group's + (New) row.
 const PATTERN_ROW: &str = "pattern:";

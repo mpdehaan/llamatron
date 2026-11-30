@@ -20,11 +20,15 @@ use crate::drawing::{cursor_mark, fit, legend, Style};
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
-use crate::screens::dialogs::{box_lines, heading_lines, stacked, DIALOG_MARGIN, FLYOUT_SHIFT};
 use crate::stepping::{arrow_direction, stepped_place, Direction};
 use crate::tables::choices::SCALE_CATEGORIES;
 use crate::text::cell_width;
 use crate::text::Text;
+use crate::widgets::dialog::Asks;
+use crate::widgets::dialog::Dialog;
+use crate::widgets::dialog::Heading;
+use crate::widgets::dialog::DIALOG_MARGIN;
+use crate::widgets::dialog::FLYOUT_SHIFT;
 use crate::widgets::viewport::Window;
 
 /// The dialog's lists, root, quality, tensions, inversion and bass; its title's lines; and the lines its lists' headings
@@ -643,28 +647,23 @@ impl Page for ChordDialog {
     }
 
     fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let widest = width.saturating_sub(DIALOG_MARGIN);
-        let contents = |inner: usize| {
-            let mut held = heading_lines(&self.offer.title, false, inner);
-            held.push(Text::default());
-            held.extend(self.lines(app, inner));
+        // The dialog's own legend stands under its lists, so it is one of its lines rather than its keys.
+        let lines = |inner: usize| {
+            let mut held = self.lines(app, inner);
             held.push(Text::default());
             held.extend(self.legend_lines(inner));
             held
         };
-        let mut box_width = widest.min(self.wanted_width());
-        let mut held = contents(box_width - DIALOG_MARGIN);
-        let needed = held.iter().map(Text::cell_len).max().unwrap_or(0) + DIALOG_MARGIN;
-        if needed > box_width {
-            box_width = widest.min(needed);
-            held = contents(box_width - DIALOG_MARGIN);
-        }
-        let boxed = box_lines(&held, box_width);
-        let Some(mut over) = self.flyout_lines(app, box_width - DIALOG_MARGIN) else {
-            return boxed;
+        let dialog = Dialog {
+            heading: Heading::Title {
+                text: &self.offer.title,
+                asks: Asks::ToConfirm,
+            },
+            lines: &lines,
+            keys: &[],
+            wanted_width: self.wanted_width(),
         };
-        over.resize(held.len(), Text::default());
-        stacked(&boxed, &box_lines(&over, box_width))
+        dialog.with_flyout(width, &|inner| self.flyout_lines(app, inner))
     }
 
     fn dialog_shift(&self) -> usize {
