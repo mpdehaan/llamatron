@@ -14,6 +14,9 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, Role};
 use crate::widgets::Widget;
 
+/// The gap after the widest label, before the values.
+pub(crate) const LABEL_GAP: usize = 2;
+
 /// Whether a setting can be set where it stands, or is shown dim, as a drum pattern's scale length is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Settable {

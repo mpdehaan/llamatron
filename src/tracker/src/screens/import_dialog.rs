@@ -34,6 +34,7 @@ use crate::widgets::dialog::Asks;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::setting::Settable;
 use crate::widgets::setting::SettingLine;
+use crate::widgets::setting::LABEL_GAP;
 
 /// The rows the cursor moves over: the fields in the order drawn, then the buttons.
 const SONG_NAME: usize = 0;
@@ -51,8 +52,6 @@ const LABELS: [&str; 6] = [
     importing::MSG_IMPORT_CONTROLS,
     importing::MSG_IMPORT_STEP_SIZE,
 ];
-/// The room after the longest label.
-const LABEL_GAP: usize = 2;
 /// The buttons, in the order drawn.
 const IMPORT_BUTTON: usize = 0;
 /// How many keys the found line names before it counts the rest.

@@ -28,6 +28,7 @@ use crate::screens::field_page::FieldPage;
 use crate::screens::generators::chain_editor::ChainEditor;
 use crate::screens::generators::plugin_editor::PluginEditor;
 use crate::screens::list_page::ListPage;
+use crate::screens::list_page::HEADING_LINES;
 use crate::screens::list_page::MOST_USES_SHOWN;
 use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::rename::ask_rename;
@@ -37,9 +38,6 @@ use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::dialog::Asks;
 use crate::widgets::viewport::Window;
-
-/// The lines over the list, its headings and the blank line under them.
-const HEADING_LINES: usize = 2;
 
 /// The KIND column's width: the longest kind's label and a space.
 const KIND_WIDTH: usize = 12;

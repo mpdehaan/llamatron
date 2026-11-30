@@ -10,8 +10,8 @@ use crate::drawing::{padded, Style, SPACE};
 use crate::forms::tab_box::Tab;
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
-use crate::widgets::frame::{Edge, Frame};
-use crate::widgets::tab_box::{inner_width, INSET, SIDES};
+use crate::widgets::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::tab_box::{inner_width, INSET};
 
 /// The line of the tabs' names in the tab row.
 pub(crate) const NAME_LINE: usize = 1;
@@ -40,7 +40,7 @@ pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
         );
         result.push(boxed);
     }
-    result.push(Text::plain(&frame.edge(Edge::Bottom, width - SIDES)));
+    result.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
     result
 }
 

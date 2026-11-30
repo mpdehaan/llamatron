@@ -32,7 +32,8 @@ use crate::widgets::viewport::Window;
 /// list, its headings and the blank line under them.
 const MARK_AND_GAPS: usize = 3;
 const NARROWEST_NAME: usize = 8;
-const HEADING_LINES: usize = 2;
+/// The lines over the list, its headings and the blank line under them.
+pub(crate) const HEADING_LINES: usize = 2;
 
 /// A column of a list: its heading, its width, or None for the names' room, and how its values stand in it.
 pub struct ListColumn {

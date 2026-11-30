@@ -15,6 +15,7 @@ use crate::forms::nodes::Field;
 use crate::forms::tab_box::{Spot, Tab, TabBox, TabColumn, ON_TAB_ROW, TOP_BAND};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
+use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
 use crate::widgets::viewport::{Follow, Window};
@@ -22,8 +23,6 @@ use crate::widgets::viewport::{Follow, Window};
 /// The space between two columns of a band.
 const COLUMN_GAP: &str = INDENT;
 const MOST_REMARKS: usize = 3;
-/// A box's two sides, and the space inside each.
-pub(crate) const SIDES: usize = 2;
 /// The space inside each side of the box.
 pub(crate) const INSET: &str = SPACE;
 /// The tab row's lines over the box, the line of the tabs' names among them, and the blank line under the box.
@@ -31,7 +30,7 @@ pub(crate) const TAB_ROW_LINES: usize = 3;
 const SPACE_UNDER: usize = 1;
 
 pub fn inner_width(width: usize) -> usize {
-    width.saturating_sub(SIDES + INSET.len() * SIDES)
+    width.saturating_sub(BOX_SIDES + INSET.len() * BOX_SIDES)
 }
 
 /// How many of a tab box's rows are shown, where the box is taller than the space it is drawn in, and which comes first:
@@ -420,7 +419,7 @@ fn in_a_box(
     height: usize,
 ) -> (Vec<Text>, Option<usize>) {
     let frame = Frame::of(Weight::Light);
-    let inside = width + INSET.len() * SIDES;
+    let inside = width + INSET.len() * BOX_SIDES;
     let mut boxed = vec![Text::styled(&frame.edge(Edge::Top, inside), Style::DIM)];
     for row in 0..height {
         // The bar alone is dim: a line made styled would dim everything appended to it, the fields in the box too.

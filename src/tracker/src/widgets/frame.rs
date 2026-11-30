@@ -7,6 +7,9 @@
 
 use crate::widgets::boxes::{junction, Arms, Weight};
 
+/// A box's two sides.
+pub(crate) const BOX_SIDES: usize = 2;
+
 /// Which edge of a frame, or of a row of cells, a rule draws: the top's corners and joints reach down, the bottom's up,
 /// and a rule between rows both ways.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

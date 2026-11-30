@@ -16,6 +16,7 @@ use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
 use crate::drawing::Style;
+use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
@@ -26,7 +27,6 @@ use crate::text::Text;
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
 
-const CELL_WIDTH: usize = 5;
 /// How long a groove's cell can be, in the order S steps through them.
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
 

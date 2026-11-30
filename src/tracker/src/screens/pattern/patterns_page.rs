@@ -24,6 +24,7 @@ use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::keys::{in_order, KeyItem};
 use crate::page::{clock_exact, Page};
 use crate::screens::dialogs::completed_from;
+use crate::screens::list_page::HEADING_LINES;
 use crate::screens::list_page::{column_sizes, row_line, ListColumn};
 use crate::screens::listening::listen_to_pattern;
 use crate::screens::listening::pattern_listen_key;
@@ -36,10 +37,8 @@ use crate::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::tab_box::inner_width;
+use crate::widgets::tab_box::TAB_ROW_LINES;
 use crate::widgets::viewport::Window;
-
-/// The lines over the list, its headings and the blank line under them.
-const HEADING_LINES: usize = 2;
 
 const COLUMNS: [ListColumn; 5] = [
     ListColumn {
@@ -71,7 +70,6 @@ const COLUMNS: [ListColumn; 5] = [
 /// The blank lines inside the box above and below the list, and the row of tabs' lines.
 const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
-const TAB_ROW_LINES: usize = 3;
 
 /// A tab of the page: a group's, Ungrouped, or + New.
 #[derive(Clone, Debug, PartialEq)]

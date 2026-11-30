@@ -30,7 +30,7 @@ const NAME: usize = 0;
 const ROOT: usize = 1;
 const KIND: usize = 2;
 /// The octave a scale's notes are spelled in.
-const SPELLING_OCTAVE: i64 = 4;
+pub(crate) const SPELLING_OCTAVE: i64 = 4;
 
 /// The kind of scale a file names.
 pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
