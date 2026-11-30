@@ -15,16 +15,11 @@ use llamatron_names::{file_format, words};
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::GeneratorState;
+use crate::generators::{GeneratorPlace, GeneratorState};
 use crate::positions::fit_to_length;
 use crate::sound::{along_scale, NoteSound, Sound};
 use crate::units::HALF_STEPS_PER_OCTAVE;
 
-const STEP: &str = words::STEP;
-const ORDER: &str = words::ORDER;
-const OCTAVE_RANGE: &str = words::OCTAVE_RANGE;
-const OCTAVE_JUMP: &str = words::OCTAVE_JUMP;
-const OFFSETS: &str = words::OFFSETS;
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;
 
@@ -55,12 +50,12 @@ impl Arp {
     pub fn of(
         settings: &Data,
         pattern_step: Rational,
-        bar: Rational,
-        seed: Option<i128>,
+        place: &GeneratorPlace,
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
+        let GeneratorPlace { bar, seed, .. } = *place;
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let step = match written(STEP) {
+        let step = match written(words::STEP) {
             None => pattern_step,
             Some(step) => {
                 match time_length(step).map_err(|problem| RenderError::Refused(problem.message))? {
@@ -69,22 +64,24 @@ impl Arp {
                 }
             }
         };
-        let order = match written(ORDER).map(Data::as_written).as_deref() {
+        let order = match written(words::ORDER).map(Data::as_written).as_deref() {
             None | Some(file_format::ChipDirection::UP) => Order::Up,
             Some(file_format::ChipDirection::DOWN) => Order::Down,
             Some(words::UP_DOWN) => Order::UpDown,
             Some(file_format::StrumDirection::DOWN_UP) => Order::DownUp,
             Some(_) => Order::Random,
         };
-        let offsets = written(OFFSETS)
+        let offsets = written(words::OFFSETS)
             .and_then(Data::as_list)
             .map(|offsets| offsets.iter().map(|offset| offset.as_i64()).collect());
         Ok(Arp {
             step,
             order,
             seed,
-            octave_range: written(OCTAVE_RANGE).and_then(Data::as_i64).unwrap_or(1),
-            after_each_note: written(OCTAVE_JUMP).map(Data::as_written).as_deref()
+            octave_range: written(words::OCTAVE_RANGE)
+                .and_then(Data::as_i64)
+                .unwrap_or(1),
+            after_each_note: written(words::OCTAVE_JUMP).map(Data::as_written).as_deref()
                 == Some(words::AFTER_EACH_NOTE),
             offsets,
             start_state: match start_state {

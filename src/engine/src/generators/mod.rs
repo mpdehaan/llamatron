@@ -12,7 +12,7 @@ pub mod parts;
 pub mod phrasing;
 pub mod timing;
 
-use llamatron_math::MersenneTwister;
+use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
 
@@ -24,6 +24,15 @@ pub enum GeneratorState {
     Random(Box<MersenneTwister>),
 }
 use crate::error::Rendered;
+
+/// Where a generator plays: the song's bar and beat, and the seed its place along a clip's chains gives, if the song has
+/// one.
+#[derive(Clone, Copy)]
+pub struct GeneratorPlace {
+    pub bar: Rational,
+    pub beat: Rational,
+    pub seed: Option<i128>,
+}
 
 /// A generator made for one step of a clip's chains.
 pub enum Generator {
