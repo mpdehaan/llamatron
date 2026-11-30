@@ -6,8 +6,8 @@ Matrix tab, each headed by its number, with a cell for each of its Source,
 Via, Moves, Polarity and Amount. Up and Down move from slot to slot, Left and
 Right from cell to cell, ENTER opens a cell's picker or types its Amount, and
 `[` and `]` step it. The pickers name the type each Modulators slot and
-envelope holds, such as `Mod 1 (Snail)` and `Env 1 (ADSR)`; the cell keeps the
-short name. The bottom edge of the table's box says what the cursor's slot
+envelope holds after its name, such as `Mod 1 (Snail) / Slow X` and `Env 1
+(ADSR)`; the cell keeps the short name. The bottom edge of the table's box says what the cursor's slot
 does, such as `Mod 1 to Osc / Pitch: -30% to +30%`.
 
 ![The Mod Matrix tab](../screenshots/synth_matrix.svg)
