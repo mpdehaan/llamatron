@@ -658,8 +658,8 @@ it, but for the names the user already gave.
 - WIZ-40.8 A lead-in note, a turnaround and a figure played together are
   written into the bar that holds them, in a pattern as long as the phrase
   or the section; a lead-in is worked out against the chords as written.
-  Once a clip can list several patterns, a section is its groove pattern
-  repeated and a last-bar pattern.
+  A section's clip lists its groove pattern repeated, then a last-bar
+  pattern.
 - WIZ-40.9 A guitar's hand is a Guitarify for each state the song uses,
   its Shape and its bar of strokes the state's (muted eighths, open
   strums, held chords). Chord players that are not guitars take a Chords

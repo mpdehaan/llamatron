@@ -51,11 +51,10 @@ When a question waits on the user, do synth work that needs no mockup, or the so
 ## Then
 
 - WIZ-1 The wizard in Rust, in its design's eight steps, the player types discussed first.
-- GEN-2 A generator as a self-contained plugin; OTH-8 A clip's list of
-  patterns.
+- GEN-2 A generator as a self-contained plugin.
 - UX-6 The wording of everything shown, then the small ones in the file's order.
 - OTHER_IDEAS' sections Export, Import and Playback, then The Code.
-- OTH-9 Shifts; GEN-8 ChordToNote; GEN-7 Math.
+- OTH-9 Transposition; GEN-8 ChordToNote; GEN-7 Math.
 
 ## Bottom
 
