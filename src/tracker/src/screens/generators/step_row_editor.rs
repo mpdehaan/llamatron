@@ -6,13 +6,13 @@
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
-use llamatron_names::fill;
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{labels, marks};
 
 use crate::app::App;
 use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
+use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::generators::plugin_editor::caption_word;
 use crate::screens::one_row_editor::{OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
@@ -23,10 +23,9 @@ use crate::widgets::row_grid::{GridLine, HeadingLook};
 const UNLIT_STEPS: usize = 4;
 
 pub struct StepRowEditor {
-    /// The generator: its kind, its section and its name.
+    /// The generator's kind, and where it lives.
     pub kind: &'static str,
-    pub section: &'static str,
-    pub name: String,
+    pub home: GeneratorHome,
     /// The setting that holds the row, the row's name and what the row does.
     pub setting: &'static str,
     pub row_name: &'static str,
@@ -35,44 +34,26 @@ pub struct StepRowEditor {
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let written = match app
-            .document
-            .get_setlist()
-            .get_generator(self.section, &self.name)
-        {
-            Some(settings) => settings
-                .get_written(self.setting)
-                .and_then(Data::as_list)
-                .map(<[Data]>::to_vec),
-            _ => None,
-        };
-        match written {
-            Some(steps) => steps.iter().map(|step| step.is_true()).collect(),
+        let written = self.home.setting(app, self.setting);
+        match written.as_ref().and_then(Data::as_list) {
+            Some(steps) => steps.iter().map(Data::is_true).collect(),
             None => vec![false; UNLIT_STEPS],
         }
     }
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
-        let (section, name, setting) = (self.section, self.name.clone(), self.setting);
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(section, &name) {
-                settings.set_written(
-                    setting,
-                    Some(Data::List(steps.into_iter().map(Data::Bool).collect())),
-                );
-            }
-        });
+        let row = Data::List(steps.into_iter().map(Data::Bool).collect());
+        self.home.set_setting(app, self.setting, Some(row));
     }
 }
 
 impl OneRow for StepRowEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        let section = self.section;
-        crate::page::follow_name(&mut self.name, section, renames);
+        self.home.follow_renames(renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        crate::page::named_exists(app, self.section, &self.name)
+        self.home.still_exists(app)
     }
 
     fn name(&self) -> &'static str {
@@ -84,25 +65,11 @@ impl OneRow for StepRowEditor {
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::GENERATORS.to_string(),
-            named(
-                labels::MSG_ITEM_CRUMB,
-                &[(fill::NAME, self.name.as_str().into())],
-            ),
-            labels::Crumb::STEPS.to_string(),
-        ]
+        self.home.crumbs(labels::Crumb::STEPS)
     }
 
-    fn caption(&self, _app: &App) -> String {
-        let what = caption_word(self.kind).to_uppercase();
-        named(
-            labels::MSG_EDITING_CAPTION,
-            &[
-                (fill::WHAT, what.as_str().into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        )
+    fn caption(&self, app: &App) -> String {
+        self.home.caption(app, caption_word(self.kind))
     }
 
     fn theme(&self) -> Option<Color> {

@@ -26,7 +26,9 @@ use crate::forms::drawing::{table_widths, TableColumn};
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, PluginEditor as Keys};
 use crate::screens::field_page::{Form, Node};
+use crate::screens::generators::generator_home::GeneratorHome;
 use crate::screens::generators::generators_page::listed_kinds;
+use crate::screens::generators::octave_edit::{edit_octave, octave_end};
 use crate::screens::rename::ask_rename;
 use crate::settings::{named_in, shown_octave};
 use crate::tables::generator_views::{
@@ -236,7 +238,7 @@ fn drift_choices(app: &App, setting: &str) -> Vec<String> {
 }
 
 /// The lowest and highest octave a generator's setting may hold, as its table of settings describes it.
-fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
+pub(crate) fn octave_limits(kind: &str, setting: &str) -> (i64, i64) {
     let table = llamatron_model::objects::named::plugin_table(kind).unwrap_or(&[]);
     match table
         .iter()
@@ -1224,50 +1226,6 @@ impl PluginEditor {
         });
     }
 
-    /// An end of a range of octaves as the generator holds it, its default where the file leaves it out.
-    fn octave_of(&self, app: &App, setting: &str, default: i64) -> i64 {
-        match app
-            .document
-            .get_setlist()
-            .get_generator(self.section(), &self.name)
-        {
-            Some(settings) => settings
-                .get_written(setting)
-                .and_then(Data::as_i64)
-                .unwrap_or(default),
-            _ => default,
-        }
-    }
-
-    /// The lowest and highest an end of a range of octaves may be: its description's, and never past the range's other end.
-    fn octave_range(&self, app: &App, setting: &str) -> (i64, i64) {
-        let (lowest, highest) = octave_limits(self.kind, setting);
-        let other_end = |other: &str| {
-            self.made(app)
-                .1
-                .into_iter()
-                .find_map(|(_, view)| match view {
-                    SettingView::Octave {
-                        setting: found,
-                        default,
-                        ..
-                    } if *found == other => Some(self.octave_of(app, other, *default)),
-                    _ => None,
-                })
-        };
-        match setting {
-            file_format::TrackSetting::LOWEST_OCTAVE => (
-                lowest,
-                other_end(file_format::TrackSetting::HIGHEST_OCTAVE).unwrap_or(highest),
-            ),
-            file_format::TrackSetting::HIGHEST_OCTAVE => (
-                other_end(file_format::TrackSetting::LOWEST_OCTAVE).unwrap_or(lowest),
-                highest,
-            ),
-            _ => (lowest, highest),
-        }
-    }
-
     fn section(&self) -> &'static str {
         PLUGINS
             .iter()
@@ -1360,137 +1318,121 @@ impl Form for PluginEditor {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let view = self
-            .made(app)
-            .1
-            .into_iter()
+        let views = self.made(app).1;
+        let view = views
+            .iter()
             .find(|(found, _)| *found == id)
-            .map(|(_, view)| view);
-        match (view, edit) {
-            (Some(view), Edit::Enter) if self.opens_editor(app, view) => {}
-            (
-                Some(SettingView::Octave {
-                    setting,
-                    label,
-                    default,
-                }),
-                edit @ (Edit::Enter | Edit::Number(_) | Edit::Adjust(_)),
-            ) => self.edit_octave(app, setting, (label, *default), &edit),
-            (Some(view), edit) => {
-                let mode = self.mode(app);
-                if let Some((setting, value)) = view_write(view, &edit, mode.as_deref()) {
-                    self.write(app, setting, value);
-                }
-            }
-            (None, edit) if self.cell_writes(app, id).is_some() => {
-                let setting = self.cell_writes(app, id).unwrap_or_default();
-                self.edit_cell(app, id, &setting, edit);
-            }
-            (None, Edit::Toggle(on)) if id == ENABLED => {
-                self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)));
-            }
-            _ => {}
+            .map(|(_, view)| *view);
+        let home = GeneratorHome::Named {
+            section: self.section(),
+            name: self.name.clone(),
+        };
+        let end = view.and_then(|view| octave_end(self.kind, &views, view));
+        if end.is_some_and(|end| edit_octave(app, &home, &end, &edit)) {
+            return;
+        }
+        match view {
+            Some(view) => self.apply_to_view(app, view, &edit),
+            None => self.apply_to_cell(app, id, edit),
         }
     }
 }
 
 impl PluginEditor {
-    /// Open the editor a view's ENTER opens, its offsets, steps, guitar bar or progression, saying whether it had one; a
-    /// generator with no offsets yet is given a row of them first.
-    fn opens_editor(&self, app: &mut App, view: &SettingView) -> bool {
-        use crate::screens::generators::{
-            chords_editor::ChordsEditor, guitar_bar_editor::GuitarBarEditor,
-            offsets_editor::OffsetsEditor, step_row_editor::StepRowEditor,
-        };
-        use crate::screens::one_row_editor::OneRowEditor;
-        let page: Box<dyn crate::page::Page> = match *view {
-            SettingView::Offsets { setting, .. } => {
-                self.give_offsets(app, setting);
-                Box::new(OneRowEditor::new(OffsetsEditor {
-                    name: self.name.clone(),
-                }))
-            }
-            SettingView::Steps {
-                setting,
-                row_name,
-                note,
-                ..
-            } => Box::new(OneRowEditor::new(StepRowEditor {
-                kind: self.kind,
-                section: self.section(),
-                name: self.name.clone(),
-                setting,
-                row_name,
-                note,
-            })),
-            SettingView::GuitarBar { .. } => Box::new(OneRowEditor::new(GuitarBarEditor {
-                name: self.name.clone(),
-            })),
-            SettingView::Progression { .. } => Box::new(OneRowEditor::new(ChordsEditor {
-                section: self.section(),
-                name: self.name.clone(),
-                edited_row: 0,
-            })),
-            _ => return false,
-        };
-        app.show_page(page);
-        true
-    }
-
-    /// Give the generator a row of offsets, each moving nothing, where it has none.
-    fn give_offsets(&self, app: &mut App, setting: &'static str) {
-        let (section, name) = (self.section(), self.name.clone());
-        let has_offsets = matches!(
-            app.document.get_setlist().get_generator(section, &name),
-            Some(settings)
-                if settings.get_written(setting).is_some_and(|value| !value.is_null())
-        );
-        if has_offsets {
+    /// An edit of a field its kind's description shows: ENTER opens the editor it opens, where it opens one; anything
+    /// else writes what the view makes of it.
+    fn apply_to_view(&self, app: &mut App, view: &SettingView, edit: &Edit) {
+        if *edit == Edit::Enter && self.opens_editor(app, view) {
             return;
         }
-        app.document.change_set(|setlist| {
-            if let Some(settings) = setlist.get_generator_mut(section, &name) {
-                settings.set_written(
-                    setting,
-                    Some(Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS])),
-                );
-            }
-        });
+        let mode = self.mode(app);
+        if let Some((setting, value)) = view_write(view, edit, mode.as_deref()) {
+            self.write(app, setting, value);
+        }
     }
 
-    /// An octave's edits: ENTER asks for it as the set's octave labels show it, a number typed or `[` and `]` write it
-    /// within the ends the other end of the range leaves, the default left out of the file.
-    fn edit_octave(
-        &self,
-        app: &mut App,
-        setting: &str,
-        (label, default): (&str, i64),
-        edit: &Edit,
-    ) {
-        let (lowest, highest) = self.octave_range(app, setting);
-        let moved = match edit {
-            Edit::Enter => {
-                let current = self.octave_of(app, setting, default);
-                let setlist = app.document.get_setlist();
-                app.asking = Some(Edit::AskNumber {
-                    title: label.to_string(),
-                    value: shown_octave(setlist, current),
-                    lowest: Some(shown_octave(setlist, lowest)),
-                    highest: Some(shown_octave(setlist, highest)),
-                });
-                return;
-            }
-            Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), 0),
-            Edit::Adjust(offset) => (self.octave_of(app, setting, default) + offset)
-                .clamp(MIN_OCTAVE, MAX_OCTAVE)
-                .clamp(lowest, highest),
-            _ => return,
+    /// An edit of a field no view shows: a cell of a table, or the Enabled toggle.
+    fn apply_to_cell(&self, app: &mut App, id: usize, edit: Edit) {
+        if let Some(setting) = self.cell_writes(app, id) {
+            self.edit_cell(app, id, &setting, edit);
+            return;
+        }
+        let Edit::Toggle(on) = edit else {
+            return;
         };
-        self.write(
-            app,
+        if id == ENABLED {
+            self.write(app, GENERATOR_ENABLED, (!on).then_some(Data::Bool(false)));
+        }
+    }
+}
+
+/// Open the editor a view's ENTER opens on a generator of a kind wherever it lives, saying whether it had one: its
+/// offsets, a row of its steps or its guitar bar, and a named generator's progression. A generator with no offsets yet
+/// is given a row of them first.
+pub fn open_row_editor(
+    app: &mut App,
+    view: &SettingView,
+    kind: &'static str,
+    home: GeneratorHome,
+) -> bool {
+    use crate::screens::generators::{
+        chords_editor::ChordsEditor, guitar_bar_editor::GuitarBarEditor,
+        offsets_editor::OffsetsEditor, step_row_editor::StepRowEditor,
+    };
+    use crate::screens::one_row_editor::OneRowEditor;
+    let page: Box<dyn crate::page::Page> = match *view {
+        SettingView::Offsets { setting, .. } => {
+            give_offsets(app, &home, setting);
+            Box::new(OneRowEditor::new(OffsetsEditor { home }))
+        }
+        SettingView::Steps {
             setting,
-            (moved != default).then_some(Data::whole(moved)),
-        );
+            row_name,
+            note,
+            ..
+        } => Box::new(OneRowEditor::new(StepRowEditor {
+            kind,
+            home,
+            setting,
+            row_name,
+            note,
+        })),
+        SettingView::GuitarBar { .. } => Box::new(OneRowEditor::new(GuitarBarEditor { home })),
+        // A progression is a named generator's alone: no track or clip builds one in.
+        SettingView::Progression { .. } => {
+            let GeneratorHome::Named { section, name } = home else {
+                return false;
+            };
+            Box::new(OneRowEditor::new(ChordsEditor {
+                section,
+                name,
+                edited_row: 0,
+            }))
+        }
+        _ => return false,
+    };
+    app.show_page(page);
+    true
+}
+
+/// Give a generator a row of offsets, each moving nothing, where it has none.
+fn give_offsets(app: &mut App, home: &GeneratorHome, setting: &str) {
+    let written = home.setting(app, setting);
+    if written.is_some_and(|value| !value.is_null()) {
+        return;
+    }
+    let row = Data::List(vec![Data::Whole(0); NEW_OFFSET_STEPS]);
+    home.set_setting(app, setting, Some(row));
+}
+
+impl PluginEditor {
+    /// Open the editor a view's ENTER opens on this named generator, saying whether it had one.
+    fn opens_editor(&self, app: &mut App, view: &SettingView) -> bool {
+        let home = GeneratorHome::Named {
+            section: self.section(),
+            name: self.name.clone(),
+        };
+        open_row_editor(app, view, self.kind, home)
     }
 
     /// The label of the field at an id.
