@@ -7,8 +7,10 @@
 //! out.
 
 use llamatron_engine::tables::FIXED_CHORDS;
+use llamatron_engine::units::AUGMENTED_FIFTH;
+use llamatron_engine::units::DIMINISHED_FIFTH;
 use llamatron_engine::units::{
-    MAJOR_SEVENTH, MAJOR_SIXTH, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, TRITONE,
+    MAJOR_SEVENTH, MAJOR_SIXTH, MINOR_SEVENTH, MINOR_THIRD, PERFECT_FIFTH, TRITONE,
 };
 use llamatron_math::Rational;
 use llamatron_model::schema::tables::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
@@ -29,9 +31,6 @@ const HELD_SHARE: (i128, i128) = (1, 4);
 /// The letters of the notes from C, and the Roman numerals.
 const LETTERS: [char; 7] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
-/// A chord's third and fifth, as half steps, which say its quality.
-const DIMINISHED_FIFTH: i64 = TRITONE;
-const AUGMENTED_FIFTH: i64 = MINOR_SIXTH;
 /// The fewest pitch classes a chord is heard in; a scale's third and fifth, two and four steps above a degree; and the
 /// half step below a chord its leading tone stands.
 const FEWEST_HEARD: usize = 2;

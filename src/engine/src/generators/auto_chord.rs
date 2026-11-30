@@ -114,12 +114,11 @@ mod tests {
     use llamatron_model::values::scale::ScaleType;
 
     use super::*;
+    use crate::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
-    /// The octave of middle C, where the tests' notes stand, and a major triad's third and fifth above its root, and its
-    /// root and third below its fifth, in half steps.
+    /// The octave of middle C, where the tests' notes stand, and a major triad's root and third below its fifth, in half
+    /// steps.
     const MIDDLE_OCTAVE: i64 = 4;
-    const MAJOR_THIRD: i64 = 4;
-    const FIFTH: i64 = 7;
     const ROOT_UNDER_TOP: i64 = 8;
     const THIRD_UNDER_TOP: i64 = 5;
 
@@ -157,7 +156,7 @@ mod tests {
         let c = c4();
         assert_eq!(
             midis(&from_scale.built(&c, Some(&c_major))),
-            [c.midi, c.midi + MAJOR_THIRD, c.midi + FIFTH]
+            [c.midi, c.midi + MAJOR_THIRD, c.midi + PERFECT_FIFTH]
         );
         let on_top = AutoChord {
             chord: file_format::Quality::MAJOR.to_string(),

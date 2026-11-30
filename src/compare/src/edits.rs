@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
+use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 
 use super::{
     file_format, fill, json, keys, words, Data, ADDED_STEPS, DIVIDED_STEP_PARTS, EDITED_DEGREE,
     EDITED_SECTIONS, EDITED_VELOCITY, EVERY_OTHER, HALVES, INVERTED_OCTAVE, INVERTED_SCALE,
-    MAJOR_THIRD, RENAMED, TONES_OCTAVE,
+    RENAMED, TONES_OCTAVE,
 };
 
 /// A set's data after each edit of the first item of each section and of each song's first track, as JSON: renamed, copied,
