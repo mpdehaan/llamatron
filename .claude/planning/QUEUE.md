@@ -13,7 +13,6 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 - OTH-4 Constants of one meaning defined once (after the editing pass of the rules).
 - OTH-1 Each oscillator its own implementation; OTH-2 The settings pages' shared trait narrowed; OTH-3 The readers on
   their objects, and the Realizer by subject.
-- OTH-106 The entire function brought up to standard.
 - OTH-93 No bare yes or no, and no tuple parameters.
 - OTH-5 Documentation comments on every item.
 - OTH-95 Key handling as a list of keys.

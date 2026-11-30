@@ -70,6 +70,7 @@ src/target/release/check-import-groups [FILE ...]             # each module's us
 src/target/release/check-page-drawing [--widgets] [FILE ...]  # the pages outside the bespoke layouts that count characters, align text with a format's width or write a box character, and the widgets that count characters, from each file's syntax tree; the commit check runs it
 src/target/release/check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
 src/target/release/check-lint-limits [OLDER NEWER]             # each crate's clippy.toml limits raised above the last commit's, or the second file's above the first's; the commit check runs it
+src/target/release/check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
 .venv/bin/python internal_tools/check_named_values.py [--everything]   # the same for the Python tools and tests, until they are replaced
                                                  #   the change can affect, the crash sweep, the architecture diagram and the Python tests;
                                                  #   read its real exit code

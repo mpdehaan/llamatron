@@ -441,7 +441,4 @@ Each agreed with the user; each proved with every export byte for byte the same 
   the piano roll's `press_roll`.
 - OTH-104 **Named structs for three returned values**: the functions still returning three or more unnamed values return
   a named struct as each is touched.
-- OTH-106 **The entire function brought up to standard**: a check, run by the commit check, reads the entire function around
-  every changed line and holds it to the numbers of STYLE.md's "The entire function touched is brought up to
-  standard": four arguments or one named struct, no bare yes or no, three blocks deep at most.
 

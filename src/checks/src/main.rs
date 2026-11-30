@@ -22,18 +22,15 @@
 #![warn(missing_docs)]
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
-use llamatron_checks::every_file;
+use llamatron_checks::{added_lines, every_file, RUST_FOLDER};
 use llamatron_names::characters;
 use llamatron_names::words;
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprLit, Lit, Local, Macro, Token};
-
-/// The comma between a hunk's first line and its count of lines, such as +12,3.
-const HUNK_COUNT_SEPARATOR: char = ',';
 
 /// The numbers that need no name, in their plain sense.
 const PLAIN_NUMBERS: [&str; 4] = ["0", "1", "0.0", "1.0"];
@@ -80,7 +77,7 @@ const FAILED: u8 = 2;
 /// The flag that reads every line, the folder read, a Rust file's suffix, built output, and the places where names
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
-const RUST_FOLDER: &str = words::SRC;
+
 const RUST_SUFFIX: &str = ".rs";
 const BUILT: &str = "/target/";
 const DEFINING_PLACES: [&str; 8] = [
@@ -93,22 +90,6 @@ const DEFINING_PLACES: [&str; 8] = [
     "src/tracker/src/tables/",
     "src/checks/tests/data/",
 ];
-/// The git commands the check reads a change by: its diff from the last commit with no lines of context, and the files
-/// git does not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
-const GIT: &str = words::GIT;
-const DIFF_ARGUMENTS: [&str; 5] = [words::DIFF, "HEAD", "-U0", "--", RUST_FOLDER];
-const UNTRACKED_ARGUMENTS: [&str; 5] = [
-    "ls-files",
-    "--others",
-    "--exclude-standard",
-    "--",
-    RUST_FOLDER,
-];
-const ADDED_FILE: &str = "+++ b/";
-const OTHER_FILE: &str = "+++ ";
-const HUNK: &str = "@@";
-const HUNK_START: char = '+';
-const ADDED_LINE: &str = "+";
 
 /// The macros whose format is a text a person may see or a name the program makes, which holds no word typed in place;
 /// the failure messages of `panic!` and the asserts are a test's or a bug's report, and are passed over.
@@ -503,50 +484,6 @@ fn is_read(path: &str) -> bool {
         && !path.contains(BUILT)
         && !DEFINING_PLACES.iter().any(|place| path.starts_with(place))
         && !defines_a_part
-}
-
-/// What a git command prints.
-fn git(arguments: &[&str]) -> String {
-    Command::new(GIT)
-        .args(arguments)
-        .output()
-        .map(|output| String::from_utf8_lossy(&output.stdout).to_string())
-        .unwrap_or_default()
-}
-
-/// The lines the working tree adds to the last commit, by file, and every file git does not track yet, whose every
-/// line counts, as None.
-fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
-    let mut lines: BTreeMap<String, Option<BTreeSet<usize>>> = BTreeMap::new();
-    let (mut path, mut number) = (None::<String>, 0);
-    for line in git(&DIFF_ARGUMENTS).lines() {
-        if let Some(file) = line.strip_prefix(ADDED_FILE) {
-            path = Some(file.to_string());
-        } else if line.starts_with(OTHER_FILE) {
-            path = None;
-        } else if line.starts_with(HUNK) {
-            let start = line
-                .split(characters::SPACE)
-                .find_map(|part| part.strip_prefix(HUNK_START));
-            number = start
-                .and_then(|start| start.split(HUNK_COUNT_SEPARATOR).next())
-                .and_then(|first| first.parse().ok())
-                .unwrap_or(0);
-        } else if line.starts_with(ADDED_LINE) {
-            if let Some(file) = &path {
-                lines
-                    .entry(file.clone())
-                    .or_insert_with(|| Some(BTreeSet::new()))
-                    .get_or_insert_with(BTreeSet::new)
-                    .insert(number);
-            }
-            number += 1;
-        }
-    }
-    for file in git(&UNTRACKED_ARGUMENTS).lines() {
-        lines.insert(file.to_string(), None);
-    }
-    lines
 }
 
 /// Report the literals typed in place in the lines chosen, by file, and how many lines report one where every line

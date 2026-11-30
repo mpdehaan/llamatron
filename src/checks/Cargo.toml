@@ -29,6 +29,10 @@ path = "src/retired_names.rs"
 name = "check-lint-limits"
 path = "src/lint_limits.rs"
 
+[[bin]]
+name = "check-touched-functions"
+path = "src/touched_functions.rs"
+
 [dependencies]
 llamatron-names = { path = "../names" }
 toml_edit = "0.25"
