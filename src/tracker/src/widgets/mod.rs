@@ -11,8 +11,10 @@ pub mod button;
 pub mod dialog;
 pub mod frame;
 pub mod geometry;
+pub mod legend;
 pub mod map;
 pub mod setting;
+pub mod status_line;
 pub mod theme;
 pub mod viewport;
 

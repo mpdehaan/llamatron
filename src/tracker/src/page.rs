@@ -9,7 +9,7 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
-use crate::drawing::{self, fit, legend, Style};
+use crate::drawing::{self, fit, Style};
 use crate::keybindings::KeyClass;
 use crate::keys::{arrows_joined, in_order, KeyItem};
 use crate::screens::dialogs::Answer;
@@ -20,6 +20,8 @@ use crate::themes::{self, Color};
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Frame;
 use crate::widgets::geometry::Size;
+use crate::widgets::legend::Legend;
+use crate::widgets::status_line::StatusLine;
 
 /// The spaces either side of a page's caption on its stripe.
 const CAPTION_SPACES: usize = 2;
@@ -209,7 +211,10 @@ pub fn clock_exact(seconds: llamatron_math::Rational) -> String {
 pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let top = header(page, app, width, height);
     let bottom = if page.shows_legend() {
-        legend(&arrows_joined(page.shown_keys(app)), width)
+        Legend {
+            keys: &arrows_joined(page.shown_keys(app)),
+        }
+        .lines(width)
     } else {
         Vec::new()
     };
@@ -229,12 +234,11 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     } else {
         said
     };
-    let style = if app.status.is_refusal() {
-        Style::REFUSAL
-    } else {
-        Style::DIM
-    };
-    let status = Text::styled(&format!(" {}", fit(shown, width.saturating_sub(1))), style);
+    let status = StatusLine {
+        said: shown,
+        refusal: app.status.is_refusal(),
+    }
+    .line(width);
     let room = height
         .saturating_sub(top.len() + rule.len() + bottom.len() + 1)
         .max(1);

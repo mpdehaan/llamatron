@@ -5,10 +5,8 @@
 //! that fit text to a width.
 
 use llamatron_names::characters;
-use llamatron_names::{fill, words};
-use llamatron_strings::legends;
+use llamatron_names::words;
 
-use crate::keys::KeyItem;
 use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 
@@ -154,31 +152,6 @@ pub fn wrapped(text: &str, width: usize) -> Vec<Text> {
         }
     }
     lines.push(Text::plain(&line));
-    lines
-}
-
-/// The legend's lines: every key as a reversed label followed by what it does.
-pub fn legend(keys: &[KeyItem], width: usize) -> Vec<Text> {
-    let mut lines = Vec::new();
-    let mut line = Text::plain(SPACE);
-    for item in keys {
-        let label = llamatron_strings::named(
-            legends::MSG_LEGEND_LABEL,
-            &[(fill::LABEL, item.label.as_str().into())],
-        );
-        let what = llamatron_strings::named(
-            legends::MSG_LEGEND_WHAT,
-            &[(fill::WHAT, item.what.as_str().into())],
-        );
-        let size = cell_width(&label) + cell_width(&what);
-        if line.cell_len() + size > width && line.cell_len() > 1 {
-            lines.push(line);
-            line = Text::plain(SPACE);
-        }
-        line.append(&label, Style::REVERSE);
-        line.append(&what, Style::PLAIN);
-    }
-    lines.push(line);
     lines
 }
 
