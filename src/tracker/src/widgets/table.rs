@@ -128,7 +128,9 @@ impl Table<'_> {
         } else {
             room
         };
-        let mut text = Text::styled(&fit(&cell.text, value_room), cell.style);
+        // Appended to an empty text, so that the picker's mark takes none of the value's style.
+        let mut text = Text::default();
+        text.append(&fit(&cell.text, value_room), cell.style);
         if picks {
             text.append(marks::MSG_PICKER_MARK, Style::DIM);
         }

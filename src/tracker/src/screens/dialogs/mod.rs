@@ -19,7 +19,7 @@ mod sound;
 pub use choice::ChoiceDialog;
 pub use confirm::{ConfirmDialog, OpensOn};
 pub use export::{ExportDialog, EXPORT_CHOICES};
-pub use grid_choice::{grouped_grid, GridChoiceDialog, GridPage};
+pub use grid_choice::{grouped_grid, GridChoiceDialog};
 pub use help::HelpDialog;
 pub use message::MessageDialog;
 pub use pick_many::{PickManyDialog, PickedThen};
@@ -32,10 +32,6 @@ use crate::app::App;
 use crate::text::{cell_width, Text};
 use crate::widgets::button::ButtonRow;
 
-/// The room a grid picker's choice takes beyond its text: a space either side and the gap after.
-const CHOICE_ROOM: usize = 3;
-/// The spaces either side of a choice.
-const CHOICE_SPACES: usize = 2;
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
 /// How many choices a choice dialog shows at once.
