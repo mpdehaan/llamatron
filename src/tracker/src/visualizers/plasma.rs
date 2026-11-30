@@ -28,6 +28,7 @@ const GREEN_RISING_BLUE: i64 = 2;
 const BLUE_FALLING_GREEN: i64 = 3;
 const BLUE_RISING_RED: i64 = 4;
 
+/// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::PLASMA;
 
 const SUPERSAMPLE: usize = 2;
@@ -201,6 +202,7 @@ impl Default for Plasma {
 }
 
 impl Painter for Plasma {
+    /// The Visualizer setting's choice that shows it.
     const OPTION: &'static str = OPTION;
 
     fn resized(&mut self, columns: usize, rows: usize) {

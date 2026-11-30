@@ -19,10 +19,12 @@ use crate::widgets::frame::{Edge, Frame};
 use crate::widgets::tab_bar::{boxed_tabs, TabBar, NAME_LINE};
 use crate::widgets::viewport::{Follow, Window};
 
+/// The space between two columns of a band.
 const COLUMN_GAP: &str = INDENT;
 const MOST_REMARKS: usize = 3;
 /// A box's two sides, and the space inside each.
 pub(crate) const SIDES: usize = 2;
+/// The space inside each side of the box.
 pub(crate) const INSET: &str = SPACE;
 /// The tab row's lines over the box, the line of the tabs' names among them, and the blank line under the box.
 pub(crate) const TAB_ROW_LINES: usize = 3;

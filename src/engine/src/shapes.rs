@@ -28,6 +28,7 @@ const ON_A_BEAT: i64 = 2;
 const ON_AN_EIGHTH: i64 = 3;
 const ON_A_SIXTEENTH: i64 = 4;
 const FINER: i64 = 5;
+/// The weakest place a step is accented at: on a beat.
 const ACCENTED: i64 = ON_A_BEAT;
 /// A bounce's lap there and back, two lengths; the halves and quarters of a bar or a beat; and the density, in percent,
 /// from which the beats' eighths play, each stronger place playing from a fraction of it.

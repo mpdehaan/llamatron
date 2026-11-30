@@ -17,6 +17,7 @@ use super::{FrameClock, Hearing, Mode, MAX_VELOCITY};
 use crate::text::Text;
 use crate::widgets::geometry::Size;
 
+/// The Visualizer setting's choice that shows this visualizer.
 pub const OPTION: &str = words::SPECTRUM;
 
 /// The bars: each this many columns wide with a gap after it, and the pitches they span, low to high.

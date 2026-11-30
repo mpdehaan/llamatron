@@ -289,7 +289,9 @@ fn track_additions(data: &Data, song: &str) -> Vec<Data> {
 
 /// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;
+/// The direction the step gives each edited pattern.
 pub(super) const EDITED_DIRECTION: &str = file_format::Direction::PENDULUM;
+/// The group the step gives each edited pattern.
 pub(super) const EDITED_GROUP: &str = words::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
 
