@@ -24,13 +24,58 @@ pub enum Growth {
 }
 
 /// A gauge's bar, as many of its cells full as a share from 0 to 1 of the way along.
-pub(crate) fn gauge_bar(share: f64, cells: usize) -> String {
+fn gauge_bar(share: f64, cells: usize) -> String {
     let filled = ((share * cells as f64).round_ties_even() as usize).min(cells);
     format!(
         "{}{}",
         synths::MSG_SOUND_GAUGE_FULL.repeat(filled),
         synths::MSG_SOUND_GAUGE_EMPTY.repeat(cells - filled)
     )
+}
+
+/// How much room a gauge's value is given after its bar: a field's, or a narrower one's in a row of cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Breadth {
+    Field,
+    InARow,
+}
+
+/// A gauge whose value is shown as given, such as a rate with its hertz or a time by its word at none: its bar as full
+/// as a share from 0 to 1 of the way along, its cells, its value's text, and the room its value is given.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WordedGauge<'a> {
+    pub share: f64,
+    pub cells: usize,
+    pub value: &'a str,
+    pub breadth: Breadth,
+}
+
+impl WordedGauge<'_> {
+    /// The gauge as shown: its bar, then its value.
+    pub fn shown(&self) -> String {
+        let bar = gauge_bar(self.share, self.cells);
+        let template = match self.breadth {
+            Breadth::Field => synths::MSG_SOUND_GAUGE,
+            Breadth::InARow => synths::MSG_NARROW_GAUGE,
+        };
+        named(
+            template,
+            &[
+                (fill::GAUGE, bar.as_str().into()),
+                (fill::VALUE, self.value.into()),
+            ],
+        )
+    }
+}
+
+impl Widget for WordedGauge<'_> {
+    fn measure(&self, width: usize) -> Size {
+        Label::value(&self.shown()).measure(width)
+    }
+
+    fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
+        Label::value(&self.shown()).draw(width, map)
+    }
 }
 
 /// A gauge of a whole number: the number, its ends, how many cells its bar takes, the unit it is shown in, how its bar
@@ -68,15 +113,14 @@ impl HorizontalGauge<'_> {
 
     /// The gauge as shown: its bar, then its value.
     pub fn shown(&self) -> String {
-        let bar = gauge_bar(self.share(), self.cells);
         let value = self.value();
-        named(
-            synths::MSG_SOUND_GAUGE,
-            &[
-                (fill::GAUGE, bar.as_str().into()),
-                (fill::VALUE, value.as_str().into()),
-            ],
-        )
+        let worded = WordedGauge {
+            share: self.share(),
+            cells: self.cells,
+            value: &value,
+            breadth: Breadth::Field,
+        };
+        worded.shown()
     }
 }
 
