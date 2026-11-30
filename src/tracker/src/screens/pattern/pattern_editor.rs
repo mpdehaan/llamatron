@@ -43,7 +43,7 @@ use crate::keybindings::{
     KeyClass, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
 use crate::keys::{in_order, KeyItem};
-use crate::page::{clock_exact, Duration, Page};
+use crate::page::{clock_exact, Drawn, Duration, Page};
 use crate::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
     scale_half_steps, scale_root, scales_of_pattern, value,
@@ -1130,7 +1130,7 @@ impl PatternEditor {
         ))
     }
 
-    fn roll_body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+    fn roll_body(&self, app: &App, width: usize, height: usize) -> Drawn {
         self.keep_step(app);
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
@@ -1180,8 +1180,13 @@ impl PatternEditor {
             keyswitched,
             label_width,
         };
-        lines.extend(grid.draw(width, &mut Map::default()));
-        self.with_description(app, &roll, lines, width, height)
+        let above = lines.len();
+        let mut map = Map::default();
+        lines.extend(grid.draw(width, &mut map));
+        Drawn {
+            lines: self.with_description(app, &roll, lines, width, height),
+            map: map.below(above),
+        }
     }
 
     /// The header and grid lines with the description after them, set apart by a blank line where there's room.
@@ -1207,7 +1212,7 @@ impl PatternEditor {
         lines
     }
 
-    fn rows_body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+    fn rows_body(&self, app: &App, width: usize, height: usize) -> Drawn {
         self.keep_step(app);
         let roll = Roll::of(app, &self.name);
         let mut rows = self.rows(app);
@@ -1252,8 +1257,13 @@ impl PatternEditor {
             sounding,
         };
         let grid = rows.grid(&shown, &cursor, &view);
-        lines.extend(grid.draw(width, &mut Map::default()));
-        self.with_description(app, &roll, lines, width, height)
+        let above = lines.len();
+        let mut map = Map::default();
+        lines.extend(grid.draw(width, &mut map));
+        Drawn {
+            lines: self.with_description(app, &roll, lines, width, height),
+            map: map.below(above),
+        }
     }
 
     /// An arrow in the rows view: Left and Right to the step beside, Up and Down to the row above or below.
@@ -1637,6 +1647,11 @@ impl Page for PatternEditor {
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
+        self.drawn(app, width, height).lines
+    }
+
+    /// The rows view or the piano roll, with the map of the grid drawn, the cursor's cell among it.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
         self.on_roll_now.set(self.on_roll(app));
         if !self.on_roll(app) {
             return self.rows_body(app, width, height);
@@ -2566,5 +2581,29 @@ mod tests {
             .trim_start_matches(messages::MSG_LIST_JOIN)
             .trim();
         assert!(screen.shows(written), "{:#?}", screen.lines());
+    }
+
+    /// The pattern editor reports where its grid draws the cursor, and Right moves the reported cell along its line to
+    /// the step after.
+    #[test]
+    fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/one_clip_set.yml");
+        let text = std::fs::read_to_string(path).expect("the scenario's set is there");
+        let setlist = Setlist::read_text(&text).expect("the scenario's set is valid");
+        let mut tracker = crate::app::Tracker::new(crate::document::Document::new(setlist, None));
+        tracker
+            .app
+            .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
+        tracker.settle();
+        let before = Screen::of(&tracker)
+            .cursor_area()
+            .expect("the cursor is reported");
+        tracker.press(llamatron_names::keys::RIGHT);
+        let after = Screen::of(&tracker)
+            .cursor_area()
+            .expect("the cursor is reported");
+        assert_eq!(after.top, before.top);
+        assert!(after.left > before.left, "{before:?} then {after:?}");
     }
 }

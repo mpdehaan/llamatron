@@ -4,12 +4,14 @@
 //! The layout checks every screen passes (.claude/rules/TESTING.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
-use llamatron_names::fill;
+use llamatron_names::{fill, words};
 use llamatron_strings::{marks, named};
 
 use crate::drawing::{SELECTED_MARK, SPACE};
+use crate::style::Style;
 use crate::text::cell_width;
 use crate::widgets::boxes::{arms_of, Arms, Weight};
+use crate::widgets::geometry::Area;
 
 /// What is wrong at a place of a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -20,6 +22,41 @@ pub enum Problem {
     BrokenJoint,
     /// The layer shows the cursor's mark more than once.
     ManyCursors,
+    /// The area a widget reported the cursor on shows no cursor: none of its cells is reversed or the cursor's block.
+    CursorNotDrawn,
+}
+
+/// The area a widget reported the cursor on, in a screen of styled pieces, where none of its cells shows the cursor,
+/// drawn reversed or as the cursor's block over a note, so that a widget's report and its drawing never part.
+pub fn undrawn_cursor(screen: &[Vec<(String, String)>], cursor: Option<Area>) -> Vec<Found> {
+    let Some(area) = cursor else {
+        return Vec::new();
+    };
+    let shown = screen.get(area.top).map(|pieces| cursor_cells(pieces));
+    let shown = shown.unwrap_or_default();
+    let mut cells = area.left..area.left + area.size.width;
+    if cells.any(|cell| shown.get(cell) == Some(&true)) {
+        return Vec::new();
+    }
+    vec![Found {
+        problem: Problem::CursorNotDrawn,
+        line: area.top,
+        cell: area.left,
+    }]
+}
+
+/// Whether each cell of a line of styled pieces shows the cursor: drawn in reverse video, or the cursor's block.
+fn cursor_cells(pieces: &[(String, String)]) -> Vec<bool> {
+    let mut cells = Vec::new();
+    for (text, style) in pieces {
+        let reversed = Style::parse(style).is_on(words::REVERSE);
+        for character in text.chars() {
+            let block = marks::MSG_CURSOR_BLOCK.starts_with(character);
+            let width = cell_width(&character.to_string());
+            cells.extend(std::iter::repeat_n(reversed || block, width));
+        }
+    }
+    cells
 }
 
 /// Every place past the first where a layer shows the cursor's mark, the marks of what an edge hides left out.
@@ -269,5 +306,34 @@ mod tests {
         assert!(!broken_joints(&broken, width).is_empty());
         let narrow = 2;
         assert!(!overflows(&closed, narrow).is_empty());
+    }
+
+    /// A reported cursor's cell drawn reversed, or as the cursor's block, shows the cursor; one drawn plain does not,
+    /// and is found where it was reported.
+    #[test]
+    fn a_reported_cursor_shows_where_it_is_drawn_reversed_or_as_its_block() {
+        let cell = "ab";
+        let (plain, reversed) = (String::new(), words::REVERSE.to_string());
+        let block = marks::MSG_CURSOR_BLOCK.to_string();
+        let area = Area {
+            left: 1,
+            top: 0,
+            size: crate::widgets::geometry::Size {
+                width: 1,
+                height: 1,
+            },
+        };
+        let drawn_plain = vec![vec![(cell.to_string(), plain.clone())], vec![]];
+        assert!(!undrawn_cursor(&drawn_plain, Some(area)).is_empty());
+        let marked = vec![vec![
+            (SPACE.to_string(), plain.clone()),
+            (SPACE.to_string(), reversed),
+        ]];
+        assert!(undrawn_cursor(&marked, Some(area)).is_empty());
+        let as_block = vec![vec![(SPACE.to_string(), plain.clone()), (block, plain)]];
+        assert!(undrawn_cursor(&as_block, Some(area)).is_empty());
+        let found = undrawn_cursor(&drawn_plain, Some(area));
+        assert_eq!((found[0].line, found[0].cell), (area.top, area.left));
+        assert!(undrawn_cursor(&drawn_plain, None).is_empty());
     }
 }

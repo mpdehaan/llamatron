@@ -19,7 +19,7 @@ use crate::keys::pressed_key;
 use crate::keys::KeyItem;
 use crate::style::Style;
 use crate::text::Text;
-use crate::widgets::geometry::Size;
+use crate::widgets::geometry::{Area, Size};
 
 /// One stop: the page on top, and every line of the screen as pieces of text, each with its style as Rich writes it.
 pub struct Stop {
@@ -30,6 +30,11 @@ pub struct Stop {
 /// The screen as Textual composes a page's lines: each piece over the screen's own style, the room after a line's text in
 /// the background alone.
 pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(String, String)>> {
+    composed_from(tracker.screen(width, height), width, height)
+}
+
+/// Lines drawn, composed as `composed` composes the tracker's screen.
+fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen {
     let base = Style::parse(&Style::words_of(&[
         words::DEFAULT,
         words::ON,
@@ -37,7 +42,7 @@ pub fn composed(tracker: &Tracker, width: usize, height: usize) -> Vec<Vec<(Stri
     ]));
     let room = Style::parse(&Style::words_of(&[words::ON, words::DEFAULT]));
     let mut lines = Vec::new();
-    for line in tracker.screen(width, height).into_iter().take(height) {
+    for line in screen.into_iter().take(height) {
         let mut pieces = Vec::new();
         for segment in line.segments() {
             pieces.push((segment.text, base.and(&segment.style).written()));
@@ -171,6 +176,8 @@ pub struct Explored {
     pub screen: Vec<Vec<(String, String)>>,
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
     pub layer: Vec<String>,
+    /// The area a widget of the page reported the cursor on, where one did and no dialog stood over the page.
+    pub cursor: Option<Area>,
     pub panic: Option<String>,
 }
 
@@ -338,6 +345,7 @@ impl Walked {
                     bindings: Vec::new(),
                     screen: Vec::new(),
                     layer: Vec::new(),
+                    cursor: None,
                     panic: Some(said),
                 });
                 return Ok(Vec::new());
@@ -353,6 +361,7 @@ impl Walked {
             bindings: if is_new { place.bindings } else { Vec::new() },
             screen: place.screen,
             layer: place.layer,
+            cursor: place.cursor,
             panic: None,
         });
         if !self.seen.insert(place.kind) {
@@ -398,6 +407,7 @@ struct PlaceSeen {
     page: String,
     screen: Vec<Vec<(String, String)>>,
     layer: Vec<String>,
+    cursor: Option<Area>,
     kind: Vec<String>,
     offered: Vec<String>,
     shown: Vec<(String, String)>,
@@ -419,7 +429,9 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
                 tracker.press(key);
                 composed(&tracker, width, height);
             }
-            let screen = composed(&tracker, width, height);
+            let drawn = tracker.screen_drawn(width, height);
+            let cursor = drawn.map.cursor();
+            let screen = composed_from(drawn.lines, width, height);
             let offered = if tracker.app.quitting {
                 Vec::new()
             } else {
@@ -448,6 +460,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
                 page: tracker.top().name().to_string(),
                 screen,
                 layer,
+                cursor,
                 kind,
                 offered,
                 shown,

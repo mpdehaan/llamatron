@@ -13,9 +13,6 @@ use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-/// The id the cursor's cell is reported by in the map.
-pub const CURSOR_CELL: usize = 0;
-
 /// One part of the grid, top to bottom: a rule across it, the line of step numbers, or a row's lines.
 pub enum GridPart {
     Rule(Rule),
@@ -84,7 +81,7 @@ impl Widget for StepGrid {
         for part in &self.parts {
             if let GridPart::Row(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
-                    map.add(CURSOR_CELL, area);
+                    map.mark_cursor(area);
                 }
             }
             lines.extend(self.part_lines(part));
@@ -151,9 +148,7 @@ mod tests {
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
         assert_eq!(grid.measure(width).height, lines.len());
-        let cell = map
-            .area_of(CURSOR_CELL)
-            .expect("the cursor's cell is reported");
+        let cell = map.cursor().expect("the cursor's cell is reported");
         let line = lines[cell.top].text();
         let drawn: String = line.chars().skip(cell.left).take(cell.size.width).collect();
         assert_eq!(drawn.trim(), "7", "{line}");

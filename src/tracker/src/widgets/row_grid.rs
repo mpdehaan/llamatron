@@ -16,8 +16,6 @@ use crate::widgets::Widget;
 
 /// How wide the grid's label column is.
 pub const LABEL_WIDTH: usize = 8;
-/// The id the cursor's cell is reported by in the map.
-pub const CURSOR_CELL: usize = 0;
 /// The columns of each bar, before the label and after each cell.
 const BAR_WIDTH: usize = 1;
 /// The gap between a heading and the steps on screen at its right.
@@ -164,7 +162,7 @@ impl Widget for RowGrid {
         let mut drawn = Vec::new();
         for line in &self.lines {
             if let Some(area) = self.cursor_cell(line, drawn.len()) {
-                map.add(CURSOR_CELL, area);
+                map.mark_cursor(area);
             }
             drawn.push(self.line(line, width));
         }
@@ -216,9 +214,7 @@ mod tests {
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
         assert_eq!(grid.measure(width).height, lines.len());
-        let cell = map
-            .area_of(CURSOR_CELL)
-            .expect("the cursor's cell is reported");
+        let cell = map.cursor().expect("the cursor's cell is reported");
         let row = lines[cell.top].text();
         let drawn: String = row.chars().skip(cell.left).take(cell.size.width).collect();
         assert_eq!(drawn.trim(), VALUE, "{row}");

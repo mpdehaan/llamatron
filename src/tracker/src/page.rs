@@ -20,6 +20,7 @@ use crate::widgets::frame::Frame;
 use crate::widgets::geometry::Size;
 use crate::widgets::header::{Header, Stripe};
 use crate::widgets::legend::Legend;
+use crate::widgets::map::Map;
 use crate::widgets::status_line::StatusLine;
 
 /// What the header's right shows of time: nothing, or a clock of seconds, None where they aren't known.
@@ -28,6 +29,13 @@ pub enum Duration {
     Seconds(Option<f64>),
     /// A clock worked out exactly, as a pattern's length is.
     Clock(String),
+}
+
+/// Lines drawn, with the map of what their widgets drew where.
+#[derive(Default)]
+pub struct Drawn {
+    pub lines: Vec<Text>,
+    pub map: Map,
 }
 
 pub trait Page {
@@ -61,6 +69,15 @@ pub trait Page {
 
     /// The lines between the header and the status line.
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text>;
+
+    /// The body's lines with the map of what its widgets drew where, the cursor's area among it, its lines counted from
+    /// the body's first; a page drawing no widget that reports leaves the map empty.
+    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+        Drawn {
+            lines: self.body(app, width, height),
+            map: Map::default(),
+        }
+    }
 
     /// The crumbs after the file's.
     fn crumbs(&self, app: &App) -> Vec<String>;
@@ -214,6 +231,12 @@ pub fn body_room(page: &dyn Page, app: &App, width: usize, height: usize) -> usi
 
 /// The whole screen of a page at a size: the header, the body, the status line, the rule and the legend.
 pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
+    page_drawn(page, app, width, height).lines
+}
+
+/// The whole screen of a page at a size, with the map of what the body's widgets drew where, its lines counted from the
+/// screen's top.
+pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Drawn {
     let top = header(page, app, width, height);
     let bottom = if page.shows_legend() {
         Legend {
@@ -245,7 +268,7 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     }
     .line(width);
     let room = body_room(page, app, width, height);
-    let mut lines = page.body(app, width, room);
+    let Drawn { mut lines, map } = page.drawn(app, width, room);
     lines.truncate(room);
     while lines.len() < room {
         lines.push(Text::default());
@@ -253,12 +276,13 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     for line in &mut lines {
         line.truncate(width);
     }
+    let map = map.below(top.len());
     let mut screen = top;
     screen.extend(lines);
     screen.push(status);
     screen.extend(rule);
     screen.extend(bottom);
-    screen
+    Drawn { lines: screen, map }
 }
 
 /// The mark at the header's right: unsaved for a set with no file yet, unsaved changes for one changed since, else saved;

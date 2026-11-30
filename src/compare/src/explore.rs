@@ -154,6 +154,10 @@ fn layout_report(explored: &[llamatron_tracker::tour::Explored], size: Size) -> 
         found_here.extend(llamatron_tracker::layout_checks::extra_cursors(
             &place.layer,
         ));
+        found_here.extend(llamatron_tracker::layout_checks::undrawn_cursor(
+            &place.screen,
+            place.cursor,
+        ));
         for found in found_here {
             let key = (place.page.clone(), place.kind.clone(), found.problem);
             if seen.insert(key) {

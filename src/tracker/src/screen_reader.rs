@@ -11,15 +11,18 @@ use llamatron_strings::{legends, named};
 use crate::app::{Tracker, SMALL_HEIGHT, SMALL_WIDTH};
 use crate::drawing::{BoxCharacters as Boxes, SELECTED_MARK};
 use crate::tables::keybindings::Binding;
+use crate::widgets::geometry::Area;
 
 /// The most presses moving the cursor to a row takes before the row is taken as not on the page.
 const MOST_PRESSES: usize = 60;
 /// What parts a field's value from the next column's label on a row: a value holds no two spaces together.
 const COLUMN_GAP: &str = "  ";
 
-/// A screen as drawn, a line of text for each of its rows, top to bottom.
+/// A screen as drawn, a line of text for each of its rows, top to bottom, and the area its page's widgets drew the
+/// cursor on, where one did.
 pub(crate) struct Screen {
     lines: Vec<String>,
+    cursor: Option<Area>,
 }
 
 /// The double-lined box drawn on a page, such as Arrange's cursor: its top and bottom lines and its left and right
@@ -46,14 +49,21 @@ impl Screen {
 
     /// The tracker's screen at a size.
     pub(crate) fn at(tracker: &Tracker, width: usize, height: usize) -> Screen {
-        let drawn = tracker.screen(width, height);
+        let drawn = tracker.screen_drawn(width, height);
         Screen {
-            lines: drawn.iter().map(|line| line.text()).collect(),
+            lines: drawn.lines.iter().map(|line| line.text()).collect(),
+            cursor: drawn.map.cursor(),
         }
     }
 
     pub(crate) fn lines(&self) -> &[String] {
         &self.lines
+    }
+
+    /// Where a page's widget reported drawing the cursor, such as a step grid's or the piano roll's cell, its line
+    /// counted from the screen's top; none where no widget reported one or a dialog stands over the page.
+    pub(crate) fn cursor_area(&self) -> Option<Area> {
+        self.cursor
     }
 
     /// Whether any line shows a text.
