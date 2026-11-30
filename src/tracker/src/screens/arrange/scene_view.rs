@@ -36,7 +36,9 @@ use crate::text::Text;
 use crate::widgets::boxes::Weight;
 use crate::widgets::frame::Edge;
 use crate::widgets::frame::Frame;
+use crate::widgets::frame::BOX_SIDES;
 use crate::widgets::geometry::Size;
+use crate::widgets::setting::LABEL_GAP;
 
 /// What a cell shows where more tracks share it than one digit counts.
 const MANY_TRACKS_MARK: char = '+';
@@ -61,13 +63,12 @@ const MARGIN_KEYS: i64 = 2;
 const FEWEST_KEYS: i64 = 24;
 const LOWEST_PITCH: i64 = 0;
 /// The views a scene is shown in, as written and as played; the cells a note's two ends take; halves; two tracks on a
-/// cell, an overlap; the base a count is drawn in; a box's two sides.
+/// cell, an overlap; the base a count is drawn in.
 const VIEWS: usize = 2;
 const NOTE_ENDS: usize = 2;
 const HALVES: usize = 2;
 const PAIR: usize = 2;
 const DECIMAL: u32 = 10;
-const SIDES: usize = 2;
 /// What the cells are drawn with.
 const NOTE_CHARACTER: char = '█';
 const OVERLAP_CHARACTER: char = 'X';
@@ -144,7 +145,6 @@ const INSET: usize = 4;
 const BORDER: usize = 1;
 const PADDING: usize = 1;
 const TITLE_LINES: usize = 1;
-const LABEL_GAP: usize = 2;
 const OUTLINE: &str = "#ffffff";
 
 /// A row of the roll: a key by its MIDI pitch, or a drum lane by its place from the bottom.
@@ -998,8 +998,8 @@ impl SceneView {
         } = *inset;
         let padded_out = true;
         let edge = INSET + BORDER + PADDING;
-        let view_width = width.saturating_sub(SIDES * edge);
-        let view_height = height.saturating_sub(SIDES * edge + TITLE_LINES);
+        let view_width = width.saturating_sub(BOX_SIDES * edge);
+        let view_height = height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
         if view_width == 0 || view_height == 0 {
             return screen;
         }
@@ -1011,11 +1011,11 @@ impl SceneView {
             words::ON,
             &Style::rgb(self.border_color()),
         ]));
-        let band_width = width - SIDES * INSET;
-        let band_height = height - SIDES * INSET;
+        let band_width = width - BOX_SIDES * INSET;
+        let band_height = height - BOX_SIDES * INSET;
         let top = INSET;
         let bottom = top + band_height - 1;
-        let inner_width = band_width - SIDES * BORDER;
+        let inner_width = band_width - BOX_SIDES * BORDER;
         let frame = Frame::of(Weight::Light);
         let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
         let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);

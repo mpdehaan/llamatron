@@ -10,6 +10,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::app::App;
+use crate::forms::pattern_grid::CELL_WIDTH;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::keys::KeyItem;
 use crate::screens::generators::plugin_editor::caption_word;
@@ -17,7 +18,6 @@ use crate::screens::one_row_editor::{GridLine, OneRow, RowPress, RowWindow};
 use crate::themes::{self, Color};
 use crate::widgets::frame::Edge;
 
-const CELL_WIDTH: usize = 5;
 /// The row a generator holds where its file leaves it out.
 const UNLIT_STEPS: usize = 4;
 
