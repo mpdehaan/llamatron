@@ -59,6 +59,8 @@ if [ -n "$changed" ]; then
     "$built/check-lint-limits"
     # Every function the change touches meets S4's and S8's numbers whole (.claude/rules/STYLE.md, S2).
     "$built/check-touched-functions"
+    # Every key that does the same job on many pages is written once in the key table (.claude/rules/STYLE.md, S19).
+    "$built/check-shared-keys"
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, and cargo-machete for
     # unused dependencies (internal_tools/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1; then
