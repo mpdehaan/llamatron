@@ -26,10 +26,10 @@ The rules every ideas file follows are in `.claude/rules/COMMUNICATION.md`, "The
   that only gives another a shorter name is not written, and a second constant for one meaning is a duplicate even
   under another name.
 
-- OTH-5 **Documentation comments on every item**: every crate's root holds the `missing_docs` lint, as RUST.md's
-  documentation rule asks, each crate's public items documented first, those of fewest gaps first. The strings and
-  names crates' text and name constants, whose names say everything, are a question for the user: the lint asks a
-  comment of each, which the rule does not.
+- OTH-5 **Documentation comments where RU17 asks**: every type, trait, module and function another module uses
+  documented, those of fewest gaps first, held by a check of the checks crate that passes over constants. A constant
+  whose name and value say everything needs none, so the `missing_docs` lint, which asks a comment of every constant, is
+  turned on in no crate beyond those holding it today.
 - OTH-6 **The documents' third concise pass**: the documentation expert finishes the demo pages the earlier passes left,
   links each learning demo's description on a genre page to Tutorial Demos, and keeps each reference table in one
   place, linked from every page that repeats it, aiming at a document about 40% shorter than before the passes.
