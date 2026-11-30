@@ -26,6 +26,7 @@ use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::ui::app::App;
 use crate::ui::page::Duration;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 
 const NAME: usize = 0;
@@ -59,13 +60,7 @@ fn style_field(id: usize, label: &str, choices: &[&str], current: Option<String>
     .with_clear(marks::MSG_NONE_SHOWN)
 }
 
-impl Form for SongPage {
-    /// ENTER on the Name field and F2 ask for a new name for the current song, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        let song = app.document.get_current_song_name().to_string();
-        ask_rename(app, Section::SONGS, &song, messages::MSG_RENAME_SONG_PROMPT);
-        Some(())
-    }
+impl Identity for SongPage {
     fn name(&self) -> &'static str {
         "SongPage"
     }
@@ -102,6 +97,15 @@ impl Form for SongPage {
             crate::music::lengths::Lengths::of(document.get_setlist(), document.song())
                 .song_seconds(),
         )
+    }
+}
+
+impl Form for SongPage {
+    /// ENTER on the Name field and F2 ask for a new name for the current song, refusing an empty one or one already taken.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        let song = app.document.get_current_song_name().to_string();
+        ask_rename(app, Section::SONGS, &song, messages::MSG_RENAME_SONG_PROMPT);
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {

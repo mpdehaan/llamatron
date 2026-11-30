@@ -17,6 +17,7 @@ use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::list::ListColumn;
@@ -46,7 +47,7 @@ const COLUMNS: [ListColumn; 4] = [
 
 pub struct ScalesPage;
 
-impl Listing for ScalesPage {
+impl Identity for ScalesPage {
     fn name(&self) -> &'static str {
         "ScalesPage"
     }
@@ -62,7 +63,9 @@ impl Listing for ScalesPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::SCALES)
     }
+}
 
+impl Listing for ScalesPage {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }

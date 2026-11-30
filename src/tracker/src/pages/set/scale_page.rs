@@ -21,6 +21,7 @@ use crate::pages::field_page::{Form, Node};
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::{Style, INDENT};
+use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
@@ -111,17 +112,7 @@ impl ScalePage {
     }
 }
 
-impl Form for ScalePage {
-    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        ask_rename(
-            app,
-            Section::SCALES,
-            &self.name,
-            messages::MSG_RENAME_SCALE_PROMPT,
-        );
-        Some(())
-    }
+impl Identity for ScalePage {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::SCALES;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -162,6 +153,19 @@ impl Form for ScalePage {
 
     fn theme(&self) -> Option<Color> {
         Some(themes::SCALES)
+    }
+}
+
+impl Form for ScalePage {
+    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        ask_rename(
+            app,
+            Section::SCALES,
+            &self.name,
+            messages::MSG_RENAME_SCALE_PROMPT,
+        );
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {

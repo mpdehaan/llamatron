@@ -23,6 +23,7 @@ use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::list::ListColumn;
@@ -89,7 +90,7 @@ fn channel_shown(instrument: &Instrument) -> String {
 
 pub struct InstrumentsPage;
 
-impl Listing for InstrumentsPage {
+impl Identity for InstrumentsPage {
     fn name(&self) -> &'static str {
         "InstrumentsPage"
     }
@@ -105,7 +106,9 @@ impl Listing for InstrumentsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::INSTRUMENTS)
     }
+}
 
+impl Listing for InstrumentsPage {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }

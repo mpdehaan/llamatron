@@ -18,6 +18,7 @@ use crate::settings::number_text;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::list::ListColumn;
 
@@ -56,7 +57,7 @@ const COLUMNS: [ListColumn; 6] = [
 
 pub struct SongsPage;
 
-impl Listing for SongsPage {
+impl Identity for SongsPage {
     fn name(&self) -> &'static str {
         "SongsPage"
     }
@@ -72,7 +73,9 @@ impl Listing for SongsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::SONGS)
     }
+}
 
+impl Listing for SongsPage {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }

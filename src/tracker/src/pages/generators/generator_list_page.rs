@@ -21,6 +21,7 @@ use crate::pages::list_page::{Listing, Row};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::list::ListColumn;
@@ -151,7 +152,7 @@ fn generators_to_add(setlist: &Setlist) -> Vec<String> {
     found.into_iter().map(|(_, name)| name).collect()
 }
 
-impl Listing for GeneratorListPage {
+impl Identity for GeneratorListPage {
     fn name(&self) -> &'static str {
         "GeneratorListPage"
     }
@@ -169,7 +170,9 @@ impl Listing for GeneratorListPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl Listing for GeneratorListPage {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }

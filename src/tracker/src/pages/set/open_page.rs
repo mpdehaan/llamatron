@@ -24,6 +24,7 @@ use crate::ui::drawing::{Align, Style, INDENT};
 use crate::ui::everywhere::SET_SUFFIXES;
 use crate::ui::keys::KeyItem;
 use crate::ui::page::Duration;
+use crate::ui::page::Identity;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::dialog::Asks;
@@ -227,7 +228,7 @@ pub fn offer_corrected(app: &mut App, opened: crate::document::OpenedSet) {
     app.show_page(Box::new(dialog));
 }
 
-impl Listing for OpenPage {
+impl Identity for OpenPage {
     fn name(&self) -> &'static str {
         "OpenPage"
     }
@@ -250,12 +251,14 @@ impl Listing for OpenPage {
         Some(themes::SET_FILE)
     }
 
-    fn columns(&self) -> &[ListColumn] {
-        &COLUMNS
-    }
-
     fn duration(&self, _app: &App) -> Duration {
         Duration::Nothing
+    }
+}
+
+impl Listing for OpenPage {
+    fn columns(&self) -> &[ListColumn] {
+        &COLUMNS
     }
 
     fn can_add(&self) -> bool {

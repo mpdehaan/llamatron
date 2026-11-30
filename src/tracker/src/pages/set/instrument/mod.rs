@@ -70,6 +70,7 @@ use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
@@ -723,7 +724,7 @@ impl InstrumentEditor {
             });
         }
         let key = llamatron_model::objects::instrument_previews::preview_key(&self.name);
-        let crumbs = Form::crumbs(self, app);
+        let crumbs = Identity::crumbs(self, app);
         app.show_page(open_preview_pattern(&key, crumbs));
     }
 
@@ -810,17 +811,7 @@ fn rate_shown(rate: i64) -> String {
     }
 }
 
-impl Form for InstrumentEditor {
-    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
-    fn rename(&self, app: &mut App) -> Option<()> {
-        ask_rename(
-            app,
-            Section::INSTRUMENTS,
-            &self.name,
-            messages::MSG_RENAME_INSTRUMENT_PROMPT,
-        );
-        Some(())
-    }
+impl Identity for InstrumentEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::INSTRUMENTS;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -861,6 +852,19 @@ impl Form for InstrumentEditor {
 
     fn theme(&self) -> Option<Color> {
         Some(themes::INSTRUMENTS)
+    }
+}
+
+impl Form for InstrumentEditor {
+    /// ENTER on the Name field and F2 ask for a new name, refusing an empty one or one already taken.
+    fn rename(&self, app: &mut App) -> Option<()> {
+        ask_rename(
+            app,
+            Section::INSTRUMENTS,
+            &self.name,
+            messages::MSG_RENAME_INSTRUMENT_PROMPT,
+        );
+        Some(())
     }
 
     fn form(&self, app: &App) -> Vec<Node> {

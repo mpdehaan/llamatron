@@ -20,6 +20,7 @@ use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::stepping::Step;
 use crate::ui::themes::{self, Color};
 use crate::widgets::panels::list::ListColumn;
@@ -164,7 +165,7 @@ fn step_shown(kind: &str, name: &str, count: Option<usize>) -> String {
     }
 }
 
-impl Listing for ChainEditor {
+impl Identity for ChainEditor {
     fn follow_renames(&mut self, renames: &crate::history::Renames) {
         let section = Section::CHAINS;
         crate::ui::page::follow_name(&mut self.name, section, renames);
@@ -206,7 +207,9 @@ impl Listing for ChainEditor {
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
+}
 
+impl Listing for ChainEditor {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }

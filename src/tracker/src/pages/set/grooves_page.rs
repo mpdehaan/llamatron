@@ -18,6 +18,7 @@ use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::ui::app::App;
 use crate::ui::drawing::Align;
 use crate::ui::keys::KeyItem;
+use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::panels::list::ListColumn;
@@ -89,7 +90,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
 
 pub struct GroovesPage;
 
-impl Listing for GroovesPage {
+impl Identity for GroovesPage {
     fn name(&self) -> &'static str {
         "GroovesPage"
     }
@@ -105,7 +106,9 @@ impl Listing for GroovesPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::GROOVES)
     }
+}
 
+impl Listing for GroovesPage {
     fn columns(&self) -> &[ListColumn] {
         &COLUMNS
     }
