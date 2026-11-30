@@ -7,7 +7,7 @@
 
 use llamatron_strings::marks;
 
-use crate::drawing::{cursor_mark, fit, Style, SPACE};
+use crate::drawing::{cursor_mark, cursor_text, fit, Style, SPACE};
 use crate::text::{cell_width, Text};
 
 /// A column of a table: its heading, its width, or None for the room the other columns leave, and whether ENTER opens
@@ -107,12 +107,12 @@ impl Table<'_> {
         let mut line = Text::default();
         // A row's mark is drawn in the row's own style, so that a picked row is bold from its mark on.
         if let TableCursor::Row(_) = self.cursor {
-            line.append(cursor_mark(self.marked(row, None)), shown.lead_style);
+            line.append_text(&cursor_text(self.marked(row, None)));
         }
         line.append(&shown.lead, shown.lead_style);
         for (place, cell) in shown.cells.iter().enumerate() {
             if let TableCursor::Cell(_) = self.cursor {
-                line.append(cursor_mark(self.marked(row, Some(place))), Style::PLAIN);
+                line.append_text(&cursor_text(self.marked(row, Some(place))));
             }
             let room = self.width_of(place, width, lead);
             line.append_text(&self.cell_text(cell, room, place));

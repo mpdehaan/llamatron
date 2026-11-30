@@ -31,6 +31,8 @@ pub enum Role {
     ChosenEdge,
     /// A refusal on the status line.
     Refusal,
+    /// The cursor's mark, and a list's chosen value and its mark.
+    Cursor,
 }
 
 /// The style a role is drawn in.
@@ -42,5 +44,6 @@ pub fn style_of(role: Role) -> &'static str {
         Role::Key => Style::REVERSE,
         Role::ChosenEdge => Style::SELECTED_EDGE,
         Role::Refusal => Style::REFUSAL,
+        Role::Cursor => Style::CURSOR,
     }
 }

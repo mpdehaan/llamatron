@@ -35,11 +35,12 @@ Every screen has, from top to bottom:
   saved or opened, and `○ saved` otherwise. Under the set is the current song,
   with how long the song, scene, clip or pattern on the page lasts. The
   version is in the About dialog, `F3`.
-- **The page:** `▶` marks the cursor's row, the arrow keys move it, and
-  `ENTER` opens or edits what is marked. Grids mark the selected cell their
-  own way: the pattern editor in reverse video, the piano roll by shading the
-  note under the cursor, Arrange with a double-lined box, and the main screen
-  with a box around the cell. Keys and buttons are in reverse video.
+- **The page:** a blue `❯` marks the cursor's row, the arrow keys move it,
+  and `ENTER` opens or edits what is marked. Grids mark the selected cell
+  their own way: the pattern editor in reverse video, the piano roll by
+  shading the note under the cursor, Arrange with a double-lined box, and the
+  main screen with a box around the cell. Keys and buttons are in reverse
+  video.
 - **The status line:** one dim line saying what the last key did when that
   isn't obvious, such as where a save or export went, what an undo undid or
   why a key did nothing. The next key clears it.

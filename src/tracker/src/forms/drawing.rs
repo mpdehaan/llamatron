@@ -8,7 +8,7 @@
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, marks, named};
 
-use crate::drawing::{cursor_mark, padded, Style, INDENT, SPACE};
+use crate::drawing::{cursor_mark, cursor_text, padded, Style, INDENT, SPACE};
 use crate::forms::nodes::{Drawn, Field, Kind};
 use crate::text::{cell_width, Text};
 use crate::widgets::boxes::Weight;
@@ -67,24 +67,21 @@ pub fn field_lines(field: &Field, looks: &Looks<'_>, place: FieldPlace) -> Vec<T
             _ => Vec::new(),
         },
         Drawn::Cells => vec![cells_line(field, looks, here, label_width)],
-        Drawn::TableRow { widths } => vec![table_row_line(field, looks, here, label_width, widths)],
+        Drawn::TableRow { widths } => vec![table_row_line(field, looks, place, widths)],
         Drawn::CaptionedTableRow {
             widths,
             caption,
             headings,
         } => {
             let mut line = Text::default();
-            line.append(cursor_mark(caption_here), Style::PLAIN);
+            line.append_text(&cursor_text(caption_here));
             line.append(&crate::text::padded(caption, label_width), Style::BOLD);
             for (place, heading) in headings.iter().enumerate() {
                 let room = widths.get(place).copied().unwrap_or(0);
                 line.append(&crate::text::padded(heading, room), Style::BOLD);
                 line.append(TABLE_CELL_GAP, Style::PLAIN);
             }
-            vec![
-                line,
-                table_row_line(field, looks, here, label_width, widths),
-            ]
+            vec![line, table_row_line(field, looks, place, widths)]
         }
         Drawn::Strip { lit } => strip_lines(
             field,
@@ -143,7 +140,7 @@ fn statement_row_lines(row: &Field, looks: &Looks<'_>, here: bool, place: TableP
     let TablePlace { first, last } = place;
     let bar = Frame::of(Weight::Light).bar();
     let mut line = Text::default();
-    line.append(cursor_mark(here), Style::PLAIN);
+    line.append_text(&cursor_text(here));
     line.append(bar, Style::PLAIN);
     for (place, cell_width) in statement_cell_widths().into_iter().enumerate() {
         let mut cell = Text::default();
@@ -188,10 +185,11 @@ fn indented(line: &Text) -> Text {
 }
 
 fn cells_line(row: &Field, looks: &Looks<'_>, here: bool, label_width: usize) -> Text {
+    let closed = false;
     let mut line = Text::default();
-    line.append(cursor_mark(here), Style::PLAIN);
+    line.append_text(&cursor_text(here));
     line.append(
-        &ljust(&row.drawn_label(false), label_width),
+        &ljust(&row.drawn_label(closed), label_width),
         if here { Style::BOLD } else { Style::PLAIN },
     );
     for (place, cell) in row.cells.iter().enumerate() {
@@ -212,18 +210,18 @@ fn cells_line(row: &Field, looks: &Looks<'_>, here: bool, label_width: usize) ->
     line
 }
 
-fn table_row_line(
-    row: &Field,
-    looks: &Looks<'_>,
-    here: bool,
-    label_width: usize,
-    widths: &[usize],
-) -> Text {
+/// A table's row in its place: the cursor's mark, its label in its column, then each cell as wide as its column, the
+/// cell under the cursor reversed.
+fn table_row_line(row: &Field, looks: &Looks<'_>, place: FieldPlace, widths: &[usize]) -> Text {
+    let FieldPlace {
+        here, label_width, ..
+    } = place;
+    let closed = false;
     let mut line = Text::default();
-    line.append(cursor_mark(here), Style::PLAIN);
+    line.append_text(&cursor_text(here));
     let label_style = if here { Style::BOLD } else { Style::PLAIN };
     line.append(
-        &crate::text::padded(&row.drawn_label(false), label_width),
+        &crate::text::padded(&row.drawn_label(closed), label_width),
         label_style,
     );
     let cell_here = looks.cell.min(row.cells.len().saturating_sub(1));
@@ -327,10 +325,11 @@ fn strip_lines(strip: &Field, looks: &Looks<'_>, drawn: StripDrawn) -> Vec<Text>
         Style::DIM,
     );
     let mark = cursor_mark(here);
-    let mut values = Text::plain(&format!(
-        "{mark}{}",
-        &STRIP_PAD[cell_width(mark).min(STRIP_PAD.len())..]
-    ));
+    let mut values = cursor_text(here);
+    values.append(
+        &STRIP_PAD[cell_width(mark).min(STRIP_PAD.len())..],
+        Style::PLAIN,
+    );
     values.append(
         &format!(
             "{}{}",

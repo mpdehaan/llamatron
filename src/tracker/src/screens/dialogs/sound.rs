@@ -10,7 +10,7 @@ use llamatron_strings::{marks, named};
 
 use super::{completed_from, Answer};
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style, SPACE};
+use crate::drawing::{fit, marked_row, Style, SPACE};
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -183,12 +183,8 @@ impl SoundDialog {
 
     /// A row as drawn: after the cursor's mark, cut to the width, the cursor's in bold.
     fn row_line(text: &str, selected: bool, width: usize) -> Text {
-        let line = fit(&format!("{}{text}", cursor_mark(selected)), width);
-        if selected {
-            Text::styled(&line, Style::BOLD)
-        } else {
-            Text::plain(&line)
-        }
+        let style = if selected { Style::BOLD } else { Style::PLAIN };
+        marked_row(selected, text, width, style)
     }
 
     /// Lines made up to so many rows with blank ones, and under them the line that says why a sound did not play.

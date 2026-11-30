@@ -7,7 +7,7 @@
 
 use llamatron_strings::marks;
 
-use crate::drawing::{cursor_mark, fit_aligned, Align, Style};
+use crate::drawing::{cursor_mark, cursor_text, fit_aligned, Align, Style};
 use crate::text::{cell_width, Text};
 
 /// The cursor's mark and the gaps around a list's columns, and the narrowest a name's column becomes.
@@ -67,7 +67,7 @@ impl<'a> ListTable<'a> {
     /// One row's line: the cursor's mark, then each column's value fitted to its width.
     pub fn row(&self, values: &[String], style: &str, selected: bool) -> Text {
         let mut line = Text::styled("", style);
-        line.append(cursor_mark(selected), Style::PLAIN);
+        line.append_text(&cursor_text(selected));
         for ((value, size), column) in values.iter().zip(&self.sizes).zip(self.columns) {
             line.append(
                 &format!("{} ", fit_aligned(value, *size, column.align)),
@@ -83,10 +83,8 @@ impl<'a> ListTable<'a> {
         let selected = true;
         let mark = cursor_mark(selected);
         let mut line = Text::styled("", style);
-        line.append(
-            &format!("{}{}", &mark[..mark.len() - 1], marks::MSG_MOVING_OPEN),
-            Style::PLAIN,
-        );
+        line.append(mark.trim_end(), Style::CURSOR);
+        line.append(marks::MSG_MOVING_OPEN, Style::PLAIN);
         let cells = values.iter().zip(&self.sizes).zip(self.columns);
         for (column, ((value, size), place)) in cells.enumerate() {
             let shown = fit_aligned(value, *size, place.align);

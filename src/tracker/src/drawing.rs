@@ -13,7 +13,10 @@ use crate::text::{cell_width, Text};
 pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
-pub const SELECTED_MARK: &str = "▶ ";
+/// The cursor's mark, drawn in the cursor's color; and the mark of a list's chosen value where the cursor is in another
+/// list beside it, as on the Chord dialog.
+pub const SELECTED_MARK: &str = "❯ ";
+pub const PICKED_MARK: &str = "• ";
 
 /// What a row starts with: the mark when the cursor is on it, and the indent otherwise.
 pub fn cursor_mark(selected: bool) -> &'static str {
@@ -22,6 +25,27 @@ pub fn cursor_mark(selected: bool) -> &'static str {
     } else {
         INDENT
     }
+}
+
+/// What a row starts with, drawn: the cursor's mark in the cursor's color where the cursor is on it, else the plain
+/// indent.
+pub fn cursor_text(selected: bool) -> Text {
+    let style = if selected {
+        Style::CURSOR
+    } else {
+        Style::PLAIN
+    };
+    let mut text = Text::default();
+    text.append(cursor_mark(selected), style);
+    text
+}
+
+/// A row's line: the cursor's mark in the cursor's color, then the row's text in its style, fitted together to a width.
+pub fn marked_row(selected: bool, text: &str, width: usize, style: &str) -> Text {
+    let mark = cursor_mark(selected);
+    let mut line = cursor_text(selected);
+    line.append(&fit(text, width.saturating_sub(cell_width(mark))), style);
+    line
 }
 
 /// The only styles the tracker draws with, so that it suits any terminal background.
@@ -36,6 +60,11 @@ impl Style {
     pub const REVERSE: &'static str = words::REVERSE;
     pub const PLAIN: &'static str = "";
     pub const SELECTED_EDGE: &'static str = "";
+    /// The cursor's mark and a list's chosen value, azure: an exact color of middling brightness, which reads alike on
+    /// a white and a black terminal, and which nothing else in the program uses.
+    pub const CURSOR: &'static str = "rgb(30,120,230)";
+    /// A list's chosen value where the cursor is on it, in the cursor's color and bold.
+    pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
     pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
     /// The pattern grid's ghost line.

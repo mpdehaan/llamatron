@@ -16,7 +16,9 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::app::App;
-use crate::drawing::{cursor_mark, fit, Style};
+use crate::drawing::{
+    cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
+};
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::KeyItem;
 use crate::page::Page;
@@ -416,28 +418,38 @@ impl ChordDialog {
         }
     }
 
-    /// A list's rows as drawn: SHOWN of them around its cursor, the cursor's marked, in bold in the list the cursor is in,
-    /// and blank ones under them so that the lists line up.
+    /// A list's rows as drawn: SHOWN of them around its chosen one, and blank ones under them so that the lists line up.
     fn list_lines(&self, part: usize) -> Vec<Text> {
-        let (count, cursor, width) = (self.count(part), self.places[part], LIST_WIDTHS[part]);
-        let mut lines: Vec<Text> = Window::centered_on(count, cursor, SHOWN)
-            .map(|place| {
-                let text = fit(
-                    &format!(
-                        "{}{}",
-                        cursor_mark(place == cursor),
-                        self.row_text(part, place)
-                    ),
-                    width,
-                );
-                let bold = place == cursor && part == self.part;
-                Text::styled(&text, if bold { Style::BOLD } else { Style::PLAIN })
-            })
+        let count = self.count(part);
+        let chosen = self.places[part];
+        let width = LIST_WIDTHS[part];
+        let mut lines: Vec<Text> = Window::centered_on(count, chosen, SHOWN)
+            .map(|place| self.list_row(part, place))
             .collect();
         while lines.len() < SHOWN {
             lines.push(Text::plain(&" ".repeat(width)));
         }
         lines
+    }
+
+    /// One row of a list: its chosen one in the cursor's color, marked by the cursor where the cursor is in this list and
+    /// by the chosen mark where it is in another, so that the cursor's mark shows once and every list's choice shows.
+    fn list_row(&self, part: usize, place: usize) -> Text {
+        let width = LIST_WIDTHS[part];
+        let text = self.row_text(part, place);
+        if place != self.places[part] {
+            let away = false;
+            return marked_row(away, &text, width, Style::PLAIN);
+        }
+        let (mark, style) = if part == self.part {
+            (SELECTED_MARK, Style::CURSOR_HERE)
+        } else {
+            (PICKED_MARK, Style::CURSOR)
+        };
+        let mut line = Text::default();
+        line.append(mark, Style::CURSOR);
+        line.append(&fit(&text, width.saturating_sub(cell_width(mark))), style);
+        line
     }
 
     /// The headings over the lists, each after the room a cursor's mark takes, the chosen list's bold and the others dim.
@@ -594,10 +606,12 @@ impl ChordDialog {
         ];
         for (place, kind) in kinds.iter().enumerate() {
             let here = place == self.flyout_place;
-            lines.push(Text::styled(
-                &format!("{}{}", cursor_mark(here), kind_words(kind)),
+            let mut line = cursor_text(here);
+            line.append(
+                &kind_words(kind),
                 if here { Style::BOLD } else { Style::PLAIN },
-            ));
+            );
+            lines.push(line);
         }
         // The scale types take the room the lists take underneath, so that the sentences and the keys sit where the dialog's do.
         let mut lines = filled(lines, SHOWN + LINES_AROUND_LISTS);
