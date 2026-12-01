@@ -11,6 +11,7 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_strings::{labels, marks, names};
 
+use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::pages::list_page::{Listing, NamedWords, Row, RowOffer, SharedKey, EVERY_SHARED_KEY};
 use crate::pages::one_row_editor::OneRowEditor;
@@ -61,22 +62,6 @@ const COLUMNS: [TableColumn<'static>; 5] = [
 /// Whether a groove is one of the factory grooves.
 pub fn is_factory(name: &str) -> bool {
     FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
-}
-
-/// Every groove a song can choose: the factory ones, then the set's own.
-pub fn groove_names(app: &App) -> Vec<String> {
-    let mut names: Vec<String> = FACTORY_GROOVES
-        .iter()
-        .map(|(name, _, _)| name.to_string())
-        .collect();
-    names.extend(
-        app.document
-            .get_setlist()
-            .items(Section::GROOVES)
-            .iter()
-            .map(|(name, _)| name.clone()),
-    );
-    names
 }
 
 /// Numbers with a space between them and a dash for each that isn't set, like 74 - - 1.

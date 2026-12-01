@@ -17,14 +17,12 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 
 use crate::fields::field::{Field, NumberField};
 use crate::fields::owner::Holder;
-pub use crate::fields::pickers::{chosen_name, name_or_above_asked, FROM_ABOVE};
-use crate::fields::question::Question;
+use crate::fields::pickers::{percent_shown, AS_WRITTEN};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::plugin_editor::Made;
 use crate::pages::list_page::ListPage;
-use crate::pages::set::grooves_page::groove_names;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::widgets::controls::from_above::{Above, FromAbove};
@@ -32,14 +30,6 @@ use crate::widgets::panels::tab_box::{columns_of_sections, Tab, TabColumn};
 
 /// The place of a ramp's length, Over, among its start, end and length.
 const OVER_PLACE: usize = 2;
-
-/// A velocity as written, which a level or a ramp leaves alone.
-pub const AS_WRITTEN: i64 = 100;
-
-/// A percentage as a field shows it.
-pub fn percent_shown(percent: i64) -> String {
-    named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
-}
 
 /// The bars a ramp takes as its field shows them.
 pub fn bars_shown(bars: i64) -> String {
@@ -402,33 +392,6 @@ pub fn write_in_song(app: &mut App, change: impl FnOnce(&mut Song)) {
             change(song);
         }
     });
-}
-
-/// The answer a groove picker gives for playing straight, which no groove's name can be.
-const GROOVE_OFF: &str = "\0off";
-
-/// The picker of a scene's or a track's groove: from above, off, or a groove by name, opening on the current choice.
-pub fn groove_asked(app: &App, title: &str, above: &str, current: Option<&Data>) -> Question {
-    let names = crate::settings::sorted_names(&groove_names(app));
-    let mut options = vec![above.to_string(), labels::MSG_GROOVE_OFF_OPTION.to_string()];
-    options.extend(names.iter().cloned());
-    let mut choices = vec![FROM_ABOVE.to_string(), GROOVE_OFF.to_string()];
-    choices.extend(names);
-    let current = match current {
-        Some(Data::Bool(false)) => GROOVE_OFF,
-        Some(Data::Text(name)) => name.as_str(),
-        _ => FROM_ABOVE,
-    };
-    Question::choice_on(title, options, choices, current)
-}
-
-/// The groove choice a groove picker's answer stores: None from above, false off, or the groove's name.
-pub fn groove_answer(chosen: &str) -> Option<Data> {
-    match chosen {
-        FROM_ABOVE => None,
-        GROOVE_OFF => Some(Data::Bool(false)),
-        name => Some(Data::text(name)),
-    }
 }
 
 /// The draws a scene or a clip resets with one switched on or off, in the draws' order, or None where it resets none.

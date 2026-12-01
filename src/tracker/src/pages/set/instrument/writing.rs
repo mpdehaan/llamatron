@@ -18,7 +18,7 @@ use super::{
 };
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::fields::field::Edit;
-use crate::pages::arrange::arrange_tabs::chosen_name;
+use crate::fields::pickers::chosen_name;
 use crate::playback::instrument_sound::Sound;
 use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::ui::app::App;

@@ -9,10 +9,10 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_names::keys;
 
 use super::*;
+use crate::fields::pickers::groove_names;
 use crate::fields::presented::track::OctaveSide;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
 use crate::pages::field_page::FieldPage;
-use crate::pages::set::grooves_page::groove_names;
 use crate::testing::screen_reader::{
     move_cursor_to, move_down_to, move_right_to, press_until_shown, Screen,
 };
