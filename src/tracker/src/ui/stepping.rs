@@ -70,16 +70,32 @@ pub fn arrow_step(key: &str) -> Step {
 
 /// A place moved one step through a list of `count` places, stopping at both ends; the first place in an empty list.
 pub fn stepped_place(place: usize, count: usize, step: Step) -> usize {
+    offset_place(place, count, step.offset())
+}
+
+/// A place moved a signed count of places through a list of `count` places, stopping at both ends; the first place in
+/// an empty list.
+pub fn offset_place(place: usize, count: usize, offset: i64) -> usize {
     let last = count.saturating_sub(1);
-    match step {
-        Step::Back => place.saturating_sub(1).min(last),
-        Step::Forward => (place + 1).min(last),
-    }
+    let moved = place.saturating_add_signed(offset as isize);
+    moved.min(last)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_moved_several_places_stops_at_both_ends() {
+        let count = 5;
+        let middle = 2;
+        let far = 9;
+        let near = 2;
+        assert_eq!(offset_place(middle, count, far), count - 1);
+        assert_eq!(offset_place(middle, count, -far), 0);
+        assert_eq!(offset_place(middle, count, near), middle + near as usize);
+        assert_eq!(offset_place(middle, 0, 1), 0);
+    }
 
     #[test]
     fn a_place_stops_at_both_ends() {

@@ -177,7 +177,7 @@ impl ScenePage {
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT)
-                .asks(move |app| scene_groove_asked(app, index))
+                .asks_and_steps(move |app| scene_groove_asked(app, index))
                 .on_change(move |app, change| change_scene_groove(app, index, change))
                 .on_clear(move |app| write_scene(app, index, SceneSetting::GROOVE, None)),
             Self::tempo_field(app, scene)
@@ -525,17 +525,12 @@ fn scene_groove_asked(app: &App, scene: usize) -> Edit {
     )
 }
 
-/// The Groove chosen or stepped along the grooves.
+/// The Groove chosen in its picker or stepped through it.
 fn change_scene_groove(app: &mut App, scene: usize, change: &Change) {
-    let value = match change {
-        Change::Chosen(chosen) => arrange_tabs::groove_answer(chosen),
-        Change::Stepped(offset) => {
-            let current = scene_written(app, scene, SceneSetting::GROOVE);
-            arrange_tabs::groove_choice_after(app, current.as_ref(), *offset)
-        }
-        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
-    };
-    write_scene(app, scene, SceneSetting::GROOVE, value);
+    if let Change::Chosen(chosen) = change {
+        let value = arrange_tabs::groove_answer(chosen);
+        write_scene(app, scene, SceneSetting::GROOVE, value);
+    }
 }
 
 /// The Tempo typed or stepped, a percent of the song's.
