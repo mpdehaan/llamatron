@@ -20,7 +20,7 @@ use crate::schema::tables::file_format::{
     VALUE_NAMES,
 };
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
-use crate::schema::tables::rows::{RowDescription, ROW_DESCRIPTIONS};
+use crate::schema::tables::rows::described;
 use crate::values::scale::ScaleType;
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.
@@ -137,13 +137,6 @@ fn check_of(row: &str) -> StepCheck {
             None => StepCheck::Toggle,
         },
     }
-}
-
-/// A row's description, where it has one.
-fn described(row: &str) -> Option<&'static RowDescription> {
-    ROW_DESCRIPTIONS
-        .iter()
-        .find(|description| description.name == row)
 }
 
 /// Whether a value is one of a row's choices as its description lists them.
