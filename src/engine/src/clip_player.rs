@@ -610,15 +610,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         } else {
             repeat
         };
-        let mut sounds: Vec<Sound> = Vec::new();
-        let mut controls = Vec::new();
-        let mut switched: Vec<SwitchedSlots> = Vec::new();
-        let mut total = Rational::ZERO;
+        let mut so_far = PassesSoFar::default();
         let mut place = 0;
         loop {
             let going = match fill {
                 None => place < most,
-                Some(fill) => total < fill,
+                Some(fill) => so_far.length < fill,
             };
             if !going {
                 break;
@@ -629,63 +626,61 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 place,
                 &mut pattern_rolls,
             );
-            let played = self.play_patterns(player, &names, &mut rolls, &mut order, total)?;
-            let played = self.morphed(
-                played,
+            let start = so_far.length;
+            let mut passing = Passing {
                 player,
-                (place % repeat, repeat),
-                &mut rolls,
-                &mut target_order,
+                rolls: &mut rolls,
+                order: &mut order,
+            };
+            let played = self.play_patterns(&mut passing, &names, start)?;
+            let mut aiming = Passing {
+                player,
+                rolls: &mut rolls,
+                order: &mut target_order,
+            };
+            let morph = MorphAt {
+                place: place % repeat,
+                repeat,
                 scale,
-                total,
-            )?;
+                start,
+            };
+            let played = self.morphed(played, &mut aiming, &morph)?;
             if played.length == Rational::ZERO {
                 break;
             }
             // Ties at the start of this pass hold the note the passes so far ended with.
-            if played.tied_from_before > Rational::ZERO {
-                sounds = tied_on(sounds, played.tied_from_before);
-                held_on(&mut switched, total, played.tied_from_before);
-            }
-            sounds.extend(played.sounds);
-            controls.extend(
-                played
-                    .controls
-                    .iter()
-                    .map(|control| control.moved_by(total)),
-            );
-            switched.extend(played.keyswitches.iter().map(|slots| slots.moved_by(total)));
-            total = total + played.length;
+            so_far.hold_ties(played.tied_from_before);
+            let done = played.done;
+            so_far.add(played);
             place += 1;
-            if played.done {
+            if done {
                 break;
             }
         }
-        let clip = Clip::of(sounds, scale).with_controls(controls);
+        let clip = Clip::of(so_far.sounds, scale).with_controls(so_far.controls);
         let clip = match fill {
             Some(fill) if fill != Rational::ZERO => clip.section(Rational::ZERO, fill)?,
             _ => clip,
         };
-        Ok((clip, switched))
+        Ok((clip, so_far.keyswitches))
     }
 
     /// A pass part way through the clip's morph into its target: the target, played in the clip's direction or its own and
     /// keeping its place from pass to pass, comes in further each repeat, from none of it on the first to all on the last. A
     /// pass a statement cut short, or one with no positions, is left as it played.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "its values become one struct with the call-naming work"
-    )]
     fn morphed(
         &self,
         played: Pass,
-        player: &PatternPlayer<'_>,
-        (place, repeat): (i64, i64),
-        rolls: &mut DrawnWhenAsked,
-        target_order: &mut StepOrder,
-        scale: Option<Scale>,
-        start: Rational,
+        aiming: &mut Passing<'_, '_>,
+        morph: &MorphAt,
     ) -> Rendered<Pass> {
+        let MorphAt {
+            place,
+            repeat,
+            scale,
+            start,
+        } = *morph;
+        let player = aiming.player;
         let Some(target_name) = self
             .clip_slot
             .get_written(ClipSlotSetting::MORPH_TO)
@@ -723,7 +718,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             registers: self.registers,
             pass_use: PassUse::Target,
         };
-        let aimed = player.play_pass(&target_call, rolls, target_order)?;
+        let aimed = player.play_pass(&target_call, aiming.rolls, aiming.order)?;
         let target = Clip::of(aimed.sounds, scale)
             .with_controls(aimed.controls)
             .looped_to(played.length)?;
@@ -748,12 +743,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// One pass through the clip's patterns in the order given, each played whole after the one before.
     fn play_patterns(
         &self,
-        player: &PatternPlayer<'_>,
+        passing: &mut Passing<'_, '_>,
         names: &[String],
-        rolls: &mut DrawnWhenAsked,
-        order: &mut StepOrder,
         start: Rational,
     ) -> Rendered<Pass> {
+        let player = passing.player;
         let direction = self.clip_slot.get_direction();
         if names.len() == 1 {
             let call = PassCall {
@@ -763,51 +757,92 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
-            return player.play_pass(&call, rolls, order);
+            return player.play_pass(&call, passing.rolls, passing.order);
         }
-        let mut sounds = Vec::new();
-        let mut controls = Vec::new();
-        let mut switched: Vec<SwitchedSlots> = Vec::new();
-        let mut total = Rational::ZERO;
+        let mut so_far = PassesSoFar::default();
         let mut tied_from_before = Rational::ZERO;
         let mut done = false;
         for (place, name) in names.iter().enumerate() {
             let call = PassCall {
                 pattern_name: name,
                 direction: direction.as_deref(),
-                start: start + total,
+                start: start + so_far.length,
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
-            let played = player.play_pass(&call, rolls, order)?;
+            let played = player.play_pass(&call, passing.rolls, passing.order)?;
+            // The first pattern's ties belong to whatever played before the whole pass; a later one's hold the note
+            // the patterns so far ended with.
             if place == 0 {
                 tied_from_before = played.tied_from_before;
-            } else if played.tied_from_before > Rational::ZERO {
-                sounds = tied_on(sounds, played.tied_from_before);
-                held_on(&mut switched, total, played.tied_from_before);
+            } else {
+                so_far.hold_ties(played.tied_from_before);
             }
-            sounds.extend(played.sounds);
-            controls.extend(
-                played
-                    .controls
-                    .iter()
-                    .map(|control| control.moved_by(total)),
-            );
-            switched.extend(played.keyswitches.iter().map(|slots| slots.moved_by(total)));
-            total = total + played.length;
-            if played.done || played.length != player.pattern_length(player.pattern(name)?) {
-                done = played.done;
+            let (length, stopped) = (played.length, played.done);
+            so_far.add(played);
+            if stopped || length != player.pattern_length(player.pattern(name)?) {
+                done = stopped;
                 break;
             }
         }
         Ok(Pass {
-            sounds,
+            sounds: so_far.sounds,
             tied_from_before,
-            length: total,
+            length: so_far.length,
             done,
-            controls,
-            keyswitches: switched,
+            controls: so_far.controls,
+            keyswitches: so_far.keyswitches,
         })
+    }
+}
+
+/// What plays a pass: the pattern player, the draws of its steps' Probability, and the order it walks its steps in.
+struct Passing<'p, 'd> {
+    player: &'d PatternPlayer<'p>,
+    rolls: &'d mut DrawnWhenAsked,
+    order: &'d mut StepOrder,
+}
+
+/// Where a pass stands in the clip's morph: its place among the clip's repeats and how many there are, the clip's
+/// scale, and when the pass starts.
+struct MorphAt {
+    place: i64,
+    repeat: i64,
+    scale: Option<Scale>,
+    start: Rational,
+}
+
+/// What the passes played so far add up to: their sounds end to end, their controls and keyswitches each moved to
+/// where its pass starts, and their length.
+#[derive(Default)]
+struct PassesSoFar {
+    sounds: Vec<Sound>,
+    controls: Vec<Control>,
+    keyswitches: Vec<SwitchedSlots>,
+    length: Rational,
+}
+
+impl PassesSoFar {
+    /// The note still sounding where the passes end, and a keyswitch held there, last for the ties a new pass starts
+    /// with; a pass that starts with none changes nothing.
+    fn hold_ties(&mut self, tied: Rational) {
+        if tied > Rational::ZERO {
+            self.sounds = tied_on(std::mem::take(&mut self.sounds), tied);
+            held_on(&mut self.keyswitches, self.length, tied);
+        }
+    }
+
+    /// A pass added after the passes so far.
+    fn add(&mut self, played: Pass) {
+        let start = self.length;
+        self.sounds.extend(played.sounds);
+        let controls = played.controls.iter();
+        self.controls
+            .extend(controls.map(|control| control.moved_by(start)));
+        let keyswitches = played.keyswitches.iter();
+        self.keyswitches
+            .extend(keyswitches.map(|slots| slots.moved_by(start)));
+        self.length = start + played.length;
     }
 }
 
