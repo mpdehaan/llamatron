@@ -14,6 +14,7 @@ use super::*;
 use crate::fields::handlers::Handled;
 use crate::pages::field_page::FieldPage;
 use crate::pages::set::instruments_page::plays_through;
+use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
