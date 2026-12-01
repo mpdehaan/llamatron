@@ -19,9 +19,11 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::pages::arrange::holder::Holder;
 use crate::pages::generators::generator_home::GeneratorHome;
+use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::octave_edit::{edit_octave, octave_end};
 use crate::pages::generators::plugin_editor::{open_row_editor, view_write, Made};
+use crate::pages::list_page::ListPage;
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::named_in;
 use crate::tables::generator_views::SettingView;
@@ -228,23 +230,33 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .collect()
 }
 
-/// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts.
-pub fn reset_draws_tab(song: &Song, reset: Option<&Data>) -> Tab {
-    let resets: Vec<&str> = reset.and_then(Data::as_list).map_or(Vec::new(), |names| {
-        names.iter().filter_map(Data::as_str).collect()
-    });
+/// The Reset Draws tab: a toggle for each draw that holds a value, on where the scene or clip resets it as it starts,
+/// pressing it switching that draw's reset.
+pub fn reset_draws_tab(song: &Song, holder: &Holder) -> Tab {
+    let setting = holder.reset_setting();
+    let reset = setting.and_then(|setting| holder.written(song, setting).cloned());
+    let resets: Vec<&str> = reset
+        .as_ref()
+        .and_then(Data::as_list)
+        .map_or(Vec::new(), |names| {
+            names.iter().filter_map(Data::as_str).collect()
+        });
     let names = draws_with_values(song);
-    let toggles = names
-        .iter()
-        .enumerate()
-        .map(|(place, name)| {
-            Field::toggle(
-                RESET_IDS + place,
-                &named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]),
-                resets.contains(name),
-            )
-        })
-        .collect();
+    let mut toggles = Vec::new();
+    for (place, name) in names.iter().enumerate() {
+        let on = resets.contains(name);
+        let toggle = ResetToggle {
+            holder: holder.clone(),
+            setting,
+            reset: reset.clone(),
+            draw: name,
+            on,
+        };
+        let label = named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
+        toggles.push(
+            Field::toggle(RESET_IDS + place, &label, on).on_press(move |app| toggle.press(app)),
+        );
+    }
     let mut tab = Tab::new(
         labels::MSG_RESET_DRAWS_TAB,
         vec![TabColumn::new(None, toggles)],
@@ -255,9 +267,30 @@ pub fn reset_draws_tab(song: &Song, reset: Option<&Data>) -> Tab {
     tab
 }
 
-/// The tab of other generators: one field listing each, its kind before its name.
-pub fn generators_tab(app: &App, chains: Option<&Data>) -> Tab {
+/// One draw's toggle on the Reset Draws tab: what holds the resets, the setting they are written in, the draws reset
+/// now, the draw, and whether it is reset.
+struct ResetToggle {
+    holder: Holder,
+    setting: Option<&'static str>,
+    reset: Option<Data>,
+    draw: &'static str,
+    on: bool,
+}
+
+impl ResetToggle {
+    /// The draw's reset switched.
+    fn press(&self, app: &mut App) {
+        if let Some(setting) = self.setting {
+            let value = resets_after(self.reset.as_ref(), self.draw, !self.on);
+            self.holder.write(app, setting, value);
+        }
+    }
+}
+
+/// The tab of other generators: one field listing each, its kind before its name, ENTER opening the list of them.
+pub fn generators_tab(app: &App, holder: &Holder, opener_crumbs: Vec<String>) -> Tab {
     let setlist = app.document.get_setlist();
+    let chains = holder.written(app.document.song(), holder.chains_setting());
     let listed: Vec<String> = chain_names(chains)
         .iter()
         .map(|name| listed_generator(setlist, name))
@@ -267,13 +300,26 @@ pub fn generators_tab(app: &App, chains: Option<&Data>) -> Tab {
     } else {
         listed.join(messages::MSG_LIST_JOIN)
     };
+    let opened = holder.clone();
+    let cleared = holder.clone();
     let field = Field::custom(GENERATORS, labels::MSG_GENERATORS_FIELD_LABEL, &shown)
         .with_enter(legends::What::EDIT)
-        .with_clear(marks::MSG_NONE_SHOWN);
+        .with_clear(marks::MSG_NONE_SHOWN)
+        .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
+        .on_clear(move |app| cleared.write(app, cleared.chains_setting(), None));
     Tab::new(
         labels::MSG_USER_TAB,
         vec![TabColumn::new(None, vec![field])],
     )
+}
+
+/// The list of what a holder's generators are, opened from its page.
+fn open_generators(app: &mut App, holder: &Holder, opener_crumbs: &[String]) {
+    let page = GeneratorListPage {
+        holder: holder.clone(),
+        opener_crumbs: opener_crumbs.to_vec(),
+    };
+    app.show_page(Box::new(ListPage::new(page)));
 }
 
 /// A generator of a list as a page shows it, its kind before its name, as Chain (fills).

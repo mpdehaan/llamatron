@@ -30,8 +30,6 @@ use crate::pages::arrange::arrange_tabs::{
 };
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
-use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::list_page::ListPage;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
@@ -158,20 +156,6 @@ impl ScenePage {
                 self.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
             }
             (TEMPO, Edit::Clear) => self.write(app, SceneSetting::TEMPO, None),
-            (reset, Edit::Toggle(on))
-                if (arrange_tabs::RESET_IDS..arrange_tabs::GENERATORS).contains(&reset) =>
-            {
-                let draws = arrange_tabs::draws_with_values(app.document.song());
-                let Some(draw) = draws.get(reset - arrange_tabs::RESET_IDS) else {
-                    return false;
-                };
-                let value = arrange_tabs::resets_after(
-                    scene.get_written(SceneSetting::RESET_DRAWS),
-                    draw,
-                    *on,
-                );
-                self.write(app, SceneSetting::RESET_DRAWS, value);
-            }
             _ => {
                 let Some(field) = arrange_tabs::field_of(&self.form(app), id) else {
                     return false;
@@ -491,11 +475,8 @@ impl Form for ScenePage {
             arrange_tabs::velocity_tab(&own, &above),
             self.tempo_ramps_tab(app, scene),
             arrange_tabs::shapes_tab(app, &data),
-            arrange_tabs::reset_draws_tab(
-                app.document.song(),
-                scene.get_written(SceneSetting::RESET_DRAWS),
-            ),
-            arrange_tabs::generators_tab(app, scene.get_written(SceneSetting::CHAINS)),
+            arrange_tabs::reset_draws_tab(app.document.song(), &Holder::Scene(self.index)),
+            arrange_tabs::generators_tab(app, &Holder::Scene(self.index), self.crumbs(app)),
         ];
         let name = scene.get_name().unwrap_or_default();
         vec![
@@ -524,16 +505,11 @@ impl Form for ScenePage {
     }
 
     fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere it opens a page.
+        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere a field's own
+        // handler answers it.
         let picks = matches!(id, SCALE | GROOVE);
-        if (edit != Edit::Enter || picks) && self.write_edit(app, id, &edit) {
-            return;
-        }
-        if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(ListPage::new(GeneratorListPage {
-                holder: Holder::Scene(self.index),
-                opener_crumbs: self.crumbs(app),
-            })));
+        if edit != Edit::Enter || picks {
+            self.write_edit(app, id, &edit);
         }
     }
 }
@@ -564,7 +540,7 @@ mod tests {
     use super::*;
     use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
     use crate::pages::field_page::FieldPage;
-    use crate::testing::screen_reader::Screen;
+    use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
     use crate::ui::app::Tracker;
     use crate::ui::keys::first_key;
 
@@ -628,6 +604,38 @@ mod tests {
                 Some(file_format::SectionKind::VERSE.to_string())
             ]
         );
+    }
+
+    /// On the scene page's tab of other generators, Bksp on the Generators field takes every generator off the scene,
+    /// as the legend's (none) says.
+    #[test]
+    fn bksp_on_generators_takes_them_off_the_scene() {
+        let setlist = Setlist::read_text(TWO_SCENE_SET).expect("the scenario's set is valid");
+        let mut tracker = Tracker::new(crate::document::Document::new(setlist, None));
+        let holder = Holder::Scene(0);
+        let listed = Data::List(vec![Data::text(words::FILLS)]);
+        holder.write(&mut tracker.app, holder.chains_setting(), Some(listed));
+        tracker
+            .app
+            .show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+        tracker.settle();
+        assert!(move_cursor_to(
+            &mut tracker,
+            &[labels::MSG_SCENE_SECTION_LABEL]
+        ));
+        tracker.press(first_key(&FieldKeys::TO_TABS));
+        assert!(press_until_tab(
+            &mut tracker,
+            llamatron_names::keys::RIGHT,
+            labels::MSG_USER_TAB
+        ));
+        assert!(move_down_to(
+            &mut tracker,
+            labels::MSG_GENERATORS_FIELD_LABEL
+        ));
+        tracker.press(first_key(&FieldKeys::CLEAR));
+        let song = tracker.app.document.song();
+        assert_eq!(holder.written(song, holder.chains_setting()), None);
     }
 
     /// A scene that cannot be played says why under its settings, after its length.

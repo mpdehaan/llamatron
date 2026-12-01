@@ -35,8 +35,6 @@ use crate::pages::arrange::arrange_tabs::{
 };
 use crate::pages::arrange::holder::Holder;
 use crate::pages::field_page::{Form, Node};
-use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::list_page::ListPage;
 use crate::pages::listening::is_listening;
 use crate::pages::listening::listen;
 use crate::pages::listening::listen_button;
@@ -311,6 +309,11 @@ impl ClipPage {
         listen(app, self.index, &self.track, &name);
     }
 
+    /// What holds the clip's settings: the clip of its scene's track.
+    fn holder(&self) -> Holder {
+        Holder::Clip(self.index, self.track.clone())
+    }
+
     /// Write one of the clip's settings, or take it out of the file with None.
     fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
         arrange_tabs::write_in_song(app, |song| {
@@ -392,20 +395,6 @@ impl ClipPage {
                 self.ask_grab_track(app, current.as_deref());
             }
             (GRAB_TRACK, Edit::Choice(chosen)) => self.choose_grab_track(app, chosen),
-            (reset, Edit::Toggle(on))
-                if (arrange_tabs::RESET_IDS..arrange_tabs::GENERATORS).contains(&reset) =>
-            {
-                let draws = arrange_tabs::draws_with_values(app.document.song());
-                let Some(draw) = draws.get(reset - arrange_tabs::RESET_IDS) else {
-                    return false;
-                };
-                let value = arrange_tabs::resets_after(
-                    clip.get_written(ClipSlotSetting::RESET_DRAWS),
-                    draw,
-                    *on,
-                );
-                self.write(app, ClipSlotSetting::RESET_DRAWS, value);
-            }
             _ => {
                 let Some(field) = arrange_tabs::field_of(&self.form(app), id) else {
                     return false;
@@ -863,17 +852,15 @@ impl Form for ClipPage {
             self.settings_tab(app, clip),
             arrange_tabs::velocity_tab(&own, &above),
             arrange_tabs::shapes_tab(app, &data),
-            arrange_tabs::reset_draws_tab(
-                app.document.song(),
-                clip.get_written(ClipSlotSetting::RESET_DRAWS),
-            ),
+            arrange_tabs::reset_draws_tab(app.document.song(), &self.holder()),
         ];
         for kind in built_in_kinds() {
             tabs.extend(self.built_in_tab(app, clip, kind));
         }
         tabs.push(arrange_tabs::generators_tab(
             app,
-            clip.get_written(ClipSlotSetting::CHAINS),
+            &self.holder(),
+            self.crumbs(app),
         ));
         let mut nodes = vec![Node::Field(Box::new(
             Field::name(NAME, &Self::name_shown(clip)).with_clear(legends::MSG_FROM_PATTERN_WHAT),
@@ -1031,11 +1018,6 @@ impl Form for ClipPage {
         }
         if edit == Edit::Enter && (FIRST_PATTERN..ADD_ROW).contains(&id) {
             self.open_pattern(app, id - FIRST_PATTERN);
-        } else if edit == Edit::Enter && id == arrange_tabs::GENERATORS {
-            app.show_page(Box::new(ListPage::new(GeneratorListPage {
-                holder: Holder::Clip(self.index, self.track.clone()),
-                opener_crumbs: self.crumbs(app),
-            })));
         }
     }
 }
