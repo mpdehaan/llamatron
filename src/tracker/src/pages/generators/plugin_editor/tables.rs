@@ -14,18 +14,17 @@ use super::writing::{data_text, plain_text};
 use super::{LEAST_SHAPE_PERCENT, MOST_DENSITY_PERCENT, MOST_SHAPE_PERCENT, MOST_SWELL_PERCENT};
 use crate::fields::field::{ChoiceField, Field, NumberField};
 use crate::settings::named_in;
-use crate::tables::choices::musicians::MUSICIAN_DEFAULTS;
+use crate::tables::choices::musicians::{MusicianKind, MUSICIAN_DEFAULTS, MUSICIAN_KINDS};
 
 impl<'a> Made<'a> {
     /// The musician's kind, which plays the instrument named: whether it plays pitches, and how it gives way and holds its notes.
-    pub(super) fn musician_kind(&self) -> (&'static str, bool, &'static str, &'static str) {
-        use crate::tables::choices::musicians::MUSICIAN_KINDS;
+    pub(super) fn musician_kind(&self) -> MusicianKind {
         let instrument = self
             .written(file_format::TrackSetting::INSTRUMENT)
             .map_or("rhythm guitarist".to_string(), data_text);
         *MUSICIAN_KINDS
             .iter()
-            .find(|(name, ..)| *name == instrument)
+            .find(|kind| kind.instrument == instrument)
             .unwrap_or(&MUSICIAN_KINDS[0])
     }
 
@@ -34,10 +33,10 @@ impl<'a> Made<'a> {
         if let Some(written) = self.written(setting) {
             return data_text(written);
         }
-        let (_, _, gives_way, notes) = self.musician_kind();
+        let kind = self.musician_kind();
         match setting {
-            words::GIVES_WAY => gives_way.to_string(),
-            file_format::SetlistSetting::NOTES => notes.to_string(),
+            words::GIVES_WAY => kind.gives_way.to_string(),
+            file_format::SetlistSetting::NOTES => kind.notes.to_string(),
             _ => MUSICIAN_DEFAULTS
                 .iter()
                 .find(|(name, _)| *name == setting)
