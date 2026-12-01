@@ -41,6 +41,11 @@ pub trait SettingsPage: Identity + Sized + 'static {
     fn moving(&self) -> Option<&Moving> {
         None
     }
+
+    /// What the page keeps of Move mode, to change it as a row is picked up, carried and put down.
+    fn moving_mut(&mut self) -> Option<&mut Moving> {
+        None
+    }
 }
 
 impl<P: SettingsPage> Form for P {
@@ -79,7 +84,7 @@ impl<P: SettingsPage> Form for P {
         self.moving().is_some_and(Moving::is_carrying)
     }
 
-    fn cursor_follows(&self) -> Option<Step> {
-        self.moving().and_then(Moving::take_follows)
+    fn cursor_follows(&mut self) -> Option<Step> {
+        self.moving_mut().and_then(Moving::take_follows)
     }
 }

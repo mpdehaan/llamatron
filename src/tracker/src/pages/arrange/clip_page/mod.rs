@@ -148,6 +148,10 @@ impl SettingsPage for ClipPage {
     fn moving(&self) -> Option<&Moving> {
         Some(&self.moving)
     }
+
+    fn moving_mut(&mut self) -> Option<&mut Moving> {
+        Some(&mut self.moving)
+    }
 }
 
 /// The clip page's own keys: in Move mode only the arrows carrying the pattern and the keys putting it down; otherwise
