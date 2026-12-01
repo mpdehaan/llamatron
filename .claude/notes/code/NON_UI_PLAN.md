@@ -7,9 +7,6 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Faster, the same output: OTH-105.8, .9, .20, .7.
-- The synth's hot path, last of the code: OTH-105.28, .30, a commit a circuit, each measured; a circuit that
-  measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
 - Last, since each ends in a report to the user: OTH-105.38, .39.
 
@@ -29,44 +26,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - Every check of `src/backend/src/engine/safety.rs` stays as it is.
 - A touched function meets every rule (`S2`); where that would make a step large, the function is brought up in a
   commit of its own first.
-
-## Engine
-
-- OTH-105.7 **The memory found by a track's place.** What the render's memory keeps for a scene and a track is found
-  by the scene and the track's place among the song's tracks, in place of a new text made for each look. It follows
-  OTH-105.20, since a track's place is found today through a copied list of the tracks' names. Files:
-  `src/engine/src/memory.rs`, `src/engine/src/realizer/`. Output: cannot change. Speed: faster, measured by the
-  render's time. Risk: low. Size: small.
-
-- OTH-105.8 **Scene starts as running totals.** `scene_start` and `run_offset` read totals kept once. Files: `realizer.rs`.
-  Output: exact fractions added in the same order give the same sums. Speed: faster for long songs. Risk: low.
-  Size: small.
-
-- OTH-105.9 **Per-pass work only when needed.** The text saying where an error would be is made when an error is
-  raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
-  render's time. Risk: low. Size: small.
-
-## Model
-
-- OTH-105.20 **Getters that lend.** The song's and the set's getters hand back borrowed values where they now copy, and
-  parsed values (step size, time signature) are parsed once where the engine reads them per pass. Files:
-  `song.rs`, `setlist.rs`. Output: cannot change. Speed: faster. Risk: low. Size: medium, many call sites.
-
-## Backend
-
-- OTH-105.28 **The filter as an enum of circuits.** Each circuit's settings and memory move into its folder; `FilterPart`
-  and `FilterState` become enums. The arithmetic moves word for word. Output: could change only if an operation
-  were reordered; shown by the backend's tests and the WAV exports byte for byte. Speed: neutral or faster, a
-  smaller voice; measured by the headroom tool. `SY9`'s test of every filter and the safety checks are
-  untouched. Each of the Ladder's, the Diode filter's and the Sallen-Key's functions, as it is brought up, has
-  its comment name its circuit's folder in place of a file that is gone. Risk: medium to high; it is the hot
-  path. Size: large; a commit a circuit.
-
-- OTH-105.30 **The oscillators' memory by type.** As OTH-105.28, for `OscillatorState`. Same proof, same measure. Risk: medium.
-
-## Exporters
-
-## Names, checks
 
 ## Decided with the user
 
