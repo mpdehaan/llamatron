@@ -6,4 +6,5 @@
 
 pub mod drawing;
 pub mod gauges;
+pub(crate) mod handlers;
 pub mod nodes;
