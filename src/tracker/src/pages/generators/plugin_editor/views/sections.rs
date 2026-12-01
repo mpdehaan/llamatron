@@ -1,23 +1,100 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A musician's table of the song's kinds of section, which shows no field of its own.
+//! A musician's table of the song's kinds of section: whether it plays in each, and how much of it. It shows no
+//! field of its own.
+
+use llamatron_model::file::data::Data;
+use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
+use llamatron_names::words;
+use llamatron_strings::{legends, marks};
 
 use crate::fields::field::Field;
-use crate::pages::generators::plugin_editor::tables::SectionTable;
 use crate::pages::generators::plugin_editor::views::View;
+use crate::pages::generators::plugin_editor::writing::{data_text, plain_text};
 use crate::pages::generators::plugin_editor::Made;
 use crate::tables::generator_views::SectionsView;
+use crate::ui::app::App;
+use crate::widgets::panels::table::{widths, TableColumn};
+
+/// The kinds of section the current song's scenes are.
+fn used_kinds(app: &App) -> Vec<String> {
+    let mut kinds = Vec::new();
+    for scene in app.document.song().scenes() {
+        let written = scene.get_written(SceneSetting::SECTION);
+        kinds.extend(written.and_then(Data::as_str).map(str::to_string));
+    }
+    kinds
+}
+
+impl SectionsView {
+    /// One of the musician's settings for a kind of section, where it writes one.
+    fn own(&self, made: &Made<'_>, kind: &str, setting: &str) -> Option<Data> {
+        let by_section = made.written(words::BY_SECTION)?;
+        let value = by_section.get(kind)?.get(setting)?;
+        (!value.is_null()).then(|| value.clone())
+    }
+
+    /// The kinds of section the table has a row for: those the song's scenes are, and those the musician has a
+    /// setting for.
+    fn kinds(&self, made: &Made<'_>) -> Vec<&'static str> {
+        let used = used_kinds(made.app);
+        let mut kinds = Vec::new();
+        for kind in SECTION_KINDS {
+            let is_used = used.iter().any(|each| each == kind);
+            let plays = self.own(made, kind, self.plays);
+            let played = self.own(made, kind, self.played);
+            if is_used || plays.is_some() || played.is_some() {
+                kinds.push(*kind);
+            }
+        }
+        kinds
+    }
+
+    /// The table's two columns' widths: each fits its heading and every value it can show.
+    fn widths(&self) -> Vec<usize> {
+        let toggle_marks = [marks::MSG_TOGGLE_ON, marks::MSG_FIELD_TOGGLE_OFF];
+        let toggle_values = toggle_marks.map(str::to_string);
+        let mut played_values = Vec::new();
+        for choice in self.played_choices {
+            played_values.push(plain_text(choice));
+        }
+        let (toggle_picks, played_picks) = (false, true);
+        widths(&[
+            TableColumn::fitting(self.plays_label, &toggle_values, toggle_picks),
+            TableColumn::fitting(self.played_label, &played_values, played_picks),
+        ])
+    }
+
+    /// The cells of a kind of section's row: whether the musician plays in it, and how much of it, or that it sits
+    /// out.
+    fn cells(&self, made: &Made<'_>, kind: &str) -> Vec<Field> {
+        let plays = self.own(made, kind, self.plays);
+        let on = plays.is_none_or(|value| value.is_true());
+        let toggle = Field::toggle(self.plays_label, on);
+        if !on {
+            let sits_out = Field::custom(self.played_label, marks::MSG_SITS_OUT_SHOWN);
+            return vec![toggle, sits_out];
+        }
+        let played = self.own(made, kind, self.played);
+        let current = played.map_or(words::WHOLE.to_string(), |value| data_text(&value));
+        let how_much = Field::custom(self.played_label, &current).with_adjust();
+        vec![toggle, how_much.with_enter(legends::What::CHOOSE)]
+    }
+}
 
 impl View for SectionsView {
+    /// A row a kind of section, the first under the table's caption and its columns' headings.
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        let table = SectionTable {
-            caption: self.caption,
-            plays: (self.plays, self.plays_label),
-            played: (self.played, self.played_label),
-            choices: self.played_choices,
-        };
-        made.section_table(table)
+        let widths = self.widths();
+        let headings = vec![self.plays_label.to_string(), self.played_label.to_string()];
+        let mut rows = Vec::new();
+        for (place, kind) in self.kinds(made).into_iter().enumerate() {
+            let caption = (place == 0).then(|| (self.caption.to_string(), headings.clone()));
+            let row = Field::cells(kind, self.cells(made, kind));
+            rows.push(row.table_row(widths.clone(), caption));
+        }
+        rows
     }
 
     fn answers_its_field(&self) -> bool {
