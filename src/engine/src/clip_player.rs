@@ -4,10 +4,13 @@
 //! Playing a track's clip in a scene: its patterns, laid end to end, passed
 //! through repeat times, or for a looping clip as many times as fill its scene, cut where the scene ends.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, TrackSetting,
@@ -54,23 +57,50 @@ pub struct ClipSlotPlayer<'r, 'a> {
     clip_slot: &'a ClipSlot,
     // How the clip's steps meet the draws: counting what they draw, or reading the scene's timeline.
     registers: &'r Registers,
+    // The track's instrument and the first pattern the clip plays, each found in the set the first time it is asked
+    // for and kept while the clip is played, or None where the set has none.
+    instrument: OnceCell<Option<&'a Instrument>>,
+    first_pattern: OnceCell<Option<&'a Pattern>>,
 }
 
 impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     pub fn new(
         realizer: &'r SongRealizer<'a>,
-        scene: &'r WrittenScene<'a>,
-        track_name: &'r str,
+        at: ClipAt<'r, 'a>,
         clip_slot: &'a ClipSlot,
         registers: &'r Registers,
     ) -> ClipSlotPlayer<'r, 'a> {
         ClipSlotPlayer {
             realizer,
-            scene,
-            track_name,
+            scene: at.scene,
+            track_name: at.track,
             clip_slot,
             registers,
+            instrument: OnceCell::new(),
+            first_pattern: OnceCell::new(),
         }
+    }
+
+    /// The track's instrument, or None where it names none the set has.
+    fn instrument(&self) -> Rendered<Option<&'a Instrument>> {
+        if let Some(found) = self.instrument.get() {
+            return Ok(*found);
+        }
+        let track = self.realizer.track(self.track_name)?;
+        let song = self.realizer.song();
+        let found = song.instrument_of(track, self.realizer.setlist());
+        Ok(*self.instrument.get_or_init(|| found))
+    }
+
+    /// The first pattern the clip plays, refused where the set has none of its name.
+    fn first_pattern(&self) -> Rendered<&'a Pattern> {
+        let setlist = self.realizer.setlist();
+        let found = self
+            .first_pattern
+            .get_or_init(|| setlist.get_pattern(&self.clip_slot.first_pattern_name()));
+        found.ok_or_else(|| {
+            crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
+        })
     }
 
     /// The finished clip.
@@ -138,9 +168,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
-        let signature = player
-            .pattern(&self.clip_slot.first_pattern_name())?
-            .get_time_signature();
+        let signature = self.first_pattern()?.get_time_signature();
         Ok(Clip {
             name: Some(self.clip_slot.display_name()),
             sounds,
@@ -161,12 +189,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if switched.is_empty() {
             return Ok(Vec::new());
         }
-        let track = self.realizer.track(self.track_name)?;
-        let instrument = self
-            .realizer
-            .song()
-            .instrument_of(track, self.realizer.setlist());
-        Ok(match instrument {
+        Ok(match self.instrument()? {
             Some(instrument) if !instrument.uses_fluidsynth() => {
                 switch_notes(switched, &instrument.keyswitch_notes(), end)
             }
@@ -241,7 +264,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         index: usize,
         key: &GeneratorKey,
     ) -> Rendered<Generator> {
-        let bar = self.realizer.song().get_time_signature().bar_length();
+        let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
             GeneratorKind::Chords => {
                 let settings = ChordsSettings::of(&step.settings)?;
@@ -304,7 +327,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let continuation = self.continuation_of(step, key)?;
                 let place = GeneratorPlace {
                     bar,
-                    beat: self.realizer.song().get_time_signature().beat_length(),
+                    beat: self.realizer.time_signature().beat_length(),
                     seed,
                 };
                 Generator::Arp(Box::new(Arp::of(
@@ -356,7 +379,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .chain_step_seed(self.scene, self.track_name, index as i128)?;
         let place = GeneratorPlace {
             bar,
-            beat: self.realizer.song().get_time_signature().beat_length(),
+            beat: self.realizer.time_signature().beat_length(),
             seed,
         };
         Ok(Generator::Musician(Box::new(Musician::of(
@@ -383,7 +406,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its chains name, else
     /// the clip's own Density or Articulate, else its scene's; and with how loud the clip and its scene play.
     fn shaped(&self, clip: Clip) -> Rendered<Clip> {
-        let signature = self.realizer.song().get_time_signature();
+        let signature = self.realizer.time_signature();
         let bar = signature.bar_length();
         let mut named: HashMap<&str, Data> = HashMap::new();
         for step in self.realizer.chains_of(self.scene, self.track_name)?.iter() {
@@ -466,13 +489,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         scene_length: Rational,
         bar: Rational,
     ) -> Rendered<Option<PlacedVelocity>> {
-        let setlist = self.realizer.setlist();
         let track = self.realizer.track(self.track_name)?;
         let percent = |value: Option<&Data>| value.and_then(Data::as_whole).map(Rational::whole);
         let instrument = self
-            .realizer
-            .song()
-            .instrument_of(track, setlist)
+            .instrument()?
             .and_then(|instrument| instrument.get_written(TrackSetting::VELOCITY));
         let outer = [
             percent(instrument),
@@ -534,12 +554,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// The step size of the pattern the clip plays.
     pub fn pattern_step(&self) -> Rendered<Rational> {
         let setlist = self.realizer.setlist();
-        let pattern = setlist
-            .get_pattern(&self.clip_slot.first_pattern_name())
-            .ok_or_else(|| {
-                crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
-            })?;
-        Ok(setlist.pattern_step_size(pattern))
+        Ok(setlist.pattern_step_size(self.first_pattern()?))
     }
 
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.
@@ -561,11 +576,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 &[(file_format::SongSetting::SCALE, &name)],
             )
         })?;
-        let pattern = setlist
-            .get_pattern(&self.clip_slot.first_pattern_name())
-            .ok_or_else(|| {
-                crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
-            })?;
+        let pattern = self.first_pattern()?;
         let octave = pattern
             .first_octave()
             .unwrap_or(setlist.get_default_octave());

@@ -183,7 +183,7 @@ impl<'a> SongRealizer<'a> {
             start = start + own;
             length = length + own;
         }
-        let bar = self.song.get_time_signature().bar_length();
+        let bar = self.time_signature.bar_length();
         let play = RampedPlay {
             base,
             ramp_in,

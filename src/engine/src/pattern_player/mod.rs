@@ -130,6 +130,18 @@ struct Slice {
     shift: i64,
 }
 
+/// A pattern a clip plays, with what every pass through it needs of the set: read the first time the clip plays the
+/// pattern and kept for its other passes, since the set does not change while a clip is played.
+struct PlayedPattern {
+    name: String,
+    steps: Rc<PatternSteps>,
+    step_length: Rational,
+    pass_length: Rational,
+    /// The direction the pattern's steps are played in where the clip names none.
+    direction: String,
+    drum: bool,
+}
+
 /// Plays a track's patterns in one scene, a pass at a time.
 pub struct PatternPlayer<'a> {
     setlist: &'a Setlist,
@@ -148,6 +160,8 @@ pub struct PatternPlayer<'a> {
     hearing: Option<Hearing>,
     // The scales the clip's steps asked for so far, each rooted at an octave.
     rooted: RefCell<Vec<RootedScale>>,
+    // The patterns the clip has played so far.
+    played: RefCell<Vec<Rc<PlayedPattern>>>,
     // How many notes the clip's scale has, once a step has asked.
     scale_size: Cell<Option<i64>>,
     // Which of the song's draws a statement reading them draws from.
@@ -269,6 +283,7 @@ impl<'a> PatternPlayer<'a> {
             grab: None,
             hearing: None,
             rooted: RefCell::new(Vec::new()),
+            played: RefCell::new(Vec::new()),
             scale_size: Cell::new(None),
             redrawing: [false; DRAW_COUNT],
             kept,
@@ -338,6 +353,27 @@ impl<'a> PatternPlayer<'a> {
         Ok(steps)
     }
 
+    /// A pattern as the clip's passes play it: found in the set and measured the first time, and kept for the clip.
+    fn played_pattern(&self, name: &str) -> Rendered<Rc<PlayedPattern>> {
+        let kept = self.played.borrow();
+        if let Some(found) = kept.iter().find(|played| played.name == name) {
+            return Ok(Rc::clone(found));
+        }
+        drop(kept);
+        let pattern = self.pattern(name)?;
+        let own_direction = pattern.get_direction();
+        let played = Rc::new(PlayedPattern {
+            name: name.to_string(),
+            step_length: self.setlist.pattern_step_size(pattern),
+            pass_length: self.pattern_length(pattern),
+            steps: self.pattern_steps(name, pattern)?,
+            direction: own_direction.unwrap_or(Direction::FORWARD.to_string()),
+            drum: pattern.is_drum(),
+        });
+        self.played.borrow_mut().push(Rc::clone(&played));
+        Ok(played)
+    }
+
     /// How long one pass through a pattern lasts.
     pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
         self.setlist.pattern_length(pattern)
@@ -378,22 +414,19 @@ impl<'a> PatternPlayer<'a> {
             registers,
             pass_use,
         } = *call;
-        let pattern = self.pattern(pattern_name)?;
-        let step_length = self.setlist.pattern_step_size(pattern);
-        let pass_length = self.pattern_length(pattern);
+        let pattern = self.played_pattern(pattern_name)?;
+        let step_length = pattern.step_length;
+        let pass_length = pattern.pass_length;
         let where_ = named(
             errors::ERR_WHERE_PATTERN,
             &[(fill::NAME, pattern_name.into())],
         );
-        let kept = self.pattern_steps(pattern_name, pattern)?;
-        let own_direction = pattern
-            .get_direction()
-            .unwrap_or(Direction::FORWARD.to_string());
-        let direction = direction.map(str::to_string).unwrap_or(own_direction);
+        let kept = &pattern.steps;
+        let direction = direction.unwrap_or(&pattern.direction);
         let steps = order.next_steps(
             &name_templates::step_order_seed(pattern_name),
             kept.values.len(),
-            &direction,
+            direction,
         );
         // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
         let played = pass_use == PassUse::Played;
@@ -401,11 +434,11 @@ impl<'a> PatternPlayer<'a> {
         let plan = PassPlan {
             start,
             registers,
-            steps: &kept,
-            step_draws: self.step_draws(&kept, played),
+            steps: kept,
+            step_draws: self.step_draws(kept, played),
             step_length,
             pass_length,
-            drum: pattern.is_drum(),
+            drum: pattern.drum,
             where_: &where_,
             played,
             draws,
