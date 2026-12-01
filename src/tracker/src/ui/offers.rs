@@ -50,3 +50,23 @@ impl<P> Offers<P> {
         Some(offer.act)
     }
 }
+
+/// A mode whose keys come from several classes: its groups of keys, in the order the legend lists them, since the
+/// legend puts a class's keys in its own order only within each run of them.
+pub(crate) struct Mode<P: 'static>(pub(crate) &'static [&'static Offers<P>]);
+
+impl<P> Mode<P> {
+    /// The keys offered where the page's cursor is now, group by group.
+    pub(crate) fn keys(&self, page: &P, app: &App) -> Vec<KeyItem> {
+        let mut keys = Vec::new();
+        for group in self.0 {
+            keys.extend(group.keys(page, app));
+        }
+        keys
+    }
+
+    /// What a key of the mode does, where one of its groups holds it.
+    pub(crate) fn act_of(&self, item: &KeyItem) -> Option<Act<P>> {
+        self.0.iter().find_map(|group| group.act_of(item))
+    }
+}
