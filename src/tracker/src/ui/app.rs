@@ -12,7 +12,7 @@ use crate::dialogs::Answer;
 use crate::dialogs::HelpDialog;
 use crate::dialogs::{ConfirmDialog, OpensOn};
 use crate::document::Document;
-use crate::keybindings::Page as PageKeys;
+use crate::keybindings::{Binding, Page as PageKeys};
 use crate::pages::listening::is_previewing;
 use crate::pages::listening::stop_every_preview;
 use crate::pages::main_page::MainPage;
@@ -259,6 +259,44 @@ enum Everywhere {
     NotOne,
 }
 
+/// What an everywhere key does, by its binding. Undo and redo are answered apart, since they record no edit of their own.
+struct EverywhereAnswer {
+    binding: &'static Binding,
+    act: fn(&mut Tracker),
+}
+
+/// The everywhere keys' answers.
+static EVERYWHERE_ANSWERS: &[EverywhereAnswer] = &[
+    EverywhereAnswer {
+        binding: &PageKeys::SAVE,
+        act: |tracker| crate::ui::everywhere::save(&mut tracker.app, None),
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::OPEN_SET,
+        act: |tracker| tracker.app.open_set(),
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::EXPORT,
+        act: |tracker| crate::playback::exporting::export(&mut tracker.app),
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::SILENCE,
+        act: Tracker::silence,
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::HELP,
+        act: Tracker::show_help,
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::ABOUT,
+        act: |tracker| tracker.app.show_dialog(Box::new(AboutDialog::new())),
+    },
+    EverywhereAnswer {
+        binding: &PageKeys::QUIT_NOW,
+        act: |tracker| tracker.app.quitting = true,
+    },
+];
+
 /// The tracker: the app and its stack of pages.
 pub struct Tracker {
     pub app: App,
@@ -418,29 +456,29 @@ impl Tracker {
 
     /// Do what an everywhere key does but undo and redo, and say whether the key was one.
     fn press_everywhere(&mut self, item: &KeyItem) -> Everywhere {
-        if item.is(&PageKeys::OPEN_SET) {
-            self.app.open_set();
-        } else if item.is(&PageKeys::EXPORT) {
-            crate::playback::exporting::export(&mut self.app);
-        } else if item.is(&PageKeys::SAVE) {
-            crate::ui::everywhere::save(&mut self.app, None);
-        } else if item.is(&PageKeys::QUIT_NOW) {
-            self.app.quitting = true;
-        } else if item.is(&PageKeys::HELP) {
-            let help = self.help_of_top();
-            self.app.show_dialog(Box::new(help));
-        } else if item.is(&PageKeys::SILENCE) {
-            let said = self.app.transport.silence_everything(&self.app.document);
-            self.app.say(&said);
-        } else if item.is(&PageKeys::ABOUT) {
-            let about = AboutDialog::new();
-            self.app.show_dialog(Box::new(about));
-        } else if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
-            return Everywhere::Unanswered;
-        } else {
-            return Everywhere::NotOne;
+        let answer = EVERYWHERE_ANSWERS
+            .iter()
+            .find(|answer| item.is(answer.binding));
+        if let Some(answer) = answer {
+            (answer.act)(self);
+            return Everywhere::Answered;
         }
-        Everywhere::Answered
+        if PageKeys::EVERYWHERE.iter().any(|binding| item.is(binding)) {
+            return Everywhere::Unanswered;
+        }
+        Everywhere::NotOne
+    }
+
+    /// F1: the keys of the page on top, in a dialog.
+    fn show_help(&mut self) {
+        let help = self.help_of_top();
+        self.app.show_dialog(Box::new(help));
+    }
+
+    /// Every sound silenced, the status line saying so.
+    fn silence(&mut self) {
+        let said = self.app.transport.silence_everything(&self.app.document);
+        self.app.say(&said);
     }
 
     /// Give a dialog's answer to the page under it, then follow what the answer asks: a page opened, names followed,
