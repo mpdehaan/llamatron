@@ -20,6 +20,17 @@ impl Field {
     }
 }
 
+/// The name a settings page shows first, which ENTER on it and the rename key ask a new one for: a setting of the
+/// page's owner, or the name its owner is listed by in a section of the set, asked for under a prompt.
+pub enum Name {
+    Setting(&'static str),
+    Listed {
+        section: &'static str,
+        name: String,
+        prompt: &'static str,
+    },
+}
+
 /// A column of a tab: its fields under a heading, where it has one.
 pub struct Column {
     pub heading: Option<&'static str>,
@@ -44,7 +55,7 @@ pub struct Button<O> {
 
 /// A settings page of an owner, top to bottom.
 pub struct Layout<O> {
-    pub name: Option<Field>,
+    pub name: Option<Name>,
     pub list: Option<NameList<O>>,
     pub tabs: Vec<Tab>,
     pub buttons: Vec<Button<O>>,
