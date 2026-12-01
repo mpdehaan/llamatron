@@ -15,6 +15,7 @@ use llamatron_strings::{labels, marks, messages};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
@@ -142,10 +143,6 @@ impl NewPatternDialog {
         lines.extend(ButtonRow::named(labels::MSG_NEW_PATTERN_BUTTONS, selected).boxed_lines());
         lines
     }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 impl Keyed for NewPatternDialog {
@@ -157,43 +154,13 @@ impl Keyed for NewPatternDialog {
         &Keys::CLASS
     }
 
-    fn keys(&self, _app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![Self::bind(&Keys::CANCEL), Self::bind(&Keys::SELECT)];
-        match self.row {
-            SCALE_LENGTH => {
-                if !self.drum {
-                    keys.extend([Self::bind(&Keys::LESS), Self::bind(&Keys::MORE)]);
-                }
-                keys.push(Self::bind(&Keys::OK));
-            }
-            DRUM => keys.push(Self::bind(&Keys::TOGGLE)),
-            _ => keys.extend([Self::bind(&Keys::CHOOSE_BUTTON), Self::bind(&Keys::PRESS)]),
-        }
-        crate::ui::keys::in_order(&Keys::CLASS, keys)
+    fn keys(&self, app: &App) -> Vec<KeyItem> {
+        KEYS.keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::CANCEL) {
-            app.go_back();
-        } else if item.is(&Keys::SELECT) {
-            self.row = stepped_place(self.row, ROWS, arrow_step(key));
-        } else if item.is(&Keys::CHOOSE_BUTTON) {
-            let buttons = labels::MSG_NEW_PATTERN_BUTTONS.len();
-            self.button = stepped_place(self.button, buttons, arrow_step(key));
-        } else if item.is(&Keys::LESS) {
-            self.step(Step::Back);
-        } else if item.is(&Keys::MORE) {
-            self.step(Step::Forward);
-        } else if item.is(&Keys::TOGGLE) {
-            self.drum = !self.drum;
-        } else if item.is(&Keys::OK) {
-            self.accept(app);
-        } else if item.is(&Keys::PRESS) {
-            if self.button == OK_BUTTON {
-                self.accept(app);
-            } else {
-                app.go_back();
-            }
+        if let Some(act) = KEYS.act_of(item) {
+            act(self, app, item, key);
         }
     }
 }
@@ -208,5 +175,75 @@ impl Dialog for NewPatternDialog {
             &keys,
         )
         .drawn(width)
+    }
+}
+
+/// The dialog's keys: ESC and Up and Down on every row; `[` and `]` and ENTER on the scale's length, `[` and `]` only for
+/// a pattern of notes; Space on Drum; Left and Right and ENTER on the buttons.
+static KEYS: Offers<NewPatternDialog> = Offers {
+    class: &Keys::CLASS,
+    table: &[
+        Offer {
+            binding: &Keys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &Keys::SELECT,
+            when: always,
+            act: |dialog, _, _, key| dialog.row = stepped_place(dialog.row, ROWS, arrow_step(key)),
+        },
+        Offer {
+            binding: &Keys::LESS,
+            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            act: |dialog, _, _, _| dialog.step(Step::Back),
+        },
+        Offer {
+            binding: &Keys::MORE,
+            when: |dialog, _| dialog.row == SCALE_LENGTH && !dialog.drum,
+            act: |dialog, _, _, _| dialog.step(Step::Forward),
+        },
+        Offer {
+            binding: &Keys::OK,
+            when: |dialog, _| dialog.row == SCALE_LENGTH,
+            act: |dialog, app, _, _| dialog.accept(app),
+        },
+        Offer {
+            binding: &Keys::TOGGLE,
+            when: |dialog, _| dialog.row == DRUM,
+            act: |dialog, _, _, _| dialog.drum = !dialog.drum,
+        },
+        Offer {
+            binding: &Keys::CHOOSE_BUTTON,
+            when: NewPatternDialog::on_buttons,
+            act: |dialog, _, _, key| dialog.choose_button(key),
+        },
+        Offer {
+            binding: &Keys::PRESS,
+            when: NewPatternDialog::on_buttons,
+            act: |dialog, app, _, _| dialog.press_button(app),
+        },
+    ],
+};
+
+impl NewPatternDialog {
+    /// Whether the cursor is on the row of buttons.
+    fn on_buttons(&self, _app: &App) -> bool {
+        self.row != SCALE_LENGTH && self.row != DRUM
+    }
+
+    /// The button beside the one chosen.
+    fn choose_button(&mut self, key: &str) {
+        let buttons = labels::MSG_NEW_PATTERN_BUTTONS.len();
+        self.button = stepped_place(self.button, buttons, arrow_step(key));
+    }
+
+    /// ENTER on the buttons: OK makes the pattern, CANCEL closes the dialog.
+    fn press_button(&mut self, app: &mut App) {
+        if self.button == OK_BUTTON {
+            self.accept(app);
+        } else {
+            app.go_back();
+        }
     }
 }
