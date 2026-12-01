@@ -17,7 +17,6 @@ use llamatron_strings::{labels, marks, messages, named};
 use crate::dialogs::rename::ask_rename;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepOffer};
-use crate::pages::pattern::pattern_grid::CELL_WIDTH;
 use crate::pages::set::grooves_page::is_factory;
 use crate::settings::named_in;
 use crate::ui::app::App;
@@ -25,6 +24,7 @@ use crate::ui::drawing::Style;
 use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
+use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{GridLine, HeadingLook};
 use crate::widgets::panels::frame::Edge;
 

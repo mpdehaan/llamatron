@@ -26,9 +26,6 @@ use crate::music::patterns::{
     self, note_span, partial_cell, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use crate::pages::listening::sounding_step;
-use crate::pages::pattern::pattern_grid::{
-    self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
-};
 use crate::pages::pattern::rows_view::GridView;
 use crate::settings::{named_in, octave_labels};
 use crate::ui::app::App;
@@ -37,6 +34,9 @@ use crate::ui::page::Drawn;
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
+use crate::widgets::grids::pattern_grid::{
+    self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
+};
 use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
