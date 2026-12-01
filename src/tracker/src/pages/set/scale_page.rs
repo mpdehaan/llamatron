@@ -15,6 +15,7 @@ use llamatron_strings::{labels, legends, messages, named};
 
 use crate::dialogs::grouped_grid;
 use crate::dialogs::rename::ask_rename;
+use crate::forms::handlers::Change;
 use crate::forms::nodes::{Edit, Field, GridCell};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::pages::field_page::{Form, Node};
@@ -72,13 +73,7 @@ pub struct ScalePage {
 
 impl ScalePage {
     fn root_and_kind(&self, app: &App) -> (String, String) {
-        match app.document.get_setlist().get_named_scale(&self.name) {
-            Some(scale) => (
-                scale.get_root().as_str().unwrap_or("").to_string(),
-                scale.get_kind().as_str().unwrap_or("").to_string(),
-            ),
-            _ => (String::new(), String::new()),
-        }
+        root_and_kind(app, &self.name)
     }
 
     fn uses_line(&self, app: &App) -> String {
@@ -172,12 +167,8 @@ impl Form for ScalePage {
         let (root, kind) = self.root_and_kind(app);
         let fields = vec![
             Field::name(NAME, &self.name),
-            Field::custom(ROOT, labels::MSG_ROOT_LABEL, &root)
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE),
-            Field::custom(KIND, labels::MSG_KIND_LABEL, &as_words(&kind))
-                .with_adjust()
-                .with_enter(legends::What::CHOOSE),
+            root_field(&self.name, &root),
+            kind_field(&self.name, &kind),
         ];
         fields
             .into_iter()
@@ -213,65 +204,94 @@ impl Form for ScalePage {
         lines.extend(view.draw(width, &mut Map::default()));
         lines
     }
+}
 
-    /// [ and ] step the root a half step, flats kept flat and anything else sharp, and the kind along every kind. A scale
-    /// named for its notes is not yet renamed to follow them.
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-        let Some(scale) = app.document.get_setlist().get_named_scale(&self.name) else {
-            return;
-        };
-        let root = scale.get_root().as_str().unwrap_or("").to_string();
-        let kind = scale.get_kind().as_str().unwrap_or("").to_string();
-        let name = self.name.clone();
-        let set_root = |app: &mut App, root: &str| {
-            app.document.change_set(|setlist| {
-                if let Some(scale) = setlist.get_named_scale_mut(&name) {
-                    scale.set_root(root);
-                }
-            });
-        };
-        let set_kind = |app: &mut App, kind: &str| {
-            app.document.change_set(|setlist| {
-                if let Some(scale) = setlist.get_named_scale_mut(&name) {
-                    scale.set_kind(kind);
-                }
-            });
-        };
-        match (id, &edit) {
-            (ROOT, Edit::Enter) => {
-                app.asking = Some(root_picker(&root));
-                return;
-            }
-            (KIND, Edit::Enter) => {
-                app.asking = Some(kind_picker(&root, &kind));
-                return;
-            }
-            (ROOT, Edit::Choice(chosen)) => {
-                set_root(app, chosen);
-                return;
-            }
-            (KIND, Edit::Choice(chosen)) => {
-                set_kind(app, chosen);
-                return;
-            }
-            _ => {}
-        }
-        let Edit::Adjust(offset) = edit else { return };
-        if id == ROOT {
-            let flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
-            let names: Vec<String> = if flat { FLAT_NAMES } else { SHARP_NAMES }
-                .iter()
-                .map(|name| name.to_string())
-                .collect();
-            let moved = crate::forms::nodes::stepped(&names, &root, offset);
-            set_root(app, &moved);
-        } else if id == KIND {
-            let kinds = ScaleType::file_names();
-            let moved = crate::forms::nodes::stepped(&kinds, &kind, offset);
-            set_kind(app, &moved);
-        }
+/// A scale's root and kind as the file names them, both empty where no scale has the name.
+fn root_and_kind(app: &App, scale: &str) -> (String, String) {
+    match app.document.get_setlist().get_named_scale(scale) {
+        Some(found) => (
+            found.get_root().as_str().unwrap_or("").to_string(),
+            found.get_kind().as_str().unwrap_or("").to_string(),
+        ),
+        None => (String::new(), String::new()),
     }
+}
+
+/// The scale's Root: stepped a half step, chosen from a picker of the roots.
+fn root_field(scale: &str, root: &str) -> Field {
+    let changed = scale.to_string();
+    let opened = scale.to_string();
+    Field::custom(ROOT, labels::MSG_ROOT_LABEL, root)
+        .with_adjust()
+        .with_enter(legends::What::CHOOSE)
+        .on_change(move |app, change| change_root(app, &changed, change))
+        .on_open(move |app| ask_root(app, &opened))
+}
+
+/// The scale's Kind: stepped along every kind, chosen from a picker of them in groups.
+fn kind_field(scale: &str, kind: &str) -> Field {
+    let changed = scale.to_string();
+    let opened = scale.to_string();
+    Field::custom(KIND, labels::MSG_KIND_LABEL, &as_words(kind))
+        .with_adjust()
+        .with_enter(legends::What::CHOOSE)
+        .on_change(move |app, change| change_kind(app, &changed, change))
+        .on_open(move |app| ask_kind(app, &opened))
+}
+
+/// The Root stepped a half step, flats kept flat and anything else sharp, or chosen. A scale named for its notes is not
+/// renamed to follow them.
+fn change_root(app: &mut App, scale: &str, change: &Change) {
+    let root = match change {
+        Change::Stepped(offset) => {
+            let (current, _) = root_and_kind(app, scale);
+            stepped_root(&current, *offset)
+        }
+        Change::Chosen(chosen) => chosen.clone(),
+        Change::Number(_) | Change::Typed(_) => return,
+    };
+    app.document.change_set(|setlist| {
+        if let Some(found) = setlist.get_named_scale_mut(scale) {
+            found.set_root(&root);
+        }
+    });
+}
+
+/// A root a half step on, among the flat names for a flat root and the sharp names for any other.
+fn stepped_root(root: &str, offset: i64) -> String {
+    let flat = FLAT_NAMES.contains(&root) && !SHARP_NAMES.contains(&root);
+    let spelled = if flat { FLAT_NAMES } else { SHARP_NAMES };
+    let names: Vec<String> = spelled.iter().map(|name| name.to_string()).collect();
+    crate::forms::nodes::stepped(&names, root, offset)
+}
+
+/// The Kind stepped along every kind, or chosen.
+fn change_kind(app: &mut App, scale: &str, change: &Change) {
+    let kind = match change {
+        Change::Stepped(offset) => {
+            let (_, current) = root_and_kind(app, scale);
+            crate::forms::nodes::stepped(&ScaleType::file_names(), &current, *offset)
+        }
+        Change::Chosen(chosen) => chosen.clone(),
+        Change::Number(_) | Change::Typed(_) => return,
+    };
+    app.document.change_set(|setlist| {
+        if let Some(found) = setlist.get_named_scale_mut(scale) {
+            found.set_kind(&kind);
+        }
+    });
+}
+
+/// ENTER on the Root: a picker of the roots, on the scale's.
+fn ask_root(app: &mut App, scale: &str) {
+    let (root, _) = root_and_kind(app, scale);
+    app.asking = Some(root_picker(&root));
+}
+
+/// ENTER on the Kind: a picker of the kinds in groups, on the scale's.
+fn ask_kind(app: &mut App, scale: &str) {
+    let (root, kind) = root_and_kind(app, scale);
+    app.asking = Some(kind_picker(&root, &kind));
 }
 
 /// The kinds of scale in two pages of grouped columns, as the Kind picker lays them out: each page's name, and its columns,
