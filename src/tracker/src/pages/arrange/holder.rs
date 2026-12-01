@@ -67,6 +67,15 @@ impl Holder {
         }
     }
 
+    /// The setting the holder lists the draws it resets in, where it resets any: a scene and a clip, never a track.
+    pub fn reset_setting(&self) -> Option<&'static str> {
+        match self {
+            Holder::Track(_) => None,
+            Holder::Scene(_) => Some(SceneSetting::RESET_DRAWS),
+            Holder::Clip(..) => Some(ClipSlotSetting::RESET_DRAWS),
+        }
+    }
+
     /// The setting the holder keeps its built-in generators in, where it has them: a track and a clip, never a scene.
     pub fn built_in_setting(&self) -> Option<&'static str> {
         match self {
