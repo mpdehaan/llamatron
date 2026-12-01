@@ -33,6 +33,19 @@ pub(crate) type OnChange = Rc<dyn Fn(&mut App, &Change)>;
 /// The choice a step of `[` or `]` gives, by its signed count of places, where the control steps through choices.
 pub(crate) type OnStep = Rc<dyn Fn(&App, i64) -> Option<String>>;
 
+/// What ENTER on a control asks for, a picker or a prompt, as the edit that asks it, or the refusal saying why nothing
+/// can be asked.
+pub(crate) type OnAsk = Rc<dyn Fn(&App) -> Result<Edit, &'static str>>;
+
+/// What a control's handlers made of an edit: it is done, a picker or a prompt is to be asked, whose answer comes back
+/// to the control's change handler, or nothing can be done, for the reason given.
+#[derive(Debug, PartialEq)]
+pub(crate) enum Handled {
+    Done,
+    Asks(Edit),
+    Refused(&'static str),
+}
+
 /// A control's handlers, each left out where the control has no such event.
 #[derive(Clone, Default)]
 pub(crate) struct Handlers {
@@ -40,6 +53,8 @@ pub(crate) struct Handlers {
     pub(crate) change: Option<OnChange>,
     pub(crate) clear: Option<OnEvent>,
     pub(crate) open: Option<OnEvent>,
+    /// What ENTER asks for, where it asks rather than acts.
+    pub(crate) asks: Option<OnAsk>,
     /// The choice a step gives, handed to the change handler as chosen, where the control steps through its picker's
     /// choices.
     pub(crate) step: Option<OnStep>,
@@ -54,6 +69,7 @@ impl fmt::Debug for Handlers {
             self.change.is_some(),
             self.clear.is_some(),
             self.open.is_some(),
+            self.asks.is_some(),
             self.step.is_some(),
         ];
         formatter.debug_list().entries(present).finish()
@@ -103,7 +119,12 @@ pub(crate) struct Unhandled(pub(crate) Box<Edit>);
 
 impl Handlers {
     /// Hand an edit of a control of a kind to the handler for its event, or hand it back where the control has none.
-    pub(crate) fn handle(&self, app: &mut App, kind: &Kind, edit: Edit) -> Result<(), Unhandled> {
+    pub(crate) fn handle(
+        &self,
+        app: &mut App,
+        kind: &Kind,
+        edit: Edit,
+    ) -> Result<Handled, Unhandled> {
         let edit = self.stepped_to_choice(app, edit);
         let Some(call) = self.call_for(kind, &edit) else {
             return Err(Unhandled(Box::new(edit)));
@@ -111,8 +132,9 @@ impl Handlers {
         match call {
             Call::Event(event) => event(app),
             Call::Change(on_change, change) => on_change(app, &change),
+            Call::Ask(asks) => return Ok(asked(asks(app))),
         }
-        Ok(())
+        Ok(Handled::Done)
     }
 
     /// The handler an edit goes to, with the value it gives, where the control has one for its event.
@@ -121,7 +143,10 @@ impl Handlers {
         match edit {
             Edit::Toggle(_) => event(&self.press),
             Edit::Enter if pressed => event(&self.press),
-            Edit::Enter => event(&self.open),
+            Edit::Enter => match &self.asks {
+                Some(asks) => Some(Call::Ask(asks.clone())),
+                None => event(&self.open),
+            },
             Edit::Clear => event(&self.clear),
             Edit::Adjust(offset) => self.changed(Change::Stepped(*offset)),
             Edit::Number(number) => self.changed(Change::Number(*number)),
@@ -157,8 +182,17 @@ fn event(handler: &Option<OnEvent>) -> Option<Call> {
     handler.clone().map(Call::Event)
 }
 
+/// What a control that asks made of ENTER.
+fn asked(asking: Result<Edit, &'static str>) -> Handled {
+    match asking {
+        Ok(edit) => Handled::Asks(edit),
+        Err(refusal) => Handled::Refused(refusal),
+    }
+}
+
 /// The handler an edit goes to, with the value a change gives it.
 enum Call {
     Event(OnEvent),
     Change(OnChange, Change),
+    Ask(OnAsk),
 }

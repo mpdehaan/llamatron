@@ -353,8 +353,9 @@ impl Field {
 
     /// The control with what ENTER asks for, a picker or a prompt, as the edit that asks it: the page asks it, and the
     /// answer comes back to the control's change handler.
-    pub(crate) fn asks(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
-        self.on_open(move |app| app.asking = Some(asked(app)))
+    pub(crate) fn asks(mut self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
+        self.handlers.asks = Some(Rc::new(move |app| Ok(asked(app))));
+        self
     }
 
     /// The control with a picker of choices as what ENTER asks for, which `[` and `]` also step through, stopping at
@@ -362,7 +363,7 @@ impl Field {
     pub(crate) fn asks_and_steps(self, asked: impl Fn(&App) -> Edit + 'static) -> Field {
         let asked = Rc::new(asked);
         let stepping = asked.clone();
-        let mut field = self.on_open(move |app| app.asking = Some(asked(app)));
+        let mut field = self.asks(move |app| asked(app));
         field.handlers.step = Some(Rc::new(move |app, offset| {
             Steps::of_picker(stepping(app))?.stepped(offset)
         }));
@@ -379,13 +380,11 @@ impl Field {
     /// The control with what ENTER asks for, or the refusal saying why nothing can be asked, such as a picker of a list
     /// the set has nothing in.
     pub(crate) fn asks_unless(
-        self,
+        mut self,
         asked: impl Fn(&App) -> Result<Edit, &'static str> + 'static,
     ) -> Field {
-        self.on_open(move |app| match asked(app) {
-            Ok(edit) => app.asking = Some(edit),
-            Err(refusal) => app.refuse(refusal),
-        })
+        self.handlers.asks = Some(Rc::new(asked));
+        self
     }
 
     /// A field whose keys the page says itself.

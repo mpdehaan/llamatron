@@ -185,7 +185,7 @@ impl<'a> Bound<'a> {
     fn asks(field: &mut nodes::Field, asked: Edit) {
         field.enters = true;
         field.enter_what = legends::What::CHOOSE.to_string();
-        field.handlers.open = Some(Rc::new(move |app| app.asking = Some(asked.clone())));
+        field.handlers.asks = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
     fn toggle_field(&self) -> nodes::Field {

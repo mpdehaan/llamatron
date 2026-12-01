@@ -135,8 +135,6 @@ pub struct App {
     /// The screen's size as last laid out, which a page that fits itself to the whole screen reads.
     pub screen: Size,
     requests: Vec<Request>,
-    /// What a settings page's form asked the page to ask in a dialog, for the field whose key the form was handling.
-    pub asking: Option<crate::forms::nodes::Edit>,
     /// Whether the tracker is to close, once the key that said so is handled.
     pub quitting: bool,
     /// Real-time playback: the sender, the player and what plays.
@@ -159,7 +157,6 @@ impl App {
             },
             requests: Vec::new(),
             quitting: false,
-            asking: None,
             transport: crate::playback::realtime::transport::Transport::default(),
             preview: crate::playback::realtime::preview::PatternPreview::default(),
         }

@@ -11,16 +11,20 @@ use llamatron_names::file_format::{
 
 use super::matrix::{MatrixOffers, SourceCell};
 use super::*;
+use crate::forms::handlers::Handled;
 use crate::pages::field_page::FieldPage;
 use crate::pages::set::instruments_page::plays_through;
 use crate::testing::screen_reader::{move_cursor_to, Screen};
 
 /// Do what an edit of the field that writes something does, as the settings page does it: the edit handed to the
 /// field's own handlers.
-fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) {
+fn edit_field(_editor: &InstrumentEditor, app: &mut App, write: Write, edit: Edit) -> Handled {
     let field = field_writing(app, write).expect("the field");
     let handled = field.handlers.handle(app, &field.kind, edit);
-    assert!(handled.is_ok(), "the field answers the edit");
+    let Ok(handled) = handled else {
+        panic!("the field answers the edit");
+    };
+    handled
 }
 
 /// The editor's field that writes something, where the page shows it.
@@ -133,14 +137,14 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         |app: &App, write: Write| field_writing(app, write).map(|cell| cell.value().to_string());
     let first = format!("{CONTROL_PREFIX}{DEFAULT_CC}");
     let source_cell = source;
-    edit_field(
+    let handled = edit_field(
         &editor,
         &mut app,
         source_cell,
         Edit::Choice(words::MIDI_CC.to_string()),
     );
     assert_eq!(source_read(&app), first);
-    assert!(app.asking.is_none(), "nothing asked");
+    assert_eq!(handled, Handled::Done, "nothing asked");
     assert_eq!(
         cell_shown(&app, number_cell),
         Some(InstrumentEditor::cc_shown(DEFAULT_CC))
@@ -162,13 +166,13 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     edit_field(&editor, &mut app, source_cell, Edit::Choice(last_source));
     let on_last = field_writing(&app, source).expect("the Source cell");
     assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
-    edit_field(&editor, &mut app, source_cell, on_last.adjusted(1));
+    let handled = edit_field(&editor, &mut app, source_cell, on_last.adjusted(1));
     assert_eq!(
         source_read(&app),
         first,
         "] steps onto InstrumentKind::MIDI CC"
     );
-    assert!(app.asking.is_none(), "stepping opens nothing");
+    assert_eq!(handled, Handled::Done, "stepping opens nothing");
 }
 
 /// The Filter field, a note's own or one shared, shows only on an instrument of more than one voice.

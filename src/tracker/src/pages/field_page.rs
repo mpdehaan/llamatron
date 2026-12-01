@@ -14,7 +14,7 @@ use llamatron_strings::{labels, legends, marks, named};
 use crate::dialogs::typed_integer;
 use crate::dialogs::{Answer, GridChoiceDialog, Pick, PickManyDialog, SoundDialog, WhenChosen};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
-use crate::forms::handlers::Unhandled;
+use crate::forms::handlers::{Handled, Unhandled};
 use crate::forms::nodes::{Edit, Field, Kind};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
@@ -453,7 +453,6 @@ impl<F: Form> FieldPage<F> {
         if let Some(offer) = offer.filter(|offer| (offer.on)(&self.form, app, pressed.row)) {
             (offer.act)(&mut self.form, app, &pressed);
         }
-        self.ask_for_row(app, pressed.place);
         if let Some(step) = self.form.cursor_follows() {
             let place = self.state.cursor.get();
             let followed = place.checked_add_signed(step.offset() as isize);
@@ -470,14 +469,6 @@ impl<F: Form> FieldPage<F> {
             row: shown.fields.get(place),
             place,
         }
-    }
-
-    /// Ask what a page's own key left to ask, for the row it was pressed on.
-    fn ask_for_row(&mut self, app: &mut App, row: usize) {
-        let Some(asked) = app.asking.take() else {
-            return;
-        };
-        self.ask_or_apply(app, Cursor { row, cell: None }, asked);
     }
 
     /// Where the cursor is among the fields shown.
@@ -588,11 +579,13 @@ impl<F: Form> FieldPage<F> {
         let Some(field) = Self::field_at(&shown, at) else {
             return;
         };
-        if let Err(Unhandled(edit)) = field.handlers.handle(app, &field.kind, edit) {
-            self.store_written(app, field, &edit);
-        }
-        if let Some(asked) = app.asking.take() {
-            self.ask_or_apply(app, at, asked);
+        match field.handlers.handle(app, &field.kind, edit) {
+            Ok(Handled::Done) => {}
+            Ok(Handled::Asks(asked)) => self.ask_or_apply(app, at, asked),
+            Ok(Handled::Refused(refusal)) => app.refuse(refusal),
+            Err(Unhandled(edit)) => {
+                self.store_written(app, field, &edit);
+            }
         }
     }
 
