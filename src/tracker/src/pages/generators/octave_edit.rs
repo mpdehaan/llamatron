@@ -43,22 +43,25 @@ pub fn octave_end(kind: &'static str, view: &SettingView) -> Option<OctaveEnd> {
     })
 }
 
-/// Do what an edit does to an end of a range of octaves, saying whether it was one an octave answers: ENTER, a number
-/// typed or a step.
+/// The prompt for an end of a range of octaves: its value and the ends it may take, as the set's octave labels show
+/// them.
+pub fn octave_asked(app: &App, home: &GeneratorHome, end: &OctaveEnd) -> Edit {
+    let (lowest, highest) = octave_range(app, home, end);
+    let current = octave_of(app, home, end.setting, end.default);
+    let setlist = app.document.get_setlist();
+    Edit::AskNumber {
+        title: end.label.to_string(),
+        value: shown_octave(setlist, current),
+        lowest: Some(shown_octave(setlist, lowest)),
+        highest: Some(shown_octave(setlist, highest)),
+    }
+}
+
+/// Do what an edit does to an end of a range of octaves, saying whether it was one an octave answers: a number typed or
+/// a step.
 pub fn edit_octave(app: &mut App, home: &GeneratorHome, end: &OctaveEnd, edit: &Edit) -> bool {
     let (lowest, highest) = octave_range(app, home, end);
     let moved = match edit {
-        Edit::Enter => {
-            let current = octave_of(app, home, end.setting, end.default);
-            let setlist = app.document.get_setlist();
-            app.asking = Some(Edit::AskNumber {
-                title: end.label.to_string(),
-                value: shown_octave(setlist, current),
-                lowest: Some(shown_octave(setlist, lowest)),
-                highest: Some(shown_octave(setlist, highest)),
-            });
-            return true;
-        }
         Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), 0),
         Edit::Adjust(offset) => (octave_of(app, home, end.setting, end.default) + offset)
             .clamp(MIN_OCTAVE, MAX_OCTAVE)
