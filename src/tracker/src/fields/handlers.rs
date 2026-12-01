@@ -10,6 +10,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use crate::fields::field::{Edit, Field, Kind};
+use crate::fields::question::Question;
 use crate::ui::app::App;
 
 /// The value a control's change gives: stepped by `[` or `]`, typed, chosen, or several picked together.
@@ -33,16 +34,15 @@ pub(crate) type OnChange = Rc<dyn Fn(&mut App, &Change)>;
 /// The choice a step of `[` or `]` gives, by its signed count of places, where the control steps through choices.
 pub(crate) type OnStep = Rc<dyn Fn(&App, i64) -> Option<String>>;
 
-/// What ENTER on a control asks for, a picker or a prompt, as the edit that asks it, or the refusal saying why nothing
-/// can be asked.
-pub(crate) type OnAsk = Rc<dyn Fn(&App) -> Result<Edit, &'static str>>;
+/// What ENTER on a control asks for, a picker or a prompt, or the refusal saying why nothing can be asked.
+pub(crate) type OnAsk = Rc<dyn Fn(&App) -> Result<Question, &'static str>>;
 
 /// What a control's handlers made of an edit: it is done, a picker or a prompt is to be asked, whose answer comes back
 /// to the control's change handler, or nothing can be done, for the reason given.
 #[derive(Debug, PartialEq)]
 pub(crate) enum Handled {
     Done,
-    Asks(Edit),
+    Asks(Question),
     Refused(&'static str),
 }
 
@@ -153,7 +153,6 @@ impl Handlers {
             Edit::Text(text) => self.changed(Change::Typed(text.clone())),
             Edit::Choice(chosen) => self.changed(Change::Chosen(chosen.clone())),
             Edit::Picked(picked) => self.changed(Change::Picked(picked.clone())),
-            _ => None,
         }
     }
 
@@ -183,9 +182,9 @@ fn event(handler: &Option<OnEvent>) -> Option<Call> {
 }
 
 /// What a control that asks made of ENTER.
-fn asked(asking: Result<Edit, &'static str>) -> Handled {
+fn asked(asking: Result<Question, &'static str>) -> Handled {
     match asking {
-        Ok(edit) => Handled::Asks(edit),
+        Ok(question) => Handled::Asks(question),
         Err(refusal) => Handled::Refused(refusal),
     }
 }

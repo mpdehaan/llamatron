@@ -6,6 +6,7 @@
 use llamatron_strings::marks;
 
 use crate::fields::field::Edit;
+use crate::fields::question::Question;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -30,8 +31,8 @@ impl TypedText {
     }
 
     /// What ENTER makes of it: a prompt of a title for the text typed, holding the text now.
-    pub fn entered(&self, title: &str) -> Edit {
-        Edit::AskText {
+    pub fn entered(&self, title: &str) -> Question {
+        Question::Text {
             title: title.to_string(),
             value: self.current.clone(),
         }
@@ -73,7 +74,7 @@ mod tests {
         let title = "Title";
         assert_eq!(
             typed.entered(title),
-            Edit::AskText {
+            Question::Text {
                 title: title.to_string(),
                 value: typed.current,
             }

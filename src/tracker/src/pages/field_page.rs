@@ -9,13 +9,13 @@ use std::cell::Cell;
 
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
-use llamatron_strings::{labels, legends, marks, named};
+use llamatron_strings::{labels, legends, named};
 
-use crate::dialogs::typed_integer;
-use crate::dialogs::{Answer, GridChoiceDialog, Pick, PickManyDialog, SoundDialog, WhenChosen};
+use crate::dialogs::Answer;
 use crate::fields::drawing::{field_lines, FieldPlace, Looks};
 use crate::fields::field::{Edit, Field, Kind};
 use crate::fields::handlers::{Handled, Unhandled};
+use crate::fields::question::{Awaited, Made, Question};
 use crate::keybindings::{Binding, FieldPage as Keys, KeyClass, TreeView as TreeKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
@@ -31,8 +31,6 @@ use crate::widgets::controls::section_heading::StartsOpen;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::grid_picker::GridChoices;
-use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::panels::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 use crate::widgets::panels::tab_box::{BoxCursor, BoxMove, TabBox, TabLayout};
 use crate::widgets::panels::tree_view::heading_from;
@@ -214,7 +212,7 @@ pub struct FieldPage<F: Form> {
     state: FormState,
     /// Where the cursor was when the page opened a dialog, which is the field the dialog asks for, and what its
     /// answer means.
-    asking: Option<(Cursor, Asking)>,
+    asking: Option<(Cursor, Awaited)>,
 }
 
 /// Where the cursor is: the row, and the cell along it where the row is a row of cells.
@@ -222,87 +220,6 @@ pub struct FieldPage<F: Form> {
 struct Cursor {
     row: usize,
     cell: Option<usize>,
-}
-
-/// What a dialog's answer means to the field that opened it: one of its choices, a number between its bounds, its
-/// text, or several of its choices.
-enum Asking {
-    Choice,
-    Number(Option<i64>, Option<i64>),
-    Text,
-    Many,
-}
-
-impl Asking {
-    /// The edit an answer to what was asked makes, or none where the answer does not fit it or a number typed is
-    /// refused.
-    fn edit_of(self, app: &mut App, answer: Answer) -> Option<Edit> {
-        match self {
-            Asking::Choice => {
-                let Answer::Chosen(chosen) = answer else {
-                    return None;
-                };
-                Some(Edit::Choice(chosen))
-            }
-            Asking::Number(lowest, highest) => {
-                let Answer::Typed(text) = answer else {
-                    return None;
-                };
-                number_answered(app, &text, lowest, highest)
-            }
-            Asking::Text => {
-                let Answer::Typed(text) = answer else {
-                    return None;
-                };
-                Some(Edit::Text(text))
-            }
-            Asking::Many => {
-                let Answer::Picked(picked) = answer else {
-                    return None;
-                };
-                Some(Edit::Picked(picked))
-            }
-        }
-    }
-}
-
-/// A picker's rows: each option shown, with the value it gives.
-fn picks_of(options: &[String], values: Vec<String>) -> Vec<Pick<String>> {
-    let mut picks = Vec::new();
-    for (shown, value) in options.iter().zip(values) {
-        picks.push(Pick::of(shown, value));
-    }
-    picks
-}
-
-/// A number typed into a prompt, refused on the status line where it is no integer or falls outside the bounds given.
-fn number_answered(
-    app: &mut App,
-    text: &str,
-    lowest: Option<i64>,
-    highest: Option<i64>,
-) -> Option<Edit> {
-    let number = typed_integer(app, text)?;
-    let below = lowest.is_some_and(|lowest| number < lowest);
-    let above = highest.is_some_and(|highest| number > highest);
-    if !below && !above {
-        return Some(Edit::Number(number));
-    }
-    let words = [
-        (fill::NUMBER, number.into()),
-        (fill::LOW, bound_shown(lowest).as_str().into()),
-        (fill::HIGH, bound_shown(highest).as_str().into()),
-    ];
-    app.refuse(&named(llamatron_strings::errors::ERR_OUT_OF_RANGE, &words));
-    None
-}
-
-/// A prompt's bound as the refusal of a number out of range shows it.
-fn bound_shown(bound: Option<i64>) -> String {
-    match bound {
-        Some(bound) => bound.to_string(),
-        None => marks::MSG_NO_BOUND_SHOWN.to_string(),
-    }
 }
 
 /// One of a settings page's own keys: its binding, the rows it is offered on, and what it does there.
@@ -435,12 +352,14 @@ impl<F: Form> FieldPage<F> {
             toggle_section(app, &field.label);
             return;
         }
-        match self.edit_of(field, item) {
-            Some(Edit::Enter) if field.kind == Kind::Name => {
-                self.rename_from_field(app, Some(self.cursor(shown)));
+        let at = self.cursor(shown);
+        match self.made_of(field, item) {
+            Some(Made::Edit(Edit::Enter)) if field.kind == Kind::Name => {
+                self.rename_from_field(app, Some(at));
             }
             Some(_) if field.is_heading() => toggle_section(app, &field.label),
-            Some(edit) => self.ask_or_apply(app, self.cursor(shown), edit),
+            Some(Made::Edit(edit)) => self.apply_edit(app, at, edit),
+            Some(Made::Asks(question)) => self.ask(app, at, question),
             None => self.press_page_key(app, self.own_key(shown, item, key)),
         }
     }
@@ -490,90 +409,13 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    /// Open the dialog an edit asks for, remembering which field asked, or apply the edit where it asks nothing.
-    fn ask_or_apply(&mut self, app: &mut App, at: Cursor, edit: Edit) {
-        use crate::dialogs::{ChoiceDialog, PromptDialog};
-        match edit {
-            Edit::AskChoice {
-                title,
-                options,
-                current,
-                choices,
-            } => {
-                self.asking = Some((at, Asking::Choice));
-                let picks = picks_of(&options, choices);
-                app.show_dialog(Box::new(ChoiceDialog::answering(&title, picks, current)));
-            }
-            Edit::AskGrouped {
-                title,
-                options,
-                current,
-                choices,
-                headings,
-            } => {
-                self.asking = Some((at, Asking::Choice));
-                let picks = picks_of(&options, choices);
-                let mut dialog = ChoiceDialog::answering(&title, picks, current);
-                dialog.list.headings = headings;
-                app.show_dialog(Box::new(dialog));
-            }
-            Edit::AskGrid {
-                title,
-                options,
-                current,
-                choices,
-                pages,
-                details,
-            } => {
-                self.asking = Some((at, Asking::Choice));
-                let grid = GridChoices::new(options, pages, current);
-                let when_chosen = WhenChosen::Answers(choices);
-                let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
-                app.show_dialog(Box::new(dialog));
-            }
-            Edit::AskSound {
-                title,
-                top,
-                groups,
-                current,
-            } => {
-                self.asking = Some((at, Asking::Choice));
-                app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
-            }
-            Edit::AskNumber {
-                title,
-                value,
-                lowest,
-                highest,
-            } => {
-                self.asking = Some((at, Asking::Number(lowest, highest)));
-                app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
-            }
-            Edit::AskText { title, value } => {
-                self.asking = Some((at, Asking::Text));
-                app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
-            }
-            Edit::AskMany {
-                title,
-                options,
-                names,
-                picked,
-            } => {
-                self.asking = Some((at, Asking::Many));
-                let list = PickList {
-                    options,
-                    names,
-                    picked,
-                    cursor: 0,
-                };
-                app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
-            }
-            edit => self.apply_edit(app, at, edit),
-        }
+    /// Ask a control's question in its dialog, remembering which field asked and what the answer will mean.
+    fn ask(&mut self, app: &mut App, at: Cursor, question: Question) {
+        self.asking = Some((at, question.ask(app)));
     }
 
     /// Hand an edit to its control's handler, or, where the control declares none and names the setting it writes, store
-    /// it through the page; then open the picker or prompt a handler asked for by leaving the edit that would open it.
+    /// it through the page; then ask what the handler asks for, or refuse as it refuses.
     fn apply_edit(&mut self, app: &mut App, at: Cursor, edit: Edit) {
         let shown = self.shown(app);
         let Some(field) = Self::field_at(&shown, at) else {
@@ -581,7 +423,7 @@ impl<F: Form> FieldPage<F> {
         };
         match field.handlers.handle(app, &field.kind, edit) {
             Ok(Handled::Done) => {}
-            Ok(Handled::Asks(asked)) => self.ask_or_apply(app, at, asked),
+            Ok(Handled::Asks(question)) => self.ask(app, at, question),
             Ok(Handled::Refused(refusal)) => app.refuse(refusal),
             Err(Unhandled(edit)) => {
                 self.store_written(app, field, &edit);
@@ -1134,13 +976,14 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn edit_of(&self, field: &Field, item: &KeyItem) -> Option<Edit> {
+    /// What a key makes of a field: a step by the page's own keys for a slot, or what the field's own keys make.
+    fn made_of(&self, field: &Field, item: &KeyItem) -> Option<Made> {
         if let Some((less, more)) = self.form.slot_keys() {
             if item.is(more) {
-                return Some(field.adjusted(1));
+                return Some(Made::Edit(field.adjusted(1)));
             }
             if item.is(less) {
-                return Some(field.adjusted(-1));
+                return Some(Made::Edit(field.adjusted(-1)));
             }
         }
         field.pressed(item)
@@ -1161,7 +1004,7 @@ impl<F: Form> Keyed for FieldPage<F> {
             return;
         };
         // An answer may ask again, as a picker's choice of a number to type does.
-        self.ask_or_apply(app, at, edit);
+        self.apply_edit(app, at, edit);
     }
 
     fn name(&self) -> &'static str {

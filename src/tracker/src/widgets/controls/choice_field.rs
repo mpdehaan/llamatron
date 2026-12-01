@@ -5,6 +5,7 @@
 //! ends, and ENTER opens the picker of, on the choice it holds.
 
 use crate::fields::field::{stepped, Edit};
+use crate::fields::question::Question;
 use crate::ui::text::Text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
@@ -28,20 +29,10 @@ impl Choice {
     }
 
     /// What ENTER makes of it: the picker of a title, opening on the choice picked or held.
-    pub fn entered(&self, title: &str) -> Edit {
+    pub fn entered(&self, title: &str) -> Question {
         let opens_on = self.picked.as_deref().unwrap_or(&self.current);
-        let place = self
-            .choices
-            .iter()
-            .position(|choice| choice == opens_on)
-            .unwrap_or(0);
         let options = self.names.clone().unwrap_or_else(|| self.choices.clone());
-        Edit::AskChoice {
-            title: title.to_string(),
-            options,
-            current: place,
-            choices: self.choices.clone(),
-        }
+        Question::choice_on(title, options, self.choices.clone(), opens_on)
     }
 }
 
@@ -95,14 +86,15 @@ mod tests {
             picked: Some(second.to_string()),
             ..choice_of(&[first, second], first)
         };
-        let Edit::AskChoice {
-            options, current, ..
+        let Question::Choice {
+            picks, opens_on, ..
         } = choice.entered(title)
         else {
             panic!("ENTER opens a picker");
         };
         let second_place = 1;
-        assert_eq!(options, names);
-        assert_eq!(current, second_place);
+        let shown: Vec<String> = picks.into_iter().map(|pick| pick.shown).collect();
+        assert_eq!(shown, names);
+        assert_eq!(opens_on, second_place);
     }
 }
