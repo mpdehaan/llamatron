@@ -38,8 +38,8 @@ use llamatron_strings::{errors, labels, marks, messages, named, names};
 
 use crate::dialogs::chord::QUALITY_LIST;
 use crate::dialogs::keyswitch::KeyswitchDialog;
-use crate::dialogs::ChoiceDialog;
 use crate::dialogs::{typed_integer, typed_length, Answer, PromptDialog, Then};
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::music::patterns::{
     self, covering_notes, note_span, partial_cell, pattern_octave_range, pattern_scale,
@@ -1868,20 +1868,18 @@ impl PatternEditor {
             app.show_dialog(Box::new(prompt));
             return;
         };
-        let mut picker = ChoiceDialog::new(
+        let mut picks = Vec::new();
+        for (shown, choice) in asking.shown_choices().iter().zip(choices) {
+            picks.push(Pick::of(shown, choice));
+        }
+        let picker = ChoiceDialog::running(
             &asking.title,
-            asking.shown_choices(),
+            picks,
             asking.current_place(),
+            move |app: &mut App, chosen: &Option<Data>| {
+                write_statement(app, &name, step, change.given(chosen.clone()));
+            },
         );
-        picker.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            let Some(chosen) = choices.get(*place) else {
-                return;
-            };
-            write_statement(app, &name, step, change.given(chosen.clone()));
-        }));
         app.show_dialog(Box::new(picker));
     }
 }
@@ -2325,8 +2323,11 @@ impl PatternEditor {
             .and_then(|pattern| pattern.get_written(PatternSetting::ENTRY_SIZE))
             .and_then(Data::as_str)
             .map(str::to_string);
-        let mut options = vec![labels::MSG_SONG_ENTRY_SIZE_CHOICE.to_string()];
-        options.extend(STEP_SIZE_CHOICES.iter().map(|choice| choice.to_string()));
+        let the_songs: Option<&'static str> = None;
+        let mut picks = vec![Pick::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, the_songs)];
+        for choice in STEP_SIZE_CHOICES {
+            picks.push(Pick::of(choice, Some(*choice)));
+        }
         let current = written
             .as_ref()
             .and_then(|written| {
@@ -2336,21 +2337,20 @@ impl PatternEditor {
             })
             .map_or(0, |place| place + 1);
         let name = self.name.clone();
-        let mut dialog = ChoiceDialog::new(labels::MSG_ENTRY_SIZE_LABEL, options, current);
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            let chosen = place
-                .checked_sub(1)
-                .map(|place| Data::text(STEP_SIZE_CHOICES[place]));
-            let name = name.clone();
-            app.document.change_set(|setlist| {
-                if let Some(pattern) = setlist.get_pattern_mut(&name) {
-                    pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
-                }
-            });
-        }));
+        let dialog = ChoiceDialog::running(
+            labels::MSG_ENTRY_SIZE_LABEL,
+            picks,
+            current,
+            move |app: &mut App, size: &Option<&'static str>| {
+                let chosen = size.map(Data::text);
+                let name = name.clone();
+                app.document.change_set(|setlist| {
+                    if let Some(pattern) = setlist.get_pattern_mut(&name) {
+                        pattern.set_written(PatternSetting::ENTRY_SIZE, chosen);
+                    }
+                });
+            },
+        );
         app.show_dialog(Box::new(dialog));
     }
 }

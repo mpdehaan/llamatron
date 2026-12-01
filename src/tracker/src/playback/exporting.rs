@@ -13,7 +13,7 @@ use llamatron_names::name_templates;
 use llamatron_names::{fill, words};
 use llamatron_strings::{errors, messages, named, names};
 
-use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn, EXPORT_CHOICES};
+use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
 use crate::ui::app::App;
 use crate::uses::scene_label;
 use crate::widgets::panels::dialog::Asks;
@@ -60,14 +60,7 @@ fn choose_export(app: &mut App) {
         messages::MSG_EXPORT_TITLE,
         &[(fill::NAME, app.document.get_current_song_name().into())],
     );
-    let dialog = ExportDialog::new(
-        &title,
-        Box::new(|app: &mut App, answer: &Answer| {
-            if let Answer::Chosen(place) = answer {
-                export_chosen(app, EXPORT_CHOICES[*place]);
-            }
-        }),
-    );
+    let dialog = ExportDialog::new(&title, Box::new(export_chosen));
     app.show_dialog(Box::new(dialog));
 }
 

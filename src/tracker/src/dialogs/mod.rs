@@ -25,15 +25,16 @@ pub mod rename;
 mod sound;
 
 pub use choice::ChoiceDialog;
+pub(crate) use choice::WhenChosen;
 pub use confirm::{ConfirmDialog, OpensOn};
-pub use export::{ExportDialog, EXPORT_CHOICES};
+pub use export::ExportDialog;
 pub use grid_choice::{grouped_grid, GridChoiceDialog};
 pub use help::HelpDialog;
 pub use message::MessageDialog;
 pub use pick_many::PickManyDialog;
 pub use prompt::PromptDialog;
 pub(crate) use prompt::{typed_integer, typed_length};
-pub use quit::{QuitDialog, QUIT_WITHOUT_SAVING, SAVE_THEN_QUIT};
+pub use quit::{QuitAnswer, QuitDialog};
 pub use sound::{Sound, SoundDialog};
 
 use crate::ui::app::App;
@@ -43,12 +44,42 @@ use crate::widgets::controls::button::ButtonRow;
 /// The gap between a grid picker's title and its page names.
 const TITLE_GAP: usize = 2;
 
-/// What a dialog answers: the place of the choice picked, the text typed, or the values picked together.
+/// What a dialog answers: YES to a question, the value of the row chosen in a picker, the text typed, or the values
+/// picked together.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Answer {
-    Chosen(usize),
+    Yes,
+    Chosen(String),
     Typed(String),
     Picked(Vec<String>),
+}
+
+/// One row a picker offers: what the row shows, and the value choosing it gives.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pick<T> {
+    pub shown: String,
+    pub value: T,
+}
+
+impl<T> Pick<T> {
+    pub fn of(shown: &str, value: T) -> Pick<T> {
+        Pick {
+            shown: shown.to_string(),
+            value,
+        }
+    }
+}
+
+impl Pick<String> {
+    /// A row that shows the value it gives, as a name does.
+    pub fn name(name: &str) -> Pick<String> {
+        Pick::of(name, name.to_string())
+    }
+
+    /// A row for each name, in their order.
+    pub fn names(names: &[String]) -> Vec<Pick<String>> {
+        names.iter().map(|name| Pick::name(name)).collect()
+    }
 }
 
 /// What a dialog does with its answer: run something it was given, or hand the answer back to the page that opened it.

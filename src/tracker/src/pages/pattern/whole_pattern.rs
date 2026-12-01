@@ -21,10 +21,10 @@ use llamatron_names::{file_format, fill, words};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, labels, legends, marks, messages, named};
 
-use crate::dialogs::grouped_choice::GroupedChoiceDialog;
+use crate::dialogs::grouped_choice::{Group, GroupedChoiceDialog};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{
-    typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn,
+    typed_integer, typed_length, Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn, Pick,
     PromptDialog,
 };
 use crate::settings::sorted_names;
@@ -241,21 +241,6 @@ fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &st
     app.show_dialog(Box::new(dialog));
 }
 
-/// Ask the choice of a dialog and hand on the place chosen.
-fn ask_choice(app: &mut App, mut dialog: ChoiceDialog, then: impl Fn(&mut App, usize) + 'static) {
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        hand_on_chosen(app, answer, &then);
-    }));
-    app.show_dialog(Box::new(dialog));
-}
-
-/// Hand on the place a choice answered.
-fn hand_on_chosen(app: &mut App, answer: &Answer, then: &impl Fn(&mut App, usize)) {
-    if let Answer::Chosen(place) = answer {
-        then(app, *place);
-    }
-}
-
 /// Ask YES or NO, and do something on YES alone.
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
     let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, Asks::ToConfirm)
@@ -357,31 +342,32 @@ pub fn reconfigure(app: &mut App, place: &Place) {
     if !place.drum {
         actions.push((Reconfiguring::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
-    let options: Vec<String> = actions
+    let picks = actions
         .iter()
-        .map(|(_, option)| option.to_string())
+        .map(|(action, option)| Pick::of(option, *action))
         .collect();
-    let chosen_actions: Vec<Reconfiguring> = actions.iter().map(|(action, _)| *action).collect();
     let place = place.clone();
     let first = 0;
-    ask_choice(
-        app,
-        ChoiceDialog::new(messages::MSG_RECONFIGURE_TITLE, options, first),
-        move |app, chosen| {
-            let Some(action) = chosen_actions.get(chosen) else {
-                return;
-            };
-            match action {
-                Reconfiguring::LoadOver => load_over(app, &place),
-                Reconfiguring::StepSize => ask_step_size(app, &place.name),
-                Reconfiguring::TimeSignature => ask_time_signature(app, &place.name),
-                Reconfiguring::Drum => toggle_drum(app, &place),
-                Reconfiguring::Direction => pick_direction(app, &place.name),
-                Reconfiguring::Rename => rename(app, &place.name),
-                Reconfiguring::ScaleLength => pick_scale_length(app, &place.name),
-            }
-        },
+    let dialog = ChoiceDialog::running(
+        messages::MSG_RECONFIGURE_TITLE,
+        picks,
+        first,
+        move |app: &mut App, action: &Reconfiguring| reconfigure_as(app, &place, *action),
     );
+    app.show_dialog(Box::new(dialog));
+}
+
+/// Run one of the whole-pattern actions.
+fn reconfigure_as(app: &mut App, place: &Place, action: Reconfiguring) {
+    match action {
+        Reconfiguring::LoadOver => load_over(app, place),
+        Reconfiguring::StepSize => ask_step_size(app, &place.name),
+        Reconfiguring::TimeSignature => ask_time_signature(app, &place.name),
+        Reconfiguring::Drum => toggle_drum(app, place),
+        Reconfiguring::Direction => pick_direction(app, &place.name),
+        Reconfiguring::Rename => rename(app, &place.name),
+        Reconfiguring::ScaleLength => pick_scale_length(app, &place.name),
+    }
 }
 
 /// The names of the set's other patterns, sorted, which Load over and the munges taking another's steps offer.
@@ -419,32 +405,38 @@ fn load_over(app: &mut App, place: &Place) {
         &[(fill::NAME, shown.as_str().into())],
     );
     let first = 0;
-    let dialog = ChoiceDialog::new(&title, others.clone(), first);
-    ask_choice(app, dialog, move |app, chosen| {
-        let other = others[chosen].clone();
-        let name = name.clone();
-        let load = {
-            let (name, other) = (name.clone(), other.clone());
-            move |app: &mut App| {
-                if let Err(problem) = app.document.load_over(&name, &other) {
-                    app.refuse(&problem);
+    let picks = Pick::names(&others);
+    let dialog = ChoiceDialog::running(
+        &title,
+        picks,
+        first,
+        move |app: &mut App, other: &String| {
+            let other = other.clone();
+            let name = name.clone();
+            let load = {
+                let (name, other) = (name.clone(), other.clone());
+                move |app: &mut App| {
+                    if let Err(problem) = app.document.load_over(&name, &other) {
+                        app.refuse(&problem);
+                    }
+                    app.cursor_to(words::TOP);
                 }
-                app.cursor_to(words::TOP);
+            };
+            if has_notes(app, &name) {
+                let question = named(
+                    messages::MSG_LOAD_OVER_QUESTION,
+                    &[
+                        (fill::NAME, name.as_str().into()),
+                        (fill::OTHER, other.as_str().into()),
+                    ],
+                );
+                confirm(app, &question, Vec::new(), load);
+            } else {
+                load(app);
             }
-        };
-        if has_notes(app, &name) {
-            let question = named(
-                messages::MSG_LOAD_OVER_QUESTION,
-                &[
-                    (fill::NAME, name.as_str().into()),
-                    (fill::OTHER, other.as_str().into()),
-                ],
-            );
-            confirm(app, &question, Vec::new(), load);
-        } else {
-            load(app);
-        }
-    });
+        },
+    );
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask for a length, a whole number or a fraction such as 5/16, blank for none, and hand it on where it is in range.
@@ -610,20 +602,22 @@ fn pick_direction(app: &mut App, name: &str) {
         .position(|each| *each == current)
         .unwrap_or(0);
     let name = name.to_string();
-    ask_choice(
-        app,
-        ChoiceDialog::new(
-            messages::MSG_PLAY_DIRECTION_TITLE,
-            direction_choices(),
-            place,
-        ),
-        move |app, chosen| {
+    let mut picks = Vec::new();
+    for (shown, direction) in direction_choices().iter().zip(DIRECTIONS) {
+        picks.push(Pick::of(shown, *direction));
+    }
+    let dialog = ChoiceDialog::running(
+        messages::MSG_PLAY_DIRECTION_TITLE,
+        picks,
+        place,
+        move |app: &mut App, direction: &&'static str| {
             change_pattern(app, &name, |pattern| {
-                pattern.set_direction(DIRECTIONS[chosen]);
+                pattern.set_direction(direction);
                 Ok(())
             });
         },
     );
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask how many notes the scale has that the pattern was written for, any first.
@@ -638,57 +632,50 @@ fn pick_scale_length(app: &mut App, name: &str) {
     let place = current
         .and_then(|current| lengths.iter().position(|length| *length as i128 == current))
         .map_or(0, |place| place + 1);
-    let mut options = vec![marks::MSG_ANY_SCALE_LENGTH.to_string()];
-    options.extend(lengths.iter().map(|length| length.to_string()));
+    let any_length: Option<i64> = None;
+    let mut picks = vec![Pick::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
+    for length in &lengths {
+        picks.push(Pick::of(&length.to_string(), Some(*length)));
+    }
     let name = name.to_string();
-    ask_choice(
-        app,
-        ChoiceDialog::new(messages::MSG_SCALE_LENGTH_TITLE, options, place),
-        move |app, chosen| {
-            let value = chosen
-                .checked_sub(1)
-                .map(|place| Data::whole(lengths[place]));
+    let dialog = ChoiceDialog::running(
+        messages::MSG_SCALE_LENGTH_TITLE,
+        picks,
+        place,
+        move |app: &mut App, length: &Option<i64>| {
+            let value = length.map(Data::whole);
             change_pattern(app, &name, |pattern| {
                 pattern.set_written(file_format::PatternSetting::SCALE_LENGTH, value);
                 Ok(())
             });
         },
     );
+    app.show_dialog(Box::new(dialog));
 }
 
 /// M: offer the ways of rearranging, copying and clearing the steps, under headings that open and close, and do the
 /// chosen one.
 pub fn munge(app: &mut App, place: &Place) {
-    let groups = munge_groups();
-    let order: Vec<usize> = groups
-        .iter()
-        .flat_map(|(_, choices)| choices.iter().copied())
-        .collect();
-    let shown: Vec<(String, Vec<String>)> = groups
-        .iter()
-        .map(|(heading, choices)| {
-            (
-                heading.to_string(),
-                choices
-                    .iter()
-                    .map(|choice| labels::MSG_MUNGE_CHOICES[*choice].to_string())
-                    .collect(),
-            )
-        })
-        .collect();
+    let mut groups = Vec::new();
+    for (heading, choices) in munge_groups() {
+        groups.push(Group {
+            heading: heading.to_string(),
+            picks: choices.iter().map(|choice| munge_pick(*choice)).collect(),
+        });
+    }
     let place = place.clone();
-    let then = Box::new(move |app: &mut App, answer: &Answer| {
-        if let Answer::Chosen(chosen) = answer {
-            munge_as(app, &place, order[*chosen]);
-        }
-    });
     let opened = app.session.open_munge_groups.clone();
     app.show_dialog(Box::new(GroupedChoiceDialog::new(
         messages::MSG_MUNGE_TITLE,
-        &shown,
+        groups,
         opened,
-        then,
+        move |app: &mut App, choice: &usize| munge_as(app, &place, *choice),
     )));
+}
+
+/// The Munge dialog's row for one way of changing a pattern, which is known by its place among the ways.
+fn munge_pick(choice: usize) -> Pick<usize> {
+    Pick::of(labels::MSG_MUNGE_CHOICES[choice], choice)
 }
 
 /// Whether a pattern of so many steps would hold more than a pattern may, saying so on the status line where it would.
@@ -854,44 +841,41 @@ fn pick_other_pattern(app: &mut App, place: &Place, choice: usize) {
     };
     let place = place.clone();
     let first = 0;
-    let dialog = ChoiceDialog::new(title, others.clone(), first);
-    ask_choice(app, dialog, move |app, chosen| {
-        let Some(other) = app
-            .document
-            .get_setlist()
-            .get_pattern(&others[chosen])
-            .cloned()
-        else {
-            return;
-        };
-        let added = if choice == INTERLEAVE {
-            place.steps
-        } else {
-            other.get_steps() as usize
-        };
-        if other.is_drum() != place.drum {
-            app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
-            return;
-        }
-        if grown_too_long(app, place.steps + added) {
-            return;
-        }
-        if choice == INTERLEAVE {
-            munged(app, &place.name, |pattern| pattern.interleave(&other));
-            app.cursor_to(&(place.step * DOUBLED).to_string());
-            return;
-        }
-        // Steps put before the cursor's step move it along, and the cursor stays on its note.
-        let at = match choice {
-            SPLICE => None,
-            SPLICE_BEFORE => Some(0),
-            _ => Some(place.step),
-        };
-        munged(app, &place.name, |pattern| pattern.splice(&other, at));
-        if at.is_some() {
-            app.cursor_to(&(place.step + added).to_string());
-        }
-    });
+    let picks = Pick::names(&others);
+    let dialog =
+        ChoiceDialog::running(title, picks, first, move |app: &mut App, other: &String| {
+            let Some(other) = app.document.get_setlist().get_pattern(other).cloned() else {
+                return;
+            };
+            let added = if choice == INTERLEAVE {
+                place.steps
+            } else {
+                other.get_steps() as usize
+            };
+            if other.is_drum() != place.drum {
+                app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
+                return;
+            }
+            if grown_too_long(app, place.steps + added) {
+                return;
+            }
+            if choice == INTERLEAVE {
+                munged(app, &place.name, |pattern| pattern.interleave(&other));
+                app.cursor_to(&(place.step * DOUBLED).to_string());
+                return;
+            }
+            // Steps put before the cursor's step move it along, and the cursor stays on its note.
+            let at = match choice {
+                SPLICE => None,
+                SPLICE_BEFORE => Some(0),
+                _ => Some(place.step),
+            };
+            munged(app, &place.name, |pattern| pattern.splice(&other, at));
+            if at.is_some() {
+                app.cursor_to(&(place.step + added).to_string());
+            }
+        });
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask how many steps each new pattern has, make new patterns of the pattern's steps, so many each, and say which were

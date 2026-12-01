@@ -93,7 +93,7 @@ impl Keyed for ConfirmDialog {
         if chosen != YES {
             return;
         }
-        let answer = Answer::Chosen(YES);
+        let answer = Answer::Yes;
         match self.then.as_mut() {
             Some(then) => then(app, &answer),
             None => app.answer(answer),
