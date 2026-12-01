@@ -4,6 +4,8 @@
 //! A clip's chains: the generators its track, its scene and the clip itself name, in the order they run, with
 //! the state each is left in, kept for the clip that carries it on.
 
+use std::rc::Rc;
+
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, TrackSetting, GENERATOR_ENABLED,
@@ -51,7 +53,19 @@ fn is_switched_on(settings: &Data) -> bool {
 impl<'a> SongRealizer<'a> {
     /// What a track's clip in a written-out scene runs its notes through, in order: its built-ins switched on, a clip's
     /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
-    pub fn chains_of(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
+    ///
+    /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
+    pub fn chains_of(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
+        if let Some(kept) = self.kept.chain(scene.number, track) {
+            return Ok(kept);
+        }
+        let chain = Rc::new(self.chain_steps(scene, track)?);
+        self.kept.keep_chain(scene.number, track, Rc::clone(&chain));
+        Ok(chain)
+    }
+
+    /// A clip's chain, read from the set.
+    fn chain_steps(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
         let Some(clip_slot) = scene.scene.get_clip_slot(track) else {
             return Ok(Vec::new());
         };
