@@ -11,11 +11,11 @@ use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::drawing::{cursor_mark, fit, marked_row, Style};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_step, stepped_place};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::dialog::FLYOUT_SHIFT;
 
 /// What the export dialog answers, by its place among these: each kind of export.
@@ -116,13 +116,9 @@ impl ExportDialog {
     }
 }
 
-impl Page for ExportDialog {
+impl Keyed for ExportDialog {
     fn name(&self) -> &'static str {
         "ExportDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -150,30 +146,6 @@ impl Page for ExportDialog {
         }
     }
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
-        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
-        let title = self.list.title.clone();
-        let lines = |inner: usize| self.list.lines(inner);
-        let dialog = Dialog::titled(&title, Asks::ToConfirm, &lines, &keys);
-        dialog.with_flyout(width, &|inner| self.flyout_lines(inner))
-    }
-
-    fn dialog_shift(&self) -> usize {
-        if self.flyout_open {
-            FLYOUT_SHIFT
-        } else {
-            0
-        }
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
-    }
-
     fn takes_text(&self) -> bool {
         !self.flyout_open && self.list.takes_text()
     }
@@ -181,6 +153,24 @@ impl Page for ExportDialog {
     fn type_text(&mut self, app: &mut App, character: char) {
         if !self.flyout_open {
             self.list.type_text(app, character);
+        }
+    }
+}
+
+impl Dialog for ExportDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
+        let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
+        let title = self.list.title.clone();
+        let lines = |inner: usize| self.list.lines(inner);
+        let dialog = DialogFrame::titled(&title, Asks::ToConfirm, &lines, &keys);
+        dialog.with_flyout(width, &|inner| self.flyout_lines(inner))
+    }
+
+    fn shift(&self) -> usize {
+        if self.flyout_open {
+            FLYOUT_SHIFT
+        } else {
+            0
         }
     }
 }

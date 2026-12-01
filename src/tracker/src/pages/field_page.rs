@@ -19,7 +19,7 @@ use crate::pages::not_ported::NOT_PORTED;
 use crate::ui::app::App;
 use crate::ui::drawing::INDENT;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::{Duration, Identity, Page};
+use crate::ui::page::{Duration, Identity, Keyed, Page};
 use crate::ui::stepping::{arrow_step, stepped_place, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -265,7 +265,7 @@ impl<F: Form> FieldPage<F> {
                 choices,
             } => {
                 self.asking = Some((id, Asking::Choice(choices)));
-                app.show_page(Box::new(ChoiceDialog::new(&title, options, current)));
+                app.show_dialog(Box::new(ChoiceDialog::new(&title, options, current)));
             }
             Edit::AskGrouped {
                 title,
@@ -277,7 +277,7 @@ impl<F: Form> FieldPage<F> {
                 self.asking = Some((id, Asking::Choice(choices)));
                 let mut dialog = ChoiceDialog::new(&title, options, current);
                 dialog.list.headings = headings;
-                app.show_page(Box::new(dialog));
+                app.show_dialog(Box::new(dialog));
             }
             Edit::AskGrid {
                 title,
@@ -290,7 +290,7 @@ impl<F: Form> FieldPage<F> {
                 self.asking = Some((id, Asking::Choice(choices)));
                 let grid = GridChoices::new(options, pages, current);
                 let dialog = GridChoiceDialog::new(&title, grid, details);
-                app.show_page(Box::new(dialog));
+                app.show_dialog(Box::new(dialog));
             }
             Edit::AskSound {
                 title,
@@ -309,7 +309,7 @@ impl<F: Form> FieldPage<F> {
                     id,
                     Asking::Choice((0..=most).map(|value| value.to_string()).collect()),
                 ));
-                app.show_page(Box::new(SoundDialog::new(&title, top, groups, current)));
+                app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
             }
             Edit::AskNumber {
                 title,
@@ -318,11 +318,11 @@ impl<F: Form> FieldPage<F> {
                 highest,
             } => {
                 self.asking = Some((id, Asking::Number(lowest, highest)));
-                app.show_page(Box::new(PromptDialog::new(&title, &value.to_string())));
+                app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
             }
             Edit::AskText { title, value } => {
                 self.asking = Some((id, Asking::Text));
-                app.show_page(Box::new(PromptDialog::new(&title, &value)));
+                app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
             }
             edit => {
                 self.form.apply(app, id, edit);
@@ -802,45 +802,7 @@ impl<F: Form> FieldPage<F> {
     }
 }
 
-impl<F: Form> Page for FieldPage<F> {
-    /// The field or button the cursor is on, by its label, so that every field's keys are tried.
-    fn place_kind(&self, app: &App) -> String {
-        let shown = self.shown(app);
-        let field = shown
-            .fields
-            .get(self.place(&shown))
-            .map(|field| field.label.trim().to_string())
-            .unwrap_or_default();
-        let kind = self.form.edited_kind();
-        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
-        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
-        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
-            return named(
-                name_templates::PLACE_KIND,
-                &[
-                    (fill::KIND, kind.into()),
-                    (fill::NAME, field.as_str().into()),
-                ],
-            );
-        };
-        named(
-            name_templates::PLACE_IN_TAB,
-            &[
-                (fill::KIND, kind.into()),
-                (fill::TAB, tab.label.as_str().into()),
-                (fill::NAME, field.as_str().into()),
-            ],
-        )
-    }
-
-    fn follow_renames(&mut self, renames: &crate::history::Renames) {
-        self.form.follow_renames(renames);
-    }
-
-    fn still_exists(&self, app: &App) -> bool {
-        self.form.still_exists(app)
-    }
-
+impl<F: Form> Keyed for FieldPage<F> {
     fn answered(&mut self, app: &mut App, answer: crate::dialogs::Answer) {
         use crate::dialogs::Answer;
         let Some((id, asking)) = self.asking.take() else {
@@ -878,16 +840,42 @@ impl<F: Form> Page for FieldPage<F> {
         self.ask_or_apply(app, id, edit);
     }
 
+    /// The field or button the cursor is on, by its label, so that every field's keys are tried.
+    fn place_kind(&self, app: &App) -> String {
+        let shown = self.shown(app);
+        let field = shown
+            .fields
+            .get(self.place(&shown))
+            .map(|field| field.label.trim().to_string())
+            .unwrap_or_default();
+        let kind = self.form.edited_kind();
+        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
+        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
+        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
+            return named(
+                name_templates::PLACE_KIND,
+                &[
+                    (fill::KIND, kind.into()),
+                    (fill::NAME, field.as_str().into()),
+                ],
+            );
+        };
+        named(
+            name_templates::PLACE_IN_TAB,
+            &[
+                (fill::KIND, kind.into()),
+                (fill::TAB, tab.label.as_str().into()),
+                (fill::NAME, field.as_str().into()),
+            ],
+        )
+    }
+
     fn name(&self) -> &'static str {
         if self.ported.get() {
             self.form.name()
         } else {
             NOT_PORTED
         }
-    }
-
-    fn stack_name(&self) -> &str {
-        self.form.name()
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -1014,6 +1002,20 @@ impl<F: Form> Page for FieldPage<F> {
         } else {
             self.press_page_key(app, &shown, item, key);
         }
+    }
+}
+
+impl<F: Form> Page for FieldPage<F> {
+    fn follow_renames(&mut self, renames: &crate::history::Renames) {
+        self.form.follow_renames(renames);
+    }
+
+    fn still_exists(&self, app: &App) -> bool {
+        self.form.still_exists(app)
+    }
+
+    fn stack_name(&self) -> &str {
+        self.form.name()
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {

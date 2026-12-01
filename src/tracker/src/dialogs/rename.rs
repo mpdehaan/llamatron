@@ -16,16 +16,28 @@ use crate::ui::app::App;
 /// What stores a new name once it is accepted.
 pub type StoreName = Box<dyn Fn(&mut App, &str)>;
 
-/// Ask for a new name for a thing of the current song that is no section's, a scene or a clip: a prompt titled by a
-/// template taking the old name, refusing an empty name or one the taken names hold, and storing the new one.
-pub fn ask_song_name(
-    app: &mut App,
-    prompt: &str,
-    name: &str,
-    most: usize,
-    taken: Vec<String>,
-    store: StoreName,
-) {
+/// A new name asked for a thing of the current song that is no section's, a scene or a clip.
+pub struct SongRename<'a> {
+    /// The prompt's title, a template taking the old name.
+    pub prompt: &'a str,
+    pub name: &'a str,
+    /// The most characters the name takes.
+    pub most: usize,
+    /// The names a new one cannot be.
+    pub taken: Vec<String>,
+    pub store: StoreName,
+}
+
+/// Ask for a new name for a thing of the current song that is no section's: a prompt refusing an empty name or one
+/// the taken names hold, and storing the new one.
+pub fn ask_song_name(app: &mut App, rename: SongRename<'_>) {
+    let SongRename {
+        prompt,
+        name,
+        most,
+        taken,
+        store,
+    } = rename;
     let old = name.to_string();
     let title = named(prompt, &[(fill::NAME, name.into())]);
     let mut dialog = PromptDialog::new(&title, name);
@@ -44,7 +56,7 @@ pub fn ask_song_name(
             store(app, text);
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask for a new name for a thing of a section, titled by a prompt template that takes the old name.
@@ -76,5 +88,5 @@ pub fn ask_rename(app: &mut App, section: &'static str, name: &str, prompt: &str
             }
         }
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }

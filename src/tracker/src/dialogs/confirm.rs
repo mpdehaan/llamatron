@@ -9,11 +9,11 @@ use super::{message_lines, Answer, Then};
 use crate::keybindings::{ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::{Pressed, Widget};
 
 /// The YES button's place among a question's buttons, and NO's.
@@ -66,13 +66,9 @@ impl ConfirmDialog {
     }
 }
 
-impl Page for ConfirmDialog {
+impl Keyed for ConfirmDialog {
     fn name(&self) -> &'static str {
         "ConfirmDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -103,18 +99,12 @@ impl Page for ConfirmDialog {
             None => app.answer(answer),
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for ConfirmDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let lines = |inner: usize| message_lines(&self.messages, &self.buttons, inner);
-        Dialog::titled(&self.title, self.asks, &lines, &keys).drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
+        DialogFrame::titled(&self.title, self.asks, &lines, &keys).drawn(width)
     }
 }

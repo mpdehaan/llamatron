@@ -19,7 +19,7 @@ use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::ui::app::App;
 use crate::ui::drawing::{wrapped, Style, INDENT};
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Keyed, Page};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
 use crate::ui::text::cell_width;
 use crate::ui::text::Text;
@@ -66,7 +66,7 @@ fn ask_clear(app: &mut App) {
         app.document
             .change_set(|setlist| setlist.set_written(SetlistSetting::NOTES, None));
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
 }
 
 fn stored_lines(app: &App) -> Vec<String> {
@@ -237,24 +237,13 @@ impl NotesPage {
     }
 }
 
-impl Page for NotesPage {
+impl Keyed for NotesPage {
     fn name(&self) -> &'static str {
         "NotesPage"
     }
 
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::FILE.to_string(),
-            labels::Crumb::NOTES.to_string(),
-        ]
-    }
-
-    fn theme(&self) -> Option<Color> {
-        Some(themes::SET_FILE)
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -327,6 +316,19 @@ impl Page for NotesPage {
         );
         self.store(app, lines);
         self.column += 1;
+    }
+}
+
+impl Page for NotesPage {
+    fn crumbs(&self, _app: &App) -> Vec<String> {
+        vec![
+            labels::Crumb::FILE.to_string(),
+            labels::Crumb::NOTES.to_string(),
+        ]
+    }
+
+    fn theme(&self) -> Option<Color> {
+        Some(themes::SET_FILE)
     }
 
     fn body(&self, app: &App, width: usize, height: usize) -> Vec<Text> {

@@ -103,7 +103,7 @@ pub fn ask_to_add(app: &mut App, holder: Holder, puts_cursor: bool) {
         let offered = generators_to_add(setlist);
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
-            app.show_page(Box::new(MessageDialog::new(
+            app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_NOTHING_TO_ADD_TITLE,
                 lines,
             )));
@@ -130,7 +130,7 @@ pub fn ask_to_add(app: &mut App, holder: Holder, puts_cursor: bool) {
                 app.cursor_to(&added);
             }
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 }
 

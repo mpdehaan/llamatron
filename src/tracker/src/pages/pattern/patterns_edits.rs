@@ -58,26 +58,45 @@ fn cursor_on_pattern(app: &mut App, name: &str) {
     app.cursor_to(&format!("{PATTERN_ROW}{name}"));
 }
 
-/// Ask for a name no other thing of a list has, starting from a value, and hand it on.
-fn ask_unused_name(
-    app: &mut App,
-    title: &str,
-    value: &str,
+/// A name asked for that no other thing of a list has.
+struct UnusedName<'a> {
+    title: &'a str,
+    /// The name the prompt starts from.
+    value: &'a str,
     taken: Vec<String>,
-    then: impl Fn(&mut App, &str) + 'static,
-) {
+}
+
+/// Ask for a name no other thing of a list has, and hand it on.
+fn ask_unused_name(app: &mut App, asked: UnusedName<'_>, then: impl Fn(&mut App, &str) + 'static) {
+    let UnusedName {
+        title,
+        value,
+        taken,
+    } = asked;
     let mut dialog = PromptDialog::new(title, value);
     dialog.max_length = Some(MAX_NAME_LENGTH as usize);
     let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Typed(text) = answer else { return };
-        let text = text.trim();
-        if text.is_empty() || is_taken(text, &taken) {
-            app.refuse(errors::ERR_NAME_EMPTY_OR_IN_USE);
-            return;
-        }
-        then(app, text);
+        hand_on_unused(app, answer, &taken, &then);
     }));
-    app.show_page(Box::new(dialog));
+    app.show_dialog(Box::new(dialog));
+}
+
+/// Hand on a typed name, or refuse one that is empty or taken.
+fn hand_on_unused(
+    app: &mut App,
+    answer: &Answer,
+    taken: &[String],
+    then: &impl Fn(&mut App, &str),
+) {
+    let Answer::Typed(text) = answer else {
+        return;
+    };
+    let text = text.trim();
+    if text.is_empty() || is_taken(text, taken) {
+        app.refuse(errors::ERR_NAME_EMPTY_OR_IN_USE);
+        return;
+    }
+    then(app, text);
 }
 
 /// How many steps a new pattern has: one bar of the current song, or 16 where a bar is not whole steps.
@@ -232,33 +251,32 @@ impl PatternsPage {
                     .document
                     .new_name(Section::PATTERNS, names::MSG_NEW_PATTERN_WORD);
                 let (group, made_here) = (group.clone(), made_here.clone());
-                ask_unused_name(
-                    app,
-                    messages::MSG_NEW_PATTERN_PROMPT,
-                    &value,
+                let asked = UnusedName {
+                    title: messages::MSG_NEW_PATTERN_PROMPT,
+                    value: &value,
                     taken,
-                    move |app, text| {
-                        let steps = new_pattern_steps(app);
-                        if let Err(problem) = app.document.add_blank_pattern(
-                            text,
-                            steps,
-                            group.as_deref(),
-                            drum,
-                            scale_length,
-                        ) {
-                            app.refuse(&problem);
-                            return;
-                        }
-                        made_here
-                            .borrow_mut()
-                            .retain(|made| Some(made) != group.as_ref());
-                        cursor_on_pattern(app, text);
-                        app.show_page(open_pattern(text));
-                    },
-                );
+                };
+                ask_unused_name(app, asked, move |app, text| {
+                    let steps = new_pattern_steps(app);
+                    if let Err(problem) = app.document.add_blank_pattern(
+                        text,
+                        steps,
+                        group.as_deref(),
+                        drum,
+                        scale_length,
+                    ) {
+                        app.refuse(&problem);
+                        return;
+                    }
+                    made_here
+                        .borrow_mut()
+                        .retain(|made| Some(made) != group.as_ref());
+                    cursor_on_pattern(app, text);
+                    app.show_page(open_pattern(text));
+                });
             },
         );
-        app.show_page(Box::new(NewPatternDialog::new(then)));
+        app.show_dialog(Box::new(NewPatternDialog::new(then)));
     }
 
     /// Move a pattern to another group, picked from the groups, or to a new one, the picker's last entry.
@@ -299,15 +317,14 @@ impl PatternsPage {
             }
             let moved = moved.clone();
             let value = new_name(names::MSG_NEW_GROUP_WORD, &all);
-            ask_unused_name(
-                app,
-                messages::MSG_NEW_GROUP_PROMPT,
-                &value,
-                all.clone(),
-                move |app, text| moved(app, text),
-            );
+            let asked = UnusedName {
+                title: messages::MSG_NEW_GROUP_PROMPT,
+                value: &value,
+                taken: all.clone(),
+            };
+            ask_unused_name(app, asked, move |app, text| moved(app, text));
         }));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     /// Make a group, whose tab shows with only its + (New) row until a pattern is made in it.
@@ -315,17 +332,16 @@ impl PatternsPage {
         let groups = self.groups(app);
         let value = new_name(names::MSG_NEW_GROUP_WORD, &groups);
         let made_here = self.new_groups.clone();
-        ask_unused_name(
-            app,
-            messages::MSG_NEW_GROUP_PROMPT,
-            &value,
-            groups,
-            move |app, text| {
-                made_here.borrow_mut().push(text.to_string());
-                choose_tab(app, text);
-                app.cursor_to(&format!("{NEW_PATTERN_ROW}{text}"));
-            },
-        );
+        let asked = UnusedName {
+            title: messages::MSG_NEW_GROUP_PROMPT,
+            value: &value,
+            taken: groups,
+        };
+        ask_unused_name(app, asked, move |app, text| {
+            made_here.borrow_mut().push(text.to_string());
+            choose_tab(app, text);
+            app.cursor_to(&format!("{NEW_PATTERN_ROW}{text}"));
+        });
     }
 
     /// Ask for the group's new name, one no group has, for every pattern in it.
@@ -340,7 +356,12 @@ impl PatternsPage {
             &[(fill::NAME, group.into())],
         );
         let (old, made_here) = (group.to_string(), self.new_groups.clone());
-        ask_unused_name(app, &title, group, taken, move |app, text| {
+        let asked = UnusedName {
+            title: &title,
+            value: group,
+            taken,
+        };
+        ask_unused_name(app, asked, move |app, text| {
             if text == old {
                 return;
             }
@@ -368,7 +389,7 @@ impl PatternsPage {
                 choose_tab(app, labels::MSG_UNGROUPED);
             }),
         );
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     /// Copy the whole group under a new name, asked for in a prompt that starts from the group's name counted up.
@@ -380,7 +401,12 @@ impl PatternsPage {
         );
         let value = copy_name(group, &groups);
         let (group, made_here) = (group.to_string(), self.new_groups.clone());
-        ask_unused_name(app, &title, &value, groups, move |app, text| {
+        let asked = UnusedName {
+            title: &title,
+            value: &value,
+            taken: groups,
+        };
+        ask_unused_name(app, asked, move |app, text| {
             let copies = match app.document.copy_pattern_group(&group, text) {
                 Ok(copies) => copies,
                 Err(problem) => return app.refuse(&problem),

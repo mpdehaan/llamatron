@@ -496,7 +496,7 @@ impl InstrumentEditor {
                 });
             },
         ));
-        app.show_page(Box::new(dialog));
+        app.show_dialog(Box::new(dialog));
     }
 
     /// The Device field's ENTER, which picks a port of this computer, or no device, and its answer.
@@ -578,7 +578,7 @@ impl InstrumentEditor {
                 });
             },
         );
-        app.show_page(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
+        app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }
 
     fn built(&self, app: &App) -> (Vec<Node>, Ids) {

@@ -9,10 +9,10 @@ use llamatron_strings::{messages, named};
 use crate::keybindings::{HelpDialog as HelpKeys, KeyClass};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
-use crate::ui::page::Page;
+use crate::ui::page::{Dialog, Keyed};
 use crate::ui::text::Text;
 use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::dialog::Dialog;
+use crate::widgets::panels::dialog::DialogFrame;
 use crate::widgets::panels::key_columns::KeyColumns;
 
 /// How many columns the help's keys panel lays its keys out in.
@@ -65,13 +65,9 @@ impl HelpDialog {
     }
 }
 
-impl Page for HelpDialog {
+impl Keyed for HelpDialog {
     fn name(&self) -> &'static str {
         "HelpDialog"
-    }
-
-    fn is_dialog(&self) -> bool {
-        true
     }
 
     fn class(&self) -> &'static KeyClass {
@@ -87,18 +83,12 @@ impl Page for HelpDialog {
             app.go_back();
         }
     }
+}
 
-    fn dialog_lines(&self, app: &App, width: usize) -> Vec<Text> {
+impl Dialog for HelpDialog {
+    fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let title = self.title();
-        Dialog::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
-    }
-
-    fn body(&self, _app: &App, _width: usize, _height: usize) -> Vec<Text> {
-        Vec::new()
-    }
-
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        Vec::new()
+        DialogFrame::titled(&title, Asks::ToConfirm, &|inner| self.lines(inner), &keys).drawn(width)
     }
 }

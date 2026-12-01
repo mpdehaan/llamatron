@@ -90,7 +90,7 @@ pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
                 chosen(app, typed, then);
             }
         }));
-    app.show_page(Box::new(prompt));
+    app.show_dialog(Box::new(prompt));
 }
 
 /// Save as the path typed, a path from the home folder, ~/songs/a.yml, meaning the home folder as it does in a terminal.
@@ -106,6 +106,8 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
     }
     let path = PathBuf::from(path);
     let shown = path.display().to_string();
+    // A name chosen makes the person's own copy.
+    let as_copy = true;
     if app.document.file_is_protected(Some(&path)) {
         let lines = vec![
             named(
@@ -114,7 +116,7 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
             ),
             messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
         ];
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             messages::MSG_PROTECTED_TITLE,
             lines,
         )));
@@ -127,10 +129,10 @@ fn chosen(app: &mut App, typed: &str, then: Option<AfterSaving>) {
             app,
             messages::MSG_REPLACE_FILE_TITLE,
             lines,
-            Box::new(move |app: &mut App| write(app, &path, then, true)),
+            Box::new(move |app: &mut App| write(app, &path, then, as_copy)),
         );
     } else {
-        write(app, &path, then, true);
+        write(app, &path, then, as_copy);
     }
 }
 
@@ -150,7 +152,7 @@ fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, as_copy: bool) {
                 (fill::ERROR, error.as_str().into()),
             ],
         )];
-        app.show_page(Box::new(MessageDialog::new(
+        app.show_dialog(Box::new(MessageDialog::new(
             errors::ERR_CANT_SAVE_TITLE,
             lines,
         )));
@@ -178,7 +180,7 @@ pub fn quit_program(app: &mut App) {
             app.quitting = true;
         }
     }));
-    app.show_page(Box::new(question));
+    app.show_dialog(Box::new(question));
 }
 
 /// Ask a YES or NO question, running what is given on YES.
@@ -191,7 +193,7 @@ fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
             }
         },
     ));
-    app.show_page(Box::new(question));
+    app.show_dialog(Box::new(question));
 }
 
 /// A path as a person reads it, the home folder at its start written ~, as a terminal writes it.

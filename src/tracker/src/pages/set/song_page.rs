@@ -25,8 +25,7 @@ use crate::pages::field_page::{Form, Node};
 use crate::pages::set::grooves_page::groove_names;
 use crate::settings::{mode_name, named_in, number_text, song_text, sorted_names};
 use crate::ui::app::App;
-use crate::ui::page::Duration;
-use crate::ui::page::Identity;
+use crate::ui::page::{Duration, Identity};
 use crate::ui::themes::{self, Color};
 
 const NAME: usize = 0;
