@@ -9,8 +9,8 @@
 //! first two. Versions are compared number by number, never as decimals, so 1.1.10 comes after 1.1.9.
 
 /// The program's version, which every saved file records.
-pub const PROGRAM_VERSION: &str = "1.1.13";
+pub const PROGRAM_VERSION: &str = "1.1.14";
 
 /// When the version was last raised, as About says it.
-pub const BUILD_DATE: &str = "2026-11-29";
-pub const BUILD_TIME: &str = "20:56";
+pub const BUILD_DATE: &str = "2026-12-01";
+pub const BUILD_TIME: &str = "17:58";
