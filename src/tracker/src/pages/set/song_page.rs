@@ -315,20 +315,6 @@ fn none_first(names: Vec<String>) -> Vec<Option<String>> {
     values
 }
 
-/// The picker of a choice: the options shown, the values they write, and the current value, which the picker opens on.
-fn asked_choice(title: &str, options: Vec<String>, choices: Vec<String>, current: &str) -> Edit {
-    let place = choices
-        .iter()
-        .position(|choice| choice == current)
-        .unwrap_or(0);
-    Edit::AskChoice {
-        title: title.to_string(),
-        options,
-        current: place,
-        choices,
-    }
-}
-
 /// The time signatures `[` and `]` step through.
 fn time_signature_choices() -> Vec<Option<String>> {
     TIME_SIGNATURE_CHOICES
@@ -425,7 +411,7 @@ fn entry_size_asked(app: &App) -> Edit {
     let mut choices = vec![String::new()];
     choices.extend(sizes);
     let current = song_text(app.document.song(), SongSetting::ENTRY_SIZE).unwrap_or_default();
-    asked_choice(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
+    Edit::choice_on(labels::MSG_ENTRY_SIZE_LABEL, options, choices, &current)
 }
 
 /// The Scale stepped along the set's scales, none first, or chosen.
@@ -448,7 +434,7 @@ fn scale_asked(app: &App) -> Result<Edit, &'static str> {
         return Err(llamatron_strings::errors::ERR_ADD_A_SCALE_FIRST);
     }
     let current = app.document.song().get_scale_name().unwrap_or_default();
-    Ok(asked_choice(
+    Ok(Edit::choice_on(
         messages::MSG_SONG_SCALE_TITLE,
         names.clone(),
         names,
@@ -479,7 +465,7 @@ fn change_groove(app: &mut App, change: &Change) {
 fn groove_asked(app: &App) -> Edit {
     let names = sorted_names(&groove_names(app));
     let current = current_groove(app);
-    asked_choice(
+    Edit::choice_on(
         messages::MSG_SONG_GROOVE_TITLE,
         names.clone(),
         names,
@@ -514,7 +500,7 @@ fn preview_asked(app: &App) -> Edit {
     choices.extend(names);
     let current =
         song_text(app.document.song(), SongSetting::PREVIEW_INSTRUMENT).unwrap_or_default();
-    asked_choice(
+    Edit::choice_on(
         messages::MSG_PREVIEW_INSTRUMENT_TITLE,
         options,
         choices,

@@ -26,7 +26,7 @@ use llamatron_strings::{errors, labels, legends, marks, messages, named, names};
 use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::dialogs::{Answer, ChoiceDialog, MessageDialog, PromptDialog};
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Field, NumberField};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
@@ -767,13 +767,12 @@ fn ask_direction(app: &mut App, current: &str) {
     }));
     let mut choices = vec![arrange_tabs::FROM_ABOVE.to_string()];
     choices.extend(DIRECTIONS.iter().map(|direction| direction.to_string()));
-    arrange_tabs::ask_choice(
-        app,
+    app.asking = Some(Edit::choice_on(
         messages::MSG_PLAY_DIRECTION_TITLE,
         lined_up(&rows),
         choices,
         current,
-    );
+    ));
 }
 
 /// Whether a pattern has a step whose Grab row is on.
@@ -929,13 +928,12 @@ impl Clip {
             )));
             return;
         }
-        arrange_tabs::ask_name_or_above(
-            app,
+        app.asking = Some(arrange_tabs::name_or_above_asked(
             labels::MSG_GRAB_TRACK_LABEL,
             marks::MSG_NONE_SHOWN,
             tracks,
             current,
-        );
+        ));
     }
 
     /// Ask which pattern the clip morphs to, among the set's patterns of its kind outside its own list, or none; with no
@@ -956,13 +954,12 @@ impl Clip {
             )));
             return;
         }
-        arrange_tabs::ask_name_or_above(
-            app,
+        app.asking = Some(arrange_tabs::name_or_above_asked(
             labels::MSG_MORPH_TO_LABEL,
             marks::MSG_NONE_SHOWN,
             patterns,
             current,
-        );
+        ));
     }
 
     /// Store the track chosen to grab from, or none; a grab that would go round in a circle is refused, in a dialog
@@ -1189,13 +1186,12 @@ impl Clip {
             .and_then(|clip| clip.get_written(ClipSlotSetting::SCALE))
             .and_then(Data::as_str)
             .map(str::to_string);
-        arrange_tabs::ask_name_or_above(
-            app,
+        app.asking = Some(arrange_tabs::name_or_above_asked(
             messages::MSG_CLIP_SCALE_TITLE,
             labels::MSG_SCENE_OPTION,
             scales,
             current.as_deref(),
-        );
+        ));
     }
 
     /// Scale chosen, the scene's taking it out.
