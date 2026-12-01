@@ -22,7 +22,8 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
-use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
+use crate::forms::handlers::Change;
+use crate::forms::nodes::{ChoiceField, Field, NumberField};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{
@@ -83,93 +84,6 @@ fn percent_text(percent: Rational) -> String {
 }
 
 impl ScenePage {
-    /// Write one of the scene's settings, or take it out of the file with None.
-    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        arrange_tabs::write_in_song(app, |song| {
-            song.set_scene_written(self.index, setting, value);
-        });
-    }
-
-    /// Store what a key did to one of the scene's fields; false where the field writes nothing so.
-    fn write_edit(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let Some(scene) = self.scene(app) else {
-            return false;
-        };
-        match (id, edit) {
-            (SECTION, Edit::Choice(chosen)) => self.write(
-                app,
-                SceneSetting::SECTION,
-                (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen)),
-            ),
-            (REPEAT, Edit::Number(repeat)) => self.write(
-                app,
-                SceneSetting::REPEAT,
-                (*repeat != 1).then_some(Data::whole(*repeat)),
-            ),
-            (LAUNCH_TOGETHER, Edit::Toggle(on)) => self.write(
-                app,
-                SceneSetting::LAUNCH_TOGETHER,
-                (!on).then_some(Data::Bool(false)),
-            ),
-            (SCALE, Edit::Clear) => self.write(app, SceneSetting::SCALE, None),
-            (SCALE, Edit::Enter) => {
-                let scales = arrange_tabs::scale_names(app);
-                let current = scene
-                    .get_written(SceneSetting::SCALE)
-                    .and_then(Data::as_str)
-                    .map(str::to_string);
-                arrange_tabs::ask_name_or_above(
-                    app,
-                    messages::MSG_SCENE_SCALE_TITLE,
-                    labels::MSG_SONG_OPTION,
-                    scales,
-                    current.as_deref(),
-                );
-            }
-            (SCALE, Edit::Choice(chosen)) => {
-                self.write(app, SceneSetting::SCALE, arrange_tabs::chosen_name(chosen));
-            }
-            (GROOVE, Edit::Enter) => {
-                let current = scene.get_written(SceneSetting::GROOVE).cloned();
-                arrange_tabs::ask_groove(
-                    app,
-                    messages::MSG_SCENE_GROOVE_TITLE,
-                    labels::MSG_SONG_OPTION,
-                    current.as_ref(),
-                );
-            }
-            (GROOVE, Edit::Choice(chosen)) => self.write(
-                app,
-                SceneSetting::GROOVE,
-                arrange_tabs::groove_answer(chosen),
-            ),
-            (GROOVE, Edit::Adjust(offset)) => {
-                let chosen = arrange_tabs::groove_choice_after(
-                    app,
-                    scene.get_written(SceneSetting::GROOVE),
-                    *offset,
-                );
-                self.write(app, SceneSetting::GROOVE, chosen);
-            }
-            (GROOVE, Edit::Clear) => self.write(app, SceneSetting::GROOVE, None),
-            (TEMPO, Edit::Number(percent)) => {
-                self.write(app, SceneSetting::TEMPO, Some(Data::whole(*percent)));
-            }
-            (TEMPO, Edit::Clear) => self.write(app, SceneSetting::TEMPO, None),
-            _ => {
-                let Some(field) = arrange_tabs::field_of(&self.form(app), id) else {
-                    return false;
-                };
-                let (Some(setting), Some(value)) = (field.writes.clone(), field.written(edit))
-                else {
-                    return false;
-                };
-                self.write(app, &setting, value);
-            }
-        }
-        true
-    }
-
     fn scene<'a>(&self, app: &'a App) -> Option<&'a Scene> {
         app.document.song().scenes().get(self.index)
     }
@@ -231,6 +145,7 @@ impl ScenePage {
             }
         };
         let groove = groove_shown(song, scene);
+        let index = self.index;
         let playing = vec![
             Field::choice(ChoiceField {
                 id: SECTION,
@@ -238,7 +153,8 @@ impl ScenePage {
                 choices: sections,
                 current: &section,
                 ..ChoiceField::default()
-            }),
+            })
+            .on_change(move |app, change| change_section(app, index, change)),
             Field::number(NumberField {
                 id: REPEAT,
                 label: labels::MSG_REPEAT_LABEL,
@@ -247,16 +163,26 @@ impl ScenePage {
                 highest: Some(MAX_SCENE_REPEAT),
                 start: 1,
                 ..NumberField::default()
-            }),
-            Field::toggle(LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, together),
+            })
+            .on_change(move |app, change| change_repeat(app, index, change)),
+            Field::toggle(LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, together)
+                .on_press(move |app| switch_together(app, index, together)),
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
-                .with_clear(legends::MSG_FROM_SONG_WHAT),
+                .with_clear(legends::MSG_FROM_SONG_WHAT)
+                .on_open(move |app| ask_scene_scale(app, index))
+                .on_change(move |app, change| change_scene_scale(app, index, change))
+                .on_clear(move |app| write_scene(app, index, SceneSetting::SCALE, None)),
             Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
-                .with_clear(legends::MSG_FROM_SONG_WHAT),
-            Self::tempo_field(app, scene),
+                .with_clear(legends::MSG_FROM_SONG_WHAT)
+                .on_open(move |app| ask_scene_groove(app, index))
+                .on_change(move |app, change| change_scene_groove(app, index, change))
+                .on_clear(move |app| write_scene(app, index, SceneSetting::GROOVE, None)),
+            Self::tempo_field(app, scene)
+                .on_change(move |app, change| change_scene_tempo(app, index, change))
+                .on_clear(move |app| write_scene(app, index, SceneSetting::TEMPO, None)),
         ];
         Tab::new(
             labels::MSG_SETTINGS_TAB,
@@ -488,6 +414,11 @@ impl Form for ScenePage {
         ]
     }
 
+    fn store(&self, app: &mut App, setting: &str, value: Option<Data>) -> bool {
+        write_scene(app, self.index, setting, value);
+        true
+    }
+
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
         let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
         let length = clock(lengths.scene_seconds(self.index));
@@ -502,15 +433,6 @@ impl Form for ScenePage {
             &lengths, self.index, width,
         ));
         lines
-    }
-
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        // ENTER opens a picker only on the fields whose choices the page asks for itself; elsewhere a field's own
-        // handler answers it.
-        let picks = matches!(id, SCALE | GROOVE);
-        if edit != Edit::Enter || picks {
-            self.write_edit(app, id, &edit);
-        }
     }
 }
 
@@ -530,6 +452,97 @@ fn groove_shown(song: &Song, scene: &Scene) -> String {
         }
         Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
         Some(value) => value.as_str().unwrap_or("").to_string(),
+    }
+}
+
+/// Write a setting of the scene at a place, or take it out of the file with None.
+fn write_scene(app: &mut App, scene: usize, setting: &str, value: Option<Data>) {
+    Holder::Scene(scene).write(app, setting, value);
+}
+
+/// A setting of the scene at a place, as written.
+fn scene_written(app: &App, scene: usize, setting: &str) -> Option<Data> {
+    Holder::Scene(scene)
+        .written(app.document.song(), setting)
+        .cloned()
+}
+
+/// The Section chosen, (none) taking it out.
+fn change_section(app: &mut App, scene: usize, change: &Change) {
+    if let Change::Chosen(chosen) = change {
+        let value = (chosen != marks::MSG_NONE_SHOWN).then(|| Data::text(chosen));
+        write_scene(app, scene, SceneSetting::SECTION, value);
+    }
+}
+
+/// The Repeat typed or stepped, once taking it out.
+fn change_repeat(app: &mut App, scene: usize, change: &Change) {
+    if let Change::Number(repeat) = change {
+        let value = (*repeat != 1).then_some(Data::whole(*repeat));
+        write_scene(app, scene, SceneSetting::REPEAT, value);
+    }
+}
+
+/// Launch Together switched: off written as false, on taken out, since on is the default.
+fn switch_together(app: &mut App, scene: usize, together: bool) {
+    let value = together.then_some(Data::Bool(false));
+    write_scene(app, scene, SceneSetting::LAUNCH_TOGETHER, value);
+}
+
+/// ENTER on the Scale: a picker of the set's scales, the song's first.
+fn ask_scene_scale(app: &mut App, scene: usize) {
+    let scales = arrange_tabs::scale_names(app);
+    let current = scene_written(app, scene, SceneSetting::SCALE);
+    let current = current.as_ref().and_then(Data::as_str);
+    arrange_tabs::ask_name_or_above(
+        app,
+        messages::MSG_SCENE_SCALE_TITLE,
+        labels::MSG_SONG_OPTION,
+        scales,
+        current,
+    );
+}
+
+/// The Scale chosen, the song's taking it out.
+fn change_scene_scale(app: &mut App, scene: usize, change: &Change) {
+    if let Change::Chosen(chosen) = change {
+        write_scene(
+            app,
+            scene,
+            SceneSetting::SCALE,
+            arrange_tabs::chosen_name(chosen),
+        );
+    }
+}
+
+/// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
+fn ask_scene_groove(app: &mut App, scene: usize) {
+    let current = scene_written(app, scene, SceneSetting::GROOVE);
+    arrange_tabs::ask_groove(
+        app,
+        messages::MSG_SCENE_GROOVE_TITLE,
+        labels::MSG_SONG_OPTION,
+        current.as_ref(),
+    );
+}
+
+/// The Groove chosen or stepped along the grooves.
+fn change_scene_groove(app: &mut App, scene: usize, change: &Change) {
+    let value = match change {
+        Change::Chosen(chosen) => arrange_tabs::groove_answer(chosen),
+        Change::Stepped(offset) => {
+            let current = scene_written(app, scene, SceneSetting::GROOVE);
+            arrange_tabs::groove_choice_after(app, current.as_ref(), *offset)
+        }
+        Change::Number(_) | Change::Typed(_) => return,
+    };
+    write_scene(app, scene, SceneSetting::GROOVE, value);
+}
+
+/// The Tempo typed or stepped, a percent of the song's.
+fn change_scene_tempo(app: &mut App, scene: usize, change: &Change) {
+    if let Change::Number(percent) = change {
+        write_scene(app, scene, SceneSetting::TEMPO, Some(Data::whole(*percent)));
     }
 }
 
