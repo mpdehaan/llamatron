@@ -9,6 +9,7 @@
 //! ended with.
 
 pub(crate) mod chords;
+mod pass;
 pub(crate) mod step_values;
 pub(crate) mod ties;
 
@@ -42,9 +43,10 @@ use crate::keyswitch::SwitchedSlots;
 use crate::memory::PatternMemory;
 use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::pattern_player::chords::{RootedScale, ScaleAsked, ScalePlace};
+use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
-use crate::pattern_player::ties::{cut_short, in_sequence, tied};
-use crate::registers::{holds, Registers};
+use crate::pattern_player::ties::{cut_short, in_sequence};
+use crate::registers::Registers;
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::tables::{fixed_chord, gate_modifier};
 use crate::units::DRAW_COUNT;
@@ -366,10 +368,6 @@ impl<'a> PatternPlayer<'a> {
 
     /// One pass through a pattern, its steps in the pattern's direction unless the call's direction overrides it,
     /// starting where the call says in the clip, where a grab step looks.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the render's loop over a pass's steps, whose state stays in locals from step to step for speed"
-    )]
     pub fn play_pass(
         &self,
         call: &PassCall<'_>,
@@ -383,9 +381,6 @@ impl<'a> PatternPlayer<'a> {
             registers,
             pass_use,
         } = *call;
-        // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
-        let grabs = pass_use == PassUse::Played;
-        let changes_registers = pass_use == PassUse::Played;
         let pattern = self.pattern(pattern_name)?;
         let step_length = self.setlist.pattern_step_size(pattern);
         let pass_length = self.pattern_length(pattern);
@@ -394,163 +389,131 @@ impl<'a> PatternPlayer<'a> {
             &[(fill::NAME, pattern_name.into())],
         );
         let kept = self.pattern_steps(pattern_name, pattern)?;
-        let values = &kept.values;
-        let (uses_draws, has_statements) = (kept.uses_draws, kept.has_statements);
-        let drum = pattern.is_drum();
         let own_direction = pattern
             .get_direction()
             .unwrap_or(Direction::FORWARD.to_string());
         let direction = direction.map(str::to_string).unwrap_or(own_direction);
         let steps = order.next_steps(
             &name_templates::step_order_seed(pattern_name),
-            values.len(),
+            kept.values.len(),
             &direction,
         );
-        let draws = changes_registers && uses_draws;
-        let uses_registers = has_statements || draws;
-        let counting = registers.is_counting();
-        // What each step draws: the draws its rows use and those its statements read that redraw in conditions.
-        let step_draws: Option<Vec<StepDraws>> = (changes_registers
-            && (uses_draws || self.redraws_in_statements(values)))
-        .then(|| values.iter().map(|step| self.draws_of(step)).collect());
-        // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the pattern over.
+        // Only a pass the clip plays grabs and changes the registers; the pass a morph aims at does neither.
+        let played = pass_use == PassUse::Played;
+        let draws = played && kept.uses_draws;
+        let plan = PassPlan {
+            start,
+            registers,
+            steps: &kept,
+            step_draws: self.step_draws(&kept, played),
+            step_length,
+            pass_length,
+            drum: pattern.is_drum(),
+            where_: &where_,
+            played,
+            draws,
+            uses_registers: kept.has_statements || draws,
+            counting: registers.is_counting(),
+        };
+        let mut so_far = PassSoFar::new(rolls);
+        // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the
+        // pattern over.
         let mut cut_at: Option<usize> = None;
         let mut done = false;
-        // What each step that plays sounds: when it starts in the pass, and its pieces, a note or chord for each ratchet.
-        let mut sounding: Vec<(Rational, Vec<Sound>)> = Vec::new();
-        let mut controls = Vec::new();
-        let mut tied_to: Option<usize> = None;
-        let mut leading_ties = 0;
-        // The keyswitch slots of the steps that play, and which of them the last step left for a tie to lengthen, if any.
-        let mut keyswitches: Vec<SwitchedSlots> = Vec::new();
-        let mut switch_tied_to: Option<usize> = None;
         for (slot, step) in steps.iter().enumerate() {
-            let time = step_length * Rational::whole(slot as i128);
-            let moment = start + time;
-            let first = slot == 0;
-            let values = &values[*step];
-            // Every draw the step takes is taken before its statements read the values, the step's one draw from it.
-            if let Some(drawing) = step_draws.as_ref().map(|steps| &steps[*step]) {
-                if !drawing.drawn.is_empty() || !drawing.resets.is_empty() {
-                    registers.before_statements(moment, &drawing.drawn, &drawing.resets, first);
-                }
+            match self.play_step(&plan, &mut so_far, plan.step_now(slot, *step))? {
+                StepEnd::GoesOn => continue,
+                StepEnd::Restarts => {}
+                StepEnd::Stops => done = true,
             }
-            // A step's statements are read before it changes anything, in the order stop, restart, mute; a morph's target
-            // is never cut short, and the first step played never starts the pattern over, which would take no time.
-            let statement_holds = |kind: usize| {
-                values.statements[kind]
-                    .as_ref()
-                    .is_some_and(|statement| holds(statement, registers.before_step(moment, first)))
-            };
-            if changes_registers && statement_holds(STOP) {
-                cut_at = Some(slot);
-                done = true;
-                break;
-            }
-            if changes_registers && slot > 0 && statement_holds(RESTART) {
-                cut_at = Some(slot);
-                break;
-            }
-            let muted = !counting && statement_holds(MUTE);
-            let current = if uses_registers {
-                registers.at_step(moment)
-            } else {
-                [0; DRAW_COUNT]
-            };
-            // A step with no note can send CC values too.
-            for (lane, value) in values.cc.iter().enumerate() {
-                if let Some(value) = value {
-                    controls.push(Control {
-                        time,
-                        number: lane as i64,
-                        value: *value,
-                        slide: values.slide,
-                    });
-                }
-            }
-            if values.tie {
-                let end = time + step_length;
-                if let Some(place) = tied_to {
-                    sounding[place] = tied(&sounding[place], end);
-                }
-                if let (Some(_), Some(switch)) = (tied_to, switch_tied_to) {
-                    keyswitches[switch].end = end;
-                }
-                if tied_to.is_none() && slot == leading_ties {
-                    leading_ties += 1;
-                }
-                continue;
-            }
-            let grabbed = match (&self.grab, grabs && values.grab) {
-                (Some(source), true) => source.note_at(start + time),
-                _ => None,
-            };
-            // A step with no note of its own can still grab one; with nothing to grab yet, it's silence, like an empty step.
-            if values.degree.is_none() && grabbed.is_none() {
-                tied_to = None;
-                continue;
-            }
-            tied_to = Some(sounding.len());
-            let mut velocity_added = if values.accent { self.accent } else { 0 };
-            let mut note_moved = 0;
-            if uses_registers && draws {
-                if !drum {
-                    note_moved += (0..DRAW_COUNT)
-                        .map(|name| current[name] * values.note_adds[name])
-                        .sum::<i64>();
-                }
-                velocity_added += (0..DRAW_COUNT)
-                    .map(|name| current[name] * values.velocity_adds[name])
-                    .sum::<i64>();
-            }
-            let mut effects = StepEffects::default();
-            if let Some(hearing) = &self.hearing {
-                effects = hearing.drift.borrow_mut().effects(
-                    &hearing.names,
-                    hearing.scene_start + start + time,
-                    &hearing.origins,
-                );
-                velocity_added += effects.velocity;
-            }
-            let gate = gate_of(values, step_length).min(pass_length - time);
-            switch_tied_to = None;
-            if !values.keyswitch.is_empty() {
-                // A keyswitch lasts as long as its note is written, whatever the note's probability or conditions decide.
-                switch_tied_to = Some(keyswitches.len());
-                keyswitches.push(SwitchedSlots {
-                    start: time,
-                    end: time + gate,
-                    slots: values.keyswitch.clone(),
-                });
-            }
-            let heard = !muted;
-            let step_call = StepCall {
-                values,
-                length: gate,
-                drum,
-                where_: &where_,
-                effects: &effects,
-                velocity_added,
-                note_moved,
-                grabbed,
-                heard,
-                counting,
-            };
-            let step_sound = self.step(&step_call, rolls)?;
-            sounding.push((time, step_sound));
+            cut_at = Some(slot);
+            break;
         }
         let played = Pass {
-            sounds: in_sequence(&sounding, pass_length, step_length),
-            tied_from_before: step_length * Rational::whole(leading_ties as i128),
+            sounds: in_sequence(&so_far.sounding, pass_length, step_length),
+            tied_from_before: step_length * Rational::whole(so_far.leading_ties as i128),
             length: pass_length,
             done: false,
-            controls,
-            keyswitches,
+            controls: so_far.controls,
+            keyswitches: so_far.keyswitches,
         };
         match cut_at {
             Some(cut_at) => cut_short(played, step_length * Rational::whole(cut_at as i128), done),
             None => Ok(played),
         }
+    }
+
+    /// What each step of a pattern draws, for a pass the clip plays whose steps draw: the draws its rows use and those
+    /// its statements read that redraw in conditions.
+    fn step_draws(&self, kept: &PatternSteps, played: bool) -> Option<Vec<StepDraws>> {
+        let values = &kept.values;
+        let drawing = played && (kept.uses_draws || self.redraws_in_statements(values));
+        drawing.then(|| values.iter().map(|step| self.draws_of(step)).collect())
+    }
+
+    /// One step of a pass: its draws taken and its statements read, in the order stop, restart, mute, before it changes
+    /// anything; then its CC values, and its tie, its silence or its sounds.
+    // Kept inside the pass's loop: as a call a step, the render measured 0.7 ms in 36 slower; inline, the same.
+    #[inline(always)]
+    fn play_step(
+        &self,
+        plan: &PassPlan<'_>,
+        so_far: &mut PassSoFar<'_>,
+        now: StepNow<'_>,
+    ) -> Rendered<StepEnd> {
+        let values = now.values;
+        plan.take_draws(&now);
+        if let Some(cut) = plan.cut_by(&now) {
+            return Ok(cut);
+        }
+        let muted = plan.is_muted(&now);
+        let current = plan.draws_at(&now);
+        so_far.add_controls(&now);
+        if values.tie {
+            so_far.hold_tie(&now, now.time + plan.step_length);
+            return Ok(StepEnd::GoesOn);
+        }
+        let grabbing = self.grab.as_ref().filter(|_| plan.played && values.grab);
+        let grabbed = grabbing.and_then(|source| source.note_at(now.moment));
+        // A step with no note of its own can still grab one; with nothing to grab yet, it's silence, like an empty step.
+        if values.degree.is_none() && grabbed.is_none() {
+            so_far.tied_to = None;
+            return Ok(StepEnd::GoesOn);
+        }
+        so_far.tied_to = Some(so_far.sounding.len());
+        let added = plan.added_by_draws(values, &current);
+        let effects = self.effects_at(now.moment);
+        let accent = if values.accent { self.accent } else { 0 };
+        let gate = gate_of(values, plan.step_length).min(plan.pass_length - now.time);
+        so_far.switch_on(&now, gate);
+        let step_call = StepCall {
+            values,
+            length: gate,
+            drum: plan.drum,
+            where_: plan.where_,
+            effects: &effects,
+            velocity_added: accent + added.velocity + effects.velocity,
+            note_moved: added.note,
+            grabbed,
+            heard: !muted,
+            counting: plan.counting,
+        };
+        let step_sound = self.step(&step_call, so_far.rolls)?;
+        so_far.sounding.push((now.time, step_sound));
+        Ok(StepEnd::GoesOn)
+    }
+
+    /// What the drifts the clip hears do to a step at a moment of the clip, or nothing for a clip that hears none.
+    fn effects_at(&self, moment: Rational) -> StepEffects {
+        let Some(hearing) = &self.hearing else {
+            return StepEffects::default();
+        };
+        let mut drift = hearing.drift.borrow_mut();
+        drift.effects(
+            &hearing.names,
+            hearing.scene_start + moment,
+            &hearing.origins,
+        )
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
