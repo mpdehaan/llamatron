@@ -10,7 +10,7 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, marks, messages, named};
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{Answer, ChoiceDialog};
+use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
@@ -62,9 +62,6 @@ pub fn steps_shown(steps: &[(String, String)]) -> Vec<String> {
     shown
 }
 
-/// Where the picker of generators opens: on making a new one.
-const NEW_GENERATOR_PLACE: usize = 0;
-
 impl ChainEditor {
     /// The chain's steps, each (kind of generator, its name).
     fn steps(&self, app: &App) -> Vec<(String, String)> {
@@ -94,36 +91,22 @@ impl ChainEditor {
             }
         }
         offered.sort_by_key(|(_, name)| llamatron_model::objects::naming::name_order(name));
-        let mut shown = vec![messages::MSG_NEW_GENERATOR_CHOICE.to_string()];
-        shown.extend(
-            offered
-                .iter()
-                .map(|(kind, name)| step_shown(kind, name, None)),
+        let a_new_one: Option<(String, String)> = None;
+        let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, a_new_one)];
+        for (kind, name) in offered {
+            let shown = step_shown(&kind, &name, None);
+            picks.push(Pick::of(&shown, Some((kind, name))));
+        }
+        let first = 0;
+        let dialog = ChoiceDialog::running(
+            title,
+            picks,
+            first,
+            move |app: &mut App, picked: &Option<(String, String)>| match picked {
+                Some((kind, name)) => then(app, kind, name),
+                None => make_generator(app, then.clone()),
+            },
         );
-        let mut dialog = ChoiceDialog::new(title, shown, NEW_GENERATOR_PLACE);
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            if *place == NEW_GENERATOR_PLACE {
-                let then = then.clone();
-                let kinds = listed_kinds()
-                    .into_iter()
-                    .filter(|(kind, _, _)| *kind != CHAIN_KIND)
-                    .collect();
-                new_generator(
-                    app,
-                    kinds,
-                    Box::new(move |app: &mut App, kind: &str, name: &str| {
-                        then(app, kind, name);
-                        app.show_page(editor_of(kind, name));
-                    }),
-                );
-                return;
-            }
-            let (kind, name) = &offered[*place - 1];
-            then(app, kind, name);
-        }));
         app.show_dialog(Box::new(dialog));
     }
 }
@@ -159,6 +142,22 @@ fn step_shown(kind: &str, name: &str, count: Option<usize>) -> String {
             &[(fill::NAME, name.into()), (fill::KIND, label.into())],
         ),
     }
+}
+
+/// Ask which kind of generator to make, any but a chain, hand it on and open its editor.
+fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
+    let kinds = listed_kinds()
+        .into_iter()
+        .filter(|(kind, _, _)| *kind != CHAIN_KIND)
+        .collect();
+    new_generator(
+        app,
+        kinds,
+        Box::new(move |app: &mut App, kind: &str, name: &str| {
+            then(app, kind, name);
+            app.show_page(editor_of(kind, name));
+        }),
+    );
 }
 
 impl Identity for ChainEditor {

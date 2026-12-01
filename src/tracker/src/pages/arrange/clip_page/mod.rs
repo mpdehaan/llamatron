@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 
-use crate::dialogs::{Answer, ChoiceDialog, PromptDialog};
+use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
 use crate::history::Renames;
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::kit::name_list::{
@@ -398,50 +398,48 @@ fn open_pattern_under(app: &mut App, owner: &Owner, place: Option<usize>) {
     open_pattern(app, owner, place.unwrap_or(0));
 }
 
-/// The place of the Add Pattern picker's first choice, a pattern the set has; the second is a new one.
-const ADD_EXISTING: usize = 0;
+/// Which pattern the Add Pattern picker adds: one the set has, or a new one.
+#[derive(Clone, Copy)]
+enum Added {
+    Existing,
+    New,
+}
+
+/// The Add Pattern picker's rows, in the order of its choices' texts.
+const ADDED: [Added; 2] = [Added::Existing, Added::New];
 
 /// ENTER on the + row or `A`: whether to add a pattern the set has or a new one, to the end of the clip's list.
 fn ask_to_add(app: &mut App, owner: &Owner) {
-    let choices = labels::MSG_ADD_PATTERN_CHOICES.iter();
-    let options = choices.map(|option| option.to_string()).collect();
-    let mut dialog = ChoiceDialog::new(labels::MSG_ADD_PATTERN_TITLE, options, ADD_EXISTING);
-    let owner = owner.clone();
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        add_kind_chosen(app, &owner, answer);
-    }));
-    app.show_dialog(Box::new(dialog));
-}
-
-/// Go on adding a pattern: ask which of the set's, or the new one's name.
-fn add_kind_chosen(app: &mut App, owner: &Owner, answer: &Answer) {
-    match answer {
-        Answer::Chosen(place) if *place == ADD_EXISTING => ask_existing(app, owner),
-        Answer::Chosen(_) => ask_new_name(app, owner),
-        Answer::Typed(_) | Answer::Picked(_) => {}
+    let mut picks = Vec::new();
+    for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(ADDED) {
+        picks.push(Pick::of(shown, added));
     }
+    let owner = owner.clone();
+    let first = 0;
+    let dialog = ChoiceDialog::running(
+        labels::MSG_ADD_PATTERN_TITLE,
+        picks,
+        first,
+        move |app: &mut App, added: &Added| match added {
+            Added::Existing => ask_existing(app, &owner),
+            Added::New => ask_new_name(app, &owner),
+        },
+    );
+    app.show_dialog(Box::new(dialog));
 }
 
 /// Ask which of the set's patterns of the clip's kind to add.
 fn ask_existing(app: &mut App, owner: &Owner) {
     let names = sorted_names(&patterns_of_the_clips_kind(app, owner));
     let first = 0;
-    let mut dialog = ChoiceDialog::new(labels::MSG_ADD_PATTERN_TITLE, names.clone(), first);
     let owner = owner.clone();
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        add_existing_chosen(app, &owner, answer, &names);
-    }));
+    let dialog = ChoiceDialog::running(
+        labels::MSG_ADD_PATTERN_TITLE,
+        Pick::names(&names),
+        first,
+        move |app: &mut App, name: &String| add_named(app, &owner, name),
+    );
     app.show_dialog(Box::new(dialog));
-}
-
-/// Add the pattern chosen among the names offered.
-fn add_existing_chosen(app: &mut App, owner: &Owner, answer: &Answer, names: &[String]) {
-    let Answer::Chosen(place) = answer else {
-        return;
-    };
-    if let Some(name) = names.get(*place) {
-        add_named(app, owner, name);
-    }
 }
 
 /// Ask the new pattern's name, suggesting one for the clip's track.

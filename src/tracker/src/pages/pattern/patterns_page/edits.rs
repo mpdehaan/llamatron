@@ -17,7 +17,7 @@ use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, PromptDialog};
+use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick, PromptDialog};
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
@@ -153,8 +153,12 @@ impl PatternsPage {
         let place = current
             .and_then(|current| groups.iter().position(|group| *group == current))
             .unwrap_or(0);
-        let mut options = groups.clone();
-        options.push(labels::MSG_NEW_GROUP_BUTTON.to_string());
+        let a_new_group: Option<String> = None;
+        let mut picks = Vec::new();
+        for group in &groups {
+            picks.push(Pick::of(group, Some(group.clone())));
+        }
+        picks.push(Pick::of(labels::MSG_NEW_GROUP_BUTTON, a_new_group));
         let (name, made_here) = (name.to_string(), self.new_groups.clone());
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
@@ -166,25 +170,26 @@ impl PatternsPage {
             made_here.borrow_mut().retain(|made| *made != group);
             cursor_on_pattern(app, &name);
         });
-        let mut dialog = ChoiceDialog::new(messages::MSG_GROUP_TITLE, options, place);
-        let all = groups.clone();
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(chosen) = answer else {
-                return;
-            };
-            if *chosen < groups.len() {
-                moved(app, &groups[*chosen]);
-                return;
-            }
-            let moved = moved.clone();
-            let value = new_name(names::MSG_NEW_GROUP_WORD, &all);
-            let asked = UnusedName {
-                title: messages::MSG_NEW_GROUP_PROMPT,
-                value: &value,
-                taken: all.clone(),
-            };
-            ask_unused_name(app, asked, move |app, text| moved(app, text));
-        }));
+        let all = groups;
+        let dialog = ChoiceDialog::running(
+            messages::MSG_GROUP_TITLE,
+            picks,
+            place,
+            move |app: &mut App, group: &Option<String>| {
+                if let Some(group) = group {
+                    moved(app, group);
+                    return;
+                }
+                let moved = moved.clone();
+                let value = new_name(names::MSG_NEW_GROUP_WORD, &all);
+                let asked = UnusedName {
+                    title: messages::MSG_NEW_GROUP_PROMPT,
+                    value: &value,
+                    taken: all.clone(),
+                };
+                ask_unused_name(app, asked, move |app, text| moved(app, text));
+            },
+        );
         app.show_dialog(Box::new(dialog));
         None
     }

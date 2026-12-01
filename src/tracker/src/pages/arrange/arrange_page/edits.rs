@@ -13,7 +13,7 @@ use llamatron_names::{file_format, fill};
 use llamatron_strings::{errors, labels, messages, named, names};
 
 use super::{ArrangePage, FIRST_TRACK_COLUMN, HEADER_ROW, SCENE_COLUMN};
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn};
+use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, MessageDialog, OpensOn, Pick};
 use crate::pages::pattern::open_clip_pattern;
 use crate::settings::sorted_names;
 use crate::ui::app::App;
@@ -23,8 +23,6 @@ use crate::widgets::panels::dialog::Asks;
 /// The colon between a scene and a column in a cursor row cursor_row writes.
 const CURSOR_ROW_SEPARATOR: char = ':';
 
-/// Where the picker of a clip's pattern offers a new blank pattern.
-const NEW_PATTERN_PLACE: usize = 0;
 /// What the picker of how a copy's patterns go answers: sharing them, or copies of them.
 const OWN_PATTERNS: usize = 1;
 
@@ -350,25 +348,26 @@ impl ArrangePage {
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
         );
-        let mut options = vec![messages::MSG_NEW_PATTERN_CHOICE.to_string()];
-        options.extend(patterns.iter().cloned());
+        let a_new_pattern: Option<String> = None;
+        let mut picks = vec![Pick::of(messages::MSG_NEW_PATTERN_CHOICE, a_new_pattern)];
+        for pattern in &patterns {
+            picks.push(Pick::of(pattern, Some(pattern.clone())));
+        }
         let crumbs = self.crumbs(app);
-        let mut dialog = ChoiceDialog::new(
+        let first = 0;
+        let dialog = ChoiceDialog::running(
             messages::MSG_PATTERN_FOR_CLIP_TITLE,
-            options,
-            NEW_PATTERN_PLACE,
+            picks,
+            first,
+            move |app: &mut App, pattern: &Option<String>| {
+                let Some(pattern) = pattern else {
+                    blank_pattern(app, row, &track, crumbs.clone());
+                    return;
+                };
+                let clip = llamatron_model::objects::edits::new_clip(pattern);
+                ArrangePage::edited(app, |document| document.put_clip(row, &track, &clip));
+            },
         );
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            if *place == NEW_PATTERN_PLACE {
-                blank_pattern(app, row, &track, crumbs.clone());
-                return;
-            }
-            let clip = llamatron_model::objects::edits::new_clip(&patterns[place - 1]);
-            ArrangePage::edited(app, |document| document.put_clip(row, &track, &clip));
-        }));
         app.show_dialog(Box::new(dialog));
     }
 
@@ -440,16 +439,13 @@ type PatternsChosen = dyn Fn(&mut App, bool);
 
 /// Ask whether a copy shares the patterns its clips play or gets copies of them, and hand on whether it gets copies.
 fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsChosen>) {
-    let options = labels::MSG_COPY_PATTERNS_CHOICES
-        .iter()
-        .map(|choice| choice.to_string())
-        .collect();
-    let mut dialog = ChoiceDialog::new(title, options, 0);
-    dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-        if let Answer::Chosen(place) = answer {
-            then(app, *place == OWN_PATTERNS);
-        }
-    }));
+    let mut picks = Vec::new();
+    for (place, choice) in labels::MSG_COPY_PATTERNS_CHOICES.iter().enumerate() {
+        picks.push(Pick::of(choice, place == OWN_PATTERNS));
+    }
+    let dialog = ChoiceDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
+        then(app, *copies);
+    });
     app.show_dialog(Box::new(dialog));
 }
 

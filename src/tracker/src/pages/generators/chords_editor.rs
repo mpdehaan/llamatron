@@ -317,13 +317,30 @@ impl ChordsEditor {
         app.show_dialog(Box::new(ChordDialog::new(offer)));
     }
 
+    /// Fill the chords with a progression as written, matched to the song's scale, every other row left blank, and
+    /// put the cursor on the first chord.
+    fn fill_with(&self, app: &mut App, written: &str) {
+        let shape = crate::music::chord_text::shape_of(Self::scale(app).as_ref());
+        let (chords, accidentals) = matched_to(&shape, written);
+        let count = chords.len();
+        let rows = Rows {
+            chords,
+            accidentals,
+            qualities: vec![None; count],
+            tensions: vec![Vec::new(); count],
+            scales: vec![None; count],
+            inversions: vec![None; count],
+        };
+        self.store(app, rows);
+        app.cursor_to("0");
+    }
+
     /// Fill the chords with a named progression from a picker of two columns, matched to the song's scale: a chord whose
     /// root is a note of the scale becomes that plain degree, any other the degree a half step above it with a flat, or,
     /// past the scale's last note, the one below it with a sharp; every other row of the chords is left blank.
     fn pick_progression(&self, app: &mut App) {
         use crate::dialogs::grouped_grid;
-        use crate::dialogs::Answer;
-        use crate::dialogs::GridChoiceDialog;
+        use crate::dialogs::{GridChoiceDialog, WhenChosen};
         use crate::tables::choices::NAMED_PROGRESSIONS;
         let keys: Vec<(&str, &str)> = NAMED_PROGRESSIONS
             .iter()
@@ -357,31 +374,19 @@ impl ChordsEditor {
         let pages = vec![(None, grouped_grid(&columns))];
         let first = 0;
         let grid = GridChoices::new(options, pages, first);
-        let mut dialog =
-            GridChoiceDialog::new(messages::MSG_PROGRESSION_PICKER_TITLE, grid, Some(details));
         let editor = ChordsEditor {
             section: self.section,
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(chosen) = answer else {
-                return;
-            };
-            let shape = crate::music::chord_text::shape_of(Self::scale(app).as_ref());
-            let (chords, accidentals) = matched_to(&shape, keys[*chosen].1);
-            let count = chords.len();
-            let rows = Rows {
-                chords,
-                accidentals,
-                qualities: vec![None; count],
-                tensions: vec![Vec::new(); count],
-                scales: vec![None; count],
-                inversions: vec![None; count],
-            };
-            editor.store(app, rows);
-            app.cursor_to("0");
-        }));
+        let written: Vec<&'static str> = keys.iter().map(|(_, written)| *written).collect();
+        let fill = move |app: &mut App, written: &&'static str| editor.fill_with(app, written);
+        let dialog = GridChoiceDialog::new(
+            messages::MSG_PROGRESSION_PICKER_TITLE,
+            grid,
+            Some(details),
+            WhenChosen::running(written, fill),
+        );
         app.show_dialog(Box::new(dialog));
     }
 

@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::file_format::Section;
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_strings::{errors, labels, messages};
 
-use crate::dialogs::{Answer, ChoiceDialog, MessageDialog};
+use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::kit::owner::Owner;
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
@@ -71,27 +71,29 @@ pub fn ask_to_add(app: &mut App, holder: Owner, puts_cursor: bool) {
             )));
             return;
         }
-        let shown = offered
-            .iter()
-            .map(|name| listed_generator(setlist, name))
-            .collect();
-        let mut dialog = ChoiceDialog::new(messages::MSG_ADD_GENERATOR_TITLE, shown, FIRST_CHOICE);
-        dialog.then = Some(Box::new(move |app: &mut App, answer: &Answer| {
-            let Answer::Chosen(place) = answer else {
-                return;
-            };
-            let page = GeneratorListPage {
-                holder: holder.clone(),
-                opener_crumbs: Vec::new(),
-            };
-            let mut names = page.names(app);
-            names.push(offered[*place].clone());
-            let added = (names.len() - 1).to_string();
-            page.store(app, names);
-            if puts_cursor {
-                app.cursor_to(&added);
-            }
-        }));
+        let mut picks = Vec::new();
+        for name in offered {
+            let shown = listed_generator(setlist, &name);
+            picks.push(Pick::of(&shown, name));
+        }
+        let dialog = ChoiceDialog::running(
+            messages::MSG_ADD_GENERATOR_TITLE,
+            picks,
+            FIRST_CHOICE,
+            move |app: &mut App, generator: &String| {
+                let page = GeneratorListPage {
+                    holder: holder.clone(),
+                    opener_crumbs: Vec::new(),
+                };
+                let mut names = page.names(app);
+                names.push(generator.clone());
+                let added = (names.len() - 1).to_string();
+                page.store(app, names);
+                if puts_cursor {
+                    app.cursor_to(&added);
+                }
+            },
+        );
         app.show_dialog(Box::new(dialog));
     }
 }

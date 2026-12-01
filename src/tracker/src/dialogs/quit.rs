@@ -5,7 +5,6 @@
 
 use llamatron_strings::{labels, messages};
 
-use super::{Answer, Then};
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
@@ -18,32 +17,41 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::dialog::DialogFrame;
 
-/// The quit dialog's answers, by their buttons' places: quit without saving, save and then quit, or cancel.
-pub const QUIT_WITHOUT_SAVING: usize = 0;
-pub const SAVE_THEN_QUIT: usize = 1;
-const CANCEL_QUIT: usize = 2;
+/// What the quit dialog answers: quit without saving, or save and then quit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuitAnswer {
+    WithoutSaving,
+    SaveFirst,
+}
+
+/// What each of the dialog's buttons answers, in the buttons' order; CANCEL answers nothing.
+const BUTTONS: [Option<QuitAnswer>; 3] = [
+    Some(QuitAnswer::WithoutSaving),
+    Some(QuitAnswer::SaveFirst),
+    None,
+];
+
+/// What takes the quit dialog's answer.
+pub(super) type ThenQuit = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
 /// Quitting with unsaved changes: Quit without saving, Save, then Quit, and CANCEL as boxed buttons,
 /// each with its key. Left and Right choose, ENTER presses, Q and S answer at once, and ESC cancels.
 pub struct QuitDialog {
     choice: usize,
-    then: Then,
+    then: ThenQuit,
 }
 
 impl QuitDialog {
-    /// The question, its answer handed to what is given, as QUIT_WITHOUT_SAVING or SAVE_THEN_QUIT; CANCEL does nothing.
-    pub fn new(then: Then) -> QuitDialog {
-        QuitDialog {
-            choice: QUIT_WITHOUT_SAVING,
-            then,
-        }
+    /// The question, opening on its first button, its answer handed to what is given; CANCEL does nothing.
+    pub fn new(then: ThenQuit) -> QuitDialog {
+        QuitDialog { choice: 0, then }
     }
 
-    /// Close the dialog with an answer, which CANCEL leaves alone.
-    fn answer(&mut self, app: &mut App, answer: usize) {
+    /// Close the dialog with what a button answers, which CANCEL leaves alone.
+    fn answer(&mut self, app: &mut App, answer: Option<QuitAnswer>) {
         app.go_back();
-        if answer != CANCEL_QUIT {
-            (self.then)(app, &Answer::Chosen(answer));
+        if let Some(answer) = answer {
+            (self.then)(app, answer);
         }
     }
 }
@@ -85,17 +93,17 @@ static KEYS: Offers<QuitDialog> = Offers {
         Offer {
             binding: &QuitKeys::PRESS,
             when: always,
-            act: |dialog, app, _, _| dialog.answer(app, dialog.choice),
+            act: |dialog, app, _, _| dialog.answer(app, BUTTONS[dialog.choice]),
         },
         Offer {
             binding: &QuitKeys::QUIT,
             when: always,
-            act: |dialog, app, _, _| dialog.answer(app, QUIT_WITHOUT_SAVING),
+            act: |dialog, app, _, _| dialog.answer(app, Some(QuitAnswer::WithoutSaving)),
         },
         Offer {
             binding: &QuitKeys::SAVE,
             when: always,
-            act: |dialog, app, _, _| dialog.answer(app, SAVE_THEN_QUIT),
+            act: |dialog, app, _, _| dialog.answer(app, Some(QuitAnswer::SaveFirst)),
         },
     ],
 };
@@ -103,8 +111,7 @@ static KEYS: Offers<QuitDialog> = Offers {
 impl QuitDialog {
     /// The button beside the one chosen.
     fn select(&mut self, key: &str) {
-        let buttons = CANCEL_QUIT + 1;
-        self.choice = stepped_place(self.choice, buttons, arrow_step(key));
+        self.choice = stepped_place(self.choice, BUTTONS.len(), arrow_step(key));
     }
 }
 
