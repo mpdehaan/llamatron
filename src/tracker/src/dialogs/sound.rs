@@ -9,10 +9,11 @@ use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, named};
 
 use super::Answer;
-use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
+use crate::keybindings::{Binding, KeyClass, SoundDialog as SoundKeys};
 use crate::ui::app::App;
 use crate::ui::drawing::{fit, marked_row, Style, SPACE};
 use crate::ui::keys::KeyItem;
+use crate::ui::offers::{always, Offer, Offers};
 use crate::ui::page::{Dialog, Keyed};
 use crate::ui::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
 use crate::ui::text::Text;
@@ -138,18 +139,6 @@ impl SoundDialog {
         }
     }
 
-    /// The key that tries the sound under the cursor, where it is one to hear, or stops it while it plays.
-    fn trial_keys(&self, app: &App) -> Vec<KeyItem> {
-        let value = self.under_cursor();
-        if !Self::can_try(value) {
-            return Vec::new();
-        }
-        if value.is_some() && app.preview.playing_sound() == value {
-            return vec![Self::bind(&SoundKeys::STOP_LISTENING)];
-        }
-        vec![Self::bind(&SoundKeys::LISTEN)]
-    }
-
     /// A row's text: a top row's label, or a group drawn as a button, with the current sound after a mark where it holds it.
     fn row_text(&self, row: usize) -> String {
         if let Some((label, _)) = self.top.get(row) {
@@ -261,10 +250,6 @@ impl SoundDialog {
         Some(lines)
     }
 
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&SoundKeys::CLASS, binding)
-    }
-
     /// ESC or Left: a search put away first, then the flyout closed.
     fn close(&mut self) {
         if self.typed.is_some() {
@@ -369,75 +354,14 @@ impl Keyed for SoundDialog {
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        if let Some(typed) = &self.typed {
-            let mut keys = vec![
-                Self::bind(&SoundKeys::CLOSE),
-                Self::bind(&SoundKeys::MOVE),
-                Self::bind(&SoundKeys::FIND),
-                Self::bind(&SoundKeys::TYPE),
-            ];
-            if !typed.is_empty() {
-                keys.push(Self::bind(&SoundKeys::ERASE));
-                keys.push(Self::bind(&SoundKeys::COMPLETE));
-            }
-            return keys;
-        }
-        if self.flyout.is_some() {
-            let mut keys = vec![
-                Self::bind(&SoundKeys::CLOSE),
-                Self::bind(&SoundKeys::MOVE_IN_FLYOUT),
-                Self::bind(&SoundKeys::CHOOSE),
-            ];
-            keys.extend(self.trial_keys(app));
-            return keys;
-        }
-        let on_group = self.cursor >= self.top.len();
-        let mut keys = vec![Self::bind(&SoundKeys::CANCEL), Self::bind(&SoundKeys::MOVE)];
-        keys.push(if on_group {
-            Self::bind(&SoundKeys::OPEN)
-        } else {
-            Self::bind(&SoundKeys::CHOOSE)
-        });
-        keys.push(Self::bind(&SoundKeys::SEARCH));
-        keys.extend(self.trial_keys(app));
-        keys
+        self.offers().keys(self, app)
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         self.said.clear();
         let before = self.under_cursor();
-        if item.is(&SoundKeys::CANCEL) {
-            app.go_back();
-        } else if item.is(&SoundKeys::CLOSE) {
-            self.close();
-        } else if item.is(&SoundKeys::MOVE) && self.typed.is_some() {
-            self.move_among_found(key);
-        } else if item.is(&SoundKeys::MOVE) {
-            let rows = self.top.len() + self.groups.len();
-            self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
-        } else if item.is(&SoundKeys::MOVE_IN_FLYOUT) {
-            self.move_in_flyout(key);
-        } else if item.is(&SoundKeys::OPEN) {
-            self.open_flyout();
-        } else if item.is(&SoundKeys::CHOOSE) {
-            self.choose(app);
-        } else if item.is(&SoundKeys::SEARCH) {
-            self.typed = Some(String::new());
-            self.found_place = 0;
-        } else if item.is(&SoundKeys::TYPE) {
-            self.type_key(key);
-        } else if item.is(&SoundKeys::ERASE) {
-            self.erase();
-        } else if item.is(&SoundKeys::COMPLETE) {
-            self.complete();
-        } else if item.is(&SoundKeys::FIND) {
-            self.go_to_found();
-        } else if item.is(&SoundKeys::LISTEN) {
-            if let Some(value) = before {
-                self.try_sound(app, value);
-            }
-        } else if item.is(&SoundKeys::STOP_LISTENING) {
-            app.preview.stop();
+        if let Some(act) = self.offers().act_of(item) {
+            act(self, app, item, key);
         }
         // A sound being tried stops as the cursor leaves it, and as the dialog closes.
         let closing = item.is(&SoundKeys::CANCEL) || item.is(&SoundKeys::CHOOSE);
@@ -458,14 +382,23 @@ impl Keyed for SoundDialog {
     }
 }
 
+/// The keys the dialog under an open flyout keeps showing: those it offers on the group the flyout opened from.
+const UNDER_FLYOUT: [&Binding; 4] = [
+    &SoundKeys::CANCEL,
+    &SoundKeys::MOVE,
+    &SoundKeys::OPEN,
+    &SoundKeys::SEARCH,
+];
+
 impl Dialog for SoundDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = crate::ui::keys::in_order(self.class(), self.keys(app));
         let shown: Vec<KeyItem> = if self.flyout.is_some() && self.typed.is_none() {
             // The flyout lists the keys; the dialog under it keeps the keys it had while closed.
-            let mut closed = vec![Self::bind(&SoundKeys::CANCEL), Self::bind(&SoundKeys::MOVE)];
-            closed.push(Self::bind(&SoundKeys::OPEN));
-            closed.push(Self::bind(&SoundKeys::SEARCH));
+            let closed = UNDER_FLYOUT
+                .iter()
+                .map(|binding| KeyItem::of(&SoundKeys::CLASS, binding))
+                .collect();
             crate::ui::keys::in_order(self.class(), closed)
         } else {
             keys
@@ -481,6 +414,174 @@ impl Dialog for SoundDialog {
             FLYOUT_SHIFT
         } else {
             0
+        }
+    }
+}
+
+/// The keys while browsing: ESC, Up and Down, ENTER to choose a sound or open a group, `/` to search, and the keys that
+/// try the sound under the cursor.
+static BROWSING: Offers<SoundDialog> = Offers {
+    class: &SoundKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &SoundKeys::CANCEL,
+            when: always,
+            act: |_, app, _, _| app.go_back(),
+        },
+        Offer {
+            binding: &SoundKeys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_cursor(key),
+        },
+        Offer {
+            binding: &SoundKeys::OPEN,
+            when: |dialog, _| dialog.on_group(),
+            act: |dialog, _, _, _| dialog.open_flyout(),
+        },
+        Offer {
+            binding: &SoundKeys::CHOOSE,
+            when: |dialog, _| !dialog.on_group(),
+            act: |dialog, app, _, _| dialog.choose(app),
+        },
+        Offer {
+            binding: &SoundKeys::SEARCH,
+            when: always,
+            act: |dialog, _, _, _| dialog.start_search(),
+        },
+        Offer {
+            binding: &SoundKeys::LISTEN,
+            when: SoundDialog::can_listen,
+            act: |dialog, app, _, _| dialog.listen(app),
+        },
+        Offer {
+            binding: &SoundKeys::STOP_LISTENING,
+            when: SoundDialog::is_listening,
+            act: |_, app, _, _| app.preview.stop(),
+        },
+    ],
+};
+
+/// The keys while a group's flyout is open: ESC to close it, Up and Down among its sounds, ENTER to choose one, and the
+/// keys that try the sound under the cursor.
+static FLYOUT: Offers<SoundDialog> = Offers {
+    class: &SoundKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &SoundKeys::CLOSE,
+            when: always,
+            act: |dialog, _, _, _| dialog.close(),
+        },
+        Offer {
+            binding: &SoundKeys::MOVE_IN_FLYOUT,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_in_flyout(key),
+        },
+        Offer {
+            binding: &SoundKeys::CHOOSE,
+            when: always,
+            act: |dialog, app, _, _| dialog.choose(app),
+        },
+        Offer {
+            binding: &SoundKeys::LISTEN,
+            when: SoundDialog::can_listen,
+            act: |dialog, app, _, _| dialog.listen(app),
+        },
+        Offer {
+            binding: &SoundKeys::STOP_LISTENING,
+            when: SoundDialog::is_listening,
+            act: |_, app, _, _| app.preview.stop(),
+        },
+    ],
+};
+
+/// The keys while searching: ESC to stop, Up and Down among the sounds found, ENTER to go to one, letters to type, and
+/// Bksp and Tab once something is typed.
+static SEARCHING: Offers<SoundDialog> = Offers {
+    class: &SoundKeys::CLASS,
+    table: &[
+        Offer {
+            binding: &SoundKeys::CLOSE,
+            when: always,
+            act: |dialog, _, _, _| dialog.close(),
+        },
+        Offer {
+            binding: &SoundKeys::MOVE,
+            when: always,
+            act: |dialog, _, _, key| dialog.move_among_found(key),
+        },
+        Offer {
+            binding: &SoundKeys::FIND,
+            when: always,
+            act: |dialog, _, _, _| dialog.go_to_found(),
+        },
+        Offer {
+            binding: &SoundKeys::TYPE,
+            when: always,
+            act: |dialog, _, _, key| dialog.type_key(key),
+        },
+        Offer {
+            binding: &SoundKeys::ERASE,
+            when: SoundDialog::has_typed,
+            act: |dialog, _, _, _| dialog.erase(),
+        },
+        Offer {
+            binding: &SoundKeys::COMPLETE,
+            when: SoundDialog::has_typed,
+            act: |dialog, _, _, _| dialog.complete(),
+        },
+    ],
+};
+
+impl SoundDialog {
+    /// The keys of what the dialog is doing: a search, an open flyout, or browsing.
+    fn offers(&self) -> &'static Offers<SoundDialog> {
+        if self.typed.is_some() {
+            &SEARCHING
+        } else if self.flyout.is_some() {
+            &FLYOUT
+        } else {
+            &BROWSING
+        }
+    }
+
+    /// Whether the cursor is on a group, under the top rows.
+    fn on_group(&self) -> bool {
+        self.cursor >= self.top.len()
+    }
+
+    /// Whether anything is typed in the search.
+    fn has_typed(&self, _app: &App) -> bool {
+        self.typed.as_ref().is_some_and(|typed| !typed.is_empty())
+    }
+
+    /// Whether the sound under the cursor is one to hear and is not playing.
+    fn can_listen(&self, app: &App) -> bool {
+        let value = self.under_cursor();
+        Self::can_try(value) && !(value.is_some() && app.preview.playing_sound() == value)
+    }
+
+    /// Whether the sound under the cursor is one to hear and is playing.
+    fn is_listening(&self, app: &App) -> bool {
+        let value = self.under_cursor();
+        Self::can_try(value) && value.is_some() && app.preview.playing_sound() == value
+    }
+
+    /// The row above or below: the top rows, then the groups.
+    fn move_cursor(&mut self, key: &str) {
+        let rows = self.top.len() + self.groups.len();
+        self.cursor = stepped_place(self.cursor, rows, arrow_step(key));
+    }
+
+    /// `/`: a search begun, with nothing typed.
+    fn start_search(&mut self) {
+        self.typed = Some(String::new());
+        self.found_place = 0;
+    }
+
+    /// The sound under the cursor played to try it.
+    fn listen(&mut self, app: &mut App) {
+        if let Some(value) = self.under_cursor() {
+            self.try_sound(app, value);
         }
     }
 }
