@@ -24,6 +24,7 @@ use crate::fields::pickers::{percent_shown, AS_WRITTEN};
 use crate::fields::presented::scene::{
     percent_and_tempo, percent_text, played_tempo, rational, scene_name,
 };
+use crate::fields::tab_box::{self, columns_of_sections};
 use crate::fields::{Column, Field, Layout, Name, SettingsPage, Tab};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
@@ -34,7 +35,6 @@ use crate::ui::drawing::Style;
 use crate::ui::page::{clock, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::tab_box::{self, columns_of_sections};
 
 pub struct ScenePage {
     pub index: usize,

@@ -23,7 +23,7 @@ use crate::fields::name_list::{
 use crate::fields::owner::{ClipRef, Holder};
 use crate::fields::presented::clip::patterns_of_the_clips_kind;
 use crate::fields::{
-    Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
+    tab_box, Button, Column, Field, Layout, Moving, Name, NameList, Owner, SettingsPage, Tab,
 };
 use crate::history::Renames;
 use crate::keybindings::{ClipPage as Keys, KeyClass};
@@ -39,7 +39,6 @@ use crate::ui::drawing::Style;
 use crate::ui::page::{clock, follow_name, Duration, Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::tab_box;
 
 /// The clip page of a track's clip in a scene, by the scene's place and the track.
 pub struct ClipPage {

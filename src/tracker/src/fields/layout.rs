@@ -4,10 +4,9 @@
 //! What a settings page says it shows: its name, a list of names, its tabs of columns of fields, and its buttons. A
 //! field is a setting of the page's owner, and says nothing else.
 
-use crate::fields::field;
 use crate::fields::name_list::NameList;
+use crate::fields::{field, tab_box};
 use crate::ui::app::App;
-use crate::widgets::panels::tab_box;
 
 /// One setting of the page's owner, shown, stepped, asked for, cleared and stored as its kind is.
 pub struct Field {

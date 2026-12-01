@@ -5,9 +5,9 @@
 //! through the tabs and between section headings.
 
 use super::{FieldPage, Form, Shown, FIRST_SPOT};
+use crate::fields::tab_box::{BoxCursor, BoxMove};
 use crate::ui::app::App;
 use crate::ui::stepping::{stepped_place, Step};
-use crate::widgets::panels::tab_box::{BoxCursor, BoxMove};
 use crate::widgets::panels::tree_view::heading_from;
 
 impl<F: Form> FieldPage<F> {

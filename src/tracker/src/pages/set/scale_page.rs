@@ -12,7 +12,6 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, messages, named};
 
 use crate::dialogs::grouped_grid;
-use crate::fields::field::GridCell;
 use crate::fields::owner::ScaleRef;
 use crate::fields::question::Question;
 use crate::fields::{layout, Layout, Name, SettingsPage};
@@ -27,6 +26,7 @@ use crate::ui::themes::{self, Color};
 use crate::uses::{clip_slots_naming, counted, in_a_sentence, scenes_naming, songs_naming};
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
+use crate::widgets::panels::grid_picker::GridCell;
 use crate::widgets::Widget;
 
 /// The kind of scale a file names.

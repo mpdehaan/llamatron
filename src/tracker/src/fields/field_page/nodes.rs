@@ -4,7 +4,7 @@
 //! The parts of a settings page's form, a field or a tab box of fields, and a change made to every field among them.
 
 use crate::fields::field::Field;
-use crate::widgets::panels::tab_box::TabBox;
+use crate::fields::tab_box::TabBox;
 
 /// A part of a settings page's form: a field, or a tab box of fields.
 pub enum Node {
