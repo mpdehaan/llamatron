@@ -45,7 +45,7 @@ starts on it.
 | exporters | The MIDI files and the Live set. | Two writers that each lay the Arrange grid out for themselves. |
 | importers | MIDI files into sets. | Five files of 500 to 700 lines, a stage each. Outline only. |
 | backend | The built-in synths, the audio callback, the MIDI sender, the daemon. | Parts described as data (`Part`, `Setting`, `Control`), a registry a kind, a voice loop that is careful about time. The filter is one record for five circuits. |
-| checks, compare | The commit check's own lints; the comparisons with the frozen answers, the screenshots and the headroom tool. | A file a check, except the named-values check, which is all of `src/checks/src/main.rs`. |
+| checks, compare | The commit check's own lints; the comparisons with the frozen answers, the screenshots and the headroom tool. | A file a check, the named-values check in `src/checks/src/named_values.rs`. |
 
 ## Kludges, ranked by the damage they do
 
@@ -273,7 +273,6 @@ when playing stops, not while it plays.
 - `src/model/src/objects/setlist.rs` holds the instrument's readers (lines 636 to 712), which want a file of
   their own; `src/model/src/file/data/` holds the `Data` type, the writing of a value the way the frozen answers
   write it, and the loading of YAML.
-- `src/checks/src/main.rs` is the named-values check; every other check has its own file under `src/checks/src/`.
 
 ### Layering
 

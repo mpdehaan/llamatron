@@ -11,7 +11,7 @@ publish = false
 
 [[bin]]
 name = "check-named-values"
-path = "src/main.rs"
+path = "src/named_values.rs"
 
 [[bin]]
 name = "check-import-groups"

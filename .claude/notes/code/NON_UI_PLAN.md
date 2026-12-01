@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31, .28, .30, a commit a circuit, each measured; a circuit that
@@ -164,8 +164,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   cannot change. Speed: neutral. Risk: low. Size: about 40 lines removed.
 
 ## Names, checks
-
-- OTH-105.34 **The named-values check in a file of its own.** As every other check. Moves only.
 
 ## Decided with the user
 
