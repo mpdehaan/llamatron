@@ -8,7 +8,7 @@
 
 use std::io::Read;
 
-use llamatron_engine::clip::Clip;
+use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
@@ -407,7 +407,7 @@ fn numbered_slot(empty_slot: &Element, place: usize) -> Element {
 fn fill_clips(
     track: &mut Element,
     template: &ClipTemplate<'_>,
-    clips: &[Option<&Clip>],
+    clips: &[Option<&FinishedClip>],
     starts: &[Rational],
 ) -> Rendered<()> {
     let Some(slots) = track.find_mut(live_xml::DEVICE_CHAIN_MAIN_SEQUENCER_CLIP_SLOT_LIST) else {
@@ -540,7 +540,7 @@ fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Render
 }
 
 /// The clip a track plays in each scene, or None where it plays none.
-fn clips_of<'g>(grid: &'g Grid, track: &str) -> Vec<Option<&'g Clip>> {
+fn clips_of<'g>(grid: &'g Grid, track: &str) -> Vec<Option<&'g FinishedClip>> {
     grid.rows.iter().map(|row| row.clip_of(track)).collect()
 }
 
@@ -557,7 +557,7 @@ struct ClipTemplate<'t> {
 /// that start.
 fn build_clip(
     template: &ClipTemplate<'_>,
-    clip: &Clip,
+    clip: &FinishedClip,
     place: usize,
     start: Option<Rational>,
 ) -> Rendered<Element> {
@@ -624,7 +624,7 @@ fn place_in_arrangement(element: &mut Element, start: Rational, length: Rational
 }
 
 /// A clip's loop: the whole clip, looping where the clip loops.
-fn set_loop(element: &mut Element, clip: &Clip, clip_beats: &str) -> Rendered<()> {
+fn set_loop(element: &mut Element, clip: &FinishedClip, clip_beats: &str) -> Rendered<()> {
     let loop_settings = [
         (live_xml::LOOP_START, live_xml::ZERO),
         (live_xml::LOOP_END, clip_beats),
@@ -708,7 +708,7 @@ fn write_notes(element: &mut Element, mut notes: Vec<KeyNote>) -> Rendered<()> {
 /// and a value that holds given a second point where the next starts, the first holding from before the clip.
 fn write_envelopes(
     envelopes: &mut Element,
-    clip: &Clip,
+    clip: &FinishedClip,
     length: Rational,
     controllers: &[Controller],
 ) {

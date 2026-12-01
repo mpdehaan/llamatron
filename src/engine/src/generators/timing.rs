@@ -132,7 +132,6 @@ impl TimingGenerator {
             sounds,
             time_signature: None,
             looping: true,
-            groove: None,
             ..clip.clone()
         })
     }

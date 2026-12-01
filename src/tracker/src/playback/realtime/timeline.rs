@@ -7,7 +7,7 @@
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one
 //! clip's events can be dropped or stopped.
 
-use llamatron_engine::clip::Clip;
+use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{Grid, GridRow};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
@@ -151,7 +151,7 @@ pub struct ScenePlace<'a> {
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
 pub fn clip_timeline(
-    clip: &Clip,
+    clip: &FinishedClip,
     route: &Route,
     tag: &ClipTag,
     scene: &ScenePlace<'_>,
