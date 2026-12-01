@@ -43,8 +43,18 @@ impl Field {
         self.control.value_keys(self, at)
     }
 
-    /// What a key makes of the field: a step by the page's own keys for a slot, or what the field's own keys make.
+    /// What a key makes of the field, as its control says: none where the key is none of the field's.
     pub(crate) fn made_of(&self, item: &KeyItem, slot_keys: Option<SlotKeys>) -> Option<Made> {
+        self.control.made_of(self, item, slot_keys)
+    }
+
+    /// What a key makes of the field's value: a step by the page's own keys for a slot, or what the keys of a value
+    /// make.
+    pub(crate) fn value_made_of(
+        &self,
+        item: &KeyItem,
+        slot_keys: Option<SlotKeys>,
+    ) -> Option<Made> {
         let step_up = 1;
         let step_down = -1;
         if let Some((less, more)) = slot_keys {

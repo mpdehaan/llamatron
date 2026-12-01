@@ -14,7 +14,7 @@ use llamatron_names::characters;
 use llamatron_names::units::HALVES;
 use llamatron_strings::{labels, legends, marks};
 
-pub(crate) use self::keys::KeysAt;
+pub(crate) use self::keys::{KeysAt, SlotKeys};
 use crate::dialogs::MessageDialog;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
