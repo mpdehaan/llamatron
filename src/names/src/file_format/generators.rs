@@ -224,15 +224,39 @@ impl ReadyBar {
     pub const FOUR_STOMPS: &'static str = "four_stomps";
 }
 
-pub struct Restart;
-
-impl Restart {
-    pub const EVERY_CLIP: &'static str = "every_clip";
-    pub const ON_NEW_SCENE: &'static str = "on_new_scene";
-    pub const WHOLE_SONG: &'static str = "whole_song";
+/// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Restart {
+    EveryClip,
+    OnNewScene,
+    WholeSong,
 }
 
-pub static RESTARTS: &[&str] = &["every_clip", "on_new_scene", "whole_song"];
+impl Restart {
+    /// Every Restart, in the order a page offers them.
+    pub const ALL: [Restart; 3] = [Restart::EveryClip, Restart::OnNewScene, Restart::WholeSong];
+
+    /// The word a set's file writes the Restart as.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Restart::EveryClip => "every_clip",
+            Restart::OnNewScene => "on_new_scene",
+            Restart::WholeSong => "whole_song",
+        }
+    }
+
+    /// The Restart a word of a set's file names, or None for a word that names none.
+    pub fn named(word: &str) -> Option<Restart> {
+        let restarts = Restart::ALL.iter().copied();
+        restarts.into_iter().find(|restart| restart.word() == word)
+    }
+}
+
+pub static RESTARTS: &[&str] = &[
+    Restart::EveryClip.word(),
+    Restart::OnNewScene.word(),
+    Restart::WholeSong.word(),
+];
 
 pub const GENERATOR_RESTART: &str = "restart";
 

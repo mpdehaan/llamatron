@@ -22,18 +22,18 @@ impl<'a> SongRealizer<'a> {
 
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
     /// play of this scene, or the song's first.
-    pub(super) fn run_start(&self, scene: &WrittenScene<'_>, restart: Option<&str>) -> usize {
+    pub(super) fn run_start(&self, scene: &WrittenScene<'_>, restart: Option<Restart>) -> usize {
         let here = (scene.number - 1) as usize;
         match restart {
-            Some(Restart::WHOLE_SONG) => 0,
-            Some(Restart::ON_NEW_SCENE) => {
+            Some(Restart::WholeSong) => 0,
+            Some(Restart::OnNewScene) => {
                 let mut place = here;
                 while place > 0 && !self.scenes[place].first_play {
                     place -= 1;
                 }
                 place
             }
-            _ => here,
+            Some(Restart::EveryClip) | None => here,
         }
     }
 
@@ -41,7 +41,7 @@ impl<'a> SongRealizer<'a> {
     pub fn run_offset(
         &self,
         scene: &WrittenScene<'a>,
-        restart: Option<&str>,
+        restart: Option<Restart>,
     ) -> Rendered<Rational> {
         let start = self.run_start(scene, restart);
         let mut offset = Rational::ZERO;
@@ -55,16 +55,16 @@ impl<'a> SongRealizer<'a> {
     pub fn run_span(
         &self,
         scene: &WrittenScene<'a>,
-        restart: Option<&str>,
+        restart: Option<Restart>,
         clip_length: Rational,
     ) -> Rendered<Rational> {
-        if restart.is_none_or(|restart| restart == Restart::EVERY_CLIP) {
+        let Some(restart) = restart.filter(|restart| *restart != Restart::EveryClip) else {
             return Ok(clip_length);
-        }
-        let start = self.run_start(scene, restart);
+        };
+        let start = self.run_start(scene, Some(restart));
         let mut end = start + 1;
         while end < self.scenes.len()
-            && (restart == Some(Restart::WHOLE_SONG) || !self.scenes[end].first_play)
+            && (restart == Restart::WholeSong || !self.scenes[end].first_play)
         {
             end += 1;
         }
