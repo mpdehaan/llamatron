@@ -38,12 +38,39 @@ pub struct Rational {
     denominator: i128,
 }
 
+/// The greatest common divisor of two numbers. The music's lengths and times fit in 64 bits, which the processor
+/// divides in one instruction, where a 128-bit division is a library call many times slower: the render spent half
+/// its time in it. Numbers that do not fit take the wide way, to the same answer.
 fn gcd(first: i128, second: i128) -> i128 {
+    let narrow = i64::try_from(first).ok().zip(i64::try_from(second).ok());
+    let Some((first, second)) = narrow else {
+        return wide_gcd(first, second);
+    };
+    let (mut first, mut second) = (first.unsigned_abs(), second.unsigned_abs());
+    while second != 0 {
+        (first, second) = (second, first % second);
+    }
+    i128::from(first)
+}
+
+fn wide_gcd(first: i128, second: i128) -> i128 {
     let (mut first, mut second) = (first.abs(), second.abs());
     while second != 0 {
         (first, second) = (second, first % second);
     }
     first
+}
+
+/// A number divided by one that divides it, in 64 bits where both fit, as `gcd` works.
+fn divided(value: i128, divisor: i128) -> i128 {
+    if divisor == 1 {
+        return value;
+    }
+    let narrow = i64::try_from(value).ok().zip(i64::try_from(divisor).ok());
+    match narrow {
+        Some((value, divisor)) => i128::from(value / divisor),
+        None => value / divisor,
+    }
 }
 
 impl Rational {
@@ -64,8 +91,8 @@ impl Rational {
         let sign = if denominator < 0 { -1 } else { 1 };
         let divisor = gcd(numerator, denominator).max(1);
         Rational {
-            numerator: sign * numerator / divisor,
-            denominator: sign * denominator / divisor,
+            numerator: divided(sign * numerator, divisor),
+            denominator: divided(sign * denominator, divisor),
         }
     }
 
@@ -263,6 +290,13 @@ impl fmt::Display for Rational {
 impl Add for Rational {
     type Output = Rational;
     fn add(self, other: Rational) -> Rational {
+        // Nothing added leaves a fraction as it is, already in lowest terms.
+        if other.numerator == 0 {
+            return self;
+        }
+        if self.numerator == 0 {
+            return other;
+        }
         if self.denominator == other.denominator {
             return Rational::new(self.numerator + other.numerator, self.denominator);
         }
@@ -283,13 +317,15 @@ impl Sub for Rational {
 impl Mul for Rational {
     type Output = Rational;
     fn mul(self, other: Rational) -> Rational {
-        // Cross-reducing first keeps the parts small, as two lengths multiplied often share a factor.
+        // Cross-reducing first keeps the parts small, as two lengths multiplied often share a factor. Each fraction is
+        // in lowest terms, so once each numerator has given up what it shares with the other's denominator, the
+        // product shares nothing either and is in lowest terms as it stands, its denominator positive as both were.
         let first = gcd(self.numerator, other.denominator).max(1);
         let second = gcd(other.numerator, self.denominator).max(1);
-        Rational::new(
-            (self.numerator / first) * (other.numerator / second),
-            (self.denominator / second) * (other.denominator / first),
-        )
+        Rational {
+            numerator: divided(self.numerator, first) * divided(other.numerator, second),
+            denominator: divided(self.denominator, second) * divided(other.denominator, first),
+        }
     }
 }
 
@@ -370,5 +406,28 @@ mod tests {
         );
         let (five, sixteenths) = (5, 16);
         assert_eq!(Rational::new(five, sixteenths).to_string(), "5/16");
+    }
+
+    #[test]
+    fn numbers_past_64_bits_reduce_add_and_multiply_as_small_ones_do() {
+        // A number no 64 bits hold, and three, which it does not share a factor with.
+        let wide_power = 80;
+        let wide = TWO.pow(wide_power);
+        let three = 3;
+        let wide_third = Rational::new(wide, three);
+        assert_eq!(Rational::new(wide * three, three), Rational::whole(wide));
+        assert_eq!(wide_third * Rational::new(three, wide), Rational::ONE);
+        assert_eq!(wide_third + wide_third + wide_third, Rational::whole(wide));
+        // The same sums and products in 64 bits.
+        let small = 80;
+        let small_third = Rational::new(small, three);
+        assert_eq!(Rational::new(small * three, three), Rational::whole(small));
+        assert_eq!(small_third * Rational::new(three, small), Rational::ONE);
+        assert_eq!(
+            small_third + small_third + small_third,
+            Rational::whole(small)
+        );
+        assert_eq!(small_third + Rational::ZERO, small_third);
+        assert_eq!(Rational::ZERO + small_third, small_third);
     }
 }
