@@ -62,6 +62,7 @@ use crate::ui::text::cell_width;
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::setting::LABEL_GAP;
+use crate::widgets::geometry::Size;
 use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
 use crate::widgets::map::Map;
 use crate::widgets::panels::tree_view::heading_from;
@@ -120,9 +121,9 @@ struct PitchSpan<'a> {
 }
 
 impl RollCursor {
-    /// The pitches shown, from the top the roll last scrolled to, moved only as far as keeps the cursor's pitch in
-    /// sight, and as many under it as there is room for.
-    fn pitches_shown(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
+    /// Settle the pitch at the top of the roll, moved from where it was only as far as keeps the cursor's pitch in
+    /// sight.
+    fn settle_top(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) {
         let PitchSpan { rows, pitch, room } = *span;
         let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
         let top_pitch = self
@@ -138,6 +139,13 @@ impl RollCursor {
             top += 1;
         }
         self.top_pitch.set(Some(rows[top]));
+    }
+
+    /// The pitches shown, from the one at the top, as many as there is room for.
+    fn pitches_shown(&self, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
+        let PitchSpan { rows, room, .. } = *span;
+        let top_pitch = self.top_pitch.get().unwrap_or(rows[0]);
+        let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
         let mut shown: Vec<i64> = Vec::new();
         for row in &rows[top..] {
             let mut trial = shown.clone();
@@ -548,14 +556,13 @@ impl PatternEditor {
             .map_or(1, |pattern| pattern.get_steps() as usize)
     }
 
-    fn keep_step(&self, app: &App) -> usize {
-        let step = self.step.get().min(self.step_count(app).saturating_sub(1));
-        self.step.set(step);
-        step
+    /// The cursor's step, on the pattern however it shrank.
+    fn cursor_step(&self, app: &App) -> usize {
+        self.step.get().min(self.step_count(app).saturating_sub(1))
     }
 
-    /// Put the cursor on the pattern's first note, or on the root in the default octave, the first time, and keep it on a row.
-    fn place_cursor(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
+    /// The roll's cursor pitch: the pattern's first note, or the root in the default octave, the first time, and on a row.
+    fn cursor_pitch(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
         let pitch = match self.roll.pitch.get() {
             Some(pitch) => pitch,
             None => patterns::note_steps(roll.pattern)
@@ -563,9 +570,7 @@ impl PatternEditor {
                 .and_then(|step| roll.pitch_of(*step))
                 .unwrap_or(roll.default_octave * roll.per_octave),
         };
-        let pitch = roll.snapped(roll.clamped(pitch), rows);
-        self.roll.pitch.set(Some(pitch));
-        pitch
+        roll.snapped(roll.clamped(pitch), rows)
     }
 
     fn label_width(&self, app: &App, roll: &Roll<'_>) -> usize {
@@ -620,7 +625,6 @@ impl PatternEditor {
     fn row_cursor(&self, rows: &Rows<'_>) -> (usize, RowName) {
         let reachable = rows.reachable();
         let place = self.rows.row.get().min(reachable.len() - 1);
-        self.rows.row.set(place);
         (place, reachable[place].clone())
     }
 
@@ -628,16 +632,69 @@ impl PatternEditor {
         (width.saturating_sub(label_width + LABEL_GAP) / (CELL_WIDTH + 1)).max(1)
     }
 
-    fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let window = viewport::Window {
+    /// The window of steps a width shows, from the first step shown, keeping the cursor's step in it.
+    fn steps_window(&self, count: usize, shown: usize) -> viewport::Window {
+        viewport::Window {
             count,
             room: shown,
             start: self.first_step.get(),
             important: self.step.get(),
-        };
-        let steps = window.shown(Follow::LeastScroll);
-        self.first_step.set(steps.start);
+        }
+    }
+
+    /// The first and last steps shown, from the first the layout settled on.
+    fn window_of_steps(&self, count: usize, shown: usize) -> (usize, usize) {
+        let steps = self.steps_window(count, shown).shown(Follow::LeastScroll);
         (steps.start, steps.end)
+    }
+
+    /// The cursor kept on the pattern as it changes, and each part of the view showing scrolled to keep it in sight,
+    /// at the room the body has.
+    fn settle(&self, app: &App, width: usize, room: usize) {
+        self.step.set(self.cursor_step(app));
+        let roll = Roll::of(app, &self.name);
+        let label_width = self.label_width(app, &roll);
+        let count = roll.pattern.get_steps() as usize;
+        let shown = self.steps_shown(width, label_width);
+        let first = self
+            .steps_window(count, shown)
+            .shown(Follow::LeastScroll)
+            .start;
+        self.first_step.set(first);
+        match self.view(app) {
+            View::Rows => self.settle_rows(app, room),
+            View::Roll => self.settle_roll(&roll, room),
+        }
+    }
+
+    /// The Degree gauge fitted to the screen, the row kept among the rows the cursor can reach, and the rows scrolled
+    /// to keep it in sight.
+    fn settle_rows(&self, app: &App, room: usize) {
+        let mut rows = self.rows(app);
+        let screen_height = app.screen.height;
+        rows.fit_gauge(
+            screen_height,
+            crate::ui::page::header_lines(self, screen_height),
+            LEGEND_LINES,
+        );
+        self.rows.gauge_rows.set(rows.gauge_rows);
+        let (place, _) = self.row_cursor(&rows);
+        self.rows.row.set(place);
+        let first = rows.scrolled_first(room, place, self.rows.first_row.get());
+        self.rows.first_row.set(first);
+    }
+
+    /// The roll's cursor pitch kept on a row, and the pitches scrolled to keep it in sight.
+    fn settle_roll(&self, roll: &Roll<'_>, room: usize) {
+        let rows = roll.rows();
+        let pitch = self.cursor_pitch(roll, &rows);
+        self.roll.pitch.set(Some(pitch));
+        let span = PitchSpan {
+            rows: &rows,
+            pitch,
+            room: room.saturating_sub(LINES_AROUND_ROWS).max(1),
+        };
+        self.roll.settle_top(roll, &span);
     }
 
     fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
@@ -1169,10 +1226,9 @@ impl PatternEditor {
     }
 
     fn roll_body(&self, app: &App, width: usize, height: usize) -> Drawn {
-        self.keep_step(app);
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
-        let pitch = self.place_cursor(&roll, &rows);
+        let pitch = self.cursor_pitch(&roll, &rows);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
         let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
@@ -1256,21 +1312,13 @@ impl PatternEditor {
     }
 
     fn rows_body(&self, app: &App, width: usize, height: usize) -> Drawn {
-        self.keep_step(app);
         let roll = Roll::of(app, &self.name);
-        let mut rows = self.rows(app);
+        let rows = self.rows(app);
         let label_width = self.label_width(app, &roll);
         let count = roll.pattern.get_steps() as usize;
         let (first, last) = self.window_of_steps(count, self.steps_shown(width, label_width));
-        let screen_height = app.screen.height;
-        rows.fit_gauge(
-            screen_height,
-            crate::ui::page::header_lines(self, screen_height),
-            LEGEND_LINES,
-        );
-        self.rows.gauge_rows.set(rows.gauge_rows);
-        let (place, cursor) = self.row_cursor(&rows);
-        let shown = rows.scrolled_shown(height, place, &self.rows.first_row);
+        let (_, cursor) = self.row_cursor(&rows);
+        let shown = rows.shown_from(height, self.rows.first_row.get());
         let section = rows.section_of(&cursor);
         let hint = match section {
             Some(section) if section == words::KEYSWITCH_SECTION => {
@@ -1356,7 +1404,7 @@ impl PatternEditor {
         };
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
-        let pitch = self.place_cursor(&roll, &rows);
+        let pitch = self.cursor_pitch(&roll, &rows);
         if direction.is_vertical() {
             let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);
             let moved = stepped_place(place, rows.len(), direction.step());
@@ -1428,6 +1476,11 @@ impl Keyed for PatternEditor {
         "PatternEditor"
     }
 
+    fn lay_out(&mut self, app: &App, screen: Size) {
+        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
+        self.settle(app, screen.width, room);
+    }
+
     fn class(&self) -> &'static KeyClass {
         &Keys::CLASS
     }
@@ -1479,7 +1532,7 @@ impl Page for PatternEditor {
     /// Say the chord under the cursor, in the scale the pattern is known to play under, while the cursor rests on a step
     /// that holds one; nothing for a drum pattern, a single note, or a step that grabs its note.
     fn resting_status(&self, app: &App) -> String {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         let setlist = app.document.get_setlist();
         let Some(pattern) = setlist.get_pattern(&self.name) else {
             return String::new();
@@ -1620,7 +1673,7 @@ impl PatternEditor {
     fn cursor_row_keys(&self, app: &App) -> Vec<KeyItem> {
         let rows = self.rows(app);
         let (_, cursor) = self.row_cursor(&rows);
-        rows.keys(&cursor, self.keep_step(app))
+        rows.keys(&cursor, self.cursor_step(app))
     }
 
     /// Do what a key of the row under the cursor does: open or close a section, or edit the cursor's step.
@@ -1639,7 +1692,7 @@ impl PatternEditor {
 
     /// Do what a key of the row under the cursor does to the cursor's step, where it is one of the row's own keys.
     fn press_row(&self, app: &mut App, item: &KeyItem, key: &str) {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         let edit = {
             let rows = self.rows(app);
             let (_, row) = self.row_cursor(&rows);
@@ -1881,7 +1934,7 @@ impl PatternEditor {
     /// Where the editor is, for a whole-pattern dialog: the pattern, the cursor's step, and what its notes are measured
     /// against, the scale the pattern is known to play under, none for a drum pattern.
     fn whole_pattern_place(&self, app: &App) -> super::whole_pattern::Place {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         let setlist = app.document.get_setlist();
         #[expect(
             clippy::expect_used,
@@ -1931,10 +1984,10 @@ struct RollPlace {
 impl PatternEditor {
     /// What a key of the roll works on, as the roll stands.
     fn roll_place(&self, app: &App) -> RollPlace {
-        let step = self.keep_step(app);
+        let step = self.cursor_step(app);
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
-        let pitch = self.place_cursor(&roll, &rows);
+        let pitch = self.cursor_pitch(&roll, &rows);
         let covering = roll.covering.get(&step).copied();
         let here = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         let (degree, octave, accidental) = roll.note_at(pitch);
