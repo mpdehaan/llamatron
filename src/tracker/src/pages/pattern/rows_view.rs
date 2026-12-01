@@ -697,7 +697,7 @@ impl<'a> Rows<'a> {
             _ if name == Row::DEGREE => RowKind::Degree,
             _ if name == Row::OCTAVE => RowKind::Octave,
             _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
-            _ if crate::music::keyswitches::slot_of_row(name).is_some() => RowKind::Toggle,
+            _ if crate::music::keyswitches::slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
             _ if toggled.contains(&name) => RowKind::Toggle,
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
@@ -719,21 +719,16 @@ impl<'a> Rows<'a> {
         if self.blocked(row, step) {
             return Vec::new();
         }
-        let keys = match Self::kind_of(name) {
-            RowKind::Degree => self.degree_keys(step),
-            RowKind::Octave => self.octave_keys(),
-            RowKind::Cycle => cycle_keys(cycle_class(name)),
-            RowKind::Toggle => toggle_keys(toggle_class(name)),
-            RowKind::Chord => chord_keys(chord_class(name)),
-            RowKind::Gate => gate_keys(),
-            RowKind::Number => number_keys(number_class(name)),
-            RowKind::Statement => statement_keys(),
-        };
-        let owner = keys.first().map(|item| item.owner);
-        match owner {
-            Some(owner) => crate::ui::keys::in_order(owner, keys),
-            None => keys,
+        let kind = Self::kind_of(name);
+        let class = kind.class(name);
+        let place = RowPlace { row: name, step };
+        let mut keys = Vec::new();
+        for offer in kind.offers() {
+            if (offer.on)(self, place) {
+                keys.push((offer.shown)(self, KeyItem::of(class, offer.binding)));
+            }
         }
+        crate::ui::keys::in_order(class, keys)
     }
 
     /// A section heading's key: Space or ENTER opens it where closed and closes it where open.
@@ -745,56 +740,6 @@ impl<'a> Rows<'a> {
             &SectionRow::OPEN
         };
         KeyItem::of(&SectionRow::CLASS, opens)
-    }
-
-    /// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with [ and ] and a note
-    /// switched on, and Bksp where a note is written.
-    fn degree_keys(&self, step: usize) -> Vec<KeyItem> {
-        use bindings::{Binding, DegreeRow, PatternRow};
-        let of = |binding: &'static Binding| KeyItem::of(&DegreeRow::CLASS, binding);
-        let mut keys = Vec::new();
-        if self.is_drum() {
-            keys.push(of(&DegreeRow::NOTE));
-        } else {
-            let limit = self.degree_limit();
-            let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
-                crate::ui::keys::keys_of(&DegreeRow::DEGREE.keys)
-            } else {
-                DIGIT_KEYS[..limit].to_vec()
-            };
-            let label = named(
-                legends::MSG_DIGITS_RANGE_LABEL,
-                &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
-            );
-            keys.push(of(&DegreeRow::DEGREE).with_keys(digits).named(&label));
-            keys.push(of(&PatternRow::LESS));
-            keys.push(of(&PatternRow::MORE));
-            keys.push(of(&DegreeRow::TOGGLE_NOTE));
-        }
-        if self.is_note(step) {
-            keys.push(of(&DegreeRow::CLEAR));
-        }
-        keys
-    }
-
-    /// The Octave row's keys: its digits, as the set's octave labels show them, [ and ], and its default.
-    fn octave_keys(&self) -> Vec<KeyItem> {
-        use bindings::{Binding, OctaveRow, PatternRow};
-        let of = |binding: &'static Binding| KeyItem::of(&OctaveRow::CLASS, binding);
-        let highest = described(Row::OCTAVE).highest.unwrap_or(MAX_OCTAVE);
-        let label = named(
-            legends::MSG_DIGITS_RANGE_LABEL,
-            &[
-                (fill::LOW, "0".into()),
-                (fill::HIGH, shown_octave(self.setlist, highest).into()),
-            ],
-        );
-        vec![
-            of(&OctaveRow::TYPE).named(&label),
-            of(&PatternRow::LESS),
-            of(&PatternRow::MORE),
-            of(&OctaveRow::DEFAULT),
-        ]
     }
 
     // The drawing.
@@ -1123,6 +1068,14 @@ impl RowEdit {
             ..RowEdit::default()
         }
     }
+
+    /// The edit that clears the step's sound, its note and what goes with it.
+    fn sound_cleared() -> RowEdit {
+        RowEdit {
+            clear_sound: true,
+            ..RowEdit::default()
+        }
+    }
 }
 
 /// The kinds of row, each with its own keys and what they do.
@@ -1134,6 +1087,8 @@ enum RowKind {
     Cycle,
     /// On or off at each step.
     Toggle,
+    /// A keyswitch slot switched on or off at each step, among the step's keyswitches.
+    KeyswitchSlot,
     /// Chosen in the Chord dialog.
     Chord,
     Gate,
@@ -1150,75 +1105,267 @@ struct RowPlace<'a> {
     step: usize,
 }
 
-/// `[` and `]` under a row's class.
-fn adjust_keys(class: &'static KeyClass) -> Vec<KeyItem> {
-    use bindings::PatternRow;
-    vec![
-        KeyItem::of(class, &PatternRow::LESS),
-        KeyItem::of(class, &PatternRow::MORE),
-    ]
+/// One key of a kind of row: its binding, whether it is offered at the cursor's step, what it does there, and its
+/// legend entry as the pattern shapes it.
+struct RowOffer {
+    binding: &'static bindings::Binding,
+    on: fn(&Rows<'_>, RowPlace<'_>) -> bool,
+    act: fn(&Rows<'_>, RowPlace<'_>, &RowKey<'_>) -> RowEdit,
+    shown: fn(&Rows<'_>, KeyItem) -> KeyItem,
 }
+
+/// A key offered at every step of its kind of row.
+fn anywhere(_: &Rows<'_>, _: RowPlace<'_>) -> bool {
+    true
+}
+
+/// A key's legend entry as its binding gives it.
+fn as_bound(_: &Rows<'_>, item: KeyItem) -> KeyItem {
+    item
+}
+
+/// `[`, which makes the row's value less by one as its kind of row steps.
+const LESS: RowOffer = RowOffer {
+    binding: &bindings::PatternRow::LESS,
+    on: anywhere,
+    act: |rows, place, _| rows.nudge(place.row, place.step, -1),
+    shown: as_bound,
+};
+
+/// `]`, which makes the row's value more by one as its kind of row steps.
+const MORE: RowOffer = RowOffer {
+    binding: &bindings::PatternRow::MORE,
+    on: anywhere,
+    act: |rows, place, _| rows.nudge(place.row, place.step, 1),
+    shown: as_bound,
+};
+
+/// A key that steps the row to its next choice.
+const fn next_choice(binding: &'static bindings::Binding) -> RowOffer {
+    RowOffer {
+        binding,
+        on: anywhere,
+        act: |rows, place, _| rows.nudge(place.row, place.step, 1),
+        shown: as_bound,
+    }
+}
+
+/// A key that takes the row's value out of the step, giving back its default.
+const fn taken_out(binding: &'static bindings::Binding) -> RowOffer {
+    RowOffer {
+        binding,
+        on: anywhere,
+        act: |_, place, _| RowEdit::write(place.row, None),
+        shown: as_bound,
+    }
+}
+
+/// The Degree row's keys: a drum's note letters, or the digits of the scale's degrees with `[` and `]` and a note
+/// switched on, and Bksp where a note is written.
+static DEGREE_OFFERS: [RowOffer; 6] = [
+    RowOffer {
+        binding: &bindings::DegreeRow::NOTE,
+        on: |rows, _| rows.is_drum(),
+        act: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
+        shown: as_bound,
+    },
+    RowOffer {
+        binding: &bindings::DegreeRow::DEGREE,
+        on: |rows, _| !rows.is_drum(),
+        act: |rows, place, pressed| rows.degree_typed(place.step, pressed),
+        shown: |rows, item| rows.degree_digits(item),
+    },
+    RowOffer {
+        on: |rows, _| !rows.is_drum(),
+        ..LESS
+    },
+    RowOffer {
+        on: |rows, _| !rows.is_drum(),
+        ..MORE
+    },
+    RowOffer {
+        binding: &bindings::DegreeRow::TOGGLE_NOTE,
+        on: |rows, _| !rows.is_drum(),
+        act: |rows, place, _| rows.note_switched(place.step),
+        shown: as_bound,
+    },
+    RowOffer {
+        binding: &bindings::DegreeRow::CLEAR,
+        on: |rows, place| rows.is_note(place.step),
+        act: |_, _, _| RowEdit::sound_cleared(),
+        shown: as_bound,
+    },
+];
+
+/// The Octave row's keys: its digits, as the set's octave labels show them, `[` and `]`, and its default.
+static OCTAVE_OFFERS: [RowOffer; 4] = [
+    RowOffer {
+        binding: &bindings::OctaveRow::TYPE,
+        on: anywhere,
+        act: |rows, _, pressed| rows.octave_typed(pressed),
+        shown: |rows, item| rows.octave_digits(item),
+    },
+    LESS,
+    MORE,
+    taken_out(&bindings::OctaveRow::DEFAULT),
+];
 
 /// A Cycle row's keys: the next choice, `[` and `]`, and Bksp.
-fn cycle_keys(class: &'static KeyClass) -> Vec<KeyItem> {
-    use bindings::CycleRow;
-    let mut keys = vec![KeyItem::of(class, &CycleRow::NEXT)];
-    keys.extend(adjust_keys(class));
-    keys.push(KeyItem::of(class, &CycleRow::CLEAR));
-    keys
+static CYCLE_OFFERS: [RowOffer; 4] = [
+    next_choice(&bindings::CycleRow::NEXT),
+    LESS,
+    MORE,
+    taken_out(&bindings::CycleRow::CLEAR),
+];
+
+/// A toggle row's keys: Space or ENTER turns it over, and Bksp turns it off.
+static TOGGLE_OFFERS: [RowOffer; 2] = [
+    RowOffer {
+        binding: &bindings::ToggleRow::TOGGLE,
+        on: anywhere,
+        act: |rows, place, _| rows.toggle(place.row, place.step),
+        shown: as_bound,
+    },
+    RowOffer {
+        binding: &bindings::ToggleRow::CLEAR,
+        on: anywhere,
+        act: |_, place, _| RowEdit::write(place.row, Some(Data::Bool(false))),
+        shown: as_bound,
+    },
+];
+
+/// A keyswitch slot's row's keys: Space or ENTER switches the slot at the step, and Bksp switches it off.
+static KEYSWITCH_SLOT_OFFERS: [RowOffer; 2] = [
+    RowOffer {
+        binding: &bindings::ToggleRow::TOGGLE,
+        on: anywhere,
+        act: |rows, place, _| rows.slot_switched(place),
+        shown: as_bound,
+    },
+    RowOffer {
+        binding: &bindings::ToggleRow::CLEAR,
+        on: anywhere,
+        act: |rows, place, _| rows.slot_off(place),
+        shown: as_bound,
+    },
+];
+
+/// A chord row's keys: ENTER opens the Chord dialog on the row's list, the next choice, `[` and `]`, and Bksp.
+static CHORD_OFFERS: [RowOffer; 5] = [
+    RowOffer {
+        binding: &bindings::ChordRow::CHOOSE,
+        on: anywhere,
+        act: |_, place, _| chord_asked(place.row),
+        shown: as_bound,
+    },
+    next_choice(&bindings::ChordRow::NEXT),
+    LESS,
+    MORE,
+    taken_out(&bindings::ChordRow::CLEAR),
+];
+
+/// The Gate row's keys: `[` and `]`, a length asked for up to the row's most, and one step.
+static GATE_OFFERS: [RowOffer; 4] = [
+    LESS,
+    MORE,
+    RowOffer {
+        binding: &bindings::GateRow::TYPE,
+        on: anywhere,
+        act: |rows, place, _| rows.gate_asked(place),
+        shown: as_bound,
+    },
+    taken_out(&bindings::GateRow::ONE_STEP),
+];
+
+/// A number row's keys: digits typed into the cell, `[` and `]`, a number asked for within the row's bounds, and its
+/// default.
+static NUMBER_OFFERS: [RowOffer; 5] = [
+    RowOffer {
+        binding: &bindings::NumberRow::TYPE,
+        on: anywhere,
+        act: |_, place, pressed| number_typed(place.row, pressed),
+        shown: as_bound,
+    },
+    LESS,
+    MORE,
+    RowOffer {
+        binding: &bindings::NumberRow::ASK,
+        on: anywhere,
+        act: |rows, place, _| rows.number_asked(place),
+        shown: as_bound,
+    },
+    taken_out(&bindings::NumberRow::DEFAULT),
+];
+
+/// A statement row's keys: ENTER picks its part's choice or asks for its number, the next choice, `[` and `]`, and Bksp
+/// clears its part of the statement.
+static STATEMENT_OFFERS: [RowOffer; 5] = [
+    RowOffer {
+        binding: &bindings::StatementRow::CHOOSE,
+        on: anywhere,
+        act: |rows, place, _| rows.statement_asking(place),
+        shown: as_bound,
+    },
+    next_choice(&bindings::StatementRow::NEXT),
+    LESS,
+    MORE,
+    RowOffer {
+        binding: &bindings::StatementRow::CLEAR,
+        on: anywhere,
+        act: |rows, place, _| rows.statement_part(place.row, place.step, None),
+        shown: as_bound,
+    },
+];
+
+impl RowKind {
+    /// The kind's keys, each with where it is offered and what it does, in the legend's order.
+    fn offers(self) -> &'static [RowOffer] {
+        match self {
+            RowKind::Degree => &DEGREE_OFFERS,
+            RowKind::Octave => &OCTAVE_OFFERS,
+            RowKind::Cycle => &CYCLE_OFFERS,
+            RowKind::Toggle => &TOGGLE_OFFERS,
+            RowKind::KeyswitchSlot => &KEYSWITCH_SLOT_OFFERS,
+            RowKind::Chord => &CHORD_OFFERS,
+            RowKind::Gate => &GATE_OFFERS,
+            RowKind::Number => &NUMBER_OFFERS,
+            RowKind::Statement => &STATEMENT_OFFERS,
+        }
+    }
+
+    /// The key class a row of the kind shows its keys under, which names the row in the help.
+    fn class(self, row: &str) -> &'static KeyClass {
+        match self {
+            RowKind::Degree => &bindings::DegreeRow::CLASS,
+            RowKind::Octave => &bindings::OctaveRow::CLASS,
+            RowKind::Cycle => cycle_class(row),
+            RowKind::Toggle | RowKind::KeyswitchSlot => toggle_class(row),
+            RowKind::Chord => chord_class(row),
+            RowKind::Gate => &bindings::GateRow::CLASS,
+            RowKind::Number => number_class(row),
+            RowKind::Statement => &bindings::StatementRow::CLASS,
+        }
+    }
 }
 
-/// A toggle row's keys: turning it over, and Bksp.
-fn toggle_keys(class: &'static KeyClass) -> Vec<KeyItem> {
-    use bindings::ToggleRow;
-    vec![
-        KeyItem::of(class, &ToggleRow::TOGGLE),
-        KeyItem::of(class, &ToggleRow::CLEAR),
-    ]
+/// The Chord dialog opened on a chord row's own list.
+fn chord_asked(row: &str) -> RowEdit {
+    use crate::dialogs::chord::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
+    let opens_on = match row {
+        _ if row == Row::TENSION => TENSION_LIST,
+        _ if row == Row::CHORD_SCALE => SCALE_LIST,
+        _ => QUALITY_LIST,
+    };
+    RowEdit::asking(RowAsking::Chord { opens_on })
 }
 
-/// A chord row's keys: the Chord dialog, the next choice, `[` and `]`, and Bksp.
-fn chord_keys(class: &'static KeyClass) -> Vec<KeyItem> {
-    use bindings::ChordRow;
-    let mut keys = vec![
-        KeyItem::of(class, &ChordRow::CHOOSE),
-        KeyItem::of(class, &ChordRow::NEXT),
-    ];
-    keys.extend(adjust_keys(class));
-    keys.push(KeyItem::of(class, &ChordRow::CLEAR));
-    keys
-}
-
-/// The Gate row's keys: `[` and `]`, a length asked for, and one step.
-fn gate_keys() -> Vec<KeyItem> {
-    use bindings::GateRow;
-    let mut keys = adjust_keys(&GateRow::CLASS);
-    keys.push(KeyItem::of(&GateRow::CLASS, &GateRow::TYPE));
-    keys.push(KeyItem::of(&GateRow::CLASS, &GateRow::ONE_STEP));
-    keys
-}
-
-/// A number row's keys: digits, `[` and `]`, a number asked for, and its default.
-fn number_keys(class: &'static KeyClass) -> Vec<KeyItem> {
-    use bindings::NumberRow;
-    let mut keys = vec![KeyItem::of(class, &NumberRow::TYPE)];
-    keys.extend(adjust_keys(class));
-    keys.push(KeyItem::of(class, &NumberRow::ASK));
-    keys.push(KeyItem::of(class, &NumberRow::DEFAULT));
-    keys
-}
-
-/// A statement row's keys: ENTER, the next choice, `[` and `]`, and Bksp.
-fn statement_keys() -> Vec<KeyItem> {
-    use bindings::StatementRow;
-    let class = &StatementRow::CLASS;
-    let mut keys = vec![
-        KeyItem::of(class, &StatementRow::CHOOSE),
-        KeyItem::of(class, &StatementRow::NEXT),
-    ];
-    keys.extend(adjust_keys(class));
-    keys.push(KeyItem::of(class, &StatementRow::CLEAR));
-    keys
+/// A digit typed into a number row's cell, within the row's bounds.
+fn number_typed(row: &str, pressed: &RowKey<'_>) -> RowEdit {
+    let (lowest, highest) = number_range(row);
+    let digits = typed_number(pressed.typed, pressed.key, lowest, highest);
+    typed_into(digits, |number| {
+        RowEdit::write(row, Some(Data::whole(number)))
+    })
 }
 
 /// The key class a Cycle row's keys are shown under, which names its row in the help.
@@ -1280,99 +1427,107 @@ pub struct RowKey<'a> {
 impl<'a> Rows<'a> {
     /// What a key on a row does at a step.
     pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
-        use bindings::PatternRow;
-        let item = pressed.item;
-        if let Some(slot) = crate::music::keyswitches::slot_of_row(row) {
-            return self.slot_edit(slot, step, item);
-        }
-        if item.is(&PatternRow::LESS) || item.is(&PatternRow::MORE) {
-            let offset = if item.is(&PatternRow::LESS) { -1 } else { 1 };
-            return self.nudge(row, step, offset);
-        }
         let place = RowPlace { row, step };
-        match Self::kind_of(row) {
-            RowKind::Degree => self.degree_edit(step, pressed),
-            RowKind::Octave => self.octave_edit(pressed),
-            RowKind::Cycle => self.cycle_edit(place, item),
-            RowKind::Toggle => self.toggle_edit(place, item),
-            RowKind::Chord => self.chord_edit(place, item),
-            RowKind::Gate => self.gate_edit(place, item),
-            RowKind::Number => self.number_edit(place, pressed),
-            RowKind::Statement => self.statement_edit(place, item),
+        let offers = Self::kind_of(row).offers();
+        match offers.iter().find(|offer| pressed.item.is(offer.binding)) {
+            Some(offer) => (offer.act)(self, place, pressed),
+            None => RowEdit::default(),
         }
     }
 
-    /// A Cycle row's keys: Space or ENTER steps to the next choice, and Bksp clears it.
-    fn cycle_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
-        use bindings::CycleRow;
-        if item.is(&CycleRow::NEXT) {
-            return self.nudge(place.row, place.step, 1);
-        }
-        if item.is(&CycleRow::CLEAR) {
-            return RowEdit::write(place.row, None);
-        }
-        RowEdit::default()
+    /// A drum's note written by its letter.
+    fn drum_note(&self, step: usize, key: &str) -> RowEdit {
+        let note = Data::text(&key.to_uppercase());
+        self.with_note(step, RowEdit::write(Row::DEGREE, Some(note)))
     }
 
-    /// A toggle row's keys: Space or ENTER turns it over, and Bksp turns it off.
-    fn toggle_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
-        use bindings::ToggleRow;
-        if item.is(&ToggleRow::TOGGLE) {
-            return self.toggle(place.row, place.step);
-        }
-        if item.is(&ToggleRow::CLEAR) {
-            return RowEdit::write(place.row, Some(Data::Bool(false)));
-        }
-        RowEdit::default()
+    /// A digit typed into the Degree row's cell, up to the scale's last degree.
+    fn degree_typed(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
+        let limit = self.degree_limit() as i64;
+        let digits = typed_number(pressed.typed, pressed.key, MIN_DEGREE, limit);
+        typed_into(digits, |number| {
+            self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(number))))
+        })
     }
 
-    /// A chord row's keys: ENTER opens the Chord dialog on the row's list, Space steps to the next choice, and Bksp
-    /// clears it.
-    fn chord_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
-        use crate::dialogs::chord::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
-        use bindings::ChordRow;
-        if item.is(&ChordRow::NEXT) {
-            return self.nudge(place.row, place.step, 1);
+    /// A note switched on at the scale's first degree, or off where one is written.
+    fn note_switched(&self, step: usize) -> RowEdit {
+        if self.is_note(step) {
+            return RowEdit::sound_cleared();
         }
-        if item.is(&ChordRow::CLEAR) {
-            return RowEdit::write(place.row, None);
-        }
-        if !item.is(&ChordRow::CHOOSE) {
-            return RowEdit::default();
-        }
-        let opens_on = match place.row {
-            _ if place.row == Row::TENSION => TENSION_LIST,
-            _ if place.row == Row::CHORD_SCALE => SCALE_LIST,
-            _ => QUALITY_LIST,
+        let first = RowEdit::write(Row::DEGREE, Some(Data::whole(MIN_DEGREE)));
+        self.with_note(step, first)
+    }
+
+    /// The Degree row's digits as the legend names them: the scale's degrees, from the first to its last.
+    fn degree_digits(&self, item: KeyItem) -> KeyItem {
+        use bindings::DegreeRow;
+        let limit = self.degree_limit();
+        let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
+            crate::ui::keys::keys_of(&DegreeRow::DEGREE.keys)
+        } else {
+            DIGIT_KEYS[..limit].to_vec()
         };
-        RowEdit::asking(RowAsking::Chord { opens_on })
+        let label = named(
+            legends::MSG_DIGITS_RANGE_LABEL,
+            &[(fill::LOW, MIN_DEGREE.into()), (fill::HIGH, limit.into())],
+        );
+        item.with_keys(digits).named(&label)
     }
 
-    /// A statement row's keys: ENTER picks its part's choice or asks for its number, Space steps to the next choice, and
-    /// Bksp clears its part of the statement.
-    fn statement_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
-        use bindings::StatementRow;
-        if item.is(&StatementRow::CHOOSE) {
-            return self.statement_asking(place);
-        }
-        if item.is(&StatementRow::NEXT) {
-            return self.nudge(place.row, place.step, 1);
-        }
-        if item.is(&StatementRow::CLEAR) {
-            return self.statement_part(place.row, place.step, None);
-        }
-        RowEdit::default()
+    /// The Octave row's lowest and highest octave, as its description bounds it.
+    fn octave_range() -> (i64, i64) {
+        let described = described(Row::OCTAVE);
+        (
+            described.lowest.unwrap_or(0),
+            described.highest.unwrap_or(MAX_OCTAVE),
+        )
     }
 
-    /// The Gate row's keys: ENTER asks for a length up to the row's most, and Bksp gives back one step.
-    fn gate_edit(&self, place: RowPlace<'_>, item: &KeyItem) -> RowEdit {
-        use bindings::GateRow;
-        if item.is(&GateRow::ONE_STEP) {
-            return RowEdit::write(place.row, None);
-        }
-        if !item.is(&GateRow::TYPE) {
+    /// The Octave row's digits as the legend names them: from 0 to its highest octave, as the set's octave labels show
+    /// it.
+    fn octave_digits(&self, item: KeyItem) -> KeyItem {
+        let (_, highest) = Self::octave_range();
+        let label = named(
+            legends::MSG_DIGITS_RANGE_LABEL,
+            &[
+                (fill::LOW, "0".into()),
+                (fill::HIGH, shown_octave(self.setlist, highest).into()),
+            ],
+        );
+        item.named(&label)
+    }
+
+    /// A digit typed into the Octave row's cell, as the set's octave labels show it.
+    fn octave_typed(&self, pressed: &RowKey<'_>) -> RowEdit {
+        let (lowest, highest) = Self::octave_range();
+        let shown = |octave| shown_octave(self.setlist, octave);
+        let digits = typed_number(pressed.typed, pressed.key, shown(lowest), shown(highest));
+        typed_into(digits, |number| {
+            let stored = number - shown(0);
+            RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
+        })
+    }
+
+    /// A keyswitch slot switched over at the step.
+    fn slot_switched(&self, place: RowPlace<'_>) -> RowEdit {
+        let Some(slot) = crate::music::keyswitches::slot_of_row(place.row) else {
             return RowEdit::default();
-        }
+        };
+        self.set_slot(slot, place.step, !self.slot_is_on(slot, place.step))
+    }
+
+    /// A keyswitch slot switched off at the step.
+    fn slot_off(&self, place: RowPlace<'_>) -> RowEdit {
+        let Some(slot) = crate::music::keyswitches::slot_of_row(place.row) else {
+            return RowEdit::default();
+        };
+        let switched_off = false;
+        self.set_slot(slot, place.step, switched_off)
+    }
+
+    /// The prompt for the Gate row's length at the step, up to the row's most.
+    fn gate_asked(&self, place: RowPlace<'_>) -> RowEdit {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| {
@@ -1390,25 +1545,9 @@ impl<'a> Rows<'a> {
         })
     }
 
-    /// A number row's keys: digits typed into the cell, ENTER asking for a number within the row's bounds, and Bksp
-    /// giving back its default.
-    fn number_edit(&self, place: RowPlace<'_>, pressed: &RowKey<'_>) -> RowEdit {
-        use bindings::NumberRow;
-        let RowKey { item, key, typed } = *pressed;
+    /// The prompt for a number row's number at the step, within the row's bounds.
+    fn number_asked(&self, place: RowPlace<'_>) -> RowEdit {
         let row = place.row;
-        if item.is(&NumberRow::DEFAULT) {
-            return RowEdit::write(row, None);
-        }
-        if item.is(&NumberRow::TYPE) {
-            let (lowest, highest) = number_range(row);
-            let digits = typed_number(typed, key, lowest, highest);
-            return typed_into(digits, |number| {
-                RowEdit::write(row, Some(Data::whole(number)))
-            });
-        }
-        if !item.is(&NumberRow::ASK) {
-            return RowEdit::default();
-        }
         let (lowest, highest) = number_range(row);
         let label = named_in(labels::MSG_ROW_LABELS, row);
         let title = named(
@@ -1429,83 +1568,6 @@ impl<'a> Rows<'a> {
             lowest,
             highest,
         })
-    }
-
-    /// The Octave row's keys: digits as the set's octave labels show them, and Bksp giving back its default.
-    fn octave_edit(&self, pressed: &RowKey<'_>) -> RowEdit {
-        use bindings::OctaveRow;
-        let RowKey { item, key, typed } = *pressed;
-        if item.is(&OctaveRow::DEFAULT) {
-            return RowEdit::write(Row::OCTAVE, None);
-        }
-        if !item.is(&OctaveRow::TYPE) {
-            return RowEdit::default();
-        }
-        let described = described(Row::OCTAVE);
-        let (lowest, highest) = (
-            described.lowest.unwrap_or(0),
-            described.highest.unwrap_or(MAX_OCTAVE),
-        );
-        let digits = typed_number(
-            typed,
-            key,
-            shown_octave(self.setlist, lowest),
-            shown_octave(self.setlist, highest),
-        );
-        typed_into(digits, |number| {
-            let stored = number - shown_octave(self.setlist, 0);
-            RowEdit::write(Row::OCTAVE, Some(Data::whole(stored)))
-        })
-    }
-
-    /// The Degree row's keys: Bksp clears the step's sound, Space switches a note on or off, and a drum's letter or a
-    /// scale's digits write a note.
-    fn degree_edit(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
-        use bindings::DegreeRow;
-        let RowKey { item, key, typed } = *pressed;
-        if item.is(&DegreeRow::CLEAR) {
-            return RowEdit {
-                clear_sound: true,
-                ..RowEdit::default()
-            };
-        }
-        if item.is(&DegreeRow::TOGGLE_NOTE) {
-            if self.is_note(step) {
-                return RowEdit {
-                    clear_sound: true,
-                    ..RowEdit::default()
-                };
-            }
-            return self.with_note(
-                step,
-                RowEdit::write(Row::DEGREE, Some(Data::whole(MIN_DEGREE))),
-            );
-        }
-        if item.is(&DegreeRow::NOTE) {
-            return self.with_note(
-                step,
-                RowEdit::write(Row::DEGREE, Some(Data::text(&key.to_uppercase()))),
-            );
-        }
-        if item.is(&DegreeRow::DEGREE) {
-            let digits = typed_number(typed, key, MIN_DEGREE, self.degree_limit() as i64);
-            return typed_into(digits, |number| {
-                self.with_note(step, RowEdit::write(Row::DEGREE, Some(Data::whole(number))))
-            });
-        }
-        RowEdit::default()
-    }
-
-    /// What a key does on a keyswitch slot's row: Space or ENTER switches the slot at the step, Bksp switches it off.
-    fn slot_edit(&self, slot: usize, step: usize, item: &KeyItem) -> RowEdit {
-        use bindings::ToggleRow;
-        if item.is(&ToggleRow::TOGGLE) {
-            return self.set_slot(slot, step, !self.slot_is_on(slot, step));
-        }
-        if item.is(&ToggleRow::CLEAR) {
-            return self.set_slot(slot, step, false);
-        }
-        RowEdit::default()
     }
 
     /// A new note made with what every note has: an octave, and no tie, since a tie only holds the note before it.
