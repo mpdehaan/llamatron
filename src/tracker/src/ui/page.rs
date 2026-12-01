@@ -78,12 +78,6 @@ pub trait Keyed {
     /// The layer's name, as a walk of the program and the key map name it.
     fn name(&self) -> &'static str;
 
-    /// What kind of place the cursor is on, such as a clip on Arrange or a button on a settings page, as a walk of the program
-    /// tells one place on a page from another; nothing where the layer has one kind of place.
-    fn place_kind(&self, _app: &App) -> String {
-        String::new()
-    }
-
     /// The class of keybindings the layer binds from.
     fn class(&self) -> &'static KeyClass;
 

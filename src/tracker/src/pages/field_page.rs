@@ -312,6 +312,36 @@ impl Shown {
 }
 
 impl<F: Form> FieldPage<F> {
+    /// The field or button the cursor is on, by its label, so that every field's keys are tried.
+    fn cursor_place(&self, app: &App) -> String {
+        let shown = self.shown(app);
+        let field = shown
+            .fields
+            .get(self.place(&shown))
+            .map(|field| field.label.trim().to_string())
+            .unwrap_or_default();
+        let kind = self.form.edited_kind();
+        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
+        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
+        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
+            return named(
+                name_templates::PLACE_KIND,
+                &[
+                    (fill::KIND, kind.into()),
+                    (fill::NAME, field.as_str().into()),
+                ],
+            );
+        };
+        named(
+            name_templates::PLACE_IN_TAB,
+            &[
+                (fill::KIND, kind.into()),
+                (fill::TAB, tab.label.as_str().into()),
+                (fill::NAME, field.as_str().into()),
+            ],
+        )
+    }
+
     pub fn new(form: F) -> FieldPage<F> {
         let state = FormState::default();
         state.box_width.set(BOX_WIDTH);
@@ -1064,36 +1094,6 @@ impl<F: Form> Keyed for FieldPage<F> {
         self.ask_or_apply(app, id, edit);
     }
 
-    /// The field or button the cursor is on, by its label, so that every field's keys are tried.
-    fn place_kind(&self, app: &App) -> String {
-        let shown = self.shown(app);
-        let field = shown
-            .fields
-            .get(self.place(&shown))
-            .map(|field| field.label.trim().to_string())
-            .unwrap_or_default();
-        let kind = self.form.edited_kind();
-        // A field in a tab box is told apart by its tab, since two tabs may hold fields of one name.
-        let tab = shown.tab_box().filter(|_| self.in_box(&shown));
-        let Some(tab) = tab.and_then(|tab_box| tab_box.tabs.get(shown.chosen)) else {
-            return named(
-                name_templates::PLACE_KIND,
-                &[
-                    (fill::KIND, kind.into()),
-                    (fill::NAME, field.as_str().into()),
-                ],
-            );
-        };
-        named(
-            name_templates::PLACE_IN_TAB,
-            &[
-                (fill::KIND, kind.into()),
-                (fill::TAB, tab.label.as_str().into()),
-                (fill::NAME, field.as_str().into()),
-            ],
-        )
-    }
-
     fn name(&self) -> &'static str {
         self.form.name()
     }
@@ -1236,7 +1236,12 @@ impl<F: Form> Page for FieldPage<F> {
 
     /// The settings, the buttons and the remarks; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.draw(app, width, height).lines)
+        let mut map = Map::default();
+        map.mark_place(&self.cursor_place(app));
+        Drawn {
+            lines: self.draw(app, width, height).lines,
+            map,
+        }
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

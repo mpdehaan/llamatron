@@ -36,8 +36,9 @@ declared once with what happens on each of its events. Built in this order.
   arrows, PgUp and PgDn; one table column type, one spot type.
 - OTH-29.5 The list page holds an optional row of tabs, and the Patterns and Generators pages are rebuilt on it; the
   settings and list frameworks share one set of identity methods.
-- OTH-29.6 The kind of place the cursor is on is read from the map a page draws, each widget reporting it with the
-  cursor's area, rather than asked of the page.
+- OTH-29.6 The widget that draws the cursor marks the kind of place it is on in the map with the cursor's area, in
+  place of the page marking it after drawing: the list's rows, the settings page's fields and buttons, and Arrange's
+  grid.
 - OTH-29.7 The pattern editor's rows view pairs each kind of row's keys with their edits in a table of offers, as the
   list pages, the one-row editors and the dialogs do; the Patterns and Generators pages take the list page's row offers
   as they are rebuilt on it, and the settings page's moves go to the tab box.

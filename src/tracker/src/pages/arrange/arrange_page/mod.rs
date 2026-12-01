@@ -245,6 +245,40 @@ pub fn scene_name(scene: &Scene, index: usize) -> String {
 }
 
 impl ArrangePage {
+    /// The part of the grid the cursor is on: the corner, a track's name, the + after the tracks, a scene's name, the + row, a
+    /// clip or an empty cell.
+    fn cursor_place(&self, app: &App) -> String {
+        let kind = if self.on_corner() {
+            words::CORNER
+        } else if self.plus_here(app) == Some(false) {
+            "track plus"
+        } else if self.plus_here(app) == Some(true) {
+            "drum track plus"
+        } else if self.on_header() {
+            file_format::FileLayout::TRACK
+        } else if self.on_scene_name() {
+            words::SCENE
+        } else {
+            let has_clip = self
+                .cursor_track(app)
+                .and_then(|track| {
+                    app.document
+                        .song()
+                        .scenes()
+                        .get(self.row.get() as usize)?
+                        .get_clip_slot(&track)
+                        .cloned()
+                })
+                .is_some();
+            if has_clip {
+                words::CLIP
+            } else {
+                words::EMPTY
+            }
+        };
+        kind.to_string()
+    }
+
     /// Open the cursor's track's settings.
     fn open_track_settings(&self, app: &mut App) {
         let Some(name) = self.cursor_track(app) else {
@@ -1088,40 +1122,6 @@ impl ArrangePage {
 }
 
 impl Keyed for ArrangePage {
-    /// The part of the grid the cursor is on: the corner, a track's name, the + after the tracks, a scene's name, the + row, a
-    /// clip or an empty cell.
-    fn place_kind(&self, app: &App) -> String {
-        let kind = if self.on_corner() {
-            words::CORNER
-        } else if self.plus_here(app) == Some(false) {
-            "track plus"
-        } else if self.plus_here(app) == Some(true) {
-            "drum track plus"
-        } else if self.on_header() {
-            file_format::FileLayout::TRACK
-        } else if self.on_scene_name() {
-            words::SCENE
-        } else {
-            let has_clip = self
-                .cursor_track(app)
-                .and_then(|track| {
-                    app.document
-                        .song()
-                        .scenes()
-                        .get(self.row.get() as usize)?
-                        .get_clip_slot(&track)
-                        .cloned()
-                })
-                .is_some();
-            if has_clip {
-                words::CLIP
-            } else {
-                words::EMPTY
-            }
-        };
-        kind.to_string()
-    }
-
     fn name(&self) -> &'static str {
         "ArrangePage"
     }
@@ -1221,7 +1221,12 @@ impl Page for ArrangePage {
 
     /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+        let mut map = Map::default();
+        map.mark_place(&self.cursor_place(app));
+        Drawn {
+            lines: self.body_lines(app, width, height),
+            map,
+        }
     }
 
     fn launch_visualizer(&self, app: &App, mode: &str) {

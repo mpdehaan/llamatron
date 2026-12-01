@@ -33,6 +33,7 @@ use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
@@ -212,6 +213,21 @@ pub fn new_generator(
 }
 
 impl GeneratorsPage {
+    /// The + row, or a generator by its kind, so that each kind's editor is reached.
+    fn cursor_place(&self, app: &App) -> String {
+        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
+        if self.list.is_searching() {
+            return words::SEARCHING.to_string();
+        }
+        match self.listed(app) {
+            Listed::Generator(kind, _) => named(
+                names::MSG_GENERATOR_KIND_ROW,
+                &[(fill::KIND, (kind).into())],
+            ),
+            Listed::New => words::NEW_ROW_PLACE.to_string(),
+        }
+    }
+
     /// Ask which type of generator to make, make one, put the cursor on it and open it.
     fn add(&self, app: &mut App) {
         // Which generator the cursor goes to is known only once the dialog has made it.
@@ -392,21 +408,6 @@ impl Keyed for GeneratorsPage {
         self.settle_place(app);
     }
 
-    /// The + row, or a generator by its kind, so that each kind's editor is reached.
-    fn place_kind(&self, app: &App) -> String {
-        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.list.is_searching() {
-            return words::SEARCHING.to_string();
-        }
-        match self.listed(app) {
-            Listed::Generator(kind, _) => named(
-                names::MSG_GENERATOR_KIND_ROW,
-                &[(fill::KIND, (kind).into())],
-            ),
-            Listed::New => words::NEW_ROW_PLACE.to_string(),
-        }
-    }
-
     fn name(&self) -> &'static str {
         "GeneratorsPage"
     }
@@ -518,7 +519,12 @@ impl Page for GeneratorsPage {
 
     /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+        let mut map = Map::default();
+        map.mark_place(&self.cursor_place(app));
+        Drawn {
+            lines: self.body_lines(app, width, height),
+            map,
+        }
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

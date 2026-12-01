@@ -34,6 +34,7 @@ use crate::ui::themes::{self, Color};
 use crate::uses::uses_of;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
 use crate::widgets::panels::tab_box::inner_width;
@@ -110,6 +111,22 @@ fn group_of(item: &Item) -> Option<String> {
 }
 
 impl PatternsPage {
+    /// The row of tabs, a pattern, or a + row.
+    fn cursor_place(&self, app: &App) -> String {
+        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
+        if self.list.is_searching() {
+            return words::SEARCHING.to_string();
+        }
+        if self.on_tabs {
+            return words::TABS.to_string();
+        }
+        match self.listed(app) {
+            Listed::Pattern(_) => file_format::ClipSlotSetting::PATTERN.to_string(),
+            Listed::NewPattern(_) => words::NEW_ROW_PLACE.to_string(),
+            Listed::NewGroup => "new group".to_string(),
+        }
+    }
+
     pub fn new(app: &App) -> PatternsPage {
         let mut page = PatternsPage {
             list: ListCursor::default(),
@@ -424,22 +441,6 @@ impl Keyed for PatternsPage {
         self.settle_place(app);
     }
 
-    /// The row of tabs, a pattern, or a + row.
-    fn place_kind(&self, app: &App) -> String {
-        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.list.is_searching() {
-            return words::SEARCHING.to_string();
-        }
-        if self.on_tabs {
-            return words::TABS.to_string();
-        }
-        match self.listed(app) {
-            Listed::Pattern(_) => file_format::ClipSlotSetting::PATTERN.to_string(),
-            Listed::NewPattern(_) => words::NEW_ROW_PLACE.to_string(),
-            Listed::NewGroup => "new group".to_string(),
-        }
-    }
-
     fn name(&self) -> &'static str {
         Keys::CLASS.name
     }
@@ -590,7 +591,12 @@ impl Page for PatternsPage {
 
     /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+        let mut map = Map::default();
+        map.mark_place(&self.cursor_place(app));
+        Drawn {
+            lines: self.body_lines(app, width, height),
+            map,
+        }
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

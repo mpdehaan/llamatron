@@ -23,6 +23,7 @@ use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
+use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::Asks;
 use crate::widgets::panels::list::{ListColumn, ListTable};
 use crate::widgets::viewport::Window;
@@ -175,6 +176,23 @@ pub struct ListPage<L: Listing> {
 }
 
 impl<L: Listing> ListPage<L> {
+    /// A row of the list, or the + row.
+    fn cursor_place(&self, app: &App) -> String {
+        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
+        if self.list.is_searching() {
+            return words::SEARCHING.to_string();
+        }
+        let Some(row) = self.current(app) else {
+            return words::NEW_ROW_PLACE.to_string();
+        };
+        if self.listing.is_current(app, &row) {
+            words::CURRENT_ROW
+        } else {
+            words::ROW
+        }
+        .to_string()
+    }
+
     pub fn new(listing: L) -> ListPage<L> {
         ListPage {
             listing,
@@ -458,23 +476,6 @@ impl<L: Listing> Keyed for ListPage<L> {
         self.list.kept_within(count);
     }
 
-    /// A row of the list, or the + row.
-    fn place_kind(&self, app: &App) -> String {
-        // A search offers keys of its own, so a row found by one is a place apart from the same row otherwise.
-        if self.list.is_searching() {
-            return words::SEARCHING.to_string();
-        }
-        let Some(row) = self.current(app) else {
-            return words::NEW_ROW_PLACE.to_string();
-        };
-        if self.listing.is_current(app, &row) {
-            words::CURRENT_ROW
-        } else {
-            words::ROW
-        }
-        .to_string()
-    }
-
     fn name(&self) -> &'static str {
         self.listing.name()
     }
@@ -606,7 +607,12 @@ impl<L: Listing> Page for ListPage<L> {
 
     /// The body's lines; the page reports nothing it drew, so the map is empty.
     fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+        let mut map = Map::default();
+        map.mark_place(&self.cursor_place(app));
+        Drawn {
+            lines: self.body_lines(app, width, height),
+            map,
+        }
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {

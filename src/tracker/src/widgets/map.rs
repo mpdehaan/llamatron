@@ -18,12 +18,25 @@ pub struct Spot {
 pub struct Map {
     spots: Vec<Spot>,
     cursor: Option<Area>,
+    /// What kind of place the cursor is on, such as a clip on Arrange or a button on a settings page, as a walk of
+    /// the program tells one place on a page from another; empty where the page has one kind of place.
+    place: String,
 }
 
 impl Map {
     /// Mark the area a widget drew the cursor on.
     pub fn mark_cursor(&mut self, area: Area) {
         self.cursor = Some(area);
+    }
+
+    /// Mark the kind of place the cursor is on.
+    pub fn mark_place(&mut self, kind: &str) {
+        self.place = kind.to_string();
+    }
+
+    /// The kind of place the cursor is on, empty where nothing marked one.
+    pub fn place(&self) -> &str {
+        &self.place
     }
 
     /// The area the cursor was drawn on, where a widget drew one.
@@ -47,6 +60,7 @@ impl Map {
                 })
                 .collect(),
             cursor: self.cursor.map(lowered),
+            place: self.place.clone(),
         }
     }
 
