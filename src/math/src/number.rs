@@ -14,7 +14,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, yaml_words};
 
 use crate::rational::Rational;
 
@@ -284,10 +284,10 @@ pub fn floor_divided(numerator: i128, denominator: i128) -> i128 {
 /// A float as Python's str() writes it.
 pub fn shortest_float_text(value: f64) -> String {
     if value.is_nan() {
-        return words::NAN.to_string();
+        return yaml_words::NAN.to_string();
     }
     if value.is_infinite() {
-        return if value > 0.0 { words::INF } else { "-inf" }.to_string();
+        return if value > 0.0 { yaml_words::INF } else { "-inf" }.to_string();
     }
     let size = value.abs();
     if size != 0.0 && !(SMALLEST_PLAIN..LARGEST_PLAIN).contains(&size) {

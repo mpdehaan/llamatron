@@ -15,7 +15,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{spec, words};
+use llamatron_names::{generator_names, spec};
 
 use self::arp::ARP;
 use self::chords::CHORDS;
@@ -244,13 +244,13 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 
 /// Each plugin's view by the plugin's name.
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
-    (words::ARP, &ARP),
-    (words::CHORDS, &CHORDS),
+    (generator_names::ARP, &ARP),
+    (generator_names::CHORDS, &CHORDS),
     (spec::DRIFT, &DRIFT),
-    (words::GUITARIFY, &GUITARIFY),
-    (words::HOCKET, &HOCKET),
-    (words::MUSICIAN, &MUSICIAN),
-    (words::PHRASING, &PHRASING),
-    (words::SHAPES, &SHAPES),
-    (words::TIMING, &TIMING),
+    (generator_names::GUITARIFY, &GUITARIFY),
+    (generator_names::HOCKET, &HOCKET),
+    (generator_names::MUSICIAN, &MUSICIAN),
+    (generator_names::PHRASING, &PHRASING),
+    (generator_names::SHAPES, &SHAPES),
+    (generator_names::TIMING, &TIMING),
 ];

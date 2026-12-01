@@ -16,14 +16,14 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{every_file, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
-use llamatron_names::words;
+use llamatron_names::rust_names;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::{Item, ItemUse, UseTree, Visibility};
 
 /// The crates of the standard library, and the names of this crate's own paths.
-const STANDARD_CRATES: [&str; 3] = [words::STD, words::CORE, words::ALLOC];
-const OWN_PATHS: [&str; 3] = [words::CRATE, words::SELF, words::SUPER];
+const STANDARD_CRATES: [&str; 3] = [rust_names::STD, rust_names::CORE, rust_names::ALLOC];
+const OWN_PATHS: [&str; 3] = [rust_names::CRATE, rust_names::SELF, rust_names::SUPER];
 /// What a report says, and what the check exits with where it reports anything or cannot read a file.
 const OUT_OF_ORDER: &str =
     "use stands after a later block: std's first, then other crates', then this crate's";
@@ -188,7 +188,7 @@ fn main() -> ExitCode {
     let named: Vec<String> = std::env::args().skip(1).collect();
     let files = if named.is_empty() {
         let mut every = Vec::new();
-        every_file(std::path::Path::new(words::SRC), &mut every);
+        every_file(std::path::Path::new(rust_names::SRC), &mut every);
         every
     } else {
         named

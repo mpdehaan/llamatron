@@ -6,7 +6,7 @@
 
 use llamatron_math::number::shortest_float_text;
 use llamatron_names::characters::FIRST_PRINTABLE;
-use llamatron_names::{characters, words};
+use llamatron_names::{characters, yaml_words};
 use llamatron_strings::reprs;
 
 use crate::file::data::{Data, NotYaml};
@@ -126,10 +126,13 @@ impl Data {
             Data::Null => "None".into(),
             Data::Bool(flag) => if *flag { "True" } else { "False" }.into(),
             Data::Whole(whole) => whole.to_string(),
-            Data::Float(float) if float.is_nan() => words::NAN.into(),
-            Data::Float(float) if float.is_infinite() => {
-                if *float > 0.0 { words::INF } else { "-inf" }.into()
+            Data::Float(float) if float.is_nan() => yaml_words::NAN.into(),
+            Data::Float(float) if float.is_infinite() => if *float > 0.0 {
+                yaml_words::INF
+            } else {
+                "-inf"
             }
+            .into(),
             Data::Float(float) => shortest_float_text(*float),
             Data::Text(text) => llamatron_strings::fill::single_quoted(text),
             Data::List(items) => format!(

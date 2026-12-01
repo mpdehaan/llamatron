@@ -5,7 +5,7 @@
 //! element's attributes in their order, its text before its children and each child's tail after it, an element with no
 //! text and no children closed as ` />`, and the characters escaped as ElementTree escapes them.
 
-use llamatron_names::{characters, fill, words};
+use llamatron_names::{characters, fill, xml_entities};
 use llamatron_strings::{errors, named};
 
 /// The mark that opens an XML tag.
@@ -183,11 +183,11 @@ fn unescaped(text: &str) -> String {
         };
         let entity = &rest[start + 1..start + length];
         let character = match entity {
-            words::AMP => Some(ENTITY_START),
-            words::LT => Some(TAG_OPENING),
-            words::GT => Some(TAG_CLOSING),
-            words::QUOT => Some(characters::QUOTE),
-            words::APOS => Some(characters::APOSTROPHE),
+            xml_entities::AMP => Some(ENTITY_START),
+            xml_entities::LT => Some(TAG_OPENING),
+            xml_entities::GT => Some(TAG_CLOSING),
+            xml_entities::QUOT => Some(characters::QUOTE),
+            xml_entities::APOS => Some(characters::APOSTROPHE),
             number if number.starts_with(HEX_REFERENCE) => {
                 u32::from_str_radix(&number[HEX_REFERENCE.len()..], characters::HEX_RADIX)
                     .ok()

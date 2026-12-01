@@ -12,7 +12,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::file_format::Row;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::values::note::Note;
+use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{characters, file_format, fill};
@@ -275,8 +275,13 @@ impl<'a> Roll<'a> {
             );
         };
         let root = scale_root(self.setlist, scale);
-        let glide = false;
-        let Ok(at) = Note::new(&root, octave, None, None, glide) else {
+        let Ok(at) = Note::new(
+            Spelling {
+                name: &root,
+                octave,
+            },
+            Expression::default(),
+        ) else {
             return String::new();
         };
         if accidental.is_some() {
@@ -286,7 +291,13 @@ impl<'a> Roll<'a> {
                 .to_string();
         }
         let place = (degree - MIN_DEGREE) as usize;
-        let Ok(spelling) = Note::new(&root, SPELLING_OCTAVE, None, None, glide) else {
+        let Ok(spelling) = Note::new(
+            Spelling {
+                name: &root,
+                octave: SPELLING_OCTAVE,
+            },
+            Expression::default(),
+        ) else {
             return String::new();
         };
         let sounding = octave

@@ -4,7 +4,7 @@
 //! The page of a phrasing: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{ChoiceView, ColumnView, GeneratorView, SettingView};
 
@@ -13,7 +13,7 @@ pub static PHRASING: GeneratorView = GeneratorView {
         heading: None,
         settings: &[
             SettingView::Choice(ChoiceView {
-                setting: words::LINE_BARS,
+                setting: generator_names::LINE_BARS,
                 label: "Line",
                 choices: &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
                 default: Plain::Whole(2),
@@ -24,18 +24,18 @@ pub static PHRASING: GeneratorView = GeneratorView {
                 ]),
             }),
             SettingView::Choice(ChoiceView {
-                setting: words::BREATH,
+                setting: generator_names::BREATH,
                 label: "Breath",
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
-                    Plain::Text(words::QUICK),
-                    Plain::Text(words::DEEP),
+                    Plain::Text(generator_names::QUICK),
+                    Plain::Text(generator_names::DEEP),
                 ],
-                default: Plain::Text(words::QUICK),
+                default: Plain::Text(generator_names::QUICK),
                 names: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: words::RISE_AND_FALL,
+                setting: generator_names::RISE_AND_FALL,
                 label: "Rise and fall",
                 choices: &[
                     Plain::Text(file_format::MatrixSource::NONE),
@@ -49,9 +49,9 @@ pub static PHRASING: GeneratorView = GeneratorView {
                 setting: file_format::SetlistSetting::NOTES,
                 label: "Notes",
                 choices: &[
-                    Plain::Text(words::CHOPPY),
+                    Plain::Text(generator_names::CHOPPY),
                     Plain::Text("as written"),
-                    Plain::Text(words::FLOWING),
+                    Plain::Text(generator_names::FLOWING),
                 ],
                 default: Plain::Text("as written"),
                 names: None,

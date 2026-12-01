@@ -138,11 +138,11 @@ fn trials() -> Vec<(String, Data, Data)> {
                 .expect("a trial's name")
                 .to_string();
             let before = entry
-                .get(llamatron_names::words::BEFORE)
+                .get(llamatron_names::test_names::BEFORE)
                 .cloned()
                 .expect("a trial's sound before");
             let after = entry
-                .get(llamatron_names::words::AFTER)
+                .get(llamatron_names::test_names::AFTER)
                 .cloned()
                 .expect("a trial's sound after");
             (name, before, after)

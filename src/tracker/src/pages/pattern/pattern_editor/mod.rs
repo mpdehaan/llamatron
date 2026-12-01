@@ -24,7 +24,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::file_format::{Row, Section};
 #[cfg(test)]
 use llamatron_names::spec;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, page_names};
 use llamatron_strings::{labels, messages, named};
 
 use self::cursor::{RollCursor, RowsCursor};
@@ -334,7 +334,7 @@ impl Identity for PatternEditor {
 impl Page for PatternEditor {
     /// A whole-pattern dialog's answer puts the cursor on a step, or the rows view at its top.
     fn go_to_row(&mut self, _app: &App, row: &str) {
-        if row == words::TOP {
+        if row == page_names::TOP {
             self.rows.row = 0;
             self.rows.first_row = 0;
         } else if let Ok(step) = row.parse() {

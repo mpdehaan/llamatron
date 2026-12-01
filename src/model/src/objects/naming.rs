@@ -7,7 +7,7 @@
 #[cfg(test)]
 use llamatron_names::file_format;
 #[cfg(test)]
-use llamatron_names::words;
+use llamatron_names::test_names;
 use llamatron_names::{characters, fill};
 use llamatron_strings::{named, names};
 
@@ -144,7 +144,7 @@ mod tests {
             Some((file_format::Row::BASS.into(), "-".into(), second))
         );
         assert_eq!(
-            split_trailing_number(words::NAME1),
+            split_trailing_number(test_names::NAME1),
             Some((file_format::FileLayout::NAME.into(), "".into(), 1))
         );
         assert_eq!(
@@ -154,9 +154,9 @@ mod tests {
         assert_eq!(split_trailing_number("12"), None);
         assert_eq!(
             split_trailing_number("a1-2"),
-            Some((words::A1.into(), "-".into(), second))
+            Some((test_names::A1.into(), "-".into(), second))
         );
-        assert_eq!(unique_name(words::FOO, &[words::FOO]), "foo-2");
+        assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-2");
         assert_eq!(unique_name("bass-2", &["Bass-2", "bass-3"]), "bass-4");
         assert_eq!(
             new_name(

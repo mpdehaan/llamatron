@@ -10,7 +10,7 @@
 use std::sync::OnceLock;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_names::words;
+use llamatron_names::visualizer_names;
 
 use super::{made, Hearing, Mode};
 use crate::settings::mode_name;
@@ -18,7 +18,7 @@ use crate::ui::text::Text;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = words::CYCLE;
+pub const OPTION: &str = visualizer_names::CYCLE;
 
 /// How long each mode shows before the next.
 const CYCLE_SECONDS: f64 = 15.0;

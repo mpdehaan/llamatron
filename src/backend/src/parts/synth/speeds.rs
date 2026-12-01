@@ -20,7 +20,7 @@ pub const DEFAULT_SPEED: &str = spec::MEDIUM;
 /// The default Speed's lowest and highest rate in hertz, which a name the Speeds do not know takes too.
 const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 /// The Speed at which an LFO runs at audio rate, as a modulator rather than a slow sweep.
-pub const AUDIO_SPEED: &str = words::VERY_HIGH;
+pub const AUDIO_SPEED: &str = part_values::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
 pub const RATIOS: &[&str] = &[
@@ -89,7 +89,7 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
-use llamatron_names::{characters, spec, words};
+use llamatron_names::{characters, part_values, spec};
 
 use crate::dsp::QUARTERS_A_WHOLE_NOTE;
 

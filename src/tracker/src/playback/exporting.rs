@@ -11,7 +11,7 @@ use llamatron_engine::error::RenderError;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems};
 use llamatron_names::file_format::{InstrumentKind, Row};
-use llamatron_names::{fill, name_templates, words};
+use llamatron_names::{export_kinds, fill, name_templates};
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
@@ -68,9 +68,9 @@ fn choose_export(app: &mut App) {
     app.show_dialog(Box::new(dialog));
 }
 
-/// Write the kind of export chosen; the words::WAV export says first which tracks are in it.
+/// Write the kind of export chosen; the export_kinds::WAV export says first which tracks are in it.
 fn export_chosen(app: &mut App, kind: &'static str) {
-    if kind != words::WAV {
+    if kind != export_kinds::WAV {
         export_as(app, kind);
         return;
     }
@@ -107,7 +107,8 @@ fn export_as(app: &mut App, kind: &'static str) {
     let name = app.document.export_name();
     let path = shown_path(kind, &directory, &name);
     let earlier = !earlier_files(kind, &directory, &name).is_empty();
-    if kind == words::ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path) {
+    if kind == export_kinds::ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path)
+    {
         let shown = path.display().to_string();
         let lines = vec![
             named(
@@ -160,12 +161,12 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 
 /// The kinds of export, by the names the command line takes.
 pub const EXPORT_KINDS: [&str; 6] = [
-    words::ABLETON,
+    export_kinds::ABLETON,
     InstrumentKind::MIDI,
-    words::STEMS,
-    words::CLIPTREE,
-    words::GM,
-    words::WAV,
+    export_kinds::STEMS,
+    export_kinds::CLIPTREE,
+    export_kinds::GM,
+    export_kinds::WAV,
 ];
 
 /// Whether a kind's earlier export is in a directory, which the command line replaces only when told to.
@@ -195,7 +196,7 @@ pub fn export_song(
         RenderError::Refused(problem) => problem,
     };
     let files: Vec<(String, Vec<u8>)> = match kind {
-        words::ABLETON => {
+        export_kinds::ABLETON => {
             let xml = live_set(&grid, template.unwrap_or(DEFAULT_TEMPLATE)).map_err(refused)?;
             vec![(
                 named(
@@ -205,12 +206,12 @@ pub fn export_song(
                 zipped(&xml).map_err(|error| error.to_string())?,
             )]
         }
-        words::STEMS => stems(&grid, &name).map_err(refused)?,
+        export_kinds::STEMS => stems(&grid, &name).map_err(refused)?,
         InstrumentKind::MIDI => {
             vec![song_file(&grid, &name, false).map_err(refused)?]
         }
-        words::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,
-        words::GM => {
+        export_kinds::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,
+        export_kinds::GM => {
             vec![song_file(&grid, &name, true).map_err(refused)?]
         }
         _ => {
@@ -235,23 +236,23 @@ pub fn export_song(
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
     let file = match kind {
-        words::ABLETON => named(
+        export_kinds::ABLETON => named(
             name_templates::LIVE_SET_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        words::STEMS => named(
+        export_kinds::STEMS => named(
             name_templates::MIDI_STEM_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        words::CLIPTREE => named(
+        export_kinds::CLIPTREE => named(
             name_templates::MIDI_CLIP_FILES,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        words::GM => named(
+        export_kinds::GM => named(
             name_templates::MIDI_GM_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
-        words::WAV => named(
+        export_kinds::WAV => named(
             name_templates::WAV_FILE,
             &[(fill::NAME, (name).to_string().into())],
         ),
@@ -299,14 +300,14 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
         found
     };
     match kind {
-        words::STEMS => numbered(
+        export_kinds::STEMS => numbered(
             named(
                 name_templates::MIDI_STEM_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
             ),
             STEM_DIGITS,
         ),
-        words::CLIPTREE => numbered(
+        export_kinds::CLIPTREE => numbered(
             named(
                 name_templates::MIDI_CLIP_FILE_START,
                 &[(fill::NAME, (name).to_string().into())],
@@ -327,11 +328,11 @@ fn earlier_files(kind: &str, directory: &Path, name: &str) -> Vec<PathBuf> {
 /// What people are shown for a kind of export.
 fn label_of(kind: &str) -> &'static str {
     match kind {
-        words::ABLETON => names::MSG_ABLETON_EXPORT_LABEL,
-        words::STEMS => names::MSG_STEMS_EXPORT_LABEL,
-        words::CLIPTREE => names::MSG_CLIP_TREE_EXPORT_LABEL,
-        words::GM => names::MSG_GENERAL_MIDI_EXPORT_LABEL,
-        words::WAV => names::MSG_WAV_EXPORT_LABEL,
+        export_kinds::ABLETON => names::MSG_ABLETON_EXPORT_LABEL,
+        export_kinds::STEMS => names::MSG_STEMS_EXPORT_LABEL,
+        export_kinds::CLIPTREE => names::MSG_CLIP_TREE_EXPORT_LABEL,
+        export_kinds::GM => names::MSG_GENERAL_MIDI_EXPORT_LABEL,
+        export_kinds::WAV => names::MSG_WAV_EXPORT_LABEL,
         _ => names::MSG_MIDI_FILE_EXPORT_LABEL,
     }
 }

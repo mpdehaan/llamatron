@@ -6,7 +6,7 @@
 //! Restart says.
 
 use llamatron_names::file_format::{LFO_RESTARTS, LFO_SHAPES};
-use llamatron_names::{spec, words};
+use llamatron_names::{part_values, spec};
 
 use super::{names, texts, ON};
 use crate::parts::synth::speeds as speed;
@@ -94,12 +94,12 @@ const DEFAULT_RATE_PERCENT: i64 = 74;
 const FREE: Condition = Condition::Off(spec::SYNC);
 const SYNCED: Condition = Condition::On(spec::SYNC);
 /// At audio rate a free LFO may follow the key, running at a ratio to the note in place of its Rate.
-const AT_AUDIO_RATE: Condition = Condition::Is(spec::SPEED, words::VERY_HIGH);
+const AT_AUDIO_RATE: Condition = Condition::Is(spec::SPEED, part_values::VERY_HIGH);
 const FOLLOWS_THE_KEY: Condition = Condition::All(&[FREE, AT_AUDIO_RATE, Condition::On(spec::KEY)]);
 const AT_ITS_RATE: Condition = Condition::All(&[
     FREE,
     Condition::Any(&[
-        Condition::IsNot(spec::SPEED, words::VERY_HIGH),
+        Condition::IsNot(spec::SPEED, part_values::VERY_HIGH),
         Condition::Off(spec::KEY),
     ]),
 ]);

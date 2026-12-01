@@ -19,7 +19,7 @@ use llamatron_model::file::data::Data;
 use llamatron_names::file_format::{PartSetting, RampPart};
 use llamatron_names::midi::FLUIDSYNTH_PORT_PREFIX;
 use llamatron_names::wire::{self, RECORDS_VERSION};
-use llamatron_names::{file_format, words};
+use llamatron_names::{command_names, file_format, label_keys, playback_names};
 use llamatron_strings::errors;
 use rmpv::Value;
 
@@ -84,7 +84,7 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = Vec::new();
     if let Some(program) = fluidsynth_path() {
         if let Some(prefix) = program.parent().and_then(|folder| folder.parent()) {
-            folders.push(prefix.join(words::LIB));
+            folders.push(prefix.join(playback_names::LIB));
         }
     }
     folders.extend(SYSTEM_LIBRARY_FOLDERS.iter().map(PathBuf::from));
@@ -138,10 +138,10 @@ impl SynthLoad {
                 .find(|(key, _)| key.as_str() == Some(name))
                 .map(|(_, value)| value)
         };
-        if let Some(busy) = field(words::LOAD).and_then(Value::as_f64) {
+        if let Some(busy) = field(command_names::LOAD).and_then(Value::as_f64) {
             self.busy_bits.store(busy.to_bits(), Ordering::Relaxed);
         }
-        if let Some(dropouts) = field(words::DROPOUTS).and_then(Value::as_u64) {
+        if let Some(dropouts) = field(playback_names::DROPOUTS).and_then(Value::as_u64) {
             self.dropouts.store(dropouts, Ordering::Relaxed);
         }
         self.reported.store(true, Ordering::Relaxed);
@@ -195,7 +195,7 @@ impl BackendSender {
             .and_then(|answer| answer.as_array())
             .and_then(|items| items.first())
             .and_then(Value::as_str)
-            == Some(words::READY);
+            == Some(playback_names::READY);
         let mut sender = BackendSender {
             to_sender: Some(to_sender),
             closed,
@@ -257,7 +257,7 @@ impl BackendSender {
         }
         if !changed.is_empty() {
             self.send(Value::Array(vec![
-                words::SOUNDS.into(),
+                playback_names::SOUNDS.into(),
                 Value::Array(changed),
             ]));
         }
@@ -274,7 +274,7 @@ impl BackendSender {
             })
             .collect();
         self.send(Value::Array(vec![
-            words::SILENCE.into(),
+            label_keys::SILENCE.into(),
             Value::Array(places),
         ]));
     }
@@ -286,7 +286,7 @@ impl BackendSender {
 
     /// Stop everything, close the ports and end the sender's thread, waiting a little for it.
     pub fn close(&mut self) {
-        self.send(Value::Array(vec![words::CLOSE.into()]));
+        self.send(Value::Array(vec![playback_names::CLOSE.into()]));
         self.to_sender = None;
         let deadline = Instant::now() + CLOSE_TIMEOUT;
         while self.is_running() && Instant::now() < deadline {
@@ -318,14 +318,17 @@ impl BackendSender {
             None => Value::Nil,
         };
         Value::Map(vec![
-            (words::PORTS.into(), Value::Array(listed)),
-            (words::RECORDING.into(), false.into()),
-            (words::DRIVER.into(), words::TIMESTAMPED.into()),
+            (playback_names::PORTS.into(), Value::Array(listed)),
+            (playback_names::RECORDING.into(), false.into()),
+            (
+                playback_names::DRIVER.into(),
+                playback_names::TIMESTAMPED.into(),
+            ),
             (
                 file_format::InstrumentSetting::DEVICE.into(),
                 audio_device(),
             ),
-            (words::FLUID.into(), fluid),
+            (playback_names::FLUID.into(), fluid),
         ])
     }
 
@@ -364,7 +367,7 @@ impl Sender for BackendSender {
             ]);
         }
         self.send(Value::Array(vec![
-            words::ADD.into(),
+            playback_names::ADD.into(),
             Value::Binary(records),
         ]));
     }
@@ -372,7 +375,7 @@ impl Sender for BackendSender {
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         let number = self.tag_number(tag);
         self.send(Value::Array(vec![
-            words::FORGET.into(),
+            playback_names::FORGET.into(),
             number.into(),
             after.into(),
         ]));
@@ -380,11 +383,14 @@ impl Sender for BackendSender {
 
     fn stop_tag(&mut self, tag: &ClipTag) {
         let number = self.tag_number(tag);
-        self.send(Value::Array(vec![words::STOP_TAG.into(), number.into()]));
+        self.send(Value::Array(vec![
+            playback_names::STOP_TAG.into(),
+            number.into(),
+        ]));
     }
 
     fn stop_all(&mut self) {
-        self.send(Value::Array(vec![words::STOP_ALL.into()]));
+        self.send(Value::Array(vec![playback_names::STOP_ALL.into()]));
     }
 }
 
@@ -429,14 +435,14 @@ mod tests {
         assert!(sender.is_running());
         let tag = ClipTag {
             scene: 0,
-            track: words::LEAD.to_string(),
+            track: label_keys::LEAD.to_string(),
             play: 1,
         };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = Playing {
             whole: Rational::ZERO,
             seconds: soon,
-            port: words::NOWHERE.to_string(),
+            port: playback_names::NOWHERE.to_string(),
             channel: 0,
             kind: crate::playback::realtime::timeline::NOTE_ON,
             number: pitch,

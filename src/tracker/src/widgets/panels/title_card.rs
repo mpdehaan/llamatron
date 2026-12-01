@@ -14,7 +14,7 @@
 use std::f64::consts::{PI, TAU};
 
 use llamatron_names::characters::SPACE;
-use llamatron_names::words;
+use llamatron_names::style_names;
 use llamatron_strings::texts::about;
 
 use crate::ui::style::Style;
@@ -175,7 +175,7 @@ type Cell = Option<(char, String)>;
 
 /// One line of the title from its cells, a run of one style at a time.
 fn drawn_line(cells: &[Cell]) -> Text {
-    let black = Style::words_of(&[words::DEFAULT, ON_BLACK]);
+    let black = Style::words_of(&[style_names::DEFAULT, ON_BLACK]);
     let mut line = Text::default();
     let mut run = String::new();
     let mut style: Option<String> = None;

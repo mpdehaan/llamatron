@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::midi::MAX_VELOCITY;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -53,17 +53,27 @@ pub struct StrumPlan {
     pub chords_before: i64,
 }
 
+/// A chord a strum plays: its notes with their MIDI numbers, when it starts, how many chords the run has strummed
+/// before it, and its place among the clip's steps, which seeds its loose timing.
+#[derive(Clone, Copy)]
+struct StrummedChord<'n> {
+    notes: &'n [(i64, NoteSound)],
+    time: Rational,
+    count: i64,
+    place: usize,
+}
+
 impl StrumPlan {
     /// A chord's notes as the strum plays them: each with how much later it starts than the first and how far through the
     /// strum it is. Down is low to high and up high to low; by the beat is down on a beat and up between, down up alternates
     /// from the run's first chord; an upstroke that catches only the top strings leaves the rest out.
-    fn strummed(
-        &self,
-        notes: &[(i64, NoteSound)],
-        time: Rational,
-        count: i64,
-        place: usize,
-    ) -> Vec<(NoteSound, Rational, Rational)> {
+    fn strummed(&self, chord: StrummedChord<'_>) -> Vec<(NoteSound, Rational, Rational)> {
+        let StrummedChord {
+            notes,
+            time,
+            count,
+            place,
+        } = chord;
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
         let down = match self.direction.as_str() {
@@ -73,7 +83,7 @@ impl StrumPlan {
             file_format::StrumDirection::DOWN_UP => {
                 (count + self.chords_before) % STRUMS_A_TURN == 0
             }
-            other => other == words::DOWN,
+            other => other == generator_names::DOWN,
         };
         if !down {
             pitches.reverse();
@@ -186,17 +196,20 @@ fn timed_slots(clip: &Clip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEv
             end.min(clip_length)
         };
         if let Some(strum) = clip.strum.as_ref().filter(|_| notes.len() > 1) {
-            for (note, delay, fading) in strum.strummed(notes, *slot_start, strummed, place) {
-                let (start, end) = ((onset + delay).min(clip_length), ending(&note));
-                if end > start {
-                    timed.push(NoteEvent {
-                        start,
-                        end,
-                        midi_number: note.midi,
-                        velocity: faded(note.velocity.unwrap_or(MAX_VELOCITY), fading),
-                    });
-                }
-            }
+            let chord = StrummedChord {
+                notes,
+                time: *slot_start,
+                count: strummed,
+                place,
+            };
+            let struck = strum.strummed(chord).into_iter();
+            let played = struck.map(|(note, delay, fading)| NoteEvent {
+                start: (onset + delay).min(clip_length),
+                end: ending(&note),
+                midi_number: note.midi,
+                velocity: faded(note.velocity.unwrap_or(MAX_VELOCITY), fading),
+            });
+            timed.extend(played.filter(|event| event.end > event.start));
             strummed += 1;
             continue;
         }

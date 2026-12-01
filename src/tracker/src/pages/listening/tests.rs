@@ -4,6 +4,7 @@
 //! Tests of `listening`.
 
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_names::{generator_names, label_keys};
 
 use super::*;
 use crate::document::Document;
@@ -19,8 +20,8 @@ fn a_drum_track_with_no_instrument_listens_through_the_drum_kit() {
     let mut app = App::new(Document::new(setlist, None));
     app.fluidsynth_installed = true;
     assert!(listens_through_drum_kit(&app, spec::DRUMS));
-    assert!(!listens_through_drum_kit(&app, words::LEAD));
-    assert!(!listens_through_drum_kit(&app, words::PLAYED));
+    assert!(!listens_through_drum_kit(&app, label_keys::LEAD));
+    assert!(!listens_through_drum_kit(&app, generator_names::PLAYED));
     app.fluidsynth_installed = false;
     assert!(!listens_through_drum_kit(&app, spec::DRUMS));
 }

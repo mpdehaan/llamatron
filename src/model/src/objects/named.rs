@@ -4,7 +4,7 @@
 //! The small things a set names: a scale, a groove, a chain of generators, and a generator's settings, kept as the file
 //! writes them.
 
-use llamatron_names::{characters, file_format, fill, spec, words};
+use llamatron_names::{characters, file_format, fill, generator_names, spec};
 use llamatron_strings::{errors, named};
 
 use crate::file::data::Data;
@@ -12,7 +12,7 @@ use crate::objects::holder::{in_table, passed_over};
 use crate::schema::checking::{check, InvalidValue};
 use crate::schema::tables::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
 use crate::schema::tables::settings::{self as tables, Setting};
-use crate::values::note::Note;
+use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 use crate::ValueError;
 
@@ -250,15 +250,15 @@ pub struct GeneratorSettings {
 /// A plugin's table of settings by its name.
 pub fn plugin_table(plugin: &str) -> Option<&'static [Setting]> {
     Some(match plugin {
-        words::ARP => tables::ARP_PLUGIN,
-        words::CHORDS => tables::CHORDS_PLUGIN,
+        generator_names::ARP => tables::ARP_PLUGIN,
+        generator_names::CHORDS => tables::CHORDS_PLUGIN,
         spec::DRIFT => tables::DRIFT_PLUGIN,
-        words::GUITARIFY => tables::GUITARIFY_PLUGIN,
-        words::HOCKET => tables::HOCKET_PLUGIN,
-        words::MUSICIAN => tables::MUSICIAN_PLUGIN,
-        words::PHRASING => tables::PHRASING_PLUGIN,
-        words::SHAPES => tables::SHAPES_PLUGIN,
-        words::TIMING => tables::TIMING_PLUGIN,
+        generator_names::GUITARIFY => tables::GUITARIFY_PLUGIN,
+        generator_names::HOCKET => tables::HOCKET_PLUGIN,
+        generator_names::MUSICIAN => tables::MUSICIAN_PLUGIN,
+        generator_names::PHRASING => tables::PHRASING_PLUGIN,
+        generator_names::SHAPES => tables::SHAPES_PLUGIN,
+        generator_names::TIMING => tables::TIMING_PLUGIN,
         _ => return None,
     })
 }
@@ -366,8 +366,12 @@ impl NamedScale {
 
     /// The scale with its root in an octave.
     pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
-        let no_glide = false;
-        let root = Note::new(&self.get_root().as_written(), octave, None, None, no_glide)?;
+        let written = self.get_root().as_written();
+        let spelling = Spelling {
+            name: &written,
+            octave,
+        };
+        let root = Note::new(spelling, Expression::default())?;
         let kind = self.scale_type().ok_or_else(|| {
             ValueError(named(
                 errors::ERR_NO_SUCH_SCALE_TYPE,

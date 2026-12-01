@@ -9,7 +9,7 @@ use llamatron_model::objects::naming::unique_name;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::file_format::Section;
 use llamatron_names::file_format::{ChipDirection, Quality};
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{named, names};
 
 use crate::document::named::with_item;
@@ -27,9 +27,9 @@ impl Document {
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == Section::CHAINS {
             Data::List(Vec::new())
-        } else if section == words::ARPS {
+        } else if section == generator_names::ARPS {
             Data::Map(vec![(
-                Data::text(words::ORDER),
+                Data::text(generator_names::ORDER),
                 Data::text(ChipDirection::UP),
             )])
         } else {

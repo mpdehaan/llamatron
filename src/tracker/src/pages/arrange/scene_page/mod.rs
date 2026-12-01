@@ -13,8 +13,6 @@ use llamatron_model::schema::tables::file_format::{SceneSetting, RAMP_WAYS, TEMP
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
-#[cfg(test)]
-use llamatron_names::words;
 use llamatron_names::{file_format, fill};
 use llamatron_strings::{labels, marks, messages, named};
 

@@ -9,7 +9,7 @@
 use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{number, time_length, TimeLength};
-use llamatron_names::{file_format, name_templates, words};
+use llamatron_names::{file_format, generator_names, name_templates};
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -103,8 +103,8 @@ impl TimingGenerator {
             };
             rows.push((row, Change::Glide(glide)));
         }
-        if let Some(row) = StepRow::of(settings, words::SHORTEN, pattern_step, bar)? {
-            let shorten = amount(settings, words::SHORTEN)
+        if let Some(row) = StepRow::of(settings, generator_names::SHORTEN, pattern_step, bar)? {
+            let shorten = amount(settings, generator_names::SHORTEN)
                 .and_then(Data::as_whole)
                 .unwrap_or(DEFAULT_SHORTEN);
             rows.push((row, Change::Shorten(Rational::new(shorten, PERCENT))));
@@ -190,8 +190,8 @@ impl MovingRow {
     ) -> Rendered<Vec<MovingRow>> {
         let mut rows = Vec::new();
         for (part, default, later) in [
-            (words::RUSH, DEFAULT_RUSH, false),
-            (words::DRAG, DEFAULT_DRAG, true),
+            (generator_names::RUSH, DEFAULT_RUSH, false),
+            (generator_names::DRAG, DEFAULT_DRAG, true),
         ] {
             let Some(row) = StepRow::of(settings, part, pattern_step, bar)? else {
                 continue;

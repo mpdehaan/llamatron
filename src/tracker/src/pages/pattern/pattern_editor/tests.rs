@@ -4,7 +4,7 @@
 //! Tests of `pattern_editor`.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_names::keys;
+use llamatron_names::{keys, label_keys};
 
 use super::*;
 use crate::document::Document;
@@ -22,7 +22,7 @@ fn a_pattern_under_a_scale_of_another_size_says_what_it_was_written_for() {
     let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
-        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
+        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), label_keys::LEAD));
     tracker.settle();
     let scale_length = 5;
     let written_for = named(
@@ -49,7 +49,7 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
     let mut tracker = Tracker::new(Document::new(setlist, None));
     tracker
         .app
-        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), words::LEAD));
+        .show_page(open_clip_pattern(spec::TUNE, Vec::new(), label_keys::LEAD));
     tracker.settle();
     let before = Screen::of(&tracker)
         .cursor_area()

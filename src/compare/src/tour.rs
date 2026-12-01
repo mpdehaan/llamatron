@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key tour: the frozen screens' stops replayed, the keys pressed between them, and each stop's screen.
 
-use super::{characters, file_format, json_written, words, Data, UNIT_SEPARATOR};
+use llamatron_names::generator_names;
+
+use super::{characters, file_format, json_written, Data, UNIT_SEPARATOR};
 
 pub(super) fn folder_of(path: &str) -> std::path::PathBuf {
     std::path::Path::new(path)
@@ -157,15 +159,15 @@ pub(super) const EDITED_SECTIONS: [&str; 15] = [
     file_format::Section::INSTRUMENTS,
     file_format::Section::GROOVES,
     file_format::Section::CHAINS,
-    words::ARPS,
-    words::CHORDS,
-    words::DRIFTS,
-    words::GUITARIFIES,
-    words::HOCKETS,
-    words::MUSICIANS,
-    words::PHRASINGS,
-    words::SHAPES,
-    words::TIMINGS,
+    generator_names::ARPS,
+    generator_names::CHORDS,
+    generator_names::DRIFTS,
+    generator_names::GUITARIFIES,
+    generator_names::HOCKETS,
+    generator_names::MUSICIANS,
+    generator_names::PHRASINGS,
+    generator_names::SHAPES,
+    generator_names::TIMINGS,
     file_format::Section::SONGS,
 ];
 pub(super) const RENAMED: &str = "-renamed";

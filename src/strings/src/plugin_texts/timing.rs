@@ -4,11 +4,11 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 
-use llamatron_names::words;
+use llamatron_names::generator_names;
 
 pub const MSG_LABEL: &str = "Timing";
-pub const MSG_KIND_WORD: &str = words::TIMING;
-pub const MSG_CAPTION_WORD: &str = words::TIMING;
+pub const MSG_KIND_WORD: &str = generator_names::TIMING;
+pub const MSG_CAPTION_WORD: &str = generator_names::TIMING;
 pub const MSG_CHANGED_WORD: &str = "Timing";
 pub const MSG_RUSH: &str = "Rush";
 pub const MSG_DRAG: &str = "Drag";

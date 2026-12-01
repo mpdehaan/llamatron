@@ -4,7 +4,7 @@
 //! The page of an arpeggiator: its columns and what each of its settings shows.
 
 use llamatron_model::schema::tables::settings::Plain;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, NumberView, OffsetsView, RestartView, SettingView,
@@ -16,17 +16,17 @@ pub static ARP: GeneratorView = GeneratorView {
         heading: Some("Notes"),
         settings: &[
             SettingView::Time(TimeView {
-                setting: words::STEP,
+                setting: generator_names::STEP,
                 label: "Step",
                 first: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: words::ORDER,
+                setting: generator_names::ORDER,
                 label: "Order",
                 choices: &[
                     Plain::Text(file_format::ChipDirection::UP),
                     Plain::Text(file_format::ChipDirection::DOWN),
-                    Plain::Text(words::UP_DOWN),
+                    Plain::Text(generator_names::UP_DOWN),
                     Plain::Text(file_format::StrumDirection::DOWN_UP),
                     Plain::Text(file_format::Direction::RANDOM),
                 ],
@@ -34,27 +34,30 @@ pub static ARP: GeneratorView = GeneratorView {
                 names: None,
             }),
             SettingView::Number(NumberView {
-                setting: words::OCTAVE_RANGE,
+                setting: generator_names::OCTAVE_RANGE,
                 label: "Octave range",
                 default: Some(Plain::Whole(1)),
                 shown: None,
                 zero_shown: None,
             }),
             SettingView::Choice(ChoiceView {
-                setting: words::OCTAVE_JUMP,
+                setting: generator_names::OCTAVE_JUMP,
                 label: "Octave jump",
                 choices: &[
-                    Plain::Text(words::AFTER_CHORD),
-                    Plain::Text(words::AFTER_EACH_NOTE),
+                    Plain::Text(generator_names::AFTER_CHORD),
+                    Plain::Text(generator_names::AFTER_EACH_NOTE),
                 ],
-                default: Plain::Text(words::AFTER_CHORD),
+                default: Plain::Text(generator_names::AFTER_CHORD),
                 names: Some(&[
-                    (Plain::Text(words::AFTER_CHORD), "after chord"),
-                    (Plain::Text(words::AFTER_EACH_NOTE), "after each note"),
+                    (Plain::Text(generator_names::AFTER_CHORD), "after chord"),
+                    (
+                        Plain::Text(generator_names::AFTER_EACH_NOTE),
+                        "after each note",
+                    ),
                 ]),
             }),
             SettingView::Offsets(OffsetsView {
-                setting: words::OFFSETS,
+                setting: generator_names::OFFSETS,
                 label: "Offsets",
             }),
             SettingView::Restart(RestartView),

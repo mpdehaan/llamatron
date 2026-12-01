@@ -4,7 +4,7 @@
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order, each scene's clips by track.
 
 use llamatron_names::file_format::FileLayout;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, problem_keys, spec, test_names};
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::data::Data;
@@ -807,7 +807,7 @@ fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, InvalidValue> {
             let names = DRAW_NAMES.join(messages::MSG_LIST_JOIN);
             return Err(InvalidValue::new(named(
                 errors::ERR_DRAWS_NOT_NAMED,
-                &[(words::NAMES, names.into())],
+                &[(problem_keys::NAMES, names.into())],
             )));
         }
         read.push((name.as_written(), Draw::from_data(draw)?));
@@ -931,7 +931,7 @@ impl ClipSlot {
             llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
             &[
                 (FileLayout::NAME, names[0].as_str().into()),
-                (words::MORE, ((names.len() - 1) as i64).into()),
+                (test_names::MORE, ((names.len() - 1) as i64).into()),
             ],
         )
     }

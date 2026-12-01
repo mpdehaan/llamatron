@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::file_format::TENSIONS;
 use llamatron_model::schema::tables::limits::{
     MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
 };
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, generator_names};
 use llamatron_strings::{labels, messages, named};
 
 use self::keys::OFFERS;
@@ -108,7 +108,7 @@ impl ChordsEditor {
 
     fn rows(&self, app: &App) -> Rows {
         let chords: Vec<i64> = self
-            .written(app, words::CHORDS)
+            .written(app, generator_names::CHORDS)
             .as_ref()
             .and_then(Data::as_list)
             .map_or(vec![1], |chords| {
@@ -119,7 +119,7 @@ impl ChordsEditor {
                     .collect()
             });
         let count = chords.len();
-        let tensions_data = self.written(app, words::TENSIONS);
+        let tensions_data = self.written(app, generator_names::TENSIONS);
         let tensions_listed = tensions_data
             .as_ref()
             .and_then(Data::as_list)
@@ -144,15 +144,21 @@ impl ChordsEditor {
                     .collect()
             })
             .collect();
-        let inversions_data = self.written(app, words::INVERSIONS);
+        let inversions_data = self.written(app, generator_names::INVERSIONS);
         let inversions_listed = inversions_data
             .as_ref()
             .and_then(Data::as_list)
             .map(<[Data]>::to_vec)
             .unwrap_or_default();
         Rows {
-            accidentals: texts_lined_up(self.written(app, words::ACCIDENTALS).as_ref(), count),
-            qualities: texts_lined_up(self.written(app, words::QUALITIES).as_ref(), count),
+            accidentals: texts_lined_up(
+                self.written(app, generator_names::ACCIDENTALS).as_ref(),
+                count,
+            ),
+            qualities: texts_lined_up(
+                self.written(app, generator_names::QUALITIES).as_ref(),
+                count,
+            ),
             scales: texts_lined_up(
                 self.written(app, file_format::Section::SCALES).as_ref(),
                 count,
@@ -175,7 +181,7 @@ impl ChordsEditor {
             .collect();
         let written = [
             (
-                words::CHORDS,
+                generator_names::CHORDS,
                 Some(Data::List(
                     rows.chords
                         .iter()
@@ -183,18 +189,24 @@ impl ChordsEditor {
                         .collect(),
                 )),
             ),
-            (words::ACCIDENTALS, row_written(&rows.accidentals, text)),
             (
-                words::INVERSIONS,
+                generator_names::ACCIDENTALS,
+                row_written(&rows.accidentals, text),
+            ),
+            (
+                generator_names::INVERSIONS,
                 row_written(&rows.inversions, |inversion| Data::whole(*inversion)),
             ),
             (
                 file_format::Section::SCALES,
                 row_written(&rows.scales, text),
             ),
-            (words::QUALITIES, row_written(&rows.qualities, text)),
             (
-                words::TENSIONS,
+                generator_names::QUALITIES,
+                row_written(&rows.qualities, text),
+            ),
+            (
+                generator_names::TENSIONS,
                 row_written(&tensions, |held| {
                     Data::List(
                         held.iter()
@@ -243,7 +255,7 @@ impl Identity for ChordsEditor {
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
-        let what = caption_word(words::CHORDS).to_uppercase();
+        let what = caption_word(generator_names::CHORDS).to_uppercase();
         Some(editing_caption(&what, self.name.as_str()))
     }
 

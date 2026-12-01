@@ -12,7 +12,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -56,7 +56,7 @@ impl Arp {
     ) -> Rendered<Arp> {
         let GeneratorPlace { bar, seed, .. } = *place;
         let written = |name: &str| settings.get(name).filter(|value| !value.is_null());
-        let step = match written(words::STEP) {
+        let step = match written(generator_names::STEP) {
             None => pattern_step,
             Some(step) => {
                 match time_length(step).map_err(|problem| RenderError::Refused(problem.message))? {
@@ -65,25 +65,30 @@ impl Arp {
                 }
             }
         };
-        let order = match written(words::ORDER).map(Data::as_written).as_deref() {
+        let order = match written(generator_names::ORDER)
+            .map(Data::as_written)
+            .as_deref()
+        {
             None | Some(file_format::ChipDirection::UP) => Order::Up,
             Some(file_format::ChipDirection::DOWN) => Order::Down,
-            Some(words::UP_DOWN) => Order::UpDown,
+            Some(generator_names::UP_DOWN) => Order::UpDown,
             Some(file_format::StrumDirection::DOWN_UP) => Order::DownUp,
             Some(_) => Order::Random,
         };
-        let offsets = written(words::OFFSETS)
+        let offsets = written(generator_names::OFFSETS)
             .and_then(Data::as_list)
             .map(|offsets| offsets.iter().map(|offset| offset.as_i64()).collect());
         Ok(Arp {
             step,
             order,
             seed,
-            octave_range: written(words::OCTAVE_RANGE)
+            octave_range: written(generator_names::OCTAVE_RANGE)
                 .and_then(Data::as_i64)
                 .unwrap_or(1),
-            after_each_note: written(words::OCTAVE_JUMP).map(Data::as_written).as_deref()
-                == Some(words::AFTER_EACH_NOTE),
+            after_each_note: written(generator_names::OCTAVE_JUMP)
+                .map(Data::as_written)
+                .as_deref()
+                == Some(generator_names::AFTER_EACH_NOTE),
             offsets,
             start_state: match start_state {
                 Some(GeneratorState::Random(random)) => Some(*random),

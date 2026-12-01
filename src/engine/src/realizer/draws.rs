@@ -13,7 +13,7 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::file_format::{SceneSetting, Section, DRAW_NAMES};
 use llamatron_model::schema::tables::rows::ROW_DESCRIPTIONS;
-use llamatron_names::{file_format, fill, words};
+use llamatron_names::{file_format, fill, problem_keys};
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
@@ -331,7 +331,7 @@ impl<'a> SongRealizer<'a> {
         if !self.looping_scenes_go_round {
             return Err(refused(
                 errors::ERR_RENDERER_EVERY_CLIP_LOOPS,
-                &[(words::SCENE, &scene.describe())],
+                &[(problem_keys::SCENE, &scene.describe())],
             ));
         }
         for track in &every {

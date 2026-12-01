@@ -24,7 +24,7 @@ use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
     ClipSlotSetting, SceneSetting, SongSetting, TrackSetting, GENERATOR_RESTART,
 };
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
 
@@ -94,7 +94,7 @@ impl WrittenScene<'_> {
         named(
             names::MSG_SCENE_DESCRIPTION,
             &[
-                (words::NUMBER, self.number.into()),
+                (problem_keys::NUMBER, self.number.into()),
                 (file_format::FileLayout::NAME, self.name.as_str().into()),
             ],
         )
@@ -143,7 +143,7 @@ pub struct ClipAt<'s, 'a> {
 /// Every drift of a set, by its name, with its settings.
 fn drift_settings(setlist: &Setlist) -> HashMap<String, Data> {
     setlist
-        .items(words::DRIFTS)
+        .items(generator_names::DRIFTS)
         .iter()
         .filter_map(|(name, item)| match item {
             Item::Generator(settings) => Some((name.clone(), settings.to_data())),
@@ -360,7 +360,9 @@ impl<'a> SongRealizer<'a> {
     fn handed_notes(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<NoteEvent>> {
         let mut named: Vec<ChainStep> = Vec::new();
         for step in self.chains_of(scene, track)? {
-            if step.kind == words::HOCKET && !named.iter().any(|found| found.name == step.name) {
+            if step.kind == generator_names::HOCKET
+                && !named.iter().any(|found| found.name == step.name)
+            {
                 named.push(step);
             }
         }
@@ -459,7 +461,7 @@ impl<'a> SongRealizer<'a> {
     fn strum_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
         for step in self.chains_of(scene, track)? {
-            if step.kind == words::GUITARIFY {
+            if step.kind == generator_names::GUITARIFY {
                 if let Some(values) = strum_values(&step.settings) {
                     found = Some((
                         values,
@@ -522,7 +524,7 @@ impl<'a> SongRealizer<'a> {
         let mut rows = Vec::new();
         let bar = self.song.get_time_signature().bar_length();
         for step in self.chains_of(scene, track)? {
-            if step.kind != words::TIMING {
+            if step.kind != generator_names::TIMING {
                 continue;
             }
             let pattern = self.setlist.get_pattern(
@@ -615,7 +617,7 @@ impl<'a> SongRealizer<'a> {
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[
-                    (words::SCENE, &scene.describe()),
+                    (problem_keys::SCENE, &scene.describe()),
                     (ClipSlotSetting::LOOP, &looped),
                 ],
             ));
@@ -658,7 +660,7 @@ impl<'a> SongRealizer<'a> {
             return Err(refused(
                 errors::ERR_CIRCULAR_FOLLOW,
                 &[
-                    (words::SCENE, &scene.describe()),
+                    (problem_keys::SCENE, &scene.describe()),
                     (ClipSlotSetting::LOOP, &looped),
                 ],
             ));

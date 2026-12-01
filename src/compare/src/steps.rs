@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The comparison steps a set is put through, from loading it to its WAV and its screens, and their answers.
 
+use llamatron_names::{command_names, export_kinds, generator_names};
 use llamatron_tracker::ui::app::{SMALL_HEIGHT, SMALL_WIDTH};
 
 use super::{
     edits_of, exported_live, exported_midi, file_format, imported, json, load, pattern_edits_of,
-    players, rendered_songs, timelines, toured, words, ExitCode, Write, DOES_NOT_APPLY,
-    HEIGHT_PLACE, KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED, SECONDS_PLACE,
-    TICK_MILLISECONDS, WIDTH_PLACE,
+    players, rendered_songs, timelines, toured, ExitCode, Write, DOES_NOT_APPLY, HEIGHT_PLACE,
+    KEYS_PLACE, MISUSED, OUT_PLACE, PLAYED_SECONDS, RENDER_SEED, SECONDS_PLACE, TICK_MILLISECONDS,
+    WIDTH_PLACE,
 };
 
 /// Put one set through one step, writing what the step prints into out and what went wrong into err; the code the step
@@ -81,9 +82,9 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
     use llamatron_model::file::writing::dump_file_layout;
     let loaded = || load(text).map_err(|problem| problem.0);
     match command {
-        words::LOAD => Ok(line(&json(&loaded()?))),
-        words::LAYOUT => Ok(dump_file_layout(&loaded()?)),
-        words::MIGRATE => {
+        command_names::LOAD => Ok(line(&json(&loaded()?))),
+        command_names::LAYOUT => Ok(dump_file_layout(&loaded()?)),
+        command_names::MIGRATE => {
             let (moved, _) = llamatron_model::file::migrations::migrated(loaded()?);
             let objects = llamatron_model::file::layout::as_object_layout(&moved)
                 .map_err(|problem| format!("{}: {}", problem.section, problem.problem.message))?;
@@ -91,17 +92,17 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
                 &llamatron_model::file::layout::as_file_layout(&objects),
             ))
         }
-        words::PATTERN_EDITS => Ok(line(&pattern_edits_of(&setlist_of(text)?))),
-        words::EDITS => Ok(line(&edits_of(&setlist_of(text)?))),
-        words::SAVE => {
+        command_names::PATTERN_EDITS => Ok(line(&pattern_edits_of(&setlist_of(text)?))),
+        command_names::EDITS => Ok(line(&edits_of(&setlist_of(text)?))),
+        command_names::SAVE => {
             let data = setlist_of(text)?.to_data();
             Ok(dump_file_layout(
                 &llamatron_model::file::layout::as_file_layout(&data),
             ))
         }
-        words::IMPORT => Ok(line(&imported(path, text)?)),
-        words::PLAYER => Ok(line(&players(&setlist_of(text)?).map_err(render_refusal)?)),
-        words::TIMELINE => Ok(line(
+        command_names::IMPORT => Ok(line(&imported(path, text)?)),
+        generator_names::PLAYER => Ok(line(&players(&setlist_of(text)?).map_err(render_refusal)?)),
+        command_names::TIMELINE => Ok(line(
             &timelines(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         file_format::OctaveLabels::LIVE => Ok(line(
@@ -116,10 +117,10 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
                 &exported_midi(&setlist_of(text)?, &stem).map_err(render_refusal)?,
             ))
         }
-        words::RENDER => Ok(line(
+        command_names::RENDER => Ok(line(
             &rendered_songs(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        words::WAV => built_in_wav(path),
+        export_kinds::WAV => built_in_wav(path),
         _ => Err(StepProblem::Unknown),
     }
 }

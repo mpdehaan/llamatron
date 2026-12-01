@@ -17,7 +17,7 @@ use llamatron_model::file::data::Data;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::schema::tables::file_format::{PatternSetting, Section};
-use llamatron_names::{file_format, words};
+use llamatron_names::{file_format, page_names};
 use llamatron_strings::{labels, legends, marks, messages};
 
 use crate::document::history::Renames;
@@ -468,7 +468,7 @@ impl Listing for PatternsPage {
         if self.chosen(app) == PatternTab::New {
             "new group".to_string()
         } else {
-            words::NEW_ROW_PLACE.to_string()
+            page_names::NEW_ROW_PLACE.to_string()
         }
     }
 

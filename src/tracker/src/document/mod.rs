@@ -24,7 +24,7 @@ use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_names::{fill, words};
+use llamatron_names::{fill, page_names};
 use llamatron_strings::{errors, messages, named};
 
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
@@ -383,7 +383,7 @@ impl Document {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
-            .map_or(words::UNTITLED.to_string(), |stem| {
+            .map_or(page_names::UNTITLED.to_string(), |stem| {
                 stem.to_string_lossy().to_string()
             })
     }

@@ -10,10 +10,11 @@
 use llamatron_math::Number;
 use llamatron_names::midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_names::{file_format, fill, spec, words};
+use llamatron_names::{file_format, fill, problem_keys, spec};
 use llamatron_strings::{errors, named, reprs, Value};
 
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use crate::values::scale::DegreeMoved;
 use crate::values::tables::note::{
     FIRST_DEGREE, FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
@@ -152,14 +153,16 @@ impl Degree {
 
     /// The note this degree plays in a scale, spelled as the root spells its half steps.
     pub fn to_note(&self, scale: &crate::values::scale::Scale) -> Result<Note, ValueError> {
-        scale.note_at(
-            self.number,
-            self.scale_notes,
-            self.octave * HALF_STEPS_PER_OCTAVE + self.half_steps,
-            self.length,
-            None,
-            false,
-        )
+        let moved = DegreeMoved {
+            degree: self.number,
+            scale_notes: self.scale_notes,
+            half_steps: self.octave * HALF_STEPS_PER_OCTAVE + self.half_steps,
+        };
+        let expression = Expression {
+            length: self.length,
+            ..Expression::default()
+        };
+        scale.note_at(moved, expression)
     }
 }
 
@@ -195,14 +198,34 @@ fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
     }
 }
 
+/// How a note is spelled: its name, such as C# or Db, and its octave.
+#[derive(Clone, Copy, Debug)]
+pub struct Spelling<'n> {
+    pub name: &'n str,
+    pub octave: i64,
+}
+
+/// How a note is played: for how long, how hard, and whether it glides to the next. A note made only for its pitch
+/// has none of the three.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Expression {
+    pub length: Option<Number>,
+    pub velocity: Option<i64>,
+    pub glide: bool,
+}
+
 impl Note {
-    pub fn new(
-        name: &str,
-        octave_number: i64,
-        length: Option<Number>,
-        velocity: Option<i64>,
-        glide: bool,
-    ) -> Result<Note, ValueError> {
+    /// The note a spelling names, played with an expression, or what is wrong with either.
+    pub fn new(spelling: Spelling<'_>, expression: Expression) -> Result<Note, ValueError> {
+        let Spelling {
+            name,
+            octave: octave_number,
+        } = spelling;
+        let Expression {
+            length,
+            velocity,
+            glide,
+        } = expression;
         let length = length.map(checked_length).transpose()?;
         let velocity = checked_velocity(velocity)?;
         let Some(name) = known_name(name) else {
@@ -229,7 +252,7 @@ impl Note {
                 &[
                     (file_format::FileLayout::NAME, name.into()),
                     (file_format::Row::OCTAVE, octave_number.into()),
-                    (words::NUMBER, midi_number.into()),
+                    (problem_keys::NUMBER, midi_number.into()),
                 ],
             )));
         }
@@ -251,13 +274,12 @@ impl Note {
     ) -> Result<Note, ValueError> {
         let names = if flats { FLAT_NAMES } else { SHARP_NAMES };
         let octave = midi_number.div_euclid(HALF_STEPS_PER_OCTAVE);
-        Note::new(
-            names[midi_number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
-            octave,
+        let name = names[midi_number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
+        let expression = Expression {
             length,
-            None,
-            false,
-        )
+            ..Expression::default()
+        };
+        Note::new(Spelling { name, octave }, expression)
     }
 
     pub fn get_name(&self) -> &'static str {
@@ -303,7 +325,16 @@ impl Note {
         let (name, octave_number) = self.spelled_half_step(steps);
         let midi_number = self.midi_number + steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {
-            return Note::new(name, octave_number, self.length, self.velocity, self.glide);
+            let spelling = Spelling {
+                name,
+                octave: octave_number,
+            };
+            let expression = Expression {
+                length: self.length,
+                velocity: self.velocity,
+                glide: self.glide,
+            };
+            return Note::new(spelling, expression);
         }
         Ok(Note {
             name,
@@ -343,16 +374,44 @@ mod tests {
     fn a_note_keeps_its_spelling_and_steps_in_its_own_accidentals() {
         let (middle_octave, lower_octave, whole_step) = (4, 3, 2);
         let (d_flat_number, b_sharp_number) = (49, 48);
-        let d_flat = Note::new("Db", middle_octave, None, None, false).unwrap();
+        let d_flat = Note::new(
+            Spelling {
+                name: "Db",
+                octave: middle_octave,
+            },
+            Expression::default(),
+        )
+        .unwrap();
         assert_eq!(d_flat.get_midi_number(), d_flat_number);
         assert_eq!(d_flat.half_step(whole_step).unwrap().get_name(), "Eb");
         assert_eq!(
-            Note::new("C#", middle_octave, None, None, false).unwrap(),
+            Note::new(
+                Spelling {
+                    name: "C#",
+                    octave: middle_octave
+                },
+                Expression::default()
+            )
+            .unwrap(),
             d_flat
         );
-        let b_sharp = Note::new("B#", lower_octave, None, None, false).unwrap();
+        let b_sharp = Note::new(
+            Spelling {
+                name: "B#",
+                octave: lower_octave,
+            },
+            Expression::default(),
+        )
+        .unwrap();
         assert_eq!(b_sharp.get_midi_number(), b_sharp_number);
-        assert!(Note::new("H", middle_octave, None, None, false).is_err());
+        assert!(Note::new(
+            Spelling {
+                name: "H",
+                octave: middle_octave
+            },
+            Expression::default()
+        )
+        .is_err());
         assert!(Rest::new(Number::Whole(0)).is_err());
     }
 }

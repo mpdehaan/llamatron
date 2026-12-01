@@ -6,7 +6,7 @@
 use llamatron_backend::parts::synth::matrix::{self, slot};
 use llamatron_backend::parts::synth::{envelopes, modulators, oscillators};
 use llamatron_names::midi::MAX_CC_NUMBER;
-use llamatron_names::words;
+use llamatron_names::page_names;
 
 use super::{
     chosen, control_number, fill, labels, marks, messages, named, named_in, names_in, spec, synths,
@@ -212,7 +212,7 @@ impl InstrumentEditor {
         let cc_choice = if control_number(current).is_some() {
             current
         } else {
-            words::MIDI_CC
+            page_names::MIDI_CC
         };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());

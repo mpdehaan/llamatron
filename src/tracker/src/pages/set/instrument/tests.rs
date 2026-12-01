@@ -19,6 +19,7 @@ use llamatron_names::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleKind, ScaleSetting,
     Section, SongSetting, TrackSetting,
 };
+use llamatron_names::{page_names, test_names};
 use llamatron_strings::errors;
 
 use super::matrix::{MatrixOffers, SourceCell};
@@ -154,7 +155,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         &editor,
         &mut app,
         source_cell,
-        Edit::Choice(words::MIDI_CC.to_string()),
+        Edit::Choice(page_names::MIDI_CC.to_string()),
     );
     assert_eq!(source_read(&app), first);
     assert_eq!(handled, Handled::Done, "nothing asked");
@@ -319,7 +320,7 @@ fn engine_app(instrument: Data, played: Played) -> App {
                     (Section::TRACKS, Data::List(vec![track])),
                     (
                         Section::SCENES,
-                        Data::List(vec![named_map(words::ONE, &[])]),
+                        Data::List(vec![named_map(test_names::ONE, &[])]),
                     ),
                 ],
             )]),
@@ -549,21 +550,21 @@ fn choosing_an_engine_sets_kind_and_device() {
         &editor,
         &mut app,
         engine,
-        Edit::Choice(words::FLUIDSYNTH.to_string()),
+        Edit::Choice(page_names::FLUIDSYNTH.to_string()),
     );
     assert_eq!(
         InstrumentEditor::engine_of(&instrument_of(&app)),
-        words::FLUIDSYNTH
+        page_names::FLUIDSYNTH
     );
     edit_field(
         &editor,
         &mut app,
         engine,
-        Edit::Choice(words::LLAMASYNTH.to_string()),
+        Edit::Choice(page_names::LLAMASYNTH.to_string()),
     );
     assert_eq!(
         InstrumentEditor::engine_of(&instrument_of(&app)),
-        words::LLAMASYNTH
+        page_names::LLAMASYNTH
     );
     edit_field(
         &editor,
