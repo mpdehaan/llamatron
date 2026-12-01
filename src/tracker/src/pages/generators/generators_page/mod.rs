@@ -12,8 +12,8 @@ use llamatron_strings::{labels, messages, named, names};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
-use crate::pages::field_page::FieldPage;
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::plugin_editor::PluginEditor;
 use crate::pages::list_page::{on_a_thing, ListPage, Listing, Row, RowOffer, MOST_USES_SHOWN};

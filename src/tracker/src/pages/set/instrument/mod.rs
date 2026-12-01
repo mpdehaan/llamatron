@@ -51,10 +51,10 @@ use crate::dialogs::rename::ask_rename;
 #[cfg(test)]
 use crate::fields::field::Kind as FieldKind;
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
+use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 use crate::fields::handlers::with_edit_handlers;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::pages::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PARTS};
 use crate::settings::named_in;
 use crate::tables::sounds::SID_ATTACK_MS;

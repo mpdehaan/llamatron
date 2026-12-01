@@ -6,8 +6,8 @@
 use llamatron_model::objects::setlist::Setlist;
 
 use super::*;
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::{FieldPage as FieldKeys, PromptDialog as PromptKeys};
-use crate::pages::field_page::FieldPage;
 use crate::testing::screen_reader::{move_cursor_to, move_down_to, press_until_tab, Screen};
 use crate::ui::app::Tracker;
 use crate::ui::keys::first_key;

@@ -92,7 +92,7 @@ every change is checked by the schema and becomes one step of undo.
 
 Most pages that edit a thing are settings pages: a name, a column of
 settings or tabs of them, and buttons. `FieldPage`
-(`src/tracker/src/pages/field_page/mod.rs`) draws every one of them, moves the
+(`src/tracker/src/fields/field_page/mod.rs`) draws every one of them, moves the
 cursor, and handles the keys every field shares: stepping, typing, picking
 and clearing.
 

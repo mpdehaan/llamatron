@@ -13,8 +13,8 @@ use llamatron_names::{file_format, fill, spec};
 use llamatron_strings::{labels, marks, named, synths};
 
 use crate::dialogs::{ChoiceDialog, Pick};
+use crate::fields::field_page::FieldPage;
 use crate::keybindings::{InstrumentsPage as Keys, KeyClass};
-use crate::pages::field_page::FieldPage;
 use crate::pages::list_page::{on_a_thing, Listing, NamedWords, Row, RowOffer};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;

@@ -14,9 +14,9 @@ use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
 use crate::fields::field::{ChoiceField, Drawn, Field, NumberField};
+use crate::fields::field_page::{Form, Node, OwnOffer};
 use crate::fields::handlers::Change;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::pages::field_page::{Form, Node, OwnOffer};
 use crate::ui::app::App;
 use crate::ui::page::{Identity, Named};
 use crate::ui::themes::{self, Color};
