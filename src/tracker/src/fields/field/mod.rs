@@ -18,10 +18,14 @@ pub(crate) use self::keys::{KeysAt, SlotKeys};
 use crate::dialogs::MessageDialog;
 use crate::fields::controls::button::ButtonControl;
 use crate::fields::controls::cells::CellsControl;
+use crate::fields::controls::choice::Choice;
 use crate::fields::controls::name::NameControl;
+use crate::fields::controls::number::{Number, Strides, STEPS_OF_ONE};
 use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
 use crate::fields::controls::table_row::{Caption, TableRowControl};
+use crate::fields::controls::text::TypedText;
+use crate::fields::controls::toggle::Toggle;
 use crate::fields::controls::Control;
 use crate::fields::handlers::{Change, Handled, Handlers, Unhandled};
 use crate::fields::question::{Made, Question};
@@ -30,19 +34,7 @@ use crate::ui::app::App;
 use crate::ui::keys::KeyItem;
 use crate::ui::stepping::offset_place;
 use crate::ui::text::{cell_width, centered_start};
-use crate::widgets::controls::choice_field::Choice;
-use crate::widgets::controls::number_field::{Number, Strides, STEPS_OF_ONE};
 use crate::widgets::controls::section_heading::{InsideSet, SectionHeading, StartsOpen};
-use crate::widgets::controls::text_field::TypedText;
-use crate::widgets::controls::toggle::Toggle;
-
-/// One place of a grid picker: a choice by its place among the options, a column's heading, or a gap.
-#[derive(Clone, Debug, PartialEq)]
-pub enum GridCell {
-    Choice(usize),
-    Heading(String),
-    Gap,
-}
 
 /// What a key did to a field, for its page to store or act on.
 #[derive(Clone, Debug, PartialEq)]

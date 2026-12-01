@@ -24,11 +24,11 @@ use crate::fields::owner::Owner;
 use crate::fields::pickers::{lined_up, name_asked, name_or_above_asked, FROM_ABOVE};
 use crate::fields::presentation::{GivenBack, Presentation};
 use crate::fields::question::Question;
+use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::settings::{named_in, sorted_names};
 use crate::ui::app::App;
 use crate::ui::text::cell_width;
 use crate::widgets::controls::from_above::FromAbove;
-use crate::widgets::panels::tab_box::{self, TabBox, TabColumn};
 
 /// Where a layout is built: the app it reads, and the owner whose settings it shows.
 pub(crate) struct At<'a, O> {

@@ -13,6 +13,7 @@ use llamatron_strings::{labels, legends, marks, messages, named};
 use crate::fields::field::{ChoiceField, Field};
 use crate::fields::handlers::Change;
 use crate::fields::owner::TheSet;
+use crate::fields::tab_box::{Tab, TabColumn};
 use crate::fields::{layout, Button, Column, Layout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::settings::named_in;
@@ -22,7 +23,6 @@ use crate::ui::everywhere::shown_path;
 use crate::ui::page::{Identity, Named};
 use crate::ui::text::Text;
 use crate::ui::themes::{self, Color};
-use crate::widgets::panels::tab_box::{Tab, TabColumn};
 
 pub struct FilePage;
 

@@ -6,11 +6,11 @@
 
 use llamatron_strings::marks;
 
+use crate::fields::tab_box::{inner_width, Tab, INSET};
 use crate::ui::drawing::{padded, Style, SPACE};
 use crate::ui::text::{cell_width, Text};
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
 use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
-use crate::widgets::panels::tab_box::{inner_width, Tab, INSET};
 
 /// The line of the tabs' names in the tab row.
 pub(crate) const NAME_LINE: usize = 1;

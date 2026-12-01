@@ -48,10 +48,12 @@ use self::fields::condition_holds;
 use self::slots::Slot;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::dialogs::rename::ask_rename;
+use crate::fields::controls::number::{Strides, STEPS_OF_ONE};
 use crate::fields::field::{ChoiceField, Edit, Field, NumberField};
 use crate::fields::field_page::{on_any_row, Form, Node, OwnOffer};
 use crate::fields::gauges::{bounded_gauge, gauge, hertz_shown, Bounded};
 use crate::fields::handlers::with_edit_handlers;
+use crate::fields::tab_box::{Tab, TabBox, TabColumn};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::playback::instrument_sound::{PartList, PresetData, Sound, ENVELOPE_PARTS};
 use crate::settings::named_in;
@@ -62,8 +64,6 @@ use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
     Breadth, Growth, HorizontalGauge, WordedGauge, GAUGE_CELLS,
 };
-use crate::widgets::controls::number_field::{Strides, STEPS_OF_ONE};
-use crate::widgets::panels::tab_box::{Tab, TabBox, TabColumn};
 
 const BLOCK_CELLS: usize = 8;
 

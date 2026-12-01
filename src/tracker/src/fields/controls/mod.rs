@@ -9,16 +9,16 @@
 
 pub(crate) mod button;
 pub(crate) mod cells;
-pub(crate) mod choice;
+pub mod choice;
 pub(crate) mod heading;
 pub(crate) mod name;
-pub(crate) mod number;
+pub mod number;
 pub(crate) mod plain;
 pub(crate) mod strip;
 pub(crate) mod tab_row;
 pub(crate) mod table_row;
-pub(crate) mod text;
-pub(crate) mod toggle;
+pub mod text;
+pub mod toggle;
 
 use std::fmt::Debug;
 
@@ -26,13 +26,13 @@ use llamatron_model::file::data::Data;
 use llamatron_names::words;
 use llamatron_strings::legends;
 
+use crate::fields::controls::number::Strides;
 use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
 use crate::fields::question::Made;
 use crate::keybindings::FieldPage as Keys;
 use crate::ui::drawing::{Style, SPACE};
 use crate::ui::keys::KeyItem;
 use crate::ui::text::Text;
-use crate::widgets::controls::number_field::Strides;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 
 /// The space between a table's cells, and after its rows' labels: its cells carry no padding of their own, so that a
