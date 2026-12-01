@@ -80,6 +80,7 @@ impl<'a> Made<'a> {
                     highest: Some(highest),
                     start: UNCHANGED_PERCENT,
                     shown: Some(shown),
+                    ..NumberField::default()
                 })
                 .with_clear(legends::What::CLEAR)
                 .with_shown_label(&part_label(part))

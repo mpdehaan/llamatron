@@ -208,6 +208,7 @@ impl DefaultOctave {
             highest: Some(shown(MAX_OCTAVE)),
             start: shown(self.default),
             shown: None,
+            ..NumberField::default()
         };
         Field::number(made)
             .steps_only()

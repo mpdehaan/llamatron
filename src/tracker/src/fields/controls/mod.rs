@@ -24,7 +24,6 @@ pub mod toggle;
 use std::fmt::Debug;
 
 use llamatron_model::file::data::Data;
-use llamatron_names::{label_keys, page_names};
 use llamatron_strings::legends;
 
 use crate::fields::controls::number::Strides;
@@ -131,14 +130,9 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
-    /// The key that enters the control: ENTER saying what the row says it does, with Space where Space types too.
+    /// The key that enters the control: ENTER saying what the row says it does.
     fn enter_key(&self, row: &Field, at: &KeysAt) -> KeyItem {
-        let enter = at.bind(&Keys::ENTER).saying(&row.enter_what);
-        if !row.types_with_space {
-            return enter;
-        }
-        let space_too = enter.with_keys(vec![label_keys::SPACE, page_names::ENTER]);
-        space_too.named(legends::KeyName::SPACE_ENTER)
+        at.bind(&Keys::ENTER).saying(&row.enter_what)
     }
 
     /// The keys of the value under the cursor: the key that enters it where ENTER does something there, and Bksp
@@ -182,6 +176,11 @@ pub(crate) trait Control: Debug {
     /// where the edit writes nothing so.
     fn written(&self, edit: &Edit) -> Option<Option<Data>> {
         plainly_written(edit)
+    }
+
+    /// What the row says it does, shown under its table while the cursor is on it, where it says anything.
+    fn remark(&self) -> Option<&str> {
+        None
     }
 
     /// The button the control is, where it is one.

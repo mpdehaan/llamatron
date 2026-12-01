@@ -237,6 +237,7 @@ fn tempo_field(app: &App, scene: &SceneRef) -> Field {
         highest: Some(MAX_TEMPO_PERCENT),
         start: AS_WRITTEN,
         shown: Some(tempo_shown(app, percent)),
+        ..NumberField::default()
     };
     Field::number(made)
         .with_clear(legends::MSG_FROM_SONG_WHAT)

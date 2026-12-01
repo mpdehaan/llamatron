@@ -312,6 +312,7 @@ fn octave_field(app: &App, track: &TrackRef, side: OctaveSide) -> Field {
         highest: Some(shown(highest)),
         start: default,
         shown: None,
+        ..NumberField::default()
     };
     let track = track.clone();
     Field::number(made)
@@ -362,6 +363,7 @@ fn default_velocity_field(app: &App, track: &TrackRef) -> Field {
         highest: Some(MAX_VELOCITY),
         start: velocity_above,
         shown: velocity_shown,
+        ..NumberField::default()
     };
     Field::number(made).with_clear(&velocity_cleared)
 }
@@ -405,6 +407,7 @@ fn velocity_field(app: &App, track: &TrackRef) -> Field {
         highest: Some(MAX_VELOCITY_PERCENT),
         start: UNCHANGED_PERCENT,
         shown: Some(percent_shown(percent)),
+        ..NumberField::default()
     };
     Field::number(made).with_clear(&percent_shown(UNCHANGED_PERCENT))
 }

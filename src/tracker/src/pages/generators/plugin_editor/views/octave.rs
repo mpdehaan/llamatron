@@ -47,6 +47,7 @@ impl View for OctaveView {
             highest: Some(shown(highest)),
             start: default,
             shown: None,
+            ..NumberField::default()
         });
         let field = field.with_enter(legends::What::EDIT);
         vec![field.with_clear(&default.to_string())]

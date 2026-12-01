@@ -63,6 +63,7 @@ pub(crate) fn bounded_gauge(label: &str, bounded: &Bounded<'_>) -> Field {
         highest: Some(highest),
         start: lowest,
         shown: Some(worded.shown()),
+        ..NumberField::default()
     })
 }
 
@@ -75,5 +76,6 @@ pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
         highest: Some(gauge.highest),
         start: gauge.lowest,
         shown: Some(gauge.shown()),
+        ..NumberField::default()
     })
 }

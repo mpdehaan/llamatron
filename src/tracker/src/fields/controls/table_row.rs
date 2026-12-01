@@ -18,9 +18,9 @@ use crate::widgets::panels::table::picker_suffix;
 
 /// What stands above a table's first row: the table's caption, over the rows' labels, and each column's heading.
 #[derive(Clone, Debug)]
-pub struct Caption {
-    pub text: String,
-    pub headings: Vec<String>,
+pub(crate) struct Caption {
+    pub(crate) text: String,
+    pub(crate) headings: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -29,6 +29,8 @@ pub(crate) struct TableRowControl {
     pub(crate) widths: Vec<usize>,
     /// The caption the row draws above itself, where it is the table's first.
     pub(crate) caption: Option<Caption>,
+    /// What the row says it does, shown under its table while the cursor is on it, as a Mod Matrix lane's route.
+    pub(crate) remark: Option<String>,
 }
 
 impl TableRowControl {
@@ -106,5 +108,9 @@ impl Control for TableRowControl {
 
     fn is_table_row(&self) -> bool {
         true
+    }
+
+    fn remark(&self) -> Option<&str> {
+        self.remark.as_deref()
     }
 }

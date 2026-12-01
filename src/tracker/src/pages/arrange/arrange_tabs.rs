@@ -68,6 +68,7 @@ pub fn velocity_tab(own: &dyn Fn(&str) -> Option<i64>, above: &dyn Fn(&str) -> O
         highest: Some(MAX_VELOCITY_PERCENT),
         start: AS_WRITTEN,
         shown: Some(percent_shown(level.unwrap_or(AS_WRITTEN))),
+        ..NumberField::default()
     })
     .with_clear(&percent_shown(AS_WRITTEN))
     .writing(file_format::TrackSetting::VELOCITY);
@@ -130,6 +131,7 @@ fn ramp_end_field((way, part): (&str, &str), name: &str, read: &RampReading<'_>)
         highest: Some(MAX_VELOCITY_PERCENT),
         start: taken.unwrap_or(AS_WRITTEN),
         shown: Some(shown),
+        ..NumberField::default()
     })
     .with_clear(&cleared)
     .with_shown_label(&named_in(labels::MSG_RAMP_PART_LABELS, part))
@@ -165,6 +167,7 @@ fn ramp_over_field(way: &str, over: &str, read: &RampReading<'_>) -> Field {
         highest: Some(MAX_RAMP_BARS),
         start: taken.unwrap_or(MIN_RAMP_BARS),
         shown: Some(shown),
+        ..NumberField::default()
     })
     .with_clear(cleared)
     .with_shown_label(&named_in(

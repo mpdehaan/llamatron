@@ -64,6 +64,7 @@ impl View for NumberView {
             highest,
             start,
             shown,
+            ..NumberField::default()
         });
         vec![field.with_clear(&cleared)]
     }

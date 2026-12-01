@@ -366,6 +366,7 @@ impl InstrumentEditor {
                     highest: Some(MOST_INSTRUMENT_ACCENT),
                     start: DEFAULT_ACCENT,
                     shown: Some(accent_shown(accent)),
+                    ..NumberField::default()
                 })
                 .with_clear(&accent_shown(DEFAULT_ACCENT)),
             ),
@@ -378,6 +379,7 @@ impl InstrumentEditor {
                     highest: Some(MAX_VELOCITY_PERCENT),
                     start: UNCHANGED_PERCENT,
                     shown: Some(percent_shown(percent.unwrap_or(UNCHANGED_PERCENT))),
+                    ..NumberField::default()
                 })
                 .with_clear(&percent_shown(UNCHANGED_PERCENT)),
             ),
