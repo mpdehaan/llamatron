@@ -357,7 +357,7 @@ fn change_time_signature(app: &mut App, change: &Change) {
             write_song(app, SongSetting::TIME_SIGNATURE, stepped.map(Data::Text));
         }
         Change::Typed(text) => write_typed_time_signature(app, text),
-        Change::Number(_) | Change::Chosen(_) => {}
+        Change::Number(_) | Change::Chosen(_) | Change::Picked(_) => {}
     }
 }
 
@@ -398,7 +398,7 @@ fn change_entry_size(app: &mut App, change: &Change) {
             along(&none_first(entry_sizes()), &current, *offset)
         }
         Change::Chosen(chosen) => unless_empty(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_song(app, SongSetting::ENTRY_SIZE, size.map(Data::Text));
 }
@@ -422,7 +422,7 @@ fn change_scale(app: &mut App, change: &Change) {
             along(&names, &app.document.song().get_scale_name(), *offset)
         }
         Change::Chosen(chosen) => Some(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_song(app, SongSetting::SCALE, scale.map(Data::Text));
 }
@@ -456,7 +456,7 @@ fn change_groove(app: &mut App, change: &Change) {
             crate::forms::nodes::stepped(&names, &current_groove(app), *offset)
         }
         Change::Chosen(chosen) => chosen.clone(),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_song(app, SongSetting::GROOVE, Some(Data::Text(groove)));
 }
@@ -482,7 +482,7 @@ fn change_preview(app: &mut App, change: &Change) {
             along(&names, &current, *offset)
         }
         Change::Chosen(chosen) => unless_empty(chosen.clone()),
-        Change::Number(_) | Change::Typed(_) => return,
+        Change::Number(_) | Change::Typed(_) | Change::Picked(_) => return,
     };
     write_song(
         app,

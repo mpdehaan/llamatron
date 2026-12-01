@@ -9,10 +9,10 @@ use std::cell::Cell;
 
 use llamatron_model::file::data::Data;
 use llamatron_names::{fill, name_templates, words};
-use llamatron_strings::{labels, legends, named};
+use llamatron_strings::{labels, legends, marks, named};
 
 use crate::dialogs::typed_integer;
-use crate::dialogs::{GridChoiceDialog, SoundDialog};
+use crate::dialogs::{Answer, GridChoiceDialog, PickManyDialog, SoundDialog};
 use crate::forms::drawing::{field_lines, FieldPlace, Looks};
 use crate::forms::handlers::Unhandled;
 use crate::forms::nodes::{find_field, Edit, Field, Kind};
@@ -32,6 +32,7 @@ use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::grid_picker::GridChoices;
+use crate::widgets::panels::pick_many::PickList;
 use crate::widgets::panels::tab_box::{box_rows, drawn_tab_box, spots_of, BoxView, BoxWindow};
 use crate::widgets::panels::tab_box::{BoxCursor, BoxMove, TabBox, TabLayout};
 use crate::widgets::panels::tree_view::heading_from;
@@ -231,6 +232,70 @@ enum Asking {
     Choice(Vec<String>),
     Number(Option<i64>, Option<i64>),
     Text,
+    Many,
+}
+
+impl Asking {
+    /// The edit an answer to what was asked makes, or none where the answer does not fit it or a number typed is
+    /// refused.
+    fn edit_of(self, app: &mut App, answer: Answer) -> Option<Edit> {
+        match self {
+            Asking::Choice(choices) => {
+                let Answer::Chosen(place) = answer else {
+                    return None;
+                };
+                choices.get(place).cloned().map(Edit::Choice)
+            }
+            Asking::Number(lowest, highest) => {
+                let Answer::Typed(text) = answer else {
+                    return None;
+                };
+                number_answered(app, &text, lowest, highest)
+            }
+            Asking::Text => {
+                let Answer::Typed(text) = answer else {
+                    return None;
+                };
+                Some(Edit::Text(text))
+            }
+            Asking::Many => {
+                let Answer::Picked(picked) = answer else {
+                    return None;
+                };
+                Some(Edit::Picked(picked))
+            }
+        }
+    }
+}
+
+/// A number typed into a prompt, refused on the status line where it is no integer or falls outside the bounds given.
+fn number_answered(
+    app: &mut App,
+    text: &str,
+    lowest: Option<i64>,
+    highest: Option<i64>,
+) -> Option<Edit> {
+    let number = typed_integer(app, text)?;
+    let below = lowest.is_some_and(|lowest| number < lowest);
+    let above = highest.is_some_and(|highest| number > highest);
+    if !below && !above {
+        return Some(Edit::Number(number));
+    }
+    let words = [
+        (fill::NUMBER, number.into()),
+        (fill::LOW, bound_shown(lowest).as_str().into()),
+        (fill::HIGH, bound_shown(highest).as_str().into()),
+    ];
+    app.refuse(&named(llamatron_strings::errors::ERR_OUT_OF_RANGE, &words));
+    None
+}
+
+/// A prompt's bound as the refusal of a number out of range shows it.
+fn bound_shown(bound: Option<i64>) -> String {
+    match bound {
+        Some(bound) => bound.to_string(),
+        None => marks::MSG_NO_BOUND_SHOWN.to_string(),
+    }
 }
 
 /// One of a settings page's own keys: its binding, the rows it is offered on, and what it does there.
@@ -476,6 +541,21 @@ impl<F: Form> FieldPage<F> {
             Edit::AskText { title, value } => {
                 self.asking = Some((id, Asking::Text));
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
+            }
+            Edit::AskMany {
+                title,
+                options,
+                names,
+                picked,
+            } => {
+                self.asking = Some((id, Asking::Many));
+                let list = PickList {
+                    options,
+                    names,
+                    picked,
+                    cursor: 0,
+                };
+                app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
             }
             edit => self.apply_edit(app, id, edit),
         }
@@ -1057,38 +1137,12 @@ impl<F: Form> Keyed for FieldPage<F> {
         self.settle(app, screen.width, room);
     }
 
-    fn answered(&mut self, app: &mut App, answer: crate::dialogs::Answer) {
-        use crate::dialogs::Answer;
+    fn answered(&mut self, app: &mut App, answer: Answer) {
         let Some((id, asking)) = self.asking.take() else {
             return;
         };
-        let edit = match (asking, answer) {
-            (Asking::Choice(choices), Answer::Chosen(place)) => match choices.get(place) {
-                Some(chosen) => Edit::Choice(chosen.clone()),
-                None => return,
-            },
-            (Asking::Number(lowest, highest), Answer::Typed(text)) => {
-                let Some(number) = typed_integer(app, &text) else {
-                    return;
-                };
-                if lowest.is_some_and(|lowest| number < lowest)
-                    || highest.is_some_and(|highest| number > highest)
-                {
-                    let bound = |bound: Option<i64>| {
-                        bound.map_or_else(|| "None".to_string(), |bound| bound.to_string())
-                    };
-                    let words = [
-                        (fill::NUMBER, number.into()),
-                        (fill::LOW, bound(lowest).as_str().into()),
-                        (fill::HIGH, bound(highest).as_str().into()),
-                    ];
-                    app.refuse(&named(llamatron_strings::errors::ERR_OUT_OF_RANGE, &words));
-                    return;
-                }
-                Edit::Number(number)
-            }
-            (Asking::Text, Answer::Typed(text)) => Edit::Text(text),
-            _ => return,
+        let Some(edit) = asking.edit_of(app, answer) else {
+            return;
         };
         // An answer may ask again, as a picker's choice of a number to type does.
         self.ask_or_apply(app, id, edit);
