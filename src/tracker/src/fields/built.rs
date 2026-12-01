@@ -408,8 +408,7 @@ impl<'a, O: Owner> Bound<'a, O> {
                 }
             }
             Some(Described::Checked {
-                check: Check::ChecksCheckName,
-                ..
+                check: Check::Name, ..
             }) => self.name_field(),
             _ => field::Field::custom(presentation.label, &self.absent_shown()),
         }

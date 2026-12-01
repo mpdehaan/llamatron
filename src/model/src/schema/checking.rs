@@ -273,7 +273,7 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Nea
 
 fn nearest_of(kind: Nearest, value: &Data) -> NearestValue {
     match kind {
-        Nearest::SceneNearestTempoPercent => match number(value) {
+        Nearest::TempoPercent => match number(value) {
             Ok(percent) => {
                 let lowest = Rational::whole(limits::MIN_TEMPO_PERCENT as i128);
                 let highest = Rational::whole(limits::MAX_TEMPO_PERCENT as i128);
@@ -281,8 +281,8 @@ fn nearest_of(kind: Nearest, value: &Data) -> NearestValue {
             }
             Err(_) => NearestValue::None,
         },
-        Nearest::ArpModelNearestOffsets => NearestValue::None,
-        Nearest::GrooveNearestCells => match groove_amounts(value) {
+        Nearest::ArpOffsets => NearestValue::None,
+        Nearest::GrooveCells => match groove_amounts(value) {
             Some(amounts) => NearestValue::Value(Data::List(
                 amounts
                     .into_iter()
@@ -462,73 +462,70 @@ fn checked(
     let as_value = || vec![(file_format::StatementPart::VALUE, shown())];
     let named_as = |fill_name: &'static str| move || vec![(fill_name, shown())];
     match function {
-        Check::ChecksCheckName => refused_unless(
+        Check::Name => refused_unless(
             value.is_null() || value.as_str().is_some(),
             errors::ERR_INVALID_NAME,
             named_as(file_format::FileLayout::NAME),
         ),
-        Check::ChecksNumber | Check::TimingModelCheckGlide => number(value).map(|_| ()),
-        Check::ChecksTimeLength => time_length(value).map(|_| ()),
-        Check::ChecksTimeSignature => time_signature(value).map(|_| ()),
-        Check::SceneCheckSceneName => refused_unless(
+        Check::Number | Check::Glide => number(value).map(|_| ()),
+        Check::TimeLength => time_length(value).map(|_| ()),
+        Check::TimeSignature => time_signature(value).map(|_| ()),
+        Check::SceneName => refused_unless(
             value.as_str().is_some(),
             errors::ERR_SCENE_NAME_NOT_TEXT,
             as_value,
         ),
-        Check::SceneCheckScaleName => SCENE_SCALE.check(value, context),
-        Check::SongCheckScaleName => SONG_SCALE.check(value, context),
-        Check::ClipSlotCheckScaleName => CLIP_SCALE.check(value, context),
-        Check::SceneCheckTempoPercent => tempo_percent(value),
-        Check::ClipSlotCheckPatternName => CLIP_PATTERN.check(value, context),
-        Check::ClipSlotCheckPatternNames => pattern_names(value, context),
-        Check::ClipSlotCheckGrabTrackName => GRAB_TRACK.check(value, context),
-        Check::ChainCheckChainNames => chain_names(value, context),
-        Check::GrooveCheckGrooveChoice => groove_choice(value, context),
-        Check::SongCheckGrooveName => SONG_GROOVE.check(value, context),
-        Check::SongCheckPreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
-        Check::TrackCheckInstrumentName => TRACK_INSTRUMENT.check(value, context),
-        Check::SongCheckWizardChoices => refused_unless(
+        Check::SceneScaleName => SCENE_SCALE.check(value, context),
+        Check::SongScaleName => SONG_SCALE.check(value, context),
+        Check::ClipScaleName => CLIP_SCALE.check(value, context),
+        Check::TempoPercent => tempo_percent(value),
+        Check::PatternName => CLIP_PATTERN.check(value, context),
+        Check::PatternNames => pattern_names(value, context),
+        Check::GrabTrackName => GRAB_TRACK.check(value, context),
+        Check::ChainNames => chain_names(value, context),
+        Check::GrooveChoice => groove_choice(value, context),
+        Check::SongGrooveName => SONG_GROOVE.check(value, context),
+        Check::PreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
+        Check::InstrumentName => TRACK_INSTRUMENT.check(value, context),
+        Check::WizardChoices => refused_unless(
             matches!(value, Data::Null | Data::Map(_)),
             errors::ERR_SONG_BAD_WIZARD,
             as_value,
         ),
-        Check::SetlistNeverRefused | Check::SongNeverRefused => Ok(()),
-        Check::SetlistCheckVersion => {
-            refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value)
-        }
-        Check::TrackCheckCcNumbers => cc_numbers(value),
-        Check::TraitsCheckResetDraws => reset_draws(value),
-        Check::DrawCheckSlots => draw_slots(value),
-        Check::DriftModelCheckRoot => drift_root(value),
-        Check::DriftModelCheckScaleName => refused_unless(
+        Check::Anything => Ok(()),
+        Check::Version => refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value),
+        Check::CcNumbers => cc_numbers(value),
+        Check::ResetDraws => reset_draws(value),
+        Check::DrawSlots => draw_slots(value),
+        Check::DriftRoot => drift_root(value),
+        Check::DriftScaleName => refused_unless(
             value.as_str().is_some_and(|name| !name.is_empty()),
             errors::ERR_DRIFT_BAD_SCALE,
             as_value,
         ),
-        Check::ChordsModelCheckProgressionChords => progression_chords(value),
-        Check::ChordsModelRowOfCheck => progression_row(arguments, value),
-        Check::ChordsModelTensionsRow => progression_tensions(value),
-        Check::GuitarifyModelCheckGuitarBar => guitar_bar(value),
-        Check::GuitarifyModelCheckGuitarAccents => guitar_accents(value),
-        Check::TimingStepRowCheckStepRow => step_row(value),
-        Check::ArpModelCheckArpOffsets => refused_unless(
+        Check::ProgressionChords => progression_chords(value),
+        Check::ProgressionRow => progression_row(arguments, value),
+        Check::TensionsRow => progression_tensions(value),
+        Check::GuitarBar => guitar_bar(value),
+        Check::GuitarAccents => guitar_accents(value),
+        Check::StepRow => step_row(value),
+        Check::ArpOffsets => refused_unless(
             matches!(value, Data::List(_)),
             errors::ERR_GENERATOR_BAD_OFFSETS,
             named_as(words::PROBLEM),
         ),
-        Check::BuiltInSoundCheckSound
-        | Check::BuiltInsCheckBuiltIns
-        | Check::MusicianModelCheckMusicianBySection
-        | Check::InstrumentCheckPreview => refused_unless(
-            matches!(value, Data::Map(_)),
-            errors::ERR_NOT_SETTINGS,
-            as_value,
-        ),
-        Check::InstrumentCheckKeyswitches => keyswitches(value),
-        Check::GrooveCheckCells => groove_cells(value),
-        Check::NamedScaleCheckRoot => scale_root(value),
-        Check::NamedScaleCheckKind => scale_kind(value),
-        Check::ConditionsStatementsSettingCheck => statement_count(value),
+        Check::Sound | Check::BuiltIns | Check::MusicianBySection | Check::InstrumentPreview => {
+            refused_unless(
+                matches!(value, Data::Map(_)),
+                errors::ERR_NOT_SETTINGS,
+                as_value,
+            )
+        }
+        Check::Keyswitches => keyswitches(value),
+        Check::GrooveCells => groove_cells(value),
+        Check::ScaleRoot => scale_root(value),
+        Check::ScaleKind => scale_kind(value),
+        Check::Statements => statement_count(value),
     }
 }
 
