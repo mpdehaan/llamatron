@@ -5,12 +5,15 @@
 //! bottom where the page adds, and / searching the rows by their names; a page of a section's named things adds the keys
 //! that open, rename, copy, delete, move and sort the selected one.
 
+mod drawing;
+mod named_things;
+mod tabs;
+
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_names::{fill, words};
-use llamatron_strings::{marks, messages, named};
+use llamatron_strings::{messages, named};
 
-use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
+pub use self::tabs::{choose_tab, chosen_tab};
 use crate::keybindings::{
     Binding, KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys,
 };
@@ -18,18 +21,13 @@ use crate::ui::app::App;
 use crate::ui::drawing::Style;
 use crate::ui::keys::{in_order, KeyItem};
 use crate::ui::page::{Drawn, Duration, Identity, Keyed, Page};
-use crate::ui::stepping::{arrow_step, stepped_place, Step};
+use crate::ui::stepping::Step;
 use crate::ui::text::Text;
 use crate::ui::themes::Color;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::panels::dialog::Asks;
-use crate::widgets::panels::list::ListTable;
-use crate::widgets::panels::tab_bar::{boxed_tabs, TabBar};
-use crate::widgets::panels::tab_box::{inner_width, Tab, TAB_ROW_LINES};
 use crate::widgets::panels::table::TableColumn;
-use crate::widgets::viewport::Window;
 use crate::widgets::Pressed;
 
 /// The lines over the list, its headings and the blank line under them.
@@ -159,20 +157,6 @@ pub struct NamedWords {
 /// How many of the things that still use an item the refusal to delete it lists.
 pub const MOST_USES_SHOWN: usize = 5;
 
-/// The label of a page's chosen tab: the one the session holds for the page, or the first.
-pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
-    let held = app.session.chosen_tabs.get(page);
-    let chosen = tabs.iter().find(|tab| Some(*tab) == held);
-    chosen.or(tabs.first()).cloned().unwrap_or_default()
-}
-
-/// Choose a page's tab by its label, for the session.
-pub fn choose_tab(app: &mut App, page: &str, label: &str) {
-    app.session
-        .chosen_tabs
-        .insert(page.to_string(), label.to_string());
-}
-
 /// The blank lines inside a row of tabs' box above and below the list.
 const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
@@ -287,28 +271,6 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    /// Whether the page has a row of tabs.
-    fn has_tabs(&self, app: &App) -> bool {
-        !self.listing.tabs(app).is_empty()
-    }
-
-    /// The tab before or after the chosen one, stopping at both ends, the cursor on its first row.
-    fn step_tab(&mut self, app: &mut App, step: Step) {
-        let tabs = self.listing.tabs(app);
-        let page = self.listing.name();
-        let chosen = chosen_tab(app, page, &tabs);
-        let here = tabs.iter().position(|tab| *tab == chosen).unwrap_or(0);
-        let place = stepped_place(here, tabs.len(), step);
-        choose_tab(app, page, &tabs[place]);
-        self.list.set_place(0);
-    }
-
-    /// From the row of tabs into the chosen tab, onto its first row.
-    fn enter_tab(&mut self) {
-        self.on_tabs = false;
-        self.list.set_place(0);
-    }
-
     /// The rows with the + row at the bottom where the page adds.
     fn rows_with_plus(&self, app: &App) -> Vec<Option<Row>> {
         let mut rows: Vec<Option<Row>> = self.listed_rows(app).into_iter().map(Some).collect();
@@ -404,77 +366,6 @@ impl<L: Listing> ListPage<L> {
         keys
     }
 
-    /// The keys on the row of tabs: along it, into the chosen tab, the listing's own, and PgUp and PgDn.
-    fn tab_row_keys(&self, app: &App) -> Vec<KeyItem> {
-        let mut keys = vec![
-            self.bind(&TabKeys::ALONG_TABS),
-            self.bind(&SharedBindings::INTO_TAB),
-        ];
-        for offer in self.listing.tab_offers() {
-            if (offer.on)(&self.listing, app, None) {
-                keys.push(self.bind(offer.binding));
-            }
-        }
-        keys.push(self.bind(&TabKeys::TAB_PAGES));
-        keys
-    }
-
-    /// A key on the row of tabs: Down into the list, along the tabs, into the chosen tab, a search begun from it, or one
-    /// of the listing's own; says whether the key was one.
-    fn press_on_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if item.is(&TabKeys::ALONG_TABS) || item.is(&TabKeys::TAB_PAGES) {
-            self.step_tab(app, item.step_of(key));
-        } else if item.is(&SharedBindings::INTO_TAB) {
-            self.enter_tab();
-        } else if item.is(&Keys::SELECT) {
-            self.leave_tabs_down(app, key);
-        } else if item.is(&Keys::SEARCH) {
-            self.on_tabs = false;
-            return false;
-        } else if !item.is(&Keys::BACK) {
-            self.act_on_tabs(app, item);
-        } else {
-            return false;
-        }
-        true
-    }
-
-    /// Down from the row of tabs onto the first row shown; Up there goes nowhere.
-    fn leave_tabs_down(&mut self, app: &App, key: &str) {
-        let matches = self.matches(app);
-        if arrow_step(key) == Step::Forward && !matches.is_empty() {
-            self.on_tabs = false;
-            self.list.set_place(matches[0]);
-        }
-    }
-
-    /// One of the listing's own keys on the row of tabs, where the chosen tab offers it.
-    fn act_on_tabs(&mut self, app: &mut App, item: &KeyItem) {
-        let offers = self.listing.tab_offers();
-        let Some(offer) = offers.iter().find(|offer| item.is(offer.binding)) else {
-            return;
-        };
-        if (offer.on)(&self.listing, app, None) {
-            (offer.act)(&mut self.listing, app, None);
-        }
-    }
-
-    /// A key under the row of tabs that the tabs answer: Tab up to them, PgUp and PgDn along them, and Up from the first
-    /// row onto them; says whether the key was one.
-    fn press_under_tabs(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if item.is(&SharedBindings::TO_TABS) {
-            self.on_tabs = true;
-        } else if item.is(&TabKeys::TAB_PAGES) {
-            self.step_tab(app, item.step_of(key));
-        } else if item.is(&Keys::SELECT) && self.on_first_row(app) && arrow_step(key) == Step::Back
-        {
-            self.on_tabs = true;
-        } else {
-            return false;
-        }
-        true
-    }
-
     /// Whether the cursor is on the first row shown, not searching.
     fn on_first_row(&self, app: &App) -> bool {
         !self.list.is_searching() && self.matches(app).first() == Some(&self.list.place())
@@ -496,150 +387,6 @@ impl<L: Listing> ListPage<L> {
         self.put_cursor_on(app, &row);
     }
 
-    /// Do what Move mode's keys do, or a key every list of named things shares where the row under the cursor offers it,
-    /// and say whether the key was one.
-    fn press_shared(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
-        if self.moving {
-            self.press_moving(app, item, key);
-            return true;
-        }
-        let Some(name) = self.current(app) else {
-            return false;
-        };
-        let offered = self.listing.shared_keys(app, &name);
-        let Some(shared) = offered.iter().find(|shared| item.is(shared.binding())) else {
-            return false;
-        };
-        self.act_shared(app, *shared, &name);
-        true
-    }
-
-    /// Do what a shared key does to the named row: Move mode picks up any row, and the rest act on a section's named
-    /// thing.
-    fn act_shared(&mut self, app: &mut App, shared: SharedKey, name: &str) {
-        if let SharedKey::Move = shared {
-            self.pick_up(app);
-            return;
-        }
-        let Some(words) = self.listing.named() else {
-            return;
-        };
-        match shared {
-            SharedKey::Rename => self.rename(app, &words, name),
-            SharedKey::Copy => self.copy(app, &words, name),
-            SharedKey::Delete => self.delete(app, &words, name),
-            SharedKey::Sort => self.sort(app, &words, name),
-            SharedKey::Move => {}
-        }
-    }
-
-    /// A key in Move mode: ENTER, ESC or M drops the row carried, and the arrows carry it.
-    fn press_moving(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        if item.is(&Keys::DROP) {
-            self.moving = false;
-        } else if item.is(&Keys::CARRY) {
-            self.carry(app, item.step_of(key));
-        }
-    }
-
-    /// Pick up the row under the cursor in Move mode, saying so.
-    fn pick_up(&mut self, app: &mut App) {
-        self.moving = true;
-        self.carried = false;
-        self.say_moving(app);
-    }
-
-    /// Copy the named thing under the cursor, the cursor going to the copy.
-    fn copy(&mut self, app: &mut App, words: &NamedWords, name: &str) {
-        match app.document.copy_named(words.section, name) {
-            Ok(new) => {
-                app.say(&named(
-                    messages::MSG_COPIED_TO,
-                    &[(fill::NAME, new.as_str().into())],
-                ));
-                self.put_cursor_on(app, &new);
-            }
-            Err(problem) => app.refuse(&problem),
-        }
-    }
-
-    /// Sort the list for good, the cursor staying on the thing it was on.
-    fn sort(&mut self, app: &mut App, words: &NamedWords, name: &str) {
-        match app.document.sort_named(words.section) {
-            Ok(()) => self.put_cursor_on(app, name),
-            Err(problem) => app.refuse(&problem),
-        }
-    }
-
-    /// Ask for the selected thing's new name, which cannot be empty or another's.
-    fn rename(&self, app: &mut App, words: &NamedWords, name: &str) {
-        ask_rename(app, words.section, name, words.rename_prompt);
-    }
-
-    /// Delete the selected thing after asking, or say what still uses it.
-    fn delete(&self, app: &mut App, words: &NamedWords, name: &str) {
-        if let Some(refusal) = self.listing.delete_refusal(app) {
-            app.refuse(refusal);
-            return;
-        }
-        delete_after_checks(app, words.section, words.what, name);
-    }
-
-    /// Carry the picked-up row one place up or down, every carry of one move making one undo step.
-    fn carry(&mut self, app: &mut App, step: Step) {
-        let offset = step.offset();
-        if self.listing.carries_rows() {
-            if self.carried {
-                app.document.continue_edit();
-            }
-            self.carried = true;
-            let place = self.list.place();
-            if self.listing.carry_row(app, place, step) {
-                self.list.set_place((place as i64 + offset).max(0) as usize);
-            }
-            self.say_moving(app);
-            return;
-        }
-        let (Some(words), Some(name)) = (self.listing.named(), self.current(app)) else {
-            return;
-        };
-        let Some(own) = app
-            .document
-            .get_setlist()
-            .items(words.section)
-            .iter()
-            .position(|(each, _)| *each == name)
-        else {
-            return;
-        };
-        if self.carried {
-            app.document.continue_edit();
-        }
-        self.carried = true;
-        if app.document.move_named(words.section, own, offset) {
-            self.list
-                .set_place((self.list.place() as i64 + offset).max(0) as usize);
-        }
-        self.say_moving(app);
-    }
-
-    /// Say what Move mode carries.
-    fn say_moving(&self, app: &mut App) {
-        let rows = self.listed_rows(app);
-        let shown = rows
-            .get(self.list.place())
-            .map(|(_, cells)| cells[0].clone())
-            .unwrap_or_default();
-        let row = named(
-            messages::MSG_MOVING_ROW,
-            &[(fill::NAME, shown.as_str().into())],
-        );
-        app.say(&named(
-            messages::MSG_MOVING,
-            &[(fill::WHAT, row.as_str().into())],
-        ));
-    }
-
     /// Put the cursor on the row of a name.
     fn put_cursor_on(&mut self, app: &App, name: &str) {
         if let Some(place) = self
@@ -649,15 +396,6 @@ impl<L: Listing> ListPage<L> {
         {
             self.list.set_place(place);
         }
-    }
-
-    /// The list's columns laid out across a width.
-    fn table(&self, width: usize) -> ListTable<'_> {
-        ListTable::across(
-            self.listing.columns(),
-            self.listing.name_column_width(),
-            width,
-        )
     }
 }
 
@@ -748,66 +486,6 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 }
 
-impl<L: Listing> ListPage<L> {
-    /// The lines between the header and the status line: the list, inside a row of tabs' box where the page has tabs.
-    fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let tabs = self.listing.tabs(app);
-        if tabs.is_empty() {
-            return self.table_lines(app, width, height);
-        }
-        let room = height.saturating_sub(TAB_ROW_LINES + INSIDE_ABOVE + INSIDE_BELOW + 1);
-        let mut lines = vec![Text::default(); INSIDE_ABOVE];
-        lines.extend(self.table_lines(app, inner_width(width), room));
-        lines.extend(vec![Text::default(); INSIDE_BELOW]);
-        let chosen = chosen_tab(app, self.listing.name(), &tabs);
-        let shown: Vec<Tab> = tabs.iter().map(|tab| Tab::new(tab, Vec::new())).collect();
-        let bar = TabBar {
-            tabs: &shown,
-            chosen: tabs.iter().position(|tab| *tab == chosen).unwrap_or(0),
-            here: self.on_tabs,
-        };
-        boxed_tabs(bar, width, &lines)
-    }
-
-    /// The list's headings and the rows that fit under them, the cursor's row marked.
-    fn table_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let table = self.table(width);
-        let mut lines = self.listing.lines_above(app);
-        let height = height.saturating_sub(lines.len());
-        lines.extend(table.heading_lines());
-        let rows = self.rows_with_plus(app);
-        let matches = self.matches(app);
-        if matches.is_empty() {
-            return lines;
-        }
-        let room = height.saturating_sub(HEADING_LINES).max(1);
-        let cursor = self.list.place();
-        let at = matches
-            .iter()
-            .position(|place| *place == cursor)
-            .unwrap_or(0);
-        let start = Window::centered_on(matches.len(), at, room).start;
-        let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
-        for place in matches.iter().skip(start).take(room) {
-            let (values, style) = match &rows[*place] {
-                Some((key, cells)) => (cells.clone(), self.listing.row_style(app, key)),
-                None => {
-                    let mut plus = vec![marks::MSG_NEW_ROW.to_string()];
-                    plus.extend(empty.iter().cloned());
-                    (plus, Style::PLAIN.to_string())
-                }
-            };
-            let selected = !self.on_tabs && *place == cursor;
-            if selected && self.moving {
-                lines.push(table.carried(&values, &style));
-            } else {
-                lines.push(table.row(&values, &style, selected));
-            }
-        }
-        lines
-    }
-}
-
 impl<L: Listing> Page for ListPage<L> {
     fn go_to_row(&mut self, app: &App, row: &str) {
         self.on_tabs = false;
@@ -853,42 +531,4 @@ impl<L: Listing> Page for ListPage<L> {
     fn duration(&self, app: &App) -> Duration {
         self.listing.duration(app)
     }
-}
-
-/// Refuse to delete a named thing of a section that anything still uses, listing up to a few of the uses, and otherwise
-/// ask and delete it on YES; what is the template of its words in a question, taking its name.
-pub fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
-    let what = named(what, &[(fill::NAME, name.into())]);
-    let uses = crate::uses::uses_of(app.document.get_setlist(), section, name);
-    if !uses.is_empty() {
-        let mut lines = vec![named(
-            llamatron_strings::errors::ERR_STILL_USED,
-            &[(fill::WHAT, what.as_str().into())],
-        )];
-        lines.extend(uses.iter().take(MOST_USES_SHOWN).cloned());
-        if uses.len() > MOST_USES_SHOWN {
-            lines.push(named(
-                llamatron_strings::errors::ERR_AND_MORE,
-                &[(fill::COUNT, (uses.len() - MOST_USES_SHOWN).into())],
-            ));
-        }
-        app.show_dialog(Box::new(MessageDialog::new(
-            llamatron_strings::errors::ERR_CANT_DELETE_TITLE,
-            lines,
-        )));
-        return;
-    }
-    let name = name.to_string();
-    let question = named(
-        messages::MSG_DELETE_QUESTION,
-        &[(fill::WHAT, what.as_str().into())],
-    );
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, Asks::ToDelete).then(
-        Box::new(move |app: &mut App, _: &Answer| {
-            if let Err(problem) = app.document.delete_named(section, &name) {
-                app.refuse(&problem);
-            }
-        }),
-    );
-    app.show_dialog(Box::new(confirm));
 }
