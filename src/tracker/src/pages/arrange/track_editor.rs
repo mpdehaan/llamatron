@@ -17,6 +17,7 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 
 use crate::dialogs::rename::ask_rename;
+use crate::forms::handlers::Change;
 use crate::forms::nodes::{Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of, BUILT_IN_IDS};
@@ -51,156 +52,15 @@ pub struct TrackEditor {
     pub name: String,
 }
 
-/// The ids of the Settings tab's fields, in the order the tab makes them, and the first of the MIDI CC lanes'; the Kind
-/// line between Instrument and Mute only shows, and takes no key.
-const INSTRUMENT: usize = FIRST_OWN + 1;
-const MUTE: usize = FIRST_OWN + 3;
-const GROOVE: usize = FIRST_OWN + 4;
-const TRANSPOSE: usize = FIRST_OWN + 5;
-const LOWEST_OCTAVE: usize = FIRST_OWN + 6;
-const HIGHEST_OCTAVE: usize = FIRST_OWN + 7;
-const DEFAULT_VELOCITY: usize = FIRST_OWN + 8;
-const ACCENT: usize = FIRST_OWN + 9;
-const VELOCITY: usize = FIRST_OWN + 10;
-const FIRST_CC: usize = FIRST_OWN + 100;
-
 impl TrackEditor {
-    /// Write one of the track's settings, or take it out of the file with None.
-    fn write(&self, app: &mut App, setting: &str, value: Option<Data>) {
-        let (song_name, track) = (
-            app.document.get_current_song_name().to_string(),
-            self.name.clone(),
-        );
-        app.document.change_set(|setlist| {
-            if let Some(song) = setlist.get_song_mut(&song_name) {
-                song.set_track_written(&track, setting, value);
-            }
-        });
-    }
-
-    /// Store what a key did to one of the track's fields, its built-in generators' among them; false where the field writes
-    /// nothing so.
-    fn write_edit(&self, app: &mut App, id: usize, edit: &Edit) -> bool {
-        let Some(track) = self.track(app) else {
-            return false;
-        };
-        let written_whole = |name: &str| track.get_written(name).and_then(Data::as_i64);
-        let number = match edit {
-            Edit::Number(number) => Some(*number),
-            _ => None,
-        };
-        match (id, edit) {
-            (MUTE, Edit::Toggle(on)) => {
-                self.write(app, TrackSetting::MUTE, on.then_some(Data::Bool(true)));
-            }
-            // A track's instrument is changed, never taken away: its picker offers only the instruments of its kind.
-            (INSTRUMENT, Edit::Enter) => {
-                ask_instrument(app, track.is_drum(), track.get_instrument_name().as_deref());
-            }
-            (INSTRUMENT, Edit::Choice(chosen)) => {
-                self.write(app, TrackSetting::INSTRUMENT, Some(Data::text(chosen)));
-            }
-            (GROOVE, Edit::Enter) => {
-                let current = track
-                    .get_written(TrackSetting::GROOVE)
-                    .filter(|value| !value.is_null())
-                    .cloned();
-                arrange_tabs::ask_groove(
-                    app,
-                    messages::MSG_TRACK_GROOVE_TITLE,
-                    marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
-                    current.as_ref(),
-                );
-            }
-            (GROOVE, Edit::Choice(chosen)) => self.write(
-                app,
-                TrackSetting::GROOVE,
-                arrange_tabs::groove_answer(chosen),
-            ),
-            (GROOVE, Edit::Adjust(offset)) => {
-                let current = track
-                    .get_written(TrackSetting::GROOVE)
-                    .filter(|value| !value.is_null());
-                let chosen = stepped_groove(app, current, *offset);
-                self.write(app, TrackSetting::GROOVE, chosen);
-            }
-            (GROOVE, Edit::Clear) => self.write(app, TrackSetting::GROOVE, None),
-            (TRANSPOSE, Edit::Number(transpose)) => self.write(
-                app,
-                TrackSetting::TRANSPOSE,
-                (*transpose != 0).then_some(Data::whole(*transpose)),
-            ),
-            (TRANSPOSE, Edit::Clear) => self.write(app, TrackSetting::TRANSPOSE, None),
-            (LOWEST_OCTAVE | HIGHEST_OCTAVE, _) => {
-                let lowest = written_whole(TrackSetting::LOWEST_OCTAVE).unwrap_or(MIN_OCTAVE);
-                let highest = written_whole(TrackSetting::HIGHEST_OCTAVE).unwrap_or(MAX_OCTAVE);
-                let octaves = OctaveEdit {
-                    id,
-                    edit,
-                    lowest,
-                    highest,
-                };
-                self.edit_octave(app, &octaves);
-            }
-            (DEFAULT_VELOCITY | ACCENT | VELOCITY, _) => {
-                let setting = match id {
-                    DEFAULT_VELOCITY => TrackSetting::DEFAULT_VELOCITY,
-                    ACCENT => TrackSetting::ACCENT,
-                    _ => TrackSetting::VELOCITY,
-                };
-                match edit {
-                    Edit::Clear => self.write(app, setting, None),
-                    _ => self.write(app, setting, number.map(Data::whole)),
-                }
-            }
-            (cc, _) if (FIRST_CC..FIRST_CC + CC_LANES).contains(&cc) => {
-                let value =
-                    cc_lanes_after(track.get_written(TrackSetting::CC), cc - FIRST_CC, number);
-                self.write(app, TrackSetting::CC, value);
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    /// What a key does to the lowest or highest octave: ENTER asks for it as the set's octave labels show it; a number
-    /// typed or a step moves it within the octaves and on its side of the other end; Bksp gives back its default, the
-    /// end of the octaves it stands at.
-    fn edit_octave(&self, app: &mut App, octaves: &OctaveEdit<'_>) {
-        let OctaveEdit {
-            id,
-            edit,
-            lowest,
-            highest,
-        } = *octaves;
-        let lowest_end = id == LOWEST_OCTAVE;
-        let (current, default) = if lowest_end {
-            (lowest, MIN_OCTAVE)
-        } else {
-            (highest, MAX_OCTAVE)
-        };
-        let offset = match edit {
-            Edit::Enter => {
-                app.asking = Some(asked_octave(app, id, (lowest, highest)));
-                return;
-            }
-            Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), current),
-            Edit::Adjust(offset) => *offset,
-            Edit::Clear => default - current,
-            _ => return,
-        };
-        let (setting, value) = octave_bound_after(lowest_end, (lowest, highest), offset);
-        self.write(app, setting, value);
-    }
-
     /// The track the editor edits, or None where it is gone.
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().get_track(&self.name)
     }
 
     fn settings_tab(&self, app: &App, track: &Track) -> Tab {
-        let routing = routing_fields(app, track, FIRST_OWN + 1);
-        let notes = note_fields(app, track, FIRST_OWN + 1 + routing.len());
+        let routing = routing_fields(app, track, &self.name, FIRST_OWN + 1);
+        let notes = note_fields(app, track, &self.name, FIRST_OWN + 1 + routing.len());
         Tab::new(
             labels::MSG_SETTINGS_TAB,
             vec![
@@ -222,7 +82,7 @@ impl TrackEditor {
                 let shown = number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| {
                     number.to_string()
                 });
-                Field::number(NumberField {
+                let field = Field::number(NumberField {
                     id: FIRST_OWN + CC_FIELDS_FROM + lane,
                     label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
                     number,
@@ -231,7 +91,8 @@ impl TrackEditor {
                     shown: Some(shown),
                     ..NumberField::default()
                 })
-                .with_clear(marks::MSG_NONE_SHOWN)
+                .with_clear(marks::MSG_NONE_SHOWN);
+                cc_handled(field, &self.name, lane)
             })
             .collect();
         Tab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
@@ -380,15 +241,6 @@ impl Form for TrackEditor {
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Style::DIM)]
     }
-
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        // ENTER opens a picker or a prompt only on the fields the page asks for itself; elsewhere a field's own handler
-        // answers it.
-        let asks = matches!(id, INSTRUMENT | GROOVE | LOWEST_OCTAVE | HIGHEST_OCTAVE);
-        if edit != Edit::Enter || asks {
-            self.write_edit(app, id, &edit);
-        }
-    }
 }
 
 /// The names of the set's instruments of a role, in the set's order.
@@ -413,7 +265,7 @@ fn instruments_of_role(app: &App, role: &str) -> Vec<String> {
 
 /// The track's routing column: its instrument, its kind, which never changes, Mute and its groove, ids from the first
 /// given.
-fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
+fn routing_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Field> {
     let song = app.document.song();
     let mut id = first_id - 1;
     let mut next = || {
@@ -455,6 +307,7 @@ fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         Some(Data::Bool(false)) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
         Some(value) => value.as_str().unwrap_or("").to_string(),
     };
+    let muted = name.to_string();
     let groove_cleared = if song.scenes().iter().any(|scene| {
         scene
             .get_written(SceneSetting::GROOVE)
@@ -465,8 +318,11 @@ fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         legends::MSG_FROM_SONG_WHAT
     };
     vec![
-        Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
-            .with_enter(legends::What::CHOOSE),
+        instrument_handled(
+            Field::custom(next(), labels::MSG_INSTRUMENT_LABEL, &instrument)
+                .with_enter(legends::What::CHOOSE),
+            name,
+        ),
         // A track is a drum track or a melodic one from when it is made, and never changes.
         Field::custom(
             next(),
@@ -477,16 +333,20 @@ fn routing_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
                 labels::MSG_MELODIC_TRACK_KIND
             },
         ),
-        Field::toggle(next(), labels::MSG_MUTE_LABEL, mute),
-        Field::custom(next(), labels::MSG_GROOVE_LABEL, &groove)
-            .with_adjust()
-            .with_enter(legends::What::CHOOSE)
-            .with_clear(groove_cleared),
+        Field::toggle(next(), labels::MSG_MUTE_LABEL, mute)
+            .on_press(move |app| switch_mute(app, &muted, mute)),
+        groove_handled(
+            Field::custom(next(), labels::MSG_GROOVE_LABEL, &groove)
+                .with_adjust()
+                .with_enter(legends::What::CHOOSE)
+                .with_clear(groove_cleared),
+            name,
+        ),
     ]
 }
 
 /// The track's notes column: Transpose, its octave range, Default velocity, Accent and Velocity, ids from the first given.
-fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
+fn note_fields(app: &App, track: &Track, name: &str, first_id: usize) -> Vec<Field> {
     let song = app.document.song();
     let setlist = app.document.get_setlist();
     let drum = matches!(
@@ -498,7 +358,10 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         id += 1;
         id
     };
-    let transpose = transpose_field(next(), track, drum);
+    let mut transpose = transpose_field(next(), track, drum);
+    if !drum {
+        transpose = transpose_handled(transpose, name);
+    }
     let lowest = track
         .get_written(TrackSetting::LOWEST_OCTAVE)
         .and_then(Data::as_i64)
@@ -520,47 +383,73 @@ fn note_fields(app: &App, track: &Track, first_id: usize) -> Vec<Field> {
         .unwrap_or(UNCHANGED_PERCENT);
     vec![
         transpose,
-        octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
-        octave(
-            next(),
-            labels::MSG_HIGHEST_OCTAVE_LABEL,
-            highest,
-            MAX_OCTAVE,
+        octave_handled(
+            octave(next(), labels::MSG_LOWEST_OCTAVE_LABEL, lowest, MIN_OCTAVE),
+            name,
+            OctaveSide::Lowest,
         ),
-        default_velocity_field(app, track, next()),
-        Field::number(NumberField {
-            id: next(),
-            label: labels::MSG_ACCENT_LABEL,
-            number: Some(accent),
-            lowest: Some(0),
-            highest: Some(MOST_TRACK_ACCENT),
-            shown: Some(named(
-                marks::MSG_ACCENT_SHOWN,
-                &[(fill::ACCENT, accent.into())],
-            )),
-            ..NumberField::default()
-        })
-        .with_clear(&named(
-            marks::MSG_ACCENT_SHOWN,
-            &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())],
-        )),
-        Field::number(NumberField {
-            id: next(),
-            label: labels::MSG_VELOCITY_PERCENT_LABEL,
-            number: Some(percent),
-            lowest: Some(MIN_VELOCITY_PERCENT),
-            highest: Some(MAX_VELOCITY_PERCENT),
-            start: UNCHANGED_PERCENT,
-            shown: Some(named(
-                marks::MSG_PERCENT_SHOWN,
-                &[(fill::PERCENT, percent.into())],
-            )),
-        })
-        .with_clear(&named(
-            marks::MSG_PERCENT_SHOWN,
-            &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
-        )),
+        octave_handled(
+            octave(
+                next(),
+                labels::MSG_HIGHEST_OCTAVE_LABEL,
+                highest,
+                MAX_OCTAVE,
+            ),
+            name,
+            OctaveSide::Highest,
+        ),
+        whole_handled(
+            default_velocity_field(app, track, next()),
+            name,
+            TrackSetting::DEFAULT_VELOCITY,
+        ),
+        whole_handled(accent_field(next(), accent), name, TrackSetting::ACCENT),
+        whole_handled(
+            velocity_field(next(), percent),
+            name,
+            TrackSetting::VELOCITY,
+        ),
     ]
+}
+
+/// The track's Accent, how much louder an accented note plays.
+fn accent_field(id: usize, accent: i64) -> Field {
+    Field::number(NumberField {
+        id,
+        label: labels::MSG_ACCENT_LABEL,
+        number: Some(accent),
+        lowest: Some(0),
+        highest: Some(MOST_TRACK_ACCENT),
+        shown: Some(named(
+            marks::MSG_ACCENT_SHOWN,
+            &[(fill::ACCENT, accent.into())],
+        )),
+        ..NumberField::default()
+    })
+    .with_clear(&named(
+        marks::MSG_ACCENT_SHOWN,
+        &[(fill::ACCENT, DEFAULT_TRACK_ACCENT.into())],
+    ))
+}
+
+/// The track's Velocity, a percent its notes' velocities are scaled by.
+fn velocity_field(id: usize, percent: i64) -> Field {
+    Field::number(NumberField {
+        id,
+        label: labels::MSG_VELOCITY_PERCENT_LABEL,
+        number: Some(percent),
+        lowest: Some(MIN_VELOCITY_PERCENT),
+        highest: Some(MAX_VELOCITY_PERCENT),
+        start: UNCHANGED_PERCENT,
+        shown: Some(named(
+            marks::MSG_PERCENT_SHOWN,
+            &[(fill::PERCENT, percent.into())],
+        )),
+    })
+    .with_clear(&named(
+        marks::MSG_PERCENT_SHOWN,
+        &[(fill::PERCENT, UNCHANGED_PERCENT.into())],
+    ))
 }
 
 /// A track's Default velocity under an id: its own, or its instrument's where it sets none, shown as from the
@@ -650,21 +539,12 @@ fn stepped_groove(app: &App, current: Option<&Data>, offset: i64) -> Option<Data
     choices[(place + offset).clamp(0, choices.len() as i64 - 1) as usize].clone()
 }
 
-/// A key's edit of the lowest or highest octave, by the field's id, with both octaves as they stand.
-#[derive(Clone, Copy)]
-struct OctaveEdit<'a> {
-    id: usize,
-    edit: &'a Edit,
-    lowest: i64,
-    highest: i64,
-}
-
 /// The prompt for the lowest or highest octave, given both as they stand: its value and its range as the set's octave
 /// labels show them, the range running from the end of the octaves to the other end of the track's.
-fn asked_octave(app: &App, id: usize, (lowest, highest): (i64, i64)) -> Edit {
+fn asked_octave(app: &App, side: OctaveSide, (lowest, highest): (i64, i64)) -> Edit {
     let setlist = app.document.get_setlist();
     let shown = |octave| shown_octave(setlist, octave);
-    if id == LOWEST_OCTAVE {
+    if side == OctaveSide::Lowest {
         return Edit::AskNumber {
             title: labels::MSG_LOWEST_OCTAVE_LABEL.to_string(),
             value: shown(lowest),
@@ -713,6 +593,207 @@ fn cc_lanes_after(written: Option<&Data>, lane: usize, number: Option<i64>) -> O
         .iter()
         .any(|lane| !lane.is_null())
         .then_some(Data::List(lanes))
+}
+
+/// Write a setting of a track by its name, or take it out of the file with None.
+fn write_track(app: &mut App, track: &str, setting: &str, value: Option<Data>) {
+    Holder::Track(track.to_string()).write(app, setting, value);
+}
+
+/// A setting of a track by its name, as written, a null as none.
+fn track_written(app: &App, track: &str, setting: &str) -> Option<Data> {
+    Holder::Track(track.to_string())
+        .written(app.document.song(), setting)
+        .filter(|value| !value.is_null())
+        .cloned()
+}
+
+/// ENTER on the Instrument: a picker of the instruments of the track's kind; an instrument is changed, never taken
+/// away.
+fn ask_track_instrument(app: &mut App, track: &str) {
+    let Some(held) = app.document.song().get_track(track) else {
+        return;
+    };
+    let drum = held.is_drum();
+    let current = held.get_instrument_name();
+    ask_instrument(app, drum, current.as_deref());
+}
+
+/// The Instrument chosen.
+fn change_instrument(app: &mut App, track: &str, change: &Change) {
+    if let Change::Chosen(chosen) = change {
+        write_track(
+            app,
+            track,
+            TrackSetting::INSTRUMENT,
+            Some(Data::text(chosen)),
+        );
+    }
+}
+
+/// Mute switched, written only while on.
+fn switch_mute(app: &mut App, track: &str, muted: bool) {
+    let value = (!muted).then_some(Data::Bool(true));
+    write_track(app, track, TrackSetting::MUTE, value);
+}
+
+/// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
+fn ask_track_groove(app: &mut App, track: &str) {
+    let current = track_written(app, track, TrackSetting::GROOVE);
+    arrange_tabs::ask_groove(
+        app,
+        messages::MSG_TRACK_GROOVE_TITLE,
+        marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
+        current.as_ref(),
+    );
+}
+
+/// The Groove chosen, or stepped from above, to off, then along the set's grooves.
+fn change_track_groove(app: &mut App, track: &str, change: &Change) {
+    let value = match change {
+        Change::Chosen(chosen) => arrange_tabs::groove_answer(chosen),
+        Change::Stepped(offset) => {
+            let current = track_written(app, track, TrackSetting::GROOVE);
+            stepped_groove(app, current.as_ref(), *offset)
+        }
+        Change::Number(_) | Change::Typed(_) => return,
+    };
+    write_track(app, track, TrackSetting::GROOVE, value);
+}
+
+/// Transpose typed or stepped, none taking it out.
+fn change_transpose(app: &mut App, track: &str, change: &Change) {
+    if let Change::Number(transpose) = change {
+        let value = (*transpose != 0).then_some(Data::whole(*transpose));
+        write_track(app, track, TrackSetting::TRANSPOSE, value);
+    }
+}
+
+/// A whole number of the track typed or stepped, written as it is.
+fn change_whole(app: &mut App, track: &str, setting: &'static str, change: &Change) {
+    if let Change::Number(number) = change {
+        write_track(app, track, setting, Some(Data::whole(*number)));
+    }
+}
+
+/// The lowest or the highest end of a track's octaves.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OctaveSide {
+    Lowest,
+    Highest,
+}
+
+/// What a key does to an end of the track's octaves: ENTER asks for it as the set's octave labels show it; a number
+/// typed or a step moves it within the octaves and on its side of the other end; Bksp gives back its default, the end
+/// of the octaves it stands at.
+fn edit_track_octave(app: &mut App, track: &str, side: OctaveSide, edit: &Edit) {
+    let whole = |setting: &str, default: i64| {
+        track_written(app, track, setting)
+            .and_then(|value| value.as_i64())
+            .unwrap_or(default)
+    };
+    let lowest = whole(TrackSetting::LOWEST_OCTAVE, MIN_OCTAVE);
+    let highest = whole(TrackSetting::HIGHEST_OCTAVE, MAX_OCTAVE);
+    let lowest_end = side == OctaveSide::Lowest;
+    let (current, default) = if lowest_end {
+        (lowest, MIN_OCTAVE)
+    } else {
+        (highest, MAX_OCTAVE)
+    };
+    let offset = match edit {
+        Edit::Enter => {
+            app.asking = Some(asked_octave(app, side, (lowest, highest)));
+            return;
+        }
+        Edit::Number(shown) => shown - shown_octave(app.document.get_setlist(), current),
+        Edit::Adjust(offset) => *offset,
+        Edit::Clear => default - current,
+        _ => return,
+    };
+    let (setting, value) = octave_bound_after(lowest_end, (lowest, highest), offset);
+    write_track(app, track, setting, value);
+}
+
+/// An end of the track's octaves typed or stepped.
+fn change_track_octave(app: &mut App, track: &str, side: OctaveSide, change: &Change) {
+    let edit = match change {
+        Change::Stepped(offset) => Edit::Adjust(*offset),
+        Change::Number(number) => Edit::Number(*number),
+        Change::Typed(_) | Change::Chosen(_) => return,
+    };
+    edit_track_octave(app, track, side, &edit);
+}
+
+/// An end of the track's octaves with handlers for each of its events.
+fn octave_handled(field: Field, track: &str, side: OctaveSide) -> Field {
+    let changed = track.to_string();
+    let cleared = track.to_string();
+    let opened = track.to_string();
+    field
+        .on_change(move |app, change| change_track_octave(app, &changed, side, change))
+        .on_clear(move |app| edit_track_octave(app, &cleared, side, &Edit::Clear))
+        .on_open(move |app| edit_track_octave(app, &opened, side, &Edit::Enter))
+}
+
+/// A whole-number field of the track with handlers writing its setting and taking it out with Bksp.
+fn whole_handled(field: Field, track: &str, setting: &'static str) -> Field {
+    let changed = track.to_string();
+    let cleared = track.to_string();
+    field
+        .on_change(move |app, change| change_whole(app, &changed, setting, change))
+        .on_clear(move |app| write_track(app, &cleared, setting, None))
+}
+
+/// A MIDI CC lane's number typed, stepped or cleared, the lanes left out of the file where every one is blank.
+fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
+    let written = track_written(app, track, TrackSetting::CC);
+    let value = cc_lanes_after(written.as_ref(), lane, number);
+    write_track(app, track, TrackSetting::CC, value);
+}
+
+/// The Instrument with handlers opening its picker and writing its choice.
+fn instrument_handled(field: Field, track: &str) -> Field {
+    let opened = track.to_string();
+    let changed = track.to_string();
+    field
+        .on_open(move |app| ask_track_instrument(app, &opened))
+        .on_change(move |app, change| change_instrument(app, &changed, change))
+}
+
+/// The Groove with handlers opening its picker, writing its choice or step, and taking it out with Bksp.
+fn groove_handled(field: Field, track: &str) -> Field {
+    let opened = track.to_string();
+    let changed = track.to_string();
+    let cleared = track.to_string();
+    field
+        .on_open(move |app| ask_track_groove(app, &opened))
+        .on_change(move |app, change| change_track_groove(app, &changed, change))
+        .on_clear(move |app| write_track(app, &cleared, TrackSetting::GROOVE, None))
+}
+
+/// Transpose with handlers writing it and taking it out with Bksp.
+fn transpose_handled(field: Field, track: &str) -> Field {
+    let changed = track.to_string();
+    let cleared = track.to_string();
+    field
+        .on_change(move |app, change| change_transpose(app, &changed, change))
+        .on_clear(move |app| write_track(app, &cleared, TrackSetting::TRANSPOSE, None))
+}
+
+/// A MIDI CC lane with handlers writing its number and blanking it with Bksp.
+fn cc_handled(field: Field, track: &str, lane: usize) -> Field {
+    let changed = track.to_string();
+    let cleared = track.to_string();
+    field
+        .on_change(move |app, change| change_cc_lane(app, &changed, lane, change))
+        .on_clear(move |app| write_cc_lane(app, &cleared, lane, None))
+}
+
+/// A MIDI CC lane's number typed or stepped.
+fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Change) {
+    if let Change::Number(number) = change {
+        write_cc_lane(app, track, lane, Some(*number));
+    }
 }
 
 #[cfg(test)]
