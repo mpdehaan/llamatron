@@ -93,6 +93,29 @@ pub struct ChoiceField<'a> {
     pub shown: Option<String>,
 }
 
+/// What ENTER does on a field: opens a picker, which the field shows by a mark after its value, or anything else, by
+/// what the legend calls it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Enter {
+    OpensPicker,
+    Does(String),
+}
+
+impl Enter {
+    /// ENTER doing what a legend's word says.
+    pub(crate) fn doing(what: &str) -> Option<Enter> {
+        Some(Enter::Does(what.to_string()))
+    }
+
+    /// What the legend says ENTER does.
+    pub(crate) fn what(&self) -> &str {
+        match self {
+            Enter::OpensPicker => legends::What::CHOOSE,
+            Enter::Does(what) => what,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Field {
     pub label: String,
@@ -101,10 +124,10 @@ pub struct Field {
     /// What the field's row is: how it is drawn and what its keys make of it.
     pub(crate) control: Box<dyn Control>,
     pub adjusts: bool,
-    pub enters: bool,
-    pub enter_what: String,
-    pub clears: bool,
-    pub clear_what: String,
+    /// What ENTER does on the field, or None where it does nothing.
+    pub(crate) enter: Option<Enter>,
+    /// What Bksp gives back, as the legend says it, or None where Bksp does nothing.
+    pub(crate) clear: Option<String>,
     pub cells: Vec<Field>,
     /// The setting the field writes, where its page stores it by name, as a drift's cells do.
     pub writes: Option<String>,
@@ -188,10 +211,8 @@ impl Field {
             value: value.to_string(),
             control,
             adjusts: false,
-            enters: false,
-            enter_what: legends::What::EDIT.to_string(),
-            clears: false,
-            clear_what: legends::What::CLEAR.to_string(),
+            enter: None,
+            clear: None,
             cells: Vec::new(),
             writes: None,
             handlers: Handlers::default(),
@@ -266,15 +287,13 @@ impl Field {
     pub fn toggle(label: &str, on: bool) -> Field {
         let toggle = Toggle { on };
         let mut field = Field::plain(label, toggle.shown(), Box::new(toggle));
-        field.enters = true;
-        field.enter_what = legends::What::TOGGLE.to_string();
+        field.enter = Enter::doing(legends::What::TOGGLE);
         field
     }
 
     pub fn name(value: &str) -> Field {
         let mut field = Field::plain(labels::MSG_NAME_LABEL, value, Box::new(NameControl));
-        field.enters = true;
-        field.enter_what = legends::What::RENAME.to_string();
+        field.enter = Enter::doing(legends::What::RENAME);
         field
     }
 
@@ -302,7 +321,7 @@ impl Field {
         let value = shown.unwrap_or_else(|| held.shown());
         let mut field = Field::plain(label, &value, Box::new(held));
         field.adjusts = true;
-        field.enters = true;
+        field.enter = Enter::doing(legends::What::EDIT);
         field
     }
 
@@ -329,8 +348,7 @@ impl Field {
         };
         let mut field = Field::plain(label, &value, Box::new(choice));
         field.adjusts = true;
-        field.enters = true;
-        field.enter_what = legends::What::CHOOSE.to_string();
+        field.enter = Some(Enter::OpensPicker);
         field
     }
 
@@ -342,9 +360,8 @@ impl Field {
         };
         let value = typed.shown().to_string();
         let mut field = Field::plain(label, &value, Box::new(typed));
-        field.enters = true;
-        field.clears = true;
-        field.clear_what = marks::MSG_NONE_SHOWN.to_string();
+        field.enter = Enter::doing(legends::What::EDIT);
+        field.clear = Some(marks::MSG_NONE_SHOWN.to_string());
         field
     }
 
@@ -352,8 +369,7 @@ impl Field {
     pub fn button(label: &str, key_name: &str, enter_what: &str) -> Field {
         let key_name = key_name.to_string();
         let mut field = Field::plain(label, "", Box::new(ButtonControl { key_name }));
-        field.enters = true;
-        field.enter_what = enter_what.to_string();
+        field.enter = Enter::doing(enter_what);
         field
     }
 
@@ -378,7 +394,7 @@ impl Field {
             said: None,
         };
         let mut field = Field::plain(label, "", Box::new(heading));
-        field.enters = true;
+        field.enter = Enter::doing(legends::What::EDIT);
         field
     }
 
@@ -402,7 +418,7 @@ impl Field {
 
     /// The field stepped with [ and ] and never typed, ENTER doing nothing on it.
     pub fn steps_only(mut self) -> Field {
-        self.enters = false;
+        self.enter = None;
         self
     }
 
@@ -445,15 +461,24 @@ impl Field {
     }
 
     pub fn with_clear(mut self, what: &str) -> Field {
-        self.clears = true;
-        self.clear_what = what.to_string();
+        self.clear = Some(what.to_string());
         self
     }
 
     pub fn with_enter(mut self, what: &str) -> Field {
-        self.enters = true;
-        self.enter_what = what.to_string();
+        self.enter = Enter::doing(what);
         self
+    }
+
+    /// The field with ENTER opening a picker.
+    pub fn with_picker(mut self) -> Field {
+        self.enter = Some(Enter::OpensPicker);
+        self
+    }
+
+    /// Whether ENTER opens a picker on the field, which it shows by a mark after its value.
+    pub(crate) fn opens_picker(&self) -> bool {
+        self.enter == Some(Enter::OpensPicker)
     }
 
     /// The field with the names its picker shows for its choices, where they are not the choices themselves; a field

@@ -14,7 +14,7 @@ use llamatron_strings::{legends, marks, messages, named};
 use crate::fields::built::At;
 use crate::fields::controls::listed::ListedControl;
 use crate::fields::declared_page::SettingsPage;
-use crate::fields::field::Field;
+use crate::fields::field::{Enter, Field};
 use crate::fields::field_page::OwnKey;
 use crate::fields::owner::Owner;
 use crate::ui::app::App;
@@ -70,10 +70,8 @@ impl<O: Owner> Removed<O> {
 fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Field {
     let label = if place == 0 { list.label } else { "" };
     let mut field = Field::custom(label, name).drawn_as(ListedControl::Name(place));
-    field.enters = true;
-    field.enter_what = legends::What::EDIT.to_string();
-    field.clears = true;
-    field.clear_what = legends::What::REMOVE.to_string();
+    field.enter = Enter::doing(legends::What::EDIT);
+    field.clear = Some(legends::What::REMOVE.to_string());
     let open = list.open;
     let opened = owner.clone();
     field.handlers.open = Some(Rc::new(move |app| open(app, &opened, place)));
@@ -90,8 +88,7 @@ fn row<O: Owner>(list: &NameList<O>, owner: &O, place: usize, name: &str) -> Fie
 /// The + row, where ENTER adds to the list.
 fn add_row<O: Owner>(list: &NameList<O>, owner: &O) -> Field {
     let mut field = Field::custom("", marks::MSG_NEW_ROW).drawn_as(ListedControl::Add);
-    field.enters = true;
-    field.enter_what = legends::What::ADD.to_string();
+    field.enter = Enter::doing(legends::What::ADD);
     let add = list.add;
     let owner = owner.clone();
     field.handlers.open = Some(Rc::new(move |app| add(app, &owner)));

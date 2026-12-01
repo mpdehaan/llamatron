@@ -195,7 +195,7 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = written.unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
     Field::custom(labels::MSG_ENTRY_SIZE_LABEL, &shown)
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .with_clear(marks::MSG_ONE_STEP_SHOWN)
         .asks_and_steps(entry_size_asked)
 }
@@ -225,7 +225,7 @@ fn scale_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = scale.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     Field::custom(labels::MSG_SCALE_LABEL, &shown)
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .with_clear(marks::MSG_NONE_SHOWN)
         .steps_through(scale_steps)
         .asks_unless(scale_asked)
@@ -250,7 +250,7 @@ fn groove_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = current_groove(app.document.song());
     Field::custom(labels::MSG_GROOVE_LABEL, &shown)
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .asks_and_steps(groove_asked)
 }
 
@@ -419,7 +419,7 @@ fn preview_field(app: &App, _song: &CurrentSong) -> Field {
     let shown = written.unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
     Field::custom(labels::MSG_PREVIEW_INSTRUMENT_LABEL, &shown)
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .with_clear(labels::MSG_PREVIEW_INSTRUMENT_UNSET)
         .asks_and_steps(preview_asked)
 }

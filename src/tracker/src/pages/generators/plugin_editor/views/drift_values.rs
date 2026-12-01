@@ -38,7 +38,7 @@ fn cell(made: &Made<'_>, label: &str, setting: &str) -> Field {
     let written = made.written(setting);
     let shown = written.map_or(marks::MSG_NONE_SHOWN.to_string(), data_text);
     let field = Field::custom(label, &shown).with_adjust();
-    field.with_enter(legends::What::CHOOSE)
+    field.with_picker()
 }
 
 /// A version's cell of a value's row that holds a number, typed, 0 where none is written.

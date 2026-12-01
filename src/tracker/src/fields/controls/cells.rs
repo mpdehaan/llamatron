@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row of settings side by side under one label, the cell under the cursor reversed.
 
-use llamatron_strings::{legends, marks};
+use llamatron_strings::marks;
 
 use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, ljust, Control, FieldPlace, Looks,
@@ -36,7 +36,7 @@ impl Control for CellsControl {
         let cell_here = cell_under_cursor(row, looks, place.here);
         for (at, cell) in row.cells.iter().enumerate() {
             line.append(&padded(cell.value()), cell_style(cell_here == Some(at)));
-            if cell.enter_what == legends::What::CHOOSE {
+            if cell.opens_picker() {
                 line.append(marks::MSG_PICKER_MARK, Style::DIM);
             }
             line.append(CELL_GAP, Style::PLAIN);

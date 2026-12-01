@@ -6,7 +6,7 @@
 //! rows scrolling inside where it is taller than its room, its bottom edge always drawn and counting what is hidden.
 
 use llamatron_names::fill;
-use llamatron_strings::{legends, marks, named};
+use llamatron_strings::{marks, named};
 
 use super::layout::{TabPosition, TOP_BAND};
 use super::{BoxCursor, Tab, TabBox, TabColumn};
@@ -556,7 +556,7 @@ fn column_lines(
 fn widest_value(field: &Field) -> usize {
     let names = field.names();
     let shown = names.iter().map(|name| cell_width(name)).max();
-    let mark = if field.enter_what == legends::What::CHOOSE {
+    let mark = if field.opens_picker() {
         cell_width(marks::MSG_PICKER_MARK)
     } else {
         0

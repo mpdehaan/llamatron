@@ -199,7 +199,7 @@ fn groove_field(app: &App, track: &TrackRef) -> Field {
     let changing = track.clone();
     Field::custom(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .with_clear(given_back)
         .asks_and_steps(move |app| track_groove_asked(app, &asking))
         .on_change(move |app, change| change_groove(app, &changing, change))

@@ -7,8 +7,8 @@
 use llamatron_model::schema::tables::file_format::ScaleSetting;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
+use llamatron_strings::labels;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, legends};
 
 use crate::fields::field::{Field, Steps};
 use crate::fields::owner::ScaleRef;
@@ -55,7 +55,7 @@ fn root_field(app: &App, scale: &ScaleRef) -> Field {
     let opened = scale.clone();
     Field::custom(labels::MSG_ROOT_LABEL, &root)
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .steps_through(move |app| root_steps(app, &stepped))
         .asks(move |app| root_asked(app, &opened))
 }
@@ -79,7 +79,7 @@ fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     let opened = scale.clone();
     Field::custom(labels::MSG_KIND_LABEL, &as_words(&kind))
         .with_adjust()
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .steps_through(move |app| kind_steps(app, &stepped))
         .asks(move |app| kind_asked(app, &opened))
 }

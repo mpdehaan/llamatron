@@ -7,11 +7,11 @@ use llamatron_names::file_format::InstrumentKind;
 use llamatron_names::page_names;
 
 use super::{
-    chosen, fill, gauge, gm_sound_shown, labels, legends, marks, messages, named, names_in, spec,
-    synths, App, Data, Field, Growth, HorizontalGauge, Instrument, InstrumentEditor,
-    InstrumentSetting, NumberField, Shown, Tab, TabColumn, Wiring, Write, DEFAULT_PAN, ENGINES,
-    FLUIDSYNTH_DEVICE, GAUGE_CELLS, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD,
-    MAX_PAN, MIN_CHANNEL, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
+    chosen, fill, gauge, gm_sound_shown, labels, marks, messages, named, names_in, spec, synths,
+    App, Data, Field, Growth, HorizontalGauge, Instrument, InstrumentEditor, InstrumentSetting,
+    NumberField, Shown, Tab, TabColumn, Wiring, Write, DEFAULT_PAN, ENGINES, FLUIDSYNTH_DEVICE,
+    GAUGE_CELLS, MAX_CHANNEL, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_CHANNEL,
+    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
 };
 
 impl InstrumentEditor {
@@ -155,7 +155,7 @@ impl InstrumentEditor {
                     synths::MSG_DEVICE_LABEL,
                     device.unwrap_or(marks::MSG_NONE_SHOWN),
                 )
-                .with_enter(legends::What::CHOOSE)
+                .with_picker()
                 .with_clear(marks::MSG_NONE_SHOWN),
             ),
             channel,
@@ -163,7 +163,7 @@ impl InstrumentEditor {
                 Write::GmSound,
                 Field::custom(synths::MSG_GM_SOUND_LABEL, &sound_shown)
                     .with_adjust()
-                    .with_enter(legends::What::CHOOSE)
+                    .with_picker()
                     .with_clear(marks::MSG_NONE_SHOWN),
             ),
             Self::pan_field(instrument, wiring),

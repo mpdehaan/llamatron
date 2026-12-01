@@ -52,7 +52,7 @@ impl Control for Toggle {
         true
     }
 
-    fn enter_key(&self, _row: &Field, at: &KeysAt) -> KeyItem {
+    fn enter_key(&self, _what: &str, at: &KeysAt) -> KeyItem {
         at.bind(&Keys::TOGGLE)
     }
 

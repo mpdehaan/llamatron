@@ -7,7 +7,7 @@
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{SceneSetting, SECTION_KINDS};
 use llamatron_names::generator_names;
-use llamatron_strings::{legends, marks};
+use llamatron_strings::marks;
 
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::Field;
@@ -82,7 +82,7 @@ impl SectionsView {
             data_text(&value)
         });
         let how_much = Field::custom(self.played_label, &current).with_adjust();
-        vec![toggle, how_much.with_enter(legends::What::CHOOSE)]
+        vec![toggle, how_much.with_picker()]
     }
 
     /// The table's caption over its columns' headings.

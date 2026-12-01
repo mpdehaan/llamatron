@@ -111,8 +111,8 @@ impl Control for Number {
         Made::Asks(Number::entered(self, title))
     }
 
-    fn enter_key(&self, row: &Field, at: &KeysAt) -> KeyItem {
-        let enter = at.bind(&Keys::ENTER).saying(&row.enter_what);
+    fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {
+        let enter = at.bind(&Keys::ENTER).saying(what);
         if self.typed_with == TypedWith::Enter {
             return enter;
         }

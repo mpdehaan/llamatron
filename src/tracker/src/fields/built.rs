@@ -12,10 +12,10 @@ use llamatron_model::file::data::Data;
 use llamatron_model::schema::checking::plain_data;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
-use llamatron_strings::{labels, legends, marks};
+use llamatron_strings::{labels, marks};
 
 use crate::dialogs::rename::{ask_rename, ask_song_name, SongRename};
-use crate::fields::field::{self, ChoiceField, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, Enter, NumberField, Steps};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{Change, OnChange, OnEvent};
 use crate::fields::layout::{Button, Column, Field, Layout, Name, Tab};
@@ -186,15 +186,13 @@ impl<'a, O: Owner> Bound<'a, O> {
         let Some(given) = self.presentation().given_back else {
             return;
         };
-        field.clears = true;
-        field.clear_what = given.legend.to_string();
+        field.clear = Some(given.legend.to_string());
         field.handlers.clear = Some(self.stored.on_event(None));
     }
 
     /// The field with ENTER opening a picker.
     fn asks(field: &mut field::Field, asked: Question) {
-        field.enters = true;
-        field.enter_what = legends::What::CHOOSE.to_string();
+        field.enter = Some(Enter::OpensPicker);
         field.handlers.asks = Some(Rc::new(move |_| Ok(asked.clone())));
     }
 
@@ -341,8 +339,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         let names = sorted_names(&offered(self.at.app, self.at.owner));
         match presentation.nothing_offered {
             Some(explained) if names.is_empty() => {
-                field.enters = true;
-                field.enter_what = legends::What::CHOOSE.to_string();
+                field.enter = Some(Enter::OpensPicker);
                 field.handlers.open = Some(Rc::new(move |app| explained.show(app)));
             }
             _ => {
@@ -380,7 +377,7 @@ impl<'a, O: Owner> Bound<'a, O> {
         if field.handlers.change.is_none() {
             field.handlers.change = Some(self.stored.on_change());
         }
-        if field.clears && field.handlers.clear.is_none() {
+        if field.clear.is_some() && field.handlers.clear.is_none() {
             field.handlers.clear = Some(self.stored.on_event(None));
         }
         field

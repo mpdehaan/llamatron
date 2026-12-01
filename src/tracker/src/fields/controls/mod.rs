@@ -24,7 +24,6 @@ pub mod toggle;
 use std::fmt::Debug;
 
 use llamatron_model::file::data::Data;
-use llamatron_strings::legends;
 
 use crate::fields::controls::number::Strides;
 use crate::fields::field::{Edit, Field, KeysAt, SlotKeys};
@@ -130,17 +129,17 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
-    /// The key that enters the control: ENTER saying what the row says it does.
-    fn enter_key(&self, row: &Field, at: &KeysAt) -> KeyItem {
-        at.bind(&Keys::ENTER).saying(&row.enter_what)
+    /// The key that enters the control: ENTER saying what it does there.
+    fn enter_key(&self, what: &str, at: &KeysAt) -> KeyItem {
+        at.bind(&Keys::ENTER).saying(what)
     }
 
     /// The keys of the value under the cursor: the key that enters it where ENTER does something there, and Bksp
     /// saying what it gives back where it gives something back.
     fn value_keys(&self, row: &Field, at: &KeysAt) -> Vec<KeyItem> {
         let mut keys = Vec::new();
-        if row.enters {
-            keys.push(self.enter_key(row, at));
+        if let Some(enter) = &row.enter {
+            keys.push(self.enter_key(enter.what(), at));
         }
         keys.extend(clear_key(row, at));
         keys
@@ -239,7 +238,7 @@ pub(crate) fn setting_lines(row: &Field, place: FieldPlace) -> Vec<Text> {
         label_width: place.label_width,
         value: row.value().to_string(),
         here: place.here,
-        chooses: row.enter_what == legends::What::CHOOSE,
+        chooses: row.opens_picker(),
         settable: Settable::Yes,
     };
     vec![setting.line()]
@@ -247,8 +246,8 @@ pub(crate) fn setting_lines(row: &Field, place: FieldPlace) -> Vec<Text> {
 
 /// Bksp saying what the row says it gives back, where it gives something back.
 pub(crate) fn clear_key(row: &Field, at: &KeysAt) -> Option<KeyItem> {
-    let clear = at.bind(&Keys::CLEAR).saying(&row.clear_what);
-    row.clears.then_some(clear)
+    let what = row.clear.as_deref()?;
+    Some(at.bind(&Keys::CLEAR).saying(what))
 }
 
 /// The keys of a row of cells: Left and Right along it, and the keys that step the cell under the cursor, the page's

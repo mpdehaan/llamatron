@@ -173,7 +173,7 @@ fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
         names.join(messages::MSG_LIST_JOIN)
     };
     Field::custom(labels::MSG_HIDE_VISUALIZERS_LABEL, &shown)
-        .with_enter(legends::What::CHOOSE)
+        .with_picker()
         .asks(hidden_visualizers_asked)
         .on_change(change_hidden_visualizers)
 }
