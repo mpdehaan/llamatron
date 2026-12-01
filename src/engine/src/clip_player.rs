@@ -16,6 +16,7 @@ use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{Shape, CC_ROWS};
 use llamatron_names::{file_format, spec, words};
+use llamatron_strings::errors;
 
 use crate::clip::{Clip, Control};
 use crate::error::{refused, Rendered};
@@ -534,7 +535,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let pattern = setlist
             .get_pattern(&self.clip_slot.first_pattern_name())
             .ok_or_else(|| {
-                crate::error::RenderError::Refused("a clip's pattern is missing".to_string())
+                crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
             })?;
         Ok(setlist.pattern_step_size(pattern))
     }
@@ -554,14 +555,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let setlist = self.realizer.setlist();
         let named = setlist.get_named_scale(&name).ok_or_else(|| {
             refused(
-                llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
+                errors::ERR_SCENE_NO_SUCH_SCALE,
                 &[(file_format::SongSetting::SCALE, &name)],
             )
         })?;
         let pattern = setlist
             .get_pattern(&self.clip_slot.first_pattern_name())
             .ok_or_else(|| {
-                crate::error::RenderError::Refused("a clip's pattern is missing".to_string())
+                crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
             })?;
         let octave = pattern
             .first_octave()
@@ -704,7 +705,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .map(Data::as_written)
         else {
             return Err(crate::error::RenderError::Refused(
-                "a morph needs its style".to_string(),
+                errors::ERR_MORPH_NEEDS_STYLE.to_string(),
             ));
         };
         let direction = self.clip_slot.get_direction();

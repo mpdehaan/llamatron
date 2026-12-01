@@ -13,6 +13,7 @@ use llamatron_model::schema::checking::{time_length, TimeLength};
 use llamatron_model::values::scale::Scale;
 use llamatron_names::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_names::{file_format, words};
+use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -221,7 +222,7 @@ impl Arp {
         let up = |note: &NoteSound, octave: i64| {
             note.half_step(HALF_STEPS_PER_OCTAVE * octave)
                 .ok_or_else(|| {
-                    RenderError::Refused("an arpeggiated note leaves the MIDI range".to_string())
+                    RenderError::Refused(errors::ERR_ARPEGGIATED_NOTE_LEAVES_MIDI_RANGE.to_string())
                 })
         };
         let mut climbed = Vec::new();

@@ -302,7 +302,7 @@ impl Reader {
                 .rest()
                 .chars()
                 .next()
-                .ok_or_else(|| NotXml("an attribute has no value".to_string()))?;
+                .ok_or_else(|| NotXml(errors::ERR_XML_ATTRIBUTE_NO_VALUE.to_string()))?;
             self.place += 1;
             let value = self.until(quote);
             self.place += 1;
