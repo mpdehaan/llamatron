@@ -31,6 +31,7 @@ use crate::clip_player::{draws_named, ClipSlotPlayer};
 use crate::drift::DriftPlay;
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::chords::Continuation;
+use crate::generators::guitarify::strum_values;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::generators::GeneratorState;
 use crate::grab_source::GrabSource;
@@ -598,7 +599,7 @@ impl<'a> SongRealizer<'a> {
         let mut found = None;
         for step in self.chains_of(scene, track)? {
             if step.kind == words::GUITARIFY {
-                if let Some(values) = crate::generators::guitarify::strum_values(&step.settings) {
+                if let Some(values) = strum_values(&step.settings) {
                     found = Some((
                         values,
                         step.settings.get(GENERATOR_RESTART).map(Data::as_written),
@@ -606,22 +607,22 @@ impl<'a> SongRealizer<'a> {
                 }
             }
         }
-        let Some(((direction, spread, fade, loose_timing, upstroke_count), restart)) = found else {
+        let Some((strum, restart)) = found else {
             return Ok(None);
         };
         let tempo = self.scene_tempo(scene);
-        let gap = milliseconds_as_whole_notes(spread, tempo);
+        let gap = milliseconds_as_whole_notes(strum.spread, tempo);
         let start = self.run_start(scene, restart.as_deref());
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
             .iter()
             .map(|written| self.kept.chord_count(written.number, track))
             .sum();
         Ok(Some(StrumPlan {
-            direction,
+            direction: strum.direction,
             gap,
-            fade,
-            loose_timing,
-            upstroke_count,
+            fade: strum.fade,
+            loose_timing: strum.loose_timing,
+            upstroke_count: strum.upstroke_count,
             beat: self.song.get_time_signature().beat_length(),
             seed: self.strum_seed(scene, track),
             offset: self.run_offset(scene, restart.as_deref())?,
