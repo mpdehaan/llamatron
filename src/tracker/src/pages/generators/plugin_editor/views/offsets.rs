@@ -1,7 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A row of offsets, edited in its own editor.
+//! A row of offsets, each a number or a step left out, edited in its own editor.
+
+use llamatron_model::file::data::Data;
+use llamatron_strings::{legends, marks};
 
 use crate::fields::field::Field;
 use crate::pages::generators::generator_home::GeneratorHome;
@@ -13,13 +16,26 @@ use crate::tables::generator_views::OffsetsView;
 use crate::ui::app::App;
 use crate::ui::page::Page;
 
+/// A row of offsets as its field shows it: each offset's number, or the mark of a step left out.
+fn row_shown(offsets: &[Data]) -> String {
+    let mut shown = Vec::new();
+    for offset in offsets {
+        let number = offset.as_whole().map(|whole| whole.to_string());
+        shown.push(number.unwrap_or(marks::MSG_NO_NUMBER_MARK.to_string()));
+    }
+    shown.join(marks::MSG_NUMBER_ROW_GAP)
+}
+
 impl View for OffsetsView {
     fn setting(&self) -> Option<&'static str> {
         Some(self.setting)
     }
 
     fn fields(&'static self, made: &mut Made<'_>) -> Vec<Field> {
-        made.offsets_field(self.setting, self.label)
+        let offsets = made.written(self.setting).and_then(Data::as_list);
+        let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), row_shown);
+        let field = Field::custom(self.label, &shown).with_enter(legends::What::EDIT);
+        vec![field.with_clear(marks::MSG_NONE_SHOWN)]
     }
 
     /// The offsets' editor, a generator with no offsets yet given a row of them first.

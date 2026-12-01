@@ -26,6 +26,7 @@ mod when;
 
 use llamatron_model::file::data::Data;
 
+pub(crate) use self::progression::ROMAN_NUMERALS;
 use crate::fields::field::{Edit, Field};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::generators::octave_edit::OctaveEnd;
