@@ -88,6 +88,12 @@ impl Screen {
         self.lines.iter().any(|line| line.contains(text))
     }
 
+    /// How many lines show a text.
+    pub(crate) fn lines_showing(&self, text: &str) -> usize {
+        let showing = self.lines.iter().filter(|line| line.contains(text));
+        showing.count()
+    }
+
     /// The first line showing a text.
     pub(crate) fn row_with(&self, text: &str) -> Option<&str> {
         self.lines

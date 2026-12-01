@@ -37,19 +37,19 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let crumbs = self.crumbs(app);
         blank_pattern(app, row, &track, crumbs);
     }
 
     /// Put the cursor where a dialog's answer said, as cursor_row wrote it.
-    pub(super) fn put_cursor_at(&self, row: &str) {
+    pub(super) fn put_cursor_at(&mut self, row: &str) {
         let Some((scene, column)) = row.split_once(CURSOR_ROW_SEPARATOR) else {
             return;
         };
         if let (Ok(scene), Ok(column)) = (scene.parse(), column.parse()) {
-            self.row.set(scene);
-            self.column.set(column);
+            self.row = scene;
+            self.column = column;
         }
     }
 
@@ -96,11 +96,11 @@ impl ArrangePage {
 
     /// Insert a scene after the cursor's, and move onto its name.
     pub(super) fn insert_scene(&mut self, app: &mut App) {
-        let index = (self.row.get() + 1).max(0) as usize;
+        let index = (self.row + 1).max(0) as usize;
         let name = Self::new_scene_name(app);
         if Self::edited(app, |document| document.add_scene(index, &name)) {
-            self.row.set(index as i64);
-            self.column.set(SCENE_COLUMN);
+            self.row = index as i64;
+            self.column = SCENE_COLUMN;
         }
     }
 
@@ -137,22 +137,22 @@ impl ArrangePage {
             app.refuse(&problem);
             return;
         }
-        self.row.set(HEADER_ROW);
+        self.row = HEADER_ROW;
         if let Some(column) = Self::place_of(app, &name) {
-            self.column.set(column + FIRST_TRACK_COLUMN);
+            self.column = column + FIRST_TRACK_COLUMN;
         }
     }
 
     /// Ask whether a copy of the cursor's scene shares its patterns or gets copies of them, then put the copy right below
     /// it and move onto it.
     pub(super) fn copy_scene(&self, app: &mut App) {
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let name = super::scene_name(&app.document.song().scenes()[row], row);
         let title = named(
             messages::MSG_COPY_SCENE_TITLE,
             &[(fill::NAME, name.as_str().into())],
         );
-        let column = self.column.get();
+        let column = self.column;
         ask_how_patterns_copy(
             app,
             &title,
@@ -183,7 +183,7 @@ impl ArrangePage {
             )));
             return;
         }
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let scene = &app.document.song().scenes()[row];
         let count = scene.clip_slots().len();
         // A scene with clips is never deleted from under the song playing it.
@@ -226,7 +226,7 @@ impl ArrangePage {
             messages::MSG_COPY_TRACK_TITLE,
             &[(fill::NAME, name.as_str().into())],
         );
-        let (row, column) = (self.row.get(), self.column.get());
+        let (row, column) = (self.row, self.column);
         ask_how_patterns_copy(
             app,
             &title,
@@ -333,7 +333,7 @@ impl ArrangePage {
 
     /// Ask what the empty cell's clip plays: a new blank pattern first, or one of the set's patterns.
     pub(super) fn add_clip(&self, app: &mut App) {
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
             return;
         };
@@ -375,7 +375,7 @@ impl ArrangePage {
     /// its own notes, and says so.
     pub(super) fn paste_clip(&self, app: &mut App) {
         let Some(copied) = &self.copied else { return };
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
             return;
         };
@@ -415,7 +415,7 @@ impl ArrangePage {
 
     /// Delete the cursor's clip after asking.
     pub(super) fn delete_clip(&self, app: &mut App) {
-        let row = self.row.get().max(0) as usize;
+        let row = self.row.max(0) as usize;
         let Some(track) = self.cursor_track(app) else {
             return;
         };

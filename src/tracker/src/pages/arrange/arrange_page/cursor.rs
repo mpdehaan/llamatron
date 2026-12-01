@@ -75,11 +75,11 @@ impl ArrangePage {
     }
 
     pub(super) fn on_header(&self) -> bool {
-        self.row.get() == HEADER_ROW
+        self.row == HEADER_ROW
     }
 
     pub(super) fn on_corner(&self) -> bool {
-        self.on_header() && self.column.get() == SCENE_COLUMN
+        self.on_header() && self.column == SCENE_COLUMN
     }
 
     pub(super) fn on_track_plus(&self, app: &App) -> bool {
@@ -87,20 +87,20 @@ impl ArrangePage {
     }
 
     pub(super) fn on_scene_name(&self) -> bool {
-        !self.on_header() && self.column.get() == SCENE_COLUMN
+        !self.on_header() && self.column == SCENE_COLUMN
     }
 
     pub(super) fn in_a_track_column(&self) -> bool {
-        self.column.get() != SCENE_COLUMN
+        self.column != SCENE_COLUMN
     }
 
     pub(super) fn track_place(&self) -> usize {
-        self.column.get().saturating_sub(FIRST_TRACK_COLUMN)
+        self.column.saturating_sub(FIRST_TRACK_COLUMN)
     }
 
-    pub(super) fn clamp(&self, app: &App) {
-        let row = self.row.get().clamp(HEADER_ROW, Self::scene_count(app) - 1);
-        self.row.set(row);
+    pub(super) fn clamp(&mut self, app: &App) {
+        let row = self.row.clamp(HEADER_ROW, Self::scene_count(app) - 1);
+        self.row = row;
         let last_column = Self::places(app).len() - 1 + FIRST_TRACK_COLUMN;
         if self.on_header() {
             let first = if Self::real_time_on(app) {
@@ -108,11 +108,11 @@ impl ArrangePage {
             } else {
                 FIRST_TRACK_COLUMN
             };
-            self.column.set(self.column.get().clamp(first, last_column));
+            self.column = self.column.clamp(first, last_column);
             return;
         }
         // Under the header a + column holds nothing, so the cursor stops on the nearest track, or the scene's name.
-        let mut column = self.column.get().min(last_column);
+        let mut column = self.column.min(last_column);
         if column != SCENE_COLUMN && !Self::column_holds_track(app, column) {
             let left = (FIRST_TRACK_COLUMN..column)
                 .rev()
@@ -121,7 +121,7 @@ impl ArrangePage {
                 (column + 1..=last_column).find(|each| Self::column_holds_track(app, *each));
             column = left.or(right).unwrap_or(SCENE_COLUMN);
         }
-        self.column.set(column);
+        self.column = column;
     }
 
     /// Whether a column of the grid holds a track rather than a +.
@@ -131,17 +131,17 @@ impl ArrangePage {
 
     /// An arrow on the grid: Up and Down a scene, Left and Right a column, passing over a + column, then kept inside the
     /// grid.
-    pub(super) fn move_cursor(&self, app: &App, direction: Direction) {
-        let from = self.column.get();
+    pub(super) fn move_cursor(&mut self, app: &App, direction: Direction) {
+        let from = self.column;
         let step = direction.step();
         if direction.is_vertical() {
-            self.row.set(self.row.get() + step.offset());
+            self.row += step.offset();
         } else {
             let column = match step {
                 Step::Back => from.saturating_sub(1),
                 Step::Forward => from + 1,
             };
-            self.column.set(column);
+            self.column = column;
             self.step_over_plus(app, step, from);
         }
         self.clamp(app);
@@ -149,22 +149,22 @@ impl ArrangePage {
 
     /// Under the header a + column holds nothing, so Left and Right pass over it onto the track beyond, or the scene's
     /// name, staying put where there is nothing beyond.
-    fn step_over_plus(&self, app: &App, step: Step, from: usize) {
+    fn step_over_plus(&mut self, app: &App, step: Step, from: usize) {
         if self.on_header()
             || !self.in_a_track_column()
-            || Self::column_holds_track(app, self.column.get())
+            || Self::column_holds_track(app, self.column)
         {
             return;
         }
         let last_column = Self::places(app).len() - 1 + FIRST_TRACK_COLUMN;
         let beyond = if step == Step::Back {
-            (SCENE_COLUMN..self.column.get())
+            (SCENE_COLUMN..self.column)
                 .rev()
                 .find(|each| *each == SCENE_COLUMN || Self::column_holds_track(app, *each))
         } else {
-            (self.column.get() + 1..=last_column).find(|each| Self::column_holds_track(app, *each))
+            (self.column + 1..=last_column).find(|each| Self::column_holds_track(app, *each))
         };
-        self.column.set(beyond.unwrap_or(from));
+        self.column = beyond.unwrap_or(from);
     }
 
     pub(super) fn clip<'a>(app: &'a App, index: usize, track: &str) -> Option<&'a ClipSlot> {

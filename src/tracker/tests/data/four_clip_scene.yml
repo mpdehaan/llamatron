@@ -1,0 +1,21 @@
+patterns:
+  - name: tune
+    steps: 4
+songs:
+  - name: song
+    tracks:
+      - name: lead
+      - name: bass
+      - name: pad
+      - name: keys
+    scenes:
+      - name: verse
+        clips:
+          - track: lead
+            pattern: tune
+          - track: bass
+            pattern: tune
+          - track: pad
+            pattern: tune
+          - track: keys
+            pattern: tune

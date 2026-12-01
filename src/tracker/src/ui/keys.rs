@@ -87,6 +87,15 @@ pub fn first_key(binding: &Binding) -> &'static str {
     keys_of(&binding.keys)[0]
 }
 
+/// The first key of a stepping binding that steps one way; the first key of a binding that does not step.
+pub fn step_key(binding: &Binding, step: Step) -> &'static str {
+    match (&binding.keys, step) {
+        (Keys::Steps { back, .. }, Step::Back) => back[0],
+        (Keys::Steps { forward, .. }, Step::Forward) => forward[0],
+        _ => first_key(binding),
+    }
+}
+
 /// Bindings with a class's own in the order its IN_HELP lists them, each run of its own between a part's bindings put in
 /// order.
 pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
