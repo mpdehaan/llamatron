@@ -4,9 +4,6 @@
 //! The Generators page: every generator of the set in one list sorted by name, each with its kind and how often it is used,
 //! then + (New). A set's generators and chains share one list of names, so no two rows share a name.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::file_format::{Section, CHAIN_KIND};
 use llamatron_model::schema::tables::plugins::PLUGINS;
@@ -200,7 +197,7 @@ pub fn new_generator(
 #[derive(Default)]
 pub struct GeneratorsPage {
     /// The generator the cursor goes to when the page is next laid out, such as one a dialog just made or renamed.
-    going_to: Rc<RefCell<Option<String>>>,
+    going_to: Option<String>,
 }
 
 /// A generator of the set by its name, with its kind, its section and its kind's label; a set's generators and chains
@@ -227,13 +224,11 @@ fn generator_named<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> 
 impl GeneratorsPage {
     /// Ask which type of generator to make, make one, put the cursor on it and open it.
     fn add(&self, app: &mut App) {
-        // Which generator the cursor goes to is known only once the dialog has made it.
-        let going_to = self.going_to.clone();
         new_generator(
             app,
             listed_kinds(),
             Box::new(move |app: &mut App, kind: &str, name: &str| {
-                *going_to.borrow_mut() = Some(name.to_string());
+                app.cursor_to(name);
                 app.show_page(editor_of(kind, name));
             }),
         );
@@ -328,7 +323,7 @@ impl Identity for GeneratorsPage {
         let kinds = listed_kinds();
         for (section, _, new) in &renames.named {
             if kinds.iter().any(|(_, found, _)| found == section) {
-                *self.going_to.borrow_mut() = Some(new.clone());
+                self.going_to = Some(new.clone());
             }
         }
     }
@@ -373,8 +368,8 @@ impl Listing for GeneratorsPage {
         named(names::MSG_GENERATOR_KIND_ROW, &[(fill::KIND, kind.into())])
     }
 
-    fn going_to(&self) -> Option<String> {
-        self.going_to.borrow_mut().take()
+    fn going_to(&mut self) -> Option<String> {
+        self.going_to.take()
     }
 }
 
