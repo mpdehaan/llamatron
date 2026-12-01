@@ -59,8 +59,8 @@ use crate::forms::handlers::with_edit_handlers;
 use crate::forms::nodes::Kind as FieldKind;
 use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
-use crate::pages::arrange::arrange_tabs::ask_name_or_above;
 use crate::pages::arrange::arrange_tabs::chosen_name;
+use crate::pages::arrange::arrange_tabs::name_or_above_asked;
 use crate::pages::field_page::{map_fields, on_any_row, Form, Node, OwnOffer};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
@@ -570,13 +570,12 @@ impl InstrumentEditor {
                 // FluidSynth is an engine of its own on the Engine tab, so it is no device to choose here.
                 ports.retain(|port| port != FLUIDSYNTH_DEVICE);
                 let devices = crate::settings::sorted_names(&ports);
-                ask_name_or_above(
-                    app,
+                app.asking = Some(name_or_above_asked(
                     messages::MSG_DEVICE_TITLE,
                     marks::MSG_NONE_SHOWN,
                     devices,
                     device.as_deref(),
-                );
+                ));
                 return;
             }
             Edit::Choice(chosen) => chosen_name(&chosen),

@@ -523,7 +523,11 @@ fn ask_instrument(app: &mut App, drum: bool, current: Option<&str>) {
         file_format::InstrumentRole::NORMAL
     };
     let instruments = crate::settings::sorted_names(&instruments_of_role(app, role));
-    arrange_tabs::ask_name(app, labels::MSG_INSTRUMENT_LABEL, instruments, current);
+    app.asking = Some(arrange_tabs::name_asked(
+        labels::MSG_INSTRUMENT_LABEL,
+        instruments,
+        current,
+    ));
 }
 
 /// The groove a step of `[` or `]` gives from the one written: from above first, then off, then the set's grooves by
@@ -638,14 +642,14 @@ fn switch_mute(app: &mut App, track: &str, muted: bool) {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the scene's or the song's first and off after it.
-fn ask_track_groove(app: &mut App, track: &str) {
+fn track_groove_asked(app: &App, track: &str) -> Edit {
     let current = track_written(app, track, TrackSetting::GROOVE);
-    arrange_tabs::ask_groove(
+    arrange_tabs::groove_asked(
         app,
         messages::MSG_TRACK_GROOVE_TITLE,
         marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
         current.as_ref(),
-    );
+    )
 }
 
 /// The Groove chosen, or stepped from above, to off, then along the set's grooves.
@@ -766,7 +770,7 @@ fn groove_handled(field: Field, track: &str) -> Field {
     let changed = track.to_string();
     let cleared = track.to_string();
     field
-        .on_open(move |app| ask_track_groove(app, &opened))
+        .asks(move |app| track_groove_asked(app, &opened))
         .on_change(move |app, change| change_track_groove(app, &changed, change))
         .on_clear(move |app| write_track(app, &cleared, TrackSetting::GROOVE, None))
 }

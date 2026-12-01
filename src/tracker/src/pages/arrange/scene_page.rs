@@ -23,7 +23,7 @@ use llamatron_strings::{labels, legends, marks, messages, named, names};
 
 use crate::dialogs::rename::{ask_song_name, SongRename};
 use crate::forms::handlers::Change;
-use crate::forms::nodes::{ChoiceField, Field, NumberField};
+use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_tabs::{
@@ -170,14 +170,14 @@ impl ScenePage {
             Field::custom(SCALE, labels::MSG_SCALE_LABEL, &scale)
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT)
-                .on_open(move |app| ask_scene_scale(app, index))
+                .asks(move |app| scene_scale_asked(app, index))
                 .on_change(move |app, change| change_scene_scale(app, index, change))
                 .on_clear(move |app| write_scene(app, index, SceneSetting::SCALE, None)),
             Field::custom(GROOVE, labels::MSG_GROOVE_LABEL, &groove)
                 .with_adjust()
                 .with_enter(legends::What::CHOOSE)
                 .with_clear(legends::MSG_FROM_SONG_WHAT)
-                .on_open(move |app| ask_scene_groove(app, index))
+                .asks(move |app| scene_groove_asked(app, index))
                 .on_change(move |app, change| change_scene_groove(app, index, change))
                 .on_clear(move |app| write_scene(app, index, SceneSetting::GROOVE, None)),
             Self::tempo_field(app, scene)
@@ -490,17 +490,16 @@ fn switch_together(app: &mut App, scene: usize, together: bool) {
 }
 
 /// ENTER on the Scale: a picker of the set's scales, the song's first.
-fn ask_scene_scale(app: &mut App, scene: usize) {
+fn scene_scale_asked(app: &App, scene: usize) -> Edit {
     let scales = arrange_tabs::scale_names(app);
     let current = scene_written(app, scene, SceneSetting::SCALE);
     let current = current.as_ref().and_then(Data::as_str);
-    arrange_tabs::ask_name_or_above(
-        app,
+    arrange_tabs::name_or_above_asked(
         messages::MSG_SCENE_SCALE_TITLE,
         labels::MSG_SONG_OPTION,
         scales,
         current,
-    );
+    )
 }
 
 /// The Scale chosen, the song's taking it out.
@@ -516,14 +515,14 @@ fn change_scene_scale(app: &mut App, scene: usize, change: &Change) {
 }
 
 /// ENTER on the Groove: a picker of the grooves, the song's first and off after it.
-fn ask_scene_groove(app: &mut App, scene: usize) {
+fn scene_groove_asked(app: &App, scene: usize) -> Edit {
     let current = scene_written(app, scene, SceneSetting::GROOVE);
-    arrange_tabs::ask_groove(
+    arrange_tabs::groove_asked(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
         labels::MSG_SONG_OPTION,
         current.as_ref(),
-    );
+    )
 }
 
 /// The Groove chosen or stepped along the grooves.
