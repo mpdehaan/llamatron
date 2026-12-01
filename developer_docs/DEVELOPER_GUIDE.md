@@ -54,7 +54,7 @@ project.
 | What a set file may hold, a setting's range or default | `src/model/src/schema/` |
 | How a set is read, written or migrated from an older layout | `src/model/src/file/` |
 | The objects: the set, songs, tracks, scenes, clips, patterns | `src/model/src/objects/` |
-| How a song plays into notes | `src/engine/src/realizer/`, `src/engine/src/clip_player.rs`, `src/engine/src/pattern_player.rs` |
+| How a song plays into notes | `src/engine/src/realizer/`, `src/engine/src/clip_player.rs`, `src/engine/src/pattern_player/` |
 | A generator | `src/engine/src/generators/` |
 | An export | `src/exporters/src/` |
 | A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |

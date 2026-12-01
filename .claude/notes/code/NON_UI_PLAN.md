@@ -7,7 +7,7 @@ builds it, so that the file holds only what is still to build.
 
 ## The order
 
-- Clearer, nothing moves: OTH-105.4, .15, .16, .24, .31, .33, .34, .26, .27, .22, .32, .37.
+- Clearer, nothing moves: OTH-105.4, .15, .24, .31, .33, .34, .26, .27, .22, .32, .37.
 - Faster, the same output: OTH-105.5 to .10, .13, .20, .25, .36.
 - Closed sets as types: OTH-105.11, .12, .14, .21, .23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .28, .30, a commit a circuit, each measured; a circuit that
@@ -42,7 +42,7 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 
 - OTH-105.5 **The step values of a pattern, worked out once a render.** `every_step_values` is kept for each pattern in
   the render's memory and shared, in place of being rebuilt for every pass. Files: `src/engine/src/memory.rs`,
-  `src/engine/src/pattern_player.rs`. Output: cannot change; the values are the same and no random draw is
+  `src/engine/src/pattern_player/`. Output: cannot change; the values are the same and no random draw is
   involved. A test holds both paths, first use and reuse (`T12`). Speed: faster, most where patterns repeat;
   measured by export time. The cache lasts one render like its neighbors, so it cannot go stale (`P3`). Risk: low.
   Size: small.
@@ -93,10 +93,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.15 **The morph's named parameters.** The tuple parameter of `morphed` and its other values become one
   struct, and its `#[expect]` goes; done with OTH-105.4, whose function calls it. File:
   `src/engine/src/clip_player.rs`. Output: cannot change. Speed: neutral, measured. Risk: low. Size: small.
-
-- OTH-105.16 **The pattern player as a folder.** Its four subjects become files, as the review lays out, its three
-  functions of more than four parameters brought up first. Moves only. Output and speed: neutral, the render
-  timed. Risk: low. Size: large as a diff, nothing changed.
 
 - OTH-105.17 **A finished clip apart from a working one.** Two types where `Clip` is now both. Files: `clip.rs`,
   `realizer.rs`, `clip_player.rs`, both exporters. Output: cannot change. Speed: neutral. Risk: medium, since it
