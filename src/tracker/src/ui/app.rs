@@ -472,6 +472,7 @@ impl Tracker {
                 Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
             }
         }
+        self.lay_out();
     }
 
     /// Put the cursor of the page at a place of the stack on a row, where a page stands there.

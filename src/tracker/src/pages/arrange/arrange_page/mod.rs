@@ -498,12 +498,9 @@ impl ArrangePage {
                 .sum::<usize>()
     }
 
-    fn visible_tracks(
-        &self,
-        app: &App,
-        layout: Option<&DetailsLayout>,
-        width: usize,
-    ) -> (usize, usize) {
+    /// Settle the first track shown so that the cursor's column fits, and as few columns as can be are left empty at the
+    /// right.
+    fn scroll_tracks(&self, app: &App, layout: Option<&DetailsLayout>, width: usize) {
         let total = Self::places(app).len();
         if layout.is_some() {
             let room = width.saturating_sub(SCENE_WIDTH + 1);
@@ -524,13 +521,9 @@ impl ArrangePage {
             while self.left.get() > 0 && fits(self.left.get() - 1, total - 1) {
                 self.left.set(self.left.get() - 1);
             }
-            let mut last = self.left.get() + 1;
-            while last < total && fits(self.left.get(), last) {
-                last += 1;
-            }
-            return (self.left.get(), last);
+            return;
         }
-        let count = ((width.saturating_sub(SCENE_WIDTH + 1)) / (CELL_WIDTH + COLUMN_EXTRA)).max(1);
+        let count = Self::plain_columns(width);
         if self.in_a_track_column() {
             let place = self.track_place();
             if place < self.left.get() {
@@ -541,9 +534,52 @@ impl ArrangePage {
         }
         self.left
             .set(self.left.get().min(total.saturating_sub(count)));
-        (self.left.get(), (self.left.get() + count).min(total))
     }
 
+    /// How many columns of plain cells fit beside the scene names.
+    fn plain_columns(width: usize) -> usize {
+        ((width.saturating_sub(SCENE_WIDTH + 1)) / (CELL_WIDTH + COLUMN_EXTRA)).max(1)
+    }
+
+    /// The tracks shown, from the first the scroll settled on to the last that fits.
+    fn visible_tracks(
+        &self,
+        app: &App,
+        layout: Option<&DetailsLayout>,
+        width: usize,
+    ) -> (usize, usize) {
+        let total = Self::places(app).len();
+        let left = self.left.get();
+        if layout.is_none() {
+            return (left, (left + Self::plain_columns(width)).min(total));
+        }
+        let room = width.saturating_sub(SCENE_WIDTH + 1);
+        let mut last = left + 1;
+        while last < total {
+            let taken: usize = (left..=last)
+                .map(|column| self.track_width(app, layout, column) + COLUMN_EXTRA)
+                .sum();
+            if taken > room {
+                break;
+            }
+            last += 1;
+        }
+        (left, last)
+    }
+
+    /// Settle the first scene shown so that the cursor's row fits.
+    fn scroll_scenes(&self, app: &App, layout: Option<&DetailsLayout>, height: usize) {
+        let count = Self::scene_count(app) as usize;
+        let room = height.saturating_sub(self.header_lines(app, layout));
+        let wanted = (self.row.get().max(0) as usize).min(count - 1);
+        let mut top = self.top.get().min(wanted);
+        while top < wanted && !self.rows_fit(app, layout, top, wanted, room) {
+            top += 1;
+        }
+        self.top.set(top);
+    }
+
+    /// The scenes shown, from the first the scroll settled on to the last that fits.
     fn visible_scenes(
         &self,
         app: &App,
@@ -552,16 +588,11 @@ impl ArrangePage {
     ) -> std::ops::Range<usize> {
         let count = Self::scene_count(app) as usize;
         let room = height.saturating_sub(self.header_lines(app, layout));
-        let wanted = (self.row.get().max(0) as usize).min(count - 1);
-        let mut top = self.top.get().min(wanted);
-        while top < wanted && !self.rows_fit(app, layout, top, wanted, room) {
-            top += 1;
-        }
+        let top = self.top.get();
         let mut stop = top + 1;
         while stop < count && self.rows_fit(app, layout, top, stop, room) {
             stop += 1;
         }
-        self.top.set(top);
         top..(stop.min(count))
     }
 
@@ -1099,9 +1130,18 @@ impl Keyed for ArrangePage {
         &Keys::CLASS
     }
 
+    /// The cursor kept on the grid as the song changes, and the tracks and scenes scrolled to keep it in sight.
+    fn lay_out(&mut self, app: &App, screen: Size) {
+        self.clamp(app);
+        let held = self.layout(app);
+        let layout = held.as_ref();
+        let room = crate::ui::page::body_room(&*self, app, screen.width, screen.height);
+        self.scroll_tracks(app, layout, screen.width);
+        self.scroll_scenes(app, layout, room);
+    }
+
     /// The keys of the mode Arrange is in, where the cursor is now.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        self.clamp(app);
         if let Some(view) = &self.inset {
             return scene_view::KEYS.keys(view, app);
         }
@@ -1124,7 +1164,6 @@ impl Keyed for ArrangePage {
 impl ArrangePage {
     /// The lines between the header and the status line.
     fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        self.clamp(app);
         let lengths = Lengths::of(app.document.get_setlist(), app.document.song());
         let held = self.layout(app);
         let layout = held.as_ref();
