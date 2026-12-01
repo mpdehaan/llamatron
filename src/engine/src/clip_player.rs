@@ -412,7 +412,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 if let Some(values) =
                     shape_values(&|name| settings.get(name).cloned(), shape, accent, bar)
                 {
-                    placed.insert(shape, (values, span, offset));
+                    placed.insert(
+                        shape,
+                        PlacedShape {
+                            values,
+                            span,
+                            offset,
+                        },
+                    );
                 }
             } else if PLACED_SHAPES.contains(shape) {
                 if let Some(values) = shape_values(
@@ -421,14 +428,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     0,
                     bar,
                 ) {
-                    placed.insert(shape, (values, clip_length, Rational::ZERO));
+                    placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
                 } else if let Some(values) = shape_values(
                     &|name| self.scene.scene.get_written(name).cloned(),
                     shape,
                     0,
                     bar,
                 ) {
-                    placed.insert(shape, (values, scene_length, Rational::ZERO));
+                    placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
                 }
             }
         }

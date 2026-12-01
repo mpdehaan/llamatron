@@ -42,7 +42,7 @@ use crate::order::{DrawnWhenAsked, StepOrder};
 use crate::registers::{holds, Registers};
 use crate::sound::{along_scale, scale_sound, NoteSound, OutOfRange, Sound};
 use crate::statements::Statement;
-use crate::tables::{doubled_notes, fixed_chord, gate_modifier};
+use crate::tables::{doubled_notes, fixed_chord, gate_modifier, DoubledNotes};
 use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
@@ -1347,7 +1347,12 @@ fn doubled(sound: Sound, doubling: &str) -> Sound {
         Sound::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
-    let Some((first, last, octaves)) = doubled_notes(doubling) else {
+    let Some(DoubledNotes {
+        first,
+        last,
+        octaves,
+    }) = doubled_notes(doubling)
+    else {
         return sound;
     };
     let mut by_pitch = notes.clone();
