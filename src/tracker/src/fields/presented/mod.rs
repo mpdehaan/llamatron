@@ -4,3 +4,4 @@
 //! How each owner's settings are shown: one table an owner's kind, an entry a setting.
 
 pub mod clip;
+pub mod scene;
