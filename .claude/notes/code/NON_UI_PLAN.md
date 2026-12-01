@@ -8,7 +8,7 @@ builds it, so that the file holds only what is still to build.
 ## The order
 
 - Faster, the same output: OTH-105.8, .9, .20, .7.
-- Closed sets as types: OTH-105.21, .23, .17.
+- Closed sets as types: OTH-105.23, .17.
 - The synth's hot path, last of the code: OTH-105.29, .31 with .36, .28, .30, a commit a circuit, each measured; a circuit that
   measures slower or changes one byte of a WAV is taken back and reported.
 - The one change of an export: OTH-105.35.
@@ -56,12 +56,6 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
 - OTH-105.20 **Getters that lend.** The song's and the set's getters hand back borrowed values where they now copy, and
   parsed values (step size, time signature) are parsed once where the engine reads them per pass. Files:
   `song.rs`, `setlist.rs`. Output: cannot change. Speed: faster. Risk: low. Size: medium, many call sites.
-
-- OTH-105.21 **One row description.** The two tables keyed by a row's name become one, which also says whether the row
-  sounds, rests or restarts; the hand-kept lists in `pattern.rs`, `pattern_player.rs` and
-  `src/names/src/file_format/` are asked of it. Files: `src/model/src/schema/tables/rows.rs` and those three.
-  Output: unchanged provided each list comes out in the order it has now, which a scratch test compares name for
-  name before the old lists go. Speed: neutral or faster. Risk: medium. Size: medium.
 
 - OTH-105.23 **Scale and chord shapes once.** `SCALE_TYPES` reads the shapes of
   `src/model/src/fundamentals/tables/scale_shapes.rs`; `FIXED_CHORDS` reads `CHORD_TYPES`. Output: unchanged

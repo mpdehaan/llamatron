@@ -10,7 +10,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
 - OTH-105 The code outside the tracker, clearer and faster, before any work on the tests: OTH-105.8, .9, .20,
-  .7; then .21, .23, .17; then .29, .31 with .36, .28, .30; then .35; last .38 and .39.
+  .7; then .23, .17; then .29, .31 with .36, .28, .30; then .35; last .38 and .39.
 - OTH-29 The Rust testing strategy: OTH-29.1, .2, and its page tests.
 - SYN-1 A synth component in one place (designed with the user first).
 - OTH-1 Each oscillator its own implementation; OTH-2 The settings pages' shared trait narrowed; OTH-3 The readers on

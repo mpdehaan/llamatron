@@ -12,7 +12,7 @@ use llamatron_names::file_format;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{errors, named};
 
-use super::{blank, Pattern, REST_ROWS};
+use super::{blank, is_held_by_rest, Pattern};
 use crate::file::data::Data;
 use crate::schema::checking::InvalidValue;
 use crate::schema::tables::file_format::{PATTERN_ROWS, PITCH_ROWS};
@@ -56,7 +56,7 @@ impl Pattern {
         PATTERN_ROWS
             .iter()
             .copied()
-            .filter(|row| !REST_ROWS.contains(row))
+            .filter(|row| !is_held_by_rest(row))
     }
 
     /// What a step plays, apart from how long and how loud: its degree, octave, sharp or flat and chord.
