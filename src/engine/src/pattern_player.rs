@@ -25,6 +25,7 @@ use llamatron_model::schema::tables::file_format::{
 use llamatron_model::schema::tables::limits::{
     CC_LANES, MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
 };
+use llamatron_model::values::note::Note;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_names::midi::{MAX_VELOCITY, MIN_VELOCITY};
@@ -34,7 +35,7 @@ use llamatron_strings::{errors, named};
 
 use crate::clip::Control;
 use crate::drift::{DriftPlay, StepEffects};
-use crate::error::{RenderError, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
 use crate::order::{DrawnWhenAsked, StepOrder};
@@ -516,12 +517,10 @@ impl<'a> PatternPlayer<'a> {
 
     pub fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
         self.setlist.get_pattern(name).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-                    &[(fill::NAME, (name).to_string().into())],
-                ))
-            })
+            refused(
+                errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+                &[(fill::NAME, &name)],
+            )
         })
     }
 
@@ -847,15 +846,10 @@ impl<'a> PatternPlayer<'a> {
             Some(shape) => (None, shape.to_vec()),
             None => {
                 let Some(scale) = self.clip_scale.as_ref() else {
-                    return Err(llamatron_strings::out_of_line(|| {
-                        RenderError::Refused(named(
-                            errors::ERR_NO_SCALE,
-                            &[
-                                (words::WHERE, where_.into()),
-                                (words::SCENE, self.scene_number.into()),
-                            ],
-                        ))
-                    }));
+                    return Err(refused(
+                        errors::ERR_NO_SCALE,
+                        &[(words::WHERE, &where_), (words::SCENE, &self.scene_number)],
+                    ));
                 };
                 let above = SCALE_CHORDS
                     .iter()
@@ -913,15 +907,10 @@ impl<'a> PatternPlayer<'a> {
                 }
             }
         }
-        Err(llamatron_strings::out_of_line(|| {
-            RenderError::Refused(named(
-                errors::ERR_CANT_PLAY,
-                &[
-                    (words::WHERE, where_.into()),
-                    (words::PROBLEM, problem.0.as_str().into()),
-                ],
-            ))
-        }))
+        Err(refused(
+            errors::ERR_CANT_PLAY,
+            &[(words::WHERE, &where_), (words::PROBLEM, &problem.0)],
+        ))
     }
 
     /// The clip's scale rooted at an octave, or the scale type a step borrows on the same root; the inner error is an octave
@@ -937,11 +926,12 @@ impl<'a> PatternPlayer<'a> {
         let scale_name = effects.scale.as_deref().unwrap_or(scale_name);
         let named = self.named_scale(scale_name)?;
         if let Some(root) = &effects.root {
-            let root =
-                match llamatron_model::values::note::Note::new(root, octave, None, None, false) {
-                    Ok(root) => root,
-                    Err(problem) => return Ok(Err(problem)),
-                };
+            let (length, velocity) = (None, None);
+            let glide = false;
+            let root = match Note::new(root, octave, length, velocity, glide) {
+                Ok(root) => root,
+                Err(problem) => return Ok(Err(problem)),
+            };
             let kind_name = kind
                 .map(str::to_string)
                 .unwrap_or_else(|| named.get_kind().as_written());
@@ -951,14 +941,7 @@ impl<'a> PatternPlayer<'a> {
                     .to_uppercase()
                     .replace(characters::SPACE, "_"),
             )
-            .ok_or_else(|| {
-                llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(llamatron_strings::named(
-                        errors::ERR_NO_SUCH_SCALE_TYPE,
-                        &[(fill::KIND, (kind_name).to_string().into())],
-                    ))
-                })
-            })?;
+            .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind_name)]))?;
             return Ok(Ok(Scale::new(root, kind)));
         }
         let scale = match named.scale_at(octave) {
@@ -970,14 +953,7 @@ impl<'a> PatternPlayer<'a> {
         };
         let borrowed =
             ScaleType::named(&kind.trim().to_uppercase().replace(characters::SPACE, "_"))
-                .ok_or_else(|| {
-                    llamatron_strings::out_of_line(|| {
-                        RenderError::Refused(llamatron_strings::named(
-                            errors::ERR_NO_SUCH_SCALE_TYPE,
-                            &[(fill::KIND, (kind).to_string().into())],
-                        ))
-                    })
-                })?;
+                .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &kind)]))?;
         Ok(Ok(Scale::new(*scale.get_root(), borrowed)))
     }
 
@@ -1082,12 +1058,10 @@ impl<'a> PatternPlayer<'a> {
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
         self.setlist.get_named_scale(name).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_SCENE_NO_SUCH_SCALE,
-                    &[(file_format::SongSetting::SCALE, name.into())],
-                ))
-            })
+            refused(
+                errors::ERR_SCENE_NO_SUCH_SCALE,
+                &[(file_format::SongSetting::SCALE, &name)],
+            )
         })
     }
 
@@ -1108,15 +1082,10 @@ impl<'a> PatternPlayer<'a> {
         } = *play;
         let Slice { glide, shift } = slice;
         let Some(scale_name) = &self.scale_name else {
-            return Err(llamatron_strings::out_of_line(|| {
-                RenderError::Refused(named(
-                    errors::ERR_NO_SCALE,
-                    &[
-                        (words::WHERE, where_.into()),
-                        (words::SCENE, self.scene_number.into()),
-                    ],
-                ))
-            }));
+            return Err(refused(
+                errors::ERR_NO_SCALE,
+                &[(words::WHERE, &where_), (words::SCENE, &self.scene_number)],
+            ));
         };
         let scale: Scale = match self.scale_at(scale_name, octave, values.chord_scale.as_deref())? {
             Ok(scale) => scale,
@@ -1144,12 +1113,10 @@ impl<'a> PatternPlayer<'a> {
         if let Some(symbol) = symbol.filter(|symbol| fixed_chord(symbol).is_none()) {
             // A chord of scale notes: the step's degree and the scale degrees above it that a symbol like 7 names.
             let Some((_, above)) = SCALE_CHORDS.iter().find(|(found, _)| *found == symbol) else {
-                return Err(llamatron_strings::out_of_line(|| {
-                    RenderError::Refused(named(
-                        errors::ERR_NO_SUCH_CHORD_SYMBOL,
-                        &[(fill::SYMBOL, (symbol).to_string().into())],
-                    ))
-                }));
+                return Err(refused(
+                    errors::ERR_NO_SUCH_CHORD_SYMBOL,
+                    &[(fill::SYMBOL, &symbol)],
+                ));
             };
             let notes: Result<Vec<NoteSound>, OutOfRange> =
                 above.iter().map(|above| at(degree + above)).collect();

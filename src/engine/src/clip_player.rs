@@ -18,7 +18,7 @@ use llamatron_names::file_format::{Shape, CC_ROWS};
 use llamatron_names::{file_format, spec, words};
 
 use crate::clip::{Clip, Control};
-use crate::error::Rendered;
+use crate::error::{refused, Rendered};
 use crate::generators::arp::Arp;
 use crate::generators::chords::{ChordsSettings, Continuation};
 use crate::generators::guitarify::Guitarify;
@@ -553,12 +553,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let setlist = self.realizer.setlist();
         let named = setlist.get_named_scale(&name).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                crate::error::RenderError::Refused(llamatron_strings::named(
-                    llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
-                    &[(file_format::SongSetting::SCALE, name.as_str().into())],
-                ))
-            })
+            refused(
+                llamatron_strings::errors::ERR_SCENE_NO_SUCH_SCALE,
+                &[(file_format::SongSetting::SCALE, &name)],
+            )
         })?;
         let pattern = setlist
             .get_pattern(&self.clip_slot.first_pattern_name())
