@@ -22,9 +22,9 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{Scene, Song, Track};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, SceneSetting, SongSetting, TrackSetting, GENERATOR_RESTART,
+    ClipSlotSetting, GeneratorKind, SceneSetting, SongSetting, TrackSetting, GENERATOR_RESTART,
 };
-use llamatron_names::{file_format, fill, generator_names, problem_keys, spec};
+use llamatron_names::{file_format, fill, generator_names, problem_keys};
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::{errors, named, names};
 
@@ -345,7 +345,7 @@ impl<'a> SongRealizer<'a> {
         let mut names = Vec::new();
         let mut origins = Vec::new();
         for step in self.chains_of(scene, track)?.iter() {
-            if step.kind == spec::DRIFT {
+            if step.kind == GeneratorKind::Drift {
                 let restart = step.settings.get(GENERATOR_RESTART).map(Data::as_written);
                 let start = self.run_start(scene, restart.as_deref());
                 origins.push((step.name.clone(), self.scene_start(&self.scenes[start])?));
@@ -368,7 +368,7 @@ impl<'a> SongRealizer<'a> {
         let chain = self.chains_of(scene, track)?;
         let mut named: Vec<&ChainStep> = Vec::new();
         for step in chain.iter() {
-            if step.kind == generator_names::HOCKET
+            if step.kind == GeneratorKind::Hocket
                 && !named.iter().any(|found| found.name == step.name)
             {
                 named.push(step);
@@ -469,7 +469,7 @@ impl<'a> SongRealizer<'a> {
     fn strum_plan(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
         for step in self.chains_of(scene, track)?.iter() {
-            if step.kind == generator_names::GUITARIFY {
+            if step.kind == GeneratorKind::Guitarify {
                 if let Some(values) = strum_values(&step.settings) {
                     found = Some((
                         values,
@@ -532,7 +532,7 @@ impl<'a> SongRealizer<'a> {
         let mut rows = Vec::new();
         let bar = self.song.get_time_signature().bar_length();
         for step in self.chains_of(scene, track)?.iter() {
-            if step.kind != generator_names::TIMING {
+            if step.kind != GeneratorKind::Timing {
                 continue;
             }
             let pattern = self.setlist.get_pattern(

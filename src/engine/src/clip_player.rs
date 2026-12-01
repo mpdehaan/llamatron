@@ -10,12 +10,13 @@ use llamatron_math::Rational;
 use llamatron_model::file::data::Data;
 use llamatron_model::objects::song::ClipSlot;
 use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, GuitarifySetting, Restart, SceneSetting, TrackSetting, GENERATOR_RESTART,
+    ClipSlotSetting, GeneratorKind, GuitarifySetting, Restart, SceneSetting, TrackSetting,
+    GENERATOR_RESTART,
 };
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_names::file_format::{Shape, CC_ROWS};
-use llamatron_names::{file_format, generator_names, spec};
+use llamatron_names::{file_format, generator_names};
 use llamatron_strings::errors;
 
 use crate::clip::{Clip, Control};
@@ -209,24 +210,26 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(clip);
         }
         let mut clip = clip;
-        let mut times: HashMap<(String, String), i64> = HashMap::new();
+        let mut times: HashMap<(GeneratorKind, String), i64> = HashMap::new();
         // Each step is counted along all of the clip's chains for its seed, whether or not it runs.
         for (index, step) in steps.iter().enumerate() {
             // A shape works on the finished clip after the chains, and a progression and a Follow Chords leave a drum pattern
             // alone, since moving a drum note changes the drum.
-            let runs = match step.kind.as_str() {
+            let runs = match step.kind {
                 // A shape works on the finished clip, and a Hocket deals its notes out as the clip is finished.
-                generator_names::SHAPES | generator_names::HOCKET | spec::DRIFT => false,
-                generator_names::CHORDS => !self.realizer.plays_drums(self.scene, self.track_name),
+                GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => false,
+                GeneratorKind::Chords => !self.realizer.plays_drums(self.scene, self.track_name),
                 _ => true,
             };
             if !runs {
                 continue;
             }
-            let count = times
-                .entry((step.kind.clone(), step.name.clone()))
-                .or_insert(0);
-            let key = (step.kind.clone(), step.name.clone(), *count);
+            let count = times.entry((step.kind, step.name.clone())).or_insert(0);
+            let key = GeneratorKey {
+                kind: step.kind,
+                name: step.name.clone(),
+                times_before: *count,
+            };
             *count += 1;
             let mut generator = self.generator_of(step, index, &key)?;
             clip = generator.generate(&clip)?;
@@ -245,8 +248,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         key: &GeneratorKey,
     ) -> Rendered<Generator> {
         let bar = self.realizer.song().get_time_signature().bar_length();
-        let generator = match step.kind.as_str() {
-            generator_names::CHORDS => {
+        let generator = match step.kind {
+            GeneratorKind::Chords => {
                 let settings = ChordsSettings::of(&step.settings)?;
                 let restart = settings.get_restart();
                 let continuation =
@@ -263,7 +266,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
             }
             // In Strum mode a Guitarify leaves the notes as written and strums the chords at the very end.
-            generator_names::GUITARIFY
+            GeneratorKind::Guitarify
                 if step
                     .settings
                     .get(GuitarifySetting::MODE)
@@ -273,7 +276,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             {
                 Generator::Unchanged
             }
-            generator_names::GUITARIFY => {
+            GeneratorKind::Guitarify => {
                 let seed =
                     self.realizer
                         .chain_step_seed(self.scene, self.track_name, index as i128)?;
@@ -286,9 +289,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     continuation.offset,
                 )?)
             }
-            generator_names::MUSICIAN => self.musician_of(step, index, bar)?,
-            generator_names::PHRASING => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
-            generator_names::TIMING => {
+            GeneratorKind::Musician => self.musician_of(step, index, bar)?,
+            GeneratorKind::Phrasing => Generator::Phrasing(Phrasing::of(&step.settings, bar)?),
+            GeneratorKind::Timing => {
                 let continuation = self.continuation_of(step, key)?;
                 Generator::Timing(TimingGenerator::of(
                     &step.settings,
@@ -297,7 +300,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     continuation.offset,
                 )?)
             }
-            _ => {
+            // A shape works on the finished clip, a Hocket deals its notes out as the clip is finished and a drift is
+            // heard by the clip's steps: none of them changes the clip as a step of its chains.
+            GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => {
+                Generator::Unchanged
+            }
+            GeneratorKind::Arp => {
                 let seed =
                     self.realizer
                         .chain_step_seed(self.scene, self.track_name, index as i128)?;
@@ -391,7 +399,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let bar = signature.bar_length();
         let mut named: HashMap<&str, Data> = HashMap::new();
         for step in self.realizer.chains_of(self.scene, self.track_name)?.iter() {
-            if step.kind != generator_names::SHAPES {
+            if step.kind != GeneratorKind::Shapes {
                 continue;
             }
             for shape in SHAPES {

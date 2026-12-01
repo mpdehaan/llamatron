@@ -33,11 +33,11 @@ pub use draws::{
     STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
 };
 pub use generators::{
-    Approach, ChordColor, DriftDirection, DriftValue, DriftVersion, GuitarifySetting,
-    NamedProgression, Quality, ReadyBar, Restart, Shape, ShapePart, ShapeThen, SingleNotes, Stroke,
-    StrumDirection, Tuning, APPROACHES, CHORD_COLORS, DRIFT_DIRECTIONS, DRIFT_VERSIONS,
-    GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, RESTARTS, SHAPES, SHAPE_PARTS,
-    SHAPE_SETTING, SHAPE_THENS, SINGLE_NOTES, STROKES, TUNINGS,
+    Approach, ChordColor, DriftDirection, DriftValue, DriftVersion, GeneratorKind,
+    GuitarifySetting, NamedProgression, Quality, ReadyBar, Restart, Shape, ShapePart, ShapeThen,
+    SingleNotes, Stroke, StrumDirection, Tuning, APPROACHES, CHORD_COLORS, DRIFT_DIRECTIONS,
+    DRIFT_VERSIONS, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, RESTARTS, SHAPES,
+    SHAPE_PARTS, SHAPE_SETTING, SHAPE_THENS, SINGLE_NOTES, STROKES, TUNINGS,
 };
 pub use instrument::{
     InstrumentKind, InstrumentRole, InstrumentSetting, KeyswitchSetting, FLUIDSYNTH_DEVICE,

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_model::file::data::Data;
 use llamatron_model::schema::tables::file_format::{
-    ClipSlotSetting, SceneSetting, TrackSetting, GENERATOR_ENABLED,
+    ClipSlotSetting, GeneratorKind, SceneSetting, TrackSetting, GENERATOR_ENABLED,
 };
 use llamatron_model::schema::tables::plugins::PLUGINS;
 use llamatron_names::fill;
@@ -23,7 +23,12 @@ use crate::realizer::{
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's chains.
-pub(crate) type GeneratorKey = (String, String, i64);
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct GeneratorKey {
+    pub kind: GeneratorKind,
+    pub name: String,
+    pub times_before: i64,
+}
 
 /// The state a generator leaves a clip in, for the next to carry on from: a voicing's last chord, or none.
 pub(crate) type EndState = Option<GeneratorState>;
@@ -31,15 +36,22 @@ pub(crate) type EndState = Option<GeneratorState>;
 /// A step of a clip's chains: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
 /// named generator's the set's.
 pub struct ChainStep {
-    pub kind: String,
+    pub kind: GeneratorKind,
     pub name: String,
     pub settings: Data,
 }
 
-/// A chain step: a generator's kind, its name and its settings.
-fn ported_step(kind: &str, name: &str, settings: Data) -> Rendered<ChainStep> {
+/// A chain step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no
+/// kind is refused.
+fn chain_step(kind: &str, name: &str, settings: Data) -> Rendered<ChainStep> {
+    let Some(kind) = GeneratorKind::named(kind) else {
+        return Err(refused(
+            errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
+            &[(fill::KIND, &kind), (fill::NAME, &name)],
+        ));
+    };
     Ok(ChainStep {
-        kind: kind.to_string(),
+        kind,
         name: name.to_string(),
         settings,
     })
@@ -86,7 +98,7 @@ impl<'a> SongRealizer<'a> {
             .filter_map(|built_ins| built_ins.get(plugin.name))
             .find(|settings| is_switched_on(settings));
             if let Some(settings) = held {
-                steps.push(ported_step(
+                steps.push(chain_step(
                     plugin.name,
                     names::MSG_BUILT_IN_NAME,
                     settings.clone(),
@@ -116,7 +128,7 @@ impl<'a> SongRealizer<'a> {
             let mut steps = Vec::new();
             for (kind, generator) in chain.get_steps() {
                 if let Some(settings) = self.generator_settings(kind, generator)? {
-                    steps.push(ported_step(kind, generator, settings)?);
+                    steps.push(chain_step(kind, generator, settings)?);
                 }
             }
             return Ok(steps);
@@ -124,7 +136,7 @@ impl<'a> SongRealizer<'a> {
         for plugin in PLUGINS {
             if self.setlist.get_item(plugin.section, name).is_some() {
                 return match self.generator_settings(plugin.name, name)? {
-                    Some(settings) => Ok(vec![ported_step(plugin.name, name, settings)?]),
+                    Some(settings) => Ok(vec![chain_step(plugin.name, name, settings)?]),
                     None => Ok(Vec::new()),
                 };
             }

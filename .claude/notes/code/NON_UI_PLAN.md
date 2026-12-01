@@ -47,11 +47,11 @@ A step whose export or WAV differs, or that measures slower, is set aside and na
   raised. Files: `src/engine/src/pattern_player/mod.rs`. Output: cannot change. Speed: faster, measured by the
   render's time. Risk: low. Size: small.
 
-- OTH-105.11 **Generator kinds and Restart as enums.** A `GeneratorKind` knows its word in the file; a chain's step holds
-  it; the state's key is a small struct. The arm that builds an Arp for an unknown kind goes. Files:
-  `realizer.rs`, `clip_player.rs`, `src/engine/src/generators/mod.rs`, `src/names/src/file_format/`. Output:
-  unchanged for every set the schema accepts; a scratch test shows no shipped or test set holds an unknown kind.
-  Speed: neutral or faster. Risk: medium. Size: medium.
+- OTH-105.11 **Restart as an enum.** A generator's Restart knows its word in the file, and the runs of a generator
+  read it in place of a text compared to three words. Files: `src/engine/src/realizer/runs.rs`,
+  `src/engine/src/clip_player.rs`, `src/names/src/file_format/generators.rs`, the schema's tables and the tracker's
+  Restart view, which list its words. Output: unchanged for every set the schema accepts. Speed: neutral. Risk:
+  medium. Size: medium.
 
 - OTH-105.12 **A step's closed choices as enums.** Dot, accidental, omitted notes, doubling, bass note and chord scale are
   resolved where the render's memory builds a pattern's kept step values, and the statement rows' kinds become an enum. Files:
