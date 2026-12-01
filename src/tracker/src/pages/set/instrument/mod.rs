@@ -61,7 +61,7 @@ use crate::forms::nodes::{ChoiceField, Edit, Field, NumberField};
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::pages::arrange::arrange_tabs::ask_name_or_above;
 use crate::pages::arrange::arrange_tabs::chosen_name;
-use crate::pages::field_page::{map_fields, Form, Node, OwnKey};
+use crate::pages::field_page::{map_fields, on_any_row, Form, Node, OwnOffer};
 use crate::pages::listening::listen_to_instrument;
 use crate::pages::listening::stop_listening_to_pattern;
 use crate::pages::listening::ListenKey;
@@ -72,7 +72,6 @@ use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::settings::named_in;
 use crate::tables::sounds::{ENGINES_OF_ROLE, SID_ATTACK_MS};
 use crate::ui::app::App;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::Identity;
 use crate::ui::themes::{self, Color};
 use crate::widgets::controls::horizontal_gauge::{
@@ -928,27 +927,29 @@ impl Form for InstrumentEditor {
         map_fields(nodes, &|field| self.handled(field, &ids))
     }
 
-    fn page_keys(&self, app: &App, _row: Option<&Field>) -> Vec<KeyItem> {
-        let listening = if self.is_listening(app) {
-            &Keys::STOP_LISTENING
-        } else {
-            &Keys::LISTEN
-        };
-        vec![
-            KeyItem::of(&Keys::CLASS, &Keys::KEYSWITCH_MAP),
-            KeyItem::of(&Keys::CLASS, listening),
-        ]
-    }
-
-    fn press_own(&mut self, app: &mut App, pressed: &OwnKey<'_>) {
-        let item = pressed.item;
-        if item.is(&Keys::KEYSWITCH_MAP) {
-            self.open_keyswitch_map(app);
-        } else if item.is(&Keys::LISTEN) || item.is(&Keys::STOP_LISTENING) {
-            self.listen_or_stop(app);
-        }
+    fn offers(&self) -> &'static [OwnOffer<Self>] {
+        OWN_KEYS
     }
 }
+
+/// The Instrument page's own keys: the keyswitch map, and the key that plays or stops the instrument.
+static OWN_KEYS: &[OwnOffer<InstrumentEditor>] = &[
+    OwnOffer {
+        binding: &Keys::KEYSWITCH_MAP,
+        on: on_any_row,
+        act: |page, app, _| page.open_keyswitch_map(app),
+    },
+    OwnOffer {
+        binding: &Keys::LISTEN,
+        on: |page, app, _| !page.is_listening(app),
+        act: |page, app, _| page.listen_or_stop(app),
+    },
+    OwnOffer {
+        binding: &Keys::STOP_LISTENING,
+        on: |page, app, _| page.is_listening(app),
+        act: |page, app, _| page.listen_or_stop(app),
+    },
+];
 
 /// General MIDI's families for the sound picker, each its name with its sounds, each labeled by its number and name.
 fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {

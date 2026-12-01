@@ -35,7 +35,7 @@ use crate::pages::arrange::arrange_tabs::{
     self, built_in_kinds, built_in_on, tab_label_of, BUILT_IN_IDS,
 };
 use crate::pages::arrange::holder::Holder;
-use crate::pages::field_page::{Form, Node, OwnKey};
+use crate::pages::field_page::{Form, Node, OwnKey, OwnOffer};
 use crate::pages::generators::generator_home::GeneratorHome;
 use crate::pages::listening::is_listening;
 use crate::pages::listening::listen;
@@ -46,7 +46,6 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::settings::named_in;
 use crate::ui::app::App;
 use crate::ui::drawing::Style;
-use crate::ui::keys::KeyItem;
 use crate::ui::page::{clock, Duration, Identity};
 use crate::ui::stepping::Step;
 use crate::ui::text::Text;
@@ -344,10 +343,6 @@ impl ClipPage {
         }
         Some(tab)
     }
-
-    fn bind(binding: &'static crate::keybindings::Binding) -> KeyItem {
-        KeyItem::of(&Keys::CLASS, binding)
-    }
 }
 
 impl Identity for ClipPage {
@@ -546,23 +541,6 @@ impl Form for ClipPage {
         field.id == ADD_ROW
     }
 
-    fn page_keys(&self, app: &App, row: Option<&Field>) -> Vec<KeyItem> {
-        if self.carrying.is_some() {
-            return vec![Self::bind(&Keys::CARRY), Self::bind(&Keys::DROP)];
-        }
-        let mut keys = vec![Self::bind(&Keys::ADD_PATTERN)];
-        if row.is_some_and(|row| (FIRST_PATTERN..ADD_ROW).contains(&row.id)) {
-            keys.push(Self::bind(&Keys::MOVE_PATTERN));
-        }
-        keys.push(Self::bind(&Keys::OPEN_PATTERN));
-        if is_listening(app, self.clip.index, &self.clip.track) {
-            keys.push(Self::bind(&Keys::STOP_LISTENING));
-        } else {
-            keys.push(Self::bind(&Keys::LISTEN));
-        }
-        keys
-    }
-
     fn carrying(&self) -> bool {
         self.carrying.is_some()
     }
@@ -571,43 +549,84 @@ impl Form for ClipPage {
         self.cursor_wanted.take()
     }
 
-    fn press_own(&mut self, app: &mut App, pressed: &OwnKey<'_>) {
-        let OwnKey { item, key, row } = *pressed;
-        let place = row
-            .filter(|row| (FIRST_PATTERN..ADD_ROW).contains(&row.id))
-            .map(|row| row.id - FIRST_PATTERN);
-        if item.is(&Keys::CARRY) {
-            self.carry(app, item.step_of(key));
-            return;
-        }
-        if item.is(&Keys::DROP) {
-            self.carrying = None;
-            return;
-        }
-        if item.is(&Keys::ADD_PATTERN) {
-            self.clip.ask_to_add(app);
-            return;
-        }
-        if item.is(&Keys::MOVE_PATTERN) {
-            if let Some(place) = place {
-                self.start_carrying(app, place);
-            }
-            return;
-        }
-        if item.is(&Keys::LISTEN) || item.is(&Keys::STOP_LISTENING) {
-            self.clip.listen_or_stop(app);
-            return;
-        }
-        if item.is(&Keys::OPEN_PATTERN) {
-            let place = row
-                .filter(|row| (FIRST_PATTERN..ADD_ROW).contains(&row.id))
-                .map_or(0, |row| row.id - FIRST_PATTERN);
-            self.clip.open_pattern(app, place, self.crumbs(app));
-        }
+    fn offers(&self) -> &'static [OwnOffer<Self>] {
+        OWN_KEYS
     }
 }
 
-impl ClipPage {}
+/// The clip page's own keys: in Move mode only the arrows carrying the pattern and the keys dropping it; otherwise a key
+/// to add a pattern, `M` on a pattern to move it, a key to open a pattern, and the key that plays or stops the clip.
+static OWN_KEYS: &[OwnOffer<ClipPage>] = &[
+    OwnOffer {
+        binding: &Keys::CARRY,
+        on: |page, _, _| page.carrying.is_some(),
+        act: |page, app, pressed| page.carry(app, pressed.item.step_of(pressed.key)),
+    },
+    OwnOffer {
+        binding: &Keys::DROP,
+        on: |page, _, _| page.carrying.is_some(),
+        act: |page, _, _| page.carrying = None,
+    },
+    OwnOffer {
+        binding: &Keys::ADD_PATTERN,
+        on: ClipPage::not_carrying,
+        act: |page, app, _| page.clip.ask_to_add(app),
+    },
+    OwnOffer {
+        binding: &Keys::MOVE_PATTERN,
+        on: |page, app, row| page.not_carrying(app, row) && pattern_place(row).is_some(),
+        act: ClipPage::move_pattern,
+    },
+    OwnOffer {
+        binding: &Keys::OPEN_PATTERN,
+        on: ClipPage::not_carrying,
+        act: ClipPage::open_pattern,
+    },
+    OwnOffer {
+        binding: &Keys::LISTEN,
+        on: |page, app, row| page.not_carrying(app, row) && !page.is_playing(app),
+        act: |page, app, _| page.clip.listen_or_stop(app),
+    },
+    OwnOffer {
+        binding: &Keys::STOP_LISTENING,
+        on: |page, app, row| page.not_carrying(app, row) && page.is_playing(app),
+        act: |page, app, _| page.clip.listen_or_stop(app),
+    },
+];
+
+/// The place among the clip's patterns of the row under the cursor, where it is one of them.
+fn pattern_place(row: Option<&Field>) -> Option<usize> {
+    let row = row?;
+    (FIRST_PATTERN..ADD_ROW)
+        .contains(&row.id)
+        .then(|| row.id - FIRST_PATTERN)
+}
+
+impl ClipPage {
+    /// Whether no pattern is being carried in Move mode.
+    fn not_carrying(&self, _app: &App, _row: Option<&Field>) -> bool {
+        self.carrying.is_none()
+    }
+
+    /// Whether the clip is playing to be heard.
+    fn is_playing(&self, app: &App) -> bool {
+        is_listening(app, self.clip.index, &self.clip.track)
+    }
+
+    /// `M`: the pattern under the cursor picked up to move.
+    fn move_pattern(&mut self, app: &mut App, pressed: &OwnKey<'_>) {
+        if let Some(place) = pattern_place(pressed.row) {
+            self.start_carrying(app, place);
+        }
+    }
+
+    /// The pattern under the cursor opened, or the clip's first where the cursor is on none.
+    fn open_pattern(&mut self, app: &mut App, pressed: &OwnKey<'_>) {
+        let place = pattern_place(pressed.row).unwrap_or(0);
+        let crumbs = self.crumbs(app);
+        self.clip.open_pattern(app, place, crumbs);
+    }
+}
 
 /// One line for each name and description, the descriptions lined up, for a picker's choices.
 fn lined_up(rows: &[(String, String)]) -> Vec<String> {
