@@ -13,7 +13,8 @@ use llamatron_model::schema::tables::limits::{
 use llamatron_names::fill;
 use llamatron_strings::{labels, legends, messages, named};
 
-use crate::forms::nodes::{ChoiceField, Drawn, Edit, Field, NumberField};
+use crate::forms::handlers::Change;
+use crate::forms::nodes::{ChoiceField, Drawn, Field, NumberField};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::pages::field_page::{Form, Node};
 use crate::ui::app::App;
@@ -37,85 +38,299 @@ pub struct DrawsPage;
 /// A change to a draw's settings, as the pairs of its data.
 type DrawChange = Box<dyn FnOnce(&mut Vec<(Data, Data)>)>;
 
+/// A draw's fields: the draw, where their ids start, and the values its slots take.
+struct DrawFields<'a> {
+    draw: &'a str,
+    base: usize,
+    lowest: i64,
+    highest: i64,
+}
+
 /// A draw's slots as the cells of its strip: each a number within the draw's values, blank where the slot holds none,
 /// typed with a prompt naming the draw and the slot.
-fn slot_cells(
-    name: &str,
-    base: usize,
-    slots: &[Option<i64>],
-    (lowest, highest): (i64, i64),
-) -> Vec<Field> {
-    let start = lowest.max(0.min(highest));
-    slots
+fn slot_cells(strip: &DrawFields<'_>, slots: &[Option<i64>]) -> Vec<Field> {
+    let mut cells = Vec::new();
+    for (slot, value) in slots.iter().enumerate() {
+        cells.push(slot_cell(strip, slot, *value));
+    }
+    cells
+}
+
+/// One slot of a draw's strip, typed, stepped or cleared.
+fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
+    let DrawFields {
+        draw,
+        base,
+        lowest,
+        highest,
+    } = *strip;
+    let shown = value.is_none().then(String::new);
+    let changed = draw.to_string();
+    let cleared = draw.to_string();
+    Field::number(NumberField {
+        id: base + FIRST_SLOT + slot,
+        label: labels::MSG_DRAW_STRIP_LABEL,
+        number: value,
+        lowest: Some(lowest),
+        highest: Some(highest),
+        start: lowest.max(0.min(highest)),
+        shown,
+    })
+    .with_clear(legends::What::CLEAR)
+    .titled(&named(
+        messages::MSG_DRAW_SLOT_PROMPT,
+        &[
+            (fill::NAME, draw.into()),
+            (fill::PLACE, (slot + 1).into()),
+            (fill::LOWEST, lowest.into()),
+            (fill::HIGHEST, highest.into()),
+        ],
+    ))
+    .on_change(move |app, change| change_slot(app, &changed, slot, change))
+    .on_clear(move |app| write_slot(app, &cleared, slot, Data::Null))
+}
+
+/// Change a draw of the current song, refusing with why where it could not be changed.
+fn change_draw(app: &mut App, draw: &str, change: DrawChange) {
+    let song = app.document.get_current_song_name().to_string();
+    let mut refusal = None;
+    app.document.change_set(|setlist| {
+        if let Some(song) = setlist.get_song_mut(&song) {
+            refusal = song.change_draw(draw, change).err();
+        }
+    });
+    if let Some(refusal) = refusal {
+        app.refuse(&refusal);
+    }
+}
+
+/// A setting among a draw's pairs set, or taken out with None.
+fn set_pair(pairs: &mut Vec<(Data, Data)>, setting: &str, value: Option<Data>) {
+    pairs.retain(|(found, _)| found.as_str() != Some(setting));
+    if let Some(value) = value {
+        pairs.push((Data::text(setting), value));
+    }
+}
+
+/// A draw's slots among its pairs, the default count of empty ones where it names none.
+fn slots_of(pairs: &[(Data, Data)]) -> Vec<Data> {
+    pairs
         .iter()
-        .enumerate()
-        .map(|(slot, value)| {
-            let shown = if value.is_none() {
-                Some(String::new())
-            } else {
-                None
-            };
-            Field::number(NumberField {
-                id: base + FIRST_SLOT + slot,
-                label: labels::MSG_DRAW_STRIP_LABEL,
-                number: *value,
-                lowest: Some(lowest),
-                highest: Some(highest),
-                start,
-                shown,
-            })
-            .with_clear(legends::What::CLEAR)
-            .titled(&named(
-                messages::MSG_DRAW_SLOT_PROMPT,
-                &[
-                    (fill::NAME, name.into()),
-                    (fill::PLACE, (slot + 1).into()),
-                    (fill::LOWEST, lowest.into()),
-                    (fill::HIGHEST, highest.into()),
-                ],
-            ))
-        })
-        .collect()
+        .find(|(found, _)| found.as_str() == Some(DrawSetting::SLOTS))
+        .and_then(|(_, slots)| slots.as_list().map(<[Data]>::to_vec))
+        .unwrap_or_else(|| vec![Data::Null; DEFAULT_SLOT_COUNT])
+}
+
+/// A draw's slots made a count long, the new ones empty.
+fn resize_slots(pairs: &mut Vec<(Data, Data)>, count: usize) {
+    let mut slots = slots_of(pairs);
+    slots.resize(count, Data::Null);
+    set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
+}
+
+/// One of a draw's slots given a value, where the draw has that slot.
+fn set_slot(pairs: &mut Vec<(Data, Data)>, slot: usize, value: Data) {
+    let mut slots = slots_of(pairs);
+    if let Some(found) = slots.get_mut(slot) {
+        *found = value;
+    }
+    set_pair(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
+}
+
+/// One setting of a draw written, or taken out with None.
+fn write_setting(app: &mut App, draw: &str, setting: &'static str, value: Option<Data>) {
+    change_draw(
+        app,
+        draw,
+        Box::new(move |pairs| set_pair(pairs, setting, value)),
+    );
+}
+
+fn write_slot(app: &mut App, draw: &str, slot: usize, value: Data) {
+    change_draw(
+        app,
+        draw,
+        Box::new(move |pairs| set_slot(pairs, slot, value)),
+    );
+}
+
+/// The Direction chosen, the first direction leaving it out.
+fn change_direction(app: &mut App, draw: &str, change: &Change) {
+    if let Change::Chosen(chosen) = change {
+        let value = (chosen != DRAW_DIRECTIONS[0]).then(|| Data::text(chosen));
+        write_setting(app, draw, DrawSetting::DIRECTION, value);
+    }
+}
+
+/// The count of Slots typed or stepped.
+fn change_slot_count(app: &mut App, draw: &str, change: &Change) {
+    if let Change::Number(count) = change {
+        let count = *count as usize;
+        change_draw(app, draw, Box::new(move |pairs| resize_slots(pairs, count)));
+    }
+}
+
+/// The lowest or the highest value a draw's slots take.
+#[derive(Clone, Copy)]
+enum Bound {
+    Lowest,
+    Highest,
+}
+
+impl Bound {
+    /// The setting the bound is written as.
+    fn setting(self) -> &'static str {
+        match self {
+            Bound::Lowest => DrawSetting::VALUE_MIN,
+            Bound::Highest => DrawSetting::VALUE_MAX,
+        }
+    }
+
+    /// The value the bound has where the draw names none.
+    fn default_value(self) -> i64 {
+        match self {
+            Bound::Lowest => MIN_DRAW_VALUE,
+            Bound::Highest => MAX_DRAW_VALUE,
+        }
+    }
+}
+
+/// A bound typed or stepped, its default leaving it out.
+fn change_bound(app: &mut App, draw: &str, bound: Bound, change: &Change) {
+    if let Change::Number(number) = change {
+        let value = (*number != bound.default_value()).then_some(Data::whole(*number));
+        write_setting(app, draw, bound.setting(), value);
+    }
+}
+
+/// A slot typed or stepped.
+fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Change) {
+    if let Change::Number(number) = change {
+        write_slot(app, draw, slot, Data::whole(*number));
+    }
+}
+
+/// What a draw's fields show, read from the current song, each setting's default where the draw names none.
+struct DrawShown {
+    direction: String,
+    slots: Vec<Option<i64>>,
+    lowest: i64,
+    highest: i64,
+    redraws: bool,
+}
+
+/// What a draw of the current song shows.
+fn draw_shown(app: &App, name: &str) -> DrawShown {
+    let song = app.document.song();
+    let draw = song
+        .draws()
+        .iter()
+        .find(|(found, _)| found == name)
+        .map(|(_, draw)| draw);
+    let written = |setting: &str| {
+        draw.and_then(|draw| draw.get_written(setting))
+            .filter(|value| !value.is_null())
+    };
+    let slots = match written(DrawSetting::SLOTS).and_then(Data::as_list) {
+        Some(slots) => slots.iter().map(Data::as_i64).collect(),
+        None => vec![None; DEFAULT_SLOT_COUNT],
+    };
+    DrawShown {
+        direction: written(DrawSetting::DIRECTION)
+            .and_then(Data::as_str)
+            .unwrap_or(DRAW_DIRECTIONS[0])
+            .to_string(),
+        slots,
+        lowest: written(DrawSetting::VALUE_MIN)
+            .and_then(Data::as_i64)
+            .unwrap_or(MIN_DRAW_VALUE),
+        highest: written(DrawSetting::VALUE_MAX)
+            .and_then(Data::as_i64)
+            .unwrap_or(MAX_DRAW_VALUE),
+        redraws: matches!(
+            written(DrawSetting::CONDITIONS_REDRAW),
+            Some(Data::Bool(true))
+        ),
+    }
+}
+
+/// The draw's Direction, one of the directions.
+fn direction_field(fields: &DrawFields<'_>, direction: &str) -> Field {
+    let draw = fields.draw.to_string();
+    Field::choice(ChoiceField {
+        id: fields.base + DIRECTION,
+        label: labels::MSG_DRAW_DIRECTION_LABEL,
+        choices: DRAW_DIRECTIONS
+            .iter()
+            .map(|each| each.to_string())
+            .collect(),
+        current: direction,
+        ..ChoiceField::default()
+    })
+    .on_change(move |app, change| change_direction(app, &draw, change))
+}
+
+/// How many Slots the draw has.
+fn slot_count_field(fields: &DrawFields<'_>, count: usize) -> Field {
+    let draw = fields.draw.to_string();
+    Field::number(NumberField {
+        id: fields.base + SLOTS,
+        label: labels::MSG_DRAW_SLOTS_LABEL,
+        number: Some(count as i64),
+        lowest: Some(MIN_DRAW_SLOTS),
+        highest: Some(MAX_DRAW_SLOTS),
+        ..NumberField::default()
+    })
+    .on_change(move |app, change| change_slot_count(app, &draw, change))
+}
+
+/// The lowest or the highest value the draw's slots take, Bksp bringing back its default.
+fn bound_field(fields: &DrawFields<'_>, bound: Bound, value: i64) -> Field {
+    let (id, label) = match bound {
+        Bound::Lowest => (VALUE_MIN, labels::MSG_DRAW_VALUE_MIN_LABEL),
+        Bound::Highest => (VALUE_MAX, labels::MSG_DRAW_VALUE_MAX_LABEL),
+    };
+    let changed = fields.draw.to_string();
+    let cleared = fields.draw.to_string();
+    Field::number(NumberField {
+        id: fields.base + id,
+        label,
+        number: Some(value),
+        lowest: Some(MIN_DRAW_VALUE),
+        highest: Some(MAX_DRAW_VALUE),
+        ..NumberField::default()
+    })
+    .with_clear(&bound.default_value().to_string())
+    .on_change(move |app, change| change_bound(app, &changed, bound, change))
+    .on_clear(move |app| write_setting(app, &cleared, bound.setting(), None))
+}
+
+/// Whether the draw's conditions draw again, turned on or off.
+fn redraw_field(fields: &DrawFields<'_>, redraws: bool) -> Field {
+    let draw = fields.draw.to_string();
+    let turned = (!redraws).then_some(Data::Bool(true));
+    Field::toggle(
+        fields.base + CONDITIONS_REDRAW,
+        labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL,
+        redraws,
+    )
+    .on_press(move |app| write_setting(app, &draw, DrawSetting::CONDITIONS_REDRAW, turned.clone()))
 }
 
 impl DrawsPage {
+    /// A draw's fields: its Direction, Slots, lowest and highest values, whether conditions redraw, and its strip of
+    /// slots, each with what its events do.
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
-        let song = app.document.song();
-        let draw = song
-            .draws()
-            .iter()
-            .find(|(found, _)| found == name)
-            .map(|(_, draw)| draw);
-        let written = |setting: &str| {
-            draw.and_then(|draw| draw.get_written(setting))
-                .filter(|value| !value.is_null())
+        let shown = draw_shown(app, name);
+        let fields = DrawFields {
+            draw: name,
+            base: IDS_PER_DRAW * (place + 1),
+            lowest: shown.lowest,
+            highest: shown.highest,
         };
-        let base = IDS_PER_DRAW * (place + 1);
-        let direction = written(DrawSetting::DIRECTION)
-            .and_then(Data::as_str)
-            .unwrap_or(DRAW_DIRECTIONS[0])
-            .to_string();
-        let slots: Vec<Option<i64>> = written(DrawSetting::SLOTS).and_then(Data::as_list).map_or(
-            vec![None; DEFAULT_SLOT_COUNT],
-            |slots| {
-                slots
-                    .iter()
-                    .map(|slot| Some(slot).and_then(Data::as_i64))
-                    .collect()
-            },
-        );
-        let lowest = written(DrawSetting::VALUE_MIN)
-            .and_then(Data::as_i64)
-            .unwrap_or(MIN_DRAW_VALUE);
-        let highest = written(DrawSetting::VALUE_MAX)
-            .and_then(Data::as_i64)
-            .unwrap_or(MAX_DRAW_VALUE);
-        let redraws = matches!(
-            written(DrawSetting::CONDITIONS_REDRAW),
-            Some(Data::Bool(true))
-        );
-        let cells = slot_cells(name, base, &slots, (lowest, highest));
-        let mut strip = Field::cells(base + STRIP, labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
+        let cells = slot_cells(&fields, &shown.slots);
+        let mut strip =
+            Field::cells(fields.base + STRIP, labels::MSG_DRAW_STRIP_LABEL, cells).stepped();
         // The slot this draw last took its value from lights while the song plays.
         let lit = app
             .transport
@@ -123,47 +338,11 @@ impl DrawsPage {
             .and_then(|places| places.get(place).copied().flatten());
         strip.drawn = Drawn::Strip { lit };
         vec![
-            Field::choice(ChoiceField {
-                id: base + DIRECTION,
-                label: labels::MSG_DRAW_DIRECTION_LABEL,
-                choices: DRAW_DIRECTIONS
-                    .iter()
-                    .map(|each| each.to_string())
-                    .collect(),
-                current: &direction,
-                ..ChoiceField::default()
-            }),
-            Field::number(NumberField {
-                id: base + SLOTS,
-                label: labels::MSG_DRAW_SLOTS_LABEL,
-                number: Some(slots.len() as i64),
-                lowest: Some(MIN_DRAW_SLOTS),
-                highest: Some(MAX_DRAW_SLOTS),
-                ..NumberField::default()
-            }),
-            Field::number(NumberField {
-                id: base + VALUE_MIN,
-                label: labels::MSG_DRAW_VALUE_MIN_LABEL,
-                number: Some(lowest),
-                lowest: Some(MIN_DRAW_VALUE),
-                highest: Some(MAX_DRAW_VALUE),
-                ..NumberField::default()
-            })
-            .with_clear(&MIN_DRAW_VALUE.to_string()),
-            Field::number(NumberField {
-                id: base + VALUE_MAX,
-                label: labels::MSG_DRAW_VALUE_MAX_LABEL,
-                number: Some(highest),
-                lowest: Some(MIN_DRAW_VALUE),
-                highest: Some(MAX_DRAW_VALUE),
-                ..NumberField::default()
-            })
-            .with_clear(&MAX_DRAW_VALUE.to_string()),
-            Field::toggle(
-                base + CONDITIONS_REDRAW,
-                labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL,
-                redraws,
-            ),
+            direction_field(&fields, &shown.direction),
+            slot_count_field(&fields, shown.slots.len()),
+            bound_field(&fields, Bound::Lowest, shown.lowest),
+            bound_field(&fields, Bound::Highest, shown.highest),
+            redraw_field(&fields, shown.redraws),
             strip,
         ]
     }
@@ -234,93 +413,6 @@ impl Form for DrawsPage {
             return vec![KeyItem::of(&Keys::CLASS, &Keys::TYPE_SLOT)];
         }
         Vec::new()
-    }
-
-    fn apply(&mut self, app: &mut App, id: usize, edit: Edit) {
-        let place = id / IDS_PER_DRAW;
-        let Some(name) = place.checked_sub(1).and_then(|place| DRAW_NAMES.get(place)) else {
-            return;
-        };
-        let part = id % IDS_PER_DRAW;
-        let number = |edit: &Edit| match edit {
-            Edit::Number(number) => Some(Data::whole(*number)),
-            _ => None,
-        };
-        let set = |pairs: &mut Vec<(Data, Data)>, key: &str, value: Option<Data>| {
-            pairs.retain(|(found, _)| found.as_str() != Some(key));
-            if let Some(value) = value {
-                pairs.push((Data::text(key), value));
-            }
-        };
-        let slots_of = |pairs: &Vec<(Data, Data)>| -> Vec<Data> {
-            pairs
-                .iter()
-                .find(|(found, _)| found.as_str() == Some(DrawSetting::SLOTS))
-                .and_then(|(_, slots)| slots.as_list().map(<[Data]>::to_vec))
-                .unwrap_or_else(|| vec![Data::Null; DEFAULT_SLOT_COUNT])
-        };
-        let change: DrawChange = match (part, edit) {
-            (DIRECTION, Edit::Choice(chosen)) => {
-                let value = (chosen != DRAW_DIRECTIONS[0]).then(|| Data::text(&chosen));
-                Box::new(move |pairs| set(pairs, DrawSetting::DIRECTION, value))
-            }
-            (SLOTS, edit) => {
-                let Some(Data::Whole(count)) = number(&edit) else {
-                    return;
-                };
-                Box::new(move |pairs| {
-                    let mut slots = slots_of(pairs);
-                    slots.resize(count as usize, Data::Null);
-                    set(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
-                })
-            }
-            (VALUE_MIN | VALUE_MAX, edit) => {
-                let (setting, default) = if part == VALUE_MIN {
-                    (DrawSetting::VALUE_MIN, MIN_DRAW_VALUE)
-                } else {
-                    (DrawSetting::VALUE_MAX, MAX_DRAW_VALUE)
-                };
-                let value = match edit {
-                    Edit::Number(number) => (number != default).then_some(Data::whole(number)),
-                    Edit::Clear => None,
-                    _ => return,
-                };
-                Box::new(move |pairs| set(pairs, setting, value))
-            }
-            (CONDITIONS_REDRAW, Edit::Toggle(on)) => Box::new(move |pairs| {
-                set(
-                    pairs,
-                    DrawSetting::CONDITIONS_REDRAW,
-                    on.then_some(Data::Bool(true)),
-                );
-            }),
-            (slot, edit) if slot >= FIRST_SLOT => {
-                let value = match edit {
-                    Edit::Number(number) => Data::whole(number),
-                    Edit::Clear => Data::Null,
-                    _ => return,
-                };
-                let place = slot - FIRST_SLOT;
-                Box::new(move |pairs| {
-                    let mut slots = slots_of(pairs);
-                    if place < slots.len() {
-                        slots[place] = value;
-                    }
-                    set(pairs, DrawSetting::SLOTS, Some(Data::List(slots)));
-                })
-            }
-            _ => return,
-        };
-        let song = app.document.get_current_song_name().to_string();
-        let mut refusal = None;
-        app.document.change_set(|setlist| {
-            if let Some(song) = setlist.get_song_mut(&song) {
-                refusal = song.change_draw(name, change).err();
-            }
-        });
-        if let Some(refusal) = refusal {
-            app.refuse(&refusal);
-        }
     }
 }
 
